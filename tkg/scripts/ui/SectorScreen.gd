@@ -2803,6 +2803,14 @@ func _hide_cursor(on: bool) -> void:
 ## Whatever happens to the screen, the pointer comes back. A cursor left hidden
 ## by a fight that ended mid-drag is not recoverable from inside the game.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		# The labels built and never added (the header corner's, `_build_orphans`) are in no tree:
+		# nothing frees them but this, and every freed LOCAL leaked them (devtest, Nov 28).
+		# Why: docs/why/SectorScreen.md#header-corner
+		for c: Node in [_title, _sub, _blurb, _hull, _state, _enemy_name, _enemy_bar, _enemy_hp, _enemy_tag, _preview, _log]:
+			if c != null and is_instance_valid(c) and c.get_parent() == null:
+				c.free()
+		return
 	if what == NOTIFICATION_EXIT_TREE:
 		_hide_cursor(false)
 		# Nothing this screen was holding back outlives it.

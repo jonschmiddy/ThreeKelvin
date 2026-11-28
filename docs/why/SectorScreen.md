@@ -692,6 +692,12 @@ line, `_facts`, was cut outright on Oct 22: nothing read it, and danger and
 layer are on the sector map, the chart and the escape menu's ladder.)
 ```
 
+FREED WITH THE SCREEN (Nov 28): these labels and the side rail's orphans (`_build_orphans`) are in no
+tree, so freeing the screen never reached them, and every LOCAL freed leaked five labels, a progress
+bar and the log panel with their font and styles. The gate's devtest caught it once it opened LOCAL
+(ship layout stage 2): "RID allocations ... leaked at exit". `_notification(NOTIFICATION_PREDELETE)`
+frees each one still without a parent.
+
 ## Removed side rail
 
 Above `func _build_orphans() -> void:`:
