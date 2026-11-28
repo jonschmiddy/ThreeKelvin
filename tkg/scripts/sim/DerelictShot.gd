@@ -55,19 +55,19 @@ func _run() -> void:
 		print("  derelictshot: FAIL the derelict's page did not come up")
 		_tree.quit(1)
 		return
-	# in a window the band slides up on the real clock; let it land and the text finish
+	# in a window the choices settle on the real clock; let them land and the text finish
 	for i in 120:
 		if d.text != null and not d.text.done:
 			d.text.skip()
 		await _tree.process_frame
-	_shot("1_page", d.panel.get_global_rect())
+	_shot("1_page", d.get_global_rect())
 	var r: Dictionary = await d.choose(0)
 	for i in 10:
 		if d.text != null and not d.text.done:
 			d.text.skip()
 		await _tree.process_frame
 	await Harness.frames(_tree, 10)
-	_shot("2_result", d.panel.get_global_rect())
+	_shot("2_result", d.get_global_rect())
 	print("  derelictshot: claimed %s, ok %s" % [Run.found_hull.name if Run.found_hull else "nothing", r.get("ok", false)])
 
 	d.continue_on()

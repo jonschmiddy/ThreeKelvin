@@ -181,7 +181,7 @@ func _event() -> void:
 	await _wait(1.0)
 	_mark("start")
 	await _wait(1.0)
-	var go := d.find_child("TheyAreFiring", true, false) as Button
+	var go := d.find_child("TheyAreFiring", true, false) as ShipChoices.Tag
 	_t0 = _t
 	_mark("trigger")
 	if go != null:

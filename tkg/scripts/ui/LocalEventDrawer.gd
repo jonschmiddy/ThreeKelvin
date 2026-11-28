@@ -1,42 +1,15 @@
 class_name LocalEventDrawer
 extends Control
 
-## Jon picked the low band, A. Events resolve here through `OptionResolve`, the one rule.
-## The column, Jon's pick of three layouts (the row and the card retired Nov 14).
-## Why: docs/why/LocalEventDrawer.md#event-drawer
+## An event on LOCAL, resolved through `OptionResolve`, the one rule. It shows on your own ship
+## (`ShipChoices`): the event tag, the choices on its parts, the rewards above it. The only layout.
+## Why: docs/why/ShipChoices.md#on-your-ship
 
-## Up or down: the bar under the view redraws (OPEN IT only while it is down).
+## Up or down: LOCAL's tag redraws (OPEN IT only while it is down).
 signal changed
 
-## The band's cap (the fight hand's height), game px.
-const H := 190.0
-## How long it takes to lift or drop, and to fade the choices in, s.
-const LIFT_S := 0.28
-const CHOICES_S := 0.15
 ## The fade in from the map's zoom, s.
 const FADE_S := 0.22
-## The choices' column width.
-const COL_W := 300.0
-## D's buttons sit this far down, measured on stills, to line up with the title's baseline.
-const D_BUTTONS_DROP := 3
-
-## THE LAYOUT (Jon, Nov 15): &"band", the low band as shipped, or &"ship", the choices on your own
-## ship (`ShipChoices`). On in an editor play run (F5), off in exports and harnesses unless asked.
-## Why: docs/why/ShipChoices.md#on-your-ship
-static var layout: StringName = default_layout(OS.get_cmdline_user_args(), DevMode.available)
-## The flags a play run may carry and still be one.
-const PLAY_ARGS: Array[String] = ["nolauncher", "resume", "seed", "shipchoices"]
-
-
-static func default_layout(args: PackedStringArray, dev: bool) -> StringName:
-	if "shipchoices" in args:
-		return &"ship"
-	if not dev or "band" in args:
-		return &"band"
-	for a in args:
-		if not a in PLAY_ARGS and not a.is_valid_int():
-			return &"band"
-	return &"ship"
 
 
 ## `-- localeventtest`: the screens a fight or a death would swap in are not
@@ -57,21 +30,13 @@ var choice := -1
 var out: Dictionary = {}
 ## &"event", &"result" or &"" (down).
 var page: StringName = &""
-## The band's (or the card's) height now, fitted to what it holds.
-var height := H
-var panel: PanelContainer
-var _box: VBoxContainer
+## The text arriving now: the event tag's.
 var text: SignalText
-var _scroll: ScrollContainer
-var _choices: Control
-var _conseq: Label
 var _transfer: TransferView = null
-## The choices on your ship, in that layout.
+## The choices on your ship.
 var _ship: ShipChoices = null
-var _tw: Tween = null
 var _busy := false
-var _gen := 0
-## Up on screen now: a new page resizes in place rather than lifting again.
+## An event or its result is up.
 var _up := false
 
 
@@ -88,7 +53,7 @@ static func body_of(n: MapGen.MapNode, i: int) -> int:
 
 
 ## The event about to open on LOCAL here or open there now (`pending` first,
-## so LOCAL's sky can compose for it before the band is up), or -1.
+## so LOCAL's sky can compose for it before the event is up), or -1.
 static func open_here(n: MapGen.MapNode) -> int:
 	if n == null:
 		return -1
@@ -156,9 +121,8 @@ static func attach(on: Control, fighting: bool, auto: bool = false, held: bool =
 	d.node = Run.node_at()
 	on.add_child(d)
 	# (on your ship, the bridge's SCAN SECTOR from the first frame: the one way on)
-	if layout == &"ship":
-		d._on_ship().idle()
-		d.visible = true
+	d._on_ship().idle()
+	d.visible = true
 	var want: Array = []
 	if not pending.is_empty():
 		want = pending
@@ -173,10 +137,10 @@ static func attach(on: Control, fighting: bool, auto: bool = false, held: bool =
 			want = [d.node.index, i]
 	if not want.is_empty():
 		if not fighting and d.node != null and int(want[0]) == d.node.index:
-			# On the one camera the band lifts after the move down lands, with no dip to black.
+			# On the one camera the event opens after the move down lands, with no dip to black.
 			d.deferred = want.duplicate()
 			# (what LOCAL composes its scene for -- the event's subject, its sky -- is
-			# this event from the first frame, as it was when the band opened at once)
+			# this event from the first frame, as it was when the event opened at once)
 			last = [d.node.index, int(want[1])]
 			if held:
 				return d
@@ -278,71 +242,12 @@ func _moving() -> bool:
 	return Router.animating() and is_inside_tree()
 
 
-## Where the band sits: 0 up, 1 down.
-func _place(down: float) -> void:
-	set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	offset_left = 0.0
-	offset_right = 0.0
-	offset_top = roundf(-height + height * down)
-	offset_bottom = roundf(height * down)
-
-
-func _lift() -> void:
-	visible = true
-	if _tw != null:
-		_tw.kill()
-	var again := _up
-	_up = true
-	if again or not _moving():
-		_place(0.0)
-		return
-	_bar(false)
-	_tw = create_tween()
-	_tw.tween_method(_place, 1.0, 0.0, LIFT_S).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-
+## The event goes: your ship back at rest, the bridge's SCAN SECTOR on it.
 func _drop() -> void:
 	page = &""
 	_up = false
-	if _ship != null:
-		_ship.idle()
-		changed.emit()
-		return
-	if _tw != null:
-		_tw.kill()
-	var gone := func() -> void:
-		visible = false
-		changed.emit()
-		_bar(true)
-	if not _moving():
-		_place(1.0)
-		gone.call()
-		return
-	_tw = create_tween()
-	_tw.tween_method(_place, 0.0, 1.0, _drop_s()).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tw.tween_callback(gone)
-
-
-## The bar waits for the band, then eases up after the drop (Jon, Oct 14).
-func _bar(up: bool) -> void:
-	if screen == null or not is_instance_valid(screen):
-		return
-	if not up:
-		if screen.has_method(&"_shut_drawer"):
-			screen.call(&"_shut_drawer")
-	elif screen.has_method(&"_open_drawer"):
-		screen.call(&"_open_drawer", not _moving())
-
-
-## Eased both ends, staying under DROP_MAX_PX a frame: the cubic ease-in hit 29 px a frame.
-## Dissolve and shutter were the other options (Jon, Oct 14) and are in git.
-## Why: docs/why/LocalEventDrawer.md#drop-easing
-const DROP_MAX_PX := 10.0
-
-## A sine in-out's fastest frame is PI/2 times its average, so the time a
-## height needs to stay under DROP_MAX_PX a frame; never quicker than the old drop.
-func _drop_s() -> float:
-	return maxf(LIFT_S * 0.8, height * PI * 0.5 / (DROP_MAX_PX * 60.0))
+	_on_ship().idle()
+	changed.emit()
 
 
 ## Out of the map's zoom: LOCAL comes up from black.
@@ -370,102 +275,15 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _frame() -> void:
-	if panel != null:
-		panel.queue_free()
-	panel = PanelContainer.new()
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var sb := UITheme.flat(Color(UITheme.PANEL, 0.97), UITheme.LINE, 0, 6, 10)
-	sb.border_width_left = 0
-	sb.border_width_right = 0
-	sb.border_width_bottom = 0
-	sb.border_width_top = 1
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.add_theme_stylebox_override("panel", sb)
-	add_child(panel)
-	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 4)
-	panel.add_child(_box)
-	text = null
-	_scroll = null
-	_choices = null
-
-
-## The text, in a scroll that only scrolls when the band is at its cap.
-func _text_box(words: String, ink: Color) -> ScrollContainer:
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text = SignalText.new()
-	text.by_word = true
-	text.ink = ink
-	text.text = words
-	text.name = "Text"
-	_scroll.add_child(text)
-	return _scroll
-
-
-## Fit the band to what it holds, then bring it up and start the
-## text. A frame first, so the text has its width and knows its lines.
-func _fit_and_show() -> void:
-	_gen += 1
-	var g := _gen
-	height = H
-	visible = true
-	if not _up:
-		_place(1.0)
-	if _choices != null:
-		_choices.modulate.a = 0.0
-	panel.modulate.a = 1.0
-	if is_inside_tree():
-		await get_tree().process_frame
-		await get_tree().process_frame
-	if g != _gen or panel == null:
-		return
-	var cap := H
-	if text != null and _scroll != null:
-		var want := text.custom_minimum_size.y
-		_scroll.custom_minimum_size.y = 0.0
-		var rest := panel.get_combined_minimum_size().y
-		# D's text stands BESIDE its table, not over it: the table's height is
-		# not taken off the text's
-		var lane := _scroll.get_parent() as Control
-		if page == &"result" and lane != null and lane.name == &"ResultLane":
-			rest -= lane.get_combined_minimum_size().y
-		elif page == &"result" and lane != null and lane.name == &"ResultLeft":
-			# D's: the text, the title and YOU CHOSE beside the buttons and
-			# the table; only the left column's height is the text's to fit
-			rest += lane.get_combined_minimum_size().y - (lane.get_parent() as Control).get_combined_minimum_size().y
-		_scroll.custom_minimum_size.y = minf(want, maxf(cap - rest, 12.0))
-	height = minf(cap, panel.get_combined_minimum_size().y)
-	var was_up := _up
-	_lift()
-	if not was_up:
-		changed.emit()
-	if text != null:
-		text.finished.connect(_text_done, CONNECT_ONE_SHOT)
-		text.play()
-	else:
-		_text_done()
-
-
-## The text is all here: the choices (or the buttons) fade in and take clicks.
+## The text is all here: the choices come onto the ship.
 func _text_done() -> void:
 	if _ship != null:
 		_ship.text_done()
-		return
-	if _choices == null:
-		return
-	if not _moving():
-		_choices.modulate.a = 1.0
-		return
-	var tw := _choices.create_tween()
-	tw.tween_property(_choices, "modulate:a", 1.0, CHOICES_S)
 
 
 # --------------------------------------------------------------- the event
 
-## Option i's page: its title, tags and where it is, its whole text, its choices.
+## Option i's page: the event tag on whoever talks, then its choices on your ship.
 func open(i: int) -> void:
 	if node == null or i < 0 or i >= node.options.size():
 		return
@@ -475,63 +293,10 @@ func open(i: int) -> void:
 	last = [node.index, i]
 	page = &"event"
 	var o := OptionTable.by_id(node.options[i])
-	if layout == &"ship":
-		_ship_event(i, o)
-		return
-	_frame()
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	head.add_child(UITheme.body(String(o.get("title", "")).to_upper(), UITheme.HOT, UITheme.FS_SMALL))
-	head.add_child(UITheme.body(_tags(o), EncounterDrawer.tag_colour(o), UITheme.FS_SMALL))
-	head.add_child(UITheme.body(_place_line(i), UITheme.COLD, UITheme.FS_SMALL))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sp)
-	_conseq = UITheme.body("", UITheme.WARN, UITheme.FS_SMALL)
-	head.add_child(_conseq)
-	var later := Widgets.button("NOT NOW", not_now)
-	later.name = "NotNow"
-	head.add_child(later)
-	_box.add_child(head)
-	var words := String(o.get("body", ""))
-	var cards := _choice_cards(i, o)
-	var lane := HBoxContainer.new()
-	lane.add_theme_constant_override("separation", 10)
-	lane.add_child(_text_box(words, UITheme.CHILL))
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	col.custom_minimum_size.x = COL_W
-	for c in cards:
-		col.add_child(c)
-	_choices = col
-	lane.add_child(col)
-	_box.add_child(lane)
-	_fit_and_show()
+	_ship_event(i, o)
 
 
-## The choice cards, as the map's panel drew them (`EncounterDrawer.choice_card`),
-## compact: as tall as their two lines.
-func _choice_cards(i: int, o: Dictionary) -> Array:
-	var cards: Array = []
-	var choices: Array = o.get("choices", [])
-	var names := ", ".join(_rivals(i).map(func(j: int) -> String:
-		return String(OptionTable.by_id(node.options[j]).get("title", "")).to_upper()))
-	for j in choices.size():
-		var c: Dictionary = choices[j]
-		var card := EncounterDrawer.choice_card(node, i, j, c, o, func(_ii: int, jj: int) -> void: choose(jj))
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 0)
-		card.name = "Choice%d" % j
-		cards.append(card)
-		# WHAT IT WOULD CLOSE, while you point at a choice that takes the event
-		# (the map's panel said the same; walking away closes nothing)
-		if names != "" and not bool(c.get("stay", false)) and OptionResolve.affordable(c):
-			card.mouse_entered.connect(func() -> void: _conseq.text = "WILL MAKE %s UNAVAILABLE" % names)
-			card.mouse_exited.connect(func() -> void: _conseq.text = "")
-	return cards
-
-
-## NOT NOW: it drops, the bar offers OPEN IT.
+## NOT NOW: it goes, and the place's tag offers OPEN IT.
 func not_now() -> void:
 	if _busy:
 		return
@@ -579,7 +344,7 @@ func choose(j: int) -> Dictionary:
 			Router.show_game_over()
 		return r
 	# A FIGHT WITH NOTHING TO READ goes straight to the fight (`OptionResolve`'s
-	# `fight_now`): its line is in the log, and the hand takes the band
+	# `fight_now`): its line is in the log, and the hand comes up
 	if r.get("fight_now", false):
 		_drop()
 		_fight()
@@ -634,7 +399,7 @@ func _ship_event(i: int, o: Dictionary) -> void:
 		EncounterDrawer.tag_colour(o), words), &"event")
 
 
-## WHAT TAKING choice `c` WOULD CLOSE, as the band says it on a pointed-at card, or "".
+## WHAT TAKING choice `c` WOULD CLOSE, on the pointed-at label, or "".
 func closes_line(c: Dictionary) -> String:
 	var names := ", ".join(_rivals(opt).map(func(j: int) -> String:
 		return String(OptionTable.by_id(node.options[j]).get("title", "")).to_upper()))
@@ -644,18 +409,43 @@ func closes_line(c: Dictionary) -> String:
 
 
 func _show_result() -> void:
-	if layout != &"ship":
-		_result()
-		return
 	page = &"result"
 	_ship_play(_on_ship().result(out), &"result")
 
 
+## Word `nm` on your ship (a choice's label, "Reward"), in and faded up, the text done; else null.
+func shown_word(nm: String) -> Control:
+	if _ship == null or not _ship.showing or _busy or (text != null and not text.done):
+		return null
+	var t := _ship.find_child(nm, false, false) as ShipChoices.Tag
+	if t == null or not t.is_visible_in_tree() or t.modulate.a < 0.99 or not t.live:
+		return null
+	return t
+
+
+## The choices' labels on your ship once they are in to be read, as one box; Rect2() before.
+func choices_rect() -> Rect2:
+	var r := Rect2()
+	if page != &"event" or node == null:
+		return r
+	var choices: Array = OptionTable.by_id(node.options[opt]).get("choices", [])
+	for j in choices.size():
+		var t := shown_word("Choice%d" % j)
+		if t != null:
+			r = t.get_global_rect() if r.size == Vector2.ZERO else r.merge(t.get_global_rect())
+	return r
+
+
+## What the event draws on the scene now, in global px (`ShipChoices.drawn_rects`).
+func drawn_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _ship != null and is_visible_in_tree():
+		out = _ship.drawn_rects()
+	return out
+
+
 func _on_ship() -> ShipChoices:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if panel != null:
-		panel.queue_free()
-		panel = null
 	if _ship == null:
 		_ship = ShipChoices.new()
 		_ship.name = "ShipChoices"
@@ -706,141 +496,19 @@ func fight_on() -> void:
 	_fight()
 
 
-# --------------------------------------------------------------- the result
-
-func _result() -> void:
-	page = &"result"
-	var o := OptionTable.by_id(node.options[opt])
-	var choices: Array = o.get("choices", [])
-	var res: Dictionary = out.get("res", {})
-	var fight := bool(res.get("fight", false)) and not bool(out.get("stay", false))
-	_frame()
-	var word := "RESOLVED"
-	var ink := UITheme.CHILL
-	if out.get("stay", false):
-		word = "LEFT ALONE · STILL OPEN"
-		ink = UITheme.COLD
-	elif out.get("checked", false):
-		word = SkillCheck.band_name(out.band)
-		ink = SkillColours.band_colour(out.band)
-	elif fight:
-		word = "ENGAGED"
-		ink = UITheme.LEAVE
-	# THE HEAD: the event, how it went, what you chose
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	head.add_child(UITheme.body(String(o.get("title", "")).to_upper(), UITheme.HOT, UITheme.FS_SMALL))
-	var band := UITheme.body(word, ink, UITheme.FS_HEAD)
-	band.name = "Band"
-	head.add_child(band)
-	head.name = "Head"
-	_box.add_child(head)
-	var chose := "YOU CHOSE: " + OptionTable.label_of(choices[choice], node).to_upper() \
-		if choice >= 0 and choice < choices.size() else ""
-	if out.get("checked", false):
-		chose += " · " + String(out.get("odds", ""))
-	var cl := UITheme.body(chose, UITheme.COLD, UITheme.FS_SMALL)
-	cl.name = "Chose"
-	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_box.add_child(cl)
-	# D, Jon's pick of how the outcome shows (Oct 18): a table on the right with the buttons at its
-	# top, level with the title (Oct 19), the table centred under them.
-	# Why: docs/why/LocalEventDrawer.md#outcome-looks
-	var said := _text_box(String(res.get("text", "")), UITheme.CHILL if ink == UITheme.COLD else ink)
-	var tab: Control = OutcomeRow.table(out, OutcomeRow.D_FS, true)
-	var lane2 := HBoxContainer.new()
-	lane2.name = "ResultLane"
-	lane2.add_theme_constant_override("separation", 16)
-	# Title and text in one left column, so the right column starts at the band's top.
-	var left := VBoxContainer.new()
-	left.name = "ResultLeft"
-	left.add_theme_constant_override("separation", 4)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for c: Control in [head, cl]:
-		_box.remove_child(c)
-		left.add_child(c)
-	left.add_child(said)
-	lane2.add_child(left)
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_SHRINK_END
-	# No gaps of its own, so the two pushes centre the table exactly.
-	right.add_theme_constant_override("separation", 0)
-	var push := Control.new()
-	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	push.custom_minimum_size.y = 6.0
-	right.add_child(push)
-	if tab != null:
-		right.add_child(tab)
-	# as much room under the table as over it: centred under the buttons
-	var push2 := Control.new()
-	push2.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(push2)
-	lane2.add_child(right)
-	_box.add_child(lane2)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 6)
-	# CONTINUE STAYS WHERE IT IS: at its own height on the band's floor, whatever
-	# the outcome beside it stands as tall as
-	buttons.size_flags_vertical = Control.SIZE_SHRINK_END
-	if out.get("stay", false):
-		var again := Widgets.button("CHOOSE AGAIN", func() -> void: open(opt))
-		again.name = "ChooseAgain"
-		buttons.add_child(again)
-	# WHEN ANYTHING LANDED ON THE PILE, read off the pile (`shows_reward`): a
-	# crate of material said CONTINUE here and was left under SECTOR LOOT
-	if OptionResolve.shows_reward(out) and not Run.dead:
-		var claim := Widgets.commit(Widgets.button(LOOT_WORD, open_reward), 5, 10)
-		claim.name = "Reward"
-		claim.disabled = Run.jetsam_left(node, Run.sector_jetsam(node, false)) <= 0
-		buttons.add_child(claim)
-	if fight:
-		var go := Widgets.button("THEY ARE FIRING", func() -> void:
-			_drop()
-			_fight())
-		go.name = "TheyAreFiring"
-		buttons.add_child(go)
-	else:
-		var cont := Widgets.button("CONTINUE", continue_on)
-		cont.name = "Continue"
-		buttons.add_child(cont)
-	buttons.size_flags_horizontal = Control.SIZE_SHRINK_END
-	# level with the title: CONTINUE's words on the title's baseline
-	# (`D_BUTTONS_DROP`), the button's middle on RESOLVED's
-	var drop := _dropped(buttons)
-	drop.size_flags_horizontal = Control.SIZE_SHRINK_END
-	right.add_child(drop)
-	right.move_child(drop, 0)
-	_choices = buttons
-	_fit_and_show()
-
-
-## D's buttons in a box that stands them `D_BUTTONS_DROP` under the top.
-static func _dropped(buttons: Control) -> MarginContainer:
-	var drop := MarginContainer.new()
-	drop.name = "ButtonsDrop"
-	drop.add_theme_constant_override("margin_top", D_BUTTONS_DROP)
-	for side in ["margin_left", "margin_right", "margin_bottom"]:
-		drop.add_theme_constant_override(side, 0)
-	drop.add_child(buttons)
-	return drop
-
-
-## Starts once the band is down: on the press it threw the band away mid-drop.
-## Why: docs/why/LocalEventDrawer.md#fight-start
+## THEY ARE FIRING, or a fight with nothing to read: the fight starts.
 func _fight() -> void:
 	if fought:
 		return
 	fought = true
 	if quiet:
 		return
-	if _tw != null and _tw.is_valid() and _tw.is_running() and _moving():
-		await _tw.finished
 	if is_inside_tree():
 		# the creature the event's text set up, or a ship (`OptionResolve.take`)
 		Router.start_ambush(StringName(out.get("foe", &"")))
 
 
-## CONTINUE: it drops and you stay on LOCAL, the bar saying how it went.
+## The result goes and you stay on LOCAL, the place's tag saying how it went.
 func continue_on() -> void:
 	if text != null and not text.done:
 		text.skip()
@@ -850,8 +518,7 @@ func continue_on() -> void:
 	_drop()
 
 
-## The pile's one name, here and on LOCAL's bar and the map (it was REWARD here),
-## in the ember ink over CONTINUE (Jon, Nov 9, stripped-down UI 6).
+## The pile's one name, here, on LOCAL's tag and on the map (Jon, Nov 9, stripped-down UI 6).
 const LOOT_WORD := "SECTOR LOOT"
 
 ## SECTOR LOOT: the system's pile, your hold beside it (`TransferView`).
@@ -863,11 +530,7 @@ func open_reward() -> void:
 		return
 	_transfer = TransferView.new()
 	screen.add_child(_transfer)
-	# (on your ship: the event tag, the reward stack and the labels stand down under the pile,
-	# `ShipChoices.covered`)
-	# (the pile opens at your ship, in the room above this band)
-	if visible and _ship == null:
-		_transfer.floor_g = UiRect.of(self).position.y
+	# (the event tag, the reward stack and the labels stand down under the pile, `ShipChoices.covered`)
 	Audio.play(&"wreck_open")
 	_transfer.setup(h, node, func() -> void:
 		_transfer.queue_free()
@@ -883,22 +546,6 @@ func _tags(o: Dictionary) -> String:
 	for t in o.get("tags", []):
 		bits.append(String(t).to_upper())
 	return " · ".join(bits)
-
-
-## "THETA GALLOWS II · SWAMP WORLD · YOU ARE IN ORBIT".
-func _place_line(i: int) -> String:
-	var b := body_of(node, i)
-	var L := SystemLayout.of(node)
-	if b == SystemLayout.COMET and L.comet != null:
-		return "%s · YOU ARE ON ITS PATH" % L.comet.name
-	if b < 0 or b >= L.bodies.size():
-		# On a star, named as the map names it. An option on no place reads as star A, as ever.
-		return L.star_title(node, SystemLayout.STAR_B if b == SystemLayout.STAR_B else -1) + " · YOU ARE IN A CLOSE ORBIT"
-	var body: SystemLayout.Body = L.bodies[b]
-	var kind := Worlds.display_name(body.world) if body.world != &"" else \
-		String({&"belt": "ASTEROID BELT", &"derelict": "DERELICT HULK", &"contact": "CONTACT", &"station": "STATION"}.get(body.kind, ""))
-	var there := "ALONGSIDE" if body.kind in [&"belt", &"station", &"derelict", &"contact"] else "IN ORBIT"
-	return "%s · %s · YOU ARE %s" % [body.name.to_upper(), kind, there]
 
 
 ## The others in option i's set that taking it would close.

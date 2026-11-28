@@ -533,6 +533,12 @@ own comment calls it "the panel-over-sky alpha". There has simply never been
 any sky under it before.
 ```
 
+LOCAL'S STRIP WENT (ship layout stage 2, Nov 28) and the sky runs to the screen's foot. `foot` keeps
+`_row` held up by at least the old strip's resting height (`SectorScreen.LOCAL_FOOT`, 36 px), so your
+ship, and every subject staged round its height (`SubjectPlan.structure_rect`, the big structures that
+run off the top and bottom), stand where they did in every build before. A fight's hand, taller, lifts
+it further as it always did (`maxf(_bleed, foot)`).
+
 Above `func set_bleed(px: float) -> void:`:
 
 ```text

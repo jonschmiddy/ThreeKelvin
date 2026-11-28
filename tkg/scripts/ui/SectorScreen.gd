@@ -116,19 +116,20 @@ var _flee_button: Button
 var _log: LogPanel
 ## The fight's turn-by-turn log and its LOG button (`FightLog`).
 var _fight_log: FightLog = null
-var _quiet_wrap: PanelContainer
-## The clipping box the drawer slides inside. See `_build_quiet_strip`.
-var _quiet_holder: Control
 var _action: Button
-## Fixed so the viewport does not jump; the hand shares it so a fight is a clean swap.
+## LOCAL's old strip at rest (6 + a 20 px button + 6, and the 4 between), px: your ship and the scenes
+## staged round it stay where they were when the strip went (ship layout stage 2).
+## Why: docs/why/EncounterView.md#sky-bleed
+const LOCAL_FOOT := 36.0
+## The hand's band rises from, and lowers to, the old strip's own height (the 4 between not counted),
+## so the row's lift and the fight's entrances run as they did.
+const HAND_FROM := LOCAL_FOOT - 4.0
+## The fight hand's band, fixed so the viewport does not jump.
 ## Why: docs/why/SectorScreen.md#drawer-height
 const DRAWER_H := 190
 
 ## Static: this screen is rebuilt on tab-back, and the answer is about the run.
 static var _approached_at: int = -1
-
-## The box the drawer's contents are rebuilt into.
-var _drawer: VBoxContainer
 
 var _overlay: PanelContainer
 var _overlay_title: Label
@@ -183,19 +184,15 @@ func setup(c: Combat = null) -> void:
 	Sig.hull_burned.connect(_on_burn)
 	Sig.enemy_destroyed.connect(_on_enemy_destroyed)
 
-	# (whether LOCAL plays its own arrival, decided before the event's band: the
-	# band waits for it to settle, as GO's waits for the move down to land)
+	# (whether LOCAL plays its own arrival, decided before the event: it waits
+	# for it to settle, as GO's waits for the move down to land)
 	_depart_to = Router.take_depart()
 	var handoff := Router.take_arrival()
 	var flyin := _depart_to < 0 and not fighting() and _approached_at == Run.at and _flyin_due()
-	# Attached before the first refresh so the bar can offer OPEN IT; GO and LOCAL match.
+	# Attached before the first refresh so the place's tag can offer OPEN IT; GO and LOCAL match.
 	# Why: docs/why/SectorScreen.md#local-event
 	_events = LocalEventDrawer.attach(self, fighting(), c == null and not _dock_hidden and not Router.docked, flyin)
 	_events.changed.connect(_refresh)
-	# (an event coming up: the thin bar kept off, so the band rises from below
-	# the screen and not out of it; it comes once the band has gone)
-	if not _events.deferred.is_empty() or _events.page != &"":
-		_shut_drawer()
 	_refresh()
 	_attach_station_face()
 
@@ -324,7 +321,6 @@ func _flyin_hold() -> void:
 	var art := _view.ship_view()
 	if art != null:
 		art.visible = false
-	_shut_drawer()
 	_when_up(_begin_flyin)
 
 
@@ -352,7 +348,6 @@ func _begin_flyin() -> void:
 	_flyin = true
 	flyins += 1
 	_cine_sfx.clear()
-	_shut_drawer()
 	# (seen: `arrive` keeps it off LOCAL until it is off the left edge)
 	art.visible = true
 	var clip := _ship_arrives(art, 0.0)
@@ -374,15 +369,10 @@ func _flyin_end() -> void:
 		_wake()
 
 
-## The event band rises once the ship settles; with none, the thin bar slides in.
+## The event held for the arrival opens once the ship settles.
 func _arrived_drawer() -> void:
 	if _events != null and is_instance_valid(_events) and not _events.deferred.is_empty():
 		_events.open_held()
-		return
-	if _events != null and is_instance_valid(_events) and _events.page != &"":
-		return
-	if not fighting():
-		_open_drawer(false)
 
 
 ## Lit if already woken, else woken after the fly-in or once LOCAL is up.
@@ -503,9 +493,8 @@ const ARRIVAL_GAP_S := 0.50
 ## Boards light a second before the ship stops, in its unpowered drift.
 ## Why: docs/why/SectorScreen.md#arrival
 const DRAWER_AT := 0.78
-const DRAWER_RISE := 0.28
-## How much of the sky the drawer lets through. A shade under PANEL_A, because
-## this panel is the one that covers the most of it.
+## How much of the sky the system map's KEY band lets through (LOCAL's old strip's look), a
+## shade under PANEL_A.
 const DRAWER_A := 0.80
 
 enum Phase { NONE, DEPART, COMMITTING, ARRIVE }
@@ -525,7 +514,6 @@ var _jump: JumpDirector = null
 func _begin_depart() -> void:
 	_phase = Phase.DEPART
 	_cine_sfx.clear()
-	_shut_drawer()
 	if _view.ship_view() == null:
 		_commit(false)
 		return
@@ -555,11 +543,9 @@ func _begin_arrive() -> void:
 	_phase = Phase.ARRIVE
 	_hold_outline()
 	_cine_sfx.clear()
-	_shut_drawer()
 	var art := _view.ship_view()
 	if art == null:
 		_phase = Phase.NONE
-		_open_drawer(true)
 		return
 	# A run's first system announces itself with the card. After a jump the map's edge
 	# arrival has already said where you are (Jon, Nov 10), so a fight or the Hellbender
@@ -587,21 +573,6 @@ func _begin_arrive() -> void:
 	_cine.tween_interval(ShipView.ARRIVE_MS / 1000.0 * (1.0 - DRAWER_AT))
 	# (and a station alongside wakes once the ship has settled, as on a fly-in)
 	_cine.tween_callback(_flyin_end)
-
-## Park the drawer below the floor. Not `visible = false`: the band still has to
-## measure, or the arena grows into it and shrinks again when it slides back.
-func _shut_drawer() -> void:
-	if _quiet_holder != null and _quiet_wrap != null:
-		_quiet_wrap.position.y = maxf(_quiet_holder.size.y, DRAWER_H)
-
-func _open_drawer(at_once: bool) -> void:
-	if _quiet_wrap == null:
-		return
-	if at_once:
-		_quiet_wrap.position.y = 0.0
-		return
-	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT) \
-		.tween_property(_quiet_wrap, "position:y", 0.0, DRAWER_RISE)
 
 func _drop_card() -> void:
 	if _card != null:
@@ -655,28 +626,23 @@ func _skip() -> void:
 		art.visible = true
 		art.park()
 		art.refresh()
-	# (the event held for it up at once, as it would have opened on settling;
-	# else the thin bar, at once)
+	# (the event held for it up at once, as it would have opened on settling)
 	if _events != null and is_instance_valid(_events) and not _events.deferred.is_empty():
 		_events.open_held()
-	elif _events == null or not is_instance_valid(_events) or _events.page == &"":
-		_open_drawer(true)
 	_refresh()
 	# a fight that met you here comes up now, not after the approach
 	if _ambushed and _opening:
 		_arrival_drawer()
 
 
-## The approach's last second: LOCAL's drawer rises, or, when something was
-## waiting here, the contacts fly in and the hand comes up (`_hold_for_arrival`).
+## The approach's last second: when something was waiting here, the contacts fly
+## in and the hand comes up (`_hold_for_arrival`).
 func _arrival_drawer() -> void:
 	if _ambushed and _opening:
 		_ambushed = false
 		_view.release_entrances()
 		_raise_band()
 		return
-	# No bottom drawer while arriving; the thin bar comes once the ship settles (Jon, Oct 22).
-	# Why: docs/why/SectorScreen.md#arrival
 
 # ---------------------------------------------------------------------- build
 
@@ -707,6 +673,8 @@ func _build() -> void:
 	stack.add_child(_view)
 	# Re-asked on every re-layout, as the arena height is the drawer band's leftovers.
 	_view.resized.connect(_sync_bleed)
+	# (your ship stays where it stood over LOCAL's old strip: the scenes are staged to it)
+	_view.foot = LOCAL_FOOT
 	_build_self_plate()
 	# YOUR IDLE, HEARD: this is the one view of your ship whose idle flame has
 	# a sound (`ShipView.hums`), on LOCAL and in fights alike.
@@ -745,7 +713,6 @@ func _build() -> void:
 
 	arena.add_child(_build_salvage_rail())
 
-	root.add_child(_build_quiet_strip())
 	_build_orphans()
 	root.add_child(_build_hand())
 	# THE FIGHT LOG, over the screen and hidden until asked for (`FightLog`):
@@ -869,42 +836,7 @@ func _build_self_plate() -> void:
 	col.resized.connect(_place_self_plate)
 
 
-## A plain Control gives the drawer its own position to slide on, sized rather than anchored.
-## Why: docs/why/SectorScreen.md#quiet-strip
-func _build_quiet_strip() -> Control:
-	# `arena` above expands, so pinning this pins the viewport at the remainder
-	# without either of them having to know about the split.
-	_drawer = VBoxContainer.new()
-	_drawer.add_theme_constant_override("separation", 3)
-	_quiet_wrap = Widgets.panel_with(_drawer)
-	_quiet_wrap.custom_minimum_size = Vector2(0, DRAWER_H)
-
-	_quiet_holder = Control.new()
-	_quiet_holder.clip_contents = true
-	_quiet_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_quiet_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_quiet_holder.size_flags_vertical = Control.SIZE_SHRINK_END
-	_quiet_holder.custom_minimum_size = Vector2(0, DRAWER_H)
-	_quiet_holder.add_child(_quiet_wrap)
-	# The panel still drives layout, so tall drawer content grows the band, not clips.
-	_quiet_holder.resized.connect(_sync_drawer_box)
-	_quiet_wrap.minimum_size_changed.connect(_sync_drawer_box)
-	return _quiet_holder
-
-## Guarded against its own echo; `position.y` is left alone as it belongs to the reveal.
-## Why: docs/why/SectorScreen.md#quiet-strip
-func _sync_drawer_box() -> void:
-	if _quiet_wrap == null or _quiet_holder == null:
-		return
-	var h := _quiet_wrap.get_combined_minimum_size().y
-	if not is_equal_approx(_quiet_holder.custom_minimum_size.y, h):
-		_quiet_holder.custom_minimum_size = Vector2(0, h)
-	var want := Vector2(_quiet_holder.size.x, h)
-	if not _quiet_wrap.size.is_equal_approx(want):
-		_quiet_wrap.size = want
-	_sync_bleed()
-
-## The sky bleeds under the drawer band, removing the hard seam while it is parked low.
+## The sky runs to the screen's foot under the hand's band, with no hard seam.
 ## Why: docs/why/SectorScreen.md#quiet-strip
 func _sync_bleed() -> void:
 	if _view == null:
@@ -914,88 +846,16 @@ func _sync_bleed() -> void:
 	if slot == null:
 		return
 	_view.set_bleed(UiRect.of(self).end.y - UiRect.of(slot).end.y)
+	# (the row's `foot` too, when the bleed itself did not move)
+	_view.reapply_bleed()
 
 
 # -------------------------------------------------------------------- drawer
 
-## Put the right thing in the drawer.
+## LOCAL's one line and its doors, as a tag pinned to the place (`LocalTag`).
 func _rebuild_drawer(n: MapGen.MapNode) -> void:
-	Widgets.clear(_drawer)
-	if LocalTag.instead(self, n, _quiet_holder, _events):
-		return
-	_size_drawer(n)
-	if Run.dead:
-		_drawer_simple("The ship is lost.", "SUMMARY")
-		return
-	# THE CORE WON, ITS BODY STILL SHUT: one line, and the body the one thing
-	# to do -- no jump, no way off (`Router.final_loot`).
-	if Router.final_loot:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var t := UITheme.body("The Custodian is dead. Its body is yours to strip.", UITheme.CHILL, UITheme.FS_SMALL)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(t)
-		var b := Widgets.button("SALVAGE THE CUSTODIAN", Router.open_core_body)
-		b.custom_minimum_size = EncounterDrawer.BTN
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(b)
-		_drawer.add_child(row)
-		return
-	if Run.hellbender_alive() and Run.hellbender_at == n.index:
-		var hl := EncounterDrawer.quiet_lines(n)
-		_drawer_simple(String(hl[0]), String(hl[1]))
-		return
-	# A system or station shows one line and the map link; contents are taken on the map.
-	# Why: docs/why/SectorScreen.md#local-drawer
-	if n.type == MapGen.NodeType.SYSTEM or n.type == MapGen.NodeType.STATION:
-		_drawer_here(n)
-		return
-	var lines := EncounterDrawer.quiet_lines(n)
-	_drawer_simple(String(lines[0]), String(lines[1]))
-
-
-## The bookends get a narrow drawer: they swap between nothing, so a fixed height is a hole.
-## Why: docs/why/SectorScreen.md#drawer-sizing
-func _size_drawer(n: MapGen.MapNode) -> void:
-	# Reverses an earlier ruling: a system no longer collapses, as its option rows fill it.
-	# Why: docs/why/SectorScreen.md#drawer-sizing
-	var bookend := n != null and not Run.dead
-	_quiet_wrap.custom_minimum_size = Vector2(0, 0 if bookend else DRAWER_H)
-	# The panel's own padding has to come down with it, or twelve above and
-	# twelve below is most of what is left.
-	_sync_drawer_box()
-	# Keeps the panel alpha: an opaque override undid `UITheme.PANEL_A` each refresh.
-	_quiet_wrap.add_theme_stylebox_override("panel", UITheme.quiet_strip(DRAWER_A, bookend))
-
-
-## A place with exactly one thing to do: a station, a pulsar, the core.
-func _drawer_simple(line: String, label: String) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var t := UITheme.body(line, UITheme.CHILL, UITheme.FS_SMALL)
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(t)
-	# (NO SECTOR LOOT HERE ANY MORE: the floor's pile is on the sector map's
-	# panel, where it says SECTOR LOOT whenever there is something on it.)
-	var b := Widgets.button(label, _on_action)
-	b.custom_minimum_size = EncounterDrawer.BTN
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(b)
-	# No second jump button when the main one already leaves; the way out goes to the chart.
-	# Why: docs/why/SectorScreen.md#drawer-actions
-	if label != EncounterDrawer.TO_SECTOR:
-		# NO CLICK ON THIS ONE, and see `_plot_next_jump` for why.
-		var jump := Widgets.button(EncounterDrawer.TO_SECTOR, _plot_next_jump, false)
-		jump.custom_minimum_size = EncounterDrawer.BTN
-		jump.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(jump)
-	_drawer.add_child(row)
+	_join_shown = Router.join_state()
+	LocalTag.fill_on(self, n, _events)
 
 
 ## Counts only events at the ship's place, not the whole system's (Jon, Oct 21).
@@ -1014,7 +874,7 @@ static func things_here(n: MapGen.MapNode) -> Array:
 	return out
 
 
-## What the bar is offering for a partner's fight (`Router.join_state`), so a
+## What the tag is offering for a partner's fight (`Router.join_state`), so a
 ## fight push rebuilds it only when that changes.
 var _join_shown := Router.JOIN_NONE
 
@@ -1032,56 +892,6 @@ static func here_line(n: MapGen.MapNode) -> String:
 	if ev != "":
 		line = ev
 	return line
-
-
-func _drawer_here(n: MapGen.MapNode) -> void:
-	var line := here_line(n)
-	# A PARTNER IS FIGHTING HERE, and the way in is on this bar (Oct 22
-	# playtest: there was no way into a partner's fight at all).
-	_join_shown = Router.join_state()
-	if _join_shown != Router.JOIN_NONE:
-		line = "%s IS FIGHTING HERE" % Router.join_fight_names()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var t := UITheme.body(line, UITheme.COLD, UITheme.FS_SMALL)
-	t.name = "HereLine"
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(t)
-	# The sector loot button shows only while the pile has something, as on the map.
-	# Why: docs/why/SectorScreen.md#local-drawer
-	if _join_shown != Router.JOIN_NONE:
-		var jf := Widgets.button("JOIN FIGHT", Router.join_fight)
-		jf.name = "JoinFight"
-		# greyed while the Hellbender spools its escape, and saying why
-		jf.disabled = _join_shown == Router.JOIN_SHUT
-		jf.tooltip_text = Widgets.tip(Router.join_tip())
-		jf.custom_minimum_size = EncounterDrawer.BTN
-		jf.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(jf)
-	# OPEN IT: the event the band was dropped on (NOT NOW), or walked away from
-	if LocalEventDrawer.can_reopen(n) and _events != null and _events.page == &"":
-		var oi := Widgets.button("OPEN IT", func() -> void: _events.open(LocalEventDrawer.bar_option(n)))
-		oi.name = "OpenIt"
-		oi.custom_minimum_size = EncounterDrawer.BTN
-		oi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(oi)
-	# (the pile and what is left in every wreck you have opened: `sector_loot`)
-	var pile := Run.sector_loot(n)
-	var loose := Run.jetsam_left(n, pile) if pile != null else 0
-	if loose > 0:
-		var lb := Widgets.button("SECTOR LOOT · %d" % loose, _open_loose)
-		lb.name = "SectorLoot"
-		lb.custom_minimum_size = EncounterDrawer.BTN
-		lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(lb)
-	# NO CLICK: the page turn is this button's sound. See `_plot_next_jump`.
-	var b := Widgets.button(EncounterDrawer.TO_SECTOR, _plot_next_jump, false)
-	b.custom_minimum_size = EncounterDrawer.BTN
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(b)
-	_drawer.add_child(row)
 
 
 func _on_action() -> void:
@@ -1128,15 +938,9 @@ func _plot_next_jump() -> void:
 	Router.show_system()
 
 
-## The loot button opens a popup over the cutaway, else the two-grid screen.
+## SECTOR LOOT on the place's tag: the two-grid screen.
 func _open_loose() -> void:
-	var n: MapGen.MapNode = Run.node_at()
-	if n == null:
-		return
-	var from := _drawer.find_child("SectorLoot", true, false) as Control
-	if _cutaway != null and from != null:
-		_cutaway.open_popup(Run.sector_loot(n), UiRect.of(from))
-	else:
+	if Run.node_at() != null:
 		_open_sector_loot()
 
 
@@ -1555,9 +1359,6 @@ func _refresh() -> void:
 	# (while the hand comes up, the bands and the plate are `_raise_band`'s)
 	if not _raising:
 		_hand_holder.visible = at_war and not _lowered
-		# THE HOLDER, not the panel. The panel stays visible and keeps driving
-		# the band's height; the holder is what collapses it during a fight.
-		_quiet_holder.visible = not at_war
 		# A hull bar is a combat readout; out of a fight the top bar carries the number.
 		if _self_plate != null:
 			_self_plate.visible = at_war
@@ -2243,17 +2044,10 @@ var _chrome_band := false
 func ladder_chrome(k: float) -> void:
 	if k > 0.0 and not _chrome_band:
 		_chrome_band = _events != null and is_instance_valid(_events) and _events.visible
-	# (on the calm ladder the strip slides, `ladder_foot`; it never fades)
-	if not ZoomLadder.calm_moving(): ZoomLadder.fade_chrome(_quiet_holder, k)
 	if _chrome_band:
 		ZoomLadder.fade_chrome(_events, k)
 	if k <= 0.0:
 		_chrome_band = false
-
-
-## The strip, which the ladder slides down off the screen and back as the map's KEY band (Jon, Nov 11).
-func ladder_foot() -> Control:
-	return _quiet_wrap if _quiet_holder != null and _quiet_holder.is_visible_in_tree() else null
 
 
 ## Where the held picture's anchor is (and its world, for the world handoff):
@@ -2313,7 +2107,7 @@ func ladder_cam_begin(other: int, seam: int, design: String) -> void:
 		art.pivot_offset = ship.mid
 	_lad = {"fixed": fixed, "to1": to1, "zs1": zs1, "scenes": scenes, "smooth": smooth, "ship": ship,
 		"sky_fixed": _sky_pt(sky, fixed) if sky != null else Vector2.ZERO,
-		"bar": _quiet_holder.modulate.a if _quiet_holder != null else 1.0, "x0": position.x}
+		"x0": position.x}
 	# The camera follows the ship down the hallway; its right edge never enters the view.
 	if hull_flies and _face != null and is_instance_valid(_face):
 		var art2 := _view.ship_view()
@@ -2784,7 +2578,7 @@ func calm_begin() -> void:
 	var sky: LocalSky = _view.backdrop
 	_lad = {"fixed": fixed, "to1": fixed, "zs1": 1.0, "scenes": scenes, "smooth": true, "ship": {},
 		"sky_fixed": _sky_pt(sky, fixed) if sky != null else Vector2.ZERO,
-		"bar": _quiet_holder.modulate.a if _quiet_holder != null else 1.0, "x0": position.x, "calm": true}
+		"x0": position.x, "calm": true}
 
 
 ## Where your ship sits on screen at rest (the calm move's end on this view).
@@ -2876,9 +2670,6 @@ func open_cutaway() -> CutawayView:
 			near.append(c)
 	_cutaway.scenes = near
 	_cutaway.sky = _view.backdrop
-	# ABOVE THE BOTTOM BAR, which stays: its SECTOR LOOT works from in here
-	if _quiet_holder != null and _quiet_holder.is_visible_in_tree():
-		_cutaway.offset_bottom = -maxf(0.0, UiRect.of(self).end.y - UiRect.of(_quiet_holder).position.y)
 	_cutaway.closed.connect(func() -> void: _cutaway = null)
 	return _cutaway
 
@@ -3601,13 +3392,12 @@ func _on_fight_opened(_name: String) -> void:
 	_raise_band()
 
 
-## The band's opening state, shared by the two ways it comes up: flags, shield, the quiet
-## drawer showing, the hand hidden and its buttons locked.
+## The band's opening state, shared by the two ways it comes up: flags, shield, the hand
+## hidden and its buttons locked.
 func _band_shut_down() -> void:
 	_opening = true
 	_raising = true
 	_shield(true)
-	_quiet_holder.visible = true
 	_hand_holder.visible = false
 	_hand_wrap.modulate.a = 0.0
 	if _self_plate != null:
@@ -3639,10 +3429,8 @@ const LADDER_WAIT_FRAMES := 600
 ## `_lower_band` played backwards on the same clock and curve; no clicks while it moves.
 ## Why: docs/why/SectorScreen.md#hand-raising
 func _raise_band() -> void:
-	if _hand_holder == null or _quiet_holder == null:
+	if _hand_holder == null:
 		return
-	# LOCAL's picture, as the frame it is swapped in on
-	_quiet_wrap.modulate.a = 1.0
 	_band_shut_down()
 	# One frame laid out as LOCAL, so the band's height is measured rather than
 	# guessed (a wrapping line has no width to wrap to before then).
@@ -3657,10 +3445,8 @@ func _raise_band() -> void:
 		waited += 1
 		if not is_inside_tree() or not _raising:
 			return
-	var from := minf(_quiet_holder.size.y, float(DRAWER_H))
-	if from <= 0.0:
-		from = minf(_one_line_height(), float(DRAWER_H))
-	from = roundf(from * 0.5) * 2.0
+	# (up from the old strip's height: LOCAL's row is held there, `LOCAL_FOOT`)
+	var from := HAND_FROM
 	_view.band_left = _band_still_to_come
 	_open_row_eased()
 	# LOCAL's picture fades first; the contacts fly in after it, as overlapping looked wrong.
@@ -3668,11 +3454,10 @@ func _raise_band() -> void:
 	if clear_first:
 		_view.hold_entrances()
 	_raise_tw = create_tween()
-	_raise_tw.tween_property(_quiet_wrap, "modulate:a", 0.0, BAND_FADE_S)
+	_raise_tw.tween_interval(BAND_FADE_S)
 	_raise_tw.tween_callback(func() -> void:
 		if clear_first:
 			_view.release_entrances_when_clear()
-		_quiet_holder.visible = false
 		_hand_holder.custom_minimum_size = Vector2(0, from)
 		_hand_holder.visible = true
 		# the band starts up: the escape menu's open (Jon: the same drawer)
@@ -3738,7 +3523,7 @@ func _pin_ship() -> void:
 func _band_still_to_come() -> float:
 	if not _raising:
 		return 0.0
-	var now := _hand_holder.size.y if _hand_holder.visible else _quiet_holder.size.y
+	var now := _hand_holder.size.y if _hand_holder.visible else HAND_FROM
 	return maxf(0.0, float(DRAWER_H) - now)
 
 
@@ -3749,7 +3534,6 @@ func _band_up() -> void:
 	_shield(false)
 	_hand_holder.custom_minimum_size = Vector2(0, DRAWER_H)
 	_hand_wrap.modulate.a = 1.0
-	_quiet_wrap.modulate.a = 1.0
 	if _self_plate != null:
 		_self_plate.modulate.a = 1.0
 	_refresh()
@@ -3769,10 +3553,8 @@ func _stop_raise() -> void:
 	_opening = false
 	_shield(false)
 	if not _hand_holder.visible:
-		# still on LOCAL's line: the band is that tall
-		_hand_holder.custom_minimum_size = Vector2(0, _quiet_holder.size.y)
-	_quiet_holder.visible = false
-	_quiet_wrap.modulate.a = 1.0
+		# not up yet: the band is the old strip's height
+		_hand_holder.custom_minimum_size = Vector2(0, HAND_FROM)
 	_hand_holder.visible = true
 	_hand_wrap.modulate.a = 1.0
 	if _self_plate != null:
@@ -4750,12 +4532,10 @@ func _lower_band(then: Callable) -> void:
 	var n: MapGen.MapNode = Run.node_at()
 	if n != null and not Run.dead:
 		_rebuild_drawer(n)
-	_sync_drawer_box()
-	var target := _one_line_height()
+	_sync_bleed()
+	# (down to the old strip's height, where LOCAL's row is held: `LOCAL_FOOT`)
+	var target := minf(HAND_FROM, _hand_holder.size.y)
 	var from := _hand_holder.size.y
-	# Down, never up: at the core LOCAL's band was taller and pulled ships to the top.
-	# Why: docs/why/SectorScreen.md#hand-lowering
-	target = minf(target, from)
 	if not Router.animating() or _hand_holder == null or not _hand_holder.visible:
 		_finish_lower()
 		then.call()
@@ -4768,29 +4548,11 @@ func _lower_band(then: Callable) -> void:
 	Audio.fx(&"fight_band_down")
 	if _self_plate != null:
 		tw.parallel().tween_property(_self_plate, "modulate:a", 0.0, LOWER_S * 0.5)
-	tw.tween_callback(func() -> void:
-		_finish_lower()
-		_quiet_wrap.modulate.a = 0.0)
-	# (a lost run's band stays away: SCAN SECTOR is nothing to offer a wreck)
-	tw.tween_property(_quiet_wrap, "modulate:a", 0.0 if Run.dead else 1.0, BAND_FADE_S)
+	tw.tween_callback(_finish_lower)
+	tw.tween_interval(BAND_FADE_S)
 	tw.tween_callback(then)
-
-
-## A hidden wrapping label measures as single words, so a tall measure becomes one line.
-## Why: docs/why/SectorScreen.md#hand-lowering
-func _one_line_height() -> float:
-	var measured := _quiet_wrap.get_combined_minimum_size().y
-	if measured < DRAWER_H:
-		return measured
-	var sb := _quiet_wrap.get_theme_stylebox(&"panel")
-	var pad := sb.get_minimum_size().y if sb != null else 0.0
-	var line := float(UITheme.pixel_font().get_height(UITheme.FS_SMALL))
-	return maxf(EncounterDrawer.BTN.y, line) + pad
 
 
 func _finish_lower() -> void:
 	if _hand_holder != null:
 		_hand_holder.visible = false
-	if _quiet_holder != null:
-		_quiet_holder.visible = true
-	_open_drawer(true)

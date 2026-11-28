@@ -398,7 +398,7 @@ func tab_rect(which: StringName) -> Rect2:
 
 
 ## THE READOUT A STAT LIVES IN, for an event's result to fly its change to
-## (`OutcomeRow`, look C): "hp" "heat" "credits" "fuel" "data". Not one of them
+## (a harness reads them): "hp" "heat" "credits" "fuel" "data". Not one of them
 ## takes a click, and the result only flickers them.
 func stat_nodes(key: String) -> Array:
 	match key:

@@ -829,7 +829,7 @@ func _pack_area() -> Rect2:
 	var x0 := left - _slots.position.x
 	# (the row's right edge in its own frame: the view's, plus what the convoy
 	# column's slide has the row pulled left by, `_pull`)
-	return Rect2(x0, 0.0, size.x + _pull - PACK_MARGIN - left, size.y - _bleed - _slots.position.y)
+	return Rect2(x0, 0.0, size.x + _pull - PACK_MARGIN - left, size.y - _lift() - _slots.position.y)
 
 
 func _layout_pack() -> void:
@@ -877,9 +877,11 @@ func _layout_pack() -> void:
 	var back: Array = plan.get("back", [])
 	_pack_rank_of = plan.get("ranks", {})
 	var placed := {}
+	var rescaled := false
 	for sl in live:
 		var u: Dictionary = plan[sl]
 		# the size steps at once, at the start of the move
+		rescaled = rescaled or (sl.art != null and not is_equal_approx(sl.art.draw_scale, float(u.scale)))
 		sl.apply_scale(float(u.scale))
 		# and hit layers that waited for it are built at it (`EnemySlot.layers_wait`)
 		sl.layers_sized()
@@ -906,6 +908,10 @@ func _layout_pack() -> void:
 		placed[sl] = at
 	_placed = placed
 	_lift_was = lift
+	# A PLAN MADE AT THE OLD SIZE is made again at the new one, once: the slots' boxes changed
+	if rescaled:
+		_plan_key = ""
+		_queue_pack()
 	for k in _pack_tw.keys():
 		if not placed.has(k):
 			_pack_tw.erase(k)
@@ -1571,6 +1577,13 @@ func enemy_view(i: int = 0) -> EnemyArt:
 ## The sky bleeds past the view and the contents do not, so no seam shows during arrival.
 ## Why: docs/why/EncounterView.md#sky-bleed
 var _bleed: float = 0.0
+## The least `_row` is held up by, px: LOCAL keeps its ship where the old strip had it.
+## Why: docs/why/EncounterView.md#sky-bleed
+var foot: float = 0.0
+
+## How far `_row` is held up off the view's foot now.
+func _lift() -> float:
+	return maxf(_bleed, foot)
 
 ## Grow the view and hold `_row` up: `clip_contents` would cut a child reaching past the seam.
 ## Why: docs/why/EncounterView.md#sky-bleed
@@ -1581,7 +1594,7 @@ func set_bleed(px: float) -> void:
 	_bleed = want
 	offset_bottom = want
 	if _row != null:
-		_row.offset_bottom = -want
+		_row.offset_bottom = -_lift()
 	queue_redraw()
 
 ## Reapply after a camera move: `set_bleed` skips repeats, leaving the row low (Jon, Oct 22).
@@ -1589,7 +1602,7 @@ func set_bleed(px: float) -> void:
 func reapply_bleed() -> void:
 	offset_bottom = _bleed
 	if _row != null:
-		_row.offset_bottom = -_bleed
+		_row.offset_bottom = -_lift()
 
 func _draw() -> void:
 	# The void is never flat black: a wash tinted by region gives each place a

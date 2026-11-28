@@ -136,10 +136,7 @@ func _aim_local() -> void:
 	for c: Control in [LocalSubject.of(sc._view), sc._view._row, sc._view.dust, sc._view.fx]:
 		if c != null and is_instance_valid(c):
 			near.append(c)
-	var floor_y := floor_g
-	if floor_y == INF and sc._quiet_holder != null and sc._quiet_holder.is_visible_in_tree():
-		floor_y = sc._quiet_holder.get_global_rect().position.y
-	aim(who, box, near, sc._view.backdrop, floor_y)
+	aim(who, box, near, sc._view.backdrop, floor_g)
 
 
 func _init() -> void:

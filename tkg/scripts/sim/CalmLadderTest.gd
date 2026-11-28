@@ -613,14 +613,16 @@ func _hop(label: String, go: Callable, want: int, press: Array = []) -> void:
 		_ok("%s: the side panel and toolbar drawn on every frame they move, never an empty plate (%d of %d frames blank%s)" % [label, panel_blank, panel_moving, "" if blank_why == "" else ": " + blank_why], panel_blank == 0)
 		if press.is_empty():
 			_ok("%s: and they do move, the screen's own (%d frames)" % [label, panel_moving], panel_moving > 0)
-			_ok("%s: the bottom bands slide, the leaving screen's off and the arriving one's on (%d and %d frames)" % [label, foot_frames[0], foot_frames[1]], foot_frames[0] > 0 and foot_frames[1] > 0)
+			# (LOCAL has no bottom band since the ship layout's stage 2: only the map's or the chart's slides)
+			_ok("%s: the bottom bands slide, the leaving screen's off and the arriving one's on (%d and %d frames)" % [label, foot_frames[0], foot_frames[1]],
+				(foot_frames[0] > 0 or from == ZoomLadder.LOCAL) and (foot_frames[1] > 0 or want == ZoomLadder.LOCAL))
 		_ok("%s: and each down off the screen and back in whole px, one way, never above its place (%d frames not%s)" % [label, foot_bad, "" if foot_why == "" else ": " + foot_why], foot_bad == 0)
 	if press.is_empty() and from == ZoomLadder.LOCAL and want != ZoomLadder.LOCAL:
 		_ok("%s: the side panel and bands come in only after the camera has landed, LOCAL's strip gone before it moves (camera to frame %d, in from %d)" % [label, cam_last, panel_first],
 			cam_last >= 0 and panel_first > cam_last and panel_last < cam_first)
 	if press.is_empty() and want == ZoomLadder.LOCAL and from != ZoomLadder.LOCAL:
-		_ok("%s: the side panel and band are gone before the camera moves, LOCAL's strip in after it lands (out to frame %d, camera from %d)" % [label, panel_last, cam_first],
-			cam_first >= 0 and panel_last < cam_first and panel_first > cam_last)
+		_ok("%s: the side panel and band are gone before the camera moves, nothing in before it lands (out to frame %d, camera from %d)" % [label, panel_last, cam_first],
+			cam_first >= 0 and panel_last < cam_first and (panel_first < 0 or panel_first > cam_last))
 	if press.is_empty():
 		_ok("%s: %.2f s, within 10%% of its %.2f s" % [label, secs, target], absf(secs - target) <= target * 0.1)
 		# (the bands slide inside the beats there were: Jon, Nov 11, "not an extra step")

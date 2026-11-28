@@ -193,35 +193,17 @@ func _compare(n: MapGen.MapNode) -> void:
 	var at := {}
 	for s: Array in sizes:
 		at[s[0]] = _plant(n, StringName(s[1]))
-	# (the column, the one layout since Nov 14: the row and the card were retired)
-	for layout: StringName in [&"column"]:
-		for s: Array in sizes:
-			d.open(int(at[s[0]]))
-			await _secs(0.15)
-			if d.text != null:
-				d.text.skip()
-			await _secs(0.6)
-			var img := _img()
-			img.save_png("%s/cmp_%s_%s.png" % [_out, layout, s[0]])
-			var r := d.panel.get_global_rect()
-			var e := _empty(img, Rect2i(r))
-			print("[eventshot] empty %s %s %d %d %.3f h%d" % [layout, s[0], e[0], e[1], float(e[0]) / maxf(1.0, float(e[1])), int(r.size.y)])
-			d._drop()
-			await _secs(0.5)
-
-
-## [bare panel pixels, all pixels] inside r: bare is the panel's own colour,
-## with no text, card or rule on it.
-func _empty(img: Image, r: Rect2i) -> Array:
-	r = r.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
-	var bg := UITheme.PANEL
-	var bare := 0
-	for y in range(r.position.y, r.end.y):
-		for x in range(r.position.x, r.end.x):
-			var c := img.get_pixel(x, y)
-			if absf(c.r - bg.r) < 0.035 and absf(c.g - bg.g) < 0.035 and absf(c.b - bg.b) < 0.035:
-				bare += 1
-	return [bare, r.get_area()]
+	# (on your ship, the one layout since stage 2)
+	for s: Array in sizes:
+		d.open(int(at[s[0]]))
+		await _secs(0.15)
+		if d.text != null:
+			d.text.skip()
+		await _secs(1.6)
+		_img().save_png("%s/cmp_ship_%s.png" % [_out, s[0]])
+		print("[eventshot] %s: cmp_ship_%s.png" % [s[0], s[0]])
+		d._drop()
+		await _secs(0.5)
 
 
 # ------------------------------------------------------------------ the text arriving

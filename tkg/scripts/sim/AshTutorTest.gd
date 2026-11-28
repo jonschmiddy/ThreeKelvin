@@ -612,8 +612,9 @@ func _gather(cur: Control, v: Rect2) -> Array:
 		if subj != null:
 			for x: Rect2 in subj.drawn_rects():
 				out.append(["the event's subject", x])
-		if sc._events != null and sc._events.visible:
-			out.append(["the event band", sc._events.get_global_rect()])
+		if sc._events != null:
+			for x: Rect2 in sc._events.drawn_rects():
+				out.append(["the event on your ship", x])
 		var cut := sc._cutaway
 		if cut != null and cut.is_open():
 			out.append(["the cutaway's panel", cut._hold_panel.get_global_rect()])
@@ -1432,8 +1433,8 @@ func _band_deep(sc: SectorScreen, n: MapGen.MapNode) -> void:
 				if d.page == &"result" and not d._busy:
 					break
 			await Harness.frames(_tree, 10)
-			var rw := d.find_child("Reward", true, false) as Button
-			if d.page == &"result" and OptionResolve.shows_reward(d.out) and rw != null and not rw.disabled:
+			var rw := d.find_child("Reward", true, false) as ShipChoices.Tag
+			if d.page == &"result" and OptionResolve.shows_reward(d.out) and rw != null and rw.live:
 				found = "%s, choice %d (%d on the pile)" % [o.id, j, int(d.out.get("loot", 0))]
 				break
 			await _band_down(d)
@@ -1450,8 +1451,8 @@ func _band_deep(sc: SectorScreen, n: MapGen.MapNode) -> void:
 	await Harness.frames(_tree, 20)
 
 
-## The band put down, whatever page it is on (a result's CONTINUE, an event's
-## NOT NOW, a fight's band dropped).
+## The event put down, whatever page it is on (a result gone, an event's NOT NOW,
+## a fight's dropped).
 func _band_down(d: LocalEventDrawer) -> void:
 	for k in 3:
 		if d.page == &"":
@@ -1460,7 +1461,7 @@ func _band_down(d: LocalEventDrawer) -> void:
 			d.text.skip()
 		if d.page == &"event":
 			d.not_now()
-		elif d.find_child("Continue", true, false) != null:
+		elif d.find_child("ScanSector", true, false) != null:
 			d.continue_on()
 		else:
 			d._drop()

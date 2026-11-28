@@ -1223,13 +1223,21 @@ func _live(oid: StringName) -> void:
 		if r.intersects(ship):
 			hits += 1
 	_ok("every piece inside its box (%d out), none on your ship (%d)" % [out, hits], out == 0 and hits == 0)
-	var band: Control = sc._events.panel if sc._events != null else null
-	if band != null and band.is_visible_in_tree():
+	var ov: ShipChoices = sc._events.get("_ship") if sc._events != null else null
+	if ov != null and ov.event_tag != null:
+		# (the event tag, where the band's text was: never over the subject; a label on your ship
+		# reaching a piece is printed, not failed: `ShipChoices` lays labels off the ship and the tag)
 		var under := 0
+		var near := 0
 		for r in sub.drawn_rects():
-			if r.intersects(band.get_global_rect()):
+			if r.intersects(ov.event_tag.get_global_rect()):
 				under += 1
-		_ok("and none under the event's band (%d)" % under, under == 0)
+			for e: Rect2 in sc._events.drawn_rects():
+				if r.intersects(e):
+					near += 1
+		_ok("and none under the event tag (%d)" % under, under == 0)
+		if near > under:
+			print("  --   %d of its pieces reach a label on your ship" % (near - under))
 	_ok("in the scene's depth: behind the hulls", sub.get_index() < sc._view._row.get_index())
 	# Parts stay on the hull after the band folds and LOCAL lays out again (the review shots).
 	var mp := _mounts_of(sc)

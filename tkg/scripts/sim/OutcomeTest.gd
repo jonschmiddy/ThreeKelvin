@@ -1,6 +1,6 @@
 extends Node
 
-## Runs the real outcomes through LOCAL's band in D, the one look, in the column, the one layout.
+## Runs the real outcomes through LOCAL on your own ship: the reward stack over it says what moved.
 ## Why: docs/why/OutcomeTest.md#outcome-test
 
 var _tree: SceneTree
@@ -13,11 +13,6 @@ func _ok(what: String, c: bool) -> bool:
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _wait(s: float) -> void:
-	for i in int(ceil(s * 60.0)):
-		await _tree.process_frame
 
 
 func _run() -> void:
@@ -34,20 +29,21 @@ func _run() -> void:
 		_ok("the toll reading moves three stats or more (%s)" % cases["data_toll"].sig,
 			String(cases["data_toll"].sig).split(", ").size() >= 3)
 	Router.animate_in_harness = false
-	for layout: StringName in [&"column"]:
-		for c in cases:
-			await _looks(n, String(c), cases[c], layout)
+	for c in cases:
+		await _looks(n, String(c), cases[c])
 	if cases.has("data"):
-		for layout: StringName in [&"column"]:
-			await _sheet_row(n, cases["data"], layout)
-			await _five_row(n, cases["data"], layout)
+		await _bill_row(n, cases["data"], "the sheet's row", {credits = 180, fuel = 40, heat = 2, hp = 30, data = 16},
+			{credits = 180, fuel = 38, heat = 2, hp = 30, data = 21}, ["-2 FUEL", "+5 DATA"])
+		# ALL FIVE AT THEIR WIDEST (DATA made five stats possible in one result)
+		await _bill_row(n, cases["data"], "all five", {credits = 180, fuel = 40, heat = 2, hp = 40, data = 16},
+			{credits = 252, fuel = 38, heat = 5, hp = 12, data = 44}, ["+72 CREDITS", "+3 HEAT", "-28 HULL", "-2 FUEL", "+28 DATA"])
 	LocalEventDrawer.quiet = false
 	print("")
 	h.verdict("outcometest")
 	_tree.quit(h.code())
 
 
-## Case f on the real LOCAL, its band up and its choice taken; the drawer.
+## Case f on the real LOCAL, its event up and its choice taken; the drawer.
 func _take(n: MapGen.MapNode, f: Dictionary) -> Array:
 	OutcomeCheck.reset(n, StringName(f.id), int(f.seed))
 	n.visited = true
@@ -73,95 +69,54 @@ func _take(n: MapGen.MapNode, f: Dictionary) -> Array:
 	Rng.world.seed = int(f.seed) * 13 + 5
 	var before := OutcomeCheck.snapshot(n)
 	var r: Dictionary = await d.choose(int(f.j))
-	await _tree.process_frame
+	await _settled(d)
 	return [d, OutcomeCheck.expect(n, before, r.get("res", {}))]
 
 
-func _looks(n: MapGen.MapNode, c: String, f: Dictionary, layout: StringName) -> void:
-	var got := await _take(n, f)
-	var d: LocalEventDrawer = got[0]
-	if not _ok("%s (%s): the result is up" % [c, layout], d != null and d.page == &"result"):
-		return
-	var want: Dictionary = got[1]
-	var bad: Array = []
-	for lk: StringName in [&"D"]:
-		d._result()
-		for i in 4:
-			await _tree.process_frame
-		for line in OutcomeCheck.check(d, lk, want):
-			bad.append(line)
-		var cont := d.panel.find_child("Continue", true, false) as Control
-		# D's at the band's top right (Jon, Oct 19)
-		if cont != null and cont.get_global_rect().position.y > d.panel.get_global_rect().position.y + 12.0:
-			bad.append("D: CONTINUE at %s, not at the band's top %s" % [cont.get_global_rect(), d.panel.get_global_rect()])
-	_ok("%s (%s): D says what moved, fits, and has CONTINUE at the top right%s" % [c, layout,
-		"" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty())
-	d._drop()
-	await _tree.process_frame
-
-
-## THE LAB SHEET'S ROW (Jon's 2A, Nov 4: DATA a fifth stat in the result): a reading's result
-## on the real LOCAL reads "FUEL -2 · DATA +5" and passes the box test.
-## Why: docs/why/OutcomeTest.md#the-lab-sheets-row
-func _sheet_row(n: MapGen.MapNode, f: Dictionary, layout: StringName) -> void:
-	var got := await _take(n, f)
-	var d: LocalEventDrawer = got[0]
-	if not _ok("the sheet's row (%s): the result is up" % layout, d != null and d.page == &"result"):
-		return
-	var was := {credits = 180, fuel = 40, heat = 2, hp = 30, data = 16}
-	var now := was.duplicate()
-	now.fuel = 38
-	now.data = 21
-	d.out["bill"] = EncounterDrawer.bill_rows(was, now)
-	d.out["got"] = []
-	var stats := {}
-	for k in OutcomeCheck.WORDS:
-		stats[k] = [int(now[k]) - int(was[k]), int(was[k]), int(now[k])]
-	var want := {stats = stats, gained = {}, lost = {}, kind = {}, frame = false, place = false}
-	d._result()
-	for i in 4:
+## Until the result's words are on your ship and laid out (a ship at rest), or two seconds.
+func _settled(d: LocalEventDrawer) -> void:
+	for i in 120:
 		await _tree.process_frame
-	var texts: Array = OutcomeCheck.entries(d).map(func(x: Dictionary) -> String: return String(x.text))
-	var said := " · ".join(texts)
-	_ok("the sheet's row (%s): D reads \"%s\"" % [layout, said], said == "FUEL -2 · DATA +5")
-	var bad := OutcomeCheck.check(d, &"D", want)
-	_ok("the sheet's row (%s): fits and sits where D's table goes%s" % [layout,
-		"" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty())
-	var line := EncounterText.moved_line(d.out.bill)
-	_ok("the sheet's row (%s): the map's card keeps \"%s\"" % [layout, line], line == "FUEL -2 · DATA +5")
+		if d._ship != null and d._ship.showing and not d._ship._rows.is_empty() and (d._ship._rows[0] as Array).size() >= 3:
+			return
+	await _tree.process_frame
+
+
+func _looks(n: MapGen.MapNode, c: String, f: Dictionary) -> void:
+	var got := await _take(n, f)
+	var d: LocalEventDrawer = got[0]
+	if not _ok("%s: the result is up" % c, d != null and d.page == &"result"):
+		return
+	var bad := OutcomeCheck.check(d, got[1])
+	_ok("%s: the stack over your ship says what moved [%s] and keeps off itself%s" % [c,
+		", ".join(OutcomeCheck.stack(d)), "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty())
 	d._drop()
 	await _tree.process_frame
 
 
-## ALL FIVE AT THEIR WIDEST (DATA made five stats possible in one result): a
-## bill moving hull, fuel, credits, DATA and heat at once, each at the width
-## a real result reaches (HULL -28, FUEL -2, CREDITS +72, DATA +28, HEAT +3),
-## drawn on a real result. D says all five, passes the box test and reads them in ORDER.
-func _five_row(n: MapGen.MapNode, f: Dictionary, layout: StringName) -> void:
+## A made-up bill on a real result (Jon's 2A, Nov 4: DATA a fifth stat): the stack reads `rows`,
+## in the bill's order, and the map's card keeps the same line.
+## Why: docs/why/OutcomeTest.md#the-lab-sheets-row
+func _bill_row(n: MapGen.MapNode, f: Dictionary, what: String, was: Dictionary, now: Dictionary, rows: Array) -> void:
 	var got := await _take(n, f)
 	var d: LocalEventDrawer = got[0]
-	if not _ok("all five (%s): the result is up" % layout, d != null and d.page == &"result"):
+	if not _ok("%s: the result is up" % what, d != null and d.page == &"result"):
 		return
-	var was := {credits = 180, fuel = 40, heat = 2, hp = 40, data = 16}
-	var now := {credits = 252, fuel = 38, heat = 5, hp = 12, data = 44}
 	d.out["bill"] = EncounterDrawer.bill_rows(was, now)
 	d.out["got"] = []
 	var stats := {}
 	for k in OutcomeCheck.WORDS:
 		stats[k] = [int(now[k]) - int(was[k]), int(was[k]), int(now[k])]
 	var want := {stats = stats, gained = {}, lost = {}, kind = {}, frame = false, place = false}
-	var bad: Array = []
-	for lk: StringName in [&"D"]:
-		d._result()
-		for i in 4:
-			await _tree.process_frame
-		for b in OutcomeCheck.check(d, lk, want):
-			bad.append(b)
-		var said := " · ".join(OutcomeCheck.entries(d).map(func(x: Dictionary) -> String: return String(x.text)))
-		if said != "HULL -28 · FUEL -2 · CREDITS +72 · DATA +28 · HEAT +3":
-			bad.append("D reads \"%s\"" % said)
-	_ok("all five (%s): D says hull, fuel, credits, DATA and heat and fits%s" % [layout,
-		"" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty())
+	d._show_result()
+	await _settled(d)
+	var said := OutcomeCheck.stack(d)
+	_ok("%s: the stack reads [%s]" % [what, ", ".join(said)], str(said) == str(rows))
+	var bad := OutcomeCheck.check(d, want)
+	_ok("%s: and keeps off itself%s" % [what, "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty())
+	if what == "the sheet's row":
+		var line := EncounterText.moved_line(d.out.bill)
+		_ok("%s: the map's card keeps \"%s\"" % [what, line], line == "FUEL -2 · DATA +5")
 	d._drop()
 	await _tree.process_frame
 

@@ -1,12 +1,11 @@
 class_name OutcomeCheck
 extends RefCounted
 
-## Expectations come from the run, not `OutcomeRow`, or a look would agree with itself.
-## Shared by `-- localeventtest` and `-- sheet=OutcomeTest`; also checks the boxes do not overlap.
+## Expectations come from the run, not from the result's own words, or it would agree with itself.
+## Shared by `-- localeventtest` and `-- sheet=OutcomeTest`; also checks the stack's boxes do not overlap.
 ## Why: docs/why/OutcomeCheck.md#outcome-check
 
 const WORDS := {"credits": "CREDITS", "heat": "HEAT", "hp": "HULL", "fuel": "FUEL", "data": "DATA"}
-const BUTTONS := ["Continue", "Reward", "ChooseAgain", "TheyAreFiring"]
 
 
 ## Everything a choice could move, before it runs.
@@ -49,148 +48,72 @@ static func expect(n: MapGen.MapNode, before: Dictionary, res: Dictionary) -> Di
 	}
 
 
-## Every drawn outcome entry of drawer d: [{rect, text, col, cw}].
-static func entries(d: LocalEventDrawer) -> Array:
-	var outl: Array = []
-	for nd in d.get_tree().get_nodes_in_group(OutcomeRow.GROUP):
-		if not d.is_ancestor_of(nd) or not (nd as CanvasItem).is_visible_in_tree():
-			continue
-		if nd.has_method(&"entry_boxes"):
-			outl.append_array(nd.call(&"entry_boxes"))
-		else:
-			outl.append({rect = (nd as Control).get_global_rect(), text = String(nd.get_meta(&"outcome_text", "")), col = -1, cw = 0.0})
-	return outl
+## The stats that moved, as the reward stack over your ship says them ("+60 CREDITS", "-5 HULL"),
+## in the bill's order (`EncounterDrawer.BILL`).
+static func stat_rows(want: Dictionary) -> Array[String]:
+	var rows: Array[String] = []
+	for row: Array in EncounterDrawer.BILL:
+		var n := int((want.stats[String(row[1])] as Array)[0])
+		if n != 0:
+			rows.append("%+d %s" % [n, String(row[0])])
+	return rows
 
 
-## The failures, as lines; empty when the look said it right and fits.
-static func check(d: LocalEventDrawer, look: StringName, want: Dictionary) -> Array:
+## The stat rows drawer d's reward stack holds now.
+static func stack(d: LocalEventDrawer) -> Array[String]:
+	var names: Array = EncounterDrawer.BILL.map(func(r: Array) -> String: return String(r[0]))
+	var out: Array[String] = []
+	if d._ship == null:
+		return out
+	for row: Array in d._ship._rows:
+		var t := String(row[0])
+		var bits := t.split(" ")
+		if bits.size() == 2 and bits[0].left(1) in ["+", "-"] and names.has(bits[1]):
+			out.append(t)
+	return out
+
+
+## The failures, as lines; empty when the stack said what moved, and its words keep off each other.
+## Why: docs/why/OutcomeCheck.md#outcome-check
+static func check(d: LocalEventDrawer, want: Dictionary) -> Array:
 	var bad: Array = []
-	var ents := entries(d)
-	var texts: Array = ents.map(func(x: Dictionary) -> String: return String(x.text))
-	var said := ", ".join(texts)
-	# Only the four stats and DATA that moved, change alone, no table when none
-	# (Jon, Oct 19; DATA Nov 4, 2A). D is the one look since Nov 14.
-	# Why: docs/why/OutcomeCheck.md#outcome-table
-	var rows: Array = []
-	for k in OutcomeRow.ORDER:
-		var s: Array = want.stats[k]
-		if int(s[0]) != 0:
-			rows.append("%s %+d" % [WORDS[k], int(s[0])])
-	if texts != rows:
-		bad.append("D: the table says [%s], not [%s]" % [said, ", ".join(rows)])
-	var tab := d.panel.find_child("OutcomeTable", true, false)
-	if rows.is_empty() and tab != null:
-		bad.append("D: none of the stats moved and there is a table [%s]" % said)
-	bad.append_array(boxes(d, look, ents))
-	bad.append_array(d_place(d))
+	if d._ship == null or d._ship.mode != &"result":
+		return ["no result on your ship"]
+	var said := stack(d)
+	var rows := stat_rows(want)
+	if said != rows:
+		bad.append("the stack says [%s], not [%s]" % [", ".join(said), ", ".join(rows)])
+	# (what landed on the pile is a count you press, +1 ITEM: never a stat row)
+	var landed := (want.gained as Dictionary).size() > 0
+	var reward := d._ship.find_child("Reward", false, false)
+	if landed and reward == null and Run.jetsam_left(d.node, Run.sector_jetsam(d.node, false)) > 0:
+		bad.append("things landed on the pile and there is no +N ITEM to open it")
+	bad.append_array(boxes(d))
 	return bad
 
 
-## D (Jon, Oct 19): table at `OutcomeRow.D_FS` 8 (Jon saw 16 and kept 8), buttons top right.
-## The table sits under them, right edge on theirs, centred in the room below.
-## Why: docs/why/OutcomeCheck.md#outcome-table
-static func d_place(d: LocalEventDrawer) -> Array:
+## The box test, once the stack is laid out over a ship: every row and word apart, none on the event tag.
+static func boxes(d: LocalEventDrawer) -> Array:
 	var bad: Array = []
-	var t := d.panel.find_child("OutcomeTable", true, false) as Control
-	var b := d._choices
-	if b == null:
-		return ["D: no buttons"]
-	# (no table when none of the four stats moved: `check` holds that)
-	if t != null and (t as OutcomeRow.Table).fs != OutcomeRow.D_FS:
-		bad.append("D: the table at %d px, not %d" % [(t as OutcomeRow.Table).fs, OutcomeRow.D_FS])
-	var band := d.panel.get_global_rect()
-	var tr := t.get_global_rect() if t != null else Rect2()
-	var br := b.get_global_rect()
-	if not band.encloses(br):
-		bad.append("D: the buttons %s are off the band %s" % [br, band])
-	if t != null and absf(tr.end.x - br.end.x) > 0.5:
-		bad.append("D: the table ends at x %d, the buttons at %d" % [int(tr.end.x), int(br.end.x)])
-	# (in the band they share a column)
-	if t != null and tr.size.x < br.size.x - 0.5:
-		bad.append("D: the table %d wide, narrower than the buttons' %d" % [int(tr.size.x), int(br.size.x)])
-	var inner_r := band.end.x - 10.0
-	if absf(br.end.x - inner_r) > 0.5:
-		bad.append("D: the buttons end at x %d, not on the band's right edge %d" % [int(br.end.x), int(inner_r)])
-	for nm in ["Head", "Chose"]:
-		var c := d.panel.find_child(nm, true, false) as Control
-		if c != null and c.is_visible_in_tree() and br.intersects(_ink_rect(c)):
-			bad.append("D: the buttons %s are on %s %s" % [br, nm, _ink_rect(c)])
-	if d._scroll != null and br.intersects(d._scroll.get_global_rect()):
-		bad.append("D: the buttons %s are on the text %s" % [br, d._scroll.get_global_rect()])
-	if t != null and br.intersects(tr):
-		bad.append("D: the buttons %s are on the table %s" % [br, tr])
-	var head := d.panel.find_child("Head", true, false) as Control
-	var hr := head.get_global_rect() if head != null else Rect2()
-	# Buttons level with the title (within 2 px); table centred in the room under them.
-	if br.get_center().y < hr.position.y or br.get_center().y > hr.end.y:
-		bad.append("D: the buttons' middle at y %.1f, off the title's row %s" % [br.get_center().y, hr])
-	if t == null:
-		return bad
-	var col := t.get_parent() as Control
-	var over := tr.position.y - br.end.y
-	var under := col.get_global_rect().end.y - tr.end.y
-	if over < 4.0:
-		bad.append("D: the table %s only %d px under the buttons %s" % [tr, int(over), br])
-	elif absf(over - under) > 1.0 and not (over <= 6.5 and under <= over):
-		# (at the least gap, 6, the table is what sets the column's height:
-		# any room left is a pixel or two the left column is taller)
-		bad.append("D: the table not centred under the buttons: %d px over it, %d under" % [int(over), int(under)])
-	if col.get_global_rect().end.y > band.end.y - 5.5:
-		bad.append("D: the right column %s runs past the band's floor %s" % [col.get_global_rect(), band])
+	var sc := d._ship
+	var boxed: Array = []
+	var f := UITheme.pixel_font()
+	for row: Array in sc._rows:
+		if row.size() < 3:
+			return bad
+		var w := f.get_string_size(String(row[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS).x
+		boxed.append([String(row[0]), Rect2(row[2] as Vector2, Vector2(w, ShipChoices.ROW_H))])
+	for c in sc.get_children():
+		if c is ShipChoices.Tag and (c as Control).visible and not (c as ShipChoices.Tag).bare:
+			boxed.append([String(c.name), (c as Control).get_rect()])
+	for i in boxed.size():
+		var r: Rect2 = boxed[i][1]
+		if sc.event_tag != null and r.intersects(sc.event_tag.get_rect()):
+			bad.append("'%s' %s is on the event tag %s" % [boxed[i][0], r, sc.event_tag.get_rect()])
+		for j in range(i + 1, boxed.size()):
+			if r.intersects(boxed[j][1]):
+				bad.append("'%s' and '%s' overlap" % [boxed[i][0], boxed[j][0]])
 	return bad
-
-
-## The box test. Rects are global and in game px.
-static func boxes(d: LocalEventDrawer, look: StringName, ents: Array) -> Array:
-	var bad: Array = []
-	if d.panel == null:
-		return ["no band"]
-	var band := d.panel.get_global_rect()
-	var keep_off: Array = []
-	for nm in BUTTONS:
-		var b := d.panel.find_child(nm, true, false) as Control
-		if b != null and b.is_visible_in_tree():
-			keep_off.append([nm, b.get_global_rect()])
-	for nm in ["Head", "Chose"]:
-		var c := d.panel.find_child(nm, true, false) as Control
-		if c != null and c.is_visible_in_tree():
-			keep_off.append([nm, _ink_rect(c)])
-	if d._scroll != null and d._scroll.is_visible_in_tree():
-		keep_off.append(["the text", d._scroll.get_global_rect()])
-	for i in ents.size():
-		var e: Dictionary = ents[i]
-		var r: Rect2 = e.rect
-		if r.size.x <= 0.0 or r.size.y <= 0.0:
-			bad.append("%s: '%s' has no box" % [look, e.text])
-			continue
-		if not band.encloses(r):
-			bad.append("%s: '%s' %s is off the band %s" % [look, e.text, r, band])
-		for k in keep_off:
-			if r.intersects(k[1]):
-				bad.append("%s: '%s' %s is on %s %s" % [look, e.text, r, k[0], k[1]])
-		for jj in range(i + 1, ents.size()):
-			var r2: Rect2 = ents[jj].rect
-			if r.intersects(r2):
-				bad.append("%s: '%s' and '%s' overlap" % [look, e.text, ents[jj].text])
-	return bad
-
-
-## A label's box is its text's, not the row it was stretched across.
-static func _ink_rect(c: Control) -> Rect2:
-	if c is Label:
-		var l := c as Label
-		var f := l.get_theme_font(&"font")
-		var fs := l.get_theme_font_size(&"font_size")
-		var w := minf(l.size.x, f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) if l.autowrap_mode == TextServer.AUTOWRAP_OFF else l.size.x
-		return Rect2(l.global_position, Vector2(w, l.size.y))
-	if c is BoxContainer:
-		var r := Rect2()
-		for k in c.get_children():
-			if k is Control and (k as Control).is_visible_in_tree() and (k as Control).size.x > 0.0:
-				var g := _ink_rect(k as Control)
-				r = g if r.size == Vector2.ZERO else r.merge(g)
-		return r
-	return c.get_global_rect()
 
 
 # ------------------------------------------------------------------ real cases
@@ -270,14 +193,14 @@ static func find_cases(n: MapGen.MapNode, verbose: bool = false) -> Dictionary:
 				if not found.has("credits") and sg == ["credits+"] and not rec.stay and not fight:
 					found["credits"] = rec
 				# A READING (science, Nov 4): DATA up and the fuel it burned
-				# down, and nothing else when the table has one like it (the
-				# careful line), so look D reads "FUEL -N · DATA +N"
+				# down, and nothing else when there is one like it (the
+				# careful line), so the stack reads "-N FUEL", "+N DATA"
 				if moved.call("data") > 0 and moved.call("fuel") < 0 and not rec.stay and not fight \
 						and (not found.has("data") or (sg.size() == 2 and String(found["data"].sig).count(",") > 1)):
 					found["data"] = rec
 				# A READING WITH A TOLL: DATA up, fuel down and the hull or the
 				# heat paying too (a risky reading's partial), three stats or
-				# more, so look D draws three rows and A and C three chips
+				# more, so the stack holds three rows
 				if not found.has("data_toll") and moved.call("data") > 0 and moved.call("fuel") < 0 \
 						and (moved.call("hp") < 0 or moved.call("heat") > 0) and not rec.stay and not fight:
 					found["data_toll"] = rec
@@ -289,14 +212,14 @@ static func find_cases(n: MapGen.MapNode, verbose: bool = false) -> Dictionary:
 				if lines > best_big and not fight:
 					best_big = lines
 					found["big"] = rec
-	# WHAT THE TABLE CAN DO, counted over every choice and seed
+	# WHAT A RESULT CAN MOVE, counted over every choice and seed
 	var keys := sigs.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool: return int(sigs[a]) > int(sigs[b]))
 	var kinds := {}
 	for k: String in keys:
 		for bit in k.split(", "):
 			kinds[bit] = int(kinds.get(bit, 0)) + int(sigs[k])
-	print("  outcomeshot: survey %d outcome shapes; each kind of change, by count: %s" % [keys.size(), kinds])
+	print("  outcomecheck: survey %d outcome shapes; each kind of change, by count: %s" % [keys.size(), kinds])
 	if verbose:
 		for k: String in keys:
 			print("    %5d  %s" % [int(sigs[k]), k])

@@ -393,10 +393,8 @@ static func avoid_rects(cur: Control) -> Array:
 		# the fight log's LOG button at the band's right end (`FightLog`)
 		out.append_array(FightLog.rects(sc))
 		var d := sc._events
-		if d != null and is_instance_valid(d) and d.visible:
-			out.append(d.get_global_rect())
-		if sc._quiet_holder != null and sc._quiet_holder.is_visible_in_tree():
-			out.append(sc._quiet_holder.get_global_rect())
+		if d != null and is_instance_valid(d):
+			out.append_array(d.drawn_rects())
 		if sc._hand != null and sc._hand.is_visible_in_tree():
 			out.append(sc._hand.get_global_rect())
 		var v := sc._view

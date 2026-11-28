@@ -51,7 +51,6 @@ func _clean(where: String) -> void:
 				whole = false
 		_ok("%s: LOCAL's scene at its own size" % where, whole and l._lad.is_empty() and is_equal_approx(l._lad_zs, 1.0))
 		_ok("%s: LOCAL's sky unzoomed" % where, l._view.backdrop == null or is_equal_approx(l._view.backdrop.zoom, 1.0))
-		_ok("%s: LOCAL's bar shown" % where, l._quiet_holder == null or l._quiet_holder.modulate.a > 0.99)
 		var art := l._view.ship_view()
 		_ok("%s: your hull shown" % where, art == null or art.visible)
 	elif s is StarchartScreen:
@@ -465,7 +464,6 @@ func _first_locals() -> void:
 		loc._cine.kill()
 	loc._drop_card()
 	loc._phase = SectorScreen.Phase.NONE
-	loc._open_drawer(true)
 	art.park()
 	art.refresh()
 	await Harness.frames(_tree, 3)
@@ -1632,7 +1630,6 @@ func _flyin_is_first_locals() -> void:
 		loc._cine.kill()
 	loc._phase = SectorScreen.Phase.NONE
 	loc._flyin = false
-	loc._open_drawer(true)
 	art.park()
 	art.refresh()
 	await Harness.frames(_tree, 3)

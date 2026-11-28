@@ -85,10 +85,6 @@ func run(tree: SceneTree) -> void:
 	var tag := "_group" if want_group else ""
 	if "spent" in OS.get_cmdline_user_args():
 		tag += "_spent"
-		var sc := Router.current as SectorScreen
-		if sc != null:
-			print("  drawer band: %.0f  (DRAWER_H %d)"
-				% [sc._quiet_wrap.size.y, SectorScreen.DRAWER_H])
 	# A screenshot only catches the first state, so the modes drive the screen directly.
 	# `menu` checks view memory on the class does not leak; `region` checks re-framing on and off.
 	# Why: docs/why/SectorShot.md#drawer-states
@@ -560,8 +556,8 @@ func run(tree: SceneTree) -> void:
 			for i7 in 4:
 				await RenderingServer.frame_post_draw
 		if sc != null:
-			print("  hand band: %.0f  drawer band: %.0f  (DRAWER_H %d)"
-				% [sc._hand_wrap.size.y, sc._quiet_wrap.size.y, SectorScreen.DRAWER_H])
+			print("  hand band: %.0f  (DRAWER_H %d)"
+				% [sc._hand_wrap.size.y, SectorScreen.DRAWER_H])
 			# Each rail measured: stylebox padding can push a button past its minimum.
 			var rails: Array[Control] = [sc._end_button, sc._hail_button]
 			for r2 in rails:
@@ -626,8 +622,8 @@ func run(tree: SceneTree) -> void:
 		print("  sector loot left: %d" % Run.jetsam_left(nR, Run.sector_jetsam(nR, false)))
 	var sc2 := Router.current as SectorScreen
 	if sc2 != null:
-		print("  drawer band: %.0f  hand band: %.0f  (DRAWER_H %d)"
-			% [sc2._quiet_wrap.size.y, sc2._hand_wrap.size.y, SectorScreen.DRAWER_H])
+		print("  hand band: %.0f  (DRAWER_H %d)"
+			% [sc2._hand_wrap.size.y, SectorScreen.DRAWER_H])
 	_snap(tree, "user://sector%s.png" % tag)
 	tree.quit()
 

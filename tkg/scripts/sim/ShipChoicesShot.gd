@@ -1,7 +1,7 @@
 extends Node
 
 ## Stills of the choices on your own ship (`ShipChoices`), at the size you play at:
-## `-- sheet=ShipChoicesShot out=<dir> [hulls] [ids=a,b] [short=<json>] [custodian] [chart] [scan] [flash [band]]` (needs a window,
+## `-- sheet=ShipChoicesShot out=<dir> [hulls] [ids=a,b] [short=<json>] [custodian] [chart] [scan] [flash]` (needs a window,
 ## `--resolution 1920x1080`). `short=` swaps in proposed text for the run only, from a file outside the repo.
 ## Why: docs/why/ShipChoices.md#on-your-ship
 
@@ -51,7 +51,6 @@ func _run() -> void:
 	_tree = get_tree()
 	_out = Harness.arg("out", "user://shipchoices")
 	DirAccess.make_dir_recursive_absolute(_out)
-	LocalEventDrawer.layout = &"band" if "band" in OS.get_cmdline_user_args() else &"ship"
 	# (the doors and the station's side as a player has them: a harness otherwise takes the old flow)
 	ZoomLadder.force = 1
 	Router.animate_in_harness = true
@@ -276,7 +275,7 @@ func _scan() -> void:
 
 
 ## AN EVENT STARTING, filmed frame by frame with each frame's mean light: a first arrival that opens
-## its event on its own, then a GO from the map. `band` films the shipped layout for comparison.
+## its event on its own, then a GO from the map.
 func _flash(n: MapGen.MapNode) -> void:
 	n.options.assign([&"dropped_load", &"long_claim"])
 	SectorScreen._approached_at = -1

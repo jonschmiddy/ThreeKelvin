@@ -333,7 +333,8 @@ func _flow() -> void:
 		var sc := Router.current as SectorScreen
 		if sc != null:
 			await _wait(1.5)
-			var scan := Harness.button_with_text(sc, "SCAN SECTOR")
+			# (the bridge's SCAN SECTOR on your ship: there is no shelf)
+			var scan := sc._events.find_child("ScanSector", true, false) as Control if sc._events != null else null
 			_mark("drawer_line")
 			await _read(5)
 			await _click(scan, "SCAN SECTOR")
@@ -406,13 +407,13 @@ func _flow() -> void:
 				return dd == null or dd.text == null or dd.text.done, 20.0)
 			_mark("event_result", {fight = d.find_child("TheyAreFiring", true, false) != null})
 			await _read(25)
-			var fire := d.find_child("TheyAreFiring", true, false) as Button
+			var fire := d.find_child("TheyAreFiring", true, false) as Control
 			if fire != null:
 				await _click(fire, "THEY ARE FIRING")
 				await _until(func() -> bool: return _in_fight(), 15.0)
 				break
-			var cont := d.find_child("Continue", true, false) as Button
-			await _click(cont, "CONTINUE", true)
+			# (the result stays on your ship until you fly on; here it is put down)
+			d.continue_on()
 			await _wait(1.0)
 		await _until(func() -> bool: return Router.current is SectorScreen, 10.0)
 	if not _in_fight():

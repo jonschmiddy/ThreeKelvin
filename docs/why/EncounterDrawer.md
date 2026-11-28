@@ -245,29 +245,9 @@ wreck is, and it never shares an option with a fight or a hazard today; if it
 ever does, the fight or the star is still the thing to know first.
 ```
 
-## Choice cards
-
-Above `static func choice_card(n: MapGen.MapNode, i: int, j: int, c: Dictionary,`:
-
-```text
-THE SAME PLATE THE ENCOUNTER WAS, one screen further in.
-
-These were stock buttons with a caption underneath: a grey rectangle, a word
-in the middle of it, and the number that the whole decision turns on floating
-outside the thing you were about to press. Three of them in a row read as a
-form. On a plate the label and its number are one object, the number is INSIDE
-what you are committing to, and the OPTION state matches the list you reached
-it from -- the same shape means the same kind of act.
-
-The stripe is what stands in the way. `tag_colour` answers "what kind of thing
-is this" for an encounter; here there is only one kind of thing and the useful
-fact is the gate: red when you cannot pay, the band's own colour when it is a
-roll, the contact colour when it opens a fight.
-```
-
 ## Choice gates
 
-Inside `choice_card()`, above `if c.has("needs_material"):`:
+Inside `choice_note()`, above `if c.has("needs_material"):`:
 
 ```text
 A GATE ON WHAT YOU ARE CARRYING, not on what you can pay. `holding_pattern`
@@ -312,7 +292,7 @@ was nothing to match.
 
 ## A reading burns fuel
 
-Inside `choice_card()`, above `if bool(c.get("burns", false)):`:
+Inside `choice_note()`, above `if bool(c.get("burns", false)):`:
 
 ```text
 A READING BURNS FUEL (science, `burns`): what it costs goes on the card,

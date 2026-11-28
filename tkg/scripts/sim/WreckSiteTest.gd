@@ -111,15 +111,15 @@ func _parts(k: int) -> Array:
 	return out
 
 
-## The button on LOCAL's bottom bar, and the number on it (0 when it is not there).
+## SECTOR LOOT on LOCAL's tag, and the number on it (0 when it is not there).
 func _button() -> int:
 	var sc := Router.current as SectorScreen
 	if sc == null:
 		return -1
-	var b := sc.find_child("SectorLoot", true, false) as Button
-	if b == null or not b.is_visible_in_tree():
+	var b := LocalTag.word_on(sc, "SectorLoot")
+	if b == null:
 		return 0
-	return int(b.text.get_slice("·", 1).strip_edges())
+	return int(b.verb.get_slice("·", 1).strip_edges())
 
 
 func _sector_loot() -> void:
@@ -146,6 +146,9 @@ func _sector_loot() -> void:
 	h._ok("opening it marks it opened", w.opened)
 	await Run.take_from_jetsam(n, w, 0)
 	sc._close_transfer()
+	# (the place's event, opened on arrival, put off: the tag carries SECTOR LOOT only with nothing up)
+	if sc._events.page != &"":
+		sc._events.not_now()
 	for i in 4:
 		await get_tree().process_frame
 	h._ok("SECTOR LOOT shows the two left in it (%d)" % _button(), _button() == 2)

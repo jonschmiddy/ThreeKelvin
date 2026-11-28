@@ -96,12 +96,9 @@ func _local_core(seed: int, look: StringName) -> void:
 	var sr := sky.core_shadow_r() * 1.25
 	var shadow := Rect2(c - Vector2(sr, sr), Vector2(sr * 2.0, sr * 2.0))
 	_ok("%s: the hole (%s) is centred" % [tag, str(hole)], absf(c.x - 480.0) <= 24.0)
-	# the play: under the HUD, over the strip along the bottom
+	# the play: under the HUD, to the screen's foot (LOCAL has no strip along the bottom now)
 	var top := 42.0
 	var bottom := 540.0
-	for ctl: Control in [sc._quiet_wrap, sc._events]:
-		if ctl != null and ctl.is_visible_in_tree():
-			bottom = minf(bottom, ctl.get_global_rect().position.y)
 	var play := Rect2(8.0, top, 944.0, bottom - top)
 	_ok("%s: its black shadow (%s) is whole in the play (%s)" % [tag, str(shadow), str(play)], play.encloses(shadow))
 	_ok("%s: its disc is in the play" % tag, play.encloses(hole))

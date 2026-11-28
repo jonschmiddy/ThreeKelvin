@@ -1401,9 +1401,10 @@ func _boxes(sc: SectorScreen) -> Array:
 	out.append_array(_step_boxes(goal, sc is SectorScreen and (sc as SectorScreen).fighting()))
 	if Hints.card != null and is_instance_valid(Hints.card):
 		out.append(["hint card", Hints.card.get_global_rect()])
-	if sc._events != null and sc._events.visible:
-		out.append(["event band", sc._events.get_global_rect()])
-	for pair in [["bar under the view", sc._quiet_wrap], ["hand panel", sc._hand_wrap]]:
+	if sc._events != null:
+		for r: Rect2 in sc._events.drawn_rects():
+			out.append(["the event on your ship", r])
+	for pair in [["hand panel", sc._hand_wrap]]:
 		var c: Control = pair[1]
 		if c != null and c.is_visible_in_tree():
 			out.append([pair[0], c.get_global_rect()])

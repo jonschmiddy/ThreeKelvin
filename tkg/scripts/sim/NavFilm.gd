@@ -172,8 +172,6 @@ func _log_frame(cur: Control) -> void:
 	if cur is SectorScreen:
 		var sc := cur as SectorScreen
 		o["fight"] = sc.fighting()
-		if sc._quiet_holder != null and is_instance_valid(sc._quiet_holder):
-			o["lbar"] = snappedf(sc._quiet_holder.modulate.a, 0.01)
 	o["sw"] = SideSwap.live.size()
 	o["cs"] = ChromeSlide.live.size()
 	o["modal"] = snappedf(cur.modulate.a, 0.01) if cur != null and is_instance_valid(cur) else -1.0
@@ -747,13 +745,12 @@ func _leave_event(sc: SectorScreen) -> void:
 	if is_instance_valid(d) and d.page == &"result":
 		await _until(func() -> bool: return d.text == null or d.text.done, 20.0)
 		await _wait(2.0)
-		var fire := d.find_child("TheyAreFiring", true, false) as Button
+		var fire := d.find_child("TheyAreFiring", true, false) as Control
 		if fire != null:
 			await _click(fire, "THEY ARE FIRING")
 			return
-		var cont := d.find_child("Continue", true, false) as Button
-		if cont != null:
-			await _click(cont, "CONTINUE")
+		# (the result stays on your ship until you fly on; here it is put down)
+		d.continue_on()
 	await _settle(1.0)
 
 
@@ -777,7 +774,7 @@ func _choose_fight(sc: SectorScreen) -> void:
 	if is_instance_valid(d) and d.page == &"result":
 		await _until(func() -> bool: return d.text == null or d.text.done, 20.0)
 		await _wait(2.5)
-		var fire := d.find_child("TheyAreFiring", true, false) as Button
+		var fire := d.find_child("TheyAreFiring", true, false) as Control
 		if fire != null:
 			_mark("fight_enter")
 			await _click(fire, "THEY ARE FIRING")

@@ -6,7 +6,7 @@ extends RefCounted
 ## Why: docs/why/FightOpenProbe.md#fight-open-probe
 
 ## Every role a sample can hold, in the order a report lists them.
-const ROLES := ["screen", "ship", "plate", "band_quiet", "quiet_panel", "band_hand",
+const ROLES := ["screen", "ship", "plate", "band_hand",
 	"hand_panel", "end_turn", "flee", "hail", "draw_pile", "discard_pile", "energy",
 	"turn", "event_band", "area", "convoy", "subject", "name_card"]
 
@@ -64,9 +64,6 @@ static func sample(sc: SectorScreen) -> Dictionary:
 		d.ship = _box(r, alpha_of(sv))
 	if sc._self_plate != null:
 		d.plate = _box(sc._self_plate.get_global_rect(), alpha_of(sc._self_plate))
-	if sc._quiet_holder != null:
-		d.band_quiet = _box(sc._quiet_holder.get_global_rect(), alpha_of(sc._quiet_holder))
-		d.quiet_panel = _box(_clipped(sc._quiet_wrap, sc._quiet_holder), alpha_of(sc._quiet_wrap))
 	if sc._hand_holder != null:
 		d.band_hand = _box(sc._hand_holder.get_global_rect(), alpha_of(sc._hand_holder))
 		d.hand_panel = _box(_clipped(sc._hand_wrap, sc._hand_holder), alpha_of(sc._hand_wrap))
@@ -78,8 +75,12 @@ static func sample(sc: SectorScreen) -> Dictionary:
 			# where it is on the panel, which the band clips as it rises
 			if c != null:
 				d[pair[0]] = _box(c.get_global_rect(), alpha_of(c))
-	if sc._events != null and is_instance_valid(sc._events):
-		d.event_band = _box(sc._events.get_global_rect(), alpha_of(sc._events))
+	if sc._events != null and is_instance_valid(sc._events) and sc._events.page != &"":
+		# (an event up: what it draws on the scene, as one box; it has no band of its own)
+		var er := Rect2()
+		for r: Rect2 in sc._events.drawn_rects():
+			er = r if er.size == Vector2.ZERO else er.merge(r)
+		d.event_band = _box(er, alpha_of(sc._events) if er.size != Vector2.ZERO else 0.0)
 	var v := sc._view
 	if v._area != null:
 		# (a place that draws nothing is nothing on screen)

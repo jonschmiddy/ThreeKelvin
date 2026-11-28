@@ -1,7 +1,7 @@
 class_name LocalTag
 extends Control
 
-## THE QUIET LINE AS A NAME TAG (Jon, Nov 15, with the choices on your ship): with no shelf, LOCAL's
+## THE QUIET LINE AS A NAME TAG (Jon, Nov 15, with the choices on your ship): there is no shelf; LOCAL's
 ## one-liner (the system's or station's line, the Hellbender, a pulsar) pins to the place as a tag,
 ## its doors as bracketed words; the end of the run is a card in the middle with SUMMARY.
 ## Why: docs/why/ShipChoices.md#quiet-tag
@@ -29,11 +29,8 @@ func _init() -> void:
 	name = "LocalTag"
 
 
-## In the ship layout, the tag instead of the quiet drawer (which is hidden); false in the band's.
-static func instead(on: Control, n: MapGen.MapNode, holder: Control, ev: LocalEventDrawer) -> bool:
-	if LocalEventDrawer.layout != &"ship":
-		return false
-	holder.visible = false
+## LOCAL's tag on screen `on`, made the first time, filled for system n.
+static func fill_on(on: Control, n: MapGen.MapNode, ev: LocalEventDrawer) -> void:
 	var t: LocalTag = null
 	for c in on.get_children():
 		if c is LocalTag:
@@ -44,7 +41,6 @@ static func instead(on: Control, n: MapGen.MapNode, holder: Control, ev: LocalEv
 		on.add_child(t)
 	t.events = ev
 	t.fill(n)
-	return true
 
 
 ## What the tag says here and the doors on it; rebuilt only when that changes.
@@ -95,14 +91,16 @@ func fill(n: MapGen.MapNode) -> void:
 	if key == _key:
 		return
 	_key = key
+	# (out of the tree at once, so the new words keep their names: `word_on`)
 	for w in _words:
+		remove_child(w)
 		w.queue_free()
 	_words.clear()
 	for d: Array in doors:
 		var w := ShipChoices.Tag.new()
 		w.loot = true
 		w.verb = String(d[0])
-		w.name = String(d[0]).replace(" ", "").replace("·", "")
+		w.name = word_name(String(d[0]))
 		add_child(w)
 		w.size = w.want()
 		w.pressed.connect(d[1] as Callable)
@@ -113,6 +111,26 @@ func fill(n: MapGen.MapNode) -> void:
 		_words.append(w)
 	_wrap()
 	_lay_key = ""
+
+
+## A door's node name, for a harness or a hint to find it: "SECTOR LOOT · 3" is SectorLoot, OPEN IT OpenIt.
+static func word_name(verb: String) -> String:
+	var out := ""
+	for w in verb.split(" ", false):
+		if w.is_valid_int() or w == "·":
+			continue
+		out += w.left(1).to_upper() + w.substr(1).to_lower()
+	return out
+
+
+## Door `nm` (`word_name`) on screen `on`'s tag, shown; else null.
+static func word_on(on: Control, nm: String) -> ShipChoices.Tag:
+	for c in on.get_children():
+		if c is LocalTag and (c as LocalTag).is_visible_in_tree():
+			var w := (c as LocalTag).find_child(nm, false, false) as ShipChoices.Tag
+			if w != null and w.is_visible_in_tree():
+				return w
+	return null
 
 
 func _wrap() -> void:

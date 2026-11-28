@@ -903,66 +903,6 @@ station beside you to dock with (`Router.at_station`), and no button that
 looks like one; the line says where to go
 ```
 
-## Drawer sizing
-
-Above `func _size_drawer(n: MapGen.MapNode) -> void:`:
-
-```text
-How tall the drawer is for this place.
-
-THE BOOKENDS ARE NARROW. A system gets the fixed `DRAWER_H`, because its
-drawer swaps between a list, an option and a result and a band that resized
-between those would make the viewport jump on every click. The start and the
-core swap between nothing: each says one line, offers one button, and that is
-the whole of it. A hundred and seventy pixels of panel holding forty of
-content is a hole under the ship, and these two are the first and last things
-anybody sees.
-
-Costs one resize on the first jump of a run and one on the last. Stations and
-pulsars are the same shape and could have the same treatment; they are left
-alone because each one would add a resize to a transition that has none, and
-unlike these two you dock at them repeatedly.
-```
-
-Inside `_size_drawer()`, above `var bookend := n != null and not Run.dead`:
-
-```text
-EVERY PLACE WITH ONE THING TO DO. It was the two bookends of a run; a
-station and a pulsar say exactly as little -- a line and a button -- and
-were being given a drawer sized for a list of four options, so most of the
-panel was air.
-
-AND A SYSTEM NEVER IS ONE, WHICH REVERSES A RULING FROM AN HOUR AGO. A
-finished system did collapse to this height and should have: it said one
-line over a hundred and ninety pixels of air. It does not say one line any
-more -- every option it ever had is still on the row wearing SUCCESS or
-BOTCHED or UNAVAILABLE, so there is no air to collapse and the record of
-what you did there is the thing that would be hidden. The collapse was a
-fix for emptiness, and the emptiness is gone.
-(and since LOCAL's drawer became one line, a system is one too: every
-place says a line and offers a button, and the sky gets the rest)
-```
-
-## Drawer actions
-
-Inside `_drawer_simple()`, above `if label != EncounterDrawer.TO_SECTOR:`:
-
-```text
-AND THE WAY OUT -- UNLESS LEAVING IS ALREADY THE ONE THING. A cleared
-system and a spent pulsar have nothing left to do but go, so their own
-button IS the jump, and adding a second one printed PLOT NEXT JUMP twice
-side by side.
-
-Compared against the label rather than the node type on purpose: what the
-button SAYS is the thing that would be duplicated, and `_on_action` decides
-that from four different branches.
-AND THE WAY OUT, WHICH IS NOT `_on_action`. That function is "the one
-thing this place offers" and it is DIFFERENT per node -- dock at a
-station, harvest a pulsar -- and only happens to be the chart at a system
-because a system's options are the rows above it. Wiring the jump to it
-would make PLOT NEXT JUMP dock you.
-```
-
 ## Plot jump sound
 
 Above `func _plot_next_jump() -> void:`:

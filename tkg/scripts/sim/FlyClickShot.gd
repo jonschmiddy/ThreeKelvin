@@ -183,8 +183,8 @@ func _band(m: SystemMapScreen) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_out.path_join("7_local_bottom.png"))
 	var sc := Router.current as SectorScreen
-	if sc != null and sc._quiet_wrap != null:
-		# (the strip's own rect can still be unlaid here: the screen's bottom, as wide as the map's crop)
+	if sc != null:
+		# (LOCAL has no strip now: the screen's bottom, as wide as the map's crop)
 		_crop("7_local_bottom", Rect2(0.0, get_viewport().get_visible_rect().end.y - 90.0, get_viewport().get_visible_rect().size.x, 90.0))
 	await _chart_band(band)
 

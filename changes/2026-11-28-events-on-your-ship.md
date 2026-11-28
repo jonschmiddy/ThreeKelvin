@@ -1,0 +1,1 @@
+- **Changed** — Events now show on your own ship in every build: the event's text by whoever it is about, the choices on your ship's parts, what you got above it, and SCAN SECTOR on the bridge. The bar along the bottom of LOCAL is gone; the place's line and its buttons are a tag on the place.

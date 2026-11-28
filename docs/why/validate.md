@@ -164,14 +164,11 @@ wreck's picture on it while the pile is a fight's worth.
 
 ## unit_outcometest
 
-OutcomeRow's six looks (today, A big, B a ledger, C flown to the HUD, D a
-table over the buttons, E that table and the things you got drawn big) on the
-real LOCAL with the HUD: the real outcomes OutcomeCheck finds (Jon's lifepod,
-credits and a part, credits and fuel, a part alone, nothing, credits alone,
-the most changes), the numbers the run moved said in every look and layout, every
-entry box-tested against the band, the buttons and the text, CONTINUE where
-today's look has it; then C animated and under reduced motion: the HUD holds
-its old number until the flight lands, flickers, and nothing pressable moves.
+The reward stack over your ship on the real LOCAL with the HUD: the real outcomes OutcomeCheck finds
+(Jon's lifepod, credits and a part, credits and fuel, a part alone, nothing, credits alone, the most
+changes, a reading's DATA and fuel), the stats the run moved said in the bill's order, a +N ITEM when
+something landed on the pile, and the stack's rows and words off each other and off the event tag.
+Until Nov 28 it tested the band's outcome looks; stage 2 of the ship layout deleted the band.
 
 
 ## unit_soundmomenttest

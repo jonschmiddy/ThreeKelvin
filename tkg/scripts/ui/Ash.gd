@@ -692,8 +692,8 @@ func host_node() -> Node:
 
 # ------------------------------------------------------------------ the place
 
-## The view she stands in, global: under the HUD, above the hand (a fight) or
-## the bar under the view (LOCAL), between the screen's margins.
+## The view she stands in, global: under the HUD, above the hand in a fight,
+## between the screen's margins.
 static func view_rect(cur: Control) -> Rect2:
 	var sc := cur as SectorScreen
 	if sc == null or sc._view == null or Router.hud == null:
@@ -702,9 +702,9 @@ static func view_rect(cur: Control) -> Rect2:
 	var hud := Router.hud.get_global_rect()
 	var top := hud.end.y
 	var bottom := v.end.y
-	for c: Control in [sc._hand_wrap, sc._quiet_wrap]:
-		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.size.y > 0.0:
-			bottom = minf(bottom, c.get_global_rect().position.y)
+	var c := sc._hand_wrap
+	if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.size.y > 0.0:
+		bottom = minf(bottom, c.get_global_rect().position.y)
 	return Rect2(Vector2(maxf(v.position.x, hud.position.x), top),
 		Vector2(minf(v.end.x, hud.end.x) - maxf(v.position.x, hud.position.x), bottom - top))
 
@@ -822,9 +822,9 @@ static func avoid_rects(cur: Control) -> Array:
 	# the fight log's LOG button, and the log while it is open (`FightLog`)
 	out.append_array(FightLog.rects(sc))
 	var d := sc._events
-	if d != null and is_instance_valid(d) and d.visible:
-		out.append(d.get_global_rect())
-	for c: Control in [sc._quiet_wrap, sc._hand_wrap, sc._end_button, sc._flee_button, sc._hail_button]:
+	if d != null and is_instance_valid(d):
+		out.append_array(d.drawn_rects())
+	for c: Control in [sc._hand_wrap, sc._end_button, sc._flee_button, sc._hail_button]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree():
 			out.append(c.get_global_rect())
 	if sc._self_plate != null and sc._self_plate.is_visible_in_tree():

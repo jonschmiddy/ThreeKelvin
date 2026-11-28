@@ -95,10 +95,10 @@ func _process(_d: float) -> void:
 	if _filming != "":
 		_film_frame()
 	var cur := Router.current as SectorScreen
-	if cur != null and is_instance_valid(cur) and cur._quiet_holder != null:
+	if cur != null and is_instance_valid(cur):
 		var log: Array = _bars.get(cur.get_instance_id(), [])
 		if log.size() < 2400:
-			log.append([Engine.get_process_frames(), _bar_h(cur), _band_h(cur), _arriving(cur)])
+			log.append([Engine.get_process_frames(), _marks_on_ship(cur), _arriving(cur)])
 			_bars[cur.get_instance_id()] = log
 	for c: Variant in [Router.current, ZoomLadder.prebuilt]:
 		if c == null or not is_instance_valid(c) or not (c is SectorScreen):
@@ -594,23 +594,17 @@ func _alpha(c: CanvasItem) -> float:
 	return a
 
 
-## The thin bar under the view, as seen: its rows inside its clipping holder.
-func _bar_h(sc: SectorScreen) -> float:
-	var h := sc._quiet_holder
-	if h == null or not h.is_visible_in_tree() or _alpha(h) < 0.02:
-		return 0.0
-	var r := h.get_global_rect()
-	var w := sc._quiet_wrap.get_global_rect()
-	return maxf(0.0, minf(r.end.y, w.end.y) - maxf(r.position.y, w.position.y))
-
-
-## The event band, as seen: its rows above the screen's bottom edge.
-func _band_h(sc: SectorScreen) -> float:
+## The words standing on your ship now, as seen (`ShipChoices`: its labels, SCAN SECTOR).
+func _marks_on_ship(sc: SectorScreen) -> int:
 	var d := sc._events
-	if d == null or not is_instance_valid(d) or not d.is_visible_in_tree() or _alpha(d) < 0.02:
-		return 0.0
-	var dr := d.get_global_rect()
-	return maxf(0.0, minf(sc.get_global_rect().end.y, dr.end.y) - dr.position.y)
+	var ov := d.get("_ship") as ShipChoices if d != null and is_instance_valid(d) else null
+	if ov == null or not ov.is_visible_in_tree():
+		return 0
+	var k := 0
+	for c in ov.get_children():
+		if c is ShipChoices.Tag and (c as Control).is_visible_in_tree() and _alpha(c as Control) >= 0.02 and not (c as ShipChoices.Tag).bare:
+			k += 1
+	return k
 
 
 func _arriving(sc: SectorScreen) -> bool:
@@ -619,7 +613,8 @@ func _arriving(sc: SectorScreen) -> bool:
 	return Router.current != sc or moving or sc._flyin_wait or sc._flyin or sc._phase == SectorScreen.Phase.ARRIVE
 
 
-## Enter LOCAL with no bar (Jon, Oct 22): the band rises from below, the thin bar after.
+## Enter LOCAL with nothing on your ship while it moves (Jon, Oct 22 and Nov 15): the words come once
+## it has stopped.
 func _entry_check(what: String) -> void:
 	var sc := Router.current as SectorScreen
 	if sc == null:
@@ -634,34 +629,16 @@ func _entry_check(what: String) -> void:
 	if not is_instance_valid(sc):
 		return
 	var log: Array = _bars.get(sc.get_instance_id(), [])
-	var bar_arriving := 0
-	var bar_before_band := 0
-	var first_band := -1.0
-	var band_full := 0.0
-	for s: Array in log:
-		band_full = maxf(band_full, float(s[2]))
-	for s: Array in log:
-		if bool(s[3]) and float(s[1]) > 0.5:
-			bar_arriving += 1
-		if first_band < 0.0 and float(s[2]) > 0.5:
-			first_band = float(s[2])
-		if first_band < 0.0 and float(s[1]) > 0.5:
-			bar_before_band += 1
-	var band_came := first_band >= 0.0
-	_ok("%s: entered with nothing at the bottom -- no thin bar while arriving (%d frames)%s" % [what, bar_arriving,
-		(", the event's band up from below the screen (first seen %.0f of %.0f px), no thin bar before it (%d frames)" % [first_band, band_full, bar_before_band]) if band_came else ""],
-		bar_arriving == 0 and (not band_came or (bar_before_band == 0 and (first_band < band_full - 0.5 or not Router.animating()))))
+	var on_arriving := 0
+	for e: Array in log:
+		if bool(e[2]) and int(e[1]) > 0:
+			on_arriving += 1
+	_ok("%s: entered with nothing on your ship while arriving (%d frames)" % [what, on_arriving], on_arriving == 0)
 
 
-## The line along LOCAL's bottom bar.
-func _bar_line(sc: SectorScreen) -> String:
-	var stack: Array[Node] = [sc]
-	while not stack.is_empty():
-		var x: Node = stack.pop_back()
-		if x is Label and x.name == &"HereLine" and (x as Label).is_visible_in_tree():
-			return (x as Label).text
-		stack.append_array(x.get_children())
-	return ""
+## LOCAL's line here (`SectorScreen.here_line`, what its tag says).
+func _bar_line(_sc: SectorScreen) -> String:
+	return SectorScreen.here_line(Run.node_at()) if Run.node_at() != null else ""
 
 
 ## An event over and still here: its subject and place picture stay, the next world has none.

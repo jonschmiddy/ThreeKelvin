@@ -1423,10 +1423,8 @@ func probe(id: StringName, staying: bool = false) -> Dictionary:
 			if sc == null or sc._events == null or not is_instance_valid(sc._events):
 				return {}
 			var d := sc._events
-			if d.page != &"event" or d._choices == null or not d._choices.is_visible_in_tree() \
-					or d._choices.modulate.a < 0.99 or (d.text != null and not d.text.done):
-				return {}
-			return {subject = d._choices.get_global_rect(), avoid = [d.get_global_rect(), hud]}
+			var cr := d.choices_rect()
+			return {} if cr.size == Vector2.ZERO else {subject = cr, avoid = [hud] + Array(d.drawn_rects())}
 		&"hand":
 			if not _hand_settled(sc):
 				return {}
@@ -1550,8 +1548,8 @@ func probe(id: StringName, staying: bool = false) -> Dictionary:
 		&"loot":
 			if not _local_idle(sc):
 				return {}
-			var b := sc.find_child("SectorLoot", true, false) as Button
-			if b == null or not b.is_visible_in_tree() or b.disabled:
+			var b := LocalTag.word_on(sc, "SectorLoot")
+			if b == null or not b.live:
 				return {}
 			return {subject = b.get_global_rect(), avoid = [hud]}
 		&"dock":
@@ -1763,36 +1761,26 @@ func _hand_rect(sc: SectorScreen) -> Rect2:
 	return r
 
 
-## THE EVENT BAND'S: a choice that tests the ship (its plate), and the result
-## with a REWARD to open (its buttons and table).
+## THE EVENT ON YOUR SHIP: a choice that tests the ship (its label), and the result
+## with something on the pile to open (its +N ITEM).
 func _band_probe(sc: SectorScreen, id: StringName, hud: Rect2) -> Dictionary:
 	if sc == null or sc._events == null or not is_instance_valid(sc._events) or sc.fighting():
 		return {}
 	var d := sc._events
-	if d._choices == null or not is_instance_valid(d._choices) or not d._choices.is_visible_in_tree() \
-			or d._choices.modulate.a < 0.99 or (d.text != null and not d.text.done) or d._busy:
-		return {}
 	if id == &"odds":
 		if d.page != &"event" or d.node == null:
 			return {}
 		var choices: Array = OptionTable.by_id(d.node.options[d.opt]).get("choices", [])
 		for j in choices.size():
 			if (choices[j] as Dictionary).has("check"):
-				var c := d._choices.find_child("Choice%d" % j, true, false) as Control
-				if c != null and c.is_visible_in_tree():
-					return {subject = c.get_global_rect(), avoid = [d.get_global_rect(), hud]}
+				var c := d.shown_word("Choice%d" % j)
+				if c != null:
+					return {subject = c.get_global_rect(), avoid = [hud] + Array(d.drawn_rects())}
 		return {}
 	if d.page != &"result" or (d._transfer != null and is_instance_valid(d._transfer)):
 		return {}
-	var reward := d.find_child("Reward", true, false) as Button
-	if reward == null or not reward.is_visible_in_tree() or reward.disabled:
-		return {}
-	var parts: Array = [reward]
-	for nm in ["Continue", "OutcomeTable"]:
-		var c := d.find_child(nm, true, false) as Control
-		if c != null:
-			parts.append(c)
-	return {subject = _union(parts), avoid = [hud]}
+	var reward := d.shown_word("Reward")
+	return {} if reward == null else {subject = reward.get_global_rect(), avoid = [hud]}
 
 
 ## The outline is on a world a click flies to, not the ship (Jon, Nov 4); the ship if none
@@ -2069,7 +2057,7 @@ func _local_idle(sc: SectorScreen) -> bool:
 	if not LocalEventDrawer.pending.is_empty():
 		return false
 	var d := sc._events
-	if d != null and is_instance_valid(d) and (d.page != &"" or d.visible or not d.deferred.is_empty()):
+	if d != null and is_instance_valid(d) and (d.page != &"" or not d.deferred.is_empty()):
 		return false
 	return true
 

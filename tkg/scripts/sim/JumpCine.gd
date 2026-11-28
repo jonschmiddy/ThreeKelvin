@@ -38,10 +38,8 @@ func _line(at: float, name: String) -> void:
 				art.position.x if art != null else 0.0,
 				"y" if art != null and art.visible else "n",
 				"%.2f" % sc._card.modulate.a if sc._card != null else "-"]
-		+ "  drawer y %+6.1f of %.0f  band %.0f  bleed %.0f  viewend %.0f/%.0f"
-			% [sc._quiet_wrap.position.y, sc._quiet_wrap.size.y,
-				sc._quiet_holder.size.y, sc._view._bleed,
-				sc._view.get_global_rect().end.y, sc.get_global_rect().end.y])
+		+ "  bleed %.0f  viewend %.0f/%.0f"
+			% [sc._view._bleed, sc._view.get_global_rect().end.y, sc.get_global_rect().end.y])
 
 
 ## One strip per style, cropped to the hull, so twenty styles can be compared side by side.

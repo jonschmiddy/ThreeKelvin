@@ -144,42 +144,36 @@ func _open(n: MapGen.MapNode, keep_hull := false) -> LocalEventDrawer:
 	return d
 
 
-func _first_label(root: Node) -> Label:
-	return Harness.first(root, func(x: Node) -> bool: return x is Label) as Label
-
-
-## The box test for the event's page, as drawn.
+## The box test for the event's page as drawn on your ship: each choice's label on screen, off the
+## HUD, off the event tag and off the others.
 func _page_faults(d: LocalEventDrawer) -> Array:
 	var bad: Array = []
-	var pr := d.panel.get_global_rect()
-	if not VIEW.encloses(pr):
-		bad.append("the band %s is off the screen" % pr)
+	var ov := d.get("_ship") as ShipChoices
+	if ov == null:
+		return ["no choices on your ship"]
 	var hud := Harness.first(_tree.root, func(x: Node) -> bool:
 		return x is HudBar and (x as Control).is_visible_in_tree()) as Control
-	if hud != null and hud.get_global_rect().intersects(pr):
-		bad.append("the band %s is over the HUD %s" % [pr, hud.get_global_rect()])
-	var words: Rect2 = (d.get("_scroll") as Control).get_global_rect() if d.get("_scroll") != null else Rect2()
+	var et: Rect2 = ov.event_tag.get_global_rect() if ov.event_tag != null else Rect2()
 	var cards: Array[Rect2] = []
 	var k := 0
 	while true:
-		var c := d.panel.find_child("Choice%d" % k, true, false) as Control
+		var c := ov.find_child("Choice%d" % k, false, false) as Control
 		if c == null:
 			break
 		var r := c.get_global_rect()
-		if not pr.grow(0.5).encloses(r):
-			bad.append("card %d %s is outside the band %s" % [k, r, pr])
-		var lb := _first_label(c)
-		if lb != null and not r.grow(0.5).encloses(lb.get_global_rect()):
-			bad.append("card %d's words %s spill out of it %s" % [k, lb.get_global_rect(), r])
-		if words.size != Vector2.ZERO and words.grow(-0.5).intersects(r.grow(-0.5)):
-			bad.append("card %d %s is over the text %s" % [k, r, words])
+		if not VIEW.encloses(r):
+			bad.append("label %d %s is off the screen" % [k, r])
+		if hud != null and hud.get_global_rect().intersects(r):
+			bad.append("label %d %s is over the HUD %s" % [k, r, hud.get_global_rect()])
+		if et.size != Vector2.ZERO and et.grow(-0.5).intersects(r.grow(-0.5)):
+			bad.append("label %d %s is over the event tag %s" % [k, r, et])
 		for j in cards.size():
 			if cards[j].grow(-0.5).intersects(r.grow(-0.5)):
-				bad.append("card %d is over card %d" % [k, j])
+				bad.append("label %d is over label %d" % [k, j])
 		cards.append(r)
 		k += 1
 	if k < 3:
-		bad.append("%d cards drawn, not 3" % k)
+		bad.append("%d labels drawn, not 3" % k)
 	return bad
 
 
@@ -234,13 +228,17 @@ func _rail() -> SectorScreen:
 
 func _names_the_frame(n: MapGen.MapNode, w: String) -> void:
 	var first: HullData = null
-	for layout: StringName in [&"column"]:
+	for layout: StringName in [&"ship"]:
 		var d: LocalEventDrawer = await _open(n)
 		if not h._ok("%s (%s): the derelict's page is up" % [w, layout], d != null):
 			continue
-		var card := d.panel.find_child("Choice0", true, false)
-		var lb := _first_label(card) if card != null else null
-		var words := lb.text if lb != null else ""
+		var ov := d.get("_ship") as ShipChoices
+		for f in 240:
+			if ov != null and ov.showing and ov.find_child("Choice0", false, false) != null 					and (ov.find_child("Choice0", false, false) as Control).is_visible_in_tree():
+				break
+			await _tree.process_frame
+		var card := ov.find_child("Choice0", false, false) as ShipChoices.Tag if ov != null else null
+		var words := card.verb if card != null else ""
 		h._ok("%s (%s): the claim's card names the frame before you choose: %s" % [w, layout, words],
 			_names(words, w))
 		var faults := _page_faults(d)
@@ -251,9 +249,6 @@ func _names_the_frame(n: MapGen.MapNode, w: String) -> void:
 		h._ok("%s (%s): the claim resolves" % [w, layout], r.get("ok", false) and Run.found_hull != null)
 		h._ok("%s (%s): the hull found is the weight the card named (%s)" % [w, layout, _weight(Run.found_hull)],
 			_weight(Run.found_hull) == w)
-		var chose := d.panel.find_child("Chose", true, false) as Label
-		h._ok("%s (%s): YOU CHOSE names it: %s" % [w, layout, chose.text if chose != null else "none"],
-			chose != null and _names(chose.text, w))
 		if first == null:
 			first = Run.found_hull
 		else:

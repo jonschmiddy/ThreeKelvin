@@ -2,7 +2,7 @@ class_name TestRun
 extends RefCounted
 
 ## Anything after `--` a player would not type is a harness, and keeps off the player's files.
-const PLAYER_ARGS := ["seed", "asrelease", "resume", "nolauncher", "keepwindow", "hints", "shipchoices", "band"]
+const PLAYER_ARGS := ["seed", "asrelease", "resume", "nolauncher", "keepwindow", "hints"]
 
 static func active() -> bool:
 	return active_for(OS.get_cmdline_user_args())

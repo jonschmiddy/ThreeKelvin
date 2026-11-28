@@ -1409,11 +1409,11 @@ func _check_local() -> void:
 		a0.distance_to(b0) <= 1.0 and is_equal_approx(sa, sb))
 	# The esc menu's blur over the zoomed scene, with nothing of the cutaway under it.
 	var scrim := cut._scrim
-	var bar_top := sc._quiet_holder.get_global_rect().position.y if sc._quiet_holder != null and sc._quiet_holder.is_visible_in_tree() else INF
+	var bar_top := sc.get_global_rect().end.y
 	_ok("the blur is the Esc menu's own shader, first under everything the cutaway draws, fully on (%.2f)" % float(cut._scrim_mat.get_shader_parameter(&"amount")),
 		cut.get_child(0) == scrim and cut._scrim_mat.shader == CutawayView.BACKDROP
 		and is_equal_approx(float(cut._scrim_mat.get_shader_parameter(&"amount")), 1.0))
-	_ok("it covers the scene, not the HUD above or LOCAL's bottom bar below",
+	_ok("it covers the scene, not the HUD above",
 		scrim.get_global_rect().is_equal_approx(cut.get_global_rect()) and cut.get_global_rect().end.y <= bar_top + 0.5
 		and cut.get_global_rect().position.y >= sc.get_global_rect().position.y)
 	_ok("open, the left panel sits fully on screen at the cutaway's left edge (x %d)" % cut._hold_panel.position.x,

@@ -33,8 +33,17 @@ spacewhale is talking to us"). So the pinned box is the EVENT TAG, a plain descr
 the title, its tag word and the body, no source line and no hail. (The code's names followed:
 `EventTag`, `event_tag`.) The band's WILL MAKE … UNAVAILABLE shows on the label you point at.
 
-This stage adds the layout beside the band, behind `LocalEventDrawer.layout`. It is on in an editor
-run with no harness flags (F5), and off in exports and every harness unless `-- shipchoices` asks.
+Stage 1 (Nov 15-16) put this layout beside the band, behind `LocalEventDrawer.layout`: on in an
+editor run (F5) and with `-- shipchoices`, off in exports and every harness. Stage 2 (Nov 28) made it
+the only layout, in every build and every harness: the switch, the `-- shipchoices` and `-- band`
+flags, the band (`LocalEventDrawer`'s panel, its D outcome table `OutcomeRow`), LOCAL's quiet strip
+under the view (`SectorScreen._build_quiet_strip`, `_rebuild_drawer`'s rows, `_open_drawer` /
+`_shut_drawer`) and `EncounterDrawer.choice_card` are gone. LOCAL's scene now runs to the screen's
+foot outside a fight. Your ship stays where it stood over the old strip (`SectorScreen.LOCAL_FOOT`, so
+every subject staged round it is unchanged), and a fight's hand rises from and lowers to the strip's
+old height before it goes, so the fight's entrances run as they did. A.S.H., the goal
+line and the hints keep off what the event draws (`LocalEventDrawer.drawn_rects`), not the whole
+full-screen layer, and the event hints point at the labels (`choices_rect`, `shown_word`).
 
 ## Quiet tag
 

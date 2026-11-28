@@ -72,8 +72,45 @@ func run(tree: SceneTree) -> void:
 	_ok("developer mode is off from the same file", not DevMode.enabled)
 	await _screens(false)
 	_unlocks(false)
+	await _local_layout()
 
 	await _finish(boot_available, boot_enabled)
+
+
+## AS RELEASED, AN EVENT IS ON YOUR SHIP (ship layout stage 2, Nov 28): LOCAL has no shelf, an
+## event's choices are labels on your ship (`ShipChoices`), and the bridge's SCAN SECTOR is the way on.
+func _local_layout() -> void:
+	var n := Run.node_at()
+	if n != null:
+		OptionTable.ensure(n)
+	Router.show_local()
+	for i in 30:
+		await _tree.process_frame
+	var sc := Router.current as SectorScreen
+	if not _ok("as released: LOCAL is up", sc != null):
+		return
+	var d: LocalEventDrawer = sc._events
+	_ok("as released: LOCAL has no shelf under the view (no quiet strip, no line on a bar)",
+		sc.get("_quiet_holder") == null and sc.get("_drawer") == null and sc.find_child("HereLine", true, false) == null)
+	var ov := d.get("_ship") as ShipChoices if d != null else null
+	_ok("as released: the event drawer is your ship's (%s), SCAN SECTOR on the bridge" % ov,
+		ov != null and ov.find_child("ScanSector", false, false) != null)
+	if n == null:
+		return
+	# (an event of its own to open, the first one on the table)
+	n.options.append(StringName(OptionTable.all()[0].id))
+	d.open(n.options.size() - 1)
+	for i in 4:
+		await _tree.process_frame
+	var labels := 0
+	for c in ov.get_children():
+		if c is ShipChoices.Tag and String(c.name).begins_with("Choice") and not (c as ShipChoices.Tag).bare:
+			labels += 1
+	var want: int = (OptionTable.by_id(n.options[n.options.size() - 1]).get("choices", []) as Array).size()
+	_ok("as released: an event opens on your ship, its %d choices as labels (%d), no band" % [want, labels],
+		d.page == &"event" and ov.event_tag != null and labels == want and d.get("panel") == null)
+	d.not_now()
+	await _tree.process_frame
 
 
 ## What Main came up with, before the test moves anything.

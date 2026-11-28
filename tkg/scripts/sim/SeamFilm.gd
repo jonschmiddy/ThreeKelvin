@@ -133,7 +133,7 @@ func _loot() -> void:
 		n += 1
 	_mark("wreck_shut")
 	await Harness.frames(_tree, 40)
-	var b := sc.find_child("SectorLoot", true, false) as Button
+	var b := LocalTag.word_on(sc, "SectorLoot")
 	if b != null:
 		await _glide(b.get_global_rect().get_center().round(), 15)
 		b.pressed.emit()

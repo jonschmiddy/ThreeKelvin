@@ -81,12 +81,12 @@ func _run() -> void:
 		_end()
 		return
 	var bar := ""
-	var hl := sc.find_child("HereLine", true, false) as Label
-	if hl != null and hl.is_visible_in_tree():
-		bar = hl.text
+	var lt := sc.find_child("LocalTag", false, false) as LocalTag
+	if lt != null and lt.is_visible_in_tree():
+		bar = SectorScreen.here_line(Run.node_at())
 	if bar == "":
-		# (an event's band up instead of the bar: the line above covers it)
-		print("  --   LOCAL opened on an event, so its bar line is not drawn")
+		# (an event up instead of the place's tag: the line above covers it)
+		print("  --   LOCAL opened on an event, or its tag has nothing to do, so its line is not drawn")
 	else:
 		_ok("LOCAL's bar line has no dash (\"%s\")" % bar,
 			not _dashed(bar) and bar == SectorScreen.here_line(Run.node_at()))

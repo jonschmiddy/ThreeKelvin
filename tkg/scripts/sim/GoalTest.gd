@@ -228,10 +228,9 @@ static func boxes(cur: Control) -> Array:
 			out.append(["a word on the map", mg * lr])
 	var sc := cur as SectorScreen
 	if sc != null:
-		if sc._events != null and sc._events.visible:
-			out.append(["event band", sc._events.get_global_rect()])
-		if sc._quiet_holder != null and sc._quiet_holder.is_visible_in_tree():
-			out.append(["bar under the view", sc._quiet_holder.get_global_rect()])
+		if sc._events != null:
+			for r: Rect2 in sc._events.drawn_rects():
+				out.append(["the event on your ship", r])
 		if sc._hand != null and sc._hand.is_visible_in_tree():
 			out.append(["hand", sc._hand.get_global_rect()])
 		if sc._end_button != null and sc._end_button.is_visible_in_tree():

@@ -829,13 +829,9 @@ func _no_dock(what: String) -> void:
 	_ok("%s: docking refused, still on LOCAL" % what, Router.current == loc and not Router.docked)
 
 
+## LOCAL's line here says `words` (`SectorScreen.here_line`, what its tag says).
 func _bar_has(loc: SectorScreen, words: String) -> bool:
-	if loc == null:
-		return false
-	for l in loc.find_children("*", "Label", true, false):
-		if (l as Label).is_visible_in_tree() and (l as Label).text.contains(words):
-			return true
-	return false
+	return loc != null and Run.node_at() != null and SectorScreen.here_line(Run.node_at()).contains(words)
 
 
 ## A system the chart can jump to from the station (one holding an event, for GO).

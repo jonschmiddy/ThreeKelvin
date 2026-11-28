@@ -77,7 +77,7 @@ func _run() -> void:
 				d.text.skip()
 			await _frames(20)
 			await _snap("%s/%s_2_result.png" % [dir, oid])
-			var go := d.find_child("TheyAreFiring", true, false) as Button
+			var go := d.find_child("TheyAreFiring", true, false) as ShipChoices.Tag
 			if go != null:
 				go.pressed.emit()
 		for i in 600:

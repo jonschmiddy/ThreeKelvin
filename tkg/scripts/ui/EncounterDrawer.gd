@@ -16,7 +16,7 @@ const TO_SECTOR := "SCAN SECTOR"
 class OptionCard extends PanelContainer:
 	var press: Callable
 	## The left edge stripe: what kind of thing this is, or what stands in the
-	## way of it. See `tag_colour` and `choice_card`.
+	## way of it. See `tag_colour`.
 	var edge: Color = UITheme.LINE
 	## A choice you cannot afford still says what it wants -- RULING 8 -- so it
 	## is drawn and dimmed rather than hidden, and does not answer a click.
@@ -149,7 +149,7 @@ static func bill_rows(before: Dictionary, after: Dictionary) -> Array:
 		var good := (n * int(row[2])) > 0
 		out.append({
 			# the stat, the move and both ends of it, for the result's outcome
-			# line (`OutcomeRow`): "HULL 35 > 30" needs the totals, not the text
+			# line: "HULL 35 > 30" needs the totals, not the text
 			key = key, n = n, was = int(before.get(key, 0)), now = int(after.get(key, 0)),
 			good = good,
 			name = String(row[0]),
@@ -220,7 +220,7 @@ static func tag_colour(opt: Dictionary) -> Color:
 
 
 ## What a choice's card says under its words (its price, its odds, what it burns), the ink, and
-## whether it can be pressed: the band's card and the choices on your ship (`ShipChoices`) alike.
+## whether it can be pressed, for its label on your ship (`ShipChoices`).
 static func choice_note(n: MapGen.MapNode, c: Dictionary) -> Dictionary[StringName, Variant]:
 	# Ruling 8: an unaffordable hard gate greys and says by how much.
 	var note := ""
@@ -267,38 +267,6 @@ static func choice_note(n: MapGen.MapNode, c: Dictionary) -> Dictionary[StringNa
 	out[&"tone"] = tone
 	out[&"open"] = open
 	return out
-
-
-## Same plate as the encounter, number inside what you commit to; the stripe shows the gate.
-## Why: docs/why/EncounterDrawer.md#choice-cards
-static func choice_card(n: MapGen.MapNode, i: int, j: int, c: Dictionary,
-		_opt: Dictionary, on_take: Callable) -> Control:
-	var said := choice_note(n, c)
-	var note: String = said[&"note"]
-	var tone: Color = said[&"tone"]
-	var open: bool = said[&"open"]
-	var made := plate(tone, on_take.bind(i, j))
-	var card: OptionCard = made[0]
-	var col: VBoxContainer = made[1]
-	# Taller than its words, so it is a thing you press rather than a row you read.
-	card.custom_minimum_size = Vector2(150, 44)
-	if not open:
-		card.bar(false)
-	# THE WORDS AS THIS SYSTEM HAS THEM (`OptionTable.label_of`): a label may
-	# name something rolled here, as the derelict hauler's frame does.
-	var words := OptionTable.label_of(c, n)
-	var lb := UITheme.body((words if words != "" else "…").to_upper(),
-		UITheme.ICE if open else UITheme.COLD, UITheme.FS_SMALL)
-	lb.name = "Words"
-	lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(lb)
-	if note != "":
-		var nl := UITheme.body(note, tone, UITheme.FS_SMALL)
-		nl.name = "Note"
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		col.add_child(nl)
-	return card
 
 
 ## Ruling 5: a fight row prints what the dish read, `chart_from()` one scale down.

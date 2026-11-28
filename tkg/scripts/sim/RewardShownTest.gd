@@ -91,7 +91,7 @@ func _run() -> void:
 					Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 					n = _system()
 					continue
-				var reward := d.find_child("Reward", true, false) as Button
+				var reward := d.find_child("Reward", true, false) as ShipChoices.Tag
 				# A READING PAYS DATA, NOT THINGS: its result has no REWARD and is
 				# never a fight with nothing to read
 				if OptionTable.is_science(o):
@@ -108,21 +108,16 @@ func _run() -> void:
 				elif gained > 0:
 					if reward == null:
 						_fail("%s put %d on the pile and the result has no REWARD" % [tag, gained])
-					elif reward.disabled:
+					elif not reward.live:
 						_fail("%s put %d on the pile and REWARD is greyed" % [tag, gained])
 					else:
 						shown += 1
-						# ONE NAME FOR THE PILE, and the louder button (stripped-down UI 6, Nov 9)
-						var cont := d.find_child("Continue", true, false) as Button
-						if cont == null:
-							cont = d.find_child("TheyAreFiring", true, false) as Button
-						var sb := reward.get_theme_stylebox(&"normal") as StyleBoxFlat
+						# WHAT LANDED, AS A COUNT (Jon, Nov 15: "just X items"), a word in the stack
 						if not named_seen:
 							named_seen = true
-							var csb: StyleBoxFlat = (cont.get_theme_stylebox(&"normal") as StyleBoxFlat) if cont != null else null
-							_ok("the pile's button says SECTOR LOOT, in ember over the plain button beside it (%s, %s)" % [reward.text, cont.text if cont != null else "none"],
-								reward.text == "SECTOR LOOT" and sb != null and sb.border_color.is_equal_approx(UITheme.EMBER)
-								and cont != null and (csb == null or not csb.border_color.is_equal_approx(UITheme.EMBER)))
+							var want := ShipChoices._loot_word(d.out)
+							_ok("the pile's word over your ship is a count, %s, bracketed in the stack (%s)" % [want, reward.verb],
+								reward.verb == want and reward.loot)
 					# CONTINUE with REWARD unopened: the things stay in SECTOR LOOT
 					if reward != null and not left_ok:
 						d.continue_on()
@@ -134,7 +129,7 @@ func _run() -> void:
 				elif reward != null:
 					_fail("%s put nothing on the pile and the result has REWARD" % tag)
 				d.queue_free()
-	_ok("a result with loot was checked for its button's name and ink", named_seen)
+	_ok("a result with loot was checked for its word", named_seen)
 	print("  %d outcomes resolved, %d put something on the pile, %d showed REWARD" % [outcomes, paid, shown])
 	print("  the old rule (`module` only) showed no REWARD on %d of them:" % missed_before.size())
 	for t in missed_before:

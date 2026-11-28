@@ -156,9 +156,9 @@ func _offered(loc: SectorScreen) -> void:
 	_ok("not pressable with the run over (%s): only pressable things look pressable" % dead, not dead)
 
 
-func _bar_line(loc: SectorScreen) -> String:
-	var l := loc.find_child("HereLine", true, false) as Label
-	return l.text if l != null else ""
+## LOCAL's line here (its tag says it, the station's own picture taking "A STATION HERE").
+func _bar_line(_loc: SectorScreen) -> String:
+	return SectorScreen.here_line(Run.node_at()) if Run.node_at() != null else ""
 
 
 ## The pointer on it lights the bay over HOVER_S and off again; nothing that takes clicks moves.

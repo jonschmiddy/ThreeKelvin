@@ -906,8 +906,8 @@ func _draw_edge_marks(status: String) -> void:
 		var nm := ""
 		var names: Array = [""]
 		if String(w[5]) != "":
-			names = [OutcomeRow.fit(String(w[5]), UITheme.FS_SMALL, MARK_NAME_MOST),
-				OutcomeRow.fit(String(w[5]), UITheme.FS_SMALL, MARK_NAME_SHORT)]
+			names = [UITheme.fit_text(String(w[5]), UITheme.FS_SMALL, MARK_NAME_MOST),
+				UITheme.fit_text(String(w[5]), UITheme.FS_SMALL, MARK_NAME_SHORT)]
 			# (a short name, YOU or GENO, is the same both cuts: tried once)
 			if names[1] == names[0]:
 				names.resize(1)

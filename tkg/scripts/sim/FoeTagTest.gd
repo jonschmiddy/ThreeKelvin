@@ -258,7 +258,7 @@ func _take_on_local(oid: StringName, j: int) -> StringName:
 	var r: Dictionary = await d.choose(j)
 	await _tree.process_frame
 	if not r.get("fight_now", false):
-		var go := d.find_child("TheyAreFiring", true, false) as Button
+		var go := d.find_child("TheyAreFiring", true, false) as ShipChoices.Tag
 		if go == null:
 			_quiet_fail("%s: no THEY ARE FIRING after the choice" % oid)
 			return &""

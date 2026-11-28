@@ -1563,28 +1563,12 @@ step "The station's mouth is the dock button, and LOCAL's dock starts from where
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet dockmouthtest 300 	"the mouth docks from where your ship sits, lit as Jon picked" 	"the mouth, its light or LOCAL's dock is wrong (sheet=DockMouthTest)" 	--headless --path "$PROJECT" -- sheet=DockMouthTest
 }
 
-unit_banddroptest() {
-step "The event band drops without a jump"
-# It moved up to 29 px a frame on a middle-length event (a cubic ease-in ends at
-# three times its average speed). LOCAL's band opened on the shortest, a middle
-# and the longest event, NOT NOW pressed, and its top edge measured every frame
-# of the drop: never over LocalEventDrawer.DROP_MAX_PX, and gone at the end.
-if ALLOW_EXTRA='resources still in use at exit|RID allocations of type .* were leaked at exit' 	run_godot banddroptest 180 --headless --fixed-fps 60 --path "$PROJECT" -- sheet=BandDropTest; then
-	if grep -qE '^banddroptest: PASS' "$LOG_DIR/banddroptest.log"; then
-		ok "the band drops under ten pixels a frame"
-	else
-		bad "the band jumps as it drops"
-		grep -E 'FAIL' "$LOG_DIR/banddroptest.log" | sed 's/^/        /'
-	fi
-fi
-}
-
 unit_outcometest() {
 step "An event's result says what you end up with"
-# An event's result says what moved, in every look and layout, and nothing pressable moves.
+# An event's result says what moved, over your ship, and the stack keeps off itself.
 # Why: docs/why/validate.md#unit_outcometest
 GATE_FAIL_RE='FAIL' ALLOW_EXTRA="$GATE_LEAKS" gate_sheet outcometest 240 \
-	"every look says what moved, fits, and C flies without moving a button" \
+	"the reward stack says what moved and keeps off itself" \
 	"an event's result misstates or overlaps what you end up with" \
 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=OutcomeTest
 }

@@ -4,7 +4,7 @@ extends Control
 ## THE CHOICES ON YOUR OWN SHIP (Jon, Nov 15, C with BEAT): LOCAL's event with no band. The event tag pins
 ## to whoever talks; a second after its text is in, the choices settle onto the parts of your ship
 ## that would do the work (`ShipParts`); then the answer replaces the event tag, what you got rises over
-## your ship and the bow flies on. Behind `LocalEventDrawer.layout`. Why: docs/why/ShipChoices.md#on-your-ship
+## your ship and the bow flies on. LOCAL's one layout. Why: docs/why/ShipChoices.md#on-your-ship
 
 ## After the text is in, before the choices come (BEAT, Jon); the brackets' settle.
 const BEAT_S := 1.0
@@ -176,6 +176,25 @@ func clear() -> void:
 	_clear(&"")
 
 
+## What is drawn on the scene now, in global px: the event tag, the labels and part boxes, the reward
+## stack's rows. For A.S.H. and the goal line to keep off; the rest of this full-screen layer is clear.
+func drawn_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for c in get_children():
+		var k := c as Control
+		if k != null and k.is_visible_in_tree() and k.size.x > 0.0 and k.size.y > 0.0:
+			out.append(k.get_global_rect())
+	if not showing or _on_ship <= 0.0:
+		return out
+	var f := UITheme.pixel_font()
+	var xf := get_global_transform()
+	for row: Array in _rows:
+		if row.size() >= 3:
+			var w := f.get_string_size(String(row[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, FS).x
+			out.append(xf * Rect2(row[2] as Vector2, Vector2(w, ROW_H)))
+	return out
+
+
 ## AT REST, THE ONE WAY ON (Jon, Nov 15): nothing up on LOCAL, the bridge's SCAN SECTOR, dim
 ## until pointed at. Not in a fight, and not while an event is about to open (`_process`).
 func idle() -> void:
@@ -197,14 +216,16 @@ func _clear(m: StringName) -> void:
 	_on_ship = 0.0
 	_wait = -1.0
 	_hover = -1
+	# (out of the tree at once, so the next page's words keep their names: "Choice0", "ScanSector")
 	for mk in _marks:
-		if mk.tag != null:
-			mk.tag.queue_free()
-		if mk.hit != null:
-			mk.hit.queue_free()
+		for t: Control in [mk.tag, mk.hit]:
+			if t != null:
+				remove_child(t)
+				t.queue_free()
 	_marks.clear()
 	_rows.clear()
 	if event_tag != null:
+		remove_child(event_tag)
 		event_tag.queue_free()
 		event_tag = null
 	_key = ""

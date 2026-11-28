@@ -198,8 +198,8 @@ static func act(id: StringName) -> String:
 		&"loot":
 			if sc == null:
 				return ""
-			var b := sc.find_child("SectorLoot", true, false) as Button
-			if b != null and b.is_visible_in_tree():
+			var b := LocalTag.word_on(sc, "SectorLoot")
+			if b != null:
 				b.pressed.emit()
 				return "pressed SECTOR LOOT"
 		&"dock":

@@ -5,8 +5,8 @@ extends RefCounted
 ## Nothing is drawn across anything else; `-- subjecttest` holds every subject to it.
 ## Why: docs/why/LocalSubject.md#subject-staging
 
-## The event's band on LOCAL (`LocalEventDrawer.H`) and the air kept round the
-## subject's box.
+## The foot of LOCAL kept clear under the subject (the old event band's 190 px; subjects
+## are staged to it), and the air kept round the subject's box.
 const BAND := 190.0
 const PAD := 10.0
 ## The stagings the last `plan` drew fewer of than asked, to keep them clear.

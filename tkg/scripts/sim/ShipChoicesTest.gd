@@ -23,7 +23,6 @@ func _run() -> void:
 	await Harness.frames(_tree, 2)
 	_report("report" in OS.get_cmdline_user_args())
 	_switch()
-	LocalEventDrawer.layout = &"ship"
 	Router.animate_in_harness = true
 	Rng.forced = 1
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
@@ -116,21 +115,10 @@ func _report(all: bool) -> void:
 	_ok("every authored choice lands on a part (%d encounters)" % total, total > 0)
 
 
-## The switch: off in exports and in every harness, on in an editor play run (F5) or when asked.
+## No switch any more (stage 2): the choices are on your ship in every build, harnesses too.
 func _switch() -> void:
-	var cases := [[["localeventtest"], true, &"band"], [[], true, &"ship"], [[], false, &"band"],
-		[["shipchoices"], false, &"ship"], [["nolauncher", "seed", "123"], true, &"ship"],
-		[["sheet=OutcomeTest"], true, &"band"], [["band"], true, &"band"]]
-	var good := true
-	for c: Array in cases:
-		var got := LocalEventDrawer.default_layout(PackedStringArray(c[0]), bool(c[1]))
-		if got != c[2]:
-			good = false
-			print("  switch: %s dev=%s gave %s" % [c[0], c[1], got])
-	_ok("the switch: off in exports and harnesses, on in a play run or with -- shipchoices", good)
-	# (a play run with the layout asked for is a player's run: the zoom ladder and the real doors)
-	_ok("-- shipchoices alone is a play run, not a harness", not TestRun.active_for(PackedStringArray(["shipchoices"])) 		and not TestRun.active_for(PackedStringArray(["band"])) and TestRun.active_for(PackedStringArray(["shipchoices", "localeventtest"])))
-	_ok("this harness ran with it off until it asked", LocalEventDrawer.default_layout(OS.get_cmdline_user_args(), DevMode.available) == &"band")
+	_ok("-- shipchoices and -- band are no longer a player's flags", not "shipchoices" in TestRun.PLAYER_ARGS
+		and not "band" in TestRun.PLAYER_ARGS)
 
 
 # --------------------------------------------------------------- the flow
@@ -194,7 +182,7 @@ func _beat_and_click(_n: MapGen.MapNode) -> void:
 	_d.open(0)
 	await Harness.frames(_tree, 4)
 	var ov := _ov()
-	if not _ok("the event opened on the ship (an event tag, no band)", ov != null and ov.event_tag != null and _d.panel == null):
+	if not _ok("the event opened on the ship (an event tag, no band)", ov != null and ov.event_tag != null and _d.get("panel") == null):
 		return
 	var c0 := _tag("Choice0")
 	_ok("step 1: the event tag prints, nothing on the ship yet", _d.text != null and not _d.text.done and not ov.showing and c0 != null and not c0.visible)
@@ -253,7 +241,7 @@ func _beat_and_click(_n: MapGen.MapNode) -> void:
 	var words := tag.get_child_count() if tag != null else 0
 	_ok("and the place's tag shows only with something to do (%d words, \"%s\")" % [words, tag.line if tag != null else ""],
 		tag != null and (tag.visible == (words > 0)))
-	_ok("the shelf is not shown", not (_sc.get("_quiet_holder") as Control).visible)
+	_ok("there is no shelf", _sc.get("_quiet_holder") == null and _sc.find_child("HereLine", true, false) == null)
 
 
 func _not_now() -> void:
@@ -266,12 +254,12 @@ func _not_now() -> void:
 		tag0.fill(_d.node)
 		await Harness.frames(_tree, 2)
 	_ok("an event about to open on its own: no OPEN IT on the place's tag",
-		tag0 != null and tag0.find_child("OPENIT", false, false) == null)
+		tag0 != null and tag0.find_child("OpenIt", false, false) == null)
 	_d.deferred = []
 	if tag0 != null:
 		tag0.fill(_d.node)
 		await Harness.frames(_tree, 2)
-	_ok("  nor before it was put off", tag0 != null and tag0.find_child("OPENIT", false, false) == null)
+	_ok("  nor before it was put off", tag0 != null and tag0.find_child("OpenIt", false, false) == null)
 	if not await _open_settled(1):
 		_ok("%s opened" % _d.node.options[1], false)
 		return
@@ -282,7 +270,7 @@ func _not_now() -> void:
 	_ok("NOT NOW: the event is gone and nothing was taken", _d.page == &"" and _d.choice == -1)
 	var tag := _sc.find_child("LocalTag", false, false) as LocalTag
 	await Harness.frames(_tree, 2)
-	var oi: ShipChoices.Tag = tag.find_child("OPENIT", false, false) as ShipChoices.Tag if tag != null else null
+	var oi: ShipChoices.Tag = tag.find_child("OpenIt", false, false) as ShipChoices.Tag if tag != null else null
 	_ok("the tag offers OPEN IT", oi != null and oi.is_visible_in_tree())
 	if oi != null:
 		await _click(oi)
@@ -553,11 +541,10 @@ func _watch(what: String, cap: int) -> void:
 	_ok("  and no black laid over the screen as the event opens (%d frames)" % blacks, blacks == 0)
 
 
-## The part click and the band's card resolve the same (the same choice, band, text and bill).
+## The part click and the one rule called straight resolve the same (the same choice, band, text and bill).
 func _same_as_the_card() -> void:
 	var got: Array = []
-	for lay: StringName in [&"ship", &"band"]:
-		LocalEventDrawer.layout = lay
+	for lay: StringName in [&"click", &"call"]:
 		Rng.forced = 7
 		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 		var n := _node()
@@ -574,7 +561,7 @@ func _same_as_the_card() -> void:
 		if d.text != null:
 			d.text.skip()
 		var r: Dictionary
-		if lay == &"ship":
+		if lay == &"click":
 			var ov := d.get("_ship") as ShipChoices
 			var f := 0
 			while not ov.showing and f < 240:
@@ -590,8 +577,7 @@ func _same_as_the_card() -> void:
 		got.append([r.get("band", -1), String((r.get("res", {}) as Dictionary).get("text", "")),
 			(r.get("bill", []) as Array).map(func(b: Dictionary) -> int: return int(b.n))])
 		holder.queue_free()
-	LocalEventDrawer.layout = &"ship"
-	_ok("a part's label resolves as the band's card does: %s" % [got[0][2]], got.size() == 2 and got[0] == got[1] and String(got[0][1]) != "")
+	_ok("a part's label resolves as `choose` called straight does: %s" % [got[0][2]], got.size() == 2 and got[0] == got[1] and String(got[0][1]) != "")
 
 
 # --------------------------------------------------------------- the box test
