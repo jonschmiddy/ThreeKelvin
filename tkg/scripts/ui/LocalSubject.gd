@@ -587,6 +587,9 @@ func _turn(rec: Dictionary, rot: float, shift: Vector2) -> void:
 		rec.turner = tr
 	var own := float(rec.turn) * (-1.0 if flip else 1.0)
 	tr.turn(own + rot, shift)
+	# (where it was turned to, for `ink_rects`: the turner's picture is padded square, mostly air)
+	rec.turned_to = Vector3(own + rot, shift.x, shift.y)
+	rec.turned_px = px
 	var spr: Sprite2D = rec.sprite
 	spr.texture = tr.texture()
 	spr.scale = Vector2.ONE
@@ -1764,6 +1767,47 @@ func drawn_rects() -> Array[Rect2]:
 		var sz := spr.texture.get_size() * spr.scale
 		var c := (rec.node as Node2D).get_global_transform().origin
 		out.append(Rect2(c - sz * 0.5, sz))
+	return out
+
+
+## A pixel-turned piece's ink on screen: its source picture's ink, scaled and turned as last asked of
+## its turner, about the sprite's middle (the turner's own picture is a padded square).
+func _turned_ink(rec: Dictionary) -> Rect2:
+	var spr: Sprite2D = rec.sprite
+	var src: Texture2D = (rec.orig as Dictionary).get(1.0) if rec.get("orig") is Dictionary else null
+	var file := String((rec.info as Dictionary).get("file", ""))
+	var ink := Rect2(SubjectMask.ink_of(file))
+	var full := Vector2(src.get_size()) if src != null else ink.size
+	if not ink.has_area():
+		ink = Rect2(Vector2.ZERO, full)
+	var to: Vector3 = rec.turned_to
+	var k := float(rec.scale) * _scale
+	var box := Rect2((ink.position - full * 0.5) * k, ink.size * k)
+	if bool(rec.flip):
+		box.position.x = -box.end.x
+	var xf := spr.get_global_transform()
+	var at := xf * Vector2(to.y, to.z)
+	var r := Rect2()
+	var first := true
+	for q: Vector2 in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
+		var g := at + xf.basis_xform(q.rotated(to.x))
+		r = Rect2(g, Vector2.ZERO) if first else r.expand(g)
+		first = false
+	return r
+
+
+## Every placed piece's ink on screen, a pixel-turned one's from its source art (`_turned_ink`), for the
+## harnesses; `ink_rects` keeps the turner's padded square, the air LOCAL's overlays keep off.
+func true_ink_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var all := ink_rects()
+	var i := 0
+	for rec: Dictionary in _placed:
+		var spr: Sprite2D = rec.sprite
+		if spr.texture == null or not spr.is_visible_in_tree():
+			continue
+		out.append(_turned_ink(rec) if rec.get("turner") != null and rec.has("turned_to") else all[i])
+		i += 1
 	return out
 
 

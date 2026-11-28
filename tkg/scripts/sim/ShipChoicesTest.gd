@@ -690,8 +690,8 @@ func _boxes(ov: ShipChoices, where := false) -> Array[String]:
 				bad.append("%s on %s%s" % [keys[a], keys[b], " (%s, %s)" % [boxes[keys[a]], boxes[keys[b]]] if where else ""])
 	var inv := ov.get_global_transform().affine_inverse()
 	var others := {"hull": ov.get("_hull"), "talker": ov.get("_pin")}
-	# (`pieces`: and every loose piece of the scene too, reported. Nov 28: a label met one on 25 encounters
-	# on the heavy hulls, the fuel cache no longer among them; labels do not yet keep off them)
+	# (`pieces`: every loose piece of the scene too, as `LocalSubject.ink_rects` boxes it. Nov 28: 26
+	# encounters on the heavy hulls, the fuel cache not among them)
 	if "pieces" in OS.get_cmdline_user_args():
 		var pieces: Array = ov.get("_others")
 		for i in pieces.size():

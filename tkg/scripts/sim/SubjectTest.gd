@@ -373,8 +373,9 @@ func _kept_round3(view_size: Vector2, box: Rect2, ship: Rect2, ship_mid: float) 
 		if oid in PLATES3:
 			var sr := sub.st_rect
 			var vs: Vector2 = sc._view.size
-			if sub._st.is_empty() or sr.end.x < vs.x or sr.position.y >= 0.0 or sr.end.y < vs.y:
-				live_bad.append("%s: its plate not pinned off the right, top and bottom (%s)" % [oid, sr])
+			if sub._st.is_empty() or sr.end.x < vs.x or _ends_wrong(sub._st.info, sr, vs) != "":
+				live_bad.append("%s: its plate not pinned off the right, its ends wrong (%s: %s)" % [oid, sr,
+					"no structure" if sub._st.is_empty() else _ends_wrong(sub._st.info, sr, vs)])
 			if sub.get_index() >= sc._view._row.get_index():
 				live_bad.append("%s: its plate not behind the hulls" % oid)
 		for rec: Dictionary in sub._placed:
@@ -932,6 +933,25 @@ func _piece_wrong(pid: StringName) -> String:
 	return ""
 
 
+## A big structure's top and bottom as they show (`sr` in a view of `view_size`): an edge its art is cut at
+## runs off the view, an edge drawn inside its canvas shows on it (the automatic dock's art fills rows
+## 173 to 407 of 530, so its canvas need not run off). "" when both are right.
+func _ends_wrong(info: Dictionary, sr: Rect2, view_size: Vector2) -> String:
+	var ink := Rect2(SubjectMask.ink_of(String(info.get("file", ""))))
+	if not ink.has_area():
+		ink = Rect2(Vector2.ZERO, sr.size)
+	var out: Array[String] = []
+	if ink.position.y <= 0.0 and sr.position.y >= 0.0:
+		out.append("its cut top does not run off (%d)" % sr.position.y)
+	if ink.position.y > 0.0 and sr.position.y + ink.position.y < 0.0:
+		out.append("its drawn top runs off (%d)" % (sr.position.y + ink.position.y))
+	if ink.end.y >= sr.size.y and sr.end.y < view_size.y:
+		out.append("its cut foot stops short of the bottom (%d < %d)" % [sr.end.y, view_size.y])
+	if ink.end.y < sr.size.y and sr.position.y + ink.end.y > view_size.y:
+		out.append("its drawn foot runs off (%d > %d)" % [sr.position.y + ink.end.y, view_size.y])
+	return ", ".join(out)
+
+
 ## What is wrong with a big structure's staging on LOCAL's view (`view_size`,
 ## your ship at `ship`, its slot's middle row `ship_mid`), or nothing.
 func _structure_wrong(id: String, planned: Array, view_size: Vector2, ship: Rect2, ship_mid: float) -> Array[String]:
@@ -943,10 +963,9 @@ func _structure_wrong(id: String, planned: Array, view_size: Vector2, ship: Rect
 	var sr := SubjectPlan.structure_rect(StringName(m.id), view_size, ship_mid)
 	if sr.end.x < view_size.x:
 		out.append("%s: short of the right edge (%d < %d)" % [id, sr.end.x, view_size.x])
-	if sr.position.y >= 0.0:
-		out.append("%s: does not run off the top (%d)" % [id, sr.position.y])
-	if sr.end.y < view_size.y:
-		out.append("%s: stops short of the bottom (%d < %d)" % [id, sr.end.y, view_size.y])
+	var ends := _ends_wrong(SubjectMask.piece_info(StringName(m.id)), sr, view_size)
+	if ends != "":
+		out.append("%s: %s" % [id, ends])
 	if sr.position.x < ship.end.x + 8.0:
 		out.append("%s: reaches your ship (from x %d, your ship to %d)" % [id, sr.position.x, ship.end.x])
 	if sr.position.x < view_size.x * 0.5:
@@ -1080,8 +1099,9 @@ func _live_structure(oid: StringName) -> void:
 	var art := sc._view.ship_view()
 	var ship := Rect2(art.ship_rect().position + art.global_position - sc._view.global_position, art.ship_rect().size)
 	print("  ..   %s's structure at %s in a %dx%d view; your ship %s" % [oid, sr, vs.x, vs.y, ship])
-	_ok("  pinned: past the right edge (%d >= %d), off the top (%d) and the bottom (%d >= %d)" % [sr.end.x, vs.x, sr.position.y, sr.end.y, vs.y],
-		sr.end.x >= vs.x and sr.position.y < 0.0 and sr.end.y >= vs.y)
+	var ends := _ends_wrong(sub._st.info, sr, vs)
+	_ok("  pinned: past the right edge (%d >= %d), its top and bottom %s" % [sr.end.x, vs.x, ends if ends != "" else "cut off the view or drawn on it"],
+		sr.end.x >= vs.x and ends == "")
 	_ok("  clear of your ship (%d px of sky between)" % (sr.position.x - ship.end.x), sr.position.x >= ship.end.x + 8.0)
 	_ok("  behind the hulls, and it takes no clicks", sub.get_index() < sc._view._row.get_index() and sub.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 	if sc._events != null:
@@ -1238,6 +1258,13 @@ func _live(oid: StringName) -> void:
 		_ok("and none under the event tag (%d)" % under, under == 0)
 		if near > under:
 			print("  --   %d of its pieces reach a label on your ship" % (near - under))
+			# (the piece's own ink, turned as drawn: Nov 28's fuel cache met a label by its padded square only)
+			var inked := 0
+			for r in sub.true_ink_rects():
+				for e: Rect2 in sc._events.drawn_rects():
+					if r.intersects(e) and not r.intersects(ov.event_tag.get_global_rect()):
+						inked += 1
+			print("  --     %d by its ink" % inked)
 	_ok("in the scene's depth: behind the hulls", sub.get_index() < sc._view._row.get_index())
 	# Parts stay on the hull after the band folds and LOCAL lays out again (the review shots).
 	var mp := _mounts_of(sc)
@@ -1310,10 +1337,12 @@ func _live_wrecks(oid: StringName) -> Array:
 		sets.append(avoid)
 		var hits := 0
 		var on_words := 0
-		for r in sub.drawn_rects():
+		# (each piece's ink as drawn, not its canvas: a turned tank's 122 px square is mostly air)
+		for r in sub.true_ink_rects():
 			for e: EnemySlot in sc._view._made:
 				if r.intersects(e.holder_rect()):
 					hits += 1
+					print("  ..     piece %s on wreck %s" % [r, e.holder_rect()])
 				# AND NONE UNDER ITS WORDS: a name over a piece of the scene
 				# cannot be read (Jon's rule: fit means nothing overlaps)
 				for w in _words_of(e):
