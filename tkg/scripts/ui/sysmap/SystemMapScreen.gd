@@ -55,6 +55,8 @@ var _danger_text: Label
 var _danger_cells: HBoxContainer
 var _tier_text: Label
 var _names_btn: Button
+## VIEW: NAMES, ORBITS, LOCATION and the key (5B).
+var view_menu: ViewMenu
 var _orbits_btn: Button
 ## Static view toggles: the screen is rebuilt every visit. A session preference.
 static var names_on := true
@@ -163,10 +165,11 @@ func _init() -> void:
 	var strip_gap := Control.new()
 	strip_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_strip.add_child(strip_gap)
-	_names_btn = StarchartScreen.bar_button("", _on_names, 112)
-	_strip.add_child(_names_btn)
-	_orbits_btn = StarchartScreen.bar_button("", _on_orbits, 112)
-	_strip.add_child(_orbits_btn)
+	# ONE VIEW BUTTON holds the switches and the key (Jon, Nov 28, 5B). Why: docs/why/ViewMenu.md#one-view-button
+	view_menu = ViewMenu.new()
+	_strip.add_child(view_menu)
+	_names_btn = view_menu.add_switch(Widgets.button("", _on_names))
+	_orbits_btn = view_menu.add_switch(Widgets.button("", _on_orbits))
 	if NavField.used():
 		_row_plate = NavField.row_plate(_strip)
 		root.add_child(_row_plate)
@@ -232,6 +235,36 @@ func _init() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frame.add_child(bar)
 	_scale_bar = bar
+	_build_location()
+
+	panel = SystemPanelS.new()
+	panel.screen = self
+	var side_wrap := Widgets.panel_with(panel)
+	if NavField.used():
+		side_wrap.add_theme_stylebox_override("panel", NavField.plate_style())
+	mid.add_child(side_wrap)
+
+	# THE KEY, in the drop-down under the switches (5B): no band along the foot.
+	var key := VBoxContainer.new()
+	key.name = "Key"
+	key.add_theme_constant_override("separation", 3)
+	for k in KEY:
+		var item := HBoxContainer.new()
+		item.add_theme_constant_override("separation", 5)
+		var g: Control = KeyGlyphS.new()
+		g.set("glyph", k[0])
+		g.set("colour", key_colour(k[0]))
+		item.add_child(g)
+		item.add_child(UITheme.body(k[1], UITheme.COLD, UITheme.FS_SMALL))
+		key.add_child(item)
+	view_menu.rule()
+	view_menu.add_key(key)
+	_key_row = key
+
+
+## LOCATION stays on the picture above the scale bar, not in VIEW (Jon, Nov 28: "needs the
+## [ ] Location back above the scale"). Why: docs/why/ViewMenu.md#one-view-button
+func _build_location() -> void:
 	_loc_btn = Widgets.button("", _on_location)
 	_loc_btn.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
 	_loc_btn.add_theme_color_override("font_hover_color", UITheme.ICE)
@@ -247,62 +280,6 @@ func _init() -> void:
 	_loc_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_frame.add_child(_loc_btn)
 	_paint_location()
-
-	panel = SystemPanelS.new()
-	panel.screen = self
-	var side_wrap := Widgets.panel_with(panel)
-	if NavField.used():
-		side_wrap.add_theme_stylebox_override("panel", NavField.plate_style())
-	mid.add_child(side_wrap)
-
-	var key := HBoxContainer.new()
-	key.add_theme_constant_override("separation", 8)
-	key.add_child(UITheme.body("KEY", UITheme.COLD, UITheme.FS_SMALL))
-	for k in KEY:
-		var item := HBoxContainer.new()
-		item.add_theme_constant_override("separation", 3)
-		var g: Control = KeyGlyphS.new()
-		g.set("glyph", k[0])
-		g.set("colour", key_colour(k[0]))
-		item.add_child(g)
-		item.add_child(UITheme.body(k[1], UITheme.COLD, UITheme.FS_SMALL))
-		key.add_child(item)
-	root.add_child(key_foot(key))
-	_key_row = key
-
-
-## THE KEY ON LOCAL'S STRIP (Jon, Nov 11): under the map and the panel, the screen's width, the row
-## at the strip's left padding, where LOCAL's words start. The star chart's too.
-## The band and the row are siblings, so a fade takes each once; the ladder slides their holder.
-static func key_foot(key: HBoxContainer) -> HBoxContainer:
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 5)
-	var hold := Control.new()
-	hold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	foot.add_child(hold)
-	var sb := UITheme.quiet_strip(SectorScreen.DRAWER_A, true)
-	var band := Panel.new()
-	band.name = "KeyBand"
-	band.add_theme_stylebox_override("panel", sb)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	band.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hold.add_child(band)
-	var mid := MarginContainer.new()
-	mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mid.add_theme_constant_override("margin_left", int(sb.content_margin_left))
-	mid.add_theme_constant_override("margin_top", int(sb.content_margin_top))
-	key.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	key.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	mid.add_child(key)
-	hold.add_child(mid)
-	# (one height on both screens: the chart's glyphs are 13 px, the map's 12; whole px, top-aligned)
-	var fit := func() -> void:
-		hold.custom_minimum_size.y = maxf(key.get_combined_minimum_size().y, 13.0) + sb.get_minimum_size().y
-	key.minimum_size_changed.connect(fit)
-	fit.call()
-	return foot
 
 
 ## A beacon kind's colour: the drawer's tag colours, and the dock in ice.
@@ -780,8 +757,8 @@ static func fill_danger(text: Label, cells: HBoxContainer, tier: Label, n: MapGe
 ## The toolbar's two toggles, saying what a press does now, and what they
 ## change set on the view and the overlay.
 func _paint_toggles() -> void:
-	_names_btn.text = "HIDE NAMES" if names_on else "SHOW NAMES"
-	_orbits_btn.text = "HIDE ORBITS" if orbits_on else "SHOW ORBITS"
+	Widgets.paint_toggle(_names_btn, "NAMES", names_on, UITheme.ICE)
+	Widgets.paint_toggle(_orbits_btn, "ORBITS", orbits_on, UITheme.ICE)
 	if overlay != null:
 		overlay.names_on = names_on
 		overlay.queue_redraw()
@@ -1880,10 +1857,8 @@ func calm_end() -> void:
 
 ## The map's UI leaves before the camera moves and returns after; the panel and strip stay.
 ## Why: docs/why/SystemMapScreen.md#ladder-ui
+## the key, in VIEW's drop-down (5B)
 var _key_row: Control = null
-## LOCAL's strip behind the KEY row (`_key_foot`)
-var _key_band: Panel:
-	get: return _key_row.get_parent().get_parent().get_child(0) as Panel if _key_row != null and _key_row.get_parent() != null else null
 var _scale_bar: Control = null
 
 
@@ -1899,9 +1874,9 @@ var _row_plate: PanelContainer = null
 var _gas_ext: TextureRect = null
 
 
-## The KEY band's holder, which the ladder slides down off the screen and back (Jon, Nov 11).
+## No band along the foot to slide since the key went into VIEW (Jon, Nov 28, 5B).
 func ladder_foot() -> Control:
-	return _key_band.get_parent() as Control if _key_band != null and is_instance_valid(_key_band) else null
+	return null
 
 
 ## The side bar, for the ladder to swap in place (`SideSwap`).
@@ -1910,9 +1885,10 @@ func ladder_side() -> Control:
 
 
 func ladder_chrome(k: float) -> void:
-	# (on the calm ladder the KEY band slides, `ladder_foot`; it never fades)
-	for c: CanvasItem in ([_scale_bar, _loc_btn] if ZoomLadder.calm_moving() else [_key_row, _key_band, _scale_bar, _loc_btn]):
+	for c: CanvasItem in [_scale_bar, _loc_btn]:
 		ZoomLadder.fade_chrome(c, k)
+	if k > 0.0 and view_menu != null and view_menu.is_open():
+		view_menu.set_open(false)
 	if overlay != null:
 		overlay.label_a = 1.0 - k
 		overlay.hush_labels = k >= 0.999

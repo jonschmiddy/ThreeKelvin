@@ -8,7 +8,7 @@ Above `static var dest_override := ""`:
 SAVE MY LOGS: one zip a friend can drag into the chat.
 
 Without it, sending what went wrong means finding a hidden AppData folder.
-So one button (Settings' PLAYTEST row, and the game-over panel) writes ONE
+So one button (Settings' PLAYTEST row; the death letter's went Nov 28, the win's Nov 29) writes ONE
 zip to the Desktop -- or into the game's own folder if the Desktop cannot be
 written -- and opens the folder with it selected.
 

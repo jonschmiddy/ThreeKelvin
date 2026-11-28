@@ -222,82 +222,60 @@ var source_rarity: int = 0
 const KW_NEGATE := "Negate"
 const KW_GROWS := "Grows"
 
+## ONE GENERAL DEFINITION PER WORD, with no number (Jon, Nov 29: "Each card effect should have one
+## general definition"); the card's face carries its number. Why: docs/why/CardData.md#keyword-glossary
+const DEFS := {
+	"Block": "Stops damage until the enemy's turn ends.",
+	"Brace": "Takes damage before your hull does. Makes heat each turn you have it.",
+	"Brace from heat": "More brace the hotter you are.",
+	KW_NEGATE: "Stops the next attack on you.",
+	"Feedback": "Each attack on you this fight hits back.",
+	"Salvo": "Hits harder if you attacked earlier this turn.",
+	"Lock on": "Your next attack this turn hits harder. Stacks.",
+	"Charge": "Fires on a later turn.",
+	KW_GROWS: "Playing it makes every Grows card hit harder this fight.",
+	"Heat scaling": "Hits harder the hotter you are.",
+	"Damage from heat": "One hit. Your heat sets how hard.",
+	"Flashpoint": "Hits harder if it pushes your heat over the cap.",
+	"Heal": "Repairs hull.",
+	"Emergency repair": "Repairs more the more damaged you are.",
+	"Vent": "Lowers your heat.",
+	"Attack drone": "Launches a drone that hits your target at the start of each of your turns.",
+	"Screen drone": "Launches a drone that gives you brace at the start of each of your turns.",
+	"Evoke": "Your attack drones fire one last time, then leave.",
+	"Fused": "Stays in your hand when your turn ends.",
+	"Corrode": "Damages your hull if it's in your hand when your turn ends.",
+	"Smoulder": "Gives you heat if it's in your hand when your turn ends.",
+	"Discard": "Moves cards from your hand to your discard pile.",
+	"Decommission": "Removes cards from this fight.",
+	"Credit cost": "Costs credits to play.",
+}
+
+
+## The words this card prints, each with its one definition, in the card's order.
 func keywords() -> Array:
 	var out: Array = []
-	# Each definition carries this card's real number (Jon, Nov 16: no "this much").
-	if block > 0 and block_heat_scale > 0:
-		out.append(["Block", ("Stops the next %d damage, plus 1 for every %d heat you have, until the end"
-			+ " of the enemy's turn. Right now that is %d.") % [block, block_heat_scale, block_now()]])
-	elif block > 0:
-		out.append(["Block", "Stops the next %d damage until the end of the enemy's turn." % block])
-	if brace > 0 or brace_from_heat:
-		# BRACE, not 'brace': it is the word the card prints, and a glossary must match the card.
-		out.append(["Brace", "Soaks damage before your hull. Generates 1 heat each turn while it lasts."])
-	if brace_from_heat:
-		out.append(["Brace from heat", "Gives brace equal to half your heat, plus 2. Right now that is %d."
-			% maxi(2, _heat() / 2 + 2)])
-	if feedback > 0:
-		out.append(["Feedback", "When an enemy attacks you, it takes %d damage." % feedback])
-	if negate_next:
-		out.append([KW_NEGATE, "The next attack on you does nothing."])
-	if is_feed():
-		out.append(["Salvo", "Your guns get +%d Salvo until the end of next turn." % salvo])
-	elif salvo > 0:
-		out.append(["Salvo", "+%d damage per hit if you already attacked this turn." % salvo])
-	if charge_turns > 0:
-		var t := charge_turns_now()
-		out.append(["Charge", "Fires %d turn%s after you play it." % [t, "" if t == 1 else "s"]])
-	if adapt > 0:
-		out.append([KW_GROWS, "Playing any Grows card gives all Grows cards +%d damage per hit this fight."
-			% adapt])
-	if heat_scale > 0:
-		out.append(["Heat scaling", "+1 damage per hit for every %d heat you have." % heat_scale])
-	if heal_heat_scale > 0:
-		out.append(["Heal", "Repairs %d hull, plus 1 for every %d heat you have. Right now that is %d."
-			% [heal, heal_heat_scale, heal_now()]])
-	if heal_scale > 0:
-		out.append(["Emergency repair",
-			"Repairs %d hull, plus 1 for every %d hull you are missing." % [heal, heal_scale]])
-	if flashpoint > 0:
-		out.append(["Flashpoint", "+%d damage per hit if playing it puts your heat over the cap." % flashpoint])
-	if damage_equals_heat:
-		out.append(["Damage from heat", "Hits once for your heat, plus 2. Right now that is %d."
-			% maxi(1, _heat() + 2)])
-	if lock_on > 0:
-		out.append(["Lock on", "Your next attack this turn does +%d per hit. Lock on cards stack." % lock_on])
-	if vent_all:
-		out.append(["Vent", "Removes all your heat."])
-	elif vent > 0:
-		out.append(["Vent", "Removes up to %d heat." % vent_total()])
-	if drone_damage > 0:
-		out.append(["Drone", "Launches a drone that hits for %d at the start of each of your turns. "
-			% drone_damage + "It stays until the fight ends or an Evoke card uses it up."])
-	elif drone_brace > 0:
-		out.append(["Drone", "Launches a drone that gives you %d brace at the start of each of your turns."
-			% drone_brace])
-	if fused:
-		out.append(["Fused", "Stays in your hand at the end of your turn."])
-	if hand_damage > 0:
-		out.append(["Corrode", "If it is in your hand when your turn ends, you lose %d hull." % hand_damage])
-	if hand_heat > 0:
-		out.append(["Smoulder", "If it is in your hand when your turn ends, you gain %d heat." % hand_heat])
-	if decommission > 0:
-		out.append(["Decommission", "Pick %d card%s in your hand. %s gone for the rest of this fight."
-			% [decommission, "" if decommission == 1 else "s", "It is" if decommission == 1 else "They are"]])
-	elif self_decommission:
-		out.append(["Decommission", "Once played, this card is gone for the rest of this fight."])
-	if discard_hand:
-		out.append(["Discard", "Your whole hand goes to the discard pile."])
-	elif discard > 0:
-		out.append(["Discard", "Pick %d card%s in your hand to put in the discard pile."
-			% [discard, "" if discard == 1 else "s"]])
-	if evoke > 0:
-		out.append(["Evoke", "Each of your attack drones hits for %d, then they are gone." % evoke])
-	if credit_cost > 0:
-		out.append(["Credit cost", "Costs %d credits to play." % credit_cost])
-	if unplayable:
-		# One word, one entry: Purge does nothing but leave, so 'unplayable' was never true.
-		out.append(["Purge", "Playing it removes it until this fight ends. It comes back next fight."])
+	for t in keyword_terms():
+		out.append([t, String(DEFS[t])])
+	return out
+
+
+func keyword_terms() -> PackedStringArray:
+	var out := PackedStringArray()
+	var has := [
+		["Block", block > 0], ["Brace", brace > 0 or brace_from_heat], ["Brace from heat", brace_from_heat],
+		["Feedback", feedback > 0], [KW_NEGATE, negate_next], ["Salvo", salvo > 0],
+		["Charge", charge_turns > 0], [KW_GROWS, adapt > 0], ["Heat scaling", heat_scale > 0],
+		["Heal", heal_heat_scale > 0], ["Emergency repair", heal_scale > 0], ["Flashpoint", flashpoint > 0],
+		["Damage from heat", damage_equals_heat], ["Lock on", lock_on > 0], ["Vent", vent_all or vent > 0],
+		["Attack drone", drone_damage > 0], ["Screen drone", drone_brace > 0], ["Fused", fused],
+		["Corrode", hand_damage > 0], ["Smoulder", hand_heat > 0],
+		# a malfunction played is out of the fight as a decommissioned card is (it was "Purge")
+		["Decommission", decommission > 0 or self_decommission or unplayable],
+		["Discard", discard_hand or discard > 0], ["Evoke", evoke > 0], ["Credit cost", credit_cost > 0]]
+	for pair: Array in has:
+		if bool(pair[1]):
+			out.append(String(pair[0]))
 	return out
 
 ## Derived from `describe()`, so two strings that must agree are one string with a transform.
@@ -424,7 +402,7 @@ func describe(live: int = -1) -> String:
 		bits.append("Screen drone %d" % drone_brace)
 	if evoke > 0:
 		bits.append("Evoke %d per drone" % evoke)
-	if unplayable:
+	if unplayable and not self_decommission:
 		# Just the verb: the cost gem and type line already say the rest, so the word is the news.
-		bits.append("Purge")
+		bits.append("Decommission")
 	return ". ".join(bits) + "."

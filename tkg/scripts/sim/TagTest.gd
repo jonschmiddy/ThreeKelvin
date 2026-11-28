@@ -47,6 +47,7 @@ func _run() -> void:
 	_glitch_rules()
 	await _box()
 	await _readout()
+	await _readout_words()
 	await _local_tags()
 	await _chart()
 	await _gallery_words()
@@ -198,6 +199,52 @@ func _box() -> void:
 
 ## A PART'S READOUT (Jon, Nov 9; its line back Nov 20): its one flavour line under the manufacturer, and the cards in
 ## the hover readout bob a pixel each on its own beat while the plate and the words stay put.
+## THE PART'S BOX WEARS THE TAG'S LOOK AND SAYS WHAT ITS WORDS DO (Jon, Nov 28, 7): the GLITCH
+## plate and its wear, and each keyword its cards print with the card's own sentence, once.
+func _readout_words() -> void:
+	print("
+--- a part's readout: its look and its words")
+	var m: ModuleData = null
+	for id in DB.modules:
+		var cand := DB.modules[id] as ModuleData
+		for pair: Array in ModuleIcon.keyword_lines(cand):
+			if String(pair[0]) == "Emergency repair" and m == null:
+				m = cand
+	if not _ok("a part whose card prints EMERGENCY REPAIR", m != null):
+		return
+	var tip := ModuleIcon.tip_for(m)
+	# Measured before any layout, as the tag layer sizes its plate (Nov 28: one letter wide, 626 tall)
+	var cold := tip.get_combined_minimum_size()
+	_ok("measured before layout, the readout is as wide as its box and short (%s)" % cold,
+		cold.x >= ModuleIcon.READOUT_W and cold.y <= 300.0)
+	_tree.root.add_child(tip)
+	await _frames(2)
+	var ro := tip.get_child(0) as PanelContainer
+	_ok("its box is on the tag's plate and wears as the tag does",
+		ro.get_theme_stylebox(&"panel") is StyleBoxTexture
+		and ro.get_children().any(func(n: Node) -> bool: return n is HoloTag.Wear))
+	var terms: Array[String] = []
+	var means: Array[String] = []
+	for l in ro.find_children("Term*", "Label", true, false):
+		terms.append((l as Label).text)
+	for l in ro.find_children("Means*", "Label", true, false):
+		means.append((l as Label).text)
+	var want := ModuleIcon.keyword_lines(m)
+	var ok := terms.size() == want.size() and means.size() == want.size()
+	for i in mini(terms.size(), want.size()):
+		ok = ok and terms[i] == String(want[i][0]).to_upper() and means[i] == String(want[i][1])
+	_ok("it names each word its cards print, with what it does, once (%s)" % ", ".join(terms),
+		ok and terms.has("EMERGENCY REPAIR"))
+	var win := Rect2(0, 0, 960, 540)
+	_ok("and the whole readout still fits the window (%s)" % tip.get_combined_minimum_size(),
+		tip.get_combined_minimum_size().y <= win.size.y and tip.get_combined_minimum_size().x <= win.size.x)
+	var stops := tip.find_children("*", "Control", true, false).filter(
+		func(n: Node) -> bool: return (n as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE)
+	_ok("and nothing in it takes the mouse (%s)" % [stops.map(func(n: Node) -> String: return n.get_class())],
+		stops.is_empty() and tip.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	tip.queue_free()
+
+
 func _readout() -> void:
 	print("\n--- a part's readout")
 	var m: ModuleData = null
@@ -539,6 +586,18 @@ func _markup() -> void:
 	for b in bad:
 		print("    " + b)
 	_ok("no keyword holds a digit or a token's mark (%d)" % marks, marks == 0)
+	# ONE DEFINITION A WORD (Jon, Nov 29): every card's sentence for a word is the same, with no number
+	var said := {}
+	var split: PackedStringArray = []
+	for c in cards:
+		for raw in c.keywords():
+			var t := String((raw as Array)[0])
+			var d := String((raw as Array)[1])
+			if digit.search(d) != null or (said.has(t) and said[t] != d):
+				split.append("%s: %s" % [t, d])
+			said[t] = d
+	_ok("each word has one definition across %d words, none with a number %s" % [said.size(), split],
+		split.is_empty() and said.size() >= 10)
 	_ok("%d cards, %d forms: every [url] closed round its own word, no token left, the words are describe()"
 		% [cards.size(), forms], bad.is_empty() and cards.size() > 100)
 	for nm: String in ["Bank the Fire", "Shroud", "Corona"]:

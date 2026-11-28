@@ -108,7 +108,7 @@ func _to_hold(grid: HoldGrid, mounts: MountPoints) -> void:
 	var cell := _room_for(grid, m)
 	if not _ok("the hold has room for the part being taken off", cell != Vector2.INF):
 		return
-	var live := await _carry(from, grid, cell - grid.get_global_rect().position)
+	var live := await _carry(_grab_on_hull(mounts, m), grid, cell - grid.get_global_rect().position)
 	await _became(func() -> bool: return Run.cargo.has(m))
 	_ok("a part bolted to the hull can be picked up", live)
 	_ok("dragged off the hull into the hold: it is stowed", Run.cargo.has(m))
@@ -170,7 +170,7 @@ func _stripping(grid: HoldGrid, mounts: MountPoints) -> void:
 	if target == Vector2.INF:
 		var parts := Run.installed.size() + Run.cargo.size()
 		var mount := goes.mount
-		await _carry(from, grid, Vector2(HoldGrid.CELL, HoldGrid.CELL) * 0.5)
+		await _carry(_grab_on_hull(mounts, goes), grid, Vector2(HoldGrid.CELL, HoldGrid.CELL) * 0.5)
 		await _settle(grid)
 		_ok("a part dragged off into a full hold stays on the ship",
 			Run.installed.has(goes) and goes.mount == mount and not Run.cargo.has(goes))
@@ -184,7 +184,7 @@ func _stripping(grid: HoldGrid, mounts: MountPoints) -> void:
 			target = _room_for(grid, goes)
 	if not _ok("the hold has room for the part being stripped", target != Vector2.INF):
 		return
-	await _carry(from, grid, target - grid.get_global_rect().position)
+	await _carry(_grab_on_hull(mounts, goes), grid, target - grid.get_global_rect().position)
 	await _became(func() -> bool: return not Run.installed.has(goes))
 	_ok("the part that was dragged off is off", not Run.installed.has(goes))
 	_ok("the part that was NOT touched is still installed",
@@ -736,6 +736,16 @@ func _centre(c: Control) -> Vector2:
 func _free_mount(mounts: MountPoints, slot: ModuleData.Slot) -> Vector2:
 	return _mount_where(mounts, func(s: Dictionary) -> bool:
 		return s.slot == slot and s.held == null)
+
+
+## Where to press to lift `m` off the hull: the middle of the part as drawn this frame, not its
+## hardpoint. Why: docs/why/FitTest.md#grab-the-middle
+func _grab_on_hull(mounts: MountPoints, m: ModuleData) -> Vector2:
+	for s in mounts.spots():
+		if s.held == m:
+			var r := mounts.part_rect(m, s.slot, mounts.part_drawn_at(s), mounts.part_mag())
+			return mounts.get_global_rect().position + r.get_center()
+	return _mount_of(mounts, m)
 
 
 func _mount_of(mounts: MountPoints, m: ModuleData) -> Vector2:

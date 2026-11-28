@@ -46,6 +46,9 @@ var _rows: VBoxContainer
 var _screen: Control
 var _scroll: ScrollContainer
 var _sub: Label
+## The column heads and their rule, hidden with no quests: an empty table's heads said nothing.
+var _cols: HBoxContainer
+var _rule: Control
 
 
 static func is_open() -> bool:
@@ -136,18 +139,18 @@ func _build() -> void:
 	_sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_sub)
-	var shut := Widgets.button("CLOSE", func() -> void: QuestPanel.close())
-	shut.name = "Close"
-	head.add_child(shut)
+	# No CLOSE: the icon that opened it shuts it, as does Esc (Jon, Nov 28, 6A).
 	col.add_child(head)
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", GAP)
+	_cols = HBoxContainer.new()
+	_cols.name = "Columns"
+	_cols.add_theme_constant_override("separation", GAP)
 	for i in COLS.size():
 		var l := UITheme.body(["", "STATE", "QUEST", "WHERE", "", "PAY", "FROM"][i], UITheme.COLD, UITheme.FS_SMALL)
 		l.custom_minimum_size = Vector2(COLS[i], 0)
-		cols.add_child(l)
-	col.add_child(cols)
-	col.add_child(UITheme.hsep())
+		_cols.add_child(l)
+	col.add_child(_cols)
+	_rule = UITheme.hsep()
+	col.add_child(_rule)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 2)
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -184,10 +187,18 @@ func fill() -> void:
 	if marked > 0:
 		say.append("%d MARKED" % marked)
 	_sub.text = " · ".join(say)
-	if list.is_empty() and done.is_empty():
-		var none := UITheme.body(QuestLog.EMPTY, UITheme.CHILL, UITheme.FS_SMALL)
-		none.name = "Empty"
-		_rows.add_child(none)
+	var empty := list.is_empty() and done.is_empty()
+	_cols.visible = not empty
+	_rule.visible = not empty
+	_scroll.visible = not empty
+	if empty:
+		# the one line, on the title's own row (6A)
+		_sub.text = QuestLog.EMPTY
+		_sub.name = "Empty"
+		_sub.add_theme_color_override("font_color", UITheme.CHILL)
+	else:
+		_sub.name = "Sub"
+		_sub.remove_theme_color_override("font_color")
 	for raw in list:
 		_rows.add_child(_row(raw as Dictionary))
 	# FINISHED, under their own plain heading, and none at all without one

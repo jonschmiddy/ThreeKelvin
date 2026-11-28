@@ -123,6 +123,11 @@ and fading out only there; the picture keeps the clicks and the marks
 
 ## Corner toggles
 
+Nov 28 (Jon, simpler UI pass 5B): the three corner switches moved into the
+VIEW drop-down on the toolbar (`ViewMenu`), with the key that ran along the
+foot; the scale bar stays on the chart. What follows is why they stood where
+they did before that.
+
 Inside `_build()`, above `_region_btn = _corner_toggle(_on_region, 0, 112.0)`:
 
 ```text

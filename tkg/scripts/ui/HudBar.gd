@@ -26,11 +26,9 @@ var _tab_cards: Button
 var _tab_parts: Button
 ## Built unconditionally, as a party can form before the HUD exists or outlive it.
 var _tab_party: Button
-## QUESTS (Jon, Oct 22, design A) never shows a count, so it never changes size.
+## QUESTS and COMMS are two icons by CREDITS, not tabs: the tabs hold only places (Jon, Nov 28,
+## 6B). Each wears a mark while it has something unseen. Why: docs/why/HudBar.md#panel-icons
 var _tab_quests: Button
-## COMMS was asked for by playtester Jeremy (Oct 23); the row measured 702 of 932 px with it.
-## With DATA (Nov 4) it read 750 (880 dev); DATA left on Nov 28.
-## Why: docs/why/HudBar.md#nav-tabs
 var _tab_comms: Button
 
 var _hull_label: Label
@@ -106,11 +104,6 @@ func _build() -> void:
 	_row.add_child(_tab_system)
 	_tab_chart = _tab("STARCHART", func() -> void: Router.show_starchart())
 	_row.add_child(_tab_chart)
-	_tab_quests = _tab("QUESTS", func() -> void: QuestPanel.toggle())
-	_row.add_child(_tab_quests)
-	_tab_comms = _tab("COMMS", func() -> void: CommsPanel.toggle())
-	_tab_comms.name = "Comms"
-	_row.add_child(_tab_comms)
 	# Hidden when there is no party; built unconditionally, as a party can form before the HUD.
 	_tab_party = _tab("PARTY", func() -> void: Router.show_party())
 	_row.add_child(_tab_party)
@@ -164,12 +157,16 @@ func _build() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_row.add_child(sp)
 
+	_build_icons()
+
 	# Economy readouts group by proximity (four in, twelve between), not by dividers.
 	# Why: docs/why/HudBar.md#economy-readouts
 	var econ := HBoxContainer.new()
 	econ.add_theme_constant_override("separation", ECON_GAP)
 	_scrap = Widgets.stat("credits", "")
 	_scrap.add_theme_constant_override("separation", STAT_GAP)
+	# Held at four figures: QUESTS and COMMS sit just left of it and must not move as credits do.
+	_reserve(_scrap.get_node("Value") as Label, "0000")
 	econ.add_child(_hintable(_scrap))
 	# No cargo here, and fuel sits inside `econ`, or readouts bind to the wrong pair.
 	# Why: docs/why/HudBar.md#economy-readouts
@@ -233,10 +230,9 @@ func refresh() -> void:
 	_state(_tab_chart, lit == ZoomLadder.CHART, lock, "Where to go next.")
 	# (open mid-fight: reading changes nothing out there; its SHOW ON STARCHART
 	# waits for the fight to end)
-	_state_toggle(_tab_quests, QuestPanel.is_open(), choose_lock,
-		"The quests you have signed, where they are and what they pay.")
-	_state_toggle(_tab_comms, CommsPanel.is_open(), choose_lock,
-		"Everything A.S.H. has said this run. Play her lines again.")
+	_state_icon(_tab_quests, QuestPanel.is_open(), choose_lock, "QUESTS")
+	_state_icon(_tab_comms, CommsPanel.is_open(), choose_lock, "COMMS")
+	_check_new()
 	_state(_tab_parts, Router.current is ModuleGalleryScreen, choose_lock,
 		"Every part in the game. Dev only.")
 	_state(_tab_cards, Router.current is CardGalleryScreen, choose_lock,
@@ -433,12 +429,125 @@ func _state_toggle(b: Button, active: bool, lock: String, hint: String) -> void:
 		b.remove_theme_stylebox_override("hover")
 
 
-## Where the QUESTS tab is, global (for the tests and the table).
+## `_state_toggle` for an icon: its name for a tip while shut, and no tip while its panel is
+## open, where the tip covered the panel's title.
+func _state_icon(b: Button, active: bool, lock: String, word: String) -> void:
+	_state_toggle(b, active, lock, word)
+	if active and lock == "":
+		b.tooltip_text = ""
+	var g := b.get_node_or_null("Glyph") as PanelGlyph
+	if g != null:
+		g.lit = active and lock == ""
+		g.dim = lock != ""
+		g.queue_redraw()
+
+
+## Between the two icons and CREDITS.
+const ICON_GAP := 6
+## An icon button's width; its height is the bar's.
+const ICON_W := 20
+
+
+## QUESTS and COMMS, by CREDITS.
+func _build_icons() -> void:
+	_tab_quests = _icon_tab(&"quests", func() -> void: QuestPanel.toggle())
+	_tab_quests.name = "Quests"
+	_row.add_child(_tab_quests)
+	_tab_comms = _icon_tab(&"comms", func() -> void: CommsPanel.toggle())
+	_tab_comms.name = "Comms"
+	_row.add_child(_tab_comms)
+	var icon_gap := Control.new()
+	icon_gap.custom_minimum_size = Vector2(ICON_GAP, 0)
+	_row.add_child(icon_gap)
+
+
+func _icon_tab(kind: StringName, action: Callable) -> Button:
+	var b := Widgets.button("", action, false)
+	b.custom_minimum_size = Vector2(ICON_W, 0)
+	var g := PanelGlyph.new()
+	g.name = "Glyph"
+	g.kind = kind
+	b.add_child(g)
+	return b
+
+
+# --- what is new behind each icon -----------------------------------------------
+
+## What each panel last showed, per run: a mark stays until its panel is opened (Jon, Nov 28).
+static var _seen_run := ""
+static var seen_quests := ""
+static var seen_comms := ""
+var _poll := 0.0
+
+
+## The quests' state as a key: a new one, or one that moved on (ready, paid), changes it.
+static func quests_key() -> String:
+	var bits: PackedStringArray = []
+	for raw in Run.contracts:
+		var job: ContractData = raw
+		bits.append("%d:%d" % [job.id, int(job.state)])
+	# each event quest by where and what, as one on a system already holding one replaces it
+	var ev: PackedStringArray = []
+	for raw in Run.event_quests:
+		var r: Dictionary = raw
+		ev.append("%d:%s" % [int(r.get("at", -1)), String(r.get("id", ""))])
+	return "%s|%s|%d" % [",".join(bits), ",".join(ev), Run.quests_done.size()]
+
+
+## A.S.H.'s log as a key: its length and its newest line, as the log stops growing at its cap.
+static func comms_key() -> String:
+	if Ash.comms.is_empty():
+		return "0"
+	return "%d|%d" % [Ash.comms.size(), hash(Ash.comms.back())]
+
+
+## Whether QUESTS / COMMS has something not yet seen.
+static func quests_new() -> bool:
+	return quests_key() != seen_quests
+
+static func comms_new() -> bool:
+	return comms_key() != seen_comms
+
+
+## A new run starts with nothing new; an open panel is being seen.
+static func sync_seen() -> void:
+	var rid := "%d|%s" % [Run.galaxy_seed, str(Run.started_at)]
+	if rid != _seen_run:
+		_seen_run = rid
+		seen_quests = quests_key()
+		seen_comms = comms_key()
+	if QuestPanel.is_open():
+		seen_quests = quests_key()
+	if CommsPanel.is_open():
+		seen_comms = comms_key()
+
+
+func _process(dt: float) -> void:
+	_poll -= dt
+	if _poll > 0.0 or not _built or Run.hull == null:
+		return
+	_poll = 0.25
+	_check_new()
+
+
+func _check_new() -> void:
+	if not _built or Run.hull == null:
+		return
+	sync_seen()
+	for pair in [[_tab_quests, quests_new()], [_tab_comms, comms_new()]]:
+		var b := pair[0] as Button
+		var g := b.get_node_or_null("Glyph") as PanelGlyph if b != null else null
+		if g != null and g.marked != bool(pair[1]):
+			g.marked = bool(pair[1])
+			g.queue_redraw()
+
+
+## Where the QUESTS icon is, global (for the tests and the table).
 func quests_tab_rect() -> Rect2:
 	return _merged([_tab_quests])
 
 
-## Where the COMMS tab is, global (for the tests).
+## Where the COMMS icon is, global (for the tests).
 func comms_tab_rect() -> Rect2:
 	return _merged([_tab_comms])
 
@@ -565,3 +674,44 @@ class FuelBar extends Control:
 		var px := lit_px()
 		if px > 0:
 			draw_rect(Rect2(1, y + 1, px, H - 2), FILL[state], true)
+
+
+## AN ICON FOR A PANEL, drawn in whole pixels: `#` the tab's ink, `+` its shade, with an ember
+## mark at its corner while something behind it is unseen. QUESTS the map's pin, COMMS a speech
+## bubble (Jon, Nov 29: idea 1 of three). Why: docs/why/HudBar.md#panel-icons
+class PanelGlyph extends Control:
+	## The map's quest beacon, a pin with its hole.
+	const PIN := ["..#####..", ".#+++++#.", "#++###++#", "#++#.#++#", "#++###++#", ".#+++++#.",
+		".#+++++#.", "..#+++#..", "...#+#...", "....#....", "..#####.."]
+	## A filled speech bubble, three dots.
+	const BUBBLE := [".#########.", "#+++++++++#", "#+++++++++#", "#++#+#+#++#", "#+++++++++#",
+		"#+++++++++#", ".##+######.", "..#+#......", "..##......."]
+	var kind := &"quests"
+	var lit := false
+	var dim := false
+	var marked := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func rows() -> PackedStringArray:
+		return PackedStringArray(PIN if kind == &"quests" else BUBBLE)
+
+	func _draw() -> void:
+		var r := rows()
+		var w := r[0].length()
+		var o := ((size - Vector2(w, r.size())) * 0.5).floor()
+		var ink := UITheme.HOT if lit else (UITheme.COLD.darkened(0.3) if dim else UITheme.ICE)
+		var shade := ink.darkened(0.62)
+		for y in r.size():
+			var line: String = r[y]
+			for x in line.length():
+				if line[x] == "#":
+					draw_rect(Rect2(o + Vector2(x, y), Vector2.ONE), ink)
+				elif line[x] == "+":
+					draw_rect(Rect2(o + Vector2(x, y), Vector2.ONE), shade)
+		if marked and not dim:
+			var m := Rect2(Vector2(size.x - 6.0, 1.0), Vector2(5, 5))
+			draw_rect(m, UITheme.VOID)
+			draw_rect(m.grow(-1.0), UITheme.EMBER)

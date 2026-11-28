@@ -103,8 +103,8 @@ func _run() -> void:
 	# 1. THE CHIPS
 	var negate := _card_where(func(c: CardData) -> bool: return c.negate_next)
 	var grows := _card_where(func(c: CardData) -> bool: return c.adapt > 0)
-	var kw_negate := _keyword(negate, "The next attack on you")
-	var kw_grows := _keyword(grows, "Playing any Grows card")
+	var kw_negate := _keyword(negate, "Stops the next attack on you")
+	var kw_grows := _keyword(grows, "Playing it makes every Grows card")
 	_ok("a card that negates prints its keyword (%s: \"%s\")" % [negate.name if negate else "none", kw_negate],
 		kw_negate != "")
 	_ok("a card that grows prints its keyword (%s: \"%s\")" % [grows.name if grows else "none", kw_grows],
@@ -175,10 +175,11 @@ func _run() -> void:
 		for kw: Array in vc.keywords():
 			if String(kw[0]) == "Vent":
 				def = String(kw[1])
-		_ok("%s: face \"%s\", corner %s and keyword \"%s\" all say %d (vent %d + dissipation %d)"
-			% [vc.name, vc.describe(), corner, def, want, vc.vent, Run.dissipation()],
+		# The keyword is the one general sentence, no number (Jon, Nov 29); the face and corner carry it.
+		_ok("%s: face \"%s\" and corner %s say %d (vent %d + dissipation %d), keyword \"%s\" has no number"
+			% [vc.name, vc.describe(), corner, want, vc.vent, Run.dissipation(), def],
 			Run.dissipation() > 0 and vc.describe().contains("Vent %d" % want)
-			and corner == corner_want and def.contains("%d heat" % want))
+			and corner == corner_want and def == CardData.DEFS["Vent"])
 		var ship := Run.hull
 		Run.hull = null
 		_ok("with no ship it is the card's own %d (%s)" % [vc.vent, vc.describe()],

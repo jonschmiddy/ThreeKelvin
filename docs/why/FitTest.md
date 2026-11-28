@@ -392,3 +392,21 @@ Events go STRAIGHT to the handler rather than through the input system, for
 the reason `_turn_in_hold` takes its position as an argument: a synthetic
 drag never moves the OS cursor, so a pushed event is swallowed on the way.
 ```
+
+## Grab the middle
+
+Above `func _grab_on_hull(mounts: MountPoints, m: ModuleData) -> Vector2:`:
+
+```text
+LIFTING A PART OFF THE HULL PRESSES ITS MIDDLE, NOT ITS HARDPOINT (Nov 29).
+The hull-to-hold carries pressed the part's hardpoint (`_mount_of`), and on
+seed 1360870258's gun the hardpoint sits on the part's bottom row of pixels.
+The hull bobs a pixel (the canvas carries it), so one frame in four or five
+the hardpoint row was just outside the gun and the press found no part
+(`spot_at` -1, traced: the press at y 44 with the mount drawn at 43). The
+gate failed it about one run in five on main and on branches alike. A
+player's press lands somewhere on the part, and a part that moves a pixel
+under the very edge of the pointer is not a miss worth fixing; the test now
+presses the middle of the part as drawn that frame, read just before the
+carry, so the check stays strict about everything else.
+```

@@ -151,47 +151,23 @@ func _comet() -> void:
 	CometPath._force = 0
 
 
-## THE KEY BAND (Jon, Nov 11): LOCAL's strip under the map and the panel, full width, covering nothing
-## drawn in the frame (the scale bar, LOCATION, the edge arrows, the comet's spots).
+## VIEW (Jon, Nov 28, 5B): the map's switches and key in one drop-down off the toolbar, and
+## the chart's too; each opened, every row inside it and the screen, none over another.
 func _band(m: SystemMapScreen) -> void:
 	m.panel_back()
 	m.overlay.hover = {}
-	await Harness.frames(_tree, 4)
-	var band: Rect2 = m._key_band.get_global_rect()
-	var frame: Rect2 = m._frame.get_global_rect()
-	var wrap: Rect2 = (m._frame.get_parent() as Control).get_global_rect()
-	var key: Rect2 = m._key_row.get_global_rect()
-	h._ok("the band is under the map, clear of its frame (band %s, frame %s)" % [band, frame], not band.intersects(frame) and band.position.y >= wrap.end.y)
-	var foot: Rect2 = (m._key_band.get_parent().get_parent() as Control).get_global_rect()
-	h._ok("the band runs the whole row, map and panel (%.0f of %.0f)" % [band.size.x, foot.size.x], absf(band.size.x - foot.size.x) < 0.5 and band.position.x <= wrap.position.x + 0.5)
-	var pad: float = UITheme.quiet_strip(SectorScreen.DRAWER_A, true).content_margin_left
-	h._ok("the KEY row inside it, at its left padding as LOCAL's words (%s; %.1f px in, want %.0f)" % [key, key.position.x - band.position.x, pad],
-		band.encloses(key) and absf(key.position.x - band.position.x - pad) <= 0.5 and absf(key.get_center().y - band.get_center().y) <= 1.0 and key.position == key.position.round())
-	h._ok("the band's style is LOCAL's strip", m._key_band.get_theme_stylebox(&"panel") is StyleBoxFlat
-		and (m._key_band.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color.is_equal_approx(UITheme.quiet_strip(SectorScreen.DRAWER_A, true).bg_color))
-	for c: Control in [m._loc_btn, m._scale_bar]:
-		h._ok("%s inside the map's frame, off the band (%s)" % [c.name, c.get_global_rect()], frame.grow(0.5).encloses(c.get_global_rect()) and not c.get_global_rect().intersects(band))
-	await _shot("6_map_bottom", m)
-	_crop("6_map_bottom", band.grow_individual(0, 60, 0, 4))
-	# LOCAL's own strip, for comparison
-	Router.show_local()
-	for i in 900:
-		if not ZoomLadder.busy() and ZoomLadder.chain == &"" and Router.current is SectorScreen:
-			break
-		await _tree.process_frame
-	await Harness.frames(_tree, 30)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_out.path_join("7_local_bottom.png"))
-	var sc := Router.current as SectorScreen
-	if sc != null:
-		# (LOCAL has no strip now: the screen's bottom, as wide as the map's crop)
-		_crop("7_local_bottom", Rect2(0.0, get_viewport().get_visible_rect().end.y - 90.0, get_viewport().get_visible_rect().size.x, 90.0))
-	await _chart_band(band)
-
-
-## THE STAR CHART'S KEY on the same band (Jon, Nov 11): under the chart and its panel, the map's height,
-## the row at the left padding, and nothing of the chart's (LOCAL REGION, the scale bar, the toggles) on it.
-func _chart_band(map_band: Rect2) -> void:
+	await _view_check("map", m.view_menu, [m._names_btn, m._orbits_btn, m._key_row])
+	h._ok("the scale bar still inside the map's frame (%s)" % m._scale_bar.get_global_rect(),
+		m._frame.get_global_rect().grow(0.5).encloses(m._scale_bar.get_global_rect()))
+	# LOCATION back on the picture above the scale bar, and not also in VIEW (Jon, Nov 28, 5).
+	var lb := m._loc_btn.get_global_rect()
+	var drop := m.view_menu.drop
+	h._ok("LOCATION on the frame above the scale bar's words, not in VIEW (%s)" % lb,
+		m._loc_btn.get_parent() == m._frame and m._frame.get_global_rect().encloses(lb)
+		and lb.end.y <= m._frame.get_global_rect().end.y - SystemMapScreen.BAR_PAD - SystemMapScreen.BAR_LABEL_H + 0.5
+		and not drop.is_ancestor_of(m._loc_btn) and m._loc_btn.text.contains("LOCATION"))
+	await _shot("6_map_view", m)
+	m.view_menu.set_open(false)
 	Router.show_starchart()
 	for i in 900:
 		if not ZoomLadder.busy() and ZoomLadder.chain == &"" and Router.current is StarchartScreen:
@@ -199,33 +175,35 @@ func _chart_band(map_band: Rect2) -> void:
 		await _tree.process_frame
 	await Harness.frames(_tree, 30)
 	var cs := Router.current as StarchartScreen
-	if not h._ok("the star chart is up", cs != null and cs._key_band != null):
+	if not h._ok("the star chart is up", cs != null):
 		return
-	var band: Rect2 = cs._key_band.get_global_rect()
-	var chart: Rect2 = cs._chart.get_global_rect()
-	var side: Rect2 = cs.ladder_side().get_global_rect()
-	var key: Rect2 = cs._key_row.get_global_rect()
-	h._ok("the chart's band is the map's: the same place and size (%s; map %s)" % [band, map_band], band.position.is_equal_approx(map_band.position) and band.size.is_equal_approx(map_band.size))
-	h._ok("under the chart and its panel, clear of both (chart %s, panel %s)" % [chart, side], not band.intersects(chart) and not band.intersects(side))
-	var pad: float = UITheme.quiet_strip(SectorScreen.DRAWER_A, true).content_margin_left
-	h._ok("its KEY row inside it at the left padding (%s; %.1f px in)" % [key, key.position.x - band.position.x], band.encloses(key) and absf(key.position.x - band.position.x - pad) <= 0.5)
-	for c: Control in [cs._region_btn, cs._reach_btn, cs._sight_btn]:
-		h._ok("%s inside the chart, off the band (%s)" % [c.text, c.get_global_rect()], chart.grow(0.5).encloses(c.get_global_rect()) and not c.get_global_rect().intersects(band))
-	h._ok("the scale bar drawn inside the chart, above the band (its line at y %.0f, the band from %.0f)" % [chart.end.y - MapChart.BAR_PAD, band.position.y], chart.end.y - MapChart.BAR_PAD < band.position.y)
+	await _view_check("chart", cs.view_menu, [cs._reach_btn, cs._sight_btn, cs._region_btn, cs._key_row])
 	await RenderingServer.frame_post_draw
-	var im := get_viewport().get_texture().get_image()
-	im.save_png(_out.path_join("10_chart_bottom.png"))
-	_crop("10_chart_bottom", band.grow_individual(0, 60, 0, 4))
-	# THE TOP CORNER LEVEL WITH THE GOAL (Jon, Nov 11): the first lit row of each one's words, from the picture
-	var gl: GoalLine = Router.hud.goal
-	var gt := _ink_top(im, gl._goal.get_global_rect())
-	var tt := _ink_top(im, cs._reach_btn.get_global_rect())
-	h._ok("THRUSTER REACH's words start on the goal's row (goal ink from y %d, toggle's from y %d)" % [gt, tt], gt >= 0 and gt == tt)
-	var plate: Rect2 = ZoomLadder.bar_of(cs).get_global_rect()
-	h._ok("and the toggles clear of the top plate, still clickable (%s, %s; plate %s)" % [cs._reach_btn.get_global_rect(), cs._sight_btn.get_global_rect(), plate],
-		not cs._reach_btn.get_global_rect().intersects(plate) and not cs._sight_btn.get_global_rect().intersects(cs._reach_btn.get_global_rect())
-		and cs._reach_btn.mouse_filter == Control.MOUSE_FILTER_STOP and not cs._reach_btn.disabled)
-	_crop("10_chart_bottom", Rect2(0.0, plate.end.y - 4.0, im.get_width(), 60.0), "11_chart_top")
+	get_viewport().get_texture().get_image().save_png(_out.path_join("10_chart_view.png"))
+	cs.view_menu.set_open(false)
+
+
+func _view_check(where: String, vm: ViewMenu, rows: Array) -> void:
+	vm.set_open(true)
+	await Harness.frames(_tree, 3)
+	var win := get_viewport().get_visible_rect()
+	var drop := vm.drop.get_global_rect()
+	var bad: Array[String] = []
+	if not win.encloses(drop):
+		bad.append("the drop-down %s leaves the screen" % drop)
+	if drop.intersects(vm.get_global_rect()):
+		bad.append("the drop-down covers VIEW")
+	for i in rows.size():
+		var r: Rect2 = (rows[i] as Control).get_global_rect()
+		if not drop.encloses(r):
+			bad.append("%s outside the drop-down" % (rows[i] as Control).name)
+		for j in range(i + 1, rows.size()):
+			if r.intersects((rows[j] as Control).get_global_rect()):
+				bad.append("%s over %s" % [(rows[i] as Control).name, (rows[j] as Control).name])
+	for bw in bad:
+		print("    %s" % bw)
+	h._ok("%s: VIEW opens a drop-down holding its switches and key, all inside it and the screen, none over another" % where,
+		vm.is_open() and bad.is_empty())
 
 
 ## The first row in `r` with a lit pixel of words (bright, not the black shadow copies), or -1.

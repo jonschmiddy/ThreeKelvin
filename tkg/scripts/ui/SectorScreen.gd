@@ -1463,9 +1463,8 @@ func _show_self_brace(b: int) -> void:
 	_self_bar.brace = b
 	_self_brace.visible = b > 0
 	_self_brace.text = "+%d" % b
-	_self_brace.tooltip_text = Widgets.tip(
-		"BRACE\n\nSoaks the next %d damage before your hull. Generates 1 heat each turn while it lasts." % b) \
-		if b > 0 else ""
+	# The card's one definition (Jon, Nov 29); the "+N" beside it is the number.
+	_self_brace.tooltip_text = Widgets.tip("BRACE\n\n" + CardData.DEFS["Brace"]) if b > 0 else ""
 
 
 ## Measured from the sprite, not its box: a fixed `PLATE_X` fraction drifted off the ship.
@@ -1501,31 +1500,28 @@ func _refresh_player() -> void:
 	Widgets.clear(_player_chips)
 	if combat.block > 0:
 		_player_chips.add_child(StatusChip.make(&"block", str(combat.block), Color("#3a4a6e"),
-			"BLOCK\n\nStops the next %d damage until the end of the enemy's turn." % combat.block))
+			"BLOCK\n\n" + CardData.DEFS["Block"]))
 	if combat.lock_on > 0:
 		_player_chips.add_child(StatusChip.make(&"lock", "+%d" % combat.lock_on,
-			Color("#6e5a3a"), "LOCK ON\n\nYour next attack this turn does +%d per hit."
-				% combat.lock_on))
+			Color("#6e5a3a"), "LOCK ON\n\n" + CardData.DEFS["Lock on"]))
 	# Named by the card keywords `KW_NEGATE` and `KW_GROWS` (tutorial audit, Oct 22).
 	if combat.negate_next:
 		_player_chips.add_child(StatusChip.make(&"slip", "", UITheme.GOOD,
-			"%s\n\nThe next attack on you does nothing." % CardData.KW_NEGATE.to_upper()))
+			"%s\n\n%s" % [CardData.KW_NEGATE.to_upper(), CardData.DEFS[CardData.KW_NEGATE]]))
 	# A card's Salvo prints on the card; only a Feed's, which outlasts the turn, is a chip.
 	StatusChip.add_feed(_player_chips, combat)  # Why: docs/why/SectorScreen.md#status-chips
 	if combat.feedback > 0:
 		_player_chips.add_child(StatusChip.make(&"feedback", str(combat.feedback),
-			Color("#6e3a4a"), "FEEDBACK\n\nWhen an enemy attacks you, it takes %d damage." % combat.feedback))
+			Color("#6e3a4a"), "FEEDBACK\n\n" + CardData.DEFS["Feedback"]))
 	if combat.adapt_bonus > 0:
 		_player_chips.add_child(StatusChip.make(&"adapt", "+%d" % combat.adapt_bonus,
-			Color("#4a6e3a"), "%s\n\nYour Grows cards do +%d damage per hit this fight."
-				% [CardData.KW_GROWS.to_upper(), combat.adapt_bonus]))
+			Color("#4a6e3a"), "%s\n\n%s" % [CardData.KW_GROWS.to_upper(), CardData.DEFS[CardData.KW_GROWS]]))
 	for d2 in combat.drones:
 		_player_chips.add_child(StatusChip.make(&"drone", str(d2.damage),
-			Color("#5a7a94"), "DRONE\n\nHits for %d at the start of each of your turns."
-				% d2.damage))
+			Color("#5a7a94"), "ATTACK DRONE\n\n" + CardData.DEFS["Attack drone"]))
 	if combat.drone_brace > 0:
 		_player_chips.add_child(StatusChip.make(&"wasp", str(combat.drone_brace), Color("#5a7a94"),
-			"WASP\n\nGives you %d brace at the start of each of your turns." % combat.drone_brace))
+			"SCREEN DRONE\n\n" + CardData.DEFS["Screen drone"]))
 	for c2 in combat.charging:
 		_player_chips.add_child(StatusChip.make(&"charging", str(c2.turns_left),
 			UITheme.EMBER, "%s\n\n%s" % [c2.card.name, "Fires at the start of your next turn."
@@ -1622,7 +1618,7 @@ func _refresh_enemy() -> void:
 		# Why: docs/why/SectorScreen.md#status-chips
 		if e.block > 0:
 			row.add_child(StatusChip.make(&"block", str(e.block), Color("#3a4a6e"),
-				"BLOCK\n\nStops the next %d damage you deal it. Wears off when it acts again." % e.block))
+				"BLOCK\n\nStops damage you deal it. Wears off when it acts again."))
 
 	_view.show_enemies(combat.enemies, _on_card_dropped, _on_slot_hovered)
 	# Each ship's wreck cut ahead of its death, at the size its pack draws it

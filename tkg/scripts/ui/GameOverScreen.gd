@@ -5,9 +5,10 @@ extends Control
 ## The text lives in `AlphaNotes.ALPHA_THANKS`, beside his welcome note.
 const ALPHA_THANKS := AlphaNotes.ALPHA_THANKS
 const WIN_TITLE := "YOU WON"
+const LOST_TITLE := "RUN ENDED"
 
-## The win screen's letter (`NoteCard`): the note, the numbers under it, the
-## buttons. Null on the death screen.
+## The ending's letter (`NoteCard`): on a win Jon's note, on a death the reason; the numbers,
+## the buttons.
 var card: NoteCard = null
 
 ## `still` is the picture the run ended on, drawn under the panel; `look` is how the panel arrives.
@@ -28,41 +29,9 @@ func setup(still: Texture2D = null, look: StringName = &"") -> void:
 		add_child(pic)
 		_still = pic
 		_place_still()
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(centre)
-	var box := VBoxContainer.new()
-	# Tight around its text: at 330 wide it was mostly air, reading as an unfinished screen (Jon).
-	box.add_theme_constant_override("separation", 10)
-	box.custom_minimum_size = Vector2(250, 0)
-
-	# The endings differ in colour: reaching the core is the
-	# one thing that goes right. BAD moves with the palette.
-	var title := UITheme.body("RUN ENDED", UITheme.BAD, UITheme.FS_HEAD)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	_stats_label = _stats()
-	box.add_child(_stats_label)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(Widgets.button("NEW RUN", func(): Router.new_run()))
-	# A PLAIN WAY BACK TO THE TITLE (the tutorial audit, Oct 22): the only one
-	# was Esc and then ABANDON, on a run already over. The win's TITLE does it.
-	row.add_child(Widgets.button("TITLE", to_title))
-	var said := _said()
-	row.add_child(_logs_button(said))
-	box.add_child(row)
-	box.add_child(said)
-	# Its own panel rather than `panel_with`, whose 12 px all round was written
-	# for panels with a list in them.
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel",
-		UITheme.flat(Color(UITheme.PANEL, UITheme.PANEL_A), UITheme.LINE, 0, 14, 18))
-	panel.add_child(box)
-	centre.add_child(panel)
+	_lost()
 	if still != null and look != &"":
-		_arrive(centre, panel, title, [_stats_label, row, said], look)
+		_arrive(card.panel.get_parent() as Control)
 
 
 var _stats_label: Control = null
@@ -84,7 +53,7 @@ func _process(_d: float) -> void:
 
 ## THE PANEL ARRIVES over the picture the run ended on, and nothing can be
 ## pressed until its buttons are up.
-func _arrive(centre: Control, panel: Control, title: Label, rest: Array, look: StringName) -> void:
+func _arrive(centre: Control) -> void:
 	var buttons: Array[Button] = []
 	for b in find_children("*", "Button", true, false):
 		(b as Button).disabled = true
@@ -114,14 +83,46 @@ func _win() -> void:
 	card.build(WIN_TITLE, ALPHA_THANKS, 0.5)
 	add_child(card)
 	card.add_section(_stats())
-	# TITLE is the primary, as the alpha ends at the core; NEW RUN and SAVE MY LOGS stay beside it.
-	var said := _said()
+	# TITLE is the primary, as the alpha ends at the core; NEW RUN beside it. No SAVE MY LOGS, as on
+	# the death letter: Godot writes the logs itself (Jon, Nov 29). Why: docs/why/GameOverScreen.md#death-letter
 	card.add_buttons([
 		NoteCard.primary("TITLE", to_title),
 		Widgets.button("NEW RUN", func(): Router.new_run()),
-		_logs_button(said),
 	])
-	card.add_footer(said)
+
+
+## THE DEATH IS A LETTER TOO (Jon, Nov 28, 8A): the win's case, the reason and the numbers as
+## its words, NEW RUN the one plate, TITLE a smaller plate under it. No SAVE MY LOGS: Godot writes
+## the logs on its own, and Settings keeps the button. Why: docs/why/GameOverScreen.md#death-letter
+func _lost() -> void:
+	card = NoteCard.new()
+	# Cut to its words (Jon, Nov 28: "a lot of dead space"): the measure of the longest line.
+	card.build(LOST_TITLE, "", 0.6, LOST_W, Vector2(12, 16))
+	card.tighten(8)
+	add_child(card)
+	var title := card.find_child("NoteTitle", true, false) as Label
+	if title != null:
+		# The endings differ in colour: reaching the core is the one thing that goes right.
+		title.add_theme_color_override("font_color", UITheme.BAD)
+	_stats_label = _stats()
+	card.set_note(_stats_label)
+	var again := NoteCard.primary("NEW RUN", func(): Router.new_run())
+	again.custom_minimum_size.x = PLATE_W
+	card.add_buttons([again])
+	# A PLAIN WAY BACK TO THE TITLE (the tutorial audit, Oct 22): the only one was Esc, then ABANDON.
+	# A real plate, NEW RUN's width, the game's own look (Jon, Nov 28: "TITLE can be bigger").
+	var back := Widgets.button("TITLE", to_title)
+	back.name = "Title"
+	back.custom_minimum_size = Vector2(PLATE_W, TITLE_H)
+	back.add_theme_font_size_override("font_size", UITheme.FS_HEAD)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.add_footer(back)
+
+
+## The death letter's measure and its two plates' width and TITLE's height.
+const LOST_W := 264.0
+const PLATE_W := 132.0
+const TITLE_H := 28.0
 
 
 ## Left as the escape menu's quit leaves a run; the record is kept and the save already gone.
@@ -156,25 +157,6 @@ func _stats() -> Label:
 
 
 ## Where SAVE MY LOGS says the zip went, under the buttons.
-func _said() -> Label:
-	var said := UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
-	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return said
-
-
-## SAVE MY LOGS, beside the way on: the end of a run is when a friend has
-## something to send (`PlaytestLogs`).
-func _logs_button(said: Label) -> Button:
-	return Widgets.button("SAVE MY LOGS", func() -> void:
-		var r := PlaytestLogs.save_bundle()
-		if r.get("ok", false):
-			said.text = "Saved to your %s: %s. Drag it into the chat." % [r.where, String(r.path).get_file()]
-			PlaytestLogs.show_in_folder(String(r.path))
-		else:
-			said.text = String(r.error))
-
-
 ## For the harness: whether the note fits whole (no scroll), and the panel's
 ## rect in this screen.
 func note_scrolls() -> bool:

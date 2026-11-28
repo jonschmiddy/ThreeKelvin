@@ -270,6 +270,28 @@ Two of them are also the names of what they leave on your ship, the fight's
 status chips (`SectorScreen._refresh_player`), which read them from here.
 ```
 
+Nov 29 (Jon, on the shelf part box listing BLOCK twice, "next 8" and "next 12"):
+"Merge to one line without the number ... Do that for everything. Each card
+effect should have one general definition for each." This reverses Nov 16's
+"each definition carries this card's real number". Every word now has one
+sentence in `DEFS`, with no number: the card's face prints the number (Block 8,
+Vent 4) and the definition says what the word does. Where the number was the
+rule ("generates 1 heat each turn", "plus 1 for every 3 heat"), it is said in
+general ("you gain heat at the end of each turn", "the hotter you are, the
+more you get"). Nov 29, Jon's round 3: "some of these are worded hella
+obtusely"; each was reworded from the code, not the old text, as one or two
+short sentences saying what happens to you, in order, naming what you see
+(Feedback hits your target, `Combat.damage_enemy`, not the attacker).
+Round 4 (Jon, Nov 29) set the words himself, one voice, as short as they go.
+Drone split into Attack drone and Screen drone, the words the cards print, so
+each opens in a fight (a lone "Drone" was never on a face and never lit).
+Purge folded into Decommission: a malfunction played was already out of the
+fight and back next fight, as a decommissioned card is, so its face and the
+log now say Decommission. No save or co-op message carries the word: cards
+travel by id and their faces are built from the fields. The fight's status
+chips read the same sentences, the chip itself showing the amount. A part's
+box lists each word once however many of its cards print it.
+
 ## Rich description
 
 Above `func describe_rich(live: int = -1,`:

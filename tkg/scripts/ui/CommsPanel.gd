@@ -89,9 +89,7 @@ func _build() -> void:
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sub)
-	var shut := Widgets.button("CLOSE", func() -> void: CommsPanel.close())
-	shut.name = "Close"
-	head.add_child(shut)
+	# No CLOSE: the icon that opened it shuts it, as does Esc (Jon, Nov 28, 6A).
 	col.add_child(head)
 	col.add_child(UITheme.hsep())
 	_rows = VBoxContainer.new()

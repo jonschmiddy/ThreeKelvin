@@ -490,3 +490,40 @@ ONE SENTENCE (Nov 9, stripped-down UI T1): the tag that replaced the tooltip
 has no title and one sentence, so each gauge's words are now the one
 consequence that matters, the live number kept where it decides something
 (the heat cap, how far over you are). The gauge itself is the title.
+
+## Panel icons
+
+Above `var _tab_quests: Button`:
+
+```text
+SIMPLER UI PASS 6B (Jon, Nov 28, "super clean"). QUESTS and COMMS looked
+like the place tabs (LOCAL, SECTOR, STARCHART) but opened a panel over the
+screen instead of going anywhere. The tabs now hold only places; QUESTS is a
+clipboard and COMMS a speech bubble, two small icons just left of CREDITS,
+drawn in whole pixels in the tab's ink (`PanelGlyph`), ember while their
+panel is open.
+
+Jon: "Maybe they can have a notification icon when there is something new
+to look at? That can be cleared when it's viewed." Each icon wears a small
+ember mark while what is behind it changed since its panel was last open:
+for QUESTS a quest signed, moved on (ready, paid, done) or an event quest
+taken (`quests_key`); for COMMS a new line from A.S.H. (`comms_key`, which
+reads the newest line too, as the log stops growing at its cap). Opening
+the panel clears it, and it stays clear while the panel is open. A new run
+(or a resumed one) starts clear. The bar checks four times a second, as a
+contract can change without any signal the bar listens to.
+
+The tip that named the tab sat right over the open panel's title; an icon's
+tip is its name while shut and nothing while its panel is open. The panels
+lost their CLOSE (the icon shuts them, and Esc) and, with nothing in them,
+their empty column heads: QUESTS says its one line on its title's row.
+
+The row was 750 of 932 px with both tabs; the two icons take 46 of it back.
+```
+
+Nov 28, after the build (Jon): "Great. Just need better icons." The one-colour
+outlines (a 9 px clipboard, a thin bubble) read as wire. Each icon now has an
+ink and a shade (`#` and `+` in its rows). Three ideas each were drawn for him:
+QUESTS a map pin (the chart's quest beacon), a clipboard, or a ! in a diamond;
+COMMS a filled bubble, a mast sending, or a handset radio. Nov 29 he picked the
+first pair, the pin and the bubble; the other four were dropped.

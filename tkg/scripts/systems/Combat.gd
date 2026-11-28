@@ -689,7 +689,7 @@ func play(index: int, target_index: int = -1) -> void:
 	energy -= c.energy
 	hand.remove_at(index)
 	if c.unplayable:
-		log_line("Purged %s." % c.name, &"sys")
+		log_line("%s decommissioned." % c.name, &"sys")
 		Sig.hand_changed.emit()
 		Sig.player_combat_state_changed.emit()
 		return

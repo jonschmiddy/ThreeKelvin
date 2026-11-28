@@ -2979,15 +2979,23 @@ func _comms() -> void:
 	Hints.poll(Hints.GAP_S + 0.1)
 	sc = await _local()
 	# THE TAB: no count, ever, and the row fits with it
-	_ok("comms: the tab is the same rect and the same word with three lines said (%s, \"%s\")" % [hud.comms_tab_rect(),
-		hud._tab_comms.text], hud.comms_tab_rect() == tab0 and hud._tab_comms.text == "COMMS" and tab0.size.x > 0.0)
+	_ok("comms: the icon is the same rect with three lines said (%s)" % hud.comms_tab_rect(),
+		hud.comms_tab_rect() == tab0 and hud._tab_comms.name == "Comms" and tab0.size.x > 0.0)
+	# THE MARK (Jon, Nov 28, 6B): new lines unseen mark the icon, until COMMS is opened
+	hud._check_new()
+	_ok("comms: lines not yet seen mark the icon", HudBar.comms_new()
+		and (hud._tab_comms.get_node("Glyph") as HudBar.PanelGlyph).marked)
 	await _comms_row_fits(hud)
 	# THE TABLE, newest first
 	hud._tab_comms.pressed.emit()
 	await Harness.frames(_tree, 4)
 	var cp := CommsPanel._open
-	if not _ok("comms: the tab opens the table", CommsPanel.is_open() and cp != null):
+	if not _ok("comms: the icon opens the table", CommsPanel.is_open() and cp != null):
 		return
+	hud._check_new()
+	_ok("comms: opened, the mark clears, and the table has no CLOSE", not HudBar.comms_new()
+		and not (hud._tab_comms.get_node("Glyph") as HudBar.PanelGlyph).marked
+		and Harness.button_with_text(cp, "CLOSE") == null)
 	var rows: Array = cp._rows.get_children().filter(func(c: Node) -> bool: return c.has_meta(&"comms"))
 	var order: Array = rows.map(func(c: Node) -> int: return int(c.get_meta(&"comms")))
 	var words_ok := true

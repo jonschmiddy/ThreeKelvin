@@ -119,8 +119,7 @@ class Glyph extends Control:
 static func add_feed(row: Control, cb: Combat) -> void:
 	if cb.salvo_boost > 0 and cb.turn <= cb.salvo_boost_until:
 		row.add_child(make(&"salvo", "+%d" % cb.salvo_boost, Color("#6e5a3a"),
-			"SALVO\n\nAfter your first attack, your guns do +%d per hit until the end of next turn."
-				% cb.salvo_boost))
+			"SALVO\n\n" + CardData.DEFS["Salvo"]))
 
 
 ## `text` is the number; pass empty for an on or off status and the chip is the icon alone.

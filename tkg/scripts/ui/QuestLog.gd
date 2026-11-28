@@ -24,7 +24,7 @@ const TAG_WORD := {
 	ContractData.Kind.HEAT: "HEAT",
 }
 
-const EMPTY := "No quests. Sign one at a station's hiring board."
+const EMPTY := "None yet. Sign one at a hiring board."
 
 ## An event quest's kind, beside `ContractData.Kind`'s.
 const EVENT := 100

@@ -2096,7 +2096,8 @@ func _run() -> void:
 			# place, Jon Oct 13 -- `-- sheet=SideBarTest`)
 			if L.phase == ZoomLadder.Phase.MOVE and L.new is StarchartScreen:
 				var c2 := L.new as StarchartScreen
-				if c2._key_row.modulate.a > 0.01 or c2._chart.ui_a > 0.01:
+				# (the key lives in VIEW's drop-down since Nov 28, shut while the camera moves)
+				if c2.view_menu.is_open() or c2._chart.ui_a > 0.01:
 					ui_in_move += 1
 			if L.phase == ZoomLadder.Phase.UI_IN:
 				saw_in = true

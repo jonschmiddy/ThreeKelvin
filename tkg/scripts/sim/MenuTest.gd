@@ -871,6 +871,11 @@ func _logs_case() -> void:
 	panel.build()
 	await _tree.process_frame
 	_ok("  Settings has SAVE MY LOGS", _plate(panel, "SAVE MY LOGS") != null)
+	# LOGS ARE SAVED AUTOMATICALLY (Jon, Nov 28, 8A: the death screen lost its button): Godot
+	# writes this session's log with nothing pressed
+	_ok("  with no button pressed, this session's log is being written (user://logs/godot.log)",
+		bool(ProjectSettings.get_setting("debug/file_logging/enable_file_logging.pc", false))
+		and FileAccess.file_exists("user://logs/godot.log"))
 	panel.queue_free()
 	var dest := ProjectSettings.globalize_path("user://logstest")
 	PlaytestLogs.dest_override = dest

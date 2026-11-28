@@ -494,3 +494,36 @@ its 2x1 like the sprite did. Coolline was redrawn as a dark coiled hose (Nov 19)
 second round had made it a grey ring, and Jon said of it beside the sprite, "These don't
 match".
 ```
+
+## Holo readout
+
+Above `static func holo_readout(module: ModuleData) -> PanelContainer:`:
+
+```text
+SIMPLER UI PASS 7 (Jon, Nov 28): "Before. Keep the layout, but give this
+tooltip the same glitch effect as the other popups." The part's box was a
+flat panel with a manufacturer-coloured left edge, the one popup left that did not
+open and wear like the GLITCH tag (HoloTag, Nov 9; the yard's ship card took
+it Nov 15 through `HoloTag.wear`). It now sits on `HoloTag.plate()` and wears
+the same way. The manufacturer still shows in its own colour on its line.
+
+And: "There should also be a way to see what EMERGENCY REPAIR or other things
+do?" The cards already stand beside the box at the hand's face, but the words
+they print (EMERGENCY REPAIR, BRACE, VENT...) were only explained in a fight,
+where pointing at one lights it. A tooltip cannot be pointed into (moving
+the mouse off the part shuts it), so pointing at a word in it was never
+possible. The box now lists each word its cards print with the card's own
+sentence for it (`CardData.keywords`, the fight's tag text, numbers
+included), once each.
+```
+
+Nov 28, after the build (Jon): "Let's have the left box ... be wider (just so it
+isn't so tall vertically)." The box is `READOUT_W` 256, not a card's 112, and its
+word lines wrap at that width. The tallest part (Braceframe, three keywords and
+a flavour line) went from 355 px to about 235; every part's row (the box and its
+two cards) is under 500 px wide, inside the 960 window. LOCAL's cutaway hover
+shares `tip_for`, so its box is the wider one too.
+
+Nov 29 (Jon): Braceframe listed BLOCK twice, "next 8" and "next 12". Each
+word now has one general sentence (`CardData.DEFS`, no number), and the box lists
+each word once however many of the part's cards print it.

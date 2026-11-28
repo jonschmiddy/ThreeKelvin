@@ -447,7 +447,10 @@ func _click_bar_mid_decode() -> void:
 		return
 	var ch := Router.current as StarchartScreen
 	var bs := _buttons(_bar_of(ch))
-	var target: Control = bs[0] if not bs.is_empty() else _bar_of(ch)
+	# (VIEW reads the same on both toolbars, in the same place, so it has nothing to decode: the
+	# click goes at a word that changes, the chart's LAYER where the map's DANGER stood; Nov 28)
+	bs = bs.filter(func(b: BaseButton) -> bool: return not (b is ViewMenu) and b.is_visible_in_tree())
+	var target: Control = bs[0] if not bs.is_empty() else ch._layer_text
 	var p := target.get_global_rect().get_center()
 	var blocked := bool(bw.call(&"blocks", p))
 	var heard := [0]
@@ -470,7 +473,7 @@ func _click_bar_mid_decode() -> void:
 	await _idle()
 	await Harness.frames(_tree, 4)
 	_ok("%s: a click on the toolbar (%s) before it resolved was eaten (blocked %s, heard %d)" % [_cur_look,
-		(target as Button).text if target is Button else "its row", blocked, heard[0]], blocked and heard[0] == 0)
+		(target as Button).text if target is Button else (target as Label).text, blocked, heard[0]], blocked and heard[0] == 0)
 
 
 ## The map's toolbar matches the chart's layer row (Jon): same height, place and toggles kept.
@@ -499,9 +502,9 @@ func _toolbar_rows() -> void:
 	var o0 := SystemMapScreen.orbits_on
 	m._names_btn.pressed.emit()
 	m._orbits_btn.pressed.emit()
-	_ok("HIDE NAMES and HIDE ORBITS reach the overlay and the view (%s, %s)" % [m.overlay.names_on, m.view.orbits_on],
+	_ok("VIEW's NAMES and ORBITS reach the overlay and the view (%s, %s)" % [m.overlay.names_on, m.view.orbits_on],
 		m.overlay.names_on == not n0 and m.view.orbits_on == not o0
-		and m._names_btn.text == ("HIDE NAMES" if not n0 else "SHOW NAMES"))
+		and m._names_btn.text == ("[X]  NAMES" if not n0 else "[ ]  NAMES"))
 	Router.show_starchart()
 	await Harness.frames(_tree, 6)
 	Router.show_system()
@@ -509,7 +512,7 @@ func _toolbar_rows() -> void:
 	m = Router.current as SystemMapScreen
 	_ok("and they are kept across the chart and back (%s, %s, \"%s\")" % [m.overlay.names_on, m.view.orbits_on, m._names_btn.text],
 		m.overlay.names_on == not n0 and m.view.orbits_on == not o0
-		and m._orbits_btn.text == ("HIDE ORBITS" if not o0 else "SHOW ORBITS"))
+		and m._orbits_btn.text == ("[X]  ORBITS" if not o0 else "[ ]  ORBITS"))
 	m._names_btn.pressed.emit()
 	m._orbits_btn.pressed.emit()
 	_ok("and back on again", SystemMapScreen.names_on == n0 and SystemMapScreen.orbits_on == o0)

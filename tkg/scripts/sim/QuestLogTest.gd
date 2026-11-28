@@ -46,8 +46,14 @@ func _galaxy(sd: int) -> void:
 	var hud := Router.hud
 	var tab: Button = hud._tab_quests
 	var tab0 := hud.quests_tab_rect()
-	_ok("the HUD has a QUESTS tab after STARCHART", tab != null and tab.text == "QUESTS"
-		and tab.get_index() == hud._tab_chart.get_index() + 1)
+	# AN ICON BY CREDITS (Jon, Nov 28, 6B): the tabs hold only places
+	_ok("the HUD has a QUESTS icon, after the places and just before COMMS and CREDITS",
+		tab != null and tab.text == "" and tab.name == "Quests"
+		and tab.get_index() > hud._tab_chart.get_index() + 1
+		and hud._tab_comms.get_index() == tab.get_index() + 1
+		and tab0.end.x < hud._scrap.get_global_rect().position.x)
+	_ok("with nothing new, no mark on it", not HudBar.quests_new()
+		and not (tab.get_node("Glyph") as HudBar.PanelGlyph).marked)
 	_hud_fits("none held")
 
 	# NONE
@@ -76,16 +82,18 @@ func _galaxy(sd: int) -> void:
 		if held.size() == 1:
 			hud.refresh()
 			await Harness.frames(_tree, 2)
-			_ok("one quest: the QUESTS tab has not moved or changed size, and reads QUESTS",
-				hud.quests_tab_rect() == tab0 and tab.text == "QUESTS")
+			_ok("one quest: the QUESTS icon has not moved or changed size",
+				hud.quests_tab_rect() == tab0 and tab.name == "Quests")
+			_ok("and it wears the mark: something new to look at",
+				HudBar.quests_new() and (tab.get_node("Glyph") as HudBar.PanelGlyph).marked)
 	if held.size() < 2:
 		return
 	Run.reach_contract_target((held[0] as ContractData).at)
 	Run.heat = 3
 	hud.refresh()
 	await Harness.frames(_tree, 2)
-	_ok("five quests: the QUESTS tab has not moved or changed size (%s / %s)" % [hud.quests_tab_rect(), tab0],
-		hud.quests_tab_rect() == tab0 and tab.text == "QUESTS")
+	_ok("five quests: the QUESTS icon has not moved or changed size (%s / %s)" % [hud.quests_tab_rect(), tab0],
+		hud.quests_tab_rect() == tab0 and tab.name == "Quests")
 	_hud_fits("five held")
 
 	# THE TABLE
@@ -94,6 +102,11 @@ func _galaxy(sd: int) -> void:
 	var p2 := QuestPanel._open
 	if not _ok("the table is open again", p2 != null):
 		return
+	hud._check_new()
+	_ok("opened, the mark clears", not HudBar.quests_new()
+		and not (tab.get_node("Glyph") as HudBar.PanelGlyph).marked)
+	_ok("open, the icon has no tip over the table's title, and the table has no CLOSE",
+		tab.tooltip_text == "" and Harness.button_with_text(p2, "CLOSE") == null)
 	var rows := _rows(p2)
 	var list := QuestLog.entries()
 	_ok("a row for every quest held (%d of %d)" % [rows.size(), held.size()], rows.size() == held.size())
@@ -266,6 +279,8 @@ func _event_quests(sd: int) -> void:
 	if not _ok("a hunt to sign beside the event quest", job != null):
 		return
 	job = Run.take_contract(job)
+	# the signed job's mark seen, so the event's own is what lights it below
+	HudBar.seen_quests = HudBar.quests_key()
 
 	# THE RUNNER, on this system, and her "Hide it aboard" taken cleanly
 	var here := Run.node_at()
@@ -287,8 +302,21 @@ func _event_quests(sd: int) -> void:
 	QuestLog.forget()
 	hud.refresh()
 	await Harness.frames(_tree, 2)
-	_ok("an event quest held: the QUESTS tab has not moved or changed size",
-		hud.quests_tab_rect() == tab0 and hud._tab_quests.text == "QUESTS")
+	_ok("an event quest held: the QUESTS icon has not moved or changed size",
+		hud.quests_tab_rect() == tab0 and hud._tab_quests.name == "Quests")
+	# EVERY WAY A QUEST ARRIVES MARKS QUESTS (Jon, Nov 29): an event's quest too, and one an event
+	# places on a system already holding one (the record is replaced, the count stays the same)
+	hud._check_new()
+	var glyph := hud._tab_quests.get_node("Glyph") as HudBar.PanelGlyph
+	_ok("an event's quest marks the QUESTS icon", HudBar.quests_new() and glyph.marked)
+	var rec := Run.event_quest_at(at).duplicate()
+	HudBar.seen_quests = HudBar.quests_key()
+	Run.note_placed(at, &"another_thread", &"the_runner")
+	hud._check_new()
+	_ok("a second event quest on the same system marks it again", HudBar.quests_new() and glyph.marked)
+	Run.note_placed(at, StringName(rec.get("id", &"")), StringName(rec.get("from", &"")))
+	HudBar.seen_quests = HudBar.quests_key()
+	hud._check_new()
 	var eid := QuestLog.EVENT_ID + at
 	var words: Dictionary = OptionTable.by_id(&"paid_in_full").quest
 	var target: MapGen.MapNode = Run.map[at]
@@ -391,8 +419,8 @@ func _event_quests(sd: int) -> void:
 		and QuestLog.entries().is_empty())
 	hud.refresh()
 	await Harness.frames(_tree, 2)
-	_ok("everything finished: the QUESTS tab has not moved or changed size",
-		hud.quests_tab_rect() == tab0 and hud._tab_quests.text == "QUESTS")
+	_ok("everything finished: the QUESTS icon has not moved or changed size",
+		hud.quests_tab_rect() == tab0 and hud._tab_quests.name == "Quests")
 	await _completed_table(eid, job, "")
 
 	# THE RECORDS SAVE AND LOAD (VERSION 35)
@@ -431,8 +459,8 @@ func _event_quests(sd: int) -> void:
 	QuestLog.forget()
 	Router.show_local()
 	await Harness.frames(_tree, 4)
-	_ok("an old save: the QUESTS tab has not moved or changed size",
-		Router.hud.quests_tab_rect() == tab0 and Router.hud._tab_quests.text == "QUESTS")
+	_ok("an old save: the QUESTS icon has not moved or changed size",
+		Router.hud.quests_tab_rect() == tab0 and Router.hud._tab_quests.name == "Quests")
 	var open: Array = QuestLog.entries()
 	var oe: Dictionary = open[0] if open.size() == 1 else {}
 	var t2: MapGen.MapNode = Run.map[at2]

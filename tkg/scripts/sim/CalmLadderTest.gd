@@ -613,9 +613,10 @@ func _hop(label: String, go: Callable, want: int, press: Array = []) -> void:
 		_ok("%s: the side panel and toolbar drawn on every frame they move, never an empty plate (%d of %d frames blank%s)" % [label, panel_blank, panel_moving, "" if blank_why == "" else ": " + blank_why], panel_blank == 0)
 		if press.is_empty():
 			_ok("%s: and they do move, the screen's own (%d frames)" % [label, panel_moving], panel_moving > 0)
-			# (LOCAL has no bottom band since the ship layout's stage 2: only the map's or the chart's slides)
-			_ok("%s: the bottom bands slide, the leaving screen's off and the arriving one's on (%d and %d frames)" % [label, foot_frames[0], foot_frames[1]],
-				(foot_frames[0] > 0 or from == ZoomLadder.LOCAL) and (foot_frames[1] > 0 or want == ZoomLadder.LOCAL))
+			# (no screen has a bottom band now: LOCAL's went with the ship layout's stage 2, the map's
+			# and the chart's KEY band into VIEW's drop-down, Jon, Nov 28, 5B)
+			_ok("%s: no bottom band slides, as no screen has one (%d and %d frames)" % [label, foot_frames[0], foot_frames[1]],
+				foot_frames[0] == 0 and foot_frames[1] == 0)
 		_ok("%s: and each down off the screen and back in whole px, one way, never above its place (%d frames not%s)" % [label, foot_bad, "" if foot_why == "" else ": " + foot_why], foot_bad == 0)
 	if press.is_empty() and from == ZoomLadder.LOCAL and want != ZoomLadder.LOCAL:
 		_ok("%s: the side panel and bands come in only after the camera has landed, LOCAL's strip gone before it moves (camera to frame %d, in from %d)" % [label, cam_last, panel_first],

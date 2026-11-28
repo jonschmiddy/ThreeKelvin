@@ -30,12 +30,20 @@ var _scroll: ScrollContainer
 var _measure: Control
 var _foot: VBoxContainer
 var _buttons: HBoxContainer
+## The letter's measure: WIDTH, or a short note's own (`build`'s `width`, the death letter).
+var _w := float(WIDTH)
+## The case's room round the words: 18 x 24, or tighter for a short note.
+var _pad := Vector2(18, 24)
 
 
 ## `dim` scales the dim behind: 1 over the title (the note is all there is to
 ## read), less on the win screen, which keeps its sky.
-func build(title: String, text: String, dim: float = 1.0) -> void:
+## `width` and `pad` make a short note's case fit its words (the death letter, Jon, Nov 28).
+func build(title: String, text: String, dim: float = 1.0, width: float = WIDTH,
+		pad := Vector2(18, 24)) -> void:
 	name = "NoteCard"
+	_w = width
+	_pad = pad
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	full_text = text
@@ -57,7 +65,7 @@ func build(title: String, text: String, dim: float = 1.0) -> void:
 	centre.add_child(panel)
 	_col = VBoxContainer.new()
 	_col.add_theme_constant_override("separation", 12)
-	_col.custom_minimum_size = Vector2(WIDTH, 0)
+	_col.custom_minimum_size = Vector2(_w, 0)
 	panel.add_child(_col)
 
 	_heading(title)
@@ -69,7 +77,7 @@ func build(title: String, text: String, dim: float = 1.0) -> void:
 		UITheme.CHILL, UITheme.FS_BODY)
 	body.name = "NoteBody"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size = Vector2(WIDTH, 0)
+	body.custom_minimum_size = Vector2(_w, 0)
 	# Silkscreen is crisp only at 8 and 16, so spacing, not size, makes capitals readable.
 	body.add_theme_constant_override("line_spacing", 4)
 	letter.add_child(body)
@@ -108,10 +116,15 @@ func _ready() -> void:
 ## A note that is not a letter: `c` takes the body's place in the same scroll and measure.
 func set_note(c: Control) -> void:
 	body.visible = false
-	c.custom_minimum_size.x = WIDTH
+	c.custom_minimum_size.x = _w
 	body.get_parent().add_child(c)
 	_measure = c
 	c.resized.connect(_fit)
+
+
+## A short note's rows closer together (the death letter: "a lot of dead space", Jon, Nov 28).
+func tighten(sep: int) -> void:
+	_col.add_theme_constant_override("separation", sep)
 
 
 ## Something under the note -- the win screen's numbers -- behind a scanline.
@@ -135,7 +148,7 @@ func add_footer(c: Control) -> void:
 ## A wrapping label measured before it has a width is one letter wide, so `_fit` scrolled.
 func _full_width(c: Control) -> Control:
 	if c is Label and (c as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
-		c.custom_minimum_size.x = WIDTH
+		c.custom_minimum_size.x = _w
 	return c
 
 
@@ -219,7 +232,7 @@ func _heading(title: String) -> void:
 
 ## The salvage popup's chamfered case (`TransferView._cut_box`), with more room.
 func _case() -> StyleBoxFlat:
-	return UITheme.chamfer(UITheme.PANEL2, UITheme.LINE, 18, 24)
+	return UITheme.chamfer(UITheme.PANEL2, UITheme.LINE, int(_pad.x), int(_pad.y))
 
 
 ## Scroll only if the panel would not fit, and not before the note has its width.
@@ -227,7 +240,7 @@ func _fit() -> void:
 	if _scroll == null or panel == null or not is_inside_tree() or size.y <= 0.0:
 		return
 	# (a scrolling note is narrower by its bar, and is measured anyway)
-	if _measure.size.x < WIDTH - 1.0 and not note_scrolls():
+	if _measure.size.x < _w - 1.0 and not note_scrolls():
 		return
 	var note := _scroll.get_child(0) as Control
 	var want := note.get_combined_minimum_size().y

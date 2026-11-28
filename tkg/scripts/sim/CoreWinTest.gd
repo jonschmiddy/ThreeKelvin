@@ -160,14 +160,49 @@ func _run() -> void:
 	await Harness.frames(_tree, 2)
 	_ok("the death screen asks for &\"gameover\" too", Audio.music_asked == &"gameover")
 	var go := Router.current as GameOverScreen
-	# A TITLE button since Oct 22 (the audit: RUN ENDED's only way back was Esc,
-	# then ABANDON); still no note
-	_ok("and has no note, and a TITLE button", go != null
-		and go.card == null and Harness.first(go, func(n: Node) -> bool: return n is NoteCard) == null
-		and Harness.button_with_text(go, "TITLE") != null)
+	# A LETTER LIKE THE WIN (Jon, Nov 28, 8A): the reason as its words, NEW RUN the one plate,
+	# TITLE under it (the audit, Oct 22: RUN ENDED's only way back was Esc, then ABANDON),
+	# and no SAVE MY LOGS ("logs are saved automatically"; Settings keeps it)
+	var lost := go.card if go != null else null
+	var again := Harness.button_with_text(go, "NEW RUN") if go != null else null
+	var back := Harness.button_with_text(go, "TITLE") if go != null else null
+	_ok("and is a letter: RUN ENDED over the reason", lost != null
+		and (lost.find_child("NoteTitle", true, false) as Label).text == GameOverScreen.LOST_TITLE
+		and (lost.find_child("RunStats", true, false) as Label).text.begins_with(Run.death_reason))
+	# TITLE a real plate, NEW RUN's width, under it; the case cut to its words (Jon, Nov 28, 8)
+	_ok(_log_written(), _log_written().begins_with("this session's log"))
+	_ok("NEW RUN is the ember plate, TITLE a plain plate of its width under it, and no SAVE MY LOGS",
+		again != null and back != null and Harness.button_with_text(go, "SAVE MY LOGS") == null
+		and again.get_theme_stylebox("normal") is StyleBoxTexture
+		and back.get_theme_stylebox("normal") != again.get_theme_stylebox("normal")
+		and is_equal_approx(back.size.x, again.size.x) and back.size.y >= GameOverScreen.TITLE_H
+		and back.get_global_rect().position.y >= again.get_global_rect().end.y)
+	if lost != null:
+		_ok("the letter is no wider than its words need (%.0f)" % lost.panel_rect().size.x,
+			lost.panel_rect().size.x <= GameOverScreen.LOST_W + 2.0 * 16.0 + 1.0)
+	if lost != null and again != null and back != null:
+		_ok("the letter holds its words and buttons, none over another, inside the window",
+			_fits_whole(lost.panel_rect(), lost.get_viewport_rect(), [lost.find_child("NoteTitle", true, false), lost.find_child("RunStats", true, false), again, back]))
 	_ok("the cue both screens ask for is Lights Out, played once",
 		Audio.DEATH_CUE == &"lightsout" and Audio.DEATH_CUE in Audio.ONE_SHOT)
 	_finish()
+
+
+## Every box inside `outer` and the window, and no two over each other.
+func _fits_whole(outer: Rect2, win: Rect2, parts: Array) -> bool:
+	var rs: Array[Rect2] = []
+	for c in parts:
+		var k := c as Control
+		if k == null:
+			return false
+		rs.append(k.get_global_rect())
+	for i in rs.size():
+		if not outer.encloses(rs[i]) or not win.encloses(outer):
+			return false
+		for j in range(i + 1, rs.size()):
+			if rs[i].intersects(rs[j]):
+				return false
+	return true
 
 
 ## G3 WITH CAP B, without a screen: the numbers, the fight they reach, and the
@@ -487,8 +522,10 @@ func _check_win_screen(when: String) -> void:
 	var note: Control = card.body.get_parent_control() if card != null else null
 	_ok("  the stats are on it", Harness.first(go, func(n: Node) -> bool:
 		return n is Label and (n as Label).text.contains("jumps ·")) != null)
-	_ok("  with TITLE, NEW RUN and SAVE MY LOGS", Harness.button_with_text(go, "TITLE") != null
-		and Harness.button_with_text(go, "NEW RUN") != null and Harness.button_with_text(go, "SAVE MY LOGS") != null)
+	# Both letters are NEW RUN and TITLE alone; the logs write themselves (Jon, Nov 29)
+	_ok("  with TITLE and NEW RUN, and no SAVE MY LOGS", Harness.button_with_text(go, "TITLE") != null
+		and Harness.button_with_text(go, "NEW RUN") != null and Harness.button_with_text(go, "SAVE MY LOGS") == null)
+	_ok("  " + _log_written(), _log_written().begins_with("this session's log"))
 	var title_b := Harness.button_with_text(go, "TITLE")
 	_ok("  TITLE is the primary, on the amber plate", title_b != null
 		and title_b.get_theme_font_size("font_size") == UITheme.FS_HEAD
@@ -507,6 +544,19 @@ func _check_win_screen(when: String) -> void:
 			and not nr.intersects(stats.get_global_rect())
 			and not nr.intersects(title_b.get_global_rect()))
 	_ok("  the HUD is back", Router.hud == null or Router.hud.visible)
+
+
+## LOGS ARE SAVED AUTOMATICALLY at either ending (no button on either letter): Godot's file log is
+## on and this session's log is on disk with something in it.
+func _log_written() -> String:
+	var on := bool(ProjectSettings.get_setting("debug/file_logging/enable_file_logging.pc", false))
+	var path := "user://logs/godot.log"
+	if not on or not FileAccess.file_exists(path):
+		return "NO session log (file logging %s, %s %s)" % [on, path, FileAccess.file_exists(path)]
+	var f := FileAccess.open(path, FileAccess.READ)
+	var size := f.get_length() if f != null else 0
+	return "this session's log is written with nothing pressed (%s, %d bytes)" % [path, size] \
+		if size > 0 else "NO bytes in %s" % path
 
 
 ## A fight that is not the custodian, won: no loot step, no win screen.

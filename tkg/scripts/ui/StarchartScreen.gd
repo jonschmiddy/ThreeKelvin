@@ -160,12 +160,6 @@ func _build() -> void:
 
 	# --- depth strip: the greed clock, always visible
 	var strip := toolbar_row()
-	# Dev buttons are narrower but still held, so SHOW / HIDE does not shuffle the row.
-	# The row matches the map's height so the plate never changes between them.
-	# Why: docs/why/StarchartScreen.md#toolbar-row
-	var dev_host: HBoxContainer = strip
-	var narrow := {112.0: 96.0, 128.0: 96.0, 140.0: 124.0, 150.0: 124.0}
-	var dev_w := func(w: float) -> float: return float(narrow.get(w, w)) if NavField.used() else w
 	_layer_text = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
 	strip.add_child(_layer_text)
 	_layer_cells = HBoxContainer.new()
@@ -175,26 +169,10 @@ func _build() -> void:
 	var strip_gap := Control.new()
 	strip_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	strip.add_child(strip_gap)
-	# Dev only: they show the generated map that the player is meant to be earning.
-	if DevMode.enabled:
-		_icons_btn = bar_button("HIDE SYSTEMS", _on_toggle_icons, dev_w.call(112.0))
-		dev_host.add_child(_icons_btn)
-
-	# Debug: the lattice MapGen built, which with the button beside it exposes generation faults.
-		_links_btn = bar_button("SHOW REACH", _on_toggle_links, dev_w.call(128.0))
-		dev_host.add_child(_links_btn)
-
-	# And the systems those links run to. Without this the one above draws the
-	# whole lattice over a chart that is still hiding most of the galaxy.
-		_all_btn = bar_button("SHOW ALL SYSTEMS", _on_toggle_all, dev_w.call(140.0))
-		dev_host.add_child(_all_btn)
-
-	# Dev: re-rolls the galaxy under the same ship. Not in co-op, where the galaxy is the party's.
-		var regen := bar_button("REGENERATE GALAXY", _on_regenerate, dev_w.call(150.0))
-		if Net.is_networked():
-			regen.disabled = true
-			regen.tooltip_text = "Not in a co-op session: the galaxy belongs to the whole party."
-		dev_host.add_child(regen)
+	# ONE VIEW BUTTON holds the switches, the key and dev mode's buttons (Jon, Nov 28, 5B).
+	# Why: docs/why/ViewMenu.md#one-view-button
+	view_menu = ViewMenu.new()
+	strip.add_child(view_menu)
 	if NavField.used():
 		_row_plate = NavField.row_plate(strip)
 		root.add_child(_row_plate)
@@ -233,15 +211,11 @@ func _build() -> void:
 	chart_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.add_child(chart_wrap)
 
-	# Bottom right, on the scale bar it belongs with: both read as one instrument.
-	# A child of the chart, so it follows the chart's rect with no second set of margins.
-	# Why: docs/why/StarchartScreen.md#corner-toggles
-	_region_btn = _corner_toggle(_on_region, 0, 112.0)
-	# Top right, apart from the scale block: these answer how far can I see and go.
-	# Longest label first, as right-aligned lines give a clean descending edge.
-	# Why: docs/why/StarchartScreen.md#corner-toggles
-	_reach_btn = _corner_toggle(_on_reach, 0, 150.0, true)
-	_sight_btn = _corner_toggle(_on_sight, 1, 150.0, true)
+	# The three switches that stood in the chart's corners, in VIEW (5B); still tinted to
+	# the rings they govern. Why: docs/why/StarchartScreen.md#corner-toggles
+	_reach_btn = view_menu.add_switch(Widgets.button("", _on_reach))
+	_sight_btn = view_menu.add_switch(Widgets.button("", _on_sight))
+	_region_btn = view_menu.add_switch(Widgets.button("", _on_region))
 
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 4)
@@ -304,16 +278,18 @@ func _build() -> void:
 		_ladder_side.add_theme_stylebox_override("panel", NavField.plate_style())
 	mid.add_child(_ladder_side)
 
-	# --- key: icons are only better than labels if you can learn them
-	var key := HBoxContainer.new()
-	key.add_theme_constant_override("separation", 8)
-	key.add_child(UITheme.body("KEY", UITheme.COLD, UITheme.FS_SMALL))
+	# --- key: icons are only better than labels if you can learn them; in VIEW under the switches
+	var key := VBoxContainer.new()
+	key.name = "Key"
+	key.add_theme_constant_override("separation", 3)
 	# Colours come from `MapGen.swatch`: the old literals named colours not on the map.
 	# Why: docs/why/StarchartScreen.md#legend-colours
 	for item in _legend_items():
 		key.add_child(item)
-	root.add_child(SystemMapScreen.key_foot(key))
+	view_menu.rule()
+	view_menu.add_key(key)
 	_key_row = key
+	_dev_buttons()
 
 	# Catches a fresh screen up with the static toggles: labels, rings and the held region.
 	_paint_rings()
@@ -1080,73 +1056,22 @@ func _on_view_dragged() -> void:
 	_region_on = false
 	_paint_region()
 
-## One pressable corner label, `row` lines up. Extracted so three offset sets cannot drift.
-func _corner_toggle(cb: Callable, row: int, wide: float, top := false) -> Button:
-	var b := Widgets.button("", cb)
-	# No chrome: a button plate over a starfield reads as a dialog dropped on the galaxy.
-	b.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
-	b.add_theme_color_override("font_hover_color", UITheme.ICE)
-	b.add_theme_color_override("font_pressed_color", UITheme.HOT)
-	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-		b.add_theme_stylebox_override(st, UITheme.empty())
-	# Black copies of the words a pixel each way behind the button (`show_behind_parent`), so
-	# ember words stay readable over a galaxy's warm light.
-	# Why: docs/why/StarchartScreen.md#corner-word-shadow
-	var shs: Array[Label] = []
-	for o: Vector2 in [Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-		var sh := Label.new()
-		sh.show_behind_parent = true
-		sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sh.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
-		sh.add_theme_color_override("font_color", Color(0, 0, 0, 0.85))
-		sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		sh.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		sh.set_anchors_preset(Control.PRESET_FULL_RECT)
-		sh.offset_left = o.x
-		sh.offset_top = o.y
-		sh.offset_right = o.x
-		sh.offset_bottom = o.y
-		b.add_child(sh)
-		shs.append(sh)
-	b.draw.connect(func() -> void:
-		for sh: Label in shs:
-			if sh.text != b.text:
-				sh.text = b.text)
-	b.set_anchors_preset(Control.PRESET_TOP_RIGHT if top else Control.PRESET_BOTTOM_RIGHT)
-	# Measured off the chart's own constants, so retuning either keeps the two together.
-	b.offset_left = -(wide + MapChart.BAR_PAD)
-	b.offset_right = -MapChart.BAR_PAD
-	# Text sits at the edge: a Button centres its label, leaving the words short of the bar.
-	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	# 8px clear over the SCALE BLOCK, measured from the chart's numbers; `row` stacks upward.
-	if top:
-		# The first one's words level with the goal's, to the pixel (Jon, Nov 11): `_level_corner`.
-		b.offset_top = MapChart.BAR_PAD + 14.0 * float(row)
-		b.offset_bottom = MapChart.BAR_PAD + 14.0 * float(row + 1)
-		b.set_meta(&"row", row)
-		if not _chart.item_rect_changed.is_connected(_level_corners):
-			_chart.item_rect_changed.connect(_level_corners)
-		_level_corners.call_deferred()
-	else:
-		var scale_top := MapChart.BAR_PAD + MapChart.BAR_LABEL_H
-		b.offset_top = -(14.0 * float(row + 1) + scale_top)
-		b.offset_bottom = -(14.0 * float(row) + scale_top)
-	_chart.add_child(b)
-	return b
-
-## A top toggle's words at the goal line's height (`GoalLine` below the plate: `place_at(1)` and its backing's
-## padding), the button one text line tall so its words start at its top; the next row 14 px under.
-func _level_corners() -> void:
-	for b: Button in [_reach_btn, _sight_btn]:
-		if b != null and is_instance_valid(b) and b.is_inside_tree() and b.get_parent() == _chart:
-			_level_corner(b)
-
-
-func _level_corner(b: Button) -> void:
-	var lh := b.get_theme_font(&"font").get_height(UITheme.FS_SMALL)
-	var top := GoalLine.place_at(1.0).y + GoalLine.PAD_V - _chart.global_position.y + 14.0 * float(b.get_meta(&"row", 0))
-	b.offset_top = roundf(top)
-	b.offset_bottom = roundf(top) + lh
+## DEV ONLY, in VIEW under their own rule ("dev mode can add extra buttons to the view drop
+## down", Jon, Nov 28): they show the generated map the player is meant to be earning.
+func _dev_buttons() -> void:
+	if not DevMode.enabled:
+		return
+	view_menu.rule()
+	_icons_btn = view_menu.add_dev(Widgets.button("HIDE SYSTEMS", _on_toggle_icons))
+	# Debug: the lattice MapGen built, which with the button beside it exposes generation faults.
+	_links_btn = view_menu.add_dev(Widgets.button("SHOW REACH", _on_toggle_links))
+	# And the systems those links run to, or the one above draws the lattice over a hidden galaxy.
+	_all_btn = view_menu.add_dev(Widgets.button("SHOW ALL SYSTEMS", _on_toggle_all))
+	# Re-rolls the galaxy under the same ship. Not in co-op, where the galaxy is the party's.
+	var regen := view_menu.add_dev(Widgets.button("REGENERATE GALAXY", _on_regenerate))
+	if Net.is_networked():
+		regen.disabled = true
+		regen.tooltip_text = "Not in a co-op session: the galaxy belongs to the whole party."
 
 
 ## The two ring toggles, tinted to the rings they govern so the corner reads
@@ -1286,23 +1211,21 @@ func ladder_cam(k: float) -> void:
 ## Why: docs/why/StarchartScreen.md#ladder-ui-fade
 var _strip_row: Control = null
 var _key_row: Control = null
-## the KEY row's band (`SystemMapScreen.key_foot`: the map's, LOCAL's strip, Jon Nov 11)
-var _key_band: Panel:
-	get: return _key_row.get_parent().get_parent().get_child(0) as Panel if _key_row != null and _key_row.get_parent() != null else null
+## VIEW: the switches, the key, and in dev mode its buttons (5B).
+var view_menu: ViewMenu
 
 
 func ladder_chrome(k: float) -> void:
-	# (on the calm ladder the KEY band slides, `ladder_foot`; it never fades)
-	for c: CanvasItem in ([_region_btn, _reach_btn, _sight_btn] if ZoomLadder.calm_moving() else [_key_row, _key_band, _region_btn, _reach_btn, _sight_btn]):
-		ZoomLadder.fade_chrome(c, k)
+	if k > 0.0 and view_menu != null and view_menu.is_open():
+		view_menu.set_open(false)
 	if _chart != null:
 		_chart.ui_a = 1.0 - k
 		_chart.queue_redraw()
 
 
-## The KEY band's holder, which the ladder slides as the map's (`SystemMapScreen.ladder_foot`).
+## No band along the foot since the key went into VIEW (5B).
 func ladder_foot() -> Control:
-	return _key_band.get_parent() as Control if _key_band != null and is_instance_valid(_key_band) else null
+	return null
 
 
 ## The side bar, for the ladder to swap in place (`SideSwap`).

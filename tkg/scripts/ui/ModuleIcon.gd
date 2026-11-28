@@ -66,7 +66,7 @@ static func tip_for(module: ModuleData) -> Control:
 	row.set_meta(&"module", module)
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(Widgets.module_readout(module))
+	row.add_child(holo_readout(module))
 	var i := 0
 	for c in module.resolved_cards():
 		var v := CardView.new()
@@ -77,7 +77,63 @@ static func tip_for(module: ModuleData) -> Control:
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(BobCard.new(v, i))
 		i += 1
+	# Nothing in a tooltip takes the mouse: the box's rules are HSeparators, which stop it by default.
+	for n in row.find_children("*", "Control", true, false):
+		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return row
+
+
+## The part's box: wider than a card so the word lines run long, not tall (Jon, Nov 28, 7).
+const READOUT_W := 256
+
+
+## THE PART'S BOX IN THE TAG'S LOOK (Jon, Nov 28, 7): the readout on the GLITCH plate, opening
+## and wearing as every tooltip does, and under it what each word its cards print does.
+## Why: docs/why/ModuleIcon.md#holo-readout
+static func holo_readout(module: ModuleData) -> PanelContainer:
+	var ro := Widgets.module_readout(module, READOUT_W)
+	var sb := HoloTag.plate().duplicate() as StyleBoxTexture
+	sb.set_content_margin(SIDE_LEFT, 8)
+	sb.set_content_margin(SIDE_RIGHT, 8)
+	sb.set_content_margin(SIDE_TOP, 7)
+	sb.set_content_margin(SIDE_BOTTOM, 7)
+	ro.add_theme_stylebox_override("panel", sb)
+	var words := keyword_lines(module)
+	var box := ro.get_child(0) as VBoxContainer
+	# Every wrapping line its full width up front: measured one letter wide, the box stood tall.
+	for l in (box.get_children() if box != null else []):
+		if l is Label and (l as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+			(l as Label).custom_minimum_size.x = READOUT_W - 16
+	if box != null and not words.is_empty():
+		box.add_child(UITheme.hsep())
+		for k in words.size():
+			var pair: Array = words[k]
+			var term := UITheme.body(String(pair[0]).to_upper(), UITheme.ICE, UITheme.FS_SMALL)
+			term.name = "Term%d" % k
+			box.add_child(term)
+			var said := UITheme.body(String(pair[1]), UITheme.COLD, UITheme.FS_SMALL)
+			said.name = "Means%d" % k
+			said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			said.custom_minimum_size = Vector2(READOUT_W - 16, 0)
+			box.add_child(said)
+	HoloTag.wear(ro)
+	return ro
+
+
+## Each keyword the part's cards print, with what it does, once: [term, sentence], in card order.
+static func keyword_lines(module: ModuleData) -> Array[Array]:
+	var out: Array[Array] = []
+	var seen := {}
+	for c in module.resolved_cards():
+		for raw in (c as CardData).keywords():
+			var pair: Array = raw
+			# by the word alone: each word has one sentence (Jon, Nov 29)
+			var k := String(pair[0])
+			if seen.has(k):
+				continue
+			seen[k] = true
+			out.append(pair)
+	return out
 
 
 ## THE READOUT'S ROW, with no plate round it (Jon, Nov 9: "remove the square border"): the
