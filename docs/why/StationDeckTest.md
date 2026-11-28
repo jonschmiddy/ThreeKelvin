@@ -54,20 +54,16 @@ addresses fall in no text order, and a different one each process (3, 4,
 `keys().sort()` pick follows the addresses. Checked failing on that sort.
 ```
 
-## Recipes in augments layout
+## The upgrade page
 
-Above `func _recipes_page(zoom: LabZoom, here: MapGen.MapNode, tag: String, dev: int) -> void:`:
-
-```text
-RECIPES IN AUGMENT'S LAYOUT (Jon, Nov 5: "Can't we make the recipes page
-like the augment page in its layout?"; `LabRecipes`). With nothing held: no
-key, every recipe greyed with what it needs, RELIC ANALYSIS at this level's
-price. With film and a relic: the film on the bench and DEVELOP FILM picked;
-a click on a row and on a ring through the viewport picks; MAKE is the same
-object after thirty `resources_changed` and, clicked through the viewport,
-develops a roll (the counts, DATA and the header move) and reads a relic out
-as a part. The box test passes in every state.
-```
+Nov 28 (DATA gone, the RECIPES page gone with it, Jon's Nov 18 ruling): UPGRADE, the hull's
+grade step, stands where RECIPES stood. On a C-grade hull with 5 points in the hold the key is
+there and dead and the bill reads YOU HAVE 5 OF 12, and a click opens nothing; with 16 the key is
+live and the bill reads 12 POINTS. The key opens the hold as a hologram over the tube (`LabPay`),
+both inside the glass; pointing at a WRONG MASS shows a ghost of 7; dropping the cheapest rows in
+takes the hull to B, shuts the hologram and puts NOW B GRADE on the strip, and every state passes
+the box test. The same tests read every Lab bill in points now: AUGMENT 6, STRIP 3, the board's
+steps 4 / 10 / 15, credits never moving, and RESEARCH shut half paid (Esc) spends nothing.
 
 ## The labs screen at rest
 

@@ -113,7 +113,9 @@ func _station(dev: int, o: StringName) -> MapGen.MapNode:
 	here.manufacturer = o
 	if o != &"":
 		here.berths.append(o)
-	Run.data = 12
+	# twelve points of materials in the hold, for the screen's corner (DATA left Nov 28)
+	for i in 12:
+		Run.stow(MaterialData.of(MaterialTable.by_id(&"coil_stock")))
 	Run.board_owned[0] = 2
 	Run.board_owned[1] = 1
 	return here

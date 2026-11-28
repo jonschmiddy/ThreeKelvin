@@ -743,32 +743,34 @@ func _routines_after_swap() -> void:
 
 
 ## THE GAME OVER LINE (science): the routines bought on the jumps line, "N
-## routines" (one "routine"), and "N DATA unspent" after the credits; neither
-## with none, so a run with no science reads as it did.
+## routines" (one "routine"), none with none; and never DATA (gone Nov 28).
 func _check_game_over() -> void:
 	seed_run(4242)
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	Run.death_reason = "The hull gave out."
 	var go := GameOverScreen.new()
 	var texts: Array[String] = []
-	for state in [[[0, 0, 0], 0], [[2, 1, 1], 17], [[1, 0, 0], 0]]:
-		Run.board_owned = PackedInt32Array(state[0])
-		Run.data = int(state[1])
+	for state in [[0, 0, 0], [2, 1, 1], [1, 0, 0]]:
+		Run.board_owned = PackedInt32Array(state)
 		var l := go._stats()
 		texts.append(l.text)
 		l.free()
 	go.free()
-	var none := texts[0].split("\n")
-	var four := texts[1].split("\n")
-	var one := texts[2].split("\n")
-	_ok("game over, nothing bought and no DATA: no routines and no DATA said (%s / %s)" % [none[1], none[2]],
-		none.size() >= 3 and not texts[0].containsn("routine") and not texts[0].contains("DATA")
+	var none := texts[0].split("
+")
+	var four := texts[1].split("
+")
+	var one := texts[2].split("
+")
+	_ok("game over, nothing bought: no routines said (%s / %s)" % [none[1], none[2]],
+		none.size() >= 3 and not texts[0].containsn("routine")
 		and none[1].begins_with("%d jumps · %d kills · danger " % [Run.jumps, Run.kills]))
-	_ok("game over, four bought and 17 DATA: \"4 routines\" on the jumps line, \"17 DATA unspent\" after the credits (%s / %s)" % [four[1], four[2]],
+	_ok("game over, four bought: \"4 routines\" on the jumps line, the credits after (%s / %s)" % [four[1], four[2]],
 		four.size() >= 3 and four[1].contains(" · 4 routines · danger ")
-		and four[2].begins_with("%d credits unspent · 17 DATA unspent" % Run.credits))
-	_ok("game over, one bought: \"1 routine\" (%s)" % one[1],
-		one.size() >= 3 and one[1].contains(" · 1 routine · ") and not texts[2].contains("DATA"))
+		and four[2].begins_with("%d credits unspent" % Run.credits))
+	_ok("game over, one bought: \"1 routine\" (%s), and DATA in none of them" % one[1],
+		one.size() >= 3 and one[1].contains(" · 1 routine · ")
+		and not (texts[0] + texts[1] + texts[2]).contains("DATA"))
 
 
 ## Every empty mount gets its words: EMPTY UTILITY was dropped for lack of room (Jon).

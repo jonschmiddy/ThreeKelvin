@@ -74,7 +74,7 @@ const DECK_A := {
 	&"promenade": "The shelf sells parts. Drag one down to the till to buy it. It goes in the hold.",
 	&"exchange": "Spare parts turn into credits here. Drag one to the counter to sell it.",
 	&"hiring_board": "Manufacturers post paid work here. Press SIGN on a note to take the job.",
-	&"research": "The lab takes DATA. Click the screen to spend it on a routine or a part.",
+	&"research": "The lab takes materials. Click the screen to spend them on a routine, a part or the hull.",
 }
 ## The decks' hints, in the rail's order from the deck the station opens on.
 const DECKS: Array[StringName] = [&"shipyard", &"promenade", &"exchange", &"hiring_board", &"research"]
@@ -815,16 +815,16 @@ func _lines() -> void:
 	# THE LAB'S NEW WORDS (science, Nov 4): a new id, so the fabricator's
 	# `laboratory`, spent and heard by every alpha player who saw a lab, holds
 	# nothing back; no take installed, so text alone, never the fabricator's
-	# old take; its card names DATA and the screen; and it ends on the screen
+	# old take; its card names materials and the screen; and it ends on the screen
 	# pressed, the line's one thing to do
 	var lab_card := " ".join(Hints.lines(&"research"))
-	_ok("the lab's line: its own id (laboratory gone from the hints: %s), take %s, the card names DATA and the screen, its action \"%s\"" % [
+	_ok("the lab's line: its own id (laboratory gone from the hints: %s), take %s, the card names materials and the screen, its action \"%s\"" % [
 		not Hints.ORDER.has(&"laboratory") and not Hints.DECK_HINTS.has(&"laboratory") and not AshTutorLines.LINES.has(&"laboratory"),
 		"none installed" if AshTutorLines.voice_path(&"research") == "" else AshTutorLines.voice_path(&"research"),
 		Hints.DONE.get(&"research", "")],
 		not Hints.ORDER.has(&"laboratory") and not Hints.DECK_HINTS.has(&"laboratory") and not AshTutorLines.LINES.has(&"laboratory")
 		and AshTutorLines.voice_path(&"research") == ""
-		and lab_card.contains("DATA") and lab_card.contains("screen")
+		and lab_card.contains("materials") and lab_card.contains("screen")
 		and Hints.DONE.get(&"research") == "the lab's screen pressed")
 	# EVERY HINT ENDS ON ITS OWN ACTION, or is an information line that goes after
 	# its reading time: one or the other, never neither, never both
@@ -3068,17 +3068,11 @@ func _comms() -> void:
 ## within the bar (`QuestLogTest._hud_fits`, the same test).
 ## Why: docs/why/AshTutorTest.md#the-huds-row-with-comms
 func _comms_row_fits(hud: HudBar) -> void:
-	var data0 := Run.data
-	Run.add_data(99 - Run.data)
 	await Harness.frames(_tree, 2)
-	var dv := hud._data.get_node("Value") as Label if hud._data != null else null
 	var clip := (hud._row.get_parent() as Control).get_global_rect()
-	_ok("comms: DATA on the row beside COMMS, \"%s\" inside the %.0f px clip" % [dv.text if dv != null else "?", clip.size.x],
-		dv != null and dv.text == "99" and hud._data.is_visible_in_tree() and clip.encloses(hud.data_rect())
-		and is_equal_approx(clip.size.x, 932.0))
+	_ok("comms: the row's clip is %.0f px, and no DATA on it (gone Nov 28)" % clip.size.x,
+		is_equal_approx(clip.size.x, 932.0) and hud.stat_nodes("data").is_empty())
 	_comms_row_check(hud)
-	Run.add_data(data0 - Run.data)
-	await Harness.frames(_tree, 2)
 
 
 func _comms_row_check(hud: HudBar) -> void:

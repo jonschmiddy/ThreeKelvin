@@ -2,9 +2,9 @@ class_name MiniShell
 extends RefCounted
 
 ## Everything round a science mini game on the desk's glass (150 x 140, an art pixel each): the
-## game's canvas, the whole glass (A, Nov 20); its sounds, the win, the tier's reward a beat later
-## (Jon, Nov 18); and after the end the result card over the game, NAME [TIER] swept in on the
-## reward. The game never shows a tier; this does, from score and depth (`ScienceHaul.tier_of`).
+## game's canvas, the whole glass (A, Nov 20); its sounds; and after the end the pull over the game
+## (`MiniLadder`, Nov 28): the grade the score earned under the place's ceiling, then the material.
+## The game never shows a tier; this does (`ScienceHaul.tier_under`).
 ## Why: docs/why/MiniGame.md#the-shell
 
 ## Said once the game ends, with the tier its score and depth earned.
@@ -45,28 +45,29 @@ const SFX := {
 		&"land": [&"mg_dock_dock", 0.0], &"puff": [&"mg_dock_puff", 0.0], &"win": [&"mg_win", 0.3]},
 }
 const SFX_PATH := "res://assets/audio/sfx/%s.wav"
-## The reward waits for the win (its peak, 1.283 s in) or, with none, 1.1 s after the end.
-const WIN_PEAK := 1.283
-const REWARD_MIN := 1.1
-## NAME [TIER]'s reveal on the card (the loot reveal's S1 sweep): 0.65 s up to the reward's sound,
-## 0.35 s after.
-const REVEAL_PRE := 0.65
-const REVEAL_POST := 0.35
-const FRINGE: Array[Color] = [Color(1.0, 0.27, 0.27), Color(1.0, 0.86, 0.24), Color(0.27, 1.0, 0.47), Color(0, 0, 0, 0), Color(0.31, 0.55, 1.0)]
+## The pull's sounds: a rung's tick (pitched up a step a rung), the reel's, and the stow on TAKE.
+## The stop plays the grade's own `mg_reward_<tier>`. Why: docs/why/MiniGame.md#the-ladder
+const STOW := &"hold_stow"
 
 var game: MiniGame
 var glass: Image
 var depth := 1
 var t := 0.0
 var tier := -1
+## The place's ceiling grade (0 common .. 4 legendary); -1, the sector's (`ScienceHaul.ceiling`).
+var top := -1
 var score := 0.0
 var detail := ""
 var haul := ""
-## The material's own tier (a tier with no material pays the nearest lower one).
+## The material's own tier (a tier with no material pays the nearest lower one), its source, whether
+## it went into the hold, and the names its reel ticks past.
 var haul_tier: StringName = &""
+var haul_source: StringName = &""
+var held := true
+var reel_names: Array[String] = []
 ## The game's canvas on the glass.
 var at := Vector2i.ZERO
-## NAME [TIER] is in (0.35 s after the reward's sound).
+## The pull has landed: the name, its grade and TAKE are in.
 var revealed := false
 ## The END word on the card, and its kind (the game's `finish`, else GAVE UP).
 var end_text := ""
@@ -74,10 +75,11 @@ var end_kind := "neutral"
 var _gave_up := false
 ## Whether the take has paid (`set_haul`): the card waits for it.
 var _paid := false
-var _win_at := -1.0
 var _done_at := -1.0
-var _reward_at := -1.0
-var _rewarded := false
+## When the pull began (the card up), and the reveal it plays (`MiniReveal`: the style Jon picks).
+var _lad_t0 := 0.0
+var _began := false
+var reveal: MiniReveal = null
 var _queued: Array = []
 var _dirty := true
 ## Where looping sounds play (the desk); none headless, where nothing sounds.
@@ -85,11 +87,13 @@ var host: Node = null
 var _loops: Dictionary = {}
 
 
-## The game `g`, dealt now from `r` (seeded with `sd`) at `d` and `s`.
-func start(g: MiniGame, d: int, s: int, r: RandomNumberGenerator, sd := 0) -> void:
+## The game `g`, dealt now from `r` (seeded with `sd`) at `d` and `s`, paying up to grade `ceil`
+## (-1: the sector's).
+func start(g: MiniGame, d: int, s: int, r: RandomNumberGenerator, sd := 0, ceil := -1) -> void:
 	game = g
 	game.seed = sd
 	depth = clampi(d, 1, 5)
+	top = ceil
 	glass = Image.create(GW, GH, false, Image.FORMAT_RGBA8)
 	game.finished.connect(_on_finished)
 	game.mount(depth, s, r)
@@ -109,15 +113,8 @@ func tick(dt: float) -> bool:
 	_take_asked()
 	_play_due()
 	_sync_loops()
-	if _reward_at >= 0.0:
-		if not _rewarded and t >= _reward_at:
-			_rewarded = true
-			Audio.play(StringName("mg_reward_%d" % tier), 0.0)
-		if t >= _reward_at - REVEAL_PRE:
-			_dirty = true
-		if t >= _reward_at + REVEAL_POST and not revealed:
-			revealed = true
-	# the card comes up, then NAME [TIER] sweeps in: drawn every step until both are in
+	_pull()
+	# the card comes up, then the pull runs: drawn every step until it has landed
 	if _done_at >= 0.0 and not (revealed and card_up()):
 		_dirty = true
 	if game.dirty or _dirty:
@@ -133,12 +130,66 @@ func give_up() -> void:
 		game.give_up()
 
 
-## What the haul paid, for the card: the material's name and its own tier (the take is in).
-func set_haul(name: String, of_tier: StringName) -> void:
+## What the haul paid, for the card: the material's name, its own tier, its source and whether it
+## went into the hold (the take is in). The reel ticks past that source's materials of the grade.
+func set_haul(name: String, of_tier: StringName, source: StringName = &"", in_hold := true) -> void:
 	haul = name
 	haul_tier = of_tier
+	haul_source = source
+	held = in_hold
+	reel_names.clear()
+	for row in MaterialTable.rows_of(source, of_tier):
+		reel_names.append(String(row.name))
 	_paid = true
 	_dirty = true
+
+
+## The grade this place pays up to.
+func ceiling() -> int:
+	return top if top >= 0 else ScienceHaul.ceiling(depth)
+
+
+## Seconds into the pull (-1 before it began).
+func pull_u() -> float:
+	return t - _lad_t0 if _began else -1.0
+
+
+## Whether the pull is running: the card is up and it has not landed. A click then skips.
+func spinning() -> bool:
+	return card_up() and not revealed
+
+
+## Straight to the landed card (a click or Esc while it runs), its grade's sound if not yet played.
+func skip() -> void:
+	if not spinning():
+		return
+	_pull()
+	_lad_t0 = t - reveal.length() - 0.001
+	reveal.skip_sounds()
+	_pull()
+	_compose()
+
+
+## The pull on the clock: the reveal begins as the card comes up, plays its sounds, and lands.
+func _pull() -> void:
+	if not card_up():
+		return
+	if not _began:
+		_began = true
+		_lad_t0 = t
+		reveal = MiniReveal.make()
+		reveal.begin(card_tier(), {name = haul, source = haul_source, held = held, names = reel_names},
+			ceiling(), {status = end_text, kind = end_kind, depth = depth})
+	var u := pull_u()
+	reveal.sounds(u)
+	if not revealed and u >= reveal.length():
+		revealed = true
+		_dirty = true
+
+
+## TAKE: the plain stow (the material is already in the hold).
+func take_sound() -> void:
+	Audio.play(STOW, 0.04)
 
 
 ## Whether the result card is up: 0.6 s after the end, once the haul is paid. While it is, a
@@ -240,12 +291,8 @@ func _on_finished(sc: float, d: String) -> void:
 		# a give-up says so; every game names its own end (`say_end`, held by MiniGameTest)
 		end_text = GAVE_UP
 		end_kind = "neutral"
-	tier = ScienceHaul.tier_of(sc, depth)
+	tier = ScienceHaul.tier_under(sc, ceiling())
 	_done_at = t
-	# the phone page's timing: 0.45 s, then the win's peak or 0.65 s, whichever is later
-	_reward_at = _done_at + REWARD_MIN
-	if _win_at >= 0.0:
-		_reward_at = maxf(_reward_at, _win_at + WIN_PEAK)
 	_dirty = true
 	scored.emit(tier)
 
@@ -255,8 +302,6 @@ func _sound(name: StringName) -> void:
 	if row.is_empty():
 		return
 	var off := float(row[1])
-	if name == &"win":
-		_win_at = t + maxf(0.0, off)
 	_queued.append([t + maxf(0.0, off), StringName(row[0]), maxf(0.0, -off)])
 	_play_due()
 
@@ -279,37 +324,24 @@ func _compose() -> void:
 	glass.blit_rect(game.px.img, src, at + src.position)
 	game.dirty = false
 	_dirty = false
-	if card_up():
-		_card(MiniPix.new(GW, GH, glass))
+	if card_up() and reveal != null:
+		reveal.paint(MiniPix.new(GW, GH, glass), pull_u())
 
 
-## Whether a press at glass point `gf` leaves: anywhere on the glass once the card is up (A).
+## The pull's state as `MiniLadder.draw` reads it (a test compares the glass with it).
+func pull_state() -> Dictionary[String, Variant]:
+	var out: Dictionary[String, Variant] = {}
+	out.assign({status = end_text, kind = end_kind, top = ceiling(), depth = depth, tier = card_tier(),
+		source = haul_source, haul = haul, held = held, names = reel_names})
+	return out
+
+
+## Whether a press at glass point `gf` leaves: anywhere on the glass once the pull has landed (A).
 func leave_hit(_gf: Vector2) -> bool:
-	return not playing() and card_up()
+	return not playing() and card_up() and revealed
 
 
 ## The card's tier: the material's own (a tier with no material pays the nearest lower one).
 func card_tier() -> int:
 	var key := haul_tier if haul_tier != &"" else ScienceHaul.tier_key(tier)
 	return clampi(UITheme.TIER_ORDER.find(key), 0, 4)
-
-
-## The result card (`MiniKit.result_card`), its NAME [TIER] row swept in left to right up to the
-## reward's sound (the S1 split's sweep): the row not yet reached is the card's face again.
-func _card(c: MiniPix) -> void:
-	var ti := card_tier()
-	var b := MiniKit.result_card(c, end_text, end_kind, haul, ti, t - _done_at)
-	var tau := t - _reward_at
-	if haul == "" or tau >= 0.0:
-		return
-	var pp := (tau + REVEAL_PRE) / REVEAL_PRE
-	var x0 := b.position.x + 1
-	var x1 := b.end.x - 1
-	var lx := x0 - 4 + MiniPix.jr((x1 - x0 + 8) * clampf(pp / 0.55, 0.0, 1.0))
-	var y := b.position.y + 15
-	c.rect(maxi(lx, x0), y, x1 - maxi(lx, x0), 9, BORDER)
-	if pp < 0.6:
-		for k in FRINGE.size():
-			var fx := lx - 3 + k
-			if fx >= x0 and fx < x1:
-				c.rect(fx, y, 1, 9, FRINGE[k] if FRINGE[k].a > 0.0 else MiniKit.tier_ink(ti))

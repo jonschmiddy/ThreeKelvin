@@ -25,6 +25,7 @@ var state: StringName = LOGO
 var owner_id: StringName = &""
 var tint := Color(0.75, 0.94, 0.92)
 var pilot := ""
+## The hold's materials in Lab points (`Science.hold_points`), for the corner.
 var data := 0
 ## The station this lab stands in, for the order its savers come in
 ## (`StationScreen._refresh_bench`: the galaxy's seed and the system).
@@ -218,7 +219,7 @@ func leaf_text(x: int, ycap: int, s: String, c: Color, sz: int = 8) -> void:
 
 func data_corner() -> void:
 	var a := area()
-	var s := "DATA %d" % data
+	var s := "%d POINTS" % data
 	leaf_text(a.end.x - 6 - LabBoard.tw(s), a.position.y + 5, s, LabBoard.OWN)
 
 

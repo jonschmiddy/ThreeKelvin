@@ -293,7 +293,15 @@ func open(i: int) -> void:
 	last = [node.index, i]
 	page = &"event"
 	var o := OptionTable.by_id(node.options[i])
+	if is_desk(o):
+		_ship_desk(i, o)
+		return
 	_ship_event(i, o)
+
+
+## A science site (one reading, Nov 28): the DESK on your ship in place of an event.
+static func is_desk(o: Dictionary) -> bool:
+	return OptionTable.is_science(o) and (o.get("choices", []) as Array).size() == 1
 
 
 ## NOT NOW: it goes, and the place's tag offers OPEN IT.
@@ -369,8 +377,20 @@ func _at_desk(o: Dictionary, j: int) -> Dictionary[String, Variant]:
 	var take := func(tier: int) -> Dictionary:
 		var haul := Callable() if tier < 0 else func() -> Dictionary: return ScienceHaul.pay(tier, site, n)
 		return await OptionResolve.take(n, i, j, haul)
-	var deal: Dictionary = MiniGames.deal(n, site) if MiniGames.enabled else {}
+	var deal := desk_deal(n, site)
 	return await DeskScene.visit(screen if screen != null else self, String(o.get("title", "")).to_upper(), at, take, deal, place_name(n, i))
+
+
+## What the desk deals at `site` of system `n` (`MiniGames.deal`), with what it pays: `top`, the
+## ceiling grade (`ScienceHaul.ceiling_at`), `site` and `source`. Empty with the games off.
+static func desk_deal(n: MapGen.MapNode, site: StringName) -> Dictionary[String, Variant]:
+	if not MiniGames.enabled:
+		return {}
+	var d := MiniGames.deal(n, site)
+	d.top = ScienceHaul.ceiling_at(n, site)
+	d.site = site
+	d.source = ScienceHaul.source_of(site)
+	return d
 
 
 ## The place event i sits at, as LOCAL names it: the body's own name, else its kind; the star's
@@ -399,6 +419,25 @@ func _ship_event(i: int, o: Dictionary) -> void:
 		EncounterDrawer.tag_colour(o), words), &"event")
 
 
+## The DESK's tag: the flask and the site, the game's line, the source's container and the pips.
+func _ship_desk(i: int, o: Dictionary) -> void:
+	put_off = false
+	_ship_play(_on_ship().desk(desk_tag(node, i, o), (o.get("choices", []) as Array)[0]), &"event")
+
+
+## What the DESK tag at option `i` of system `n` says: {site, line, source, top}.
+static func desk_tag(n: MapGen.MapNode, i: int, o: Dictionary) -> Dictionary[String, Variant]:
+	var site := StringName(o.get("site", &""))
+	var deal := desk_deal(n, site)
+	var g := MiniGames.make(StringName(deal.get("id", &""))) if not deal.is_empty() else null
+	var where := place_name(n, i)
+	var out: Dictionary[String, Variant] = {}
+	out.assign({site = (where if where != "" else String(o.get("title", ""))).to_upper(),
+		line = g.hint().to_upper() if g != null else "READ IT.",
+		source = ScienceHaul.source_of(site), top = ScienceHaul.ceiling_at(n, site)})
+	return out
+
+
 ## WHAT TAKING choice `c` WOULD CLOSE, on the pointed-at label, or "".
 func closes_line(c: Dictionary) -> String:
 	var names := ", ".join(_rivals(opt).map(func(j: int) -> String:
@@ -406,6 +445,14 @@ func closes_line(c: Dictionary) -> String:
 	if names == "" or bool(c.get("stay", false)) or not OptionResolve.affordable(c):
 		return ""
 	return "WILL MAKE %s UNAVAILABLE" % names
+
+
+## A take of choice `j` made elsewhere (`ScienceShot` stands in for the desk's game): its result,
+## as `choose` would show it.
+func show_taken(r: Dictionary, j: int) -> void:
+	choice = j
+	out = r
+	_show_result()
 
 
 func _show_result() -> void:

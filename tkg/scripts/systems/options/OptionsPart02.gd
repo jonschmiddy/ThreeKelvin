@@ -337,8 +337,8 @@ static func entries() -> Array[Dictionary]:
 		{
 			id = &"ice",
 			subject = {stage = &"single", pieces = [&"paint_moon_europa"], lumpy = 3.3, r = 34.0, dirt = 0.45, at = Vector2(110.0, -80.0)},
-			title = "Ice",
-			body = "An unclaimed comet holds volatiles and a little metal under a hard crust that can crack when you cut it.",
+			title = "Ice rock",
+			body = "An unclaimed ice rock holds volatiles and a little metal under a hard crust that can crack when you cut it.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 9,
@@ -352,20 +352,20 @@ static func entries() -> Array[Dictionary]:
 						return {text = "You take the crust off in sheets and get at the clean ice under it.", material = &"mining"},
 					clean = func() -> Dictionary:
 						Run.fuel += 3
-						Run.take_hull_damage(OptionTable.toll(3), "A comet's crust broke the wrong way.")
+						Run.take_hull_damage(OptionTable.toll(3), "The ice rock's crust broke the wrong way.")
 						return {text = "The crust breaks the wrong way and scrapes down one side of the hull."},
 					partial = func() -> Dictionary:
 						Run.fuel += 2
-						Run.take_hull_damage(OptionTable.toll(5), "A comet's ice face calved onto the bow.")
+						Run.take_hull_damage(OptionTable.toll(5), "An ice face calved onto the bow.")
 						return {text = "The face calves while you are cutting it and dents your bow."},
 					botched = func() -> Dictionary:
-						Run.take_hull_damage(OptionTable.toll(5), "A comet's ice face let go onto the bow.")
+						Run.take_hull_damage(OptionTable.toll(5), "An ice face let go onto the bow.")
 						return {text = "The ice face lets go all at once and pours into your bow."}},
-				{label = "Skim the tail", effect = func() -> Dictionary:
+				{label = "Skim the loose ice", effect = func() -> Dictionary:
 					Run.fuel += 1
-					return {text = "You run the tail and take what it is already shedding."}},
+					return {text = "You skim the loose ice and take what it sheds."}},
 				{label = "Leave it", stay = true, effect = func() -> Dictionary:
-					return {text = "You log the comet and fly on."}},
+					return {text = "You log the ice rock and fly on."}},
 			],
 		},
 		{

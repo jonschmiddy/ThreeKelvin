@@ -132,13 +132,12 @@ static func option_state(n: MapGen.MapNode, i: int) -> Dictionary:
 	return {"kind": &"open", "word": "", "ink": UITheme.ICE}
 
 
-## Fixed rows (four, and DATA a fifth, last) so each number lives in one place; rising heat
+## Fixed rows (four; DATA's fifth left on Nov 28) so each number lives in one place; rising heat
 ## uses `FLARE`, not loss red.
 ## Why: docs/why/EncounterDrawer.md#bill-rows
 const BILL: Array[Array] = [
 	["CREDITS", "credits", 1], ["HEAT", "heat", -1],
 	["HULL", "hp", 1], ["FUEL", "fuel", 1],
-	["DATA", "data", 1],
 ]
 
 static func bill_rows(before: Dictionary, after: Dictionary) -> Array:

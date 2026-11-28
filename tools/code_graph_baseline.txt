@@ -60,8 +60,6 @@ private scripts/ui/ChartSky.gd::_knot_amp <- scripts/ui/ChartRadiant.gd
 private scripts/ui/ChartSky.gd::_oklab <- scripts/ui/ChartPainted.gd
 private scripts/ui/GoalLine.gd::_goal_h <- scripts/ui/Ash.gd
 private scripts/ui/Hints.gd::_step_now <- scripts/ui/GoalLine.gd
-private scripts/ui/LabAugment.gd::_phosphor <- scripts/ui/LabRecipes.gd
-private scripts/ui/LabAugment.gd::_schematic <- scripts/ui/LabRecipes.gd
 private scripts/ui/LabLogin.gd::_fit <- scripts/ui/LabSavers.gd
 private scripts/ui/LabLogin.gd::_ship <- scripts/ui/LabSavers.gd
 private scripts/ui/LabSavers.gd::_painter <- scripts/ui/LabSaversSolari.gd

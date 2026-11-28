@@ -180,8 +180,6 @@ func clear_of_suns(L: SystemLayout) -> float:
 ## far, near, and at the star. Why: docs/why/CometPath.md#the-spots
 const SPOT_AGE: Array[float] = [0.45, 0.75, 1.0]
 const SPOT_NAMES: Array[String] = ["FAR", "NEAR", "AT THE STAR"]
-## A reading's pay against the careful one, at each spot (ECONOMY: 1x, 2x, 2.5x), in halves.
-const SPOT_PAY_HALVES: Array[int] = [2, 4, 5]
 ## What each spot costs: hull at the near two, heat at the star.
 const SPOT_HULL: Array[int] = [0, 2, 3]
 const SPOT_HEAT: Array[int] = [0, 0, 8]
@@ -243,11 +241,6 @@ static func set_caught(n: MapGen.MapNode, k: int) -> void:
 static func spot_here() -> int:
 	var k := caught_at(Run.node_at() if not Run.map.is_empty() else null)
 	return clampi(k, 0, 2)
-
-
-## A comet reading's DATA at the spot here: the careful reading times 1, 2 or 2.5.
-static func pay_here() -> int:
-	return int(round(float(OptionTable.reading(1)) * float(SPOT_PAY_HALVES[spot_here()]) / 2.0))
 
 
 ## The spot's toll on the ship (hull at the near two, heat at the star), and its words.

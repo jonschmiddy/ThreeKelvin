@@ -51,12 +51,6 @@ var old_hull: HullData = null
 ## Why: docs/why/RunState.md#moving-ships
 var _undo_move: Dictionary = {}
 var credits: int = 40
-## DATA (science, Jon's pick 1A, Nov 4): the readings a run has taken and not yet
-## spent. Its own number, never a price in credits and never bought or sold:
-## it comes only from places (a science event's reading, a film developed, a
-## relic read) and only a Lab takes it, for board steps and augments. Never
-## below 0 (`add_data`). Saved (VERSION 42); cleared with a new run.
-var data: int = 0
 ## THE RUN'S DEALT BOARD (pick 2B): nine routine ids, branch-major, FRAME 0-2,
 ## CORE 3-5, DRIVE 6-8, each branch weakest first (`deal_board`). The same at
 ## every Lab of the run. Saved AS IDS, never dealt again at a load: a retuned
@@ -489,9 +483,7 @@ func place_in_hold(m: HoldItem, at: Vector2i = -Vector2i.ONE) -> bool:
 ## Events are measured by snapshot and diff, so the record cannot disagree with the ledger.
 ## Why: docs/why/RunState.md#event-ledger
 func ledger() -> Dictionary:
-	# `data` too (science): a reading that paid DATA and nothing else is a
-	# change, not "nothing happened"
-	return {credits = credits, fuel = fuel, heat = heat, hp = hp, data = data}
+	return {credits = credits, fuel = fuel, heat = heat, hp = hp}
 
 
 ## The one disposal door, for cargo and the pad, so sell, scrap and jettison all cover both.
@@ -1418,20 +1410,8 @@ func add_credits(n: int) -> void:
 	Sig.resources_changed.emit()
 
 # ---------------------------------------------------------------------- science
-# DATA, the dealt board and the routines bought on it: all the run's, never the hull's.
-# Why: docs/why/RunState.md#science-data
-
-## DATA in or out, the way `add_credits` moves credits: never below 0.
-func add_data(n: int) -> void:
-	data = maxi(0, data + n)
-	Sig.resources_changed.emit()
-
-## Spends `n` DATA if there is that much. False, and nothing moves, if not.
-func spend_data(n: int) -> bool:
-	if n < 0 or data < n:
-		return false
-	add_data(-n)
-	return true
+# The dealt board and the routines bought on it: the run's, never the hull's. DATA is gone
+# (Jon, Nov 28): the Lab is paid in materials (`Science.pay`). Why: docs/why/RunState.md#science-data
 
 ## DEAL THIS RUN'S BOARD (pick 2B): each branch drops one of its four routines and keeps the
 ## other three weakest first, off `Rng.derive(&"board", seat)` and no stream.
@@ -1477,19 +1457,17 @@ func next_step(b: int) -> StringName:
 		return &""
 	return board[b * 3 + k]
 
-## What branch `b`'s next step costs in DATA; 0 when it is finished.
+## What branch `b`'s next step costs in points (`Science.points_of`); 0 when it is finished.
 func step_cost(b: int) -> int:
 	if next_step(b) == &"":
 		return 0
 	return DB.BOARD_PRICES[_owned_in(b)]
 
-## Buy branch `b`'s next step. False, with nothing spent, when the branch is
-## finished or the DATA is short.
+## Raise branch `b` one step. The price is paid before this (`Science.buy`), in materials.
+## False when the branch is finished.
 func buy_step(b: int) -> bool:
 	var id := next_step(b)
 	if id == &"":
-		return false
-	if not spend_data(step_cost(b)):
 		return false
 	var owned := board_owned.duplicate()
 	owned[b] = _owned_in(b) + 1
@@ -1521,10 +1499,9 @@ func routine_raw(field: StringName) -> float:
 func routine_int(field: StringName) -> int:
 	return int(round(routine_raw(field)))
 
-## A new run's science, and the chassis select's: no DATA, no board, nothing
-## bought, the black box unspent. `science_off` is a test seam and stays.
+## A new run's science, and the chassis select's: no board, nothing bought, the black box
+## unspent. `science_off` is a test seam and stays.
 func clear_science() -> void:
-	data = 0
 	board = [] as Array[StringName]
 	board_owned = PackedInt32Array([0, 0, 0])
 	black_box_spent = false

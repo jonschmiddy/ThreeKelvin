@@ -831,8 +831,11 @@ var _comet_now: Label = null
 var _spot_btns: Array[Button] = []
 var _spot_opt := -1
 const SPOT_COL: Array[Color] = [UITheme.ICE, UITheme.FLARE, UITheme.BAD]
-const SPOT_PAY: Array[String] = ["1X", "2X", "2.5X"]
 const SPOT_SHORT: Array[String] = ["FAR", "NEAR", "STAR"]
+## What each spot costs, in red on its row (`CometPath.SPOT_HULL`, `SPOT_HEAT`).
+const SPOT_COST: Array[String] = ["", "HULL", "HULL HEAT"]
+## The room a row keeps after its name for its pips and cost (`SpotArt`), the cost's words aside.
+const SPOT_ART_W := 30.0
 
 
 func _spots(i: int) -> void:
@@ -851,9 +854,13 @@ func _spots(i: int) -> void:
 		var kk := k
 		b.pressed.connect(func() -> void: screen.comet_catch().go_spot(kk, i))
 		b.clip_text = true
+		var art := SpotArt.new()
+		art.name = "Pay"
+		art.cost = SPOT_COST[k]
+		art.top = ScienceHaul.spot_ceiling(MapGen.tier(screen.view.node.danger), k)
+		b.add_child(art)
 		_box.add_child(b)
 		_spot_btns.append(b)
-	_box.add_child(_rich(_c("NEAR COSTS HULL. ", UITheme.FLARE) + _c("AT THE STAR, HULL AND HEAT.", UITheme.BAD)))
 	_spot_words()
 
 
@@ -864,7 +871,10 @@ func _spot_words() -> void:
 	var cc = screen.comet_catch()
 	for k in 3:
 		var b := _spot_btns[k]
-		var head := "%d %s %s" % [k + 1, SPOT_SHORT[k], SPOT_PAY[k]]
+		var head := "%d %s" % [k + 1, SPOT_SHORT[k]]
+		var art := b.get_node_or_null(^"Pay") as SpotArt
+		if art != null:
+			art.visible = false
 		if int(cc.waiting) == k or int(cc.going) == k:
 			b.text = "%d %s · %s  IT %s" % [k + 1, SPOT_SHORT[k], "WAITING" if int(cc.waiting) == k else "ON YOUR WAY", CometPath.clock(cc.it_in(k))]
 			b.disabled = true
@@ -874,8 +884,40 @@ func _spot_words() -> void:
 			b.disabled = true
 			continue
 		var yt: String = "--" if float(cc.you[k]) == INF else CometPath.clock(float(cc.you[k]))
-		b.text = "%s   IT %s  YOU %s" % [head, CometPath.clock(cc.it_in(k)), yt]
+		b.text = "%s%s IT %s YOU %s" % [head, _room_for_art(b, SPOT_COST[k]), CometPath.clock(cc.it_in(k)), yt]
+		if art != null:
+			var f := b.get_theme_font(&"font")
+			art.position = Vector2(8.0 + f.get_string_size(head + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x, 0.0)
+			art.size = Vector2(SPOT_ART_W + f.get_string_size(SPOT_COST[k], HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x, b.size.y)
+			art.visible = true
 		b.disabled = not _can_go() or int(cc.going) >= 0 or int(cc.waiting) >= 0
+
+
+## Spaces enough after a row's name for its pay and its cost (`SpotArt`) to stand in.
+static func _room_for_art(b: Button, cost: String) -> String:
+	var f := b.get_theme_font(&"font")
+	var sp := maxf(1.0, f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x)
+	var w := SPOT_ART_W + f.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
+	return " ".repeat(int(ceilf(w / sp)) + 1)
+
+
+## A comet spot's pay and cost on its row (Jon, Nov 28, A2): the ceiling in tier pips, what it
+## costs in red. Why: docs/why/SystemPanel.md#comet-spots
+class SpotArt extends Control:
+	var top := 2
+	var cost := ""
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var f := (get_parent() as Control).get_theme_font(&"font")
+		# (on the button's own baseline, as Button centres its line)
+		var base := roundf((size.y - f.get_height(UITheme.FS_SMALL)) * 0.5 + f.get_ascent(UITheme.FS_SMALL))
+		MaterialArt.draw_pips(self, Vector2(0, base - float(MaterialArt.PIP_H)), top)
+		if cost != "":
+			draw_string(f, Vector2(MaterialArt.pips_w() + 5.0, base), cost,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL, UITheme.BAD)
 
 
 func _process(_d: float) -> void:

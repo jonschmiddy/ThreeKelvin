@@ -7,11 +7,6 @@ extends Node
 var harness := Harness.new()
 var _tree: SceneTree
 
-## RELIC ANALYSIS's bill at each level: 40 credits by `Market.service_index`.
-const PRICES := [45, 40, 35, 32, 30]
-## AUGMENT's credits at each level (5 DATA beside them), and STRIP's (2 DATA).
-const AUGMENT := [22, 20, 18, 16, 15]
-const STRIP := [11, 10, 9, 8, 7]
 ## The chart's destination panel width (`NameFit.PANEL_W`).
 const PANEL_W := 228.0
 
@@ -220,15 +215,7 @@ func _decks(dev: int, berth: bool) -> void:
 	_ok("%s: all five decks are on and shown (%s)" % [tag, "none off" if off.is_empty() else "off: " + ", ".join(off)], off.is_empty())
 	_ok("%s: the elevator lights five floors (%d)" % [tag, st._spine.floors.size()], st._spine.floors.size() == 5)
 
-	# THE LABORATORY: RELIC ANALYSIS at this level's price, inside the screen.
-	var recipes := Fabricator.available(here)
-	var relic: Dictionary = {}
-	for r in recipes:
-		if StringName(r.id) == &"analysis":
-			relic = r
-	if _ok("%s: the lab offers RELIC ANALYSIS" % tag, not relic.is_empty()):
-		var price := Fabricator.price(here, relic)
-		_ok("%s: at %d credits (%d wanted)" % [tag, price, PRICES[dev]], price == PRICES[dev])
+	# THE LABORATORY, inside the screen.
 	if _ok("%s: the lab's screen is up, scanned" % tag, await _open(st, &"bench")):
 		await _lab(st, here, tag, dev, not berth)
 
@@ -359,8 +346,8 @@ func _chart() -> void:
 
 ## THE LABORATORY'S SCREEN AND THE CAMERA INTO IT (science S9, Jon's 1C, Nov 4:
 ## "is the screen really big enough for a player to see all of it?"). The room's
-## entry fits the glass at every level; the zoomed RECIPES and RESEARCH pass
-## the box test; and, where `deep`, the board in its used states, BUY's rules
+## entry fits the glass at every level; the zoomed UPGRADE and RESEARCH pass
+## the box test; and, where `deep`, the board in its used states, RESEARCH's rules
 ## and the board at a second station.
 func _lab(st: StationScreen, here: MapGen.MapNode, tag: String, dev: int, deep: bool) -> void:
 	var zoom := st.lab_zoom()
@@ -368,7 +355,7 @@ func _lab(st: StationScreen, here: MapGen.MapNode, tag: String, dev: int, deep: 
 	await _sign_on(st, tag, dev, deep)
 	await _glass_only(st, tag)
 
-	# INTO THE GLASS, by the glass, then RECIPES (the pointer then off the glass,
+	# INTO THE GLASS, by the glass, then UPGRADE (the pointer then off the glass,
 	# onto the board, as the overlay takes it)
 	st._glass_press.notification(Control.NOTIFICATION_MOUSE_EXIT)
 	await _click(st._glass_press)
@@ -379,19 +366,18 @@ func _lab(st: StationScreen, here: MapGen.MapNode, tag: String, dev: int, deep: 
 			zoom.is_open() and zoom.landed() and zoom.tab == &"research" and login.state == LabLogin.SIGNING):
 		return
 	_landed(st, zoom, tag, dev)
-	await _recipes_page(zoom, here, tag, dev)
+	await _upgrade_page(zoom, tag)
 
 	# RESEARCH: the board, with no step, some and all of them bought
 	await _click(zoom.tab_buttons[&"research"])
 	await Harness.frames(_tree, 2)
 	_ok("%s: RESEARCH is on show" % tag, zoom.tab == &"research" and zoom.board.is_visible_in_tree())
-	var was_data := Run.data
 	var was_owned := Run.board_owned.duplicate()
 	for case: Array in [[[0, 0, 0], 16], [[1, 0, 2], 16], [[1, 1, 2], 4], [[3, 3, 3], 5]]:
 		var o: Array = case[0]
 		for b in 3:
 			Run.board_owned[b] = o[b]
-		Run.data = case[1]
+		_fill(int(case[1]))
 		Sig.resources_changed.emit()
 		var fails: Array[String] = []
 		for b2 in 3:
@@ -401,16 +387,15 @@ func _lab(st: StationScreen, here: MapGen.MapNode, tag: String, dev: int, deep: 
 				await Harness.frames(_tree, 2)
 				for f in zoom.check():
 					fails.append("%d,%d %s" % [b2, k, f])
-		_ok("%s: the board owned %s with %d DATA passes the box test on all nine steps (%s)" % [tag, str(o), int(case[1]),
+		_ok("%s: the board owned %s with %d points passes the box test on all nine steps (%s)" % [tag, str(o), int(case[1]),
 			"clean" if fails.is_empty() else "; ".join(fails.slice(0, 4))], fails.is_empty())
 	if deep:
 		await _buy_rules(st, zoom, tag)
 	for b3 in 3:
 		Run.board_owned[b3] = was_owned[b3]
-	Run.data = was_data
 	Sig.resources_changed.emit()
 	await _augment_page(st, zoom, here, tag, dev, deep)
-	Run.data = was_data
+	_fill(0)
 	Sig.resources_changed.emit()
 
 	# BACK OUT: LEAVE, and Esc, each to the logo
@@ -435,121 +420,85 @@ func _lab(st: StationScreen, here: MapGen.MapNode, tag: String, dev: int, deep: 
 		await _deck_ride(st, tag)
 
 
-## RECIPES IN AUGMENT'S LAYOUT (Jon, Nov 5: "Can't we make the recipes page like the augment
-## page in its layout?"; `LabRecipes`).
-## Why: docs/why/StationDeckTest.md#recipes-in-augments-layout
-func _recipes_page(zoom: LabZoom, here: MapGen.MapNode, tag: String, dev: int) -> void:
-	var rec := zoom.recipes
-	var data_was := Run.data
-	var cr_was := Run.credits
-	Run.credits = maxi(Run.credits, 300)
-	for id: StringName in [&"survey_film", &"relic"]:
-		Run.spend_material(id, Run.material(id))
+## The hold set to `points` of materials: WRONG MASS (7) as far as it goes, COIL STOCK (1) for the
+## rest. The Lab is paid from the hold (Nov 28), so this is a test's purse.
+func _fill(points: int) -> void:
+	for m in Science.hold_materials():
+		Run.take_from_hold(m)
+	for i in points / 7:
+		Run.stow(MaterialData.of(MaterialTable.by_id(&"wrong_mass")))
+	for i in points % 7:
+		Run.stow(MaterialData.of(MaterialTable.by_id(&"coil_stock")))
 	Sig.resources_changed.emit()
-	await _click(zoom.tab_buttons[&"recipes"])
+
+
+## The hold's hologram open: drop its cheapest row in until the tube is full and it shuts.
+func _pay_all(zoom: LabZoom) -> void:
+	var guard := 0
+	while zoom.pay.is_open() and guard < 40:
+		guard += 1
+		zoom.pay.drop(0)
+		await Harness.frames(_tree, 1)
+
+
+## THE UPGRADE PAGE (Jon, Nov 18: RECIPES gone, a grade step in its place, paid in materials;
+## an artifact pays a whole step). A C-grade hull: short, the key dead and the bill says so;
+## covered, the key opens the hold as a hologram over a tube, and dropping in takes it to B.
+## Why: docs/why/StationDeckTest.md#the-upgrade-page
+func _upgrade_page(zoom: LabZoom, tag: String) -> void:
+	var up := zoom.upgrade
+	var keep := Run.hull
+	var hp_keep := Run.hp
+	var frame := DB.hull_for(Run.hull.manufacturer, Run.hull.weight)
+	if frame == null:
+		frame = DB.hull_for(&"korvan", HullData.Weight.MEDIUM)
+	Run.hull = DB.at_tier(frame, 0)
+	Run.hp = Run.max_hp()
+	_fill(5)
+	await _click(zoom.tab_buttons[&"upgrade"])
 	await Harness.frames(_tree, 2)
-	if not _ok("%s: RECIPES is on show" % tag, zoom.tab == &"recipes" and rec.is_visible_in_tree()):
+	if not _ok("%s: UPGRADE is on show" % tag, zoom.tab == &"upgrade" and up.is_visible_in_tree()):
+		Run.hull = keep
 		return
-	var words := func() -> Array:
-		return rec.leaves.map(func(l: Array) -> String: return str(l[0]))
-	# NOTHING HELD
-	var ids: Array = rec._rings.map(func(g: Dictionary) -> StringName: return StringName(g.r.id))
-	var sts: Array = rec._rings.map(func(g: Dictionary) -> StringName: return g.st)
-	var w0: Array = words.call()
 	var bad0 := zoom.check()
-	_ok("%s: RECIPES with nothing held greys all three recipes with what each needs, and has no key (%s %s; %s)" % [tag, ids, sts,
-		"clean" if bad0.is_empty() else "; ".join(bad0)],
-		rec.empty() and rec.hand == &"" and ids == [&"develop", &"read", &"analysis"]
-		and sts.all(func(x: StringName) -> bool: return x == &"later") and not rec.commit_button.visible
-		and w0.has("NOTHING TO MAKE") and w0.has("NEEDS A ROLL OF FILM") and w0.has("NEEDS A RELIC")
-		and w0.has("NEEDS A RELIC + %d CREDITS" % PRICES[dev]) and w0.has("NONE  ·  FROM WRECKS, DANGER 7+")
-		and bad0.is_empty())
-	var prices: Array = rec._rings.map(func(g: Dictionary) -> int: return Fabricator.price(here, g.r))
-	# A CLICK ON A FADED ROW with nothing aboard: the page stays empty, no key,
-	# and the row does not look pressable
-	var row0 := rec.get_global_transform() * Vector2(LabRecipes.RAIL_X + 120, int(rec._items[0].cy))
-	await _click_at(row0)
+	await _click(up.commit_button)
+	await Harness.frames(_tree, 1)
+	_ok("%s: 5 points against C to B's 12: UPGRADE there and dead, the bill says %s, a click opens nothing, it fits (%s)" % [tag,
+		up.bill_words, "clean" if bad0.is_empty() else "; ".join(bad0)],
+		up.commit_button.visible and up.commit_button.disabled and up.bill_words == "YOU HAVE 5 OF 12"
+		and not zoom.pay.is_open() and bad0.is_empty())
+	_fill(16)
 	await Harness.frames(_tree, 2)
-	_ok("%s: with nothing aboard a click on a faded row leaves the page empty, with no key and no hand cursor (%s)" % [tag, rec.hand],
-		rec.hand == &"" and not rec.commit_button.visible and rec.row_at(Vector2(LabRecipes.RAIL_X + 120, int(rec._items[0].cy))) == -1
-		and rec.leaves.any(func(l: Array) -> bool: return str(l[0]) == "NOTHING TO MAKE"))
-	_ok("%s: RELIC ANALYSIS costs %d credits, DEVELOP FILM and READ FOR DATA none (%s)" % [tag, PRICES[dev], prices],
-		prices == [0, 0, PRICES[dev]])
-	# TWO ROLLS AND A RELIC
-	for i in 2:
-		Run.place_in_hold(MaterialData.of(MaterialTable.by_id(&"survey_film")))
-	Run.place_in_hold(MaterialData.of(MaterialTable.by_id(&"relic")))
-	Sig.resources_changed.emit()
-	await Harness.frames(_tree, 2)
-	var film_line := "2 ROLLS  ·  SELLS FOR %d" % Market.material_price(here, &"survey_film")
-	var w1: Array = words.call()
 	var bad1 := zoom.check()
-	_ok("%s: with two rolls and a relic the film is on the bench, DEVELOP FILM picked with MAKE for %s (%s; %s)" % [tag, rec.bill_words,
-		film_line, "clean" if bad1.is_empty() else "; ".join(bad1)],
-		rec.hand == &"survey_film" and rec._rings.size() == 1 and rec.picked().get("id") == &"develop"
-		and rec._rings[0].st == &"next" and rec.commit_button.visible and not rec.commit_button.disabled
-		and rec.bill_words == "1 ROLL" and w1.has(film_line) and bad1.is_empty())
-	# A CLICK ON THE RELIC'S ROW, then on each of its rings
-	await _click_at(rec.get_global_transform() * Vector2(LabRecipes.RAIL_X + 120, int(rec._items[1].cy)))
+	_ok("%s: 16 points: the key is live, the bill reads %s, and it fits (%s)" % [tag, up.bill_words,
+		"clean" if bad1.is_empty() else "; ".join(bad1)],
+		not up.commit_button.disabled and up.bill_words == "12 POINTS" and bad1.is_empty()
+		and up.leaves.any(func(l: Array) -> bool: return l[0] == "change MAX HULL"))
+	await _click(up.commit_button)
 	await Harness.frames(_tree, 2)
-	var rids: Array = rec._rings.map(func(g: Dictionary) -> StringName: return StringName(g.r.id))
-	_ok("%s: a click on the relic's row puts it on the bench, READ FOR DATA and RELIC ANALYSIS off it (%s)" % [tag, rids],
-		rec.hand == &"relic" and rids == [&"read", &"analysis"])
-	var bills := ["1 RELIC", "1 RELIC + %d CREDITS" % PRICES[dev]]
-	for i2 in 2:
-		await _click_at(rec.get_global_transform() * Vector2(rec._rings[i2].at))
-		await Harness.frames(_tree, 2)
-		var bad2 := zoom.check()
-		_ok("%s: a click on ring %d picks %s, its bill %s (%s)" % [tag, i2, rids[i2], rec.bill_words, "clean" if bad2.is_empty() else "; ".join(bad2)],
-			rec.choice == i2 and rec._rings[i2].st == &"next" and rec.bill_words == bills[i2] and bad2.is_empty())
-	# MAKE THROUGH THIRTY REFRESHES, then clicked: a roll developed
-	await _click_at(rec.get_global_transform() * Vector2(LabRecipes.RAIL_X + 120, int(rec._items[0].cy)))
-	await Harness.frames(_tree, 2)
-	var key := rec.commit_button
-	for i3 in 30:
-		Sig.resources_changed.emit()
-		if i3 % 10 == 0:
-			await Harness.frames(_tree, 1)
-	await Harness.frames(_tree, 2)
-	_ok("%s: MAKE is the same object after 30 refreshes, the film still in hand" % tag,
-		is_instance_valid(key) and rec.commit_button == key and key.visible and not key.disabled and rec.hand == &"survey_film")
-	var d0 := Run.data
-	await _click(key)
-	await Harness.frames(_tree, 2)
-	var w3: Array = words.call()
-	var one_line := "1 ROLL  ·  SELLS FOR %d" % Market.material_price(here, &"survey_film")
-	var bad3 := zoom.check()
-	_ok("%s: MAKE clicked develops a roll: film 2 to %d, DATA %d to %d, the rail says %s, the header %s, the strip says it (%s)" % [tag,
-		Run.material(&"survey_film"), d0, Run.data, one_line, zoom._note, "clean" if bad3.is_empty() else "; ".join(bad3)],
-		Run.material(&"survey_film") == 1 and Run.data == d0 + 6 and w3.has(one_line) and zoom._note == "+6"
-		and rec.done.get("id") == &"develop" and w3.has("THE LAB GOT 6 DATA OUT OF IT.") and key.visible and not key.disabled
-		and bad3.is_empty())
-	# RELIC ANALYSIS clicked: the relic read out as a part
-	await _click_at(rec.get_global_transform() * Vector2(LabRecipes.RAIL_X + 120, int(rec._items[1].cy)))
-	await Harness.frames(_tree, 2)
-	await _click_at(rec.get_global_transform() * Vector2(rec._rings[1].at))
-	await Harness.frames(_tree, 2)
-	var c0 := Run.credits
-	await _click(key)
-	await Harness.frames(_tree, 2)
-	var w4: Array = words.call()
-	var bad4 := zoom.check()
-	var made := str(rec.done.get("line", ""))
-	_ok("%s: MAKE clicked on RELIC ANALYSIS reads the relic out (relics %d, credits %d to %d, %s), the rail says none, the key is gone (%s)" % [tag,
-		Run.material(&"relic"), c0, Run.credits, made, "clean" if bad4.is_empty() else "; ".join(bad4)],
-		Run.material(&"relic") == 0 and Run.credits == c0 - PRICES[dev] and made.begins_with("The fragment reads out as")
-		and w4.has(made.to_upper()) and w4.has("NONE  ·  FROM WRECKS, DANGER 7+") and not key.visible
-		and rec._rings.all(func(g: Dictionary) -> bool: return g.st == &"later") and bad4.is_empty())
-	Run.spend_material(&"survey_film", Run.material(&"survey_film"))
-	Run.data = data_was
-	Run.credits = cr_was
-	Sig.resources_changed.emit()
+	var pay := zoom.pay
+	_ok("%s: UPGRADE opens the hold as a hologram over the tube, inside the glass (open %s, rows %d, %s)" % [tag,
+		pay.is_open(), pay._rows.size(), pay._holo],
+		pay.is_open() and pay.need == 12 and pay.whole and pay._rows.size() == 2
+		and Rect2i(LabZoom.GLASS).encloses(pay._holo) and Rect2i(LabZoom.GLASS).encloses(LabPay.TUBE))
+	# the ghost: an epic pointed at shows what it would add, and no overpay yet
+	pay.hover = 1
+	_ok("%s: pointing at WRONG MASS shows a ghost of 7 and no OVER" % tag, pay.ghost() == 7 and pay.over() == 0)
+	var pts0 := Science.hold_points()
+	await _pay_all(zoom)
+	_ok("%s: dropped in, the hull goes C to %s, %d points spent, the hologram shut, the strip says NOW B GRADE (%s)" % [tag,
+		Run.hull.tier_letter(), pts0 - Science.hold_points(), up.done],
+		Run.hull.tier == 1 and pts0 - Science.hold_points() >= 12 and not pay.is_open() and up.done != ""
+		and up.leaves.any(func(l: Array) -> bool: return l[0] == "NOW B GRADE") and not up.commit_button.visible)
+	var bad2 := zoom.check()
+	_ok("%s: the page just upgraded passes the box test (%s)" % [tag, "clean" if bad2.is_empty() else "; ".join(bad2)], bad2.is_empty())
+	Run.hull = keep
+	Run.hp = hp_keep
+	up.done = ""
+	Sig.ship_changed.emit()
 	await Harness.frames(_tree, 1)
 
 
-## THE LAB'S SCREEN AT REST (Jon, Nov 5; the savers, Nov 7): each of the owner's savers, at rest
-## and signing in under the pointer, fits its window, the window its glass.
-## Why: docs/why/StationDeckTest.md#the-labs-screen-at-rest
 func _sign_on(st: StationScreen, tag: String, dev: int, deep: bool) -> void:
 	var login := st._login
 	var lab := st._lab
@@ -1221,14 +1170,14 @@ func _augment_page(st: StationScreen, zoom: LabZoom, here: MapGen.MapNode, tag: 
 		var l2: Array[AffixData] = []
 		l2.append(Science._affix(&"Tuned Injectors"))
 		rolled.affixes = l2
-	Run.data = 16
+	_fill(16)
 	Run.credits = 500
 	Sig.resources_changed.emit()
 	await _click(zoom.tab_buttons[&"augment"])
 	await Harness.frames(_tree, 2)
 	if not _ok("%s: AUGMENT is on show" % tag, zoom.tab == &"augment" and aug.is_visible_in_tree()):
 		return
-	# THE PRICE: 5 DATA and this level's credits, on the key's bill
+	# THE PRICE: 6 points at every level, no credits, on the key's bill
 	var plain: ModuleData = null
 	for m in Run.installed:
 		if not m.augmented:
@@ -1238,9 +1187,8 @@ func _augment_page(st: StationScreen, zoom: LabZoom, here: MapGen.MapNode, tag: 
 		aug.pick_part(plain)
 		await Harness.frames(_tree, 2)
 	var b := aug.bill()
-	_ok("%s: AUGMENT costs 5 DATA and %d credits (bill %s, the key's %s)" % [tag, AUGMENT[dev], b, aug.bill_words],
-		int(b.data) == 5 and int(b.credits) == AUGMENT[dev] and Market.augment_price(here) == AUGMENT[dev]
-		and aug.bill_words == "5 DATA + %d CREDITS" % AUGMENT[dev])
+	_ok("%s: AUGMENT costs 6 points (bill %s, the key's %s)" % [tag, b, aug.bill_words],
+		int(b.points) == 6 and aug.bill_words == "6 POINTS")
 	# A PICK MOVES NOTHING: every part where it was after every row is clicked
 	var places := _places()
 	var fails: Array[String] = []
@@ -1264,17 +1212,16 @@ func _augment_page(st: StationScreen, zoom: LabZoom, here: MapGen.MapNode, tag: 
 		"clean" if fails.is_empty() else "; ".join(fails.slice(0, 4))], fails.is_empty() and rows_seen >= 3)
 	_ok("%s: and no click on a row moved a part" % tag, _places() == places)
 	_ok("%s: the augmented part opens on STRIP, with its key" % tag, await _strip_view(aug, fitted, dev))
-	# DATA SHORT: the key goes dead, the bill says which is short, and it fits
-	Run.data = 3
-	Sig.resources_changed.emit()
+	# THE HOLD SHORT: the key goes dead, the bill says what you have, and it fits
+	_fill(3)
 	if plain != null:
 		aug.pick_part(plain)
 	await Harness.frames(_tree, 2)
 	var bad := zoom.check()
-	_ok("%s: DATA short, AUGMENT can't be pressed and the page passes the box test (%s)" % [tag, "clean" if bad.is_empty() else "; ".join(bad)],
-		plain == null or (aug.commit_button.visible and aug.commit_button.disabled and bad.is_empty()))
-	Run.data = 16
-	Sig.resources_changed.emit()
+	_ok("%s: the hold short, AUGMENT can't be pressed, the bill reads %s, and the page passes the box test (%s)" % [tag,
+		aug.bill_words, "clean" if bad.is_empty() else "; ".join(bad)],
+		plain == null or (aug.commit_button.visible and aug.commit_button.disabled and aug.bill_words == "YOU HAVE 3 OF 6" and bad.is_empty()))
+	_fill(16)
 	if deep and plain != null:
 		await _augment_press(st, zoom, plain, tag, dev)
 	# A HOLD THAT RUNS ONTO A SECOND PAGE
@@ -1297,8 +1244,8 @@ func _augment_page(st: StationScreen, zoom: LabZoom, here: MapGen.MapNode, tag: 
 
 
 ## The augmented part on STRIP: each of its affixes in hand passes the box
-## test, the key reads STRIP, and the bill is 2 DATA and this level's credits.
-func _strip_view(aug: LabAugment, m: ModuleData, dev: int) -> bool:
+## test, the key reads STRIP, and the bill is 3 points.
+func _strip_view(aug: LabAugment, m: ModuleData, _dev: int) -> bool:
 	aug.pick_part(m)
 	await Harness.frames(_tree, 1)
 	var ok := aug.mode == &"strip" and aug._affs.size() == m.affixes.size()
@@ -1310,12 +1257,12 @@ func _strip_view(aug: LabAugment, m: ModuleData, dev: int) -> bool:
 			print("    strip %d: %s" % [k, "; ".join(bad)])
 			ok = false
 		ok = ok and aug.commit_button.visible and aug.commit_button.label == "STRIP" \
-			and aug.bill_words == "2 DATA + %d CREDITS" % STRIP[dev]
+			and aug.bill_words == "3 POINTS"
 	return ok
 
 
 ## AUGMENT pressed through the viewport after thirty refreshes, then STRIP.
-func _augment_press(st: StationScreen, zoom: LabZoom, m: ModuleData, tag: String, dev: int) -> void:
+func _augment_press(st: StationScreen, zoom: LabZoom, m: ModuleData, tag: String, _dev: int) -> void:
 	var aug := zoom.augment
 	# A ROLLED AFFIX ON IT FIRST, so STRIP has two to choose from and taking
 	# the wrong one shows (with one, the first and the last are the same)
@@ -1338,7 +1285,7 @@ func _augment_press(st: StationScreen, zoom: LabZoom, m: ModuleData, tag: String
 		is_instance_valid(key) and aug.commit_button == key and key.visible and not key.disabled and aug.part == m)
 	var a: AffixData = aug._affs[0]
 	var n_aff := m.affixes.size()
-	var data0 := Run.data
+	var pts0 := Science.hold_points()
 	var cr0 := Run.credits
 	var hp0 := Run.max_hp()
 	# WHAT THE PAGE IS DOING INSIDE THE PRESS: the service sends ship_changed,
@@ -1348,12 +1295,16 @@ func _augment_press(st: StationScreen, zoom: LabZoom, m: ModuleData, tag: String
 	var probe := func() -> void: inside.append(aug.mode)
 	Sig.ship_changed.connect(probe)
 	await _click(key)
+	await Harness.frames(_tree, 1)
+	var asked := zoom.pay.is_open() and zoom.pay.need == 6 and zoom.pay.label == "AUGMENT" and not m.augmented
+	await _pay_all(zoom)
 	Sig.ship_changed.disconnect(probe)
 	await Harness.frames(_tree, 2)
-	_ok("%s: AUGMENT puts %s on %s for 5 DATA and %d credits (DATA %d to %d, credits %d to %d, the header %s)" % [tag, a.name, m.name,
-		AUGMENT[dev], data0, Run.data, cr0, Run.credits, zoom._note],
-		m.augmented and m.affixes.size() == n_aff + 1 and m.affixes[-1].name == a.name
-		and Run.data == data0 - 5 and Run.credits == cr0 - AUGMENT[dev] and zoom._note == "-5")
+	var spent := pts0 - Science.hold_points()
+	_ok("%s: AUGMENT opens the hold for 6 points, then puts %s on %s (points %d to %d, credits %d to %d, the header %s)" % [tag,
+		a.name, m.name, pts0, Science.hold_points(), cr0, Run.credits, zoom._note],
+		asked and m.augmented and m.affixes.size() == n_aff + 1 and m.affixes[-1].name == a.name
+		and spent >= 6 and Run.credits == cr0 and zoom._note == "-%d" % spent)
 	_ok("%s: inside the press the page never turned over to STRIP (%s)" % [tag, inside],
 		not inside.is_empty() and inside.all(func(md: StringName) -> bool: return md == &"augment"))
 	_ok("%s: the page stays on AUGMENT and the strip says it is done, with no key (mode %s, %s)" % [tag, aug.mode, aug.done.get("line", "")],
@@ -1376,15 +1327,18 @@ func _augment_press(st: StationScreen, zoom: LabZoom, m: ModuleData, tag: String
 			at_lab = i
 	aug.pick_affix(at_lab)
 	await Harness.frames(_tree, 1)
-	var data1 := Run.data
+	_fill(16)
+	var pts1 := Science.hold_points()
 	var cr1 := Run.credits
 	await _click(aug.commit_button)
+	await Harness.frames(_tree, 1)
+	await _pay_all(zoom)
 	await Harness.frames(_tree, 2)
 	var left: Array = m.affixes.map(func(x: AffixData) -> String: return x.name)
-	_ok("%s: STRIP takes the picked %s off and leaves %s on (%s) for 2 DATA and %d credits, and the mark stays (DATA %d to %d, credits %d to %d)" % [tag, a.name,
-		rolled_name, left, STRIP[dev], data1, Run.data, cr1, Run.credits],
+	_ok("%s: STRIP takes the picked %s off and leaves %s on (%s) for 3 points or more, no credits, and the mark stays (points %d to %d, credits %d to %d)" % [tag, a.name,
+		rolled_name, left, pts1, Science.hold_points(), cr1, Run.credits],
 		at_lab > 0 and m.augmented and m.affixes.size() == n_aff and not left.has(a.name) and left.has(rolled_name)
-		and Run.data == data1 - 2 and Run.credits == cr1 - STRIP[dev])
+		and pts1 - Science.hold_points() >= 3 and Run.credits == cr1)
 	var bad2 := zoom.check()
 	_ok("%s: the page just stripped passes the box test (%s)" % [tag, "clean" if bad2.is_empty() else "; ".join(bad2)], bad2.is_empty())
 
@@ -1414,13 +1368,13 @@ func _places() -> Array:
 	return out
 
 
-## BUY: one object, only on the next step, and it buys.
+## RESEARCH: one key, only on the next step; it opens the hold, and the step is bought once the
+## tube is full. Shut with something dropped in, nothing is spent.
 func _buy_rules(st: StationScreen, zoom: LabZoom, tag: String) -> void:
 	var board := zoom.board
 	for b in 3:
 		Run.board_owned[b] = 0
-	Run.data = 40
-	Sig.resources_changed.emit()
+	_fill(40)
 	await Harness.frames(_tree, 2)
 	var none_behind := true
 	var on_next := true
@@ -1437,14 +1391,14 @@ func _buy_rules(st: StationScreen, zoom: LabZoom, tag: String) -> void:
 		board.refresh()
 		if not board.buy_button.visible:
 			on_next = false
-	_ok("%s: no BUY on a step while the one before it is not bought" % tag, none_behind)
-	_ok("%s: BUY on each branch's next step" % tag, on_next)
+	_ok("%s: no RESEARCH key on a step while the one before it is not bought" % tag, none_behind)
+	_ok("%s: RESEARCH on each branch's next step" % tag, on_next)
 	# CORE's first step picked as a player picks it, by its ring
 	board.pick = Vector2i(0, 2)
 	board.refresh()
 	await Harness.frames(_tree, 1)
 	await _click_at(board.get_global_transform() * Vector2(board._nodes[Vector2i(1, 0)]))
-	_ok("%s: a click on CORE's first step puts it on the strip, with BUY" % tag,
+	_ok("%s: a click on CORE's first step puts it on the strip, with RESEARCH" % tag,
 		board.pick == Vector2i(1, 0) and board.buy_button.visible)
 	var buy := board.buy_button
 	var key: Button = st._glass_press
@@ -1453,31 +1407,44 @@ func _buy_rules(st: StationScreen, zoom: LabZoom, tag: String) -> void:
 		if i % 10 == 0:
 			await Harness.frames(_tree, 1)
 	await Harness.frames(_tree, 2)
-	_ok("%s: BUY and the glass's key are the same objects after 30 refreshes" % tag,
+	_ok("%s: RESEARCH and the glass's key are the same objects after 30 refreshes" % tag,
 		is_instance_valid(buy) and board.buy_button == buy and buy.visible and buy.get_parent() == board
 		and is_instance_valid(key) and st._glass_press == key)
-	# BUY'S OWN SOUND (Jon's pick C15, Nov 9): lab_research_buy once on the press, never fabricate
+	# SHUT HALF PAID: the hold opens, one dropped in, Esc shuts it, nothing spent or bought
+	await _click(buy)
+	await Harness.frames(_tree, 1)
+	var opened := zoom.pay.is_open() and zoom.pay.need == 4 and zoom.pay.label == "RESEARCH"
+	zoom.pay.drop(0)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	st.get_viewport().push_input(esc)
+	await Harness.frames(_tree, 2)
+	_ok("%s: RESEARCH opens the hold for 4; one dropped in, Esc shuts it, the Lab still open, nothing spent (points %d)" % [tag, Science.hold_points()],
+		opened and not zoom.pay.is_open() and zoom.is_open() and Science.hold_points() == 40 and Run.board_owned[1] == 0)
+	# RESEARCH'S OWN SOUND (Jon's pick C15, Nov 9): lab_research_buy once on the buy, never fabricate
 	var was_taping := Audio.taping
 	Audio.taping = true
 	Audio.tape.clear()
 	await _click(buy)
+	await Harness.frames(_tree, 1)
+	await _pay_all(zoom)
 	await Harness.frames(_tree, 2)
 	var heard: Array = Audio.tape.map(func(r: Array) -> String: return String(r[0]))
 	Audio.taping = was_taping
-	_ok("%s: BUY sounds lab_research_buy once and no fabricate (%s)" % [tag, heard],
+	_ok("%s: the step bought sounds lab_research_buy once and no fabricate (%s)" % [tag, heard],
 		heard.count("lab_research_buy") == 1 and heard.count("fabricate") == 0)
-	_ok("%s: BUY spends 4 DATA and runs CORE's first step (DATA %d, owned %s, the strip on %s)"
-		% [tag, Run.data, str(Run.board_owned), board.bought],
-		Run.data == 36 and Run.board_owned[1] == 1 and board.bought == Vector2i(1, 0) and zoom._note == "-4")
+	_ok("%s: four commons dropped in run CORE's first step (points %d, owned %s, the strip on %s, the header %s)"
+		% [tag, Science.hold_points(), str(Run.board_owned), board.bought, zoom._note],
+		Science.hold_points() == 36 and Run.board_owned[1] == 1 and board.bought == Vector2i(1, 0) and zoom._note == "-4")
 	_ok("%s: and the strip says it runs from the next fight" % tag, board.leaves.any(func(l: Array) -> bool: return l[0] == "RUNNING FROM YOUR NEXT FIGHT."))
 	var bad := zoom.check()
 	_ok("%s: the board just bought passes the box test (%s)" % [tag, "clean" if bad.is_empty() else "; ".join(bad)], bad.is_empty())
-	# DATA SHORT: the next step keeps its key, dead, and the strip says what
-	# you hold; a click on it buys nothing
+	# THE HOLD SHORT: the next step keeps its key, dead, and the strip says what
+	# the hold is worth; a click on it opens nothing and buys nothing
 	for b4 in 3:
 		Run.board_owned[b4] = 0
-	Run.data = 3
-	Sig.resources_changed.emit()
+	_fill(3)
 	board.pick = Vector2i(0, 0)
 	board.bought = Vector2i(-1, -1)
 	board.refresh()
@@ -1485,32 +1452,29 @@ func _buy_rules(st: StationScreen, zoom: LabZoom, tag: String) -> void:
 	await _click(board.buy_button)
 	await Harness.frames(_tree, 2)
 	var bad2 := zoom.check()
-	_ok("%s: DATA short, BUY is there and dead, the strip says YOU HAVE 3 DATA, a click buys nothing, and it fits (%s)" % [tag,
+	_ok("%s: the hold short, RESEARCH is there and dead, the strip says YOU HAVE 3 OF 4, a click buys nothing, and it fits (%s)" % [tag,
 		"clean" if bad2.is_empty() else "; ".join(bad2)],
-		board.buy_button.visible and board.buy_button.disabled and board.buy_button == buy
-		and board.leaves.any(func(l: Array) -> bool: return l[0] == "YOU HAVE 3 DATA")
-		and Run.data == 3 and Run.board_owned[0] == 0 and bad2.is_empty())
+		board.buy_button.visible and board.buy_button.disabled and board.buy_button == buy and not zoom.pay.is_open()
+		and board.leaves.any(func(l: Array) -> bool: return l[0] == "YOU HAVE 3 OF 4")
+		and Science.hold_points() == 3 and Run.board_owned[0] == 0 and bad2.is_empty())
 
 
 ## THE LAB'S REMINDER (Jon's S1A, Nov 8): seen from another deck, the Laboratory's line reads
-## "DATA 9" in COLD under LAB_REMIND and "SPEND 10 DATA" in EMBER at it.
+## "9 POINTS" in COLD under LAB_REMIND and "10 POINTS TO SPEND" in EMBER at it (the hold's worth).
 func _reminder(st: StationScreen, tag: String) -> void:
 	var note := st._deck_note.get(&"bench") as Label
-	var was := Run.data
 	st._show_tab(&"services")
 	await Harness.frames(_tree, 2)
 	var seen: Array = []
 	for d in [StationScreen.LAB_REMIND - 1, StationScreen.LAB_REMIND]:
-		Run.data = d
-		Sig.resources_changed.emit()
+		_fill(d)
 		await Harness.frames(_tree, 1)
 		seen.append([note.text if note != null else "", note != null and note.get_theme_color(&"font_color") == UITheme.EMBER])
-	Run.data = was
-	Sig.resources_changed.emit()
+	_fill(0)
 	st._show_tab(&"bench")
 	await Harness.frames(_tree, 2)
 	_ok("%s: the Lab's line from the Shipyard reads %s" % [tag, seen],
-		seen == [["DATA 9", false], ["SPEND 10 DATA", true]])
+		seen == [["9 POINTS", false], ["10 POINTS TO SPEND", true]])
 
 
 ## THE SAME BOARD AT A SECOND STATION of the run: the same steps where they
@@ -1523,7 +1487,7 @@ func _second_station() -> void:
 	await _reminder(st, "second station")
 	Run.board_owned[0] = 1
 	Run.board_owned[2] = 2
-	Run.data = 16
+	_fill(16)
 	st.lab_zoom().open(&"research")
 	st.lab_zoom().board.pick = Vector2i(1, 0)
 	st.lab_zoom().board.refresh()

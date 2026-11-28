@@ -1049,13 +1049,13 @@ func _show_tab(id: StringName) -> void:
 			_tint_note(key, false)
 
 
-## THE LAB'S REMINDER (Jon, Nov 8, S1A): at LAB_REMIND DATA or more the Laboratory's line on
-## the elevator reads "SPEND N DATA" in EMBER on every deck. One line, no panel.
+## THE LAB'S REMINDER (Jon, Nov 8, S1A): with LAB_REMIND points or more of materials in the
+## hold the Laboratory's line on the elevator reads "N POINTS TO SPEND" in EMBER on every deck.
 ## Why: docs/why/StationScreen.md#the-labs-reminder
 const LAB_REMIND := 10
 
 func lab_reminds() -> bool:
-	return Run.data >= LAB_REMIND and not Run.science_off
+	return Science.hold_points() >= LAB_REMIND and not Run.science_off
 
 
 ## A deck's line under its name: EMBER on the deck you are on, COLD elsewhere, but the Lab's
@@ -1813,13 +1813,13 @@ func _refresh_bench(n: MapGen.MapNode) -> void:
 	_login.tint = Color8(int(tn[0]), int(tn[1]), int(tn[2]))
 	_login.owner_id = n.manufacturer if n.manufacturer != &"" else (n.berths[0] if not n.berths.is_empty() else &"")
 	_login.pilot = Run.display_name()
-	_login.data = Run.data
+	_login.data = Science.hold_points()
 	_login.lab = _lab
 	# the order its savers come in is the station's own: the galaxy's seed and
 	# the system, so a partner docked here and a film see the same (`LabSavers.list_for`)
 	_login.station_key = hash("%d:%d" % [Run.galaxy_seed, n.index])
 	if _deck_note.has(&"bench"):
-		(_deck_note[&"bench"] as Label).text = ("SPEND %d DATA" if lab_reminds() else "DATA %d") % Run.data
+		(_deck_note[&"bench"] as Label).text = ("%d POINTS TO SPEND" if lab_reminds() else "%d POINTS") % Science.hold_points()
 		_tint_note(&"bench", _tabs.has(&"bench") and (_tabs[&"bench"] as Button).disabled)
 	if _lab_zoom != null:
 		_lab_zoom.refresh()

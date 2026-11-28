@@ -2,6 +2,15 @@ The reasoning behind `tkg/scripts/sim/ScienceSimTest.gd`, moved out of the code 
 
 ## The sim pilots science
 
+Nov 28 (DATA gone): the checks now say a reading is one line, taken on any hull and on a
+finished board, declined at the fuel gate (counted in `refused`) and with science off; the
+desk's stand-in (`Policy.desk_haul`) puts one material of the modelled grade into the hold and
+draws no stream; at a dock the board's steps are bought with 27 points of materials as they
+were with 27 DATA, the cheapest first; a finished board takes the grade step (an artifact pays
+it whole) and then AUGMENT, in points, never credits; `sell_hold` keeps what the Lab still
+wants and sells the rest (all of it with science off); the dock pull reads the hold's points;
+five seeded runs win materials and buy a step. The note below is the DATA-era list.
+
 Above `var h := Harness.new()`:
 
 ```text

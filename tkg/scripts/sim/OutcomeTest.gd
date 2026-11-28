@@ -23,20 +23,17 @@ func _run() -> void:
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	var n := _system()
 	var cases: Dictionary = await OutcomeCheck.find_cases(n)
-	for c in ["jon", "gain", "mix", "card", "nothing", "credits", "big", "data", "data_toll"]:
+	for c in ["jon", "gain", "mix", "card", "nothing", "credits", "big", "reading"]:
 		_ok("a real outcome for the case '%s' (%s)" % [c, cases.get(c, {}).get("sig", "none")], cases.has(c))
-	if cases.has("data_toll"):
-		_ok("the toll reading moves three stats or more (%s)" % cases["data_toll"].sig,
-			String(cases["data_toll"].sig).split(", ").size() >= 3)
 	Router.animate_in_harness = false
 	for c in cases:
 		await _looks(n, String(c), cases[c])
-	if cases.has("data"):
-		await _bill_row(n, cases["data"], "the sheet's row", {credits = 180, fuel = 40, heat = 2, hp = 30, data = 16},
-			{credits = 180, fuel = 38, heat = 2, hp = 30, data = 21}, ["-2 FUEL", "+5 DATA"])
-		# ALL FIVE AT THEIR WIDEST (DATA made five stats possible in one result)
-		await _bill_row(n, cases["data"], "all five", {credits = 180, fuel = 40, heat = 2, hp = 40, data = 16},
-			{credits = 252, fuel = 38, heat = 5, hp = 12, data = 44}, ["+72 CREDITS", "+3 HEAT", "-28 HULL", "-2 FUEL", "+28 DATA"])
+	if cases.has("reading"):
+		await _bill_row(n, cases["reading"], "the sheet's row", {credits = 180, fuel = 40, heat = 2, hp = 30},
+			{credits = 180, fuel = 38, heat = 2, hp = 30}, ["-2 FUEL"])
+		# ALL FOUR AT THEIR WIDEST (DATA's fifth row left on Nov 28)
+		await _bill_row(n, cases["reading"], "all four", {credits = 180, fuel = 40, heat = 2, hp = 40},
+			{credits = 252, fuel = 38, heat = 5, hp = 12}, ["+72 CREDITS", "+3 HEAT", "-28 HULL", "-2 FUEL"])
 	LocalEventDrawer.quiet = false
 	print("")
 	h.verdict("outcometest")
@@ -77,7 +74,7 @@ func _take(n: MapGen.MapNode, f: Dictionary) -> Array:
 func _settled(d: LocalEventDrawer) -> void:
 	for i in 120:
 		await _tree.process_frame
-		if d._ship != null and d._ship.showing and not d._ship._rows.is_empty() and (d._ship._rows[0] as Array).size() >= 3:
+		if d._ship != null and d._ship.showing and d._ship.result_box() != null:
 			return
 	await _tree.process_frame
 
@@ -94,7 +91,7 @@ func _looks(n: MapGen.MapNode, c: String, f: Dictionary) -> void:
 	await _tree.process_frame
 
 
-## A made-up bill on a real result (Jon's 2A, Nov 4: DATA a fifth stat): the stack reads `rows`,
+## A made-up bill on a real result (Jon's 2A, Nov 4; DATA's fifth stat gone Nov 28): the stack reads `rows`,
 ## in the bill's order, and the map's card keeps the same line.
 ## Why: docs/why/OutcomeTest.md#the-lab-sheets-row
 func _bill_row(n: MapGen.MapNode, f: Dictionary, what: String, was: Dictionary, now: Dictionary, rows: Array) -> void:
@@ -116,7 +113,7 @@ func _bill_row(n: MapGen.MapNode, f: Dictionary, what: String, was: Dictionary, 
 	_ok("%s: and keeps off itself%s" % [what, "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty())
 	if what == "the sheet's row":
 		var line := EncounterText.moved_line(d.out.bill)
-		_ok("%s: the map's card keeps \"%s\"" % [what, line], line == "FUEL -2 · DATA +5")
+		_ok("%s: the map's card keeps \"%s\"" % [what, line], line == "FUEL -2")
 	d._drop()
 	await _tree.process_frame
 

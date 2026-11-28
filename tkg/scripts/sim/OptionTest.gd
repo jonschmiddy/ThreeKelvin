@@ -199,8 +199,8 @@ const SCIENCE_SEEDS := [4242, 11, 90210, 31337, 7, 1000, 5150, 8675309, 42, 99, 
 
 
 ## THE EIGHT SCIENCE EVENTS (Phase 12, plan section 3): four barren and four
-## belt, one of each in the bands 1-4, 3-6, 5-8 and 7-10, each with a careful
-## reading, a risky one behind a check and one line that pays credits.
+## belt, one of each in the bands 1-4, 3-6, 5-8 and 7-10. Since Nov 28 each is
+## one line that reads (burns its fuel, goes to the desk): no buyer, no check.
 func _science_table() -> void:
 	print("\n=== SCIENCE ===")
 	var bands := {&"barren": [], &"belt": []}
@@ -209,29 +209,32 @@ func _science_table() -> void:
 		if not OptionTable.is_science(o):
 			continue
 		var site := StringName(o.get("site", &""))
-		# (a comet's three readings are their own shape: `_comet_readings`)
+		# (a comet's three readings are their own: `_comet_readings`)
 		if site == &"comet":
 			continue
 		if not bands.has(site):
 			shape_bad.append("%s sits on '%s'" % [o.id, site])
 			continue
 		(bands[site] as Array).append("%d-%d" % [int(o.get("min_danger", 0)), int(o.get("max_danger", 0))])
-		var burns := 0
-		var credits := 0
-		for c: Dictionary in o.choices:
-			if bool(c.get("burns", false)):
-				burns += 1
-			else:
-				credits += 1
-		if burns != 2 or credits != 1:
-			shape_bad.append("%s has %d reading lines and %d others" % [o.id, burns, credits])
+		if not _one_read_line(o):
+			shape_bad.append("%s is not one read line" % o.id)
 	for site in bands:
 		var got: Array = bands[site]
 		got.sort()
 		if str(got) != str(["1-4", "3-6", "5-8", "7-10"]):
 			shape_bad.append("%s bands are %s" % [site, str(got)])
-	_ok("eight science events, a barren and a belt one in each band, two readings and a credits line each%s"
+	_ok("eight science events, a barren and a belt one in each band, one read line each%s"
 		% ("" if shape_bad.is_empty() else ": " + "; ".join(shape_bad)), shape_bad.is_empty())
+
+
+## A science reading's shape since Nov 28: one choice, `burns`, `reads` 1, no check, no price.
+static func _one_read_line(o: Dictionary) -> bool:
+	var cs: Array = o.get("choices", [])
+	if cs.size() != 1:
+		return false
+	var c: Dictionary = cs[0]
+	return bool(c.get("burns", false)) and int(c.get("reads", 0)) == 1 and not c.has("check") \
+		and not c.has("cost_credits") and (c.get("effect", Callable()) as Callable).is_valid()
 
 
 ## HOW OFTEN, ONE AT MOST, AND NOTHING ELSE MOVES.
@@ -300,11 +303,9 @@ func _science_rolls() -> void:
 	_ok("rolling with science moves no shared stream (%d systems did)" % rs_moved, rs_moved == 0)
 
 
-## THE PAY TABLE (plan section 3), run through every event's own callables at
-## the bottom of its band: the careful line pays a reading and burns the fuel,
-## the risky line pays two, two, one and none by band and burns the fuel on
-## every band (you flew down there), and the credits line pays credits and
-## moves neither fuel nor DATA.
+## WHAT A READING COSTS (Nov 28): run through every event's own callable at the bottom of its
+## band, it burns the table's fuel (1, 1, 2, 2, 2 by tier) and pays nothing itself: no credits,
+## no hull, no heat. Its pay is the desk's material (`ScienceHaul`, MiniGameTest and DeskVisit).
 func _science_pay() -> void:
 	Rng.forced = 4242
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
@@ -313,9 +314,7 @@ func _science_pay() -> void:
 		var n: MapGen.MapNode = raw
 		if not by_danger.has(n.danger):
 			by_danger[n.danger] = n
-	var pay_bad: Array[String] = []
-	# careful DATA and fuel by danger, as Jon's 4B and "science costs fuel" set them
-	var want_pay := [0, 5, 5, 6, 6, 8, 8, 10, 10, 14, 14]
+	var fuel_bad: Array[String] = []
 	var want_fuel := [0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2]
 	var dangers := 0
 	for d in range(1, 11):
@@ -323,12 +322,10 @@ func _science_pay() -> void:
 			continue
 		dangers += 1
 		Run.at = (by_danger[d] as MapGen.MapNode).index
-		if OptionTable.reading(1) != want_pay[d] or OptionTable.reading(2) != 2 * want_pay[d] \
-				or OptionTable.science_fuel() != want_fuel[d]:
-			pay_bad.append("danger %d pays %d/%d for %d fuel" % [d, OptionTable.reading(1),
-				OptionTable.reading(2), OptionTable.science_fuel()])
-	_ok("a reading pays 5/6/8/10/14 by tier, double for the risky line, for 1/1/2/2/2 fuel (%d dangers)%s"
-		% [dangers, "" if pay_bad.is_empty() else ": " + ", ".join(pay_bad)], pay_bad.is_empty() and dangers >= 9)
+		if OptionTable.science_fuel() != want_fuel[d]:
+			fuel_bad.append("danger %d burns %d" % [d, OptionTable.science_fuel()])
+	_ok("a reading burns 1/1/2/2/2 fuel by tier (%d dangers)%s"
+		% [dangers, "" if fuel_bad.is_empty() else ": " + ", ".join(fuel_bad)], fuel_bad.is_empty() and dangers >= 9)
 	var bad: Array[String] = []
 	var ran := 0
 	for o in OptionTable.all():
@@ -340,48 +337,30 @@ func _science_pay() -> void:
 			continue
 		Run.at = (by_danger[d] as MapGen.MapNode).index
 		var fuel := OptionTable.science_fuel()
-		var one := OptionTable.reading(1)
-		for c: Dictionary in o.choices:
-			var calls: Array = []
-			var reads: Array = []
-			if c.has("check"):
-				for b in [SkillCheck.Band.MET, SkillCheck.Band.CLEAN, SkillCheck.Band.PARTIAL, SkillCheck.Band.BOTCHED]:
-					calls.append(SkillCheck.pick_outcome(c, b))
-				reads = [2, 2, 1, 0]
-			else:
-				calls.append(c.effect)
-				reads = [int(c.get("reads", 0))]
-			for k in calls.size():
-				Run.fuel = Run.FUEL_TANK
-				Run.hp = Run.max_hp()
-				Run.heat = 0
-				Run.data = 0
-				var cr := Run.credits
-				var res: Variant = (calls[k] as Callable).call()
-				ran += 1
-				var tag := "%s \"%s\"%s" % [o.id, c.label, "" if calls.size() == 1 else " band %d" % k]
-				if typeof(res) != TYPE_DICTIONARY or String((res as Dictionary).get("text", "")) == "":
-					bad.append("%s returns no text" % tag)
-				if bool(c.get("burns", false)):
-					if Run.data != one * int(reads[k]) or Run.fuel != Run.FUEL_TANK - fuel:
-						bad.append("%s paid %d DATA for %d fuel, wants %d for %d" % [tag, Run.data,
-							Run.FUEL_TANK - Run.fuel, one * int(reads[k]), fuel])
-				elif Run.data != 0 or Run.fuel != Run.FUEL_TANK or Run.credits <= cr:
-					bad.append("%s (credits) moved DATA %d, fuel %d, credits %d" % [tag, Run.data,
-						Run.fuel - Run.FUEL_TANK, Run.credits - cr])
-	_ok("every science outcome (%d run) pays the table's DATA, burns its fuel on every band, and the credits line pays credits alone%s"
-		% [ran, "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty() and ran == 8 * 6)
+		var c: Dictionary = o.choices[0]
+		Run.fuel = Run.FUEL_TANK
+		Run.hp = Run.max_hp()
+		Run.heat = 0
+		var cr := Run.credits
+		var held := Run.cargo.size()
+		var res: Variant = (c.effect as Callable).call()
+		ran += 1
+		if typeof(res) != TYPE_DICTIONARY:
+			bad.append("%s returns no result" % o.id)
+		if Run.fuel != Run.FUEL_TANK - fuel or Run.credits != cr or Run.hp != Run.max_hp() \
+				or Run.heat != 0 or Run.cargo.size() != held:
+			bad.append("%s: fuel -%d (want -%d), credits %+d, hull %d, heat %d" % [o.id,
+				Run.FUEL_TANK - Run.fuel, fuel, Run.credits - cr, Run.hp, Run.heat])
+	_ok("every science reading (%d run) burns its fuel and pays nothing itself%s"
+		% [ran, "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty() and ran == 8)
 
 
 ## THE FUEL GATE (open call 1, a hard gate): a reading is refused when paying it
-## would take the tank under `Run.fuel_floor()`, the way out `drain_fuel` keeps,
-## and the credits line never is. At the floor plus the reading's fuel it is
-## allowed, and the drain then takes the whole amount.
+## would take the tank under `Run.fuel_floor()`, the way out `drain_fuel` keeps.
+## At the floor plus the reading's fuel it is allowed, and the drain then takes the whole amount.
 func _science_gate() -> void:
 	var o := OptionTable.by_id(&"the_spare_probe")
-	var careful: Dictionary = o.choices[0]
-	var risky: Dictionary = o.choices[1]
-	var credits: Dictionary = o.choices[2]
+	var read: Dictionary = o.choices[0]
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw
 		if n.danger >= 1 and n.danger <= 4 and n.type == MapGen.NodeType.SYSTEM:
@@ -390,16 +369,14 @@ func _science_gate() -> void:
 	var keep := Run.fuel_floor()
 	var cost := OptionTable.science_fuel()
 	Run.fuel = keep + cost
-	var open_at := OptionResolve.affordable(careful) and OptionResolve.affordable(risky)
-	Run.data = 0
-	careful.effect.call()
-	var drained := Run.fuel == keep and Run.data == OptionTable.reading(1)
+	var open_at := OptionResolve.affordable(read)
+	read.effect.call()
+	var drained := Run.fuel == keep
 	Run.fuel = keep + cost - 1
-	var shut := not OptionResolve.affordable(careful) and not OptionResolve.affordable(risky)
-	var still := OptionResolve.affordable(credits)
+	var shut := not OptionResolve.affordable(read)
 	_ok("at the floor (%d) plus the reading's fuel (%d) a reading is open, and the drain takes it all" % [keep, cost],
 		open_at and drained and keep > 0)
-	_ok("one fuel short of that both readings are refused and the credits line is not", shut and still)
+	_ok("one fuel short of that the reading is refused", shut)
 	Run.fuel = Run.FUEL_TANK
 
 
@@ -431,7 +408,7 @@ func _gates_are_real() -> void:
 		&"needs_nebula": true,
 		# Where it sits on the system and how LOCAL draws the giant while it is open.
 		&"site": true, &"near": true,
-		# (`site`: a science reading's dry world or belt; its DATA lines' `burns`
+		# (`site`: a science reading's dry world, belt or comet; its line's `burns`
 		# and `reads` are choice keys, which `encounter_lint` check 10 reads)
 		# What its fight brings (Jon, Oct 17), read by `OptionTable.fight_foe`; not a gate.
 		&"foe": true,
@@ -454,29 +431,22 @@ static func _without_comet(ids: Array[StringName]) -> Array[StringName]:
 	return out
 
 
-## THE COMET'S READINGS (Phase 13): three, on the comet, a reading and a credits line each,
-## every band; rolled in about 1 system in 10 that may hold one and has no science event,
-## added last and never twice; and each pays 1x, 2x and 2.5x the careful reading by the spot,
-## with hull at the near two and heat at the star. Why: docs/why/OptionTest.md#comet-readings
+## THE COMET'S READINGS (Phase 13): three, on the comet, one read line each, every band;
+## rolled in about 1 system in 10 that may hold one and has no science event, added last and
+## never twice; and each takes the spot's toll (hull at the near two, heat at the star) and the
+## science fuel. The spot's pay is its ceiling (`ScienceHaul.spot_ceiling`).
+## Why: docs/why/OptionTest.md#comet-readings
 func _comet_readings() -> void:
-	print("
-=== COMET ===")
+	print("\n=== COMET ===")
 	var shape_bad: Array[String] = []
 	var ids: Array[StringName] = []
 	for o in OptionTable.all():
 		if StringName(o.get("site", &"")) != &"comet":
 			continue
 		ids.append(StringName(o.id))
-		var burns := 0
-		var credits := 0
-		for c: Dictionary in o.choices:
-			if bool(c.get("burns", false)):
-				burns += 1
-			else:
-				credits += 1
-		if not OptionTable.is_science(o) or burns != 1 or credits != 1 or int(o.get("min_danger", 0)) != 1 or int(o.get("max_danger", 0)) != 10:
-			shape_bad.append("%s: science %s, %d readings, %d others, band %d-%d" % [o.id, OptionTable.is_science(o), burns, credits, int(o.get("min_danger", 0)), int(o.get("max_danger", 0))])
-	_ok("three comet readings, a reading and a credits line each, every band%s" % ("" if shape_bad.is_empty() else ": " + "; ".join(shape_bad)),
+		if not OptionTable.is_science(o) or not _one_read_line(o) or int(o.get("min_danger", 0)) != 1 or int(o.get("max_danger", 0)) != 10:
+			shape_bad.append("%s: science %s, one read line %s, band %d-%d" % [o.id, OptionTable.is_science(o), _one_read_line(o), int(o.get("min_danger", 0)), int(o.get("max_danger", 0))])
+	_ok("three comet readings, one read line each, every band%s" % ("" if shape_bad.is_empty() else ": " + "; ".join(shape_bad)),
 		ids.size() == 3 and shape_bad.is_empty())
 	var may := 0
 	var got_c := 0
@@ -518,7 +488,7 @@ func _comet_readings() -> void:
 		if n.type == MapGen.NodeType.SYSTEM and n.danger == 5:
 			Run.at = n.index
 			break
-	var one := OptionTable.reading(1)
+	var tops := []
 	for id in ids:
 		var c0: Dictionary = OptionTable.by_id(id).choices[0]
 		for k in 3:
@@ -526,13 +496,21 @@ func _comet_readings() -> void:
 			Run.fuel = Run.FUEL_TANK
 			Run.hp = Run.max_hp()
 			Run.heat = 0
-			Run.data = 0
-			var res: Variant = (c0.effect as Callable).call()
-			var want_data := int(round(float(one) * float(CometPath.SPOT_PAY_HALVES[k]) / 2.0))
+			var cr := Run.credits
+			(c0.effect as Callable).call()
 			var hurt := Run.hp < Run.max_hp()
-			if Run.data != want_data or hurt != (CometPath.SPOT_HULL[k] > 0) or Run.heat != CometPath.SPOT_HEAT[k] 					or Run.fuel != Run.FUEL_TANK - OptionTable.science_fuel() or String((res as Dictionary).get("text", "")) == "":
-				pay_bad.append("%s at spot %d: DATA %d (want %d), hull lost %s, heat %d" % [id, k, Run.data, want_data, hurt, Run.heat])
+			if hurt != (CometPath.SPOT_HULL[k] > 0) or Run.heat != CometPath.SPOT_HEAT[k] \
+					or Run.fuel != Run.FUEL_TANK - OptionTable.science_fuel() or Run.credits != cr:
+				pay_bad.append("%s at spot %d: hull lost %s, heat %d, credits %+d" % [id, k, hurt, Run.heat, Run.credits - cr])
+			if id == ids[0]:
+				tops.append(ScienceHaul.ceiling_at(Run.node_at(), &"comet"))
 	Run.node_at().remove_meta(&"comet_spot")
-	_ok("a comet reading pays 1x, 2x and 2.5x by the spot, hull near and at the star, heat at the star, the science fuel%s"
+	var depth := MapGen.tier(Run.node_at().danger)
+	var base := ScienceHaul.ceiling(depth)
+	_ok("a comet reading takes hull near and at the star, heat at the star, the science fuel, no credits%s"
 		% ("" if pay_bad.is_empty() else ": " + "; ".join(pay_bad.slice(0, 3))), pay_bad.is_empty())
+	_ok("its ceiling by the spot is one under the sector's, the sector's, one over (%s, sector %d's %d); far uncommon, near rare, star epic in sector 1 (%s)"
+		% [tops, depth, base, [ScienceHaul.spot_ceiling(1, 0), ScienceHaul.spot_ceiling(1, 1), ScienceHaul.spot_ceiling(1, 2)]],
+		tops == [clampi(base - 1, 0, 4), base, mini(base + 1, 4)]
+		and [ScienceHaul.spot_ceiling(1, 0), ScienceHaul.spot_ceiling(1, 1), ScienceHaul.spot_ceiling(1, 2)] == [1, 2, 3])
 

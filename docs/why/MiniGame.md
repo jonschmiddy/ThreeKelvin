@@ -73,6 +73,10 @@ While the card is up a click anywhere on the glass, or Esc, leaves. This overrid
 click on it. The reward sound keeps its timing (the win's peak, or 1.1 s after the end), and the
 card's NAME [TIER] row is swept in over the 0.65 s before it, the loot reveal's S1 sweep.
 
+Nov 28: the result card is now the pull (`MiniLadder`, see "The ladder" below). The END word stays
+at its head; NAME [TIER] and LEAVE gave way to the ladder, the reel and TAKE; a click leaves only once
+it has landed, and a click or Esc before that skips it. The reward sound plays at the ladder's stop.
+
 ## The start card goes on any click
 
 Jon, Nov 20: any click anywhere on the glass hides the start (tell) card, in all seventeen games. In
@@ -306,8 +310,22 @@ name and tier (NAME [TIER]). Nothing of the table is kept in `ScienceHaul`: the 
 tier.
 
 It is paid inside the reading's take (`OptionResolve.take`'s `also`), so LOCAL's result page lists
-it with the reading's own outcome. The reading's rule is unchanged: its fuel and its DATA are paid
-as before, by the one rule the sim flies. Only the haul is new.
+it with the reading's own outcome.
+
+Nov 28 (Jon, direction A on the Science Revisit page): the haul is the reading's ONLY pay. DATA is
+gone, and the material goes INTO THE HOLD (`Run.stow`), not the system's SECTOR LOOT, where a
+first-timer never saw it and only a shop wanted it. When the hold has no room it falls back to
+SECTOR LOOT, so a full hold never loses it, and the result box says so. The pick is decided
+(`roll`, off `Rng.derive(&"science_haul", index)`) before the desk's reels spin: the spin is show.
+`tier_under` takes a ceiling, `tier_of` stays the sector's.
+
+## Comet ceilings
+
+Jon's A2 mockup: each spot on the comet's path shows its ceiling in tier pips, far uncommon, near
+rare, at the star epic, with its HULL / HEAT cost in red. Those three are sector 1's; deeper, the
+three shift up with the sector's own ceiling (one under it far out, the sector's near, one over at
+the star), so a far catch deep in is not worse than a plain reading there. The default is mine; the
+rulings only gave sector 1's.
 
 ## Signal Tuning
 
@@ -543,3 +561,50 @@ same deal in the prototype's own file in Chrome and counts the pixels that diffe
 
 `-- minigame <id> auto=1` (windowed) plays the same solver through the screen in a real run (the
 clicks found through the tube's curve), and with `--write-movie` it is the film.
+
+## The ladder
+
+Jon, Nov 28, on the Science Revisit page: he loves direction B's ladder on the desk's glass and
+wants the reward to feel like a slot machine or a loot box. So the result card is a pull: rungs
+COMMON to LEGENDARY, bottom to top, each in its grade's colour. Rungs past the place's ceiling stay
+dark and say where they unlock ("SECTOR 5+"), or NOT HERE when this sector has the grade but this
+place does not (a far comet spot: my default, the rulings did not cover it). The light climbs from
+COMMON a rung a tick (`mg_pulsar_tick`, pitched up a step a rung), each wait longer than the last
+(`FIRST + SLOW * (k/n)^2`), so it slows near the top like a reel, and stops on the grade the score
+earned: there the grade's own reward sound plays (Jon, Nov 18: a tier sound on every loot REVEAL).
+Then a second reel ticks through that grade's materials from the site's source (`chart_tick`) and
+lands on the one won, with its container (`MaterialArt`), its name and grade in the grade's colour,
+and TAKE. TAKE plays the plain stow (`hold_stow`, Nov 18: "a plain stow on take").
+
+It is all show. The take has already paid (`ScienceHaul.pay` picked the row off
+`Rng.derive(&"science_haul", index)` before the card came up), so the ladder can only land where the
+result is. It stops on the material's own grade, which is lower than the score's only when the
+source has nothing at that grade. A mini game raises the grade; it never decides whether you get
+anything: COMMON is always lit.
+
+About 1.6 s at COMMON to 2.4 s at LEGENDARY, after the 0.6 s the card waits. A click or Esc while it
+runs skips to the landed card (playing the grade's sound if it had not yet); once landed, a click
+anywhere on the glass takes it and leaves (Jon's A, Nov 20: anywhere leaves), and Esc too.
+`MiniLadder.draw` is a pure function of the card's state and the seconds since it began, so
+MiniGameTest draws the same card and compares the glass pixel for pixel.
+
+## The reveal
+
+Nov 28, later: Jon liked B's ladder and asked for the reward to feel like a slot machine or a loot
+box, then put eight reveal styles on a page to pick from (ladder, reels, crate opening, needle,
+upgrade chain, case strip, plinko, decrypt). So the reveal sits behind one small interface,
+`MiniReveal`: `begin(tier, material, ceiling)`, `length`, `sounds(u)`, `skip_sounds`, `paint(px, u)`,
+and `MiniShell` only calls those. A style is one file that extends it, chosen in `make`; the ladder
+(`MiniLadder`) is the placeholder until his pick, and is not polished further. Every style is show
+only: the grade and the material are decided and paid before it starts, and a click skips it to
+the landed card with the grade's sound.
+
+Later on Nov 28 Jon picked RANDOM: each reveal is one of REELS, STRIP, PLINKO or NEEDLE, rolled off
+the global generator (`MiniReveal.make`), a cosmetic roll by the `Rng` rule, since it decides
+nothing: the grade and the material were rolled and paid first, and each style only lands on them
+(the reel's target, the strip's won cell, the plinko's right-moves, the needle's band). They are his
+round-1 page's forms (`scratchpad/reveal_ideas`) fitted to the 150 x 140 glass, with one shared
+footer (the container, the name and grade in the grade's colour, TAKE) and the existing sounds only:
+`chart_tick` as something passes the mark, `mg_pulsar_lock` as a reel stops, `mg_reward_<tier>` on
+landing. He is still iterating their looks; the refined spec replaces the four files, not the
+interface. MiniGameTest pins the ladder for its card checks and checks the four land right.

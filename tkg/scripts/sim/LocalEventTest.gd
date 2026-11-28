@@ -73,7 +73,7 @@ func run(tree: SceneTree) -> void:
 				await tree.process_frame
 				var cards := 0
 				for k in choices.size():
-					if d.find_child("Choice%d" % k, true, false) != null:
+					if d.find_child("Choice%d" % k, true, false) != null or (LocalEventDrawer.is_desk(o) and d.find_child("Desk", true, false) != null):
 						cards += 1
 				if d.page != &"event" or cards != choices.size():
 					_fail("%s (%s) did not open: page %s, %d of %d choices" % [o.id, layout, d.page, cards, choices.size()])
@@ -130,14 +130,12 @@ func run(tree: SceneTree) -> void:
 
 
 ## THE FUEL GATE ON YOUR SHIP (science, a hard gate): with the tank one fuel short
-## of the way out plus the reading's fuel, a click on either reading does
-## nothing (no fuel, no DATA, no result), `OptionResolve.take` says "fuel", and
-## the credits line still resolves.
+## of the way out plus the reading's fuel, a click on the reading does nothing (no
+## fuel, no result) and `OptionResolve.take` says "fuel". A reading has one line since Nov 28.
 func _fuel_gate(holder: Control, n: MapGen.MapNode) -> void:
 	_fresh(n, &"the_spare_probe")
 	var short := Run.fuel_floor() + OptionTable.science_fuel() - 1
 	Run.fuel = short
-	Run.data = 0
 	var d := LocalEventDrawer.new()
 	d.screen = holder
 	d.node = n
@@ -148,16 +146,11 @@ func _fuel_gate(holder: Control, n: MapGen.MapNode) -> void:
 	if d.text != null and not d.text.done:
 		d.text.skip()
 	var r0: Dictionary = await d.choose(0)
-	var r1: Dictionary = await d.choose(1)
-	var held := r0.is_empty() and r1.is_empty() and Run.fuel == short and Run.data == 0 and d.page == &"event"
+	var held := r0.is_empty() and Run.fuel == short and d.page == &"event"
 	var t: Dictionary = await OptionResolve.take(n, 0, 0)
-	_ok("one fuel short of the way out plus a reading's fuel, both readings refuse on your ship (take says '%s')"
+	_ok("one fuel short of the way out plus a reading's fuel, the reading refuses on your ship (take says '%s')"
 		% String(t.get("why", "")), held and not bool(t.get("ok", true)) and String(t.get("why", "")) == "fuel"
-		and Run.fuel == short and Run.data == 0)
-	var cr := Run.credits
-	var r2: Dictionary = await d.choose(2)
-	_ok("and the credits line still resolves, burning nothing", bool(r2.get("ok", false))
-		and Run.credits > cr and Run.fuel == short and Run.data == 0)
+		and Run.fuel == short)
 	d.queue_free()
 	Run.fuel = Run.FUEL_TANK
 
@@ -190,12 +183,13 @@ func _fuel_cards(holder: Control, n: MapGen.MapNode) -> void:
 			var choices: Array = o.get("choices", [])
 			for j in choices.size():
 				var c: Dictionary = choices[j]
-				var tag := d.find_child("Choice%d" % j, true, false) as ShipChoices.Tag
+				# (a science site is the DESK on your ship, its fuel on the tag's last line, Nov 28)
+				var tag := d.find_child("Desk", true, false) as ShipChoices.Tag
 				if tag == null:
-					bad.append("%s: no label %d" % [at, j])
+					bad.append("%s: no DESK tag" % at)
 					continue
 				looked_at += 1
-				var said := tag.cost
+				var said := String(tag.desk.get("note", ""))
 				if bool(c.get("burns", false)):
 					var badge := SkillCheck.badge(c.check) + " · " if c.has("check") else ""
 					var want := "%s%d fuel" % [badge, burn]
@@ -207,7 +201,7 @@ func _fuel_cards(holder: Control, n: MapGen.MapNode) -> void:
 						bad.append("%s choice %d: the label reads '%s', not '%s'" % [at, j, said, want.to_upper()])
 					if tag.live == short:
 						bad.append("%s choice %d: the label is %s with %d fuel" % [at, j, "pressable" if short else "refused", Run.fuel])
-					if short and tag.cost_ink != UITheme.FLARE:
+					if short and tag.desk.get("note_ink") != UITheme.FLARE:
 						bad.append("%s choice %d: the refusal is not in FLARE" % [at, j])
 				else:
 					if said.contains("FUEL"):

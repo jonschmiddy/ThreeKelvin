@@ -19,7 +19,7 @@ const GLASS := Rect2(26, 26, 908, 488)
 ## (`GLASS`) inside the lab's glass on screen.
 ## Why: docs/why/LabZoom.md#the-cameras-zoom-at-each-lab
 const ZOOM := {"unclaimed": 3, "outpost": 4, "settlement": 4, "city": 4, "capital": 3}
-const TABS := [[&"research", "RESEARCH"], [&"augment", "AUGMENT"], [&"recipes", "RECIPES"]]
+const TABS := [[&"research", "RESEARCH"], [&"augment", "AUGMENT"], [&"upgrade", "UPGRADE"]]
 const CHART := preload("res://shaders/lab_chart.gdshader")
 const FIN_ADD := preload("res://shaders/lab_finish_add.gdshader")
 const FIN_MUL := preload("res://shaders/lab_finish_mul.gdshader")
@@ -28,6 +28,8 @@ const BLOOM := preload("res://shaders/lab_bloom.gdshader")
 ## THE SCREEN'S OWN EFFECTS (`on_glass`) go off over the camera's first
 ## `FX_S`, and come back over its last on the way out: no beat of their own.
 const FX_S := ZoomLadder.UI_OUT_S
+## The header's word beside the hold's worth.
+const POINTS_WORD := "POINTS IN THE HOLD"
 
 ## `stationshot labzoom=k`: the move held at this much of its camera (0..1).
 static var hold_at := -1.0
@@ -40,14 +42,16 @@ var screen: TextureRect
 ## screen does over the sign-on (`LabScene.fx_layer`; a bad-signal snow line
 ## flashed on the bare glass as the camera set off).
 var on_glass: Array = []
-## The station screen: the recipes are made through it (`_fabricate`).
+## The station screen the Lab is a deck of.
 var station: Node
 var tab: StringName = &"research"
 
 var view: Control
 var board: LabBoard
 var augment: LabAugment
-var recipes: LabRecipes
+var upgrade: LabUpgrade
+## The hold as a hologram and the tube, for every tab's bill (`LabPay`).
+var pay: LabPay
 var tab_buttons := {}
 var leave_button: LabPlate
 
@@ -81,7 +85,7 @@ const THIN := 12.0
 ## the camera is back out.
 var _rate := 1.0
 var _then_key: InputEvent
-var _data_was := -1
+var _points_was := -1
 var _note := ""
 ## THE BLOOM: what glows drawn alone into `_light_vp`, blurred into
 ## `_bloom_vp` (`lab_bloom.gdshader`) only when it changes, and added over the
@@ -145,8 +149,8 @@ func _init() -> void:
 
 # ------------------------------------------------------------------ the view
 
-## The Lab's pages at the board's own size, built once: the tabs, DATA and
-## CREDITS, LEAVE, and RESEARCH, AUGMENT and RECIPES under them.
+## The Lab's pages at the board's own size, built once: the tabs, the hold's points, LEAVE,
+## RESEARCH, AUGMENT and UPGRADE under them, and the pay hologram over them all.
 func _build_view() -> void:
 	view = Control.new()
 	view.size = Vector2(W, H)
@@ -160,11 +164,12 @@ func _build_view() -> void:
 	augment.lit_changed.connect(func() -> void: _light_dirty = true)
 	view.add_child(augment)
 	_pages[&"augment"] = augment
-	recipes = LabRecipes.new()
-	recipes.make_fn = _make
-	recipes.lit_changed.connect(func() -> void: _light_dirty = true)
-	view.add_child(recipes)
-	_pages[&"recipes"] = recipes
+	augment.wants_pay.connect(_on_augment_pay)
+	upgrade = LabUpgrade.new()
+	upgrade.lit_changed.connect(func() -> void: _light_dirty = true)
+	upgrade.upgrade.connect(_on_upgrade)
+	view.add_child(upgrade)
+	_pages[&"upgrade"] = upgrade
 	_header = Control.new()
 	_header.size = Vector2(W, H)
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -187,6 +192,9 @@ func _build_view() -> void:
 	leave_button.size = Vector2(lw, 17)
 	leave_button.pressed.connect(close)
 	view.add_child(leave_button)
+	pay = LabPay.new()
+	pay.lit_changed.connect(func() -> void: _light_dirty = true)
+	view.add_child(pay)
 	_light_vp = SubViewport.new()
 	_light_vp.size = Vector2i(W, H)
 	_light_vp.transparent_bg = true
@@ -219,32 +227,51 @@ func _build_view() -> void:
 	board.lit_changed.connect(func() -> void: _light_dirty = true)
 
 
-## THE RECIPES (`LabRecipes`, AUGMENT's layout since Jon's Nov 5 review) are
-## made through the station, which logs the line and plays the bench's sound.
-## Returns the line, "" when it did not happen.
-func _make(r: Dictionary) -> String:
-	if station != null and station.has_method(&"_fabricate"):
-		return str(station.call(&"_fabricate", r))
-	var line := Fabricator.make(Run.node_at(), r)
-	if not line.is_empty():
-		Audio.play(&"fabricate", 0.04)
-	return line
-
-
+## RESEARCH pressed on step `b`: the hold opens to pay for it, and the step is bought with
+## exactly what was dropped in (`Science.buy`).
 func _on_buy(b: int) -> void:
-	var k: int = Run.board_owned[b]
-	var line := Science.buy(b)
-	if line.is_empty():
-		Audio.denied()
+	if pay.is_open():
+		pay.cancel()
 		return
-	Audio.lab_research_buy()
-	board.mark_bought(Vector2i(b, k))
+	var k: int = Run.board_owned[b]
+	pay.ask(Run.step_cost(b), "RESEARCH", func(items: Array) -> void:
+		if Science.buy(b, items).is_empty():
+			Audio.denied()
+			return
+		Audio.lab_research_buy()
+		board.mark_bought(Vector2i(b, k)), Rect2(board.buy_button.position, board.buy_button.size))
+
+
+## AUGMENT or STRIP pressed: the hold opens for its bill; `done(items)` makes the change.
+func _on_augment_pay(cost: int, word: String, done: Callable) -> void:
+	if pay.is_open():
+		pay.cancel()
+		return
+	pay.ask(cost, word, done, Rect2(augment.commit_button.position, augment.commit_button.size))
+
+
+## UPGRADE pressed: the hold opens for the grade step; an artifact pays it all.
+func _on_upgrade() -> void:
+	if pay.is_open():
+		pay.cancel()
+		return
+	pay.ask(Science.grade_cost(), "UPGRADE", func(items: Array) -> void:
+		var was := Run.hull
+		var line := Science.grade_up(Run.node_at(), items)
+		if line.is_empty():
+			Audio.denied()
+			return
+		Audio.play(&"fabricate", 0.04)
+		upgrade.done = line
+		upgrade.from = was
+		refresh(), Rect2(upgrade.commit_button.position, upgrade.commit_button.size), true)
 
 
 ## Show one of the Lab's pages.
 func show_tab(id: StringName) -> void:
 	if not _pages.has(id):
 		return
+	pay.cancel()
 	tab = id
 	for k in _pages:
 		(_pages[k] as Control).visible = k == id
@@ -257,14 +284,15 @@ func show_tab(id: StringName) -> void:
 	_light_dirty = true
 
 
-## Read the run again: the board, the recipes, the readouts. Never builds a node.
+## Read the run again: the board, the pages, the readout. Never builds a node.
 func refresh() -> void:
-	if _data_was >= 0 and Run.data != _data_was and _goal > 0.0:
-		_note = "%+d" % (Run.data - _data_was)
-	_data_was = Run.data
+	var pts := Science.hold_points()
+	if _points_was >= 0 and pts != _points_was and _goal > 0.0:
+		_note = "%+d" % (pts - _points_was)
+	_points_was = pts
 	board.refresh()
 	augment.refresh()
-	recipes.refresh()
+	upgrade.refresh()
 	_header.queue_redraw()
 
 
@@ -273,8 +301,8 @@ func _draw_header() -> void:
 	_light_dirty = true
 
 
-## The readouts and the rule; with `light`, only what glows (the DATA count,
-## the marks, the tab you are on).
+## The readout and the rule; with `light`, only what glows (the points, the mark, the tab
+## you are on). The Lab takes no credits, so it shows only what the hold is worth to it.
 func _paint_header(c: CanvasItem, light: bool) -> void:
 	if light:
 		for id in tab_buttons:
@@ -284,25 +312,15 @@ func _paint_header(c: CanvasItem, light: bool) -> void:
 				LabBoard.text_at(c, int(tb.position.x) + 6, int(tb.position.y) + 5, tb.label, LabPlate.HOT)
 	var lw := int(leave_button.size.x)
 	var xr := W - T - 12 - lw - 16
-	var cn := str(Run.credits)
-	xr -= LabBoard.tw(cn, 16)
-	if not light:
-		LabBoard.text_at(c, xr, 38, cn, UITheme.ICE, 16)
-	xr -= 9
-	_mark(c, LabIcons.CR_MARK, xr, 40, UITheme.CHILL)
-	xr -= 6 + LabBoard.tw("CREDITS")
-	if not light:
-		LabBoard.text_at(c, xr, 40, "CREDITS", UITheme.CHILL)
-	xr -= 18
-	var dn := str(Run.data)
+	var dn := str(Science.hold_points())
 	xr -= LabBoard.tw(dn, 16)
 	LabBoard.text_at(c, xr, 38, dn, LabBoard.OWN, 16)
 	xr -= 9
-	_mark(c, LabIcons.DATA_MARK, xr, 40, LabBoard.OWN)
-	xr -= 6 + LabBoard.tw("DATA")
+	_mark(c, LabIcons.POINT_MARK, xr, 40, LabBoard.OWN)
+	xr -= 6 + LabBoard.tw(POINTS_WORD)
 	if light:
 		return
-	LabBoard.text_at(c, xr, 40, "DATA", UITheme.CHILL)
+	LabBoard.text_at(c, xr, 40, POINTS_WORD, UITheme.CHILL)
 	if _note != "":
 		xr -= 8 + LabBoard.tw(_note)
 		LabBoard.text_at(c, xr, 40, _note, LabBoard.BAD if _note.begins_with("-") else LabBoard.OWN)
@@ -323,11 +341,15 @@ func _paint_light(ci: CanvasItem) -> void:
 		augment.paint(ci)
 		augment.paint_live(ci)
 		augment.light = false
-	elif tab == &"recipes":
-		recipes.light = true
-		recipes.paint(ci)
-		recipes.paint_live(ci)
-		recipes.light = false
+	elif tab == &"upgrade":
+		upgrade.light = true
+		upgrade.paint(ci)
+		upgrade.paint_live(ci)
+		upgrade.light = false
+	if pay.is_open():
+		pay.light = true
+		pay.paint(ci)
+		pay.light = false
 
 
 ## The header's boxes, as the mockup's box test has them.
@@ -339,13 +361,14 @@ func header_leaves() -> Array:
 	out.append(["[LEAVE]", Rect2i(leave_button.position, leave_button.size)])
 	var lw := int(leave_button.size.x)
 	var xr := W - T - 12 - lw - 16
-	for item: Array in [[str(Run.credits), 16, 38, 9], ["CREDITS", 8, 40, 18], [str(Run.data), 16, 38, 9], ["DATA", 8, 40, 8]]:
+	var pts := str(Science.hold_points())
+	for item: Array in [[pts, 16, 38, 9], [POINTS_WORD, 8, 40, 8]]:
 		var s: String = item[0]
 		var sz: int = item[1]
 		var w := LabBoard.tw(s, sz)
 		xr -= w
 		out.append([s, Rect2i(xr, int(item[2]) - 1, w, (5 if sz == 8 else 10) + 2)])
-		xr -= int(item[3]) + (6 if s == str(Run.credits) or s == str(Run.data) else 0)
+		xr -= int(item[3]) + (6 if s == pts else 0)
 	if _note != "":
 		var nw := LabBoard.tw(_note)
 		out.append([_note, Rect2i(xr - nw, 39, nw, 7)])
@@ -395,14 +418,16 @@ func open(id: StringName = &"research") -> void:
 	_land_at()
 	_room.material = lab._mat
 	_note = ""
-	_data_was = Run.data
+	_points_was = Science.hold_points()
 	# nothing new starts on the room's screen from the press on: the bad
 	# signal's snow line crossed the sign-on at half strength
 	lab.hush_screen(true)
 	augment.tint = _tint
 	augment.done = {}
-	recipes.tint = _tint
-	recipes.reset()
+	upgrade.tint = _tint
+	upgrade.done = ""
+	upgrade.from = null
+	pay.cancel()
 	board.bought = Vector2i(-1, -1)
 	board.pick = Vector2i(-1, -1)
 	show_tab(id)
@@ -426,6 +451,7 @@ func open(id: StringName = &"research") -> void:
 func close() -> void:
 	if _goal <= 0.0:
 		return
+	pay.cancel()
 	_goal = 0.0
 	_note = ""
 	if signon_alpha() <= 0.0 or not Router.animating():
@@ -514,7 +540,11 @@ func _input(e: InputEvent) -> void:
 		return
 	if back and _goal > 0.0:
 		get_viewport().set_input_as_handled()
-		close()
+		# Esc shuts the hold first, then the Lab
+		if pay.is_open():
+			pay.cancel()
+		else:
+			close()
 
 
 ## Whether at the timeline's point `t` the camera's picture is still the
@@ -866,8 +896,8 @@ func leaves() -> Array:
 		out.append_array(board.leaves)
 	elif tab == &"augment":
 		out.append_array(augment.leaves)
-	elif tab == &"recipes":
-		out.append_array(recipes.leaves)
+	elif tab == &"upgrade":
+		out.append_array(upgrade.leaves)
 	return out
 
 
@@ -886,8 +916,8 @@ func check() -> PackedStringArray:
 	if tab == &"augment":
 		bad.append_array(augment.check(header_leaves()))
 		return bad
-	if tab == &"recipes":
-		bad.append_array(recipes.check(header_leaves()))
+	if tab == &"upgrade":
+		bad.append_array(upgrade.check(header_leaves()))
 		return bad
 	var all := leaves()
 	for l: Array in all:

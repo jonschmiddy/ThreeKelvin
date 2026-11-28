@@ -110,6 +110,14 @@ near costs hull, at the star hull and heat. The buttons clip their words, as
 long ones widened the panel.
 ```
 
+Nov 28 (Jon, direction A, the A2 mockup): the spots no longer multiply DATA (1X, 2X, 2.5X; DATA is
+gone). Each row shows what that spot can pay: its ceiling in
+tier pips, far uncommon, near rare, at the star epic in sector 1 (`ScienceHaul.spot_ceiling`), with
+its cost in red on the row (HULL, HULL HEAT), so the plain cost line under the rows went. The pay is
+drawn by `SpotArt`, a child of the button standing in a run of spaces the button's text keeps after
+the name, so the text still says the spot, the race and TOO LATE for anything that reads it. The
+map's spot labels carry the same pips under their clock.
+
 ## Fly by click
 
 Above `func _way_there(i: int) -> void:`.

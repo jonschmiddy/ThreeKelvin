@@ -3,7 +3,7 @@ extends Node
 ## The science mini games, headless (`-- sheet=MiniGameTest [seeds=50] [games=a,b]`): per game, 50
 ## seeds at each depth deal the same puzzle twice, a scripted solve scores about 1, a give-up 0 to
 ## 0.2; then a solve through the shell's glass pays its tier, with the win then the reward sound,
-## and the result card (A); Esc gives up.
+## and the pull (the ladder, Nov 28); Esc gives up.
 ## Why: docs/why/MiniGame.md#tests
 
 const STEP := 1.0 / 30.0
@@ -28,6 +28,8 @@ func _games() -> Array[StringName]:
 
 
 func _run() -> void:
+	# (the card checks compare the glass with the ladder's own drawing; `_reveals` checks the rest)
+	MiniReveal.style = &"ladder"
 	GameTray.memo_on = true
 	GameSling.memo_on = true
 	var seeds := int(Harness.arg("seeds", "50"))
@@ -36,6 +38,8 @@ func _run() -> void:
 	_cost()
 	_tiers()
 	_haul()
+	_ladder()
+	_reveals()
 	_site_deals()
 	if _games().has(&"tray"):
 		_prefetch()
@@ -365,7 +369,8 @@ func _tiers() -> void:
 		var top := mini(4, 2 + (d - 1) / 2)
 		ok = ok and ScienceHaul.tier_of(1.0, d) == top and ScienceHaul.tier_of(0.0, d) == 0 \
 			and ScienceHaul.tier_of(0.1, d) == 0 and ScienceHaul.tier_of(0.5, d) <= top
-	_h._ok("the tier: depth raises the ceiling (rare, epic, legendary), a failure pays common", ok)
+	ok = ok and ScienceHaul.tier_under(1.0, 1) == 1 and ScienceHaul.tier_under(0.7, 3) == 2 and ScienceHaul.tier_under(1.0, 9) == 4
+	_h._ok("the tier: depth raises the ceiling (rare, epic, legendary), a place may cap it lower, a failure pays common", ok)
 
 
 func _haul() -> void:
@@ -567,7 +572,7 @@ func _shell(id: StringName) -> void:
 	var tiers: Array[int] = []
 	sh.scored.connect(func(tr: int) -> void:
 		tiers.append(tr)
-		sh.set_haul("TEST STOCK", &"legendary"))
+		sh.set_haul("FIRST-POUR KEEL SECTION", &"legendary", &"wreck"))
 	var g := MiniGames.make(id)
 	sh.start(g, 5, 0, MiniGames.stream(11), 11)
 	var sv := MiniSolver.for_game(g)
@@ -598,42 +603,121 @@ func _shell(id: StringName) -> void:
 	_h._ok("%s: while it plays the glass is the game's canvas, nothing over it (no strip, no GIVE UP)" % id, bare)
 	_h._ok("%s: while it plays a click leaves nothing" % id, no_leave)
 	_h._ok("%s: the game names its end for the card (say_end: %s)" % [id, g.end_text], g.end_text != "" and sh.end_text == g.end_text)
-	_card_checks(id, sh, early, "TEST STOCK", 4)
+	_card_checks(id, sh, early, "FIRST-POUR KEEL SECTION", 4)
 	_give_up(id)
 
 
-## The card over the finished game: up only 0.6 s after the end, exactly `MiniKit.result_card` with
-## the shell's END word and the paid NAME [TIER] (tier `ti`), the tier's ink on the glass, and a
-## click anywhere on the glass leaves.
+## The pull over the finished game (`MiniLadder`, Nov 28): up only 0.6 s after the end, landed on the
+## won grade's rung with the reel on the paid name, exactly `MiniLadder.draw` of the shell's state;
+## rungs past the ceiling dark with where they unlock; and once landed a click anywhere leaves.
 func _card_checks(id: StringName, sh: MiniShell, early: bool, name: String, ti: int) -> void:
-	_h._ok("%s: the result card waits 0.6 s after the end, then is up" % id, not early and sh.card_up() and sh.revealed)
+	_h._ok("%s: the pull waits 0.6 s after the end, then is up and lands" % id, not early and sh.card_up() and sh.revealed)
 	var want := MiniPix.new(MiniShell.GW, MiniShell.GH)
 	want.clear(MiniShell.BORDER)
 	var src := Rect2i(Vector2i(maxi(0, -sh.at.x), maxi(0, -sh.at.y)), sh.game.px.img.get_size())
 	src.size -= src.position
 	want.img.blit_rect(sh.game.px.img, src, sh.at + src.position)
-	var b := MiniKit.result_card(want, sh.end_text, sh.end_kind, name, ti, sh.t - sh._done_at)
-	_h._ok("%s: the card is the kit's, %s over NAME [TIER] (%s %s)" % [id, sh.end_text, name, MiniKit.card_tag(ti)],
-		b.size.x > 0 and sh.haul == name and sh.card_tier() == ti and want.img.get_data() == sh.glass.get_data())
-	var ink := 0
-	var quiet := 0
-	for y in range(b.position.y + 17, b.position.y + 22):
-		for x in range(b.position.x, b.end.x):
-			var c := sh.glass.get_pixel(x, y)
-			ink += 1 if c.is_equal_approx(UITheme.tier_colour(UITheme.TIER_ORDER[ti])) else 0
-			quiet += 1 if c.is_equal_approx(MiniPix.COLD) else 0
-	_h._ok("%s: the name in its tier's ink, then [TIER] quiet (%d, %d px)" % [id, ink, quiet], ink > 0 and quiet > 0)
+	var take := MiniLadder.draw(want, sh.pull_state(), sh.pull_u())
+	_h._ok("%s: the card is the ladder's, %s, stopped on %s with %s (and TAKE)" % [id, sh.end_text, MiniKit.TIERS[ti], name],
+		take.size.x > 0 and sh.haul == name and sh.card_tier() == ti and MiniLadder.rung_at(sh.pull_u(), ti) == ti
+		and want.img.get_data() == sh.glass.get_data())
+	# the stopped rung is filled in its grade's ink; the reel's name and the grade word in it too
+	var r := MiniLadder.rung_rect(ti)
+	var ink := MiniKit.tier_ink(ti)
+	var filled := sh.glass.get_pixel(r.position.x + 2, r.position.y + 1).is_equal_approx(ink)
+	var named := 0
+	for y in range(MiniLadder.REEL_Y + 3, MiniLadder.WORD_Y + 5):
+		for x in range(MiniLadder.BOX.position.x, MiniLadder.BOX.end.x):
+			named += 1 if sh.glass.get_pixel(x, y).is_equal_approx(ink) else 0
+	_h._ok("%s: the stopped rung filled, the name and grade in its ink (%d px)" % [id, named], filled and named > 20)
+	var dark := true
+	for i in range(sh.ceiling() + 1, 5):
+		var dr := MiniLadder.rung_rect(i)
+		dark = dark and sh.glass.get_pixel(dr.position.x, dr.position.y).is_equal_approx(MiniLadder.DIM_RUNG)
+	_h._ok("%s: rungs past the ceiling (%s) dark, saying where they unlock (%s)" % [id, MiniKit.TIERS[sh.ceiling()],
+		MiniLadder.dark_word(4, sh.depth) if sh.ceiling() < 4 else "none"], dark)
 	var anywhere := true
 	for p: Vector2 in [Vector2(0, 0), Vector2(75, 70), Vector2(149.5, 139.5), Vector2(10, 130), Vector2(140, 20)]:
 		anywhere = anywhere and sh.leave_hit(p)
-	_h._ok("%s: once the card is up a click anywhere on the glass leaves" % id, anywhere)
+	_h._ok("%s: once it has landed a click anywhere on the glass leaves" % id, anywhere)
+
+
+## While the pull runs nothing leaves; it climbs one rung at a time, and a skip lands it at once.
+func _skip_checks(id: StringName, sh: MiniShell) -> void:
+	var spun := sh.spinning() and not sh.leave_hit(Vector2(75, 70))
+	sh.skip()
+	_h._ok("%s: while it spins a click leaves nothing; a skip lands it (%s)" % [id, sh.haul], spun and sh.revealed and sh.leave_hit(Vector2(75, 70)))
+
+
+## THE LADDER'S CLOCK (Nov 28): a rung a tick from COMMON, each wait longer than the last, the stop
+## after the top rung, the reel after the stop landing on the won name, all in 1.5 to 2.6 s.
+func _ladder() -> void:
+	var bad: Array[String] = []
+	for ti in 5:
+		var lt := MiniLadder.times(ti)
+		var steps: Array = lt.steps
+		var slows := true
+		for k in range(1, steps.size()):
+			var a0 := float(steps[k - 1]) - (float(steps[k - 2]) if k >= 2 else MiniLadder.HOLD)
+			slows = slows and float(steps[k]) - float(steps[k - 1]) > a0
+		var climbs := MiniLadder.rung_at(0.0, ti) == 0 and MiniLadder.rung_at(float(lt.stop), ti) == ti
+		var names: Array[String] = ["A", "B", "C"]
+		var lands := MiniLadder.reel_name(names, "B", MiniLadder.REEL_TICKS) == "B"
+		var long := float(lt.landed)
+		if not (slows and climbs and lands and steps.size() == ti and long >= 1.5 and long <= 2.6):
+			bad.append("%s (%.2f s)" % [MiniKit.TIERS[ti], long])
+	_h._ok("the ladder climbs a rung a tick, slower near the top, stops on its grade, the reel lands on the won name, 1.5-2.6 s (%s)" % ("all five" if bad.is_empty() else "NOT " + ", ".join(bad)), bad.is_empty())
+	_h._ok("dark rungs say where they unlock: EPIC in sector 1 SECTOR 3+, LEGENDARY SECTOR 5+, RARE at a far comet spot NOT HERE",
+		MiniLadder.dark_word(3, 1) == "SECTOR 3+" and MiniLadder.dark_word(4, 3) == "SECTOR 5+" and MiniLadder.dark_word(2, 1) == "NOT HERE")
+
+
+## JON'S RANDOM REVEALS (Nov 28): each of REELS, STRIP, PLINKO and NEEDLE, at every grade under
+## every ceiling, lands on the won grade, shows nothing to press until it has, then TAKE where the
+## footer puts it, in 1.5 to 3.2 s; RANDOM picks only those four. Why: docs/why/MiniGame.md#the-reveal
+func _reveals() -> void:
+	var bad: Array[String] = []
+	var mat := {name = "HELIUM DUST", source = &"mining", held = true, names = ["IRON ORE", "HELIUM DUST", "WATER ICE"]}
+	for st: StringName in MiniReveal.RANDOM:
+		for top in range(0, 5):
+			for ti in top + 1:
+				var r := MiniReveal.make(st)
+				r.begin(ti, mat, top, {status = "DONE", kind = "good", depth = 1})
+				var px := MiniPix.new(MiniShell.GW, MiniShell.GH)
+				var early := r.paint(px, r.length() * 0.5)
+				var late := r.paint(px, r.length())
+				var won := _landed_on(r)
+				if early.size.x > 0 or late != MiniReveal.foot_take_rect() or won != ti or r.length() < 1.5 or r.length() > 3.2:
+					bad.append("%s %s/%s (landed %d, %.2f s)" % [st, ti, top, won, r.length()])
+	var picks := {}
+	for k in 60:
+		picks[MiniReveal.make(&"random").get_script().get_global_name()] = true
+	_h._ok("the four random reveals land on the won grade under every ceiling, TAKE only once landed, 1.5-3.2 s (%s)" % ("all" if bad.is_empty() else "NOT " + ", ".join(bad.slice(0, 6))), bad.is_empty())
+	_h._ok("RANDOM plays REELS, STRIP, PLINKO and NEEDLE, and nothing else (%s)" % ", ".join(picks.keys()),
+		picks.size() == 4 and not picks.has(&"MiniLadder"))
+
+
+## The grade a reveal shows at its end, read off its own state: the reel's target, the strip's
+## stopped cell, the plinko ball's slot, the needle's band.
+func _landed_on(r: MiniReveal) -> int:
+	if r is MiniRevealReels:
+		return (r as MiniRevealReels)._target(0)
+	if r is MiniRevealStrip:
+		var s := r as MiniRevealStrip
+		var cell := int(roundf((s._off(r.length()) - float(MiniRevealStrip.CW) * 0.5) / float(MiniRevealStrip.CW + MiniRevealStrip.GAP)))
+		return s.row[clampi(cell, 0, s.row.size() - 1)]
+	if r is MiniRevealPlinko:
+		var x := (r as MiniRevealPlinko).ball(r.length()).x
+		return int((x - MiniRevealPlinko.SLOT_X) / MiniRevealPlinko.SLOT_W)
+	if r is MiniRevealNeedle:
+		return (r as MiniRevealNeedle).band_at(r.length())
+	return -1
 
 
 ## Esc (the desk calls `give_up`) while it plays: the game ends with GAVE UP, scores 0 to 0.2, the
 ## glass stays the game's until 0.6 s after, then the card is up.
 func _give_up(id: StringName) -> void:
 	var sh := MiniShell.new()
-	sh.scored.connect(func(_tr: int) -> void: sh.set_haul("SLAG", &"common"))
+	sh.scored.connect(func(_tr: int) -> void: sh.set_haul("DECK PLATE", &"common", &"wreck"))
 	sh.start(MiniGames.make(id), 2, 0, MiniGames.stream(13), 13)
 	for k in 6:
 		sh.tick(STEP)
@@ -650,9 +734,8 @@ func _give_up(id: StringName) -> void:
 		up = up or sh.card_up()
 	_h._ok("%s: Esc gives up (GAVE UP, score %.2f), the glass the game's until the card 0.6 s on" % [id, sh.score],
 		ended and sh.score <= 0.2 and sh.end_text == MiniShell.GAVE_UP and bare and up)
-	while not sh.revealed:
-		sh.tick(STEP)
-	_card_checks(id, sh, false, "SLAG", 0)
+	_skip_checks(id, sh)
+	_card_checks(id, sh, false, "DECK PLATE", 0)
 
 
 ## A CARELESS LANDING FAILS: Touchdown's pilot steering as ever but never braking, 50 seeds at each

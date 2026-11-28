@@ -2065,6 +2065,11 @@ so no refit and no departure can take it away.
 
 ## Science data
 
+DATA is gone (Jon, Nov 28, direction A on the Science Revisit page): it was one more counter
+that confused him, and materials already sit in the hold. The Lab is paid in materials
+(`Science.pay`), `buy_step` only raises the branch, and the save dropped `data` at VERSION 45.
+The note below is from before.
+
 Above `func add_data(n: int) -> void:`:
 
 ```text

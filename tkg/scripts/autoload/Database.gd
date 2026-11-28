@@ -1827,12 +1827,6 @@ const RECIPES: Array[Dictionary] = [
 	{id = &"analysis", name = "RELIC ANALYSIS", kind = &"artifact", amount = 1, dev = 0,
 		credits = 40, mats = {&"relic": 1},
 		text = "Have the fragment read. It turns out to be a part."},
-	{id = &"develop", name = "DEVELOP FILM", kind = &"data", amount = 6, dev = 0,
-		credits = 0, mats = {&"survey_film": 1},
-		text = "Develop a roll of survey film. The readings on it are DATA."},
-	{id = &"read", name = "READ FOR DATA", kind = &"data", amount = 15, dev = 0,
-		credits = 0, mats = {&"relic": 1},
-		text = "Have the fragment read for DATA, which uses it up."},
 ]
 
 # ---------------------------------------------------------------------- enemies

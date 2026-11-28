@@ -5,14 +5,11 @@ extends RefCounted
 ## Why: docs/why/Fabricator.md#bench-rules
 
 ## Shows what you cannot afford too: a visible recipe is a reason to find one more exotic.
-## The data recipes are science's: a run with `Run.science_off` does not see them.
 static func available(n: MapGen.MapNode) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if n.type == MapGen.NodeType.CORE:
 		return out
 	for r in DB.RECIPES:
-		if Run.science_off and StringName(r.kind) == &"data":
-			continue
 		if int(n.development) >= int(r.dev):
 			out.append(r)
 	return out
@@ -21,7 +18,7 @@ static func has_bench(n: MapGen.MapNode) -> bool:
 	return not available(n).is_empty()
 
 ## Scrap is priced by the local labour index; materials are not, or the recipe seems to change.
-## A recipe at 0 credits (DEVELOP FILM, READ FOR DATA) costs 0 anywhere: no floor of 1.
+## A recipe at 0 credits costs 0 anywhere: no floor of 1.
 static func price(n: MapGen.MapNode, r: Dictionary) -> int:
 	if int(r.credits) == 0:
 		return 0
@@ -41,9 +38,6 @@ static func _useful(r: Dictionary) -> bool:
 	match StringName(r.kind):
 		&"repair":
 			return Run.hp < Run.max_hp()
-		&"data":
-			# (the control cell's bench has none; see `available`)
-			return not Run.science_off
 		_:
 			return true
 
@@ -57,10 +51,7 @@ static func cost_line(n: MapGen.MapNode, r: Dictionary) -> String:
 	var cost := price(n, r)
 	if cost > 0:
 		bits.append("%d credits" % cost)
-	var line := " · ".join(bits)
-	if StringName(r.kind) == &"data":
-		line += " → %d DATA" % int(r.amount)
-	return line
+	return " · ".join(bits)
 
 ## Returns an empty string when nothing happened, or a silent bench gets pressed twice.
 static func make(n: MapGen.MapNode, r: Dictionary) -> String:
@@ -90,10 +81,4 @@ static func _apply(n: MapGen.MapNode, r: Dictionary) -> String:
 				Sig.map_changed.emit()
 				return "The fragment reads out as %s. The hold is full, so it is on the floor." % m.name
 			return "The fragment reads out as %s. It is in the hold." % m.name
-		&"data":
-			# DEVELOP FILM and READ FOR DATA (science, pick 1A): what went in is
-			# gone and the readings are DATA. `add_data` emits
-			# `resources_changed`, so the header's DATA moves with the press.
-			Run.add_data(int(r.amount))
-			return "The Lab got %d DATA out of it." % int(r.amount)
 	return ""

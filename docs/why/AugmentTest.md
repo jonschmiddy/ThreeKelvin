@@ -2,6 +2,13 @@ The reasoning behind `tkg/scripts/sim/AugmentTest.gd`, moved out of the code ver
 
 ## The labs services
 
+Nov 28 (DATA gone): every service is paid in materials from the hold, never credits, so the
+test's purse is the hold (`_purse` fills it with COIL STOCK at 1 point and WRONG MASS at 7) and
+every "nothing moved" reads the hold's points and the credits both. The board keeps 4 / 10 / 15,
+AUGMENT is 6 points and STRIP 3 at every Lab, an overpay is allowed, and the grade step (C to B
+12 points, a PRECURSOR RELIC pays it whole, damage carried over, nothing above S) replaces the
+bench's DEVELOP FILM and READ FOR DATA, which are gone. The note below is from before.
+
 Above `var _fails := 0`:
 
 ```text

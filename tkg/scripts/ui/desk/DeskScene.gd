@@ -185,17 +185,20 @@ func _play() -> void:
 	game = MiniShell.new()
 	game.host = self
 	game.scored.connect(_on_scored)
-	game.start(MiniGames.make(StringName(_deal.id)), int(_deal.depth), int(_deal.sensors), MiniGames.stream(int(_deal.seed)), int(_deal.seed))
+	game.start(MiniGames.make(StringName(_deal.id)), int(_deal.depth), int(_deal.sensors), MiniGames.stream(int(_deal.seed)), int(_deal.seed),
+		int(_deal.get("top", -1)))
 	room.show_screen(game.glass, true)
 
 
-## The game is over: the reading is taken now, its haul paid by the tier, once.
+## The game is over: the reading is taken now, its haul paid by the tier, once, before the pull
+## shows it (`MiniLadder`: the spin is show).
 func _on_scored(tier: int) -> void:
 	_paying = true
 	result = await _take.call(tier)
 	_paying = false
 	var h: Dictionary = result.get("haul", {})
-	game.set_haul(String(h.get("name", "")), StringName(h.get("tier", &"")))
+	game.set_haul(String(h.get("name", "")), StringName(h.get("tier", &"")),
+		StringName(h.get("source", _deal.get("source", &""))), bool(h.get("held", true)))
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -205,9 +208,13 @@ func _gui_input(e: InputEvent) -> void:
 		accept_event()
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-		# after a game a click anywhere leaves once its result card is up (A, Nov 20); else a tap
+		# after a game a click while the pull runs skips it; once landed a click anywhere takes the
+		# haul and leaves (A, Nov 20); else a tap
 		if game != null:
-			if game.leave_hit(room.glass_at_f(mb.position * DeskRoom.CANVAS / size)):
+			if game.spinning():
+				game.skip()
+			elif game.leave_hit(room.glass_at_f(mb.position * DeskRoom.CANVAS / size)):
+				game.take_sound()
 				leave()
 		else:
 			tap()
@@ -247,11 +254,15 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed(&"ui_cancel"):
-		# Esc during a game gives up (it still pays); after it, once the result card is up, or
-		# before a game, it leaves
+		# Esc during a game gives up (it still pays); during the pull it skips; once it has landed,
+		# or before a game, it leaves
 		if game != null and game.playing():
 			game.give_up()
-		elif game == null or game.card_up():
+		elif game != null and game.spinning():
+			game.skip()
+		elif game == null or game.revealed:
+			if game != null:
+				game.take_sound()
 			leave()
 		get_viewport().set_input_as_handled()
 

@@ -229,9 +229,8 @@ func _beat_and_click(_n: MapGen.MapNode) -> void:
 	var now := ov.event_tag.get_rect()
 	var kept := now.position.distance_to(stood.position) < 1.0
 	_ok("  in the same place as steps 1 and 2 (%s, then %s)" % [stood, now], kept)
-	var rows: Array = ov.get("_rows")
-	var credits := rows.any(func(r: Array) -> bool: return String(r[0]).ends_with("CREDITS"))
-	_ok("the reward stack says the credits, with nothing to press on them", credits and _tag("Reward") == null)
+	var credits := ov.result_words().any(func(w: String) -> bool: return w.ends_with("CREDITS"))
+	_ok("the result box says the credits, with nothing to press on it", credits and _tag("Reward") == null and _tag("ResultBox") != null)
 	var go := _tag("ScanSector")
 	_ok("after it, the bridge says SCAN SECTOR (no FLY ON)", go != null and go.verb == "BRIDGE: SCAN SECTOR" and _tag("Continue") == null)
 	await _cutaway()

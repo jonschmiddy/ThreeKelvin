@@ -7,6 +7,8 @@ extends Control
 
 ## Something that glows changed: whoever blooms it (`LabZoom`) redraws.
 signal lit_changed
+## AUGMENT or STRIP pressed: the Lab opens the hold for `cost` points; `done(items)` makes it.
+signal wants_pay(cost: int, word: String, done: Callable)
 
 const W := 960
 const H := 540
@@ -73,7 +75,7 @@ var page := 0
 var done: Dictionary = {}
 
 var commit_button: LabPlate
-## The bill under the key, as drawn ("5 DATA + 15 CREDITS"): what a test reads.
+## The bill under the key, as drawn ("6 POINTS"): what a test reads.
 var bill_words := ""
 var more_button: LabPlate
 var strip_buttons: Array[LabPlate] = []
@@ -282,27 +284,36 @@ func shown() -> int:
 
 # ------------------------------------------------------------------ the rules
 
-## What a press would cost and whether it can be made: {data, credits, ok, why}.
+## What a press would cost in points and whether it can be made: {points, ok, why}.
 func bill() -> Dictionary:
 	var n: MapGen.MapNode = Run.node_at()
 	if n == null or part == null:
-		return {data = 0, credits = 0, ok = false, why = ""}
+		return {points = 0, ok = false, why = ""}
 	if mode == &"strip":
 		var c := Science.strip_cost(n)
 		var a: AffixData = _affs[shown()] if shown() >= 0 and shown() < _affs.size() else null
 		var ok := a != null and Science.can_strip(part, a, n)
 		var why := ""
-		if a != null and not ok and Run.data >= int(c.data) and Run.credits >= int(c.credits):
+		if a != null and not ok and Science.can_pay(c):
 			why = "THE REACTOR WOULD COME UP SHORT. TAKE A PART OFF FIRST."
-		return {data = int(c.data), credits = int(c.credits), ok = ok, why = why}
-	var c2 := Science.augment_cost(n)
-	return {data = int(c2.data), credits = int(c2.credits), ok = Science.can_augment(part, n), why = ""}
+		return {points = c, ok = ok, why = why}
+	return {points = Science.augment_cost(n), ok = Science.can_augment(part, n), why = ""}
 
 
+## The key: the Lab opens the hold for the bill (`wants_pay`), and the change is made with
+## what was dropped in (`_commit_with`).
 func _commit() -> void:
-	var n: MapGen.MapNode = Run.node_at()
-	# the affix the strip and its bill are about, whatever is under the pointer
 	var at := shown()
+	if part == null or at < 0 or at >= _affs.size() or not bool(bill().ok):
+		return
+	choice = at
+	wants_pay.emit(int(bill().points), "STRIP" if mode == &"strip" else "AUGMENT", _commit_with)
+
+
+func _commit_with(items: Array) -> void:
+	var n: MapGen.MapNode = Run.node_at()
+	# the affix the key was pressed for (the hologram may have sat over the pointer since)
+	var at := choice
 	if part == null or n == null or at < 0 or at >= _affs.size():
 		return
 	choice = at
@@ -318,9 +329,9 @@ func _commit() -> void:
 	var kind := mode
 	done = {kind = kind, affix = a.name, line = "", part = part, offer = offer, before = before}
 	if kind == &"strip":
-		line = Science.strip(part, a, n)
+		line = Science.strip(part, a, n, items)
 	else:
-		line = Science.augment(part, a, n)
+		line = Science.augment(part, a, n, items)
 	if line.is_empty():
 		done = {}
 		Audio.denied()
@@ -734,7 +745,7 @@ static func picture(m: ModuleData, kind: StringName, hi: Color, lo: Color, lit: 
 	if kind == &"schematic":
 		out = _schematic(img, k)
 	else:
-		out = _phosphor(img, hi, lo, lit)
+		out = phosphor(img, hi, lo, lit)
 	_pics[key] = out
 	return out
 
@@ -794,7 +805,7 @@ static func _pct(v: Array, p: float) -> float:
 	return float(v[lo]) + (float(v[hi]) - float(v[lo])) * (idx - lo)
 
 
-static func _phosphor(src: Image, hi: Color, lo: Color, lit: bool) -> Array:
+static func phosphor(src: Image, hi: Color, lo: Color, lit: bool) -> Array[Texture2D]:
 	var im := src
 	if im.get_width() > 64 or im.get_height() > 40:
 		im = _halve(im)
@@ -1105,7 +1116,7 @@ func _node_state(i: int) -> StringName:
 	if mode == &"augment" and part.augmented:
 		return &"later"
 	var b := bill()
-	var payable := Run.data >= int(b.data) and Run.credits >= int(b.credits)
+	var payable := Science.can_pay(int(b.points))
 	if i == shown():
 		return &"next" if payable else &"short"
 	return &"plain" if payable else &"short"
@@ -1236,10 +1247,10 @@ func _caption(ci: CanvasItem, b: Dictionary = {}) -> void:
 			var bl := commit_button.label
 			LabBoard.text_at(ci, r.position.x + floori((r.size.x - LabBoard.tw(bl)) / 2.0),
 				r.position.y + floori((r.size.y - 5) / 2.0), bl, HOT)
-		var short_d := Run.data < int(b.data)
-		var short_c := Run.credits < int(b.credits)
-		var cost := [["%d " % int(b.data), BAD if short_d else LabBoard.OWN], ["DATA", CHILL],
-			[" + %d " % int(b.credits), BAD if short_c else ICE], ["CREDITS", CHILL]]
+		var need := int(b.points)
+		var cost := [["%d " % need, LabBoard.OWN], ["POINTS", CHILL]]
+		if not Science.can_pay(need):
+			cost = [["YOU HAVE ", CHILL], ["%d" % Science.hold_points(), BAD], [" OF %d" % need, CHILL]]
 		var cw := 0
 		var words := ""
 		for p: Array in cost:

@@ -13,9 +13,9 @@ static var path: String = TestRun.scratch("run", "save") if TestRun.active() els
 ## tell CONTINUE from a new run (A.S.H.'s introduction is a new run's only).
 static var restoring := false
 ## Bumped whenever the shape changes; an old file is discarded, never guessed at.
-## 44: `hive_drones` (Cygnet 5); 43: `moored_right` (LOCAL after an undock); 42 is science's.
+## 45: no `data` (DATA gone, Nov 28); 44: `hive_drones` (Cygnet 5); 43: `moored_right`; 42 science's.
 ## Why: docs/why/SaveGame.md#version-history
-const VERSION := 44
+const VERSION := 45
 ## The oldest file this build reads. Everything from here to VERSION must load
 ## as what it meant; see 30.
 const OLDEST_READ := 29
@@ -148,9 +148,8 @@ static func _snapshot() -> Dictionary:
 		heat = Run.heat,
 		heat_cap_bonus = Run.heat_cap_bonus,
 		credits = Run.credits,
-		# Science (VERSION 42): DATA, the board as dealt (ids, never re-dealt at a
-		# load), the steps bought on it and the once-a-run black box.
-		data = Run.data,
+		# Science (VERSION 42): the board as dealt (ids, never re-dealt at a load), the steps
+		# bought on it and the once-a-run black box. DATA left at 45; an older file's is dropped.
 		board = Array(Run.board).map(func(x: StringName) -> String: return String(x)),
 		board_owned = Array(Run.board_owned),
 		black_box_spent = Run.black_box_spent,
@@ -265,8 +264,7 @@ static func load_into_run() -> bool:
 	# board that has to be dealt again is dealt from the restored seed and seat;
 	# before, because the hull and `hp` below go through `_clamp_hp`, which must
 	# already see an owned DAMAGE CONTROL's +7. A 41 save or older has none of these keys:
-	# 0 DATA, nothing owned, the box unspent, and a board dealt from its seed.
-	Run.data = maxi(0, int(d.get("data", 0)))
+	# nothing owned, the box unspent, and a board dealt from its seed.
 	Run.board = _board_from(d.get("board", null))
 	var owned_raw: Variant = d.get("board_owned", [])
 	var owned := PackedInt32Array([0, 0, 0])

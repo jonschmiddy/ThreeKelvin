@@ -74,7 +74,7 @@ static func _worth(m: HoldItem) -> int:
 ## Policy outlives a run in the by-chassis sweep.
 func begin_run() -> void:
 	_farmed.clear()
-	spend = {fuel = 0, repair = 0, options = 0, augment = 0}
+	spend = {fuel = 0, repair = 0, options = 0}
 	sci = new_sci()
 	fuel_bought = 0
 	refuel_stops = 0
@@ -83,10 +83,10 @@ func begin_run() -> void:
 
 
 ## Counts the places this pilot spends, for the fuel audit (balance/fuel, Oct 17):
-## the desks, an option's price and (science) the Lab's AUGMENT.
-var spend: Dictionary = {fuel = 0, repair = 0, options = 0, augment = 0}
+## the desks and an option's price (the Lab takes materials, not credits).
+var spend: Dictionary = {fuel = 0, repair = 0, options = 0}
 
-## SCIENCE (Phase 12): false is a pilot that sells every reading and never spends DATA
+## SCIENCE (Phase 12): false is a pilot that takes no reading and never spends at the Lab
 ## (`science=off` and `science=ignore`). Every science rule here draws from no stream.
 ## Why: docs/why/Policy.md#science
 var science: bool = true
@@ -96,9 +96,9 @@ var science: bool = true
 var sci: Dictionary = new_sci()
 
 static func new_sci() -> Dictionary:
-	return {met = 0, careful = 0, risky = 0, credits = 0, refused = 0,
-		data_careful = 0, data_risky = 0, data_film = 0, data_relic = 0, fuel = 0,
-		augments = 0, aug_data = 0, aug_credits = 0, affixes = {}}
+	return {met = 0, refused = 0, fuel = 0, hauls = [0, 0, 0, 0, 0], haul_points = 0,
+		steps = 0, step_points = 0, augments = 0, aug_points = 0, grades = 0, grade_points = 0,
+		affixes = {}}
 var fuel_bought := 0
 var refuel_stops := 0
 ## REFUELs that were the way out of a dock (`Run.dock_rescue`), a run.
@@ -277,7 +277,7 @@ func _shed(it: HoldItem) -> void:
 
 
 ## Sell first, then spend, so salvage can pay for repairs. Never buys stock to resell.
-## The Lab first (science); AUGMENT costs credits too, so it waits (`augment`, last).
+## The Lab first (science): it is paid in materials, so it runs before the hold is sold.
 ## Why: docs/why/Policy.md#shopping
 func shop(n: MapGen.MapNode) -> void:
 	lab(n)
@@ -317,7 +317,6 @@ func shop(n: MapGen.MapNode) -> void:
 		bought = true
 	if bought:
 		refuel_stops += 1
-	augment(n)
 
 
 ## Whether the tank holds the cheapest jump on the chart from here.
@@ -349,14 +348,19 @@ const HUMAN_HOPS_PER_RING := 1.6
 var HUMAN_LOOK_ROUND := 12.0
 
 
-## Anything left at a station was already headed to scrap, so take the higher price.
+## Anything left at a station was already headed to scrap, so take the higher price. Materials
+## the Lab still wants stay aboard (`lab_keeps`). Why: docs/why/Policy.md#materials-kept-for-the-lab
 func sell_hold(n: MapGen.MapNode) -> void:
+	var keep := lab_keeps()
 	var guard := 0
-	while not Run.cargo.is_empty() and guard < 24:
+	var i := 0
+	while i < Run.cargo.size() and guard < 48:
 		guard += 1
-		var item: HoldItem = Run.cargo[0]
-		# A material is only ever sold: it has no scrap value and nothing to install into.
+		var item: HoldItem = Run.cargo[i]
 		var mat := item as MaterialData
+		if mat != null and keep.has(mat):
+			i += 1
+			continue
 		if mat != null:
 			Run.take_from_hold(mat)
 			Run.add_credits(Market.material_price(n, mat.id))
@@ -374,26 +378,29 @@ func sell_hold(n: MapGen.MapNode) -> void:
 
 # ------------------------------------------------------------------ science
 
-## THE LAB, at a dock (science, plan S12).
-## Why: docs/why/Policy.md#the-lab
+## THE LAB, at a dock (science, plan S12): the board, then the grade step, paid in materials.
+## AUGMENT last, with what is left. Why: docs/why/Policy.md#the-lab
 func lab(n: MapGen.MapNode) -> void:
 	if not science or not Science.lab_here(n):
 		return
-	for r in Fabricator.available(n):
-		if StringName(r.kind) != &"data":
-			continue
-		var guard := 0
-		while wants_data() and Fabricator.can_make(n, r) and guard < 12:
-			guard += 1
-			var d0 := Run.data
-			if Fabricator.make(n, r).is_empty():
-				break
-			var key := "data_relic" if StringName(r.id) == &"read" else "data_film"
-			sci[key] = int(sci[key]) + Run.data - d0
 	research(n)
+	grade(n)
+	augment(n)
 
 
-## Buy the board's steps: the cheapest next step DATA covers, again and again.
+## THE GRADE STEP when the hold covers it (an artifact pays one whole). Returns the line or "".
+func grade(n: MapGen.MapNode) -> String:
+	if not science or not Science.can_grade_up(n):
+		return ""
+	var p0 := Science.hold_points()
+	var line := Science.grade_up(n)
+	if not line.is_empty():
+		sci.grades += 1
+		sci.grade_points += p0 - Science.hold_points()
+	return line
+
+
+## Buy the board's steps: the cheapest next step the hold's points cover, again and again.
 ## Ties go to the routine's rank (`DB.routines[id].rank`, weakest first), then
 ## to branch order (FRAME, CORE, DRIVE). Returns the steps bought.
 func research(n: MapGen.MapNode) -> int:
@@ -404,8 +411,11 @@ func research(n: MapGen.MapNode) -> int:
 		var b := cheapest_step()
 		if b < 0 or not Science.can_buy(b):
 			break
+		var p0 := Science.hold_points()
 		if Science.buy(b).is_empty():
 			break
+		sci.steps += 1
+		sci.step_points += p0 - Science.hold_points()
 		bought += 1
 	return bought
 
@@ -430,7 +440,7 @@ static func cheapest_step() -> int:
 	return best
 
 
-## The DATA the rest of the board costs.
+## The points the rest of the board costs.
 static func board_left() -> int:
 	var left := 0
 	for b in DB.BRANCHES.size():
@@ -441,23 +451,42 @@ static func board_left() -> int:
 	return left
 
 
-## WHETHER MORE DATA WOULD BUY ANYTHING: the board's steps cost more than the
-## DATA held. A reading taken past that point would only be an augment's leftover,
-## and its credits line pays now; so a finished board (or one the DATA held
-## already covers) sells its readings.
-func wants_data() -> bool:
-	return science and not Run.science_off and Run.data < board_left()
+## The points the Lab could still take: the rest of the board and the grade steps left.
+static func lab_wants() -> int:
+	var left := board_left()
+	var t := Run.hull.tier if Run.hull != null else Science.GRADE_POINTS.size()
+	for k in range(maxi(0, t), Science.GRADE_POINTS.size()):
+		left += Science.GRADE_POINTS[k]
+	return left
 
 
-## Whether the DATA held buys a step of the board now, at any Lab.
-func data_covers_step() -> bool:
+## The materials kept for the Lab: the richest first, up to what it still wants. None with
+## science off, so the control cell sells everything as before.
+func lab_keeps() -> Array[MaterialData]:
+	var out: Array[MaterialData] = []
+	if not science or Run.science_off:
+		return out
+	var want := lab_wants()
+	var pool := Science.hold_materials()
+	pool.sort_custom(func(a: MaterialData, b: MaterialData) -> bool: return Science.points_of(a) > Science.points_of(b))
+	var kept := 0
+	for m in pool:
+		if kept >= want:
+			break
+		out.append(m)
+		kept += Science.points_of(m)
+	return out
+
+
+## Whether the hold's materials buy a step of the board now, at any Lab.
+func points_cover_step() -> bool:
 	if not science or Run.science_off:
 		return false
 	var b := cheapest_step()
-	return b >= 0 and Run.data >= Run.step_cost(b)
+	return b >= 0 and Science.hold_points() >= Run.step_cost(b)
 
 
-## AUGMENT, when no step of the board is affordable: one part a visit.
+## AUGMENT, when no step of the board is affordable: one part a visit, paid in points.
 ## Why: docs/why/Policy.md#augment
 func augment(n: MapGen.MapNode) -> String:
 	if not science or not Science.lab_here(n):
@@ -465,8 +494,7 @@ func augment(n: MapGen.MapNode) -> String:
 	var b := cheapest_step()
 	if b >= 0 and Science.can_buy(b):
 		return ""
-	var cost := Science.augment_cost(n)
-	if Run.data < int(cost.data) or Run.credits - int(cost.credits) < FUEL_RESERVE:
+	if not Science.can_pay(Science.augment_cost(n)):
 		return ""
 	var parts: Array[ModuleData] = []
 	for raw in Run.installed:
@@ -499,15 +527,12 @@ func augment(n: MapGen.MapNode) -> String:
 				pick = a
 		if pick == null:
 			continue
-		var d0 := Run.data
-		var c0 := Run.credits
+		var p0 := Science.hold_points()
 		var line := Science.augment(m, pick, n)
 		if line.is_empty():
 			continue
-		spend.augment += c0 - Run.credits
 		sci.augments += 1
-		sci.aug_data += d0 - Run.data
-		sci.aug_credits += c0 - Run.credits
+		sci.aug_points += p0 - Science.hold_points()
 		sci.affixes[pick.name] = int(sci.affixes.get(pick.name, 0)) + 1
 		return line
 	return ""
@@ -518,54 +543,45 @@ const AUGMENT_ORDER: Array[StringName] = [&"Double-Plated", &"Reinforced",
 	&"Bus-Fed", &"Lightened"]
 
 
-## One science event taken: which line, the DATA it paid and the fuel it burned.
-func _count_reading(line: Dictionary, data: int, fuel: int) -> void:
+## One science reading taken: the fuel it burned.
+func _count_reading(fuel: int) -> void:
 	sci.met += 1
-	if not bool(line.get("burns", false)):
-		sci.credits += 1
-		return
 	sci.fuel += maxi(0, fuel)
-	if line.has("check"):
-		sci.risky += 1
-		sci.data_risky += maxi(0, data)
-	else:
-		sci.careful += 1
-		sci.data_careful += maxi(0, data)
 
 
-## A SCIENCE EVENT'S LINE (plan S12): credits when science is off, no DATA is wanted or the
-## fuel gate is shut; else risky while the hull is above half, else careful.
+## THE DESK'S SCORE, MODELLED: the sim plays no mini game, so a reading scores this. A fixed
+## number, no stream: a middling player's run. Why: docs/why/Policy.md#the-desks-haul
+const DESK_SCORE := 0.6
+
+
+## The desk's haul for a reading at `site` of system `n`, as a player's would land: one material
+## of the grade `DESK_SCORE` earns under the site's ceiling, into the hold. Returns its grade.
+func desk_haul(n: MapGen.MapNode, site: StringName) -> int:
+	var tier := ScienceHaul.tier_under(DESK_SCORE, ScienceHaul.ceiling_at(n, site))
+	var got := ScienceHaul.pay(tier, site, n)
+	if got.is_empty():
+		return -1
+	var k := clampi(MaterialTable.TIERS.find(StringName(got.tier)), 0, 4)
+	(sci.hauls as Array)[k] = int((sci.hauls as Array)[k]) + 1
+	sci.haul_points += int(Science.POINTS.get(StringName(got.tier), 1))
+	return k
+
+
+## A SCIENCE READING (plan S12; one line since Nov 28): taken whenever science is on and the
+## fuel gate is open, as a material always sells or feeds the Lab; else declined.
 ## Why: docs/why/Policy.md#a-science-events-line
 func _choose_science(opt: Dictionary) -> int:
+	if not science or Run.science_off:
+		return -1
 	var choices: Array = opt.get("choices", [])
-	var careful := -1
-	var risky := -1
-	var credits := -1
 	for i in choices.size():
 		var c: Dictionary = choices[i]
-		if bool(c.get("burns", false)):
-			if c.has("check"):
-				if risky < 0:
-					risky = i
-			elif careful < 0:
-				careful = i
-		elif credits < 0 and OptionResolve.affordable(c):
-			credits = i
-	if not wants_data():
-		return credits
-	var any := careful if careful >= 0 else risky
-	if any < 0:
-		return credits
-	if not OptionResolve.affordable(choices[any]):
-		sci.refused += 1
-		return credits
-	if risky >= 0 and Run.hp > Run.max_hp() * 0.5 and OptionResolve.affordable(choices[risky]):
-		if not risk_averse or SkillCheck.odds(choices[risky].check) >= RISK_FLOOR:
-			return risky
-		checks_avoided += 1
-	if careful >= 0:
-		return careful
-	return credits
+		if int(c.get("reads", 0)) > 0:
+			if OptionResolve.affordable(c):
+				return i
+			sci.refused += 1
+			return -1
+	return -1
 
 
 ## Farm only while the tank allows, then descend: the old coin wandered 117 jumps, a model artifact.
@@ -623,11 +639,12 @@ func take_options(n: MapGen.MapNode) -> Dictionary:
 		var line: Dictionary = (opt.choices as Array)[pick]
 		if line.has("cost_credits"):
 			spend.options += int(line.cost_credits)
-		var d0 := Run.data
 		var f0 := Run.fuel
 		var res := _resolve_line(n, line, n.options[i])
 		if OptionTable.is_science(opt):
-			_count_reading(line, Run.data - d0, f0 - Run.fuel)
+			_count_reading(f0 - Run.fuel)
+			if not Run.dead:
+				desk_haul(n, StringName(opt.get("site", &"")))
 		n.taken.append(oid)
 		# Write the decision down as the game does, so a finished node stops offering forgone ones.
 		OptionTable.foreclose(n, i)
@@ -830,10 +847,9 @@ func human_score(here: MapGen.MapNode, t: MapGen.MapNode) -> float:
 	if t.type == MapGen.NodeType.STATION:
 		var low := Run.fuel < human_fuel_want(here) / 2
 		s += 14.0 if (not healthy or low) else 3.0
-		# A LAB WITH DATA TO SPEND (science, open call 19): a person holding the
-		# DATA for the board's next step steers for a dock. The human pilot
-		# only; the gate's farmer stays put.
-		if data_covers_step():
+		# A LAB WITH MATERIALS TO SPEND (science, open call 19): a person holding the
+		# points for the board's next step steers for a dock. The human pilot only.
+		if points_cover_step():
 			s += 6.0
 	if t.type == MapGen.NodeType.PULSAR and not t.cleared and healthy:
 		s += 4.0

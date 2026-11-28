@@ -2,7 +2,7 @@ class_name LabIcons
 extends RefCounted
 
 ## THE LAB'S BITMAPS (Phase 12, S9): the board's twelve routine icons, the flight computer, the
-## eight affix icons AUGMENT offers, the three recipes, and the DATA and CREDITS marks.
+## eight affix icons AUGMENT offers, and the points mark.
 ## Why: docs/why/LabIcons.md#the-labs-bitmaps
 
 const ICONS := {
@@ -285,7 +285,7 @@ const ICONS := {
 		".......#.......",
 	],
 	# THE LAB'S OTHER FIVE AFFIXES (S9 part two, not in the mockup: drawn here in
-	# its hand, judged at 2x beside its three) and the RECIPES page's three.
+	# its hand, judged at 2x beside its three).
 	"WIDE-BANDED": [
 		"...............",
 		".#...........#.",
@@ -405,72 +405,13 @@ const ICONS := {
 		"###############",
 		"...............",
 	],
-	"DEVELOP FILM": [
-		"...............",
-		"###############",
-		"#.#.#.#.#.#.#.#",
-		"###############",
-		"#.............#",
-		"#.###.###.###.#",
-		"#.#+#.#+#.#+#.#",
-		"#.###.###.###.#",
-		"#.............#",
-		"###############",
-		"#.#.#.#.#.#.#.#",
-		"###############",
-		"...............",
-		"...............",
-		"...............",
-	],
-	"READ FOR DATA": [
-		"...............",
-		"....##.........",
-		"...#..#........",
-		"..#....##......",
-		"..#......#.....",
-		".#.......#.....",
-		".#......#......",
-		"..#.....#...#..",
-		"...##..#...#+#.",
-		".....##...#+++#",
-		"...........#+#.",
-		"............#..",
-		"...............",
-		"...............",
-		"...............",
-	],
-	"RELIC ANALYSIS": [
-		"##...........##",
-		"#.............#",
-		".....##........",
-		"....#..#.......",
-		"...#....##.....",
-		"...#......#....",
-		"..#.......#....",
-		"..#......#.....",
-		"...#.....#.....",
-		"....##..#......",
-		"......##.......",
-		"...............",
-		"#.............#",
-		"##...........##",
-		"...............",
-	],
 }
 
-## The DATA mark beside a count: a diamond.
-const DATA_MARK := [
+## The points mark beside a count: a diamond (it was DATA's, Nov 4 to 28).
+const POINT_MARK := [
 	"..#..",
 	".#+#.",
 	"#+++#",
 	".#+#.",
 	"..#..",
-]
-## The CREDITS mark: a chit.
-const CR_MARK := [
-	"#####",
-	"#+++#",
-	"#+#+#",
-	"#+++#",
-	"#####",
 ]

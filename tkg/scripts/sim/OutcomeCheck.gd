@@ -5,7 +5,7 @@ extends RefCounted
 ## Shared by `-- localeventtest` and `-- sheet=OutcomeTest`; also checks the stack's boxes do not overlap.
 ## Why: docs/why/OutcomeCheck.md#outcome-check
 
-const WORDS := {"credits": "CREDITS", "heat": "HEAT", "hp": "HULL", "fuel": "FUEL", "data": "DATA"}
+const WORDS := {"credits": "CREDITS", "heat": "HEAT", "hp": "HULL", "fuel": "FUEL"}
 
 
 ## Everything a choice could move, before it runs.
@@ -48,15 +48,16 @@ static func expect(n: MapGen.MapNode, before: Dictionary, res: Dictionary) -> Di
 	}
 
 
-## The stats that moved, as the reward stack over your ship says them ("+60 CREDITS", "-5 HULL"),
-## in the bill's order (`EncounterDrawer.BILL`).
+## The stats that moved, as the result box over your ship says them ("+60 CREDITS", "-5 HULL"):
+## what you got, then what you paid (Jon, Nov 28), each in the bill's order (`EncounterDrawer.BILL`).
 static func stat_rows(want: Dictionary) -> Array[String]:
-	var rows: Array[String] = []
+	var got: Array[String] = []
+	var paid: Array[String] = []
 	for row: Array in EncounterDrawer.BILL:
 		var n := int((want.stats[String(row[1])] as Array)[0])
 		if n != 0:
-			rows.append("%+d %s" % [n, String(row[0])])
-	return rows
+			(got if n * int(row[2]) > 0 else paid).append("%+d %s" % [n, String(row[0])])
+	return got + paid
 
 
 ## The stat rows drawer d's reward stack holds now.
@@ -65,8 +66,7 @@ static func stack(d: LocalEventDrawer) -> Array[String]:
 	var out: Array[String] = []
 	if d._ship == null:
 		return out
-	for row: Array in d._ship._rows:
-		var t := String(row[0])
+	for t: String in d._ship.result_words():
 		var bits := t.split(" ")
 		if bits.size() == 2 and bits[0].left(1) in ["+", "-"] and names.has(bits[1]):
 			out.append(t)
@@ -140,7 +140,6 @@ static func reset(n: MapGen.MapNode, id: StringName, seed_v: int) -> void:
 	Run.heat = 2
 	Run.fuel = 120
 	Run.credits = 180
-	Run.data = 0
 	Rng.event.seed = seed_v
 	Rng.loot.seed = seed_v * 7 + 1
 	Rng.world.seed = seed_v * 13 + 5
@@ -192,18 +191,11 @@ static func find_cases(n: MapGen.MapNode, verbose: bool = false) -> Dictionary:
 					found["nothing"] = rec
 				if not found.has("credits") and sg == ["credits+"] and not rec.stay and not fight:
 					found["credits"] = rec
-				# A READING (science, Nov 4): DATA up and the fuel it burned
-				# down, and nothing else when there is one like it (the
-				# careful line), so the stack reads "-N FUEL", "+N DATA"
-				if moved.call("data") > 0 and moved.call("fuel") < 0 and not rec.stay and not fight \
-						and (not found.has("data") or (sg.size() == 2 and String(found["data"].sig).count(",") > 1)):
-					found["data"] = rec
-				# A READING WITH A TOLL: DATA up, fuel down and the hull or the
-				# heat paying too (a risky reading's partial), three stats or
-				# more, so the stack holds three rows
-				if not found.has("data_toll") and moved.call("data") > 0 and moved.call("fuel") < 0 \
-						and (moved.call("hp") < 0 or moved.call("heat") > 0) and not rec.stay and not fight:
-					found["data_toll"] = rec
+				# A READING (science; one line since Nov 28): the fuel it burned and nothing
+				# else, as its pay is the desk's material, so the stack reads "-N FUEL"
+				if not found.has("reading") and OptionTable.is_science(o) and sg == ["fuel-"] \
+						and not rec.stay and not fight:
+					found["reading"] = rec
 				# THE MOST LINES: every stat moved and every different thing named
 				var lines := (sg.size() - (1 if sg.has("part+") else 0) - (1 if sg.has("material+") else 0)
 					+ (want.gained as Dictionary).size())
@@ -229,7 +221,7 @@ static func find_cases(n: MapGen.MapNode, verbose: bool = false) -> Dictionary:
 ## The change kinds an outcome made: "hp-", "credits+", "part+", "frame+".
 static func sig(want: Dictionary) -> Array:
 	var outs: Array = []
-	for k in ["hp", "fuel", "credits", "data", "heat"]:
+	for k in ["hp", "fuel", "credits", "heat"]:
 		var d := int((want.stats[k] as Array)[0])
 		if d != 0:
 			outs.append("%s%s" % [k, "+" if d > 0 else "-"])

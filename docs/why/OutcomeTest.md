@@ -6,8 +6,7 @@ What you end up with, on the real LOCAL with the real HUD and theme:
 `godot --headless --fixed-fps 60 --path . -- sheet=OutcomeTest`.
 
 The real outcomes `OutcomeCheck.find_cases` finds (Jon's lifepod, credits and a part, credits and
-fuel, a part alone, nothing, credits alone, the most changes, a science reading's DATA and fuel, a
-reading with a toll), each played through LOCAL as the map's GO asks for it, the choice taken, the
+fuel, a part alone, nothing, credits alone, the most changes, a science reading's fuel alone), each played through LOCAL as the map's GO asks for it, the choice taken, the
 result on your ship. The reward stack over the ship (`ShipChoices.result`) holds a row for each stat
 the run moved, in the bill's order ("+60 CREDITS", "-5 HULL"), and nothing for a stat that did not
 move; a "+N ITEM" to press when something landed on the pile (Jon, Nov 15: a count, not pictures);
@@ -18,6 +17,11 @@ looks A, B, C and E with C's flights to the HUD. Stage 2 of the ship layout dele
 the old test (51d2d5cc for the five looks).
 
 ## The lab sheets row
+
+Nov 28: DATA left the bill, so the sheet's row is the reading's fuel alone ("-2 FUEL", the card
+"FUEL -2"), and the widest case is the four stats left. The reading with a toll went with the
+risky line: a comet's toll needs a caught spot, which `find_cases` does not fly. The note below is
+from before.
 
 The lab sheet's row (Jon's 2A, Nov 4: DATA a fifth stat in the result): the reading's result on the
 real LOCAL, its bill made the sheet's own (fuel 40 to 38, DATA 16 to 21). The stack reads "-2 FUEL",

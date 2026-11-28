@@ -144,10 +144,7 @@ func _stats() -> Label:
 	did.append("danger %d when it ended" % Run.node_at().danger)
 	lines.append(" · ".join(did))
 	# The whole ledger counts: unbenched exotics were as much carried as unspent scrap.
-	# DATA after the credits (science), only when there is some left.
 	var held: PackedStringArray = ["%d credits unspent" % Run.credits]
-	if Run.data > 0:
-		held.append("%d DATA unspent" % Run.data)
 	for stock in Run.material_stock():
 		held.append("%d %s" % [int(stock.count), str(stock.name).to_lower()])
 	lines.append(" · ".join(held))

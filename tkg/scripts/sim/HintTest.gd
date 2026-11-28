@@ -466,7 +466,7 @@ func _decks() -> void:
 		if i % 2 == 0:
 			# USED: its action spends it, the deck still open
 			var sig0 := Hints._deck_sig()
-			var data0 := Run.data
+			var pts0 := Science.hold_points()
 			var owned0 := Run.owned_routines().size()
 			if id == &"research":
 				# THE SCREEN PRESSED ALONE SPENDS IT (Lab layout 1C): the line's
@@ -485,12 +485,13 @@ func _decks() -> void:
 			_ok("%s: the deck used (%s): spent, the card gone" % [id, did if did != "" else "NOTHING TO USE IT WITH"],
 				did != "" and Hints.seen(id) and (Hints.card == null or Hints.card.id != id))
 			if id == &"research":
-				# IN THERE, A DATA-ONLY PURCHASE (science, Nov 4): a board step
-				# moves no credits, hull, fuel, hold or fit, so the decks' own
-				# signature stands still
-				_ok("research: a board step bought in the lab with DATA alone (DATA %d to %d, routines %d to %d, credits and the rest unmoved)" % [
-					data0, Run.data, owned0, Run.owned_routines().size()],
-					Run.data < data0 and Run.owned_routines().size() == owned0 + 1 and Hints._deck_sig() == sig0 and Hints.seen(id))
+				# IN THERE, A PURCHASE IN MATERIALS (science, Nov 4; DATA gone Nov 28): a board
+				# step moves no credits, hull, fuel or fit: the decks' signature stands still but for
+				# the hold, which paid
+				_ok("research: a board step bought in the lab with materials alone (points %d to %d, routines %d to %d, credits and the rest unmoved)" % [
+					pts0, Science.hold_points(), owned0, Run.owned_routines().size()],
+					Science.hold_points() < pts0 and Run.owned_routines().size() == owned0 + 1
+					and _but_hold(Hints._deck_sig()) == _but_hold(sig0) and Hints.seen(id))
 				HintActs.leave_lab()
 				await _tree.process_frame
 		else:
@@ -907,3 +908,8 @@ static func _lines_for(id: StringName) -> int:
 	if id in [&"shipyard", &"promenade", &"exchange", &"hiring_board"]:
 		return 1
 	return 3 if id == &"cutaway" else 2
+
+
+## The decks' signature (`Hints._deck_sig`) without the hold's count: the Lab is paid from it.
+static func _but_hold(sig: Array) -> Array:
+	return sig.slice(0, 4) + sig.slice(5)

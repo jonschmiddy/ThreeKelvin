@@ -260,18 +260,6 @@ bare scripts/ui/LabAugment.gd::_stat_runs
 bare scripts/ui/LabAugment.gd::bill
 bare scripts/ui/LabAugment.gd::picture
 bare scripts/ui/LabBoard.gd::_states
-bare scripts/ui/LabRecipes.gd::_blank
-bare scripts/ui/LabRecipes.gd::_crate
-bare scripts/ui/LabRecipes.gd::_film
-bare scripts/ui/LabRecipes.gd::_item
-bare scripts/ui/LabRecipes.gd::_node_ys
-bare scripts/ui/LabRecipes.gd::_offers
-bare scripts/ui/LabRecipes.gd::_relic
-bare scripts/ui/LabRecipes.gd::_words
-bare scripts/ui/LabRecipes.gd::bench_tex
-bare scripts/ui/LabRecipes.gd::bill
-bare scripts/ui/LabRecipes.gd::picked
-bare scripts/ui/LabRecipes.gd::rail_tex
 bare scripts/ui/LabSaverDress.gd::of
 bare scripts/ui/LabSavers.gd::_cx_plate
 bare scripts/ui/LabSavers.gd::_hull_art
@@ -613,7 +601,6 @@ length scripts/ui/JumpFx.gd::_beam 139
 length scripts/ui/JumpFx.gd::_draw 118
 length scripts/ui/JumpFx.gd::_ending 147
 length scripts/ui/LabAugment.gd::paint 168
-length scripts/ui/LabRecipes.gd::paint 125
 length scripts/ui/LabSavers.gd::_b_chart 145
 length scripts/ui/LabSavers.gd::_paint_1 230
 length scripts/ui/LabSavers.gd::_paint_2 121

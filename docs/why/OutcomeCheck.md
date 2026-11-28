@@ -11,7 +11,7 @@ choice, the system's pile, the hold and the found frame, diffed here. A check th
 `OptionResolve` put in the bill would agree with itself whatever the run did.
 
 The numbers: the reward stack over your ship (`ShipChoices.result`) has a row for each of the five
-stats that moved (credits, heat, hull, fuel, DATA, in `EncounterDrawer.BILL`'s order), its change
+stats that moved (credits, heat, hull, fuel, in `EncounterDrawer.BILL`'s order), its change
 alone ("-5 HULL"), and none for a stat that did not move. A thing that landed on the pile is never a
 row: it is the "+N ITEM" word you press to open the pile.
 

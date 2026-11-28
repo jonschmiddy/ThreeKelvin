@@ -353,6 +353,10 @@ OLDEST_READ stays at 29.
 at the next fight's start. Its text promised it from the first commit and no
 code did it (Nov 14). A 43 save has none and loads with none. OLDEST_READ stays
 at 29.
+45: `data` gone (Jon, Nov 28, direction A: no DATA anywhere; the Lab is paid in
+materials). A 44 save or older still carries it and loads with it dropped: it
+buys nothing now. The board, its steps and the black box are unchanged.
+OLDEST_READ stays at 29.
 ```
 
 ## Saving

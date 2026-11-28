@@ -246,9 +246,9 @@ static func act(id: StringName) -> String:
 		&"research":
 			# THE LAB'S SCREEN PRESSED, as a player presses it (science, Nov 4,
 			# Lab layout 1C): the camera goes into the glass (`LabZoom`), which
-			# is what spends the hint; then, in there, BUY on the first branch
-			# whose next step the DATA covers (DATA alone moves). The camera
-			# stays in until `leave_lab`. (Without a zoom, the service BUY calls.)
+			# is what spends the hint; then, in there, RESEARCH on the first branch
+			# whose next step the hold covers, paid in materials. The camera
+			# stays in until `leave_lab`. (Without a zoom, the service it calls.)
 			if st == null or not Science.lab_here(Run.node_at()):
 				return ""
 			var z := st.lab_zoom()
@@ -266,6 +266,11 @@ static func act(id: StringName) -> String:
 					z.board.pick = Vector2i(b, k0)
 					z.board.refresh()
 					z.board.buy_button.pressed.emit()
+					# the hold opens: drop the cheapest in until the tube is full (Nov 28)
+					var guard := 0
+					while z.pay.is_open() and guard < 40:
+						guard += 1
+						z.pay.drop(0)
 				else:
 					Science.buy(b)
 				if Run.board_owned[b] > k0:
@@ -293,10 +298,11 @@ static func leave_lab() -> bool:
 
 
 ## Done before a deck's line shows, or what it adds would read as the deck used.
-## The lab's board step needs DATA.
+## The lab's board step needs materials (40 points of them, as the DATA it had).
 static func stock_up() -> void:
 	Run.add_credits(4000)
-	Run.add_data(40)
+	for k in 10:
+		Run.stow(MaterialData.of(MaterialTable.by_id(&"verity_gaskets")))
 	var n := Run.node_at()
 	if n != null:
 		for r in Fabricator.available(n):

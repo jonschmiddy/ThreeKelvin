@@ -328,6 +328,9 @@ pace the run simply runs out of road however large the tank starts.
 
 ## Sim scienceonoffignore
 
+Nov 28 (DATA gone): `ignore` is a pilot that takes no reading at all (a reading has no credits
+line now) and spends nothing at the Lab, in a world that still rolls them.
+
 Above `var science_mode: StringName = &"on"`:
 
 ```text
@@ -342,6 +345,13 @@ Above `var science_mode: StringName = &"on"`:
 ```
 
 ## Science
+
+Nov 28 (DATA gone): `sc_hauls` and `sc_haul_points` are the desk's materials a run (Policy's
+`desk_haul`) and their Lab worth; `sc_haul_tiers` the hauls by grade over all runs;
+`sc_unspent` the hold's Lab points at the end; `sc_step_points`, `sc_grades`,
+`sc_grade_points`, `sc_aug_points` what the Lab took. The report's lines are `science: hauls`
+(the gate greps it and fails at 0.0), `science: N readings taken`, `routines:`, `grades:`,
+`augments:`. DATA, film and relic counters went; the note below names the old ones.
 
 Above `var sc_data: Array = []`:
 

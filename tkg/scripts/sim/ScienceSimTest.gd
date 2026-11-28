@@ -1,6 +1,6 @@
 extends Node
 
-## The sim pilot's science (Phase 12, plan S12): `-- sheet=ScienceSimTest`.
+## The sim pilot's science (Phase 12, plan S12; materials since Nov 28): `-- sheet=ScienceSimTest`.
 ## Why: docs/why/ScienceSimTest.md#the-sim-pilots-science
 
 var h := Harness.new()
@@ -15,7 +15,9 @@ func _run() -> void:
 	_flags()
 	_off_world()
 	_choices()
+	_haul()
 	_dock()
+	_keeps()
 	_worst_fitted()
 	_dock_pull()
 	_strip_spare_cells()
@@ -47,6 +49,11 @@ func _give(id: StringName, k: int) -> void:
 	for i in k:
 		Run.stow(MaterialData.of(MaterialTable.by_id(id)))
 
+## Every material out of the hold, so a check starts from a known count.
+func _empty_materials() -> void:
+	for m in Science.hold_materials():
+		Run.take_from_hold(m)
+
 func _augmented() -> int:
 	var k := 0
 	for m in Run.installed:
@@ -54,14 +61,11 @@ func _augmented() -> int:
 			k += 1
 	return k
 
-## A reading built the way OptionTable writes one: careful, risky, the buyer.
-func _reading(need: int, science := true) -> Dictionary:
-	var noop := func() -> Dictionary: return {text = "x"}
-	return {id = &"test_reading", tags = [&"science"] if science else [], choices = [
-		{label = "careful", burns = true, reads = 1, effect = noop},
-		{label = "risky", burns = true, reads = 2, check = {attr = &"hull", need = need},
-			met = noop, clean = noop, partial = noop, botched = noop},
-		{label = "sell", effect = noop},
+## A reading built the way OptionTable writes one since Nov 28: one line that reads.
+func _reading(science := true) -> Dictionary:
+	var noop := func() -> Dictionary: return {text = ""}
+	return {id = &"test_reading", site = &"barren", tags = [&"science"] if science else [], choices = [
+		{label = "Read it", burns = true, reads = 1, effect = noop},
 	]}
 
 # --------------------------------------------------------------------- the flag
@@ -79,7 +83,7 @@ func _flags() -> void:
 		sim.science_mode = mode
 		sim.apply_science()
 		rows.append([Run.science_off, sim.policy.science])
-	h._ok("on flies science; off is the control cell (world and pilot); ignore keeps the world and sells every reading (%s)" % [rows],
+	h._ok("on flies science; off is the control cell (world and pilot); ignore keeps the world and takes no reading (%s)" % [rows],
 		rows == [[false, true], [true, false], [false, false]])
 	Run.science_off = false
 
@@ -111,30 +115,27 @@ func _off_world() -> void:
 	var n := _station()
 	if not h._ok("the run has a station", n != null):
 		return
-	var ids := []
-	for r in Fabricator.available(n):
-		ids.append(r.id)
-	Run.data = 99
-	var sells := false
+	_empty_materials()
+	_give(&"verity_gaskets", 6)
+	var sells := Science.can_grade_up(n)
 	for b in DB.BRANCHES.size():
 		sells = sells or Science.can_buy(b)
 	var p := Policy.new()
 	p.lab(n)
-	h._ok("its Lab's bench is RELIC ANALYSIS alone (%s) and no step is for sale, with 99 DATA held (owned %s)"
-			% [ids, Array(Run.board_owned)],
-		ids == [&"analysis"] and not sells and Array(Run.board_owned) == [0, 0, 0] and Run.data == 99)
+	h._ok("its Lab sells no step and no grade with 24 points aboard (owned %s, still %d points)"
+			% [Array(Run.board_owned), Science.hold_points()],
+		not sells and Array(Run.board_owned) == [0, 0, 0] and Science.hold_points() == 24)
 
 	var sim := HeadlessSim.new()
 	sim.science_mode = &"off"
 	sim.apply_science()
-	sim.listen_data()
 	sim.policy.fight_cb = sim._option_fight
 	sim.seed_base = 4242
 	sim._play_one(&"korvan", -1, 0)
-	h._ok("a played run with science off: board unbought (%s), DATA %d, %d readings met, jumps %d"
-			% [Array(Run.board_owned), Run.data, int(sim.policy.sci.met), Run.jumps],
-		Array(Run.board_owned) == [0, 0, 0] and Run.data == 0 and int(sim.policy.sci.met) == 0
-		and Run.jumps > 0)
+	h._ok("a played run with science off: board unbought (%s), %d readings, no haul, jumps %d"
+			% [Array(Run.board_owned), int(sim.policy.sci.met), Run.jumps],
+		Array(Run.board_owned) == [0, 0, 0] and int(sim.policy.sci.met) == 0
+		and int(sim.policy.sci.haul_points) == 0 and Run.jumps > 0)
 	var lines := sim.science_lines()
 	h._ok("its report says `science: off` and nothing else science (%s)" % " | ".join(lines),
 		lines.size() == 2 and lines[0].begins_with("science: off") and lines[1].begins_with("credits: "))
@@ -143,36 +144,26 @@ func _off_world() -> void:
 # ------------------------------------------------------------------ the choices
 
 func _choices() -> void:
-	print("=== A READING'S LINE ===")
+	print("=== A READING ===")
 	Run.science_off = false
 	_start(777)
 	var p := Policy.new()
-	var opt := _reading(1)
+	var opt := _reading()
 	var floor_n := Run.fuel_floor()
 	var cost := OptionTable.science_fuel()
 	h._ok("the start has a way out to keep (floor %d) and a full tank clears it (%d + %d of %d)"
 			% [floor_n, floor_n, cost, Run.fuel_cap()],
 		floor_n > 0 and floor_n + cost <= Run.fuel_cap())
 	Run.fuel = Run.fuel_cap()
-	Run.hp = Run.max_hp()
 	var rng0 := Rng.state()
 	var pilot0 := p.pilot.state
 	var full := p._choose_line(opt)
-	h._ok("a full tank and a whole hull take the risky line (%d)" % full, full == 1)
 	var real := p._choose_line(OptionTable.by_id(&"the_first_look"))
-	h._ok("so does the real event, The first look (%d)" % real, real == 1)
-
-	Run.hp = int(Run.max_hp() * 0.4)
+	Run.hp = int(Run.max_hp() * 0.3)
 	var hurt := p._choose_line(opt)
 	Run.hp = Run.max_hp()
-	h._ok("under half hull, the careful line (%d)" % hurt, hurt == 0)
-
-	p.risk_averse = true
-	var cautious := p._choose_line(_reading(99))
-	var cautious_ok := p._choose_line(_reading(1))
-	p.risk_averse = false
-	h._ok("a cautious pilot at long odds takes the careful line (%d), at good odds the risky one (%d)"
-			% [cautious, cautious_ok], cautious == 0 and cautious_ok == 1)
+	h._ok("a full tank reads it (%d), the real Dry world too (%d), and so does a hurt ship (%d): one line, no risk"
+			% [full, real, hurt], full == 0 and real == 0 and hurt == 0)
 
 	Run.fuel = floor_n
 	var refused0 := int(p.sci.refused)
@@ -180,18 +171,14 @@ func _choices() -> void:
 	Run.fuel = floor_n + cost
 	var at_edge := p._choose_line(opt)
 	Run.fuel = Run.fuel_cap()
-	h._ok("fuel at the way out sells the reading (%d, counted %d); one reading over it reads (%d)"
+	h._ok("fuel at the way out declines the reading (%d, counted %d); one reading over it reads (%d)"
 			% [gated, int(p.sci.refused) - refused0, at_edge],
-		gated == 2 and int(p.sci.refused) == refused0 + 1 and at_edge == 1)
+		gated == -1 and int(p.sci.refused) == refused0 + 1 and at_edge == 0)
 
 	Run.board_owned = PackedInt32Array([3, 3, 3])
 	var finished := p._choose_line(opt)
 	Run.board_owned = PackedInt32Array([0, 0, 0])
-	Run.data = Policy.board_left()
-	var covered := p._choose_line(opt)
-	Run.data = 0
-	h._ok("a finished board sells (%d); so does one the DATA held already covers (%d)" % [finished, covered],
-		finished == 2 and covered == 2)
+	h._ok("a finished board still reads (%d): a material sells" % finished, finished == 0)
 
 	p.science = false
 	var off_pilot := p._choose_line(opt)
@@ -199,23 +186,35 @@ func _choices() -> void:
 	Run.science_off = true
 	var off_world := p._choose_line(opt)
 	Run.science_off = false
-	h._ok("science off sells it, the pilot's (%d) or the world's (%d)" % [off_pilot, off_world],
-		off_pilot == 2 and off_world == 2)
+	h._ok("science off declines it, the pilot's (%d) or the world's (%d)" % [off_pilot, off_world],
+		off_pilot == -1 and off_world == -1)
 
-	# The old rule: the first line with a check that clears the floor, else the
-	# first line without one.
-	var plain := p._choose_line(_reading(1, false))
-	p.risk_averse = true
-	var plain_cautious := p._choose_line(_reading(99, false))
-	p.risk_averse = false
+	var plain := p._choose_line(_reading(false))
 	Run.fuel = floor_n
-	var plain_low := p._choose_line(_reading(1, false))
+	var plain_low := p._choose_line(_reading(false))
 	Run.fuel = Run.fuel_cap()
-	h._ok("a non-science option gets the old answer: the check (%d), the first plain line when cautious (%d), and the fuel gate is science's alone (%d)"
-			% [plain, plain_cautious, plain_low],
-		plain == 1 and plain_cautious == 0 and plain_low == 1)
+	h._ok("a non-science option gets the old answer (%d), and the fuel gate is science's alone (%d)"
+			% [plain, plain_low], plain == 0 and plain_low == 0)
 	h._ok("choosing drew from no stream, the pilot's included",
 		Rng.state() == rng0 and p.pilot.state == pilot0)
+
+# ---------------------------------------------------------------- the desk's haul
+
+func _haul() -> void:
+	print("=== THE DESK'S HAUL ===")
+	_start(777)
+	var n := Run.node_at()
+	_empty_materials()
+	var p := Policy.new()
+	var top := ScienceHaul.ceiling_at(n, &"barren")
+	var want := ScienceHaul.tier_under(Policy.DESK_SCORE, top)
+	var rng0 := Rng.state()
+	var k := p.desk_haul(n, &"barren")
+	var got := Science.hold_materials()
+	h._ok("a reading's haul lands in the hold: one %s material (grade %d, wanted %d under ceiling %d), counted %s, no stream drawn"
+			% [String(got[0].source) if not got.is_empty() else "no", k, want, top, str(p.sci.hauls)],
+		got.size() == 1 and got[0].source == &"mining" and k == want
+		and int((p.sci.hauls as Array)[want]) == 1 and Rng.state() == rng0)
 
 # ---------------------------------------------------------------------- the dock
 
@@ -230,64 +229,95 @@ func _dock() -> void:
 	Run.hp = Run.max_hp()
 	Run.fuel = Run.fuel_cap()
 	Run.credits = 200
-	Run.data = 0
-	_give(&"survey_film", 2)
-	_give(&"relic", 1)
+	_empty_materials()
+	# 27 points, the DATA-era fixture's: four steps (4, 4, 4, then a 10) and 5 over
+	_give(&"verity_gaskets", 6)
+	_give(&"scrap_optics", 1)
+	_give(&"coil_stock", 1)
 	var worth := {}
 	for m in Run.installed:
 		worth[m] = [m.scrap_value, Market.bid(n, m as ModuleData), Market.base_value(m as ModuleData)]
 	var p := Policy.new()
-	p.shop(n)
-	h._ok("two films and a relic are read, not sold (film %d, relic %d in the hold; %d + %d DATA)"
-			% [Run.material(&"survey_film"), Run.material(&"relic"), int(p.sci.data_film), int(p.sci.data_relic)],
-		Run.material(&"survey_film") == 0 and Run.material(&"relic") == 0
-		and int(p.sci.data_film) == 12 and int(p.sci.data_relic) == 15)
-	h._ok("27 DATA buys each branch's first step at 4 and one second at 10 (owned %s)" % [Array(Run.board_owned)],
+	p.lab(n)
+	h._ok("27 points buy each branch's first step at 4 and one second at 10 (owned %s, %d points left)"
+			% [Array(Run.board_owned), Science.hold_points()],
 		Run.board_owned[0] >= 1 and Run.board_owned[1] >= 1 and Run.board_owned[2] >= 1
-		and Run.board_owned[0] + Run.board_owned[1] + Run.board_owned[2] == 4)
-	var price := Market.augment_price(n)
+		and Run.board_owned[0] + Run.board_owned[1] + Run.board_owned[2] == 4 and int(p.sci.steps) == 4)
 	var moved := []
 	for m in Run.installed:
 		var now := [m.scrap_value, Market.bid(n, m as ModuleData), Market.base_value(m as ModuleData)]
 		if now != worth[m]:
 			moved.append(m.name)
-	h._ok("with no step affordable the leftover goes on one part (augmented %d, DATA %d, credits %d = 200 - %d), and no part's price moved %s"
-			% [_augmented(), Run.data, Run.credits, price, moved],
-		_augmented() == 1 and Run.data == 0 and Run.credits == 200 - price and moved.is_empty()
-		and int(p.sci.augments) == 1 and int(p.spend.augment) == price)
+	h._ok("what is left is under AUGMENT's %d: no part augmented, no credit spent, no price moved %s"
+			% [Science.AUGMENT_POINTS, moved],
+		_augmented() == 0 and Run.credits == 200 and moved.is_empty())
 
-	# The reserve: one credit short of it, nothing; exactly at it, the augment.
-	Run.data = 9
-	Run.credits = Policy.FUEL_RESERVE + price - 1
-	p.shop(n)
-	var short := _augmented()
-	Run.credits = Policy.FUEL_RESERVE + price
-	p.shop(n)
-	h._ok("AUGMENT never takes credits under FUEL_RESERVE: refused one short (%d augmented), taken at it (%d, credits %d)"
-			% [short, _augmented(), Run.credits],
-		short == 1 and _augmented() == 2 and Run.credits == Policy.FUEL_RESERVE)
-
-	# The cheapest step first: FRAME's next is 10, the others' 4.
+	# The cheapest step first: FRAME's next is 10, the others' 4. (Two 2s pay the first 4 exactly
+	# and a 4 the second: `Science.cheapest` pays low grades first and can overpay.)
+	_empty_materials()
 	Run.board_owned = PackedInt32Array([1, 0, 0])
-	Run.data = 10
+	_give(&"verity_gaskets", 2)
+	_give(&"scrap_optics", 2)
 	var want := Policy.cheapest_step()
 	p.research(n)
-	h._ok("with 10 DATA it buys both 4s (the first branch %d) over FRAME's 10 (owned %s, DATA %d)"
-			% [want, Array(Run.board_owned), Run.data],
-		want != 0 and Array(Run.board_owned) == [1, 1, 1] and Run.data == 2)
+	h._ok("with 12 points it buys both 4s (the first branch %d), not FRAME's 10 (owned %s, %d points left)"
+			% [want, Array(Run.board_owned), Science.hold_points()],
+		want != 0 and Array(Run.board_owned) == [1, 1, 1] and Science.hold_points() == 4)
 
-	# A finished board: the film goes to the counter, and one augment a visit.
+	# A finished board: the grade step, then one augment a visit, both in materials.
+	_empty_materials()
 	Run.board_owned = PackedInt32Array([3, 3, 3])
-	Run.data = 30
-	Run.credits = 500
+	var tier0 := Run.hull.tier
+	var cost0 := Science.grade_cost()
+	var k := cost0 / 4 + 1
+	_give(&"verity_gaskets", k)
 	var before := _augmented()
-	var film := int(p.sci.data_film)
-	_give(&"survey_film", 1)
-	p.shop(n)
-	h._ok("a finished board sells its film (%d in the hold, DATA from film still %d) and augments one part a visit (%d to %d, DATA %d)"
-			% [Run.material(&"survey_film"), int(p.sci.data_film), before, _augmented(), Run.data],
-		Run.material(&"survey_film") == 0 and int(p.sci.data_film) == film
-		and _augmented() == mini(before + 1, Run.installed.size()) and Run.data == 25)
+	p.lab(n)
+	h._ok("a finished board's %d points take the hull a grade (%d to %d, cost %d); the %d left do not augment (%d to %d)"
+			% [k * 4, tier0, Run.hull.tier, cost0, Science.hold_points(), before, _augmented()],
+		cost0 > 0 and Run.hull.tier == tier0 + 1 and int(p.sci.grades) == 1 and _augmented() == before
+		and Science.hold_points() == k * 4 - cost0 and Science.hold_points() < Science.AUGMENT_POINTS)
+	_give(&"verity_gaskets", 1)
+	p.lab(n)
+	h._ok("then %d points: no grade (wants %d), one part augmented (%d), credits untouched (%d)"
+			% [Science.hold_points() + Science.AUGMENT_POINTS, Science.grade_cost(), _augmented(), Run.credits],
+		_augmented() == before + 1 and int(p.sci.augments) == 1 and int(p.sci.grades) == 1 and Run.credits == 200)
+	_empty_materials()
+	_give(&"relic", 1)
+	var t1 := Run.hull.tier
+	p.lab(n)
+	h._ok("an artifact pays a whole grade step (%d to %d)" % [t1, Run.hull.tier],
+		Run.hull.tier == t1 + 1 or t1 >= Science.GRADE_POINTS.size())
+
+# ------------------------------------------------------------------ what the pilot keeps
+
+func _keeps() -> void:
+	print("=== MATERIALS KEPT FOR THE LAB ===")
+	_start(777)
+	var n := _station()
+	if not h._ok("the run has a station", n != null):
+		return
+	Run.at = n.index
+	_empty_materials()
+	var p := Policy.new()
+	var tier0 := Run.hull.tier
+	Run.board_owned = PackedInt32Array([3, 3, 3])
+	Run.hull.tier = Science.GRADE_POINTS.size()
+	_give(&"verity_gaskets", 2)
+	var c0 := Run.credits
+	p.sell_hold(n)
+	var done_sold := Science.hold_points() == 0 and Run.credits > c0
+	Run.board_owned = PackedInt32Array([0, 0, 0])
+	_give(&"verity_gaskets", 2)
+	_give(&"coil_stock", 1)
+	p.sell_hold(n)
+	var kept := Science.hold_points()
+	p.science = false
+	p.sell_hold(n)
+	Run.hull.tier = tier0
+	h._ok("with nothing left to buy the pilot sells its materials (%s); with the board open it keeps them (%d points); science off sells all (%d left)"
+			% [done_sold, kept, Science.hold_points()],
+		done_sold and kept == 9 and Science.hold_points() == 0)
 
 # ------------------------------------------------------------------ the cargo
 
@@ -313,11 +343,9 @@ func _worst_fitted() -> void:
 	h._ok("the cheapest part in the slot (%s) is the one a find replaces, until it is augmented (then %s)"
 			% [cheap.name, then.name if then != null else "none"],
 		then != null and then != cheap and not then.augmented)
-	var alone := 0
 	for x in Run.installed:
 		if x.slot == cheap.slot:
 			x.augmented = true
-			alone += 1
 	var all_aug: ModuleData = Policy._worst_fitted(slot)
 	h._ok("with every part in the slot augmented, the cheapest is still the one (%s)" % all_aug.name,
 		all_aug == cheap)
@@ -326,11 +354,11 @@ func _worst_fitted() -> void:
 
 # ------------------------------------------------------------- the dock's pull
 
-## OPEN CALL 19: a person holding the DATA for a step steers for a dock. The
+## OPEN CALL 19: a person holding the points for a step steers for a dock. The
 ## same star scored twice from one pilot state, so the noise is equal and the
 ## gap is the rule's alone.
 func _dock_pull() -> void:
-	print("=== DATA PULLS TOWARD A DOCK ===")
+	print("=== POINTS PULL TOWARD A DOCK ===")
 	Run.science_off = false
 	_start(777)
 	var p := Policy.new()
@@ -352,15 +380,15 @@ func _dock_pull() -> void:
 	var gaps := []
 	for t in [dock, star]:
 		var st := p.pilot.state
-		Run.data = 0
+		_empty_materials()
 		var bare := p.human_score(here, t)
 		p.pilot.state = st
-		Run.data = Run.step_cost(b)
+		_give(&"verity_gaskets", 1)
 		var held := p.human_score(here, t)
 		p.pilot.state = st
 		gaps.append(snappedf(held - bare, 0.01))
-	Run.data = 0
-	h._ok("DATA for a step (%d) adds 6 to a dock and nothing to a star (%s)" % [Run.step_cost(b), gaps],
+	_empty_materials()
+	h._ok("points for a step (%d) add 6 to a dock and nothing to a star (%s)" % [Run.step_cost(b), gaps],
 		gaps == [6.0, 0.0])
 
 # ---------------------------------------------------------------- STRIP's guard
@@ -376,8 +404,7 @@ func _strip_spare_cells() -> void:
 	var keep := m.affixes
 	var bus := _affix("Bus-Fed")
 	m.affixes = [bus] as Array[AffixData]
-	Run.data = 50
-	Run.credits = 1000
+	_give(&"verity_gaskets", 2)
 	var hull_reactor := Run.hull.reactor
 	# Squeeze the reactor so the fitted parts need Bus-Fed's level: without it
 	# the cap is 1 to 3 cells short, which SPARE CELLS' 3 covers.
@@ -403,26 +430,25 @@ func _runs() -> void:
 	var sim := HeadlessSim.new()
 	sim.science_mode = &"on"
 	sim.apply_science()
-	sim.listen_data()
 	sim.policy.fight_cb = sim._option_fight
 	sim.seed_base = h.seed_run(777)
 	for i in 5:
 		sim._play_one(&"korvan", -1, i)
-		print("  seed %d: DATA in %d, steps %d, readings %d, jumps %d, %s" % [
-			sim.seed_base + i, sim.sc_data[i], sim.sc_steps[i], sim.sc_met[i], Run.jumps,
+		print("  seed %d: hauls %d (%d points), steps %d, readings %d, jumps %d, %s" % [
+			sim.seed_base + i, sim.sc_hauls[i], sim.sc_haul_points[i], sim.sc_steps[i], sim.sc_met[i], Run.jumps,
 			"won" if Run.won else Run.death_reason.substr(0, 30)])
-	var data := 0
+	var hauls := 0
 	var steps := 0
 	for i in 5:
-		data += int(sim.sc_data[i])
+		hauls += int(sim.sc_hauls[i])
 		steps += int(sim.sc_steps[i])
-	h._ok("five seeded runs earn DATA (%d) and buy steps (%d)" % [data, steps], data > 0 and steps >= 1)
+	h._ok("five seeded runs win materials (%d) and buy steps (%d)" % [hauls, steps], hauls > 0 and steps >= 1)
 	var lines := sim.science_lines()
 	var heads := []
 	for l in lines:
 		heads.append(l.substr(0, l.find(" ")))
 	h._ok("the report's lines are there (%s)" % [heads],
-		heads == ["science:", "science:", "routines:", "augments:", "strand:", "credits:"]
-		and lines[0].begins_with("science: DATA ") and not lines[0].begins_with("science: DATA 0.0 a run"))
+		heads == ["science:", "science:", "routines:", "grades:", "augments:", "strand:", "credits:"]
+		and lines[0].begins_with("science: hauls ") and not lines[0].begins_with("science: hauls 0.0 a run"))
 	for l in lines:
 		print("  | " + l)

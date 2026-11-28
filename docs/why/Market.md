@@ -217,6 +217,8 @@ floored well above zero because even a burnt-out frame is worth its metal.
 
 ## The labs two services on a
 
+Gone Nov 28: AUGMENT and STRIP are paid in materials only (`Science.AUGMENT_POINTS`, `STRIP_POINTS`), so `augment_price` and `strip_price` were deleted. The note below is from before.
+
 Above `static func augment_price(n: MapGen.MapNode) -> int:`:
 
 ```text

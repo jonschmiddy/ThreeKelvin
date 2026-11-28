@@ -74,6 +74,18 @@ func _draw() -> void:
 			Rect2(Vector2.ZERO, size), false, plate_scale,
 			ModuleIcon.sprite_turn(item.sprite, item.footprint()))
 		return
+	# THE SOURCE'S CONTAINER, as Jon approved it (Nov 18 to 19), baked at the hold's cell; a turned
+	# one is the same picture stood on end. The crate below is the fallback for a footprint not baked.
+	# Why: docs/why/MaterialIcon.md#approved-containers
+	var tex := MaterialArt.hold_texture(item.source, item.tier, item.size)
+	if tex != null:
+		if item.turned:
+			draw_set_transform(size * 0.5, PI * 0.5)
+			draw_texture_rect(tex, Rect2(-Vector2(size.y, size.x) * 0.5, Vector2(size.y, size.x)), false)
+			draw_set_transform(Vector2.ZERO)
+		else:
+			draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
+		return
 	# The tier is an accent: full saturation made crates the brightest thing on a cold-steel
 	# screen. The body is pulled toward the ground; edge and pip stay full, where identity is read.
 	# Why: docs/why/MaterialIcon.md#tier-colour

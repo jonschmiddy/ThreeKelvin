@@ -295,7 +295,7 @@ func lines(id: StringName) -> Array:
 		&"research":
 			# (science, Lab layout 1C, Nov 4: the screen is pressed to work it;
 			# its pages say the rest)
-			return ["The lab takes DATA.", "Click the screen to spend it."]
+			return ["The lab takes materials.", "Click the screen to spend them."]
 		&"fuel":
 			return ["Fuel is low. Run dry and the run ends.", fuel_dock_line()]
 		&"ship":
@@ -1063,8 +1063,8 @@ func _lab_in(st: StationScreen) -> bool:
 
 
 ## THE LAB USED (science, Nov 4): a board step bought or a part augmented. Its
-## own, not `_deck_sig`: a step costs DATA alone, so nothing `_deck_sig` reads
-## moves when one is bought. The routines are counted, never DATA.
+## own, not `_deck_sig`: a step costs materials alone, so nothing `_deck_sig` reads
+## moves when one is bought. The routines are counted, never the hold.
 func _lab_sig() -> Array:
 	return [Run.owned_routines().size(), augmented_count()]
 

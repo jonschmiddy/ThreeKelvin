@@ -280,8 +280,8 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_comet",
 			site = &"star",
 			subject = {stage = &"single", pieces = [&"paint_moon_ice"], lumpy = 7.7, r = 11.0, tail = true, at = Vector2(-120.0, -72.0)},
-			title = "The comet",
-			body = "A comet's tail along your course holds water for the tank and rock big enough to wreck the ship.",
+			title = "The ice trail",
+			body = "A trail of ice along your course holds water for the tank and rock big enough to wreck the ship.",
 			tags = [&"hazard"],
 			group = &"",
 			weight = 8,
@@ -289,29 +289,29 @@ static func entries() -> Array[Dictionary]:
 			max_danger = 8,
 			needs_star = MapGen.Star.BLUE,
 			choices = [
-				{label = "Ride the tail",
+				{label = "Ride the trail",
 					check = {attr = &"thrust", need = 7},
 					met = func() -> Dictionary:
 						Run.fuel += 5
-						return {text = "You hold in the tail for eleven minutes while ice packs the open hold.", material = &"cosmic"},
+						return {text = "You hold in the trail for eleven minutes while ice packs the open hold.", material = &"cosmic"},
 					clean = func() -> Dictionary:
 						Run.fuel += 3
 						Run.heat += 10
 						return {text = "You pull out when the rock gets thick, with the ship hot from the light."},
 					partial = func() -> Dictionary:
 						Run.fuel += 1
-						Run.take_hull_damage(OptionTable.toll(2), "Hit by a rock in a comet's tail.")
+						Run.take_hull_damage(OptionTable.toll(2), "Hit by a rock in the ice trail.")
 						return {text = "A rock the size of a door hits you eight minutes in."},
 					botched = func() -> Dictionary:
 						Run.heat += 20
-						Run.take_hull_damage(OptionTable.toll(4), "Went into a comet's tail at the wrong angle.")
-						return {text = "You go in at the wrong angle, and the tail throws you sideways through the rock."}},
+						Run.take_hull_damage(OptionTable.toll(4), "Went into the ice trail at the wrong angle.")
+						return {text = "You go in at the wrong angle, and the trail throws you sideways through the rock."}},
 				{label = "Skim the edge", effect = func() -> Dictionary:
 					Run.heat += 14
 					Run.fuel += 2
 					return {text = "An hour on the thin edge gets you a little water and a lot of heat."}},
 				{label = "Wait it out", stay = true, effect = func() -> Dictionary:
-					return {text = "You wait three days for the comet to pass."}},
+					return {text = "You wait three days for the ice to pass."}},
 			],
 		},
 		{

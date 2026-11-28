@@ -99,7 +99,7 @@ func fingerprint() -> Dictionary:
 		old_hull = "%s|%d|%d|%s" % [Run.old_hull.name, Run.old_hull.tier,
 			Run.old_hull.max_hull, Run.old_hull.perk_id] if Run.old_hull != null else "",
 		econ = [Run.hp, Run.heat, Run.heat_cap_bonus, Run.credits,
-			Run.fuel, Run.dross_count(), Run.whale_boon, Run.data],
+			Run.fuel, Run.dross_count(), Run.whale_boon],
 		# SCIENCE (VERSION 42): the board as dealt, the steps bought on it and the
 		# black box. Fixtured below with a board the seed would NOT deal, so a
 		# save that dropped it and dealt again at the load shows here.
@@ -396,9 +396,8 @@ func run() -> void:
 			break
 	if card_node < 0:
 		print("  FAIL: no system to hold the card fixture"); fails += 1
-	# AND A READING TAKEN IN ANOTHER, its line with DATA in it (science, Jon's
-	# 2A, Nov 4): DATA is the bill's fifth row, last, so the line reads
-	# "FUEL -2 · DATA +5" and the card above, which paid none, reads as it did.
+	# AND A READING TAKEN IN ANOTHER: its line is the fuel it burned ("FUEL -2"; DATA, the
+	# bill's old fifth row, left on Nov 28), and the card above, which paid none, reads as it did.
 	var read_node := -1
 	for e in Run.map:
 		var nr: MapGen.MapNode = e
@@ -408,7 +407,7 @@ func run() -> void:
 			nr.taken.append(MapGen.OPTION_SITE)
 			nr.results[0] = MapGen.R_SUCCESS
 			OptionResolve._remember(nr, 0, {"stay": false, "res": {"text": "You took the readings and climbed back out. The film can wait."},
-				"bill": EncounterDrawer.bill_rows({"fuel": 40, "data": 16}, {"fuel": 38, "data": 21})})
+				"bill": EncounterDrawer.bill_rows({"fuel": 40}, {"fuel": 38})})
 			break
 	if read_node < 0:
 		print("  FAIL: no system to hold the reading's card fixture"); fails += 1
@@ -455,12 +454,11 @@ func run() -> void:
 		Run.map_clock[wide_node] = 1033.515625
 	Run.map_clock[card_node if card_node >= 0 else 0] = 0.25
 
-	# SCIENCE (VERSION 42): DATA in hand, FRAME two steps in and DRIVE one, the
+	# SCIENCE (VERSION 42): FRAME two steps in and DRIVE one, the
 	# black box spent, and a board the seed would not deal (each branch drops a
 	# different routine), so a save that kept no board and dealt one again at the
 	# load cannot come back equal. And the Lab's mark on a part in each place a
 	# part can be: fitted, in the hold, on the pad.
-	Run.data = 37
 	var dealt := Run.board.duplicate()
 	Run.board = _other_board(dealt)
 	Run.board_owned = PackedInt32Array([2, 0, 1])
@@ -511,7 +509,6 @@ func run() -> void:
 	Run.fuel = 0
 	Run.dross = [] as Array[StringName]
 	Run.whale_boon = false
-	Run.data = 0
 	Run.board = [] as Array[StringName]
 	Run.board_owned = PackedInt32Array([0, 0, 0])
 	Run.black_box_spent = false
@@ -596,7 +593,7 @@ func run() -> void:
 		check("card 1 once taken", "band", String(EncounterDrawer.option_state(nl, 1).kind))
 		check("card 1 no longer left alone", false, nl.left.has(1))
 	if read_node >= 0:
-		check("the reading's line after reload, DATA and all", "FUEL -2 · DATA +5|You took the readings and climbed back out.",
+		check("the reading's line after reload", "FUEL -2|You took the readings and climbed back out.",
 			"|".join(Array((Run.map[read_node] as MapGen.MapNode).said.get(0, []))))
 
 	# Galaxy params must come back with their ORIGINAL TYPES, not as the floats
@@ -703,7 +700,7 @@ func run_version_test() -> void:
 	check("a new run clears the lead ship's jumps and the badge's seen count", "0 0",
 		"%d %d" % [Run.party_jumps, Run.custodian_seen])
 
-	# THE ASCENSION LEVEL (VERSION 41, Jon, Nov 8; this build writes 44). The
+	# THE ASCENSION LEVEL (VERSION 41, Jon, Nov 8; this build writes 45). The
 	# Hellbender flies only at 7 and up, so the level is saved and comes back;
 	# a 40 save has none and loads at 0, the game a 40 build played, and keeps
 	# a live Hellbender it already had (pulling one mid-chase is worse).
@@ -945,17 +942,16 @@ func _hive_versions() -> void:
 	check("a new run keeps no drones", 0, Run.hive_drones.size())
 
 
-## SCIENCE (VERSION 42, Phase 12): this build writes 44. A 41 save (the Hellbender's
-## build, its `ascension` key unread here) and a 40 one load with
-## no DATA, nothing bought, the black box unspent, no part augmented, and the
-## board its seed and seat deal; a malformed one is mended, not refused; and a
-## new run after a used one starts clean.
+## SCIENCE (VERSION 42, Phase 12): this build writes 45 (DATA left on Nov 28). A 44 save with
+## DATA in it loads and drops it; a 41 save (the Hellbender's build, its `ascension` key unread
+## here) and a 40 one load with nothing bought, the black box unspent, no part augmented, and
+## the board its seed and seat deal; a malformed one is mended, not refused; and a new run after
+## a used one starts clean.
 func _science_versions() -> void:
-	check("this build writes VERSION 44 (42's science, 43's mooring, Cygnet 5's drones)", 44, SaveGame.VERSION)
+	check("this build writes VERSION 45 (42's science, 43's mooring, 44's drones, 45 no DATA)", 45, SaveGame.VERSION)
 	Run.start_new_run(&"korvan", 1)
 	var dealt := Run.board.duplicate()
 	check("a new run is dealt a whole board", 9, dealt.size())
-	Run.data = 23
 	Run.board_owned = PackedInt32Array([1, 2, 0])
 	Run.black_box_spent = true
 	for m in Run.installed:
@@ -963,17 +959,29 @@ func _science_versions() -> void:
 		break
 	SaveGame.save()
 	var s42 := _read_save()
-	check("a 42 save carries DATA, the board's ids, the steps and the box",
-		"23 %s [1, 2, 0] true" % ",".join(Array(dealt).map(func(x: StringName) -> String: return String(x))),
-		"%d %s %s %s" % [int(s42.get("data", -1)), ",".join(Array(s42.get("board", []))),
+	check("a save carries the board's ids, the steps and the box, and no DATA",
+		"false %s [1, 2, 0] true" % ",".join(Array(dealt).map(func(x: StringName) -> String: return String(x))),
+		"%s %s %s %s" % [str(s42.has("data")), ",".join(Array(s42.get("board", []))),
 			str(Array(s42.get("board_owned", [])).map(func(x: Variant) -> int: return int(x))),
 			str(s42.get("black_box_spent", false))])
 	check("and the fitted part's mark", true,
 		Array(s42.get("installed", [])).any(func(e: Variant) -> bool: return bool((e as Dictionary).get("augmented", false))))
 
+	# A 44 SAVE WITH DATA: it loads, its board and steps kept, and its DATA is dropped (the
+	# Lab takes materials now, so it has nowhere to go) and never written back.
+	var s44 := s42.duplicate(true)
+	s44["version"] = 44
+	s44["data"] = 37
+	_write(s44)
+	Run.board_owned = PackedInt32Array([0, 0, 0])
+	check("a 44 save with 37 DATA still loads", true, SaveGame.load_into_run())
+	check("its steps kept", "[1, 2, 0]", str(Array(Run.board_owned)))
+	SaveGame.save()
+	check("and the DATA is not written back", false, _read_save().has("data"))
+
 	# A 41 SAVE AND A 40 ONE: this shape with none of 42's keys, the 41 one with
 	# the Hellbender's `ascension` (41 is its build's, landed first). Each loaded
-	# over a live run that has DATA, a different board, steps bought and a mark,
+	# over a live run that has a different board, steps bought and a mark,
 	# so nothing can pass by being left over.
 	for v in [41, 40]:
 		var sv := s42.duplicate(true)
@@ -984,11 +992,10 @@ func _science_versions() -> void:
 		_write(sv)
 		Run.board = _other_board(dealt)
 		Run.board_owned = PackedInt32Array([3, 3, 3])
-		Run.data = 99
 		Run.ascension = 3
 		check("a save of version %d (no science) still loads" % v, true, SaveGame.load_into_run())
-		check("and with 0 DATA, nothing owned, the box unspent, nothing augmented (%d)" % v,
-			"0 [0, 0, 0] false 0 0", "%d %s %s %d %d" % [Run.data, str(Array(Run.board_owned)),
+		check("and with nothing owned, the box unspent, nothing augmented (%d)" % v,
+			"[0, 0, 0] false 0 0", "%s %s %d %d" % [str(Array(Run.board_owned)),
 				str(Run.black_box_spent), Run.owned_routines().size(), _marked()])
 		check("and its board the one its seed and seat deal (%d)" % v, str(dealt), str(Run.board))
 		# (the Hellbender's 41 keeps its ascension; a 40 save has none and reads 0)
@@ -997,7 +1004,7 @@ func _science_versions() -> void:
 	check("which is what dealing it again gives", str(dealt), str(Run.board))
 
 	# MALFORMED, MENDED: a board with an unknown id, one cut short and one in the
-	# wrong order are dealt again; owned [5, -1] reads [3, 0, 0]; data -12 reads 0
+	# wrong order are dealt again; owned [5, -1] reads [3, 0, 0]; a stray data -12 is ignored
 	var bad := s42.duplicate(true)
 	var cases := {
 		"an unknown id": ["nope"] + Array(bad.board).slice(1),
@@ -1014,7 +1021,6 @@ func _science_versions() -> void:
 		SaveGame.load_into_run()
 		check("a board %s is dealt again" % what, str(dealt), str(Run.board))
 	check("owned [5, -1] reads [3, 0, 0]", "[3, 0, 0]", str(Array(Run.board_owned)))
-	check("DATA -12 reads 0", 0, Run.data)
 	# (and a board in its shape that the seed would not deal is kept as saved)
 	bad["board"] = Array(_other_board(dealt)).map(func(x: StringName) -> String: return String(x))
 	_write(bad)
@@ -1038,14 +1044,13 @@ func _science_versions() -> void:
 	check("and is written back as Lightened", "[\"Lightened\", \"Reinforced\"]",
 		str((again[0] as Dictionary).get("affixes", [])) if not again.is_empty() else "none")
 
-	# A NEW RUN AFTER A USED ONE: no DATA, nothing owned, the box unspent, and
+	# A NEW RUN AFTER A USED ONE: nothing owned, the box unspent, and
 	# full hull (fitted with nothing of the last run's on it)
-	Run.data = 50
 	Run.board_owned = PackedInt32Array([3, 3, 3])
 	Run.black_box_spent = true
 	Run.start_new_run(&"korvan", 1)
-	check("a new run after a used one: 0 DATA, nothing owned, the box unspent, a board",
-		"0 [0, 0, 0] false 0 9", "%d %s %s %d %d" % [Run.data, str(Array(Run.board_owned)),
+	check("a new run after a used one: nothing owned, the box unspent, a board",
+		"[0, 0, 0] false 0 9", "%s %s %d %d" % [str(Array(Run.board_owned)),
 			str(Run.black_box_spent), Run.owned_routines().size(), Run.board.size()])
 	check("and its hull full at the bare frame's max", Run.max_hp(), Run.hp)
 	# AND THE CHASSIS SELECT KEEPS THE BOARD the new run dealt. It is the screen

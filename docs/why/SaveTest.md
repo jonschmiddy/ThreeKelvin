@@ -122,6 +122,10 @@ does every time they touch it.
 
 ## Version rules
 
+VERSION 45 (Nov 28): DATA left the save. `_science_versions` checks a save written now carries
+no `data`, and a 44 save with DATA in it loads, keeps its board and steps, and writes no DATA
+back: the Lab takes materials now, so an old run's DATA has nowhere to go and is dropped.
+
 Above `func run_version_test() -> void:`:
 
 ```text

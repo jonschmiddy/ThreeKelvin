@@ -2691,7 +2691,12 @@ func _draw_spots() -> void:
 		var words := "%d %s" % [k + 1, "TOO LATE" if late else CometPath.SPOT_NAMES[k]]
 		_text(s + Vector2(r + 3.0, -2.0), words, Color(col, al))
 		if not late:
-			_text(s + Vector2(r + 3.0, 9.0), "IT %s" % CometPath.clock(cc.it_in(k)), Color(UITheme.CHILL, 0.9))
+			var clock := "IT %s" % CometPath.clock(cc.it_in(k))
+			_text(s + Vector2(r + 3.0, 9.0), clock, Color(UITheme.CHILL, 0.9))
+			# the spot's ceiling in tier pips, after its clock (Jon, Nov 28, A2)
+			var top := ScienceHaul.spot_ceiling(MapGen.tier(view.node.danger), k)
+			var cw := _font().get_string_size(clock, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
+			MaterialArt.draw_pips(self, (s + Vector2(r + 3.0 + cw + 5.0, 3.0)).round(), top)
 const SPOT_MARK: Array[Color] = [UITheme.ICE, UITheme.FLARE, UITheme.BAD]
 
 

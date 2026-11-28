@@ -1,7 +1,7 @@
 extends Node
 
 ## Regression for Jon's 0.4.1 save (Oct 23): pad items must stay visible and UNDOCK must work.
-## Science (DATA, the board, an augmented part) goes with the ship through every door.
+## Science (the board, an augmented part) goes with the ship through every door.
 ## Why: docs/why/SwapTest.md#hull-swap-softlock
 
 const FIXTURE := "res://tools/fixtures/swap_softlock_0.4.1.save"
@@ -120,20 +120,19 @@ func _is_augmented(m: ModuleData) -> bool:
 		func(a: AffixData) -> bool: return a.name == "Reinforced")
 
 
-## DATA 23, FRAME 2 and CORE 1 bought: the science a move must not touch.
+## FRAME 2 and CORE 1 bought: the science a move must not touch (DATA left on Nov 28).
 func _give_science() -> Array[StringName]:
-	Run.data = 23
 	Run.board_owned = PackedInt32Array([2, 1, 0])
 	return Run.board.duplicate()
 
 
 func _science_same(board: Array[StringName]) -> bool:
-	return Run.data == 23 and Run.board == board and board.size() == 9 \
+	return Run.board == board and board.size() == 9 \
 		and Run.board_owned == PackedInt32Array([2, 1, 0])
 
 
 func _science_said() -> String:
-	return "DATA %d, owned %s, board %d" % [Run.data, str(Array(Run.board_owned)), Run.board.size()]
+	return "owned %s, board %d" % [str(Array(Run.board_owned)), Run.board.size()]
 
 
 func _owned_ids() -> Array:
@@ -259,7 +258,7 @@ func _yard_swap() -> void:
 		return
 	_ok("everything is on the pad (%d)" % Run.pad.size(), Run.pad.size() == was.size())
 	_ok("all of it drawn (%d)" % _drawn_on_left(t), _drawn_on_left(t) == Run.pad.size())
-	_ok("DATA, the board and the steps bought survive TAKE IT (%s)" % _science_said(),
+	_ok("The board and the steps bought survive TAKE IT (%s)" % _science_said(),
 		_science_same(board))
 
 	# One part across, so the mid-move state has a part on each ship.
@@ -322,7 +321,7 @@ func _yard_swap() -> void:
 	_ok("the bolted part is still bolted on", Run.installed.size() == 1)
 	_ok("and still augmented, its affix with it",
 		Run.installed.size() == 1 and _is_augmented(Run.installed[0]))
-	_ok("DATA, the board and the steps bought survive SAVE AND EXIT mid-move (%s)" % _science_said(),
+	_ok("The board and the steps bought survive SAVE AND EXIT mid-move (%s)" % _science_said(),
 		_science_same(board))
 	if not _ok("docked again", await _dock()):
 		return
@@ -381,7 +380,7 @@ func _found_swap() -> void:
 	_ok("BACK OUT puts the old ship back", Run.hull == mine and Run.installed.size() == fitted
 		and Run.pad.is_empty() and _owned_ids() == was)
 	_ok("and the found hull back on the rail", Run.found_hull == found)
-	_ok("DATA, the board and the steps bought survive BACK OUT (%s)" % _science_said(),
+	_ok("The board and the steps bought survive BACK OUT (%s)" % _science_said(),
 		_science_same(board))
 	_ok("and lands on LOCAL, not a station", Router.current is SectorScreen and not Router.docked)
 

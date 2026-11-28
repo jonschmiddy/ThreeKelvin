@@ -1,7 +1,7 @@
 class_name LabPlate
 extends Button
 
-## A KEY ON THE LAB'S SCREEN (science S9, Jon's 1C): plate, leave, commit (BUY, MAKE) or tab,
+## A KEY ON THE LAB'S SCREEN (science S9, Jon's 1C): plate, leave, commit (the pay key) or tab,
 ## drawn as the mockup drew them, on a real Button.
 ## Why: docs/why/LabPlate.md#a-key-on-the-labs-screen
 
@@ -9,6 +9,9 @@ const BG := Color("#0a0e15")
 const EMBER := Color("#d97b29")
 const HOT := Color("#ffd28a")
 const NEXT_D := Color("#4a2a0c")
+## The pay key's fill and its lit edge: amber toward yellow, apart from the ember tab.
+const PAY_D := Color("#4d3a0e")
+const PAY := Color("#e8b440")
 ## A tab that is on, and a key that cannot be pressed.
 const TAB_ON_FILL := Color("#2a1c0c")
 const DISABLED_BG := Color("#0d131c")
@@ -68,11 +71,12 @@ func _draw() -> void:
 	var hi := UITheme.BEVEL_HI
 	var lo := UITheme.BEVEL_LO
 	if kind == &"commit":
-		bg = NEXT_D
-		hi = EMBER
+		# THE PAY KEY, yellow-ish (Jon, Nov 19): RESEARCH, AUGMENT, STRIP, UPGRADE open the hold
+		bg = PAY_D
+		hi = PAY
 		col = HOT
 		if hover:
-			bg = NEXT_D.lerp(EMBER, 0.25)
+			bg = PAY_D.lerp(PAY, 0.25)
 	else:
 		col = UITheme.LEAVE if kind == &"leave" else UITheme.ICE
 		if hover:

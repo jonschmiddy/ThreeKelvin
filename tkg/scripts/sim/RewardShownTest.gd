@@ -92,8 +92,8 @@ func _run() -> void:
 					n = _system()
 					continue
 				var reward := d.find_child("Reward", true, false) as ShipChoices.Tag
-				# A READING PAYS DATA, NOT THINGS: its result has no REWARD and is
-				# never a fight with nothing to read
+				# A READING PAYS NOTHING ITSELF (its material is the desk's, into the hold):
+				# its result has no REWARD and is never a fight with nothing to read
 				if OptionTable.is_science(o):
 					science += 1
 					if r.get("fight_now", false) or d.page != &"result" or reward != null or gained > 0:
@@ -137,8 +137,8 @@ func _run() -> void:
 	_ok("every outcome that put something on the pile showed REWARD (%d of %d)" % [shown, paid], paid > 0 and shown == paid)
 	_ok("a material paid with no `module` key was among them (%d)" % missed_before.size(), missed_before.size() > 0)
 	_ok("CONTINUE past REWARD was tried", left_ok)
-	# (eight science events of six outcomes, and the comet's three readings of two lines each)
-	_ok("every science outcome (%d) shows its result with no REWARD and no fight" % science, science == 8 * 6 + 3 * 2)
+	# (eleven science readings, one line each since Nov 28: eight on worlds and belts, three on the comet)
+	_ok("every science outcome (%d) shows its result with no REWARD and no fight" % science, science == 8 + 3)
 	for q in [&"job_pickup", &"job_target", &"paid_in_full"]:
 		_ok("the quest event %s was resolved (%d)" % [q, int(quests.get(q, 0))], int(quests.get(q, 0)) > 0)
 	_end()

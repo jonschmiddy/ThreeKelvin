@@ -692,7 +692,7 @@ func run(tree: SceneTree) -> void:
 	for i in 30:
 		await RenderingServer.frame_post_draw
 
-	# THE LAB'S SCREEN, ZOOMED (science S9): `labmode=room|board|augment|strip|recipes` with
+	# THE LAB'S SCREEN, ZOOMED (science S9): `labmode=room|board|augment|strip|upgrade` with
 	# `deck=bench`, so each page can be photographed at every level.
 	# Why: docs/why/StationShot.md#the-labs-screen
 	await _lab_mode(tree)
@@ -1467,10 +1467,14 @@ func _lab_mode(tree: SceneTree) -> void:
 	var hold := -1.0
 	for a in OS.get_cmdline_user_args():
 		var s := a as String
-		if s.begins_with("data="):
-			Run.data = int(s.substr(5))
+		if s.begins_with("points="):
+			fill_hold(int(s.substr(7)))
 		elif s.begins_with("credits="):
 			Run.credits = int(s.substr(8))
+		elif s.begins_with("labgrade="):
+			var fr := DB.hull_for(Run.hull.manufacturer, Run.hull.weight)
+			if fr != null:
+				Run.hull = DB.at_tier(fr, clampi(int(s.substr(9)), 0, 3))
 		elif s.begins_with("owned="):
 			var o := s.substr(6).split(",")
 			for b in mini(3, o.size()):
@@ -1576,26 +1580,53 @@ func _lab_mode(tree: SceneTree) -> void:
 		if press:
 			aug._commit()
 		aug.hold_phase(0.35)
-	if tab == &"recipes":
-		# `labitem=relic` puts that on the bench, `labrecipe=i` picks its
-		# recipe i, `labdo` presses MAKE
-		var rec := zoom.recipes
-		for a3 in OS.get_cmdline_user_args():
-			var s3 := a3 as String
-			if s3.begins_with("labitem="):
-				rec.pick_item(StringName(s3.substr(8)))
-		for a4 in OS.get_cmdline_user_args():
-			var s4 := a4 as String
-			if s4.begins_with("labrecipe="):
-				rec.pick_recipe(int(s4.substr(10)))
+	if tab == &"upgrade":
+		# `labdo` presses UPGRADE: the hold opens to pay
 		if press:
-			rec._commit()
-		rec.hold_phase(0.35)
+			zoom._on_upgrade()
+		zoom.upgrade.hold_phase(0.35)
+	# PAYING: `labdrop=N` drops the cheapest row in N times, `labhover=i` points at row i
+	for a5 in OS.get_cmdline_user_args():
+		var s5 := a5 as String
+		if s5.begins_with("labdrop=") and zoom.pay.is_open():
+			for k in int(s5.substr(8)):
+				zoom.pay.drop(0)
+	for a6 in OS.get_cmdline_user_args():
+		var s6 := a6 as String
+		if s6.begins_with("labhover=") and zoom.pay.is_open():
+			zoom.pay.hover = int(s6.substr(9))
+			zoom.pay.queue_redraw()
+			zoom.pay.lit_changed.emit()
+	zoom.pay._age = 10.0
 	for i in 6:
 		await RenderingServer.frame_post_draw
 	var bad := zoom.check()
-	print("  labmode: %s on %s, DATA %d, owned %s, box test %s" % [mode, zoom._level, Run.data,
-		str(Run.board_owned), "clean" if bad.is_empty() else "; ".join(bad)])
+	print("  labmode: %s on %s, %d points in the hold, owned %s, paying %s, box test %s" % [mode, zoom._level,
+		Science.hold_points(), str(Run.board_owned), "%d of %d" % [zoom.pay.filled(), zoom.pay.need] if zoom.pay.is_open() else "no",
+		"clean" if bad.is_empty() else "; ".join(bad)])
+
+
+## The hold's materials set to about `points` of Lab points: a spread of sources and grades, so the
+## hologram has rows to show, then commons for the rest (`points=N`).
+static func fill_hold(points: int) -> void:
+	for m in Science.hold_materials():
+		Run.take_from_hold(m)
+	var left := points
+	for tier: StringName in [&"rare", &"uncommon", &"epic", &"common"]:
+		for src in MaterialTable.SOURCES:
+			var rows := MaterialTable.rows_of(src, tier)
+			if rows.is_empty():
+				continue
+			var m := MaterialData.of(rows[0])
+			if Science.points_of(m) > left or not Run.has_room_for(m):
+				continue
+			if Run.stow(m):
+				left -= Science.points_of(m)
+	while left > 0:
+		var c := MaterialData.of(MaterialTable.by_id(&"coil_stock"))
+		if not Run.stow(c):
+			break
+		left -= 1
 
 
 ## The modules in the hold (not its crates).
@@ -1643,14 +1674,14 @@ func _film_click(tree: SceneTree, target: Viewport, at: Vector2) -> void:
 			await tree.process_frame
 
 
-## A USED RUN FOR THE SAVERS (DATA, steps owned, a route flown, parts
-## augmented), from `data=N owned=a,b,c savertrail=N aug=N`.
+## A USED RUN FOR THE SAVERS (the hold's points, steps owned, a route flown, parts
+## augmented), from `points=N owned=a,b,c savertrail=N aug=N`.
 func _saver_run() -> void:
 	var trail_n := 0
 	for a in OS.get_cmdline_user_args():
 		var s := a as String
-		if s.begins_with("data="):
-			Run.data = int(s.substr(5))
+		if s.begins_with("points="):
+			fill_hold(int(s.substr(7)))
 		elif s.begins_with("owned="):
 			var o := s.substr(6).split(",")
 			for b in mini(3, o.size()):
@@ -1705,7 +1736,7 @@ func _saver_film(tree: SceneTree) -> void:
 		elif s.begins_with("hovern="):
 			hover_n = int(s.substr(7))
 	_saver_run()
-	print("FILM saver %s level %s data %d owned %s trail %d installed %d hull %s" % [scr._login.code(), lab._level, Run.data, str(Run.board_owned), Run.trail.size(), Run.installed.size(), Run.hull.name if Run.hull != null else "-"])
+	print("FILM saver %s level %s points %d owned %s trail %d installed %d hull %s" % [scr._login.code(), lab._level, Science.hold_points(), str(Run.board_owned), Run.trail.size(), Run.installed.size(), Run.hull.name if Run.hull != null else "-"])
 	var target := GameShell.input_target(tree)
 	_film_move(target, Vector2(40, 520))
 	var n0 := 0

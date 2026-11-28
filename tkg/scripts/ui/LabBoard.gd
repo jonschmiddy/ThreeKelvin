@@ -5,7 +5,7 @@ extends Control
 ## board drawn on the Lab's big screen with the camera zoomed into the glass (`LabZoom`).
 ## Why: docs/why/LabBoard.md#the-labs-research-board
 
-## Pressed BUY on branch `b`'s next step.
+## Pressed RESEARCH on branch `b`'s next step: the Lab opens the hold to pay (`LabZoom`).
 signal buy(b: int)
 
 const W := 960
@@ -74,7 +74,8 @@ var _flash_until := -1.0
 var _names: Array = []       # [b][k] -> the routine's name
 var _texts: Array = []       # [b][k] -> what it does
 var _owned := [0, 0, 0]
-var _data := 0
+## What the hold's materials are worth to the Lab (`Science.hold_points`), read on refresh.
+var _pts := 0
 var _sig := ""
 ## The layout made for that state: steps, arm pixels, labels.
 var _nodes := {}             # Vector2i(b, k) -> Vector2i
@@ -108,7 +109,7 @@ func _init() -> void:
 	_live.size = Vector2(W, H)
 	_live.draw.connect(func() -> void: _draw_live(_live))
 	add_child(_live)
-	buy_button = LabPlate.new("BUY", &"commit")
+	buy_button = LabPlate.new("RESEARCH", &"commit")
 	buy_button.visible = false
 	buy_button.pressed.connect(_on_buy)
 	add_child(buy_button)
@@ -337,7 +338,7 @@ func refresh() -> void:
 		_texts.append(xb)
 	for b in 3:
 		_owned[b] = clampi(Run.board_owned[b] if b < Run.board_owned.size() else 0, 0, 3)
-	_data = Run.data
+	_pts = Science.hold_points()
 	if pick == Vector2i(-1, -1) or not dealt():
 		pick = _first_pick()
 	var sig := "%s|%s|%s" % [str(_names), str(_owned), str(_states())]
@@ -360,13 +361,13 @@ func _states() -> Array:
 	return out
 
 
-## &"owned", &"next" (yours to buy now), &"short" (next, the DATA short) or
+## &"owned", &"next" (yours to buy now), &"short" (next, the hold short) or
 ## &"later" (behind the next).
 func state(b: int, k: int) -> StringName:
 	if k < _owned[b]:
 		return &"owned"
 	if k == _owned[b]:
-		return &"next" if _data >= int(DB.BOARD_PRICES[k]) and not Run.science_off else &"short"
+		return &"next" if _pts >= int(DB.BOARD_PRICES[k]) and not Run.science_off else &"short"
 	return &"later"
 
 
@@ -543,7 +544,7 @@ func _layout() -> void:
 		var cap := 5 if int(l.size) == 8 else 10
 		keep.append(Rect2i(int(l.x), int(l.ycap) - 1, tw(String(l.s), int(l.size)), cap + 2))
 	for m: Dictionary in _price_marks:
-		keep.append(Rect2i(int(m.x), int(m.y), LabIcons.DATA_MARK[0].length(), LabIcons.DATA_MARK.size()))
+		keep.append(Rect2i(int(m.x), int(m.y), LabIcons.POINT_MARK[0].length(), LabIcons.POINT_MARK.size()))
 	for q: Rect2i in keep:
 		var g := q.grow(1)
 		for yy in range(maxi(0, g.position.y), mini(H, g.end.y)):
@@ -617,18 +618,18 @@ class _Placer:
 
 # ------------------------------------------------------------------ restyle
 
-## The strip and BUY for the step in hand, and the leaves for the box test.
-## Moves BUY, never makes it.
+## The strip and RESEARCH for the step in hand, and the leaves for the box test.
+## Moves the key, never makes it.
 func _restyle() -> void:
 	var s := shown()
-	# THE NEXT STEP HAS ITS KEY WHETHER OR NOT THE DATA COVERS IT: short, the
+	# THE NEXT STEP HAS ITS KEY WHETHER OR NOT THE HOLD COVERS IT: short, the
 	# key is there and dead and the strip says what you hold (it used to go,
 	# and the strip gave no reason; AUGMENT shows its key dead when short)
 	var st := state(s.x, s.y) if dealt() and s.x >= 0 else &""
 	var show_buy := st == &"next" or st == &"short"
 	if show_buy:
-		var label := "BUY  %d DATA" % int(DB.BOARD_PRICES[s.y])
-		var bw := tw(label) + 30
+		var label := "RESEARCH"
+		var bw := 150
 		buy_button.label = label
 		buy_button.position = Vector2(W - T - 14 - bw, 461)
 		buy_button.size = Vector2(bw, 19)
@@ -708,7 +709,7 @@ func paint(ci: CanvasItem) -> void:
 		_node_still(ci, c.x, c.y, _names[key.x][key.y], state(key.x, key.y))
 		_leaf("node " + String(_names[key.x][key.y]), c.x - NR - 4, c.y - NR - 4, 2 * NR + 9, 2 * NR + 9)
 	for m: Dictionary in _price_marks:
-		_mark(ci, LabIcons.DATA_MARK, m.x, m.y, m.c)
+		_mark(ci, LabIcons.POINT_MARK, m.x, m.y, m.c)
 	for l: Dictionary in _labels:
 		_text(ci, l.x, l.ycap, l.s, l.c, l.size, l.name, bool(l.get("lit", false)))
 	_caption(ci)
@@ -782,30 +783,31 @@ func _caption(ci: CanvasItem) -> void:
 		&"owned":
 			_text(ci, x, 487, "YOURS FOR THE REST OF THE RUN, WHATEVER SHIP YOU FLY.", CHILL)
 		&"later":
-			_text(ci, x, 487, "BUY %s FIRST." % _names[b][_owned[b]], CHILL)
+			_text(ci, x, 487, "RESEARCH %s FIRST." % _names[b][_owned[b]], CHILL)
 	if st == &"next" or st == &"short":
 		var r := Rect2i(buy_button.position, buy_button.size)
 		if not light:
-			leaves.append(["[BUY]", r])
+			leaves.append(["[RESEARCH]", r])
 		elif st == &"next":
 			# the key's word glows, as the mockup's commit plate did
 			var bl := buy_button.label
 			text_at(ci, r.position.x + floori((r.size.x - tw(bl)) / 2.0), r.position.y + floori((r.size.y - 5) / 2.0), bl, HOT)
 		if st == &"next":
-			var left := "LEAVES %d DATA" % (_data - int(DB.BOARD_PRICES[k]))
-			_text(ci, r.position.x + floori((r.size.x - tw(left)) / 2.0), 486, left, CHILL)
+			var cost := "%d POINTS" % int(DB.BOARD_PRICES[k])
+			_text(ci, r.position.x + floori((r.size.x - tw(cost)) / 2.0), 486, cost, CHILL)
 		else:
-			# what you hold, the number short in red, under the dead key
-			var held := str(_data)
-			var w := tw("YOU HAVE ") + tw(held) + tw(" DATA")
+			# what the hold is worth, short in red, under the dead key
+			var held := str(_pts)
+			var tail := " OF %d" % int(DB.BOARD_PRICES[k])
+			var w := tw("YOU HAVE ") + tw(held) + tw(tail)
 			var hx := r.position.x + floori((r.size.x - w) / 2.0)
 			if not light:
 				text_at(ci, hx, 486, "YOU HAVE ", CHILL)
 				text_at(ci, hx + tw("YOU HAVE "), 486, held, BAD)
-				text_at(ci, hx + tw("YOU HAVE ") + tw(held), 486, " DATA", CHILL)
+				text_at(ci, hx + tw("YOU HAVE ") + tw(held), 486, tail, CHILL)
 				var hr := Rect2i(hx, 485, w, 7)
-				leaves.append(["YOU HAVE %s DATA" % held, hr])
-				tboxes.append(["YOU HAVE %s DATA" % held, hr])
+				leaves.append(["YOU HAVE %s%s" % [held, tail], hr])
+				tboxes.append(["YOU HAVE %s%s" % [held, tail], hr])
 
 
 func _draw_live(ci: CanvasItem) -> void:
@@ -814,7 +816,7 @@ func _draw_live(ci: CanvasItem) -> void:
 
 
 ## What moves round the board's loop: the dashes on the way to each next step,
-## DATA on its way in down every running stretch, the computer's glow, each
+## a pulse on its way in down every running stretch, the computer's glow, each
 ## step's halo, the step just bought, and the corners round the one in hand.
 func paint_live(ci: CanvasItem) -> void:
 	if not dealt():

@@ -158,19 +158,17 @@ def choices_of(blk):
 # An outcome callable, by the key it sits under.
 OUTCOME = re.compile(r"\b(effect|met|clean|partial|botched) = func\(")
 DRAIN = "Run.drain_fuel(OptionTable.science_fuel())"
-READ = "Run.add_data(OptionTable.reading("
-# A comet's reading pays by the spot the ship met it at (Phase 13, CometPath).
-READ_COMET = "Run.add_data(CometPath.pay_here())"
 
 
 def science_faults(blk, tags, chs):
-	"""Check 10 (science, Phase 12): the shape BUILD_PLAN.md section 1 gives a
-	science event, which the screen, the fuel gate and the sim pilot read off
-	its plain keys without running it. DATA comes from science events only."""
+	"""Check 10 (science; Jon, Nov 28, direction A): a science event is a place, not a trade.
+	One line that burns the reading's fuel and goes to the desk, whose game pays a material.
+	No DATA, no credits line, no hidden check. The screen, the fuel gate and the sim pilot read
+	it off its plain keys without running it."""
 	out = []
 	if "science" not in tags:
-		if re.search(r"add_data|reading\(|burns = true", blk):
-			out.append("pays DATA or burns fuel for a reading, and is not tagged science")
+		if re.search(r"burns = true|reads = ", blk):
+			out.append("burns fuel for a reading, and is not tagged science")
 		return out
 	site = re.search(r'\n\t+site = &"([a-z_]+)"', blk)
 	if not site or site.group(1) not in ("barren", "belt", "comet"):
@@ -179,32 +177,21 @@ def science_faults(blk, tags, chs):
 	for k in ("min_danger", "max_danger"):
 		if not re.search(r"\n\t+%s = \d+" % k, blk):
 			out.append("a science event names its %s" % k)
-	if re.search(r"add_data\(\s*-?\d", blk):
-		out.append("DATA paid as a literal number; pay OptionTable.reading(k)")
-	credits = 0
+	if re.search(r"add_data|reading\(", blk):
+		out.append("a science event pays DATA; DATA is gone (Nov 28)")
+	if len(chs) != 1:
+		out.append("a science event has exactly one line (it has %d)" % len(chs))
 	for label, chunk in chs:
-		mults = [int(x) for x in re.findall(r"OptionTable\.reading\((\d+)\)", chunk)]
-		if "burns = true" in chunk:
-			calls = len(OUTCOME.findall(chunk))
-			if chunk.count(DRAIN) != calls:
-				out.append('"%s" burns fuel, and %d of its %d outcomes call %s'
-					% (label, chunk.count(DRAIN), calls, DRAIN))
-			if READ not in chunk and READ_COMET not in chunk:
-				out.append('"%s" burns fuel and never calls %s...)' % (label, READ))
-			if 2 in mults and "check = {" not in chunk:
-				out.append('"%s" pays reading(2) with no check in front of it' % label)
-			reads = re.search(r"reads = (\d+)", chunk)
-			if not reads:
-				out.append('"%s" burns fuel and does not say how many readings (reads)' % label)
-			elif mults and int(reads.group(1)) != max(mults):
-				out.append('"%s" says reads = %s and pays reading(%d)'
-					% (label, reads.group(1), max(mults)))
-		elif DRAIN in chunk or "add_data" in chunk or mults:
-			out.append('"%s" pays DATA or burns fuel without burns = true' % label)
-		elif "add_credits" in chunk:
-			credits += 1
-	if credits != 1:
-		out.append("a science event has exactly one credits line (it has %d)" % credits)
+		if "burns = true" not in chunk or not re.search(r"reads = 1\b", chunk):
+			out.append('"%s" is a reading: burns = true, reads = 1' % label)
+		calls = len(OUTCOME.findall(chunk))
+		if chunk.count(DRAIN) != calls:
+			out.append('"%s" burns fuel, and %d of its %d outcomes call %s'
+				% (label, chunk.count(DRAIN), calls, DRAIN))
+		if "check = {" in chunk:
+			out.append('"%s" hides a check behind a reading' % label)
+		if "add_credits" in chunk:
+			out.append('"%s" pays credits; a reading pays a material at the desk' % label)
 	return out
 
 
@@ -231,22 +218,18 @@ def science_selfcheck():
 		return science_faults(b, set(TAGS.findall(b)), choices_of(b))
 
 	base = len(faults(blk))
-	nocheck = None
-	for label, chunk in choices_of(blk):
-		if "burns = true" in chunk and "check = {" not in chunk:
-			fixed = _sub1(_sub1(chunk, "reads = 1", "reads = 2") or "",
-				"OptionTable.reading(1)", "OptionTable.reading(2)")
-			nocheck = blk.replace(chunk, fixed, 1) if fixed else None
-			break
 	site = re.search(r'site = &"[a-z_]+"', blk)
+	burns = re.search(r"burns = true", blk)
 	breaks = {
 		"a burns line's drain taken out": _sub1(blk, DRAIN, ""),
-		"reading(2) on a line with no check": nocheck,
+		"a check behind the reading":
+			_sub1(blk, "burns = true,", "burns = true, check = {attr = &\"thermal\", need = 4},"),
 		"the site moved off barren and belt":
 			blk.replace(site.group(0), 'site = &"planet"', 1) if site else None,
-		"the credits line paying nothing": _sub1(blk, "Run.add_credits(", "Run.add_nothing("),
-		"DATA paid as a literal": _sub1(blk, DRAIN, DRAIN + "\n\t\t\t\t\tRun.add_data(3)"),
+		"a credits line paying": _sub1(blk, DRAIN, DRAIN + "\n\t\t\t\t\tRun.add_credits(10)"),
+		"DATA paid": _sub1(blk, DRAIN, DRAIN + "\n\t\t\t\t\tRun.add_data(3)"),
 		"the science tag taken off": _sub1(blk, '&"science"', '&"signal"'),
+		"not a reading": blk.replace(burns.group(0), "burns = false", 1) if burns else None,
 	}
 	return [name for name, b in breaks.items() if b is None or len(faults(b)) <= base]
 
@@ -383,7 +366,7 @@ def main():
 		if re.search(r"megafauna", blk, re.I):
 			err('says "megafauna"; the word is "leviathan"')
 
-		# --- 10. a science event pays DATA the one way ------------------
+		# --- 10. a science event is one reading, paid at the desk -------
 		for e in science_faults(blk, tags, chs):
 			err(e)
 

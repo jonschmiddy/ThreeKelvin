@@ -26,10 +26,15 @@ func _id() -> StringName:
 	return &"coolant"
 
 
+## A still: the window, or with `full=1` and the desk up, the desk's own 1920x1080 canvas.
 func _shot(name: String) -> void:
 	if _out == "":
 		return
 	await RenderingServer.frame_post_draw
+	var d := _desk()
+	if Harness.arg("full") != "" and d != null and d.canvas != null and d.ts >= DeskTimeline.A:
+		d.canvas.get_texture().get_image().save_png(_out.path_join(name + ".png"))
+		return
 	_tree.root.get_texture().get_image().save_png(_out.path_join(name + ".png"))
 
 
@@ -60,6 +65,8 @@ func _run() -> void:
 	if _out != "":
 		DirAccess.make_dir_recursive_absolute(_out)
 	await Harness.frames(_tree, 2)
+	# (the ladder unless `reveal=` names another, or `random`: the climb's check is the ladder's)
+	MiniReveal.style = StringName(Harness.arg("reveal", "ladder"))
 	Rng.forced = int(Harness.arg("seed", "4242"))
 	var id := _id()
 	var force := {id = id}
@@ -81,7 +88,7 @@ func _run() -> void:
 		_h._fail("LOCAL did not come up with the reading")
 		_end()
 		return
-	var data0 := Run.data
+	var data0 := materials(n)
 	var pile0 := OptionResolve.pile_now(n)
 	sc._events.choose(0)
 	await _until(func() -> bool: return _desk() != null, 30)
@@ -98,26 +105,35 @@ func _run() -> void:
 	await _play(d, n, sc, data0, pile0)
 
 
-func _play(d: DeskScene, n: MapGen.MapNode, sc: SectorScreen, data0: int, pile0: Array) -> void:
+func _play(d: DeskScene, n: MapGen.MapNode, sc: SectorScreen, data0: int, _pile0: Array) -> void:
 	await _until(func() -> bool: return d.ts >= DeskTimeline.A + d.room.life.title_u + 1.0)
 	await _shot("1_card")
 	d.tap()
-	_h._ok("the tap starts the game, nothing taken yet", d.game != null and d.game.playing() and Run.data == data0)
+	_h._ok("the tap starts the game, nothing taken yet", d.game != null and d.game.playing() and materials(n) == data0)
 	await _wait(d, 1.6)
 	await _shot("2_start")
 	var g := d.game.game
 	var fail := Harness.arg("fail") != ""
 	await _drive(d, g, fail)
+	# the pull (Nov 28): a still mid-climb, then landed
+	await _until(func() -> bool: return d.game.spinning() and d.game.pull_u() >= float(Harness.arg("midat", "0.45")))
+	print("minigame: the pull is %.2f s in at frame %d" % [d.game.pull_u(), Engine.get_frames_drawn()])
+	await _shot("4a_ladder_mid")
+	var climbed := MiniLadder.rung_at(d.game.pull_u(), d.game.card_tier())
 	await _until(func() -> bool: return d.game.revealed)
-	await _wait(d, 1.0)
+	await _wait(d, 0.6)
 	await _shot("4_result")
-	var gained := OptionResolve.pile_gained(n, pile0)
+	if d.game.reveal is MiniLadder:
+		_h._ok("the pull climbed (rung %d mid-way) and stopped on the won grade, %s" % [climbed, MiniKit.TIERS[d.game.card_tier()]],
+			MiniLadder.rung_at(d.game.pull_u(), d.game.card_tier()) == d.game.card_tier() and climbed <= d.game.card_tier())
+	var gained := materials(n) - data0
 	print("minigame %s: score %.2f, tier %s, haul %s (%s)" % [g.id(), d.game.score,
 		String(ScienceHaul.tier_key(d.game.tier)).to_upper(), d.game.haul, d.game.detail])
-	# (a comet's reading pays by the spot it was met at, `CometPath.pay_here`)
-	var data_want := CometPath.pay_here() if CometPath.caught_at(n) >= 0 else OptionTable.reading(1)
-	_h._ok("the game's end took the reading once (DATA +%d of %d)" % [Run.data - data0, data_want], Run.data - data0 == data_want)
-	_h._ok("and paid its haul, a material in the system (%d)" % gained, gained >= 1 and d.game.haul != "")
+	# (a comet's reading pays up to the spot it was met at, `ScienceHaul.spot_ceiling`)
+	_h._ok("the game's end took the reading once and paid one material into the hold (%d, %s)" % [gained, d.game.haul],
+		gained == 1 and d.game.haul != "" and bool((d.result.get("haul", {}) as Dictionary).get("held", false)))
+	_h._ok("the grade is under the place's ceiling (%s of %s)" % [MiniKit.TIERS[d.game.card_tier()], MiniKit.TIERS[d.game.ceiling()]],
+		d.game.card_tier() <= d.game.ceiling() and d.game.ceiling() == int(d._deal.get("top", -1)))
 	# the line on the glass is the row the take paid, from the site's own source (`site=` stands in another)
 	var paid: Dictionary = d.result.get("haul", {})
 	var site := StringName(MiniGames.force.get("site", OptionTable.by_id(StringName(Harness.arg("event", String(SITE)))).get("site", &"")))
@@ -125,7 +141,7 @@ func _play(d: DeskScene, n: MapGen.MapNode, sc: SectorScreen, data0: int, pile0:
 	for r: Dictionary in MaterialTable.all():
 		if String(r.name) == String(paid.get("name", "")):
 			row = r
-	var drawn := "%s [%s]" % [d.game.haul, String(d.game.haul_tier).to_upper()]
+	var drawn := "%s [%s]" % [d.game.haul, MiniKit.TIERS[d.game.card_tier()]]
 	var want := "%s [%s]" % [paid.get("name", ""), String(paid.get("tier", &"")).to_upper()]
 	_h._ok("the result card is up and reads the paid row, %s, a %s material (site %s)" % [drawn, ScienceHaul.source_of(site), site],
 		d.game.card_up() and not paid.is_empty() and drawn == want and not row.is_empty() and StringName(row.source) == ScienceHaul.source_of(site))
@@ -133,9 +149,9 @@ func _play(d: DeskScene, n: MapGen.MapNode, sc: SectorScreen, data0: int, pile0:
 	_h._ok("a %s run scores as it should (%.2f)" % ["given-up" if fail else "clean", d.game.score],
 		d.game.score <= 0.2 if fail else d.game.score >= 0.95)
 	if Harness.arg("quit") != "":
-		# A (Nov 20): a click anywhere on the glass leaves once the card is up, LEAVE or not
+		# A (Nov 20): a click anywhere on the glass takes it and leaves once the pull has landed
 		click_glass(d, Vector2(20, 110))
-		_h._ok("a click on the result card's glass, off LEAVE, leaves", d.leaving)
+		_h._ok("a click on the landed card's glass, off TAKE, leaves", d.leaving)
 		await _until(func() -> bool: return _desk() == null, 1200)
 		await Harness.frames(_tree, 90)
 		await _shot("5_local")
@@ -232,6 +248,18 @@ static func click_glass(d: DeskScene, gp: Vector2) -> void:
 		ev.pressed = down
 		ev.position = screen_of(d, gp)
 		d._gui_input(ev)
+
+
+## Materials aboard and on this system's pile: a reading pays one, into the hold (Nov 28).
+static func materials(n: MapGen.MapNode) -> int:
+	var k := 0
+	for raw in Run.cargo:
+		k += 1 if raw is MaterialData else 0
+	var pile := Run.sector_jetsam(n, false) if n != null else null
+	if pile != null:
+		for it in pile.items:
+			k += 1 if it is MaterialData else 0
+	return k
 
 
 func _system() -> MapGen.MapNode:

@@ -85,3 +85,31 @@ fitted part (Bus-Fed, Deregulated) lowers the level the fitted parts are
 measured against; a strip that left them drawing more cells than the
 reactor has would run a ship `can_power` would never have let you build.
 ```
+
+## Points
+
+Jon, Nov 18 to 19, final: every material converts to plain points, rarer giving more, with no
+bonus for a material whose source matches the upgrade ("This is sooo complex. IDK", then "Yes"
+to dropping it). Every Lab tab is paid in materials only, never credits: AUGMENT's credit fee
+and STRIP's went with DATA (Nov 28, direction A on the Science Revisit page).
+
+The numbers are a first cut, not measured: common 1, uncommon 2, rare 4, epic 7, legendary 12,
+exotic 10, contraband 3, artifact 20. The board keeps the DATA era's 4 / 10 / 15 as points,
+AUGMENT 6 and STRIP 3. A run's science sites pay one material each and every other material
+(wrecks, fights, mining) feeds the Lab too, so points come faster than DATA did; a material
+spent here is also one not sold, which is the cost.
+
+Paying is from the hold, with no stored balance (Jon picked 1, Nov 18): the screen collects the
+materials you drop, and `pay` takes them only once they cover the bill. `cheapest` is for a
+pilot that does not choose (the sim, the bot, tests): low grades first, so rare ones stay.
+
+## The grade step
+
+The RECIPES page is gone (Jon, Nov 18) and its place is the hull's grade, C to B to A to S,
+paid in points: 12, 20, 30. "Artifact materials pay for a whole grade step. That will be a nice
+surprise for players": on a grade step an artifact counts as the whole bill (`paid`'s `whole`).
+
+The new hull is the catalogue's frame (`DB.hull_frames`, matched on manufacturer, weight and
+name) at the next grade through `DB.at_tier`, never `at_tier` of the hull you fly: that one is
+already scaled, and scaling it again would compound. The damage carries over (max minus hp),
+so a step never heals.

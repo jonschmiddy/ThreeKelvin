@@ -199,9 +199,12 @@ func _augmented_price() -> void:
 			print("  NO ROOM       the hold would not take the part to augment")
 			return
 		var offer := Science.augment_offer(part, lab)
-		Run.data = Science.AUGMENT_DATA
-		Run.credits = Market.augment_price(lab)
-		var line := Science.augment(part, offer[k] if k < offer.size() else null, lab)
+		var paid: Array = []
+		for i in Science.AUGMENT_POINTS:
+			var mat := MaterialData.of(MaterialTable.by_id(&"coil_stock"))
+			Run.stow(mat)
+			paid.append(mat)
+		var line := Science.augment(part, offer[k] if k < offer.size() else null, lab, paid)
 		Run.take_from_hold(part)
 		if line == "" or not part.augmented or part.affixes.size() != plain.affixes.size() + 1:
 			fails += 1
@@ -216,7 +219,6 @@ func _augmented_price() -> void:
 				print("  AUGMENT PAYS  %s with %s: ask/bid/melt %s against %s plain" % [
 					part.name, part.affixes[-1].name, a, b])
 	print("  augmented: %d prices with each of the 3 offered affixes, all the plain part's" % checked)
-	Run.data = 0
 
 
 ## What a Rare Korvan weapon costs and fetches in each kind of place. One row per

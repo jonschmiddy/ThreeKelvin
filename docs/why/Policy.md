@@ -413,6 +413,10 @@ to the deepest dock in reach instead, if one is, and tops up there (`shop`).
 
 ## Science
 
+Nov 28 (DATA gone, direction A): false is a pilot that takes no reading and never spends at
+the Lab. A reading is one line now, so there is no credits line to fall back to: off, the
+pilot declines it. Everything below about DATA and the buyer's line is from before.
+
 Above `var science: bool = true`:
 
 ```text
@@ -427,6 +431,11 @@ so a run with science off flies exactly the run main flew.
 ```
 
 ## What science did this run
+
+Nov 28: `met` readings taken, `refused` readings the fuel gate shut, `fuel` burned on them;
+`hauls` the desk's materials by grade (common to legendary) and `haul_points` their Lab worth;
+`steps` / `step_points`, `augments` / `aug_points` and `grades` / `grade_points`, what the Lab
+took for each. No DATA counters, no film or relic.
 
 Above `var sci: Dictionary = new_sci()`:
 
@@ -456,6 +465,13 @@ this is the old cheapest-in-the-slot.
 
 ## The lab
 
+Nov 28: the Lab is paid in materials (`Science`), never credits. At a dock: the board first
+(`research`, cheapest step, as before, so routines come at the pace the DATA-era sim had),
+then the grade step when what is left covers it (an artifact pays it whole), then AUGMENT with
+what remains. The board first because a step is 4 to 15 points and the grade 12 to 30: a pilot
+that saved for the grade would hold its points for several docks and buy no routine meanwhile.
+The bench and its DATA recipes are gone.
+
 Above `func lab(n: MapGen.MapNode) -> void:`:
 
 ```text
@@ -470,6 +486,9 @@ pilot has no opinion on, so a relic the board has no use for is sold.
 ```
 
 ## Augment
+
+Nov 28: paid in points (`Science.augment_cost`), not DATA and credits, so the credit reserve
+no longer gates it. It runs inside `lab`, before `sell_hold`, while the materials are aboard.
 
 Above `func augment(n: MapGen.MapNode) -> String:`:
 
@@ -486,6 +505,10 @@ THE PART'S PRICE DOES NOT MOVE (pick 3A): `Science.augment` leaves
 
 ## A science events line
 
+Nov 28: one line, taken whenever science is on and the fuel gate is open; refused (and counted
+in `refused`) when the gate is shut, declined with science off. A material always sells or feeds
+the Lab, so there is no point at which a reading stops being worth its fuel.
+
 Above `func _choose_science(opt: Dictionary) -> int:`:
 
 ```text
@@ -498,3 +521,20 @@ same gate the card greys: a reading never takes the tank under the way out).
 Otherwise risky while the hull is above half (and, for the cautious pilot,
 only at odds of RISK_FLOOR or better), else careful. Draws from no stream.
 ```
+
+## The desks haul
+
+The sim plays no mini game, so `desk_haul` stands in for the desk: right after a reading
+resolves it pays `ScienceHaul.pay` at the grade `DESK_SCORE` (0.6) earns under the site's
+ceiling, into the hold as a player's haul lands. 0.6 is a middling player: under a rare
+ceiling it pays uncommon, under epic rare, under legendary rare. A fixed number, no stream, so
+a run with science off still flies exactly the run main flew. The material row itself comes
+off `Rng.derive(&"science_haul", index)`, as in the game.
+
+## Materials kept for the lab
+
+`sell_hold` sold every material at every dock, which was right while materials only sold. Now
+the Lab is paid in them, so the pilot keeps the richest materials up to what the Lab could
+still take (`lab_wants`: the rest of the board plus the grade steps left) and sells the rest.
+With science off it keeps none, as before. A person does the same: they carry what the Lab
+wants and sell the surplus.

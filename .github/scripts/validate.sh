@@ -2224,12 +2224,11 @@ fi
 unit_sciencesimtest() {
 step "The sim pilot flies science"
 # Science (Phase 12): `-- sim science=on|off|ignore` and Policy's choices. The
-# flag sets the world and the pilot; with science off no science event rolls
-# and DATA stays 0; a reading takes the risky line on a full tank, the careful
-# one when hurt, the buyer's credits behind the fuel gate; at a dock film is
-# read before it is sold, the cheapest step is bought, AUGMENT keeps the
-# reserve and goes on once a visit; and five seeded runs of the sim's own loop
-# earn DATA, buy a step and print the report's `science:` lines.
+# flag sets the world and the pilot; with science off no science event rolls;
+# a reading is taken while the fuel gate is open and pays a material into the
+# hold; at a dock the Lab's points buy the cheapest step, AUGMENT goes on once a
+# visit, both paid in materials; and five seeded runs of the sim's own loop win
+# materials, buy a step and print the report's `science:` lines.
 if ALLOW_EXTRA='resources still in use at exit|RID allocations of type .* were leaked at exit' \
 		run_godot sciencesimtest 300 --headless --path "$PROJECT" -- sheet=ScienceSimTest; then
 	if grep -qE '^sciencesimtest: PASS' "$LOG_DIR/sciencesimtest.log"; then
@@ -2249,15 +2248,13 @@ if run_godot sim $((90 + SIM_RUNS * 9)) --headless --path "$PROJECT" -- sim "run
 	if grep -qE '^runs [0-9]+ · wins' "$LOG_DIR/sim.log"; then
 		ok "simulator reached its report"
 		grep -E '^runs |^avg |^looted |^death causes|^stranded|^science:|^routines:' "$LOG_DIR/sim.log" | sed 's/^/        /'
-		# SCIENCE (Phase 12). The gate's sim flies science on (the default), so
-		# the report has its `science: DATA` line, and forty runs that earned
-		# no DATA at all mean the readings, the bench or the pilot stopped
-		# paying. (`science=ignore` prints DATA 0.0 on purpose; the gate never
-		# runs it.)
-		if ! grep -qE '^science: DATA ' "$LOG_DIR/sim.log"; then
-			bad "the sim's report has no science: DATA line (science on is the default)"
-		elif grep -qE '^science: DATA 0\.0 a run' "$LOG_DIR/sim.log"; then
-			bad "the sim earned no DATA in $SIM_RUNS runs with science on"
+		# SCIENCE (Phase 12; materials since Nov 28). The gate's sim flies science on, so the
+		# report has its `science: hauls` line, and forty runs with no haul at all mean the
+		# readings, the desk's stand-in or the pilot stopped paying.
+		if ! grep -qE '^science: hauls ' "$LOG_DIR/sim.log"; then
+			bad "the sim's report has no science: hauls line (science on is the default)"
+		elif grep -qE '^science: hauls 0\.0 a run' "$LOG_DIR/sim.log"; then
+			bad "the sim's pilot won no material in $SIM_RUNS runs with science on"
 		fi
 	else
 		bad "simulator never printed its report — a run is stuck or the boot path changed"

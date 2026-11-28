@@ -408,14 +408,7 @@ static func tell(px: MiniPix, text: String, icons: Array[String] = [], t := 0.0,
 
 ## The tiers' names, as the haul's [TIER] says them; their ink is `MiniPix.TIERS` (the item colours).
 const TIERS: Array[String] = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"]
-## The result card: centred on x 75 and the tell card's centre row 53 (rows 33-73); its lines'
-## padding, its width's bounds (x 3-146 at most), and the wait after the end.
-const CARD_CX := 75
-const CARD_CY := 53
-const CARD_PAD := 8
-const CARD_MIN_W := 79
-const CARD_MAX_W := 144
-const CARD_H := 41
+## The wait after the end before the result card (the pull, `MiniLadder`) comes up.
 const CARD_DELAY := 0.6
 ## A toast: rows 12-22 (2 under the header rule), centred on x 75; full for 0.9 s, gone at 1.2 s.
 const TOAST_Y := 12
@@ -435,55 +428,6 @@ static func box(px: MiniPix, x: int, y: int, w: int, h: int) -> void:
 ## A tier's ink (0 common to 4 legendary): the name's colour on the card.
 static func tier_ink(tier: int) -> Color:
 	return MiniPix.TIERS[clampi(tier, 0, 4)]
-
-
-static func card_tag(tier: int) -> String:
-	return "[%s]" % TIERS[clampi(tier, 0, 4)]
-
-
-## Whether NAME [TIER] fits on the card; a name too long for both drops its [TIER].
-static func card_full(status: String, haul: String, tier: int) -> bool:
-	return haul == "" or maxi(maxi(tw(status), tw(haul + " " + card_tag(tier))), 33) + 2 * CARD_PAD <= CARD_MAX_W
-
-
-## The card's box for an END word, the haul's NAME and its tier (`cardRect`).
-static func card_rect(status: String, haul: String, tier: int) -> Rect2i:
-	var hl := tw(haul + " " + card_tag(tier)) if haul != "" else 0
-	var w := maxi(maxi(tw(status), hl), 33) + 2 * CARD_PAD
-	if not card_full(status, haul, tier):
-		w = maxi(maxi(tw(status), tw(haul)), 33) + 2 * CARD_PAD
-	w = clampi(w, CARD_MIN_W, CARD_MAX_W)
-	return Rect2i(CARD_CX - (w >> 1), CARD_CY - (CARD_H >> 1), w, CARD_H)
-
-
-## LEAVE on the card `b`: the kit's button, 33x13, centred, 25 rows down.
-static func card_leave(b: Rect2i) -> Rect2i:
-	return Rect2i(CARD_CX - 16, b.position.y + 25, 33, BTN_H)
-
-
-## THE RESULT CARD (A): the END word in its kind's colour, a rule, NAME [TIER] (the name in its
-## tier's ink, [TIER] quiet) and an amber LEAVE, over the play area. `t`: seconds since the end;
-## nothing before CARD_DELAY (an empty Rect2i). Returns its box.
-static func result_card(px: MiniPix, status: String, kind: String, haul: String, tier: int, t: float) -> Rect2i:
-	if t < CARD_DELAY:
-		return Rect2i()
-	var b := card_rect(status, haul, tier)
-	var x := b.position.x
-	var y := b.position.y
-	var cx := x + (b.size.x >> 1)
-	box(px, x, y, b.size.x, b.size.y)
-	px.text(status, cx - (tw(status) >> 1), y + 5, ink(kind))
-	px.rect(x + 6, y + 13, b.size.x - 12, 1, MiniPix.LINE)
-	if haul != "":
-		var full := card_full(status, haul, tier)
-		var line := haul + " " + card_tag(tier) if full else haul
-		var hx := cx - (tw(line) >> 1)
-		px.text(haul, hx, y + 17, tier_ink(tier))
-		if full:
-			px.text(card_tag(tier), hx + (haul.length() + 1) * 4, y + 17, MiniPix.COLD)
-	var lb := card_leave(b)
-	button(px, lb.position.x, lb.position.y, lb.size.x, lb.size.y, "LEAVE", "active")
-	return b
 
 
 ## A TOAST (a LIVE word): the same box, 11 tall, its text in its kind's colour; full for 0.9 s,

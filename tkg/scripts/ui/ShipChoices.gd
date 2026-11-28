@@ -60,6 +60,14 @@ var _age := 0.0
 const SPOT_SETTLE_S := 0.25
 ## The pieces of the scene round whoever talks (other ships, loose bits): the event tag keeps off them.
 var _others: Array[Rect2] = []
+## The desk's haul in flight over the ship (`ShipTagArt.draw_haul`): {source, tier, t}; empty, none.
+var _haul: Dictionary = {}
+## The result box, while one is up, and its words one by one (`result_words`).
+var _box: Mark = null
+var _said: Array[String] = []
+## A science site has no one talking: an empty text stands in for the event tag's, so the page runs
+## the way an event's does.
+var _quiet: SignalText = null
 
 
 ## One choice on the ship: the part, its box, its label, the box you can click, and what it does.
@@ -114,6 +122,34 @@ func event(title: String, tag: String, tag_ink: Color, words: String) -> SignalT
 	return event_tag.body
 
 
+## A SCIENCE SITE ON YOUR SHIP (Jon, Nov 28, A): no one talks and nothing is sold. One DESK bracket on
+## the bridge, its tag showing the pay before you go; NOT NOW on the bow. `d`: `ShipTagArt.desk_want`'s.
+## Why: docs/why/ShipTagArt.md#the-desk-tag-and-the-result-box
+func desk(d: Dictionary, c: Dictionary) -> SignalText:
+	_clear(&"event")
+	_spot = {}
+	_age = 0.0
+	var said := EncounterDrawer.choice_note(drawer.node, c)
+	var tag := d.duplicate()
+	# (what it burns, as every reading's label says it; FLARE when the tank cannot pay it)
+	tag.note = String(said[&"note"]).to_upper()
+	tag.note_ink = said[&"tone"]
+	var m := _mark(&"bridge", String(d.get("site", "")), "", UITheme.COLD, "Desk", drawer.choose.bind(0))
+	m.tag.desk = tag
+	m.tag.size = m.tag.want()
+	m.tag.live = bool(said[&"open"])
+	m.hit.live = m.tag.live
+	_mark(ShipParts.LEAVE, "%s: NOT NOW" % ShipParts.word_of(ShipParts.LEAVE), "", UITheme.COLD, "NotNow", drawer.not_now)
+	showing = false
+	_in = 0.0
+	_show_marks(false)
+	_quiet = SignalText.new()
+	_quiet.name = "DeskText"
+	_quiet.visible = false
+	add_child(_quiet)
+	return _quiet
+
+
 ## The text is all here: the choices come onto the ship a beat later (at once with no motion).
 func text_done() -> void:
 	if mode != &"event" or showing:
@@ -141,20 +177,16 @@ func result(out: Dictionary) -> SignalText:
 	elif fight:
 		word = "ENGAGED"
 		ink = UITheme.LEAVE
-	# (the same event tag, where it stood, with their answer in it: who spoke has not changed)
-	_event_tag(String(o.get("title", "")).to_upper(), "", UITheme.COLD, String(res.get("text", "")), UITheme.CHILL)
-	if out.get("checked", false):
-		_rows.append(["%s · %s" % [String(out.get("odds", "")), word], ink])
-	elif word != "RESOLVED":
-		_rows.append([word, ink])
-	for b: Dictionary in out.get("bill", []):
-		if int(b.n) != 0:
-			_rows.append(["%+d %s" % [int(b.n), String(b.name)], UITheme.HOT if bool(b.good) else b.tone])
-	if OptionResolve.shows_reward(out) and not Run.dead:
-		if Run.jetsam_left(drawer.node, Run.sector_jetsam(drawer.node, false)) > 0:
-			_loot(_loot_word(out), "Reward", drawer.open_reward)
-		else:
-			_rows.append(["TAKEN", UITheme.COLD])
+	# (the same event tag, where it stood, with their answer in it: who spoke has not changed; a
+	# science site had no one talking, and its result is the box alone)
+	var said := String(res.get("text", ""))
+	if not OptionTable.is_science(o) or said != "":
+		_event_tag(String(o.get("title", "")).to_upper(), "", UITheme.COLD, said, UITheme.CHILL)
+	else:
+		_quiet = SignalText.new()
+		_quiet.visible = false
+		add_child(_quiet)
+	_result_box(out, word, ink)
 	if out.get("stay", false):
 		_loot("CHOOSE AGAIN", "ChooseAgain", drawer.open.bind(drawer.opt))
 	if fight:
@@ -163,7 +195,67 @@ func result(out: Dictionary) -> SignalText:
 	else:
 		_bridge()
 	_arrive(false)
-	return event_tag.body
+	return event_tag.body if event_tag != null else _quiet
+
+
+## THE ONE RESULT BOX over your ship (Jon, Nov 28): what you got, then what you paid. A desk's haul
+## first, in its tier's colour, with its container; then the band or ENGAGED; then the gains; the
+## pile's count (pressed, it opens SECTOR LOOT); and what it cost on one line.
+## Why: docs/why/ShipTagArt.md#the-desk-tag-and-the-result-box
+func _result_box(out: Dictionary, word: String, ink: Color) -> void:
+	var rows: Array = []
+	_said.clear()
+	var edge := UITheme.MARK
+	var h: Dictionary = out.get("haul", {})
+	if not h.is_empty():
+		var tier := StringName(h.get("tier", &"common"))
+		edge = MaterialArt.ink(tier)
+		rows.append({text = "%s · %s" % [String(h.get("name", "")).to_upper(), String(tier).to_upper()],
+			ink = edge, source = StringName(h.get("source", &"mining")), tier = tier})
+		if not bool(h.get("held", true)):
+			rows.append({text = "NO ROOM · IN %s" % LocalEventDrawer.LOOT_WORD, ink = UITheme.FLARE})
+		_haul = {source = StringName(h.get("source", &"mining")), tier = tier, t = 0.0}
+	if out.get("checked", false):
+		rows.append({text = "%s · %s" % [String(out.get("odds", "")), word], ink = ink})
+	elif word != "RESOLVED":
+		rows.append({text = word, ink = ink})
+	var paid: PackedStringArray = []
+	for b: Dictionary in out.get("bill", []):
+		if int(b.n) == 0:
+			continue
+		if bool(b.good):
+			rows.append({text = "%+d %s" % [int(b.n), String(b.name)], ink = UITheme.HOT})
+			_said.append(String(rows[-1].text))
+		else:
+			paid.append("%+d %s" % [int(b.n), String(b.name)])
+	var open := false
+	if OptionResolve.shows_reward(out) and not Run.dead:
+		open = Run.jetsam_left(drawer.node, Run.sector_jetsam(drawer.node, false)) > 0
+		rows.append({text = "%s · TAKE" % _loot_word(out) if open else "%s · TAKEN" % _loot_word(out),
+			ink = UITheme.HOT if open else UITheme.COLD})
+	if not paid.is_empty():
+		rows.append({text = "  ".join(paid), ink = UITheme.LEAVE})
+		_said.append_array(paid)
+	if rows.is_empty():
+		return
+	_box = _mark(&"", "", "", UITheme.COLD, "Reward" if open else "ResultBox",
+		drawer.open_reward if open else func() -> void: pass)
+	_box.tag.rows = rows
+	_box.tag.edge = edge
+	# (the pile's word, +1 ITEM, as the stack's loot word said it)
+	_box.tag.verb = _loot_word(out) if open else ""
+	_box.tag.loot = true
+	_box.tag.size = _box.tag.want()
+
+
+## The result box's stat words one by one, what you got then what you paid: "+60 CREDITS", "-5 HULL".
+func result_words() -> Array[String]:
+	return _said.duplicate()
+
+
+## The result box, once it is laid out and shown over the ship; null before.
+func result_box() -> Control:
+	return _box.tag if _box != null and _box.tag.visible else null
 
 
 ## "+1 ITEM", "+2 ITEMS": how many things landed on the pile (Jon, Nov 15: a count, not pictures).
@@ -226,6 +318,13 @@ func _clear(m: StringName) -> void:
 				t.queue_free()
 	_marks.clear()
 	_rows.clear()
+	_box = null
+	_said.clear()
+	_haul = {}
+	if _quiet != null:
+		remove_child(_quiet)
+		_quiet.queue_free()
+		_quiet = null
 	if event_tag != null:
 		remove_child(event_tag)
 		event_tag.queue_free()
@@ -333,6 +432,10 @@ func _process(delta: float) -> void:
 		if _wait < 0.0:
 			_arrive(true)
 	_age += delta
+	if not _haul.is_empty() and showing and _on_ship > 0.0:
+		_haul.t = float(_haul.t) + delta
+		if ShipTagArt.haul_moving(float(_haul.t)):
+			queue_redraw()
 	if _age <= SPOT_SETTLE_S + delta and not _spot.is_empty():
 		_key = ""
 	if showing and _in < 1.0:
@@ -866,6 +969,10 @@ func _draw() -> void:
 			draw_string(f, Vector2(row[2]) + Vector2(0, asc), String(row[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, FS, Color(row[1] as Color, (row[1] as Color).a * _on_ship))
 	if not showing:
 		return
+	if not _haul.is_empty() and _box != null and _on_ship > 0.0 and not DisplaySettings.reduced_motion:
+		var box := _box.tag.position + ShipTagArt.box_icon_at() + Vector2(MaterialArt.W, MaterialArt.H) * 0.5
+		ShipTagArt.draw_haul(self, float(_haul.t), _hull.get_center(), box, _part_rect(&"hold").get_center(),
+			StringName(_haul.source), StringName(_haul.tier))
 	# THE RETICLE RIDES WITH THE SHIP (Jon, Nov 15: "the reticle can stay 'fixed' to the ship"): each
 	# bracket on its part where the ship is as this frame is drawn, arriving or zooming; the words
 	# wait for the ship to stop (`_settle_on_ship`). Why: docs/why/ShipChoices.md#nothing-on-a-moving-ship
@@ -965,6 +1072,11 @@ class Tag extends Control:
 	var loot := false
 	## The click box on a part: draws nothing.
 	var bare := false
+	## The DESK tag's pieces (`ShipTagArt.draw_desk`); empty, a plain label.
+	var desk: Dictionary = {}
+	## The result box's rows (`ShipTagArt.draw_box`) and its edge; empty, a plain label.
+	var rows: Array = []
+	var edge := UITheme.MARK
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		focus_mode = Control.FOCUS_NONE
@@ -986,6 +1098,10 @@ class Tag extends Control:
 	const LINE := 11.0
 
 	func want() -> Vector2:
+		if not desk.is_empty():
+			return ShipTagArt.desk_want(desk)
+		if not rows.is_empty():
+			return ShipTagArt.box_want(rows)
 		var f := UITheme.pixel_font()
 		var w := f.get_string_size(verb, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS).x
 		if cost != "":
@@ -1005,6 +1121,12 @@ class Tag extends Control:
 
 	func _draw() -> void:
 		if bare:
+			return
+		if not desk.is_empty():
+			ShipTagArt.draw_desk(self, size, desk, hot, live)
+			return
+		if not rows.is_empty():
+			ShipTagArt.draw_box(self, size, rows, edge, hot)
 			return
 		var f := UITheme.pixel_font()
 		var asc := f.get_ascent(ShipChoices.FS)

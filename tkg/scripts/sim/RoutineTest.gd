@@ -75,14 +75,13 @@ func _own(ids: Array) -> void:
 
 ## A board whose FRAME sells DAMAGE CONTROL next: QUIET RUNNING dropped, the way
 ## a deal can lay it out, PATCH CREW and BLACK BOX already bought (it is FRAME's
-## top step, rank 3), with the DATA to buy it.
+## top step, rank 3). `Run.buy_step` raises it; the Lab's bill is `Science.buy`'s (AugmentTest).
 func _board_with_damage_control() -> void:
 	var b: Array[StringName] = [&"patch_crew", &"black_box", &"damage_control",
 		&"spare_cells", &"vent_timing", &"cold_open",
 		&"wide_sweep", &"fuel_trim", &"evasion_tables"]
 	Run.board = b
 	Run.board_owned = PackedInt32Array([2, 0, 0])
-	Run.data = 99
 
 
 func _gauge(key: StringName, bare := false) -> int:
@@ -556,14 +555,13 @@ func _swap() -> void:
 	_ok("the yard reads a new frame at full with DAMAGE CONTROL: HULL %d, want %d" % [hull_pips, full_pips],
 		hull_pips == full_pips)
 	# A new run clears it all.
-	Run.data = 30
 	Run.black_box_spent = true
 	Rng.forced = SEED
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
-	_ok("a new run clears it: %d owned, %d DATA, owned %s, box spent %s, board %d, hull %d/%d"
-		% [Run.owned_routines().size(), Run.data, str(Array(Run.board_owned)), Run.black_box_spent,
+	_ok("a new run clears it: %d owned, owned %s, box spent %s, board %d, hull %d/%d"
+		% [Run.owned_routines().size(), str(Array(Run.board_owned)), Run.black_box_spent,
 			Run.board.size(), Run.hp, Run.max_hp()],
-		Run.owned_routines().is_empty() and Run.data == 0 and Run.board_owned == PackedInt32Array([0, 0, 0])
+		Run.owned_routines().is_empty() and Run.board_owned == PackedInt32Array([0, 0, 0])
 		and not Run.black_box_spent and Run.board.size() == 9 and Run.routines_granted.is_empty()
 		and Run.routine_int(&"max_hull") == 0 and Run.hp == Run.max_hp())
 

@@ -152,29 +152,26 @@ var _tr: Dictionary = {}
 
 ## SCIENCE, one entry a run (`_report_science`).
 ## Why: docs/why/HeadlessSim.md#science
-var sc_data: Array = []
-var sc_careful: Array = []
-var sc_risky: Array = []
-var sc_film: Array = []
-var sc_relic: Array = []
+var sc_hauls: Array = []
+var sc_haul_points: Array = []
+## The desk's hauls by grade, common to legendary, over every run.
+var sc_haul_tiers: Array = [0, 0, 0, 0, 0]
 var sc_unspent: Array = []
 var sc_met: Array = []
-var sc_data_line: Array = []
-var sc_credits_line: Array = []
 var sc_fuel: Array = []
 var sc_refused: Array = []
 var sc_steps: Array = []
+var sc_step_points: Array = []
 var sc_names: Dictionary = {}
+var sc_grades: Array = []
+var sc_grade_points: Array = []
 var sc_aug: Array = []
-var sc_aug_data: Array = []
-var sc_aug_credits: Array = []
+var sc_aug_points: Array = []
 var sc_affixes: Dictionary = {}
 var sc_credits_in: Array = []
 var sc_event_credits: Array = []
 var sc_trim: Array = [0, 0]
 var sc_no_trim: Array = [0, 0]
-var _data_in := 0
-var _data_seen := 0
 var _event_credits := 0
 
 ## Entry point. Reads `runs=N` from the user args after `--`, plays that many
@@ -266,9 +263,9 @@ func run_sim() -> void:
 	if policy.human:
 		print("HUMAN policy: heads for the core, scores the chart, buys fuel for the way in.")
 	if science_mode == &"off":
-		print("SCIENCE off: no science events, no DATA, no board (the control cell).")
+		print("SCIENCE off: no science events, no Lab spending (the control cell).")
 	elif science_mode == &"ignore":
-		print("SCIENCE ignore: the world rolls its readings; the pilot sells every one and spends no DATA.")
+		print("SCIENCE ignore: the world rolls its readings; the pilot takes none and spends nothing at the Lab.")
 	print("fuel: start %d · tank %d" % [Run.start_fuel(), Run.fuel_cap()])
 	if _trace_path != "":
 		_trace_file = FileAccess.open(_trace_path, FileAccess.WRITE)
@@ -286,7 +283,6 @@ func run_sim() -> void:
 		if d > 0:
 			credits_in += d
 		_credits_seen = Run.credits)
-	listen_data()
 	hot = "hot" in OS.get_cmdline_user_args()
 	# The control cell. Comparing `nohellbender` against the default on one build
 	# is what says what the roamer costs, without keeping a second checkout.
@@ -399,24 +395,15 @@ func _reset() -> void:
 	credits_in = 0
 	core_fights = 0
 	core_wins = 0
-	for a in [sc_data, sc_careful, sc_risky, sc_film, sc_relic, sc_unspent, sc_met,
-			sc_data_line, sc_credits_line, sc_fuel, sc_refused, sc_steps, sc_aug,
-			sc_aug_data, sc_aug_credits, sc_credits_in, sc_event_credits]:
+	for a in [sc_hauls, sc_haul_points, sc_unspent, sc_met, sc_fuel, sc_refused, sc_steps,
+			sc_step_points, sc_grades, sc_grade_points, sc_aug, sc_aug_points, sc_credits_in,
+			sc_event_credits]:
 		(a as Array).clear()
+	sc_haul_tiers = [0, 0, 0, 0, 0]
 	sc_names = {}
 	sc_affixes = {}
 	sc_trim = [0, 0]
 	sc_no_trim = [0, 0]
-
-## DATA IN, the way `credits_in` is counted: every change to `Run.data` goes
-## through `add_data`, which emits `resources_changed`. Its own connection, so
-## a harness playing `_play_one` without `run_sim` can count it too.
-func listen_data() -> void:
-	Sig.resources_changed.connect(func() -> void:
-		var dd := Run.data - _data_seen
-		if dd > 0:
-			_data_in += dd
-		_data_seen = Run.data)
 
 ## `science=`'s mode: &"on", &"off" or &"ignore", or &"" for anything else.
 static func parse_science(arg: String) -> StringName:
@@ -466,8 +453,6 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 		Run.unlocked_manufacturers = pin_unlocked.duplicate()
 	grant_at_launch()
 	_credits_seen = Run.credits
-	_data_seen = Run.data
-	_data_in = 0
 	_event_credits = 0
 	var credits_in0 := credits_in
 	var dry0 := stranded_no_fuel
@@ -653,8 +638,7 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 		_tr.refuel_stops = policy.refuel_stops
 		_tr.rescues = policy.rescues
 		_tr.kills = Run.kills
-		_tr.data_in = _data_in
-		_tr.data_end = Run.data
+		_tr.points_end = Science.hold_points()
 		_tr.steps = Array(Run.board_owned)
 		_tr.sci = policy.sci.duplicate(true)
 		_trace_file.store_line(JSON.stringify(_tr))
@@ -1050,18 +1034,20 @@ static func _steps() -> int:
 ## share of `credits_in`; `dry` whether it ended a dry-tank strand.
 func _science_run(credits_gained: int, dry: bool) -> void:
 	var s: Dictionary = policy.sci
-	sc_data.append(_data_in)
-	sc_careful.append(int(s.data_careful))
-	sc_risky.append(int(s.data_risky))
-	sc_film.append(int(s.data_film))
-	sc_relic.append(int(s.data_relic))
-	sc_unspent.append(Run.data)
+	var hauls := 0
+	for k in 5:
+		hauls += int((s.hauls as Array)[k])
+		sc_haul_tiers[k] = int(sc_haul_tiers[k]) + int((s.hauls as Array)[k])
+	sc_hauls.append(hauls)
+	sc_haul_points.append(int(s.haul_points))
+	sc_unspent.append(Science.hold_points())
 	sc_met.append(int(s.met))
-	sc_data_line.append(int(s.careful) + int(s.risky))
-	sc_credits_line.append(int(s.credits))
 	sc_fuel.append(int(s.fuel))
 	sc_refused.append(int(s.refused))
 	sc_steps.append(_steps())
+	sc_step_points.append(int(s.step_points))
+	sc_grades.append(int(s.grades))
+	sc_grade_points.append(int(s.grade_points))
 	for b in DB.BRANCHES.size():
 		for k in clampi(Run.board_owned[b], 0, 3):
 			if b * 3 + k >= Run.board.size():
@@ -1069,8 +1055,7 @@ func _science_run(credits_gained: int, dry: bool) -> void:
 			var id: StringName = Run.board[b * 3 + k]
 			sc_names[id] = int(sc_names.get(id, 0)) + 1
 	sc_aug.append(int(s.augments))
-	sc_aug_data.append(int(s.aug_data))
-	sc_aug_credits.append(int(s.aug_credits))
+	sc_aug_points.append(int(s.aug_points))
 	for a in s.affixes:
 		sc_affixes[a] = int(sc_affixes.get(a, 0)) + int(s.affixes[a])
 	sc_credits_in.append(credits_gained)
@@ -1097,7 +1082,7 @@ static func _pct(a: Array, q: float) -> float:
 	return float(s[clampi(int(ceil(q * s.size())) - 1, 0, s.size() - 1)])
 
 
-## SCIENCE (plan §6). Every line starts `science:`, `routines:`, `augments:`,
+## SCIENCE (plan §6). Every line starts `science:`, `routines:`, `grades:`, `augments:`,
 ## `strand:` or `credits:`, so the gate can grep them; with science off one
 ## `science: off` line stands for the rest, and `credits:` still prints, since
 ## credits a run against `off` is one of the study's bands.
@@ -1110,21 +1095,16 @@ func _report_science() -> void:
 ## `_report_science`'s lines, for the report and for `-- sheet=ScienceSimTest`.
 func science_lines() -> PackedStringArray:
 	var out := PackedStringArray()
-	var r := float(maxi(1, sc_data.size()))
 	if science_mode == &"off":
-		out.append("science: off (the control cell: no science events, no DATA, no board)")
+		out.append("science: off (the control cell: no science events, no Lab spending)")
 	else:
 		if science_mode == &"ignore":
-			out.append("science: ignore (the pilot sells every reading and spends no DATA)")
-		out.append("science: DATA %.1f a run (median %.0f, p10 %.0f, p90 %.0f) · careful %.1f risky %.1f · film %.1f · relic %.1f · unspent at end %.1f"
-			% [_mean(sc_data), _median(sc_data), _pct(sc_data, 0.1), _pct(sc_data, 0.9),
-				_mean(sc_careful), _mean(sc_risky), _mean(sc_film), _mean(sc_relic),
-				_mean(sc_unspent)])
-		var met := _mean(sc_met) * r
-		out.append("science: %.2f science events met a run · DATA line %.0f%% · credits line %.0f%% · fuel on science %.1f a run · fuel gate shut %.2f a run"
-			% [_mean(sc_met), 100.0 * _mean(sc_data_line) * r / maxf(1.0, met),
-				100.0 * _mean(sc_credits_line) * r / maxf(1.0, met), _mean(sc_fuel),
-				_mean(sc_refused)])
+			out.append("science: ignore (the pilot takes no reading and spends nothing at the Lab)")
+		out.append("science: hauls %.1f a run (median %.0f, p10 %.0f, p90 %.0f) · %.1f points a run · by grade %s · points in the hold at end %.1f"
+			% [_mean(sc_hauls), _median(sc_hauls), _pct(sc_hauls, 0.1), _pct(sc_hauls, 0.9),
+				_mean(sc_haul_points), str(sc_haul_tiers), _mean(sc_unspent)])
+		out.append("science: %.2f readings taken a run · fuel on science %.1f a run · fuel gate shut %.2f a run"
+			% [_mean(sc_met), _mean(sc_fuel), _mean(sc_refused)])
 		var won: Array = []
 		var lost: Array = []
 		for row in st_rows:
@@ -1132,10 +1112,11 @@ func science_lines() -> PackedStringArray:
 		var names := {}
 		for id in sc_names:
 			names[String(DB.routines[id].name)] = sc_names[id]
-		out.append("routines: %.1f a run at end, median at the core %.1f won / %.1f lost (%d / %d) · by name %s"
-			% [_mean(sc_steps), _median(won), _median(lost), won.size(), lost.size(), str(names)])
-		out.append("augments: %.2f a run · DATA %.1f · credits %.1f · affixes %s"
-			% [_mean(sc_aug), _mean(sc_aug_data), _mean(sc_aug_credits), str(sc_affixes)])
+		out.append("routines: %.1f a run at end (%.1f points), median at the core %.1f won / %.1f lost (%d / %d) · by name %s"
+			% [_mean(sc_steps), _mean(sc_step_points), _median(won), _median(lost), won.size(), lost.size(), str(names)])
+		out.append("grades: %.2f steps a run · %.1f points" % [_mean(sc_grades), _mean(sc_grade_points)])
+		out.append("augments: %.2f a run · %.1f points · affixes %s"
+			% [_mean(sc_aug), _mean(sc_aug_points), str(sc_affixes)])
 		out.append("strand: with FUEL TRIM %d/%d (%.1f%%) · without %d/%d (%.1f%%)"
 			% [sc_trim[0], sc_trim[1], 100.0 * sc_trim[0] / maxi(1, sc_trim[1]),
 				sc_no_trim[0], sc_no_trim[1], 100.0 * sc_no_trim[0] / maxi(1, sc_no_trim[1])])

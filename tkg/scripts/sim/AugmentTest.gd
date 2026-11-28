@@ -33,7 +33,9 @@ func _run() -> void:
 	_strip_keeps_offer()
 	_lab_only_at_stations()
 	_board()
-	_bench()
+	_overpay()
+	_grade()
+	_no_data_recipes()
 	_science_off()
 	print("augmenttest: %s" % ("PASS" if _fails == 0 else "%d FAILURES" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -74,28 +76,44 @@ func _cards(m: ModuleData) -> Array[String]:
 		out.append("%s|%d|%s" % [c.name, c.rarity, c.describe()])
 	return out
 
-func _purse(data: int, credits: int) -> void:
-	Run.data = data
+## The hold's materials set to `commons` COIL STOCK (1 point each) and `epics` WRONG MASS (7), and
+## the credits to `credits`: the Lab is paid in materials, and credits must never move.
+func _purse(commons: int, credits: int = 1000, epics: int = 0) -> void:
+	for m in Science.hold_materials():
+		Run.take_from_hold(m)
+	for i in commons:
+		Run.stow(MaterialData.of(MaterialTable.by_id(&"coil_stock")))
+	for i in epics:
+		Run.stow(MaterialData.of(MaterialTable.by_id(&"wrong_mass")))
 	Run.credits = credits
+
+
+## `n` of the hold's commons, to pay with exactly.
+func _commons(n: int) -> Array:
+	var out: Array = []
+	for m in Science.hold_materials():
+		if m.tier == &"common" and out.size() < n:
+			out.append(m)
+	return out
+
+
+func _pts() -> int:
+	return Science.hold_points()
 
 # -------------------------------------------------------------------- the tests
 
 func _prices() -> void:
-	var aug: Array[int] = []
-	var strip: Array[int] = []
-	for dev in 5:
-		var n := MapGen.MapNode.new()
-		n.development = dev as MapGen.Development
-		aug.append(Market.augment_price(n))
-		strip.append(Market.strip_price(n))
-	_ok("AUGMENT is 5 DATA + %s credits (22/20/18/16/15 wanted)" % [aug],
-		aug == [22, 20, 18, 16, 15] and Science.AUGMENT_DATA == 5)
-	_ok("STRIP is 2 DATA + %s credits (11/10/9/8/7 wanted)" % [strip],
-		strip == [11, 10, 9, 8, 7] and Science.STRIP_DATA == 2)
 	var n0: MapGen.MapNode = _stations()[0]
-	var c := Science.augment_cost(n0)
-	_ok("augment_cost reads {data 5, credits %d} (%s)" % [Market.augment_price(n0), c],
-		int(c.data) == 5 and int(c.credits) == Market.augment_price(n0))
+	_ok("AUGMENT is %d points and STRIP %d, the same at every Lab, no credits" % [Science.augment_cost(n0), Science.strip_cost(n0)],
+		Science.augment_cost(n0) == 6 and Science.strip_cost(n0) == 3 and Science.augment_cost(_stations()[-1]) == 6)
+	var ladder: Array[int] = []
+	for t: StringName in [&"common", &"uncommon", &"rare", &"epic", &"legendary"]:
+		ladder.append(int(Science.POINTS[t]))
+	var rising := true
+	for i in range(1, ladder.size()):
+		rising = rising and ladder[i] > ladder[i - 1]
+	_ok("a rarer material is worth more (%s), every grade has a worth" % [ladder],
+		rising and ladder[0] == 1 and Science.POINTS.size() == MaterialTable.TIERS.size())
 
 func _offer() -> void:
 	var labs := _stations()
@@ -174,27 +192,26 @@ func _augment_fitted() -> void:
 	var cards0 := _cards(m)
 	var count0 := m.affixes.size()
 	var tmpl0 := _names((DB.modules[m.id] as ModuleData).affixes)
-	var price := Market.augment_price(lab)
 
-	# Short on either half: refused, nothing moves.
-	_purse(4, 1000)
-	_ok("4 DATA: refused", not Science.can_augment(m, lab)
-		and Science.augment(m, _affix("Reinforced"), lab) == "" and Run.data == 4 and Run.credits == 1000)
-	_purse(50, price - 1)
-	_ok("%d credits against %d: refused" % [price - 1, price], not Science.can_augment(m, lab)
-		and Science.augment(m, _affix("Reinforced"), lab) == "" and Run.data == 50)
-	_purse(50, 1000)
+	# A hold short of the bill: refused, nothing moves.
+	_purse(5)
+	_ok("5 points in the hold: refused", not Science.can_augment(m, lab)
+		and Science.augment(m, _affix("Reinforced"), lab) == "" and _pts() == 5 and Run.credits == 1000)
+	_purse(12, 0)
+	_ok("no credits needed: 12 points and 0 credits can augment", Science.can_augment(m, lab))
+	_ok("five commons dropped in do not cover 6: refused, nothing spent",
+		Science.augment(m, _affix("Reinforced"), lab, _commons(5)) == "" and _pts() == 12 and not m.augmented)
 	_ok("an affix not in the offer (Deregulated) is refused",
-		Science.augment(m, _affix("Deregulated"), lab) == "" and not m.augmented and Run.data == 50)
+		Science.augment(m, _affix("Deregulated"), lab) == "" and not m.augmented and _pts() == 12)
 	var stranger := (DB.modules[m.id] as ModuleData).duplicate(true) as ModuleData
 	_ok("a part that is not yours (not fitted, not in the hold) is refused",
 		not Science.can_augment(stranger, lab))
 
 	_lines.clear()
-	var line := Science.augment(m, _affix("Reinforced"), lab)
+	var line := Science.augment(m, _affix("Reinforced"), lab, _commons(6))
 	_ok("AUGMENT Reinforced: '%s'" % line, line != "" and _lines.has(line))
-	_ok("  it took 5 DATA and %d credits (50 to %d, 1000 to %d)" % [price, Run.data, Run.credits],
-		Run.data == 45 and Run.credits == 1000 - price)
+	_ok("  it took the six materials dropped in (12 to %d points), no credits (%d)" % [_pts(), Run.credits],
+		_pts() == 6 and Run.credits == 0)
 	_ok("  one affix added (%d to %d), the last is Reinforced, the part is AUGMENTED"
 			% [count0, m.affixes.size()],
 		m.affixes.size() == count0 + 1 and m.affixes[-1].name == "Reinforced" and m.augmented)
@@ -210,22 +227,21 @@ func _augment_fitted() -> void:
 		Run.max_hp() == max0 + 7 and Run.hp == hp0 + 7)
 
 	# ONCE PER PART, EVER.
-	_purse(50, 1000)
+	_purse(12)
 	var again: AffixData = Science.augment_offer(m, lab)[0]
 	_ok("a second AUGMENT is refused (nothing spent)", not Science.can_augment(m, lab)
-		and Science.augment(m, again, lab) == "" and Run.data == 50 and Run.credits == 1000)
+		and Science.augment(m, again, lab) == "" and _pts() == 12 and Run.credits == 1000)
 
 	# STRIP Reinforced off it: back to where it was, the mark kept.
-	var sp := Market.strip_price(lab)
 	_lines.clear()
-	var off := Science.strip(m, _affix("Reinforced"), lab)
+	var off := Science.strip(m, _affix("Reinforced"), lab, _commons(3))
 	_ok("STRIP Reinforced: '%s'" % off, off != "" and _lines.has(off))
-	_ok("  it took 2 DATA and %d credits" % sp, Run.data == 48 and Run.credits == 1000 - sp)
+	_ok("  it took 3 points (12 to %d), credits %d" % [_pts(), Run.credits], _pts() == 9 and Run.credits == 1000)
 	_ok("  %d/%d again, %d affixes, still AUGMENTED" % [Run.hp, Run.max_hp(), m.affixes.size()],
 		Run.hp == hp0 and Run.max_hp() == max0 and m.affixes.size() == count0 and m.augmented)
 	_ok("  and still refused a second AUGMENT", not Science.can_augment(m, lab))
 	_ok("  STRIP of an affix it does not have is refused",
-		Science.strip(m, _affix("Reinforced"), lab) == "" and Run.data == 48)
+		Science.strip(m, _affix("Reinforced"), lab) == "" and _pts() == 9)
 
 func _augment_hold() -> void:
 	var m := (DB.modules[&"kh20"] as ModuleData).duplicate(true) as ModuleData
@@ -240,7 +256,7 @@ func _augment_hold() -> void:
 	var hp0 := Run.hp
 	var max0 := Run.max_hp()
 	_purse(10, 100)
-	var line := Science.augment(m, _affix("Reinforced"), lab)
+	var line := Science.augment(m, _affix("Reinforced"), lab, _commons(6))
 	_ok("AUGMENT Reinforced in the hold: max hull %d to %d, hull %d to %d"
 			% [max0, Run.max_hp(), hp0, Run.hp],
 		line != "" and m.augmented and Run.max_hp() == max0 and Run.hp == hp0)
@@ -252,17 +268,15 @@ func _strip_contraband() -> void:
 	if not _ok("a Deregulated part in the hold, contraband", Run.stow(m) and m.contraband):
 		return
 	var lab: MapGen.MapNode = _stations()[0]
-	_purse(1, 1000)
-	_ok("1 DATA: STRIP refused", Science.strip(m, _affix("Deregulated"), lab) == "" and m.contraband)
-	_purse(2, Market.strip_price(lab) - 1)
-	_ok("a credit short: STRIP refused", Science.strip(m, _affix("Deregulated"), lab) == "" and m.contraband)
-	_purse(2, Market.strip_price(lab))
+	_purse(2, 1000)
+	_ok("2 points: STRIP refused", Science.strip(m, _affix("Deregulated"), lab) == "" and m.contraband)
+	_purse(3, 0)
 	var line := Science.strip(m, _affix("Deregulated"), lab)
-	_ok("STRIP Deregulated: clean (%s), Gyro-Trimmed kept, DATA %d, credits %d, not marked"
-			% [_names(m.affixes), Run.data, Run.credits],
+	_ok("STRIP Deregulated: clean (%s), Gyro-Trimmed kept, points %d, credits %d, not marked"
+			% [_names(m.affixes), _pts(), Run.credits],
 		line != "" and not m.contraband and _names(m.affixes) == ["Gyro-Trimmed"]
-		and Run.data == 0 and Run.credits == 0 and not m.augmented)
-	_purse(5, 100)
+		and _pts() == 0 and Run.credits == 0 and not m.augmented)
+	_purse(6, 100)
 	_ok("  STRIP never marks a part: it can still be augmented", Science.can_augment(m, lab))
 	Run.take_from_hold(m)
 
@@ -272,7 +286,7 @@ func _strip_reactor() -> void:
 	var keep := m.affixes
 	m.affixes = [_affix("Bus-Fed")] as Array[AffixData]
 	var lab: MapGen.MapNode = _stations()[0]
-	_purse(50, 1000)
+	_purse(12)
 	# Squeeze the reactor so the fitted parts need that pip.
 	var hull_reactor := Run.hull.reactor
 	var level := Run.reactor_level()
@@ -287,7 +301,7 @@ func _strip_reactor() -> void:
 	_ok("STRIP Bus-Fed off a fitted part the reactor needs (draw %d, cap %d, %d without it) is refused"
 			% [Run.power_draw(), Run.power_cap(), cap_without],
 		needs and not Science.can_strip(m, _affix("Bus-Fed"), lab)
-		and Science.strip(m, _affix("Bus-Fed"), lab) == "" and Run.data == 50)
+		and Science.strip(m, _affix("Bus-Fed"), lab) == "" and _pts() == 12)
 	Run.hull.reactor = hull_reactor
 	_ok("  with the reactor to spare it comes off",
 		Science.strip(m, _affix("Bus-Fed"), lab) != "" and m.affixes.is_empty())
@@ -306,7 +320,7 @@ func _strip_keeps_offer() -> void:
 	var before: Array = []
 	for n in labs:
 		before.append(_names(Science.augment_offer(m, n)))
-	_purse(2, 1000)
+	_purse(3)
 	var line := Science.strip(m, _affix("Wide-Banded"), labs[0])
 	var moved: Array[String] = []
 	var short := 0
@@ -329,7 +343,7 @@ func _lab_only_at_stations() -> void:
 	m.affixes = [_affix("Reinforced")] as Array[AffixData]
 	if not _ok("a part in the hold for the Lab", Run.stow(m)):
 		return
-	_purse(100, 1000)
+	_purse(12)
 	var away: Array[String] = []
 	var tried := 0
 	for n: MapGen.MapNode in Run.map:
@@ -341,7 +355,7 @@ func _lab_only_at_stations() -> void:
 			away.append("%s %d" % [MapGen.NodeType.keys()[n.type], n.index])
 	_ok("no Lab at %d places that are not stations (%s), nothing spent" % [tried,
 			"none served" if away.is_empty() else ", ".join(away.slice(0, 4))],
-		tried > 0 and away.is_empty() and Run.data == 100 and Run.credits == 1000 and not m.augmented)
+		tried > 0 and away.is_empty() and _pts() == 12 and Run.credits == 1000 and not m.augmented)
 	_ok("  the same part at a station can be augmented", Science.can_augment(m, _stations()[0]))
 	Run.take_from_hold(m)
 
@@ -354,90 +368,106 @@ func _board() -> void:
 			and st[b][1].state == &"locked" and st[b][2].state == &"locked" \
 			and st[b][0].id == Run.board[b * 3] and [st[b][0].price, st[b][1].price, st[b][2].price] == [4, 10, 15]
 	_ok("a fresh board: each branch next, locked, locked at 4, 10, 15", shape)
-	_purse(3, 1000)
-	_ok("3 DATA: FRAME's first step is refused, nothing spent",
-		not Science.can_buy(0) and Science.buy(0) == "" and Run.data == 3 and Run.board_owned[0] == 0)
-	_purse(29, 0)
+	_purse(3)
+	_ok("3 points: FRAME's first step is refused, nothing spent",
+		not Science.can_buy(0) and Science.buy(0) == "" and _pts() == 3 and Run.board_owned[0] == 0)
 	var paid: Array[int] = []
 	for k in 3:
-		var was := Run.data
+		var cost: int = DB.BOARD_PRICES[k]
+		_purse(cost, 0)
 		var want: StringName = Run.board[k]
 		_lines.clear()
-		var line := Science.buy(0)
-		paid.append(was - Run.data)
-		_ok("  FRAME step %d: %s for %d DATA ('%s', logged once)" % [k + 1, DB.routines[want].name, was - Run.data, line],
+		var line := Science.buy(0, _commons(cost))
+		paid.append(cost - _pts())
+		_ok("  FRAME step %d: %s for %d points ('%s', logged once)" % [k + 1, DB.routines[want].name, cost - _pts(), line],
 			line != "" and _lines.count(line) == 1 and Run.has_routine(want) and Run.board_owned[0] == k + 1)
-	_ok("FRAME bought in order at %s, 0 DATA left" % [paid], paid == [4, 10, 15] and Run.data == 0)
-	_ok("a finished branch sells nothing", not Science.can_buy(0) and Science.buy(0) == "" and Run.data == 0)
+	_ok("FRAME bought in order at %s, the hold empty, no credits" % [paid], paid == [4, 10, 15] and _pts() == 0 and Run.credits == 0)
+	_purse(20)
+	_ok("a finished branch sells nothing", not Science.can_buy(0) and Science.buy(0) == "" and _pts() == 20)
 	st = Science.board_state()
 	_ok("the board reads FRAME owned x3, CORE next",
 		st[0].all(func(c: Dictionary) -> bool: return c.state == &"owned") and st[1][0].state == &"next")
-	_purse(9, 0)
+	_purse(9)
 	Science.buy(1)
-	_ok("CORE at 9 DATA: one step, 5 left; the 10 is refused and DATA is still 5",
-		Run.board_owned[1] == 1 and Run.data == 5 and Science.buy(1) == "" and Run.data == 5)
+	_ok("CORE at 9 points paying the cheapest: one step, 5 left; the 10 is refused and 5 stay",
+		Run.board_owned[1] == 1 and _pts() == 5 and Science.buy(1) == "" and _pts() == 5)
 	_ok("DRIVE's 2nd step cannot be bought before its 1st (owned %s)" % [Run.board_owned],
 		Run.next_step(2) == Run.board[6] and Run.board_owned[2] == 0)
 	Run.board_owned = PackedInt32Array([0, 0, 0])
 	Sig.ship_changed.emit()
 
-func _bench() -> void:
-	var n: MapGen.MapNode = null
-	for s in _stations():
-		if int(s.development) == 0:
-			n = s
-	if n == null:
-		n = _stations()[0]
-	var dev := int(n.development)
-	var by := {}
-	for r in Fabricator.available(n):
-		by[r.id] = r
-	_ok("a dev %d Lab's bench has DEVELOP FILM and READ FOR DATA (%s)" % [dev, by.keys()],
-		by.has(&"develop") and by.has(&"read"))
-	if not (by.has(&"develop") and by.has(&"read")):
-		return
-	var dvl: Dictionary = by[&"develop"]
-	var rd: Dictionary = by[&"read"]
-	_ok("both cost 0 credits (%d, %d)" % [Fabricator.price(n, dvl), Fabricator.price(n, rd)],
-		Fabricator.price(n, dvl) == 0 and Fabricator.price(n, rd) == 0)
-	_ok("DEVELOP's bill reads '%s'" % Fabricator.cost_line(n, dvl),
-		Fabricator.cost_line(n, dvl) == "1 survey film → 6 DATA")
-	_ok("READ's bill reads '%s'" % Fabricator.cost_line(n, rd),
-		Fabricator.cost_line(n, rd) == "1 precursor relic → 15 DATA")
-	_ok("RELIC ANALYSIS still prices in credits ('%s')" % Fabricator.cost_line(n, by[&"analysis"]),
-		Fabricator.cost_line(n, by[&"analysis"]).ends_with("credits"))
-	_purse(0, 0)
-	_ok("no film: DEVELOP refused", not Fabricator.can_make(n, dvl) and Fabricator.make(n, dvl) == "")
-	Run.stow(MaterialData.of(MaterialTable.by_id(&"survey_film")))
+## AN OVERPAY IS ALLOWED, THE EXTRA LOST (Nov 19): an epic (7) pays a 4-point step whole.
+func _overpay() -> void:
+	Run.board_owned = PackedInt32Array([0, 0, 0])
+	_purse(0, 1000, 1)
+	var epic: Array = Science.hold_materials()
+	var line := Science.buy(2, epic)
+	_ok("an epic pays DRIVE's 4-point step, the 3 over lost ('%s', %d points left)" % [line, _pts()],
+		line != "" and _pts() == 0 and Run.board_owned[2] == 1 and Run.credits == 1000)
+	_purse(3)
+	_ok("a material not in the hold pays nothing",
+		not Science.pay([MaterialData.of(MaterialTable.by_id(&"wrong_mass"))], 4) and _pts() == 3)
+	Run.board_owned = PackedInt32Array([0, 0, 0])
+	Sig.ship_changed.emit()
+
+
+## THE GRADE STEP (Jon, Nov 18): C to B to A to S in points, an artifact pays a whole step, the
+## damage carried over, nothing above S.
+func _grade() -> void:
+	var lab: MapGen.MapNode = _stations()[0]
+	var keep := Run.hull
+	Run.hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM), 0)
+	Sig.ship_changed.emit()
+	Run.hp = Run.max_hp() - 5
+	var max0 := Run.max_hp()
+	var cap0 := Run.hull.max_hull
+	_purse(11)
+	_ok("C grade: the step costs %d; 11 points refused" % Science.grade_cost(),
+		Science.grade_cost() == 12 and not Science.can_grade_up(lab) and Science.grade_up(lab) == "" and Run.hull.tier == 0)
+	_purse(0, 1000)
 	Run.stow(MaterialData.of(MaterialTable.by_id(&"relic")))
-	var line := Fabricator.make(n, dvl)
-	_ok("DEVELOP with 0 credits pays 6 DATA ('%s'), the film used" % line,
-		line != "" and Run.data == 6 and Run.credits == 0 and Run.material(&"survey_film") == 0)
-	line = Fabricator.make(n, rd)
-	_ok("READ with 0 credits pays 15 DATA ('%s'), the relic used" % line,
-		line != "" and Run.data == 21 and Run.credits == 0 and Run.material(&"relic") == 0)
+	_ok("a PRECURSOR RELIC alone pays the whole step", Science.can_grade_up(lab))
+	var line := Science.grade_up(lab, Science.hold_materials())
+	_ok("UPGRADE: '%s', now %s grade, hull %d to %d, still 5 down, the relic spent, no credits" % [line, Run.hull.tier_letter(), cap0, Run.hull.max_hull],
+		line != "" and Run.hull.tier == 1 and Run.hull.max_hull > cap0 and Run.max_hp() > max0
+		and Run.hp == Run.max_hp() - 5 and Run.material(&"relic") == 0 and Run.credits == 1000)
+	_ok("  the next step costs %d" % Science.grade_cost(), Science.grade_cost() == 20)
+	_ok("  an artifact on a board step is worth its 20 points, not a whole bill",
+		Science.paid([MaterialData.of(MaterialTable.by_id(&"relic"))], 99) == 20
+		and Science.paid([MaterialData.of(MaterialTable.by_id(&"relic"))], 99, true) == 99)
+	Run.hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM), 3)
+	_purse(20, 1000, 0)
+	_ok("S grade: no step above it", Science.next_grade(Run.hull) == null and Science.grade_cost() == 0
+		and not Science.can_grade_up(lab) and Science.grade_up(lab) == "")
+	_ok("not at a Lab: no step", not Science.can_grade_up(Run.map[0]) or Science.lab_here(Run.map[0]))
+	Run.hull = keep
+	Sig.ship_changed.emit()
+	Run.hp = Run.max_hp()
+
+
+## THE RECIPES PAGE IS GONE (Nov 18) and DATA with it: no recipe pays DATA.
+func _no_data_recipes() -> void:
+	var kinds: Array[String] = []
+	for r in DB.RECIPES:
+		kinds.append(String(r.kind))
+	_ok("no recipe pays DATA (%s)" % [kinds], not kinds.has("data"))
+
 
 func _science_off() -> void:
 	var n: MapGen.MapNode = _stations()[0]
 	var m := (DB.modules[&"kh20"] as ModuleData).duplicate(true) as ModuleData
 	m.affixes = [_affix("Gyro-Trimmed")] as Array[AffixData]
 	Run.stow(m)
-	_purse(100, 1000)
+	_purse(12, 1000, 2)
 	Run.board_owned = PackedInt32Array([0, 0, 0])
-	Run.stow(MaterialData.of(MaterialTable.by_id(&"survey_film")))
 	Run.science_off = true
-	var kinds: Array[String] = []
-	for r in Fabricator.available(n):
-		kinds.append(String(r.kind))
 	var offer := Science.augment_offer(m, n)
 	_ok("science off: no board step", not Science.can_buy(0) and Science.buy(0) == "")
 	_ok("science off: no AUGMENT", not Science.can_augment(m, n)
 		and Science.augment(m, offer[0], n) == "" and not m.augmented)
 	_ok("science off: no STRIP", not Science.can_strip(m, m.affixes[0], n)
 		and Science.strip(m, m.affixes[0], n) == "")
-	_ok("science off: the bench has no DATA recipe (%s)" % [kinds], not kinds.has("data"))
-	var dvl: Dictionary = DB.RECIPES.filter(func(r: Dictionary) -> bool: return r.id == &"develop")[0]
-	_ok("science off: DEVELOP cannot be made", not Fabricator.can_make(n, dvl) and Fabricator.make(n, dvl) == "")
-	_ok("science off: nothing spent (100 DATA, 1000 credits, %d affix)" % m.affixes.size(),
-		Run.data == 100 and Run.credits == 1000 and m.affixes.size() == 1 and Run.board_owned[0] == 0)
+	_ok("science off: no grade step", not Science.can_grade_up(n) and Science.grade_up(n) == "")
+	_ok("science off: nothing spent (%d points, 1000 credits, %d affix)" % [_pts(), m.affixes.size()],
+		_pts() == 26 and Run.credits == 1000 and m.affixes.size() == 1 and Run.board_owned[0] == 0)
 	Run.science_off = false

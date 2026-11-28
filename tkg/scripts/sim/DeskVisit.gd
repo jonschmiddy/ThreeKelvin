@@ -1,8 +1,8 @@
 extends Node
 
 ## The science desk end to end, windowed (`render.sh`): a reading on LOCAL, the push in, the room, the
-## card, the tap (the site's mini game, given up: taken once, with its haul), the outcome, back to
-## LOCAL; then a visit left with Esc before the tap. `-- sheet=DeskVisit [out=<dir>] [weight=light|medium|heavy]
+## card, the tap (the site's mini game, given up: taken once, its one material into the hold), the
+## pull (a click skips it), back to LOCAL; then a visit left with Esc before the tap. `-- sheet=DeskVisit [out=<dir>] [weight=light|medium|heavy]
 ## [manufacturer=<id>] [salvage=1]` writes a still of each beat; the hull picks the room.
 ## Why: docs/why/DeskScene.md#the-hook
 
@@ -83,6 +83,8 @@ func _run() -> void:
 	if _out != "":
 		DirAccess.make_dir_recursive_absolute(_out)
 	await Harness.frames(_tree, 2)
+	# (its mid-climb checks are the ladder's; the random reveals are MiniGameTest's)
+	MiniReveal.style = &"ladder"
 	Rng.forced = 4242
 	var wt := {"light": HullData.Weight.LIGHT, "heavy": HullData.Weight.HEAVY}.get(_arg("weight"), HullData.Weight.MEDIUM) as int
 	var mf := StringName(_arg("manufacturer")) if _arg("manufacturer") != "" else &"korvan"
@@ -101,8 +103,9 @@ func _run() -> void:
 		_end()
 		return
 	await _shot("1_local")
-	var data0 := Run.data
-	var pays := OptionTable.reading(1)
+	var mats0 := MiniGamePlay.materials(n)
+	var held0 := Science.hold_materials().size()
+	var fuel_want := Run.fuel - OptionTable.science_fuel()
 	sc._events.choose(0)
 	var up := await _until(func() -> bool: return _desk() != null, 30)
 	_h._ok("picking the reading opens the desk", up)
@@ -120,27 +123,35 @@ func _run() -> void:
 	var title_up := DeskTimeline.A + d.room.life.title_u + 1.0
 	await _until(func() -> bool: return d.ts >= title_up)
 	await _shot("4_title_card")
-	_h._ok("nothing is taken before the tap", Run.data == data0 and not d.taken)
+	_h._ok("nothing is taken before the tap", MiniGamePlay.materials(n) == mats0 and not d.taken)
 	d.tap()
 	if d.game != null:
 		# the reading plays as a mini game: nothing taken while it plays, Esc gives up (it still pays)
 		await Harness.frames(_tree, 90)
-		_h._ok("the tap starts the site's game, nothing taken yet", d.game.playing() and Run.data == data0)
+		_h._ok("the tap starts the site's game, nothing taken yet", d.game.playing() and MiniGamePlay.materials(n) == mats0)
 		var esc := InputEventAction.new()
 		esc.action = &"ui_cancel"
 		esc.pressed = true
 		Input.parse_input_event(esc)
 		await Harness.frames(_tree, 3)
 		_h._ok("Esc in the game gives up, the desk stays", not d.game.playing() and not d.leaving)
-	await _until(func() -> bool: return d._shown_at >= 0.0, 600)
-	await _until(func() -> bool: return d.ts >= d._shown_at + 1.5)
-	await _shot("5_outcome")
-	_h._ok("the tap took the reading once (DATA +%d, now +%d)" % [pays, Run.data - data0], Run.data - data0 == pays)
 	if d.game != null:
-		# A (Nov 20): the result card is up (GAVE UP and the haul); a click anywhere on the glass leaves
-		_h._ok("the result card is up after the give-up (%s)" % d.game.end_text, d.game.card_up() and d.game.end_text == MiniShell.GAVE_UP)
+		# the pull (Nov 28): mid-climb a click skips it to the landed card, which a click then takes
+		await _until(func() -> bool: return d.game.spinning() and d.game.pull_u() >= 0.4, 600)
+		await _shot("5_ladder_mid")
+		_h._ok("after the give-up the pull runs (%s), nothing leaves" % d.game.end_text,
+			d.game.spinning() and d.game.end_text == MiniShell.GAVE_UP and not d.game.leave_hit(Vector2(75, 70)))
+		MiniGamePlay.click_glass(d, Vector2(75, 70))
+		_h._ok("a click mid-pull skips it to the landed card (%s)" % d.game.haul, d.game.revealed and not d.leaving)
+	await _until(func() -> bool: return d._shown_at >= 0.0, 600)
+	await _until(func() -> bool: return d.ts >= d._shown_at + 1.0)
+	await _shot("5_outcome")
+	var haul: Dictionary = d.result.get("haul", {})
+	_h._ok("the tap took the reading once: its fuel, one material (%s, %s) into the hold" % [haul.get("name", "?"), haul.get("tier", "?")],
+		Run.fuel == fuel_want and MiniGamePlay.materials(n) == mats0 + 1 and Science.hold_materials().size() == held0 + 1 and bool(haul.get("held", false)))
+	if d.game != null:
 		MiniGamePlay.click_glass(d, Vector2(20, 110))
-		_h._ok("a click on the card's glass, off LEAVE, leaves", d.leaving)
+		_h._ok("a click on the landed card's glass, off TAKE, takes it and leaves", d.leaving)
 	else:
 		d.tap()
 		_h._ok("a tap after the outcome leaves", d.leaving)
@@ -154,10 +165,10 @@ func _run() -> void:
 	await Harness.frames(_tree, 90)
 	await _shot("8_back_on_local")
 	_h._ok("LOCAL shows the reading's result", sc._events.page == &"result")
-	_h._ok("and only once (DATA +%d)" % (Run.data - data0), Run.data - data0 == pays)
+	_h._ok("and only once (%d material)" % (MiniGamePlay.materials(n) - mats0), MiniGamePlay.materials(n) - mats0 == 1)
 	# a second visit, left with Esc before the tap
 	sc = await _local_with_reading(n)
-	var data1 := Run.data
+	var mats1 := MiniGamePlay.materials(n)
 	sc._events.choose(0)
 	await _until(func() -> bool: return _desk() != null, 30)
 	d = _desk()
@@ -170,8 +181,8 @@ func _run() -> void:
 		await Harness.frames(_tree, 3)
 		_h._ok("Esc leaves the desk", d.leaving)
 		await _until(func() -> bool: return _desk() == null, 1200)
-	_h._ok("left before the tap: nothing taken (DATA +%d), the event still up" % (Run.data - data1),
-		Run.data == data1 and n.taken.is_empty() and sc._events.page == &"event")
+	_h._ok("left before the tap: nothing taken (%+d material), the event still up" % (MiniGamePlay.materials(n) - mats1),
+		MiniGamePlay.materials(n) == mats1 and n.taken.is_empty() and sc._events.page == &"event")
 	_end()
 
 

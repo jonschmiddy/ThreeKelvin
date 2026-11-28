@@ -47,7 +47,7 @@ const LINES: Dictionary = {
 	&"promenade": "The shelf sells parts. Drag one down to the till to buy it. It goes in the hold.",
 	&"exchange": "Spare parts turn into credits here. Drag one to the counter to sell it.",
 	&"hiring_board": "Manufacturers post paid work here. Press SIGN on a note to take the job.",
-	&"research": "The lab takes DATA. Click the screen to spend it on a routine or a part.",
+	&"research": "The lab takes materials. Click the screen to spend them on a routine, a part or the hull.",
 	&"faults": "FAULTS clears a malfunction out of the deck, for a price.",
 	&"hull_sale": "That ship is for sale. TAKE IT trades ours in. It comes empty, so we move everything over.",
 	&"undock": "UNDOCK takes us back out when we're done here.",

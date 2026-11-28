@@ -62,15 +62,11 @@ static func toll(base: int) -> int:
 		* TOLL_SCALE[MapGen.tier(_here_danger())])))
 
 
-## THE DATA A CAREFUL READING PAYS, by `MapGen.tier` (science, pick 4B: about 70 a run); the
-## risky line pays two.
-## Why: docs/why/OptionTable.md#science-2
-const SCIENCE_PAY: Array[int] = [0, 5, 6, 8, 10, 14]
 ## WHAT A READING BURNS: you flew down there. One fuel at tiers 1 and 2, two from
-## tier 3, about a jump's worth. Burned on every band of a DATA line, a botch
-## included; the credits line burns none. `OptionResolve.affordable` refuses a
-## DATA line that would take the tank under `Run.fuel_floor()`, so the drain
-## always takes the whole amount.
+## tier 3, about a jump's worth. A reading pays a material at the desk, never DATA (Nov 28).
+## `OptionResolve.affordable` refuses a reading that would take the tank under
+## `Run.fuel_floor()`, so the drain always takes the whole amount.
+## Why: docs/why/OptionTable.md#science-2
 const SCIENCE_FUEL: Array[int] = [0, 1, 1, 2, 2, 2]
 ## HOW OFTEN: each rolled slot has this chance of being a science event, so a system of three
 ## holds one about half the time (`roll_for`).
@@ -78,11 +74,6 @@ const SCIENCE_FUEL: Array[int] = [0, 1, 1, 2, 2, 2]
 const SCIENCE_SHARE := 1.0 / 6.0
 ## A comet's reading in this share of the systems without one: about 1.5 a run.
 const COMET_SHARE := 0.1
-
-
-## The DATA a reading pays here: `mult` careful readings' worth.
-static func reading(mult := 1) -> int:
-	return SCIENCE_PAY[MapGen.tier(_here_danger())] * mult
 
 
 ## The fuel a reading burns here.

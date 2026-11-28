@@ -93,3 +93,20 @@ way toward the ground -- enough to tell two crates apart, not enough to
 shout -- and the EDGE and the pip stay full strength, because that is where
 identity is read from down a row of them.
 ```
+
+## Approved containers
+
+Jon approved one container per source on Nov 18 to 19 (the Lab mockups' option B, then the
+cosmic field bottle `cosmic_a` and the flight recorder `f3_a` for fight), tier by colour, sized by
+cells; the set is the scratchpad's `grade_up/m/f3_set.png`, columns 1 to 6. The game never drew
+them: the hold kept the banded crates below. Nov 28 they come in. The drawings are the approved
+Python scripts themselves, copied unchanged into `tools/art_containers/` (`containers.py`,
+`redo_containers.py`, `fight3.py`), and `bake.py` calls their `compose` to write each source,
+tier and footprint (1x1, 2x1, 3x1, 4x1, 2x2) at the hold's 40 px cell, with its tray, ring and pip,
+into `art/sprites/materials/containers/`. Baking rather than porting keeps the pixels exactly the
+ones he approved (the hold render matches f3_set.png at 2x); re-run `bake.py` after a change to a
+drawing.
+
+The small reads (a tag, a reel, a row, the result box) are the same 1x1 drawing box-filtered to
+16 px with its edge made whole pixels; drawn straight onto a 13 px canvas the scripts broke the
+shapes into pieces. `MaterialArt` loads both. An artifact with its own picture keeps it.
