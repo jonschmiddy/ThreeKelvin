@@ -1,7 +1,7 @@
 extends Node
 
 ## Stills of the choices on your own ship (`ShipChoices`), at the size you play at:
-## `-- sheet=ShipChoicesShot out=<dir> [hulls] [ids=a,b] [short=<json>] [custodian] [chart] [scan] [flash]` (needs a window,
+## `-- sheet=ShipChoicesShot out=<dir> [hulls] [ids=a,b] [short=<json>] [custodian] [chart] [scan] [flash] [sides]` (needs a window,
 ## `--resolution 1920x1080`). `short=` swaps in proposed text for the run only, from a file outside the repo.
 ## Why: docs/why/ShipChoices.md#on-your-ship
 
@@ -78,6 +78,8 @@ func _run() -> void:
 		await _scan()
 	elif "flash" in OS.get_cmdline_user_args():
 		await _flash(n)
+	elif "sides" in OS.get_cmdline_user_args():
+		await _sides()
 	else:
 		for k in ids.size():
 			await _steps(k, String(ids[k]))
@@ -136,6 +138,79 @@ func _station() -> void:
 			await _secs(4.0)
 			_shot("5_station_tag")
 			return
+
+
+## Every station side alongside, on a light, a medium and a heavy hull: a still each, and the boxes
+## (the plate's art against the view's edges, the tag, the bridge's word, the hull, the HUD) printed.
+func _sides() -> void:
+	var st: MapGen.MapNode = null
+	for raw in Run.map:
+		if (raw as MapGen.MapNode).type == MapGen.NodeType.STATION:
+			st = raw
+			break
+	_node(st.index)
+	Router.park_at_station(st)
+	for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
+		Run.fit_chassis(&"korvan", w, 0)
+		for id: StringName in StationSides.IDS:
+			StationSides.force_side = id
+			Router.show_local()
+			await _secs(3.0)
+			_shot("side_%s_%d" % [id, int(w)])
+			print("  sides %s %d: %s" % [id, int(w), "; ".join(docked_boxes(Router.current as SectorScreen))])
+	StationSides.force_side = &""
+
+
+## LOCAL alongside a station, as boxes in the game's frame: what of the plate's art shows past the
+## view's edges, and the words, the hull and the HUD, each pair that meets named.
+static func docked_boxes(sc: SectorScreen) -> Array[String]:
+	var out: Array[String] = []
+	if sc == null:
+		return ["no LOCAL"]
+	var face := sc.get("_face") as StationFace
+	var view := sc.get("_view") as EncounterView
+	if face == null or view == null:
+		return ["no station face"]
+	var shown := UiRect.of(view).intersection(UiRect.of(sc))
+	var ink := Rect2(Vector2.ZERO, face.side.solid.get_size())
+	var used := Rect2i(face.side.ink)
+	var art := face.get_global_transform() * Rect2(face.origin() + Vector2(used.position), Vector2(used.size))
+	out.append("lift %d view %s plate ink %s (top %d %s, bottom %d)" % [int(view.foot), shown, art, int(art.position.y - shown.position.y),
+		"cut" if used.position.y == 0 else "drawn", int(shown.end.y - art.end.y)])
+	if used.position.y == 0 and art.position.y > shown.position.y:
+		out.append("BAD: the plate's cut top shows %d px under the view's top" % int(art.position.y - shown.position.y))
+	if used.position.y > 0 and art.position.y < shown.position.y:
+		out.append("BAD: the plate's drawn top runs off the view by %d px" % int(shown.position.y - art.position.y))
+	# (a drawn foot shows, unless the side is taller than the view less its air: then it runs off there)
+	var fits := used.size.y + SectorScreen.FACE_AIR * 2.0 <= shown.size.y
+	if used.end.y < int(face.side.solid.get_height()) and art.end.y > shown.end.y:
+		out.append("%s: the plate's drawn foot runs off the view by %d px" % ["BAD" if fits else "too tall to fit", int(art.end.y - shown.end.y)])
+	var boxes := {}
+	for c in sc.get_children():
+		if c is LocalTag and (c as Control).is_visible_in_tree():
+			boxes["tag"] = UiRect.of(c)
+	var ev := sc.get("_events") as LocalEventDrawer
+	var ov := ev.get("_ship") as ShipChoices if ev != null else null
+	if ov != null and ov.is_visible_in_tree():
+		for c in ov.get_children():
+			if c is ShipChoices.Tag and (c as Control).is_visible_in_tree() and not (c as ShipChoices.Tag).bare:
+				boxes[String(c.name)] = UiRect.of(c)
+		var hull: Rect2 = ov.get("_hull")
+		if hull.has_area():
+			boxes["hull"] = ov.get_global_transform() * hull
+	if Router.hud != null and Router.hud.is_visible_in_tree():
+		boxes["HUD"] = UiRect.of(Router.hud)
+		if Router.hud.goal != null and Router.hud.goal.is_visible_in_tree():
+			boxes["goal"] = UiRect.of(Router.hud.goal)
+	var keys := boxes.keys()
+	for a in keys.size():
+		out.append("%s %s" % [keys[a], boxes[keys[a]]])
+		if keys[a] != "HUD" and not UiRect.of(sc).encloses(boxes[keys[a]]):
+			out.append("BAD: %s off the screen" % keys[a])
+		for b in range(a + 1, keys.size()):
+			if (boxes[keys[a]] as Rect2).intersects(boxes[keys[b]]):
+				out.append("BAD: %s on %s" % [keys[a], keys[b]])
+	return out
 
 
 ## Step 2 of the most crowded of the four on every hull.

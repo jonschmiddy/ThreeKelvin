@@ -1444,6 +1444,30 @@ ships (yours, the wrecks, a partner's), the dust and the shots with your
 ship, 2x; the sky layer by layer by its own depth
 ```
 
+## Face lift
+
+Above `func _face_lift() -> float:`:
+
+```text
+ALONGSIDE A STATION, ITS DRAWN FOOT ON SCREEN (Jon's 2B, Nov 28). The ship came down 18 px to where
+his editor builds had it, and the station's side comes with it: its hallway is level with your
+ship's middle (`StationFace.ROW`), so the plate moves as the ship does. Measured on all seven sides
+on a light, a medium and a heavy Korvan (ShipChoicesTest's docked step, `-- sheet=ShipChoicesShot
+sides`), in the 491 px the view shows:
+  the three piles run off the top (15 to 19 px) and the bottom (68 to 72) by design, as before;
+  the drums and the terraces have a drawn foot (art rows 511 to 516): 18 px lower, it ran off the
+  view's foot by 1 to 10 px, a rim cut by the frame;
+  shanty3's art is 493 rows, taller than the view: it cannot show whole at any height. Over the old
+  strip its antenna ran off the top by 6 to 10 px; at the lower place its hanging pallet runs off
+  the foot by 10 to 14.
+So the row is lifted just enough for a drawn foot to clear the view's foot by FACE_AIR (4 px): drum1
+6 to 20, drum3 20 to 30, terraces 10 to 20, never above the old strip's 36 (FACE_LIFT_MAX). A side
+that runs off by design takes 0, and so does one that cannot fit (shanty3): it stays at Jon's place
+and runs off the foot. Measured in the face's own px, which the ladder's and the cutaway's zoom
+leave alone, off the ship slot as laid out at that moment, so a re-layout mid-measure cannot feed
+back into itself (the first try read the ship before the row re-sorted and doubled the lift).
+```
+
 ## Docking
 
 Inside `_attach_station_face()`, above `var art := _view.ship_view()`:

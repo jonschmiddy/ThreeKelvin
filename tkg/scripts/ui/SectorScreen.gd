@@ -117,13 +117,9 @@ var _log: LogPanel
 ## The fight's turn-by-turn log and its LOG button (`FightLog`).
 var _fight_log: FightLog = null
 var _action: Button
-## LOCAL's old strip at rest (6 + a 20 px button + 6, and the 4 between), px: your ship and the scenes
-## staged round it stay where they were when the strip went (ship layout stage 2).
+## The hand's band rises from, and lowers to, nothing: LOCAL has no strip, its ship at the foot (Jon's 2B).
 ## Why: docs/why/EncounterView.md#sky-bleed
-const LOCAL_FOOT := 36.0
-## The hand's band rises from, and lowers to, the old strip's own height (the 4 between not counted),
-## so the row's lift and the fight's entrances run as they did.
-const HAND_FROM := LOCAL_FOOT - 4.0
+const HAND_FROM := 0.0
 ## The fight hand's band, fixed so the viewport does not jump.
 ## Why: docs/why/SectorScreen.md#drawer-height
 const DRAWER_H := 190
@@ -673,8 +669,6 @@ func _build() -> void:
 	stack.add_child(_view)
 	# Re-asked on every re-layout, as the arena height is the drawer band's leftovers.
 	_view.resized.connect(_sync_bleed)
-	# (your ship stays where it stood over LOCAL's old strip: the scenes are staged to it)
-	_view.foot = LOCAL_FOOT
 	_build_self_plate()
 	# YOUR IDLE, HEARD: this is the one view of your ship whose idle flame has
 	# a sound (`ShipView.hums`), on LOCAL and in fights alike.
@@ -846,8 +840,6 @@ func _sync_bleed() -> void:
 	if slot == null:
 		return
 	_view.set_bleed(UiRect.of(self).end.y - UiRect.of(slot).end.y)
-	# (the row's `foot` too, when the bleed itself did not move)
-	_view.reapply_bleed()
 
 
 # -------------------------------------------------------------------- drawer
@@ -1972,6 +1964,30 @@ func _place_face() -> void:
 		f.ship_y = (f.get_global_transform().affine_inverse() * mid).y
 		f.tint = tint
 		f.queue_redraw()
+	_view.foot = _face_lift()
+
+
+## The air kept under a station side's drawn foot, px, and the most the row is lifted for it (the old
+## strip's height, the highest your ship has stood on LOCAL).
+const FACE_AIR := 4.0
+const FACE_LIFT_MAX := 36.0
+
+## ALONGSIDE A STATION, ITS DRAWN FOOT ON SCREEN: the row held up just enough. 0 for a side that runs off.
+## Why: docs/why/SectorScreen.md#face-lift
+func _face_lift() -> float:
+	var sd := _face.side if _face != null else null
+	if sd == null or sd.ink.position.y <= 0.0 or sd.ink.end.y >= float(sd.solid.get_height()):
+		return 0.0
+	# (in the face's own px, which the view's and the ladder's zoom leave alone)
+	var room := _view.size.y
+	if sd.ink.size.y + FACE_AIR * 2.0 > room:
+		return 0.0
+	# (the ship's middle with the row not lifted: the ship slot fills the row, so it stands half as
+	# high as the row's foot does, measured off the slot as laid out now, as the ship was)
+	var slot := _face.get_global_transform().affine_inverse() * UiRect.of(_view._ship_slot)
+	var mid0 := _face.ship_y + (room - slot.end.y) * 0.5
+	var over := mid0 - StationFace.ROW + sd.ink.end.y - (room - FACE_AIR)
+	return clampf(ceilf(over) * 2.0, 0.0, FACE_LIFT_MAX)
 
 
 ## The map's DOCK: LOCAL built with your ship kept off it until the dock's arrival.
@@ -3445,7 +3461,7 @@ func _raise_band() -> void:
 		waited += 1
 		if not is_inside_tree() or not _raising:
 			return
-	# (up from the old strip's height: LOCAL's row is held there, `LOCAL_FOOT`)
+	# (up from the screen's foot, where LOCAL's ship row rests)
 	var from := HAND_FROM
 	_view.band_left = _band_still_to_come
 	_open_row_eased()
@@ -3553,7 +3569,7 @@ func _stop_raise() -> void:
 	_opening = false
 	_shield(false)
 	if not _hand_holder.visible:
-		# not up yet: the band is the old strip's height
+		# not up yet: the band is where it rises from
 		_hand_holder.custom_minimum_size = Vector2(0, HAND_FROM)
 	_hand_holder.visible = true
 	_hand_wrap.modulate.a = 1.0
@@ -4533,7 +4549,7 @@ func _lower_band(then: Callable) -> void:
 	if n != null and not Run.dead:
 		_rebuild_drawer(n)
 	_sync_bleed()
-	# (down to the old strip's height, where LOCAL's row is held: `LOCAL_FOOT`)
+	# (down to the screen's foot, where LOCAL's ship row rests)
 	var target := minf(HAND_FROM, _hand_holder.size.y)
 	var from := _hand_holder.size.y
 	if not Router.animating() or _hand_holder == null or not _hand_holder.visible:

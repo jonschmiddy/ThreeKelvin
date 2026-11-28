@@ -473,6 +473,8 @@ func _ship_play(t: SignalText, kind: StringName) -> void:
 ## SCAN SECTOR, on the bridge: the event (if any) goes and LOCAL zooms out to the sector map, as the
 ## shelf's SCAN SECTOR did (`SectorScreen._plot_next_jump`).
 func scan_sector() -> void:
+	if not jump_open():
+		return
 	if text != null and not text.done and page != &"":
 		text.skip()
 		return
@@ -483,11 +485,17 @@ func scan_sector() -> void:
 
 
 ## Whether the bridge's SCAN SECTOR may stand at rest: not in a fight, not while an event is held
-## for the arrival or asked for.
+## for the arrival or asked for, and only while the ship may leave (`jump_open`).
 func idle_ok() -> bool:
-	if not deferred.is_empty() or not pending.is_empty():
+	if not jump_open() or not deferred.is_empty() or not pending.is_empty():
 		return false
 	return not (screen != null and is_instance_valid(screen) and screen.has_method(&"fighting") and bool(screen.call(&"fighting")))
+
+
+## Whether the ship may leave for the sector map: not while the Custodian's body waits to be
+## stripped, where SALVAGE THE CUSTODIAN is the one way on (Jon's 3B, Nov 28; `Router.final_loot`).
+static func jump_open() -> bool:
+	return not Router.final_loot
 
 
 ## THEY ARE FIRING: the event goes, then the fight.

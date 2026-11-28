@@ -1,13 +1,16 @@
 extends Node
 
 ## The choices on your own ship (`ShipChoices`, Jon, Nov 15), on the real LOCAL with the HUD:
-## `-- sheet=ShipChoicesTest` (headless, `--fixed-fps 60`). `report` lists every collision.
+## `-- sheet=ShipChoicesTest` (headless, `--fixed-fps 60`). `report` lists every collision; `docked` runs the
+## station step alone; `pieces` counts a label on any loose piece of the scene as a collision.
 ## Why: docs/why/ShipChoices.md#on-your-ship
 
 var _tree: SceneTree
 var h := Harness.new()
 var _sc: SectorScreen = null
 var _d: LocalEventDrawer = null
+## (its box test of LOCAL alongside a station)
+const SHOT := preload("res://scripts/sim/ShipChoicesShot.gd")
 
 
 func _ok(what: String, c: bool) -> bool:
@@ -35,6 +38,10 @@ func _run() -> void:
 	if not _ok("LOCAL is up with its event drawer", _d != null):
 		return _end()
 	SkillCheck.forced = int(SkillCheck.Band.MET)
+	# (`docked`: that step alone)
+	if "docked" in OS.get_cmdline_user_args():
+		await _docked()
+		return _end()
 	await _beat_and_click(n)
 	await _not_now()
 	await _too_late(n)
@@ -44,6 +51,7 @@ func _run() -> void:
 	await _sweep(n)
 	await _arrivals(n)
 	await _same_as_the_card()
+	await _docked()
 	_end()
 
 
@@ -582,6 +590,68 @@ func _same_as_the_card() -> void:
 
 # --------------------------------------------------------------- the box test
 
+## ALONGSIDE EVERY STATION SIDE, on a light, a medium and a heavy hull (Jon's 2B, Nov 28: your ship
+## the strip's 18 px lower): the side's drawn ends on screen with air, the row lifted for no side
+## that runs off, never above the old strip's height; the tag, the bridge's word, the hull and the HUD
+## clear of each other and on screen (`ShipChoicesShot.docked_boxes`).
+func _docked() -> void:
+	var st: MapGen.MapNode = null
+	for raw in Run.map:
+		if (raw as MapGen.MapNode).type == MapGen.NodeType.STATION:
+			st = raw
+			break
+	if not _ok("the map has a station", st != null):
+		return
+	ZoomLadder.force = 1
+	Run.at = st.index
+	st.visited = true
+	Router.park_at_station(st)
+	var bad: Array[String] = []
+	var seen := 0
+	var lifts := {}
+	for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
+		Run.fit_chassis(&"korvan", w, 0)
+		for id: StringName in StationSides.IDS:
+			StationSides.force_side = id
+			Router.show_local()
+			# (the first one flies in: measured once your ship has stopped)
+			var f := 0
+			while f < 900 and _arriving(Router.current as SectorScreen):
+				await Harness.frames(_tree, 1)
+				f += 1
+			await Harness.frames(_tree, 90)
+			var sc := Router.current as SectorScreen
+			var lines := SHOT.docked_boxes(sc)
+			if sc == null or sc.get("_face") == null:
+				bad.append("%s %d: no station face" % [id, int(w)])
+				continue
+			seen += 1
+			var view := sc.get("_view") as EncounterView
+			var side := (sc.get("_face") as StationFace).side
+			var cut := side.ink.position.y <= 0.0 or side.ink.end.y >= float(side.solid.get_height())
+			lifts["%s %d" % [id, int(w)]] = int(view.foot)
+			if view.foot > SectorScreen.FACE_LIFT_MAX or (cut and view.foot > 0.0):
+				bad.append("%s %d: the row lifted %d" % [id, int(w), int(view.foot)])
+			for l in lines:
+				if l.begins_with("BAD") or l.begins_with("no "):
+					bad.append("%s %d: %s (%s)" % [id, int(w), l, "; ".join(lines)])
+				elif l.begins_with("too tall"):
+					print("  %s %d: %s" % [id, int(w), l])
+	StationSides.force_side = &""
+	ZoomLadder.force = -1
+	Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM, 0)
+	print("  row lifted alongside: %s" % lifts)
+	for b in bad:
+		print("  docked: %s" % b)
+	_ok("docked at all %d sides on three hulls: drawn ends on screen, nothing overlaps (%d wrong)" % [StationSides.IDS.size() * 3, bad.size()],
+		seen == StationSides.IDS.size() * 3 and bad.is_empty())
+
+
+## Whether LOCAL's ship is still on its way in (held for the ladder, flying in, or arriving).
+func _arriving(sc: SectorScreen) -> bool:
+	return sc != null and (bool(sc.get("_flyin")) or bool(sc.get("_flyin_wait")) or int(sc.get("_phase")) != 0)
+
+
 ## The air between two boxes (0 when they touch).
 func _gap(a: Rect2, b: Rect2) -> float:
 	var dx := maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
@@ -620,6 +690,13 @@ func _boxes(ov: ShipChoices, where := false) -> Array[String]:
 				bad.append("%s on %s%s" % [keys[a], keys[b], " (%s, %s)" % [boxes[keys[a]], boxes[keys[b]]] if where else ""])
 	var inv := ov.get_global_transform().affine_inverse()
 	var others := {"hull": ov.get("_hull"), "talker": ov.get("_pin")}
+	# (`pieces`: and every loose piece of the scene too, reported. Nov 28: a label met one on 25 encounters
+	# on the heavy hulls, the fuel cache no longer among them; labels do not yet keep off them)
+	if "pieces" in OS.get_cmdline_user_args():
+		var pieces: Array = ov.get("_others")
+		for i in pieces.size():
+			if not (pieces[i] as Rect2).is_equal_approx(ov.get("_pin")):
+				others["piece %d" % i] = pieces[i]
 	var pin: Rect2 = ov.get("_pin")
 	if ov.event_tag != null and pin.has_area():
 		var gap := _gap(ov.event_tag.get_rect(), pin)

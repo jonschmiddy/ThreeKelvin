@@ -38,6 +38,8 @@ class SideArt:
 	## `hull_src` repeated from `hull_x0`, where the plate is cut off
 	var hull_src := Rect2()
 	var hull_x0 := 0.0
+	## the rows the hull's art fills (plate px): a side that ends inside the plate has a drawn top or foot
+	var ink := Rect2()
 
 
 static var _sides := {}
@@ -72,6 +74,7 @@ static func side(id: StringName) -> SideArt:
 	var h: Array = (data.hull as Dictionary).src
 	s.hull_src = Rect2(float(h[0]), float(h[1]), float(h[2]), float(h[3]))
 	s.hull_x0 = float((data.hull as Dictionary).x0)
+	s.ink = Rect2(s.solid.get_image().get_used_rect()) if s.solid != null else Rect2()
 	_sides[id] = s
 	return s
 

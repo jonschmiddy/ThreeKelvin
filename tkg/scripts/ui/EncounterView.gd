@@ -1577,9 +1577,14 @@ func enemy_view(i: int = 0) -> EnemyArt:
 ## The sky bleeds past the view and the contents do not, so no seam shows during arrival.
 ## Why: docs/why/EncounterView.md#sky-bleed
 var _bleed: float = 0.0
-## The least `_row` is held up by, px: LOCAL keeps its ship where the old strip had it.
+## The least `_row` is held up by, px: alongside a station, enough for its side's drawn foot to show.
 ## Why: docs/why/EncounterView.md#sky-bleed
-var foot: float = 0.0
+var foot: float = 0.0:
+	set(v):
+		if is_equal_approx(foot, v):
+			return
+		foot = v
+		reapply_bleed()
 
 ## How far `_row` is held up off the view's foot now.
 func _lift() -> float:

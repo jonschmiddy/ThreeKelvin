@@ -206,6 +206,8 @@ func idle() -> void:
 
 ## BRIDGE: SCAN SECTOR, LOCAL zooming out to the sector map (as SECTOR does). Why: docs/why/ShipChoices.md#scan-sector
 func _bridge() -> void:
+	if not LocalEventDrawer.jump_open():
+		return
 	_mark(&"bridge", "%s: SCAN SECTOR" % ShipParts.word_of(&"bridge"), "", UITheme.COLD, "ScanSector", drawer.scan_sector)
 
 

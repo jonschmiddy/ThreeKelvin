@@ -34,8 +34,18 @@ func _run() -> void:
 	_ok("the router leaves you on LOCAL", sc != null)
 	_ok("with the loot step on (Router.final_loot)", Router.final_loot)
 	_ok("the body's popup does NOT open by itself", sc != null and not sc.has_open_container())
-	_ok("LOCAL says SALVAGE THE CUSTODIAN", sc != null and Harness.first(sc, func(n: Node) -> bool:
-		return n is Button and (n as Button).text == "SALVAGE THE CUSTODIAN") != null)
+	# THE ONE WAY ON (Jon's 3B, Nov 28): the body's door on its tag, no SCAN SECTOR on the bridge, and
+	# asking for a scan goes nowhere
+	await Harness.frames(_tree, 2)
+	_ok("LOCAL says SALVAGE THE CUSTODIAN, on the body's tag",
+		sc != null and LocalTag.word_on(sc, LocalTag.word_name("SALVAGE THE CUSTODIAN")) != null)
+	var scan := sc.find_child("ScanSector", true, false) as Control if sc != null else null
+	_ok("no BRIDGE: SCAN SECTOR beside the body (%s)" % scan, scan == null or not scan.is_visible_in_tree())
+	var ev: LocalEventDrawer = sc.get("_events") if sc != null else null
+	if ev != null:
+		ev.scan_sector()
+		await Harness.frames(_tree, 3)
+	_ok("  and a scan asked for leaves you at the body", Router.current == sc and Router.final_loot and _win_screen() == null)
 	# QUIT HERE, AND COME BACK: the body, still to click
 	_ok("a save is left on disk: the core with its body", FileAccess.file_exists(SaveGame.path))
 	var records_mid := RunHistory.load_all().size()

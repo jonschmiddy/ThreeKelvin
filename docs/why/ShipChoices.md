@@ -39,9 +39,12 @@ the only layout, in every build and every harness: the switch, the `-- shipchoic
 flags, the band (`LocalEventDrawer`'s panel, its D outcome table `OutcomeRow`), LOCAL's quiet strip
 under the view (`SectorScreen._build_quiet_strip`, `_rebuild_drawer`'s rows, `_open_drawer` /
 `_shut_drawer`) and `EncounterDrawer.choice_card` are gone. LOCAL's scene now runs to the screen's
-foot outside a fight. Your ship stays where it stood over the old strip (`SectorScreen.LOCAL_FOOT`, so
-every subject staged round it is unchanged), and a fight's hand rises from and lowers to the strip's
-old height before it goes, so the fight's entrances run as they did. A.S.H., the goal
+foot outside a fight, and your ship stands where the editor builds had it since Nov 15, 18 px lower
+than over the old strip (Jon's 2B, Nov 28; docs/why/EncounterView.md#sky-bleed). A fight's hand rises
+from the screen's foot and lowers to it. Alongside a station with a drawn foot the row is lifted just
+enough for it to show (docs/why/SectorScreen.md#face-lift). At the Custodian's body the bridge's SCAN
+SECTOR is not offered and a scan asked for goes nowhere: SALVAGE THE CUSTODIAN is the one way on, as
+the old bar had it (Jon's 3B; `LocalEventDrawer.jump_open`). A.S.H., the goal
 line and the hints keep off what the event draws (`LocalEventDrawer.drawn_rects`), not the whole
 full-screen layer, and the event hints point at the labels (`choices_rect`, `shown_word`).
 

@@ -533,11 +533,17 @@ own comment calls it "the panel-over-sky alpha". There has simply never been
 any sky under it before.
 ```
 
-LOCAL'S STRIP WENT (ship layout stage 2, Nov 28) and the sky runs to the screen's foot. `foot` keeps
-`_row` held up by at least the old strip's resting height (`SectorScreen.LOCAL_FOOT`, 36 px), so your
-ship, and every subject staged round its height (`SubjectPlan.structure_rect`, the big structures that
-run off the top and bottom), stand where they did in every build before. A fight's hand, taller, lifts
-it further as it always did (`maxf(_bleed, foot)`).
+LOCAL'S STRIP WENT (ship layout stage 2, Nov 28) and the sky runs to the screen's foot, and so does
+`_row` (Jon's 2B, Nov 28): your ship stands where his editor builds had it since Nov 15, 18 px lower
+than exported builds did over the old strip (its 36 px rest, the row centred, so half). Stage 2 first
+held the row up by that 36 (`SectorScreen.LOCAL_FOOT`) to keep station scenes where they were; Jon
+picked the lower place and the scenes were retuned to it. A fight's hand rises from nothing
+(`SectorScreen.HAND_FROM` 0) and lowers to nothing; the root column's 4 px between the arena and the
+holder is the one step left, 2 px of your ship as the holder shows and as it goes.
+
+`foot` is the least the row is held up by, and only a station sets it: alongside a station whose side
+ends inside its plate, the row lifts just enough for that drawn end to show (`SectorScreen._face_lift`,
+docs/why/SectorScreen.md#face-lift). Everywhere else it is 0. The lift is `maxf(_bleed, foot)`.
 
 Above `func set_bleed(px: float) -> void:`:
 
