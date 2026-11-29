@@ -18,7 +18,7 @@ const LIST := [
 			"Enemies are a lot tougher.",
 			"Take too long and the Custodian grows.",
 			"Jumps reach further.",
-			"Added binary systems. Two suns!",
+			"Added binary systems.",
 			"Stations are rarer, but each one has all five decks.",
 			"Events are way simpler. Less reading.",
 			"Added science to the game.",
