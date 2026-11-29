@@ -1,0 +1,1 @@
+- **Changed** — NEW THINGS for the next alpha is fourteen short lines in place of the long list (Jon, Nov 29).
