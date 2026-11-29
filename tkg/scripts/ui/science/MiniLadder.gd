@@ -76,13 +76,17 @@ func paint(px: MiniPix, u: float) -> Rect2i:
 	return draw(px, state(), u)
 
 
+func take_box() -> Rect2i:
+	return take_rect()
+
+
 ## What `draw` reads, from what `begin` was given.
 func state() -> Dictionary[String, Variant]:
 	var out: Dictionary[String, Variant] = {}
 	out.assign({status = String(info.get("status", "")), kind = String(info.get("kind", "")), top = ceiling,
 		depth = int(info.get("depth", 1)), tier = tier, source = material.get("source", &"mining"),
 		haul = String(material.get("name", "")), held = bool(material.get("held", true)),
-		names = material.get("names", [])})
+		names = material.get("names", []), take_look = take_look})
 	return out
 
 
@@ -179,7 +183,7 @@ static func draw(px: MiniPix, s: Dictionary, u: float) -> Rect2i:
 	names.assign(s.get("names", []))
 	var nm := won if landed or k >= REEL_TICKS else reel_name(names, won, k)
 	# (the container's cell at the hold's size on the left, as every reveal's footer has it)
-	px.blit(MaterialArt.icon(StringName(s.get("source", &"mining")), MaterialArt.tier_at(tier)), MiniReveal.FOOT_CELL.x, REEL_Y + 1)
+	px.blit(MaterialArt.icon(StringName(s.get("source", &"mining")), MaterialArt.tier_at(tier)), MiniReveal.FOOT_CELL.x + 7, REEL_Y + 4)
 	px.text(nm, MiniReveal.FOOT_X, REEL_Y + 5, MiniKit.tier_ink(tier) if landed else MiniPix.CHILL)
 	if not landed:
 		return Rect2i()
@@ -188,7 +192,7 @@ static func draw(px: MiniPix, s: Dictionary, u: float) -> Rect2i:
 		word += "  HOLD FULL"
 	px.text(word, MiniReveal.FOOT_X, WORD_Y, MiniKit.tier_ink(tier))
 	var tr := take_rect()
-	MiniKit.button(px, tr.position.x, tr.position.y, tr.size.x, tr.size.y, "TAKE", "active")
+	MiniKit.button(px, tr.position.x, tr.position.y, tr.size.x, tr.size.y, "TAKE", String(s.get("take_look", "active")))
 	return tr
 
 

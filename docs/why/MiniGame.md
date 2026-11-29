@@ -608,3 +608,13 @@ footer (the container, the name and grade in the grade's colour, TAKE) and the e
 `chart_tick` as something passes the mark, `mg_pulsar_lock` as a reel stops, `mg_reward_<tier>` on
 landing. He is still iterating their looks; the refined spec replaces the four files, not the
 interface. MiniGameTest pins the ladder for its card checks and checks the four land right.
+
+## TAKE is a button
+
+Nov 29, Jon playing the desk: "the TAKE button doesn't work... clicking anywhere closes it. I want TAKE
+to be a real button you have to click." Once the reveal has landed, only a press let go on TAKE (or
+Enter or Space, as it is the glass's only control) takes the haul and leaves, with the game's button
+click and the plain stow. A click anywhere else does nothing; a click while the reveal runs skips it to
+the landed card and never takes; Esc after landing does nothing either (it gives up a game, skips a
+reveal, or leaves a desk with no game). TAKE has a hover look and a pressed look (`MiniKit.SKIN`'s
+`active-hover`, `active-pressed`). This replaces Nov 20's status A, "a click anywhere on the card leaves".

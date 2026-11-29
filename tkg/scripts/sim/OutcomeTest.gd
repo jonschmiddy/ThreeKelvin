@@ -94,16 +94,14 @@ func _haul_box(n: MapGen.MapNode, f: Dictionary) -> void:
 	d.show_taken(r, 0)
 	await _settled(d)
 	var ship: ShipChoices = d._ship
-	var mid := 0
-	for i in 30:
+	# (Jon, Nov 29: nothing flies; the box's one picture from the first frame it shows, every frame)
+	var most := 0
+	var least := 9
+	for i in 90:
 		await _tree.process_frame
-		mid = maxi(mid, ship.hauls_drawn())
-	# (past the rise and the drop: the box holds the one picture)
-	var t0 := Time.get_ticks_msec()
-	while ship.hauls_drawn() != 1 or ShipTagArt.haul_moving(float(ship._haul.get("t", 9.0))):
-		await _tree.process_frame
-		if Time.get_ticks_msec() - t0 > 8000:
-			break
+		if ship.result_box() != null:
+			most = maxi(most, ship.hauls_drawn())
+			least = mini(least, ship.hauls_drawn())
 	var box := ship.result_box()
 	var bad := OutcomeCheck.boxes(d)
 	var centred := false
@@ -113,8 +111,8 @@ func _haul_box(n: MapGen.MapNode, f: Dictionary) -> void:
 		var top := ShipTagArt.row_y(box.size, rows.size(), 0)
 		var block := rows.size() * ShipTagArt.LINE
 		centred = absf((cell.y + MaterialArt.H * 0.5) - (top + block * 0.5)) <= 1.0 and cell.x == ShipTagArt.PAD
-	_ok("the haul's box settles holding one picture of it, never more than two while it moves (%d at most), apart from everything (%s), its container centred on its rows" % [mid, ", ".join(bad)],
-		box != null and ship.hauls_drawn() == 1 and mid <= 2 and bad.is_empty() and centred)
+	_ok("the haul's box holds exactly one picture of it every frame, nothing flying (%d to %d), apart from everything (%s), its icon centred on its rows" % [least, most, ", ".join(bad)],
+		box != null and most == 1 and least == 1 and bad.is_empty() and centred)
 	d._drop()
 	await _tree.process_frame
 

@@ -102,7 +102,13 @@ func _show(px: MiniPix, u: float) -> void:
 			wash(px, maxi(clip.position.x, x + 8), yy, mini(CW, clip.end.x - x - 8), CW, Color(col, 0.1))
 		if g >= 2 and not landed:
 			dglow(px, x + CW / 2, yy + CW / 2, 18 + g * 4, col, 0.35)
-		blit_clip(px, MaterialArt.icon(source(), MaterialArt.tier_at(g)), x, yy, clip)
+		# (Round 2's cell: a frame in the grade's colour, the icon at 2x in its middle, the bar under)
+		var cell := Rect2i(x, yy, CW, CW).intersection(clip)
+		if cell.size.x > 0:
+			px.rect(cell.position.x, cell.position.y, cell.size.x, cell.size.y, MiniPix.VOID)
+			if x >= clip.position.x and x + CW <= clip.end.x:
+				frame(px, x, yy, CW, CW, MiniKit.BORDER.lerp(col, 0.7))
+		blit_clip(px, MaterialArt.icon(source(), MaterialArt.tier_at(g)), x + (CW - MaterialArt.W) / 2, yy + (CW - MaterialArt.H) / 2, clip)
 		var bar := Rect2i(x + 1, yy + CW + 2, CW - 2, 3).intersection(clip)
 		px.rect(bar.position.x, bar.position.y, bar.size.x, bar.size.y, col)
 		if me:

@@ -207,18 +207,33 @@ func _gui_input(e: InputEvent) -> void:
 		_to_game(e)
 		accept_event()
 		return
-	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-		# after a game a click while the pull runs skips it; once landed a click anywhere takes the
-		# haul and leaves (A, Nov 20); else a tap
+	# AFTER A GAME, TAKE IS A REAL BUTTON (Jon, Nov 29): a click while the pull runs skips it, never
+	# takes; once landed only a press let go on TAKE takes the haul and leaves; clicks elsewhere do
+	# nothing. Why: docs/why/MiniGame.md#take-is-a-button
+	if game != null and e is InputEventMouseMotion:
+		game.take_hover(room.glass_at_f((e as InputEventMouseMotion).position * DeskRoom.CANVAS / size))
+		return
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
+		var g := room.glass_at_f(mb.position * DeskRoom.CANVAS / size)
 		if game != null:
-			if game.spinning():
+			if mb.pressed and game.spinning():
 				game.skip()
-			elif game.leave_hit(room.glass_at_f(mb.position * DeskRoom.CANVAS / size)):
-				game.take_sound()
-				leave()
-		else:
+			elif mb.pressed:
+				game.take_down(g)
+			elif game.take_up(g):
+				take()
+		elif mb.pressed:
 			tap()
 		accept_event()
+
+
+## TAKE: the button's click, the plain stow (the haul is already in the hold), and back to LOCAL.
+func take() -> void:
+	if game == null or not game.revealed or leaving:
+		return
+	Audio.click()
+	game.take_sound()
+	leave()
 
 
 ## The pointer, onto the glass's pixels through the tube's curve, for the game.
@@ -253,16 +268,20 @@ func _input(e: InputEvent) -> void:
 		game.key(GAME_KEYS[ke.physical_keycode], ke.pressed)
 		get_viewport().set_input_as_handled()
 		return
+	# Enter or Space once landed press TAKE, its only control (Jon, Nov 29)
+	if game != null and game.revealed and not game.playing() and ke != null and ke.pressed and not ke.echo \
+			and (ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER or ke.keycode == KEY_SPACE):
+		take()
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed(&"ui_cancel"):
-		# Esc during a game gives up (it still pays); during the pull it skips; once it has landed,
-		# or before a game, it leaves
+		# Esc during a game gives up (it still pays); during the pull it skips; before a game it
+		# leaves; once landed only TAKE leaves
 		if game != null and game.playing():
 			game.give_up()
 		elif game != null and game.spinning():
 			game.skip()
-		elif game == null or game.revealed:
-			if game != null:
-				game.take_sound()
+		elif game == null:
 			leave()
 		get_viewport().set_input_as_handled()
 

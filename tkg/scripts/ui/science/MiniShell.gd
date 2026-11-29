@@ -336,9 +336,45 @@ func pull_state() -> Dictionary[String, Variant]:
 	return out
 
 
-## Whether a press at glass point `gf` leaves: anywhere on the glass once the pull has landed (A).
-func leave_hit(_gf: Vector2) -> bool:
-	return not playing() and card_up() and revealed
+## Whether glass point `gf` is on TAKE once the pull has landed (Jon, Nov 29: TAKE is a real
+## button; a click anywhere else does nothing).
+func leave_hit(gf: Vector2) -> bool:
+	return not playing() and card_up() and revealed and reveal != null \
+		and reveal.take_box().has_point(Vector2i(gf.floor()))
+
+
+## TAKE under the pointer at `gf`: its hover look while the pointer is on it (kept pressed while held).
+func take_hover(gf: Vector2) -> void:
+	if reveal == null or not revealed:
+		return
+	var look := "active-hover" if leave_hit(gf) else "active"
+	if _take_down:
+		look = "active-pressed" if leave_hit(gf) else "active"
+	if reveal.take_look != look:
+		reveal.take_look = look
+		_dirty = true
+
+
+## The press on TAKE: true when it went down on it.
+func take_down(gf: Vector2) -> bool:
+	_take_down = leave_hit(gf)
+	if _take_down:
+		reveal.take_look = "active-pressed"
+		_dirty = true
+	return _take_down
+
+
+## The release: true when it was pressed on TAKE and let go on it, which takes the haul.
+func take_up(gf: Vector2) -> bool:
+	var took := _take_down and leave_hit(gf)
+	_take_down = false
+	if reveal != null:
+		reveal.take_look = "active-hover" if leave_hit(gf) else "active"
+		_dirty = true
+	return took
+
+
+var _take_down := false
 
 
 ## The card's tier: the material's own (a tier with no material pays the nearest lower one).

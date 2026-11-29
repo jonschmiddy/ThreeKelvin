@@ -60,7 +60,7 @@ var _age := 0.0
 const SPOT_SETTLE_S := 0.25
 ## The pieces of the scene round whoever talks (other ships, loose bits): the event tag keeps off them.
 var _others: Array[Rect2] = []
-## The desk's haul in flight over the ship (`ShipTagArt.draw_haul`): {source, tier, t}; empty, none.
+## A desk's haul, for the hold's one flash (`ShipTagArt.flash_on`): {tier, t}; empty, none.
 var _haul: Dictionary = {}
 ## The result box, while one is up, and its words one by one (`result_words`).
 var _box: Mark = null
@@ -215,7 +215,7 @@ func _result_box(out: Dictionary, word: String, ink: Color) -> void:
 		rows.append({text = "%s · %s" % [String(h.get("name", "")).to_upper(), String(tier).to_upper()], ink = edge})
 		if not bool(h.get("held", true)):
 			rows.append({text = "NO ROOM · IN %s" % LocalEventDrawer.LOOT_WORD, ink = UITheme.FLARE})
-		_haul = {source = StringName(h.get("source", &"mining")), tier = tier, t = 0.0}
+		_haul = {tier = tier, t = 0.0}
 	if out.get("checked", false):
 		rows.append({text = "%s · %s" % [String(out.get("odds", "")), word], ink = ink})
 	elif word != "RESOLVED":
@@ -260,13 +260,9 @@ func result_box() -> Control:
 	return _box.tag if _box != null and _box.tag.visible else null
 
 
-## How many pictures of the desk's haul are drawn now: the box's cell and the one in flight.
+## How many pictures of the desk's haul are drawn now: the box's, and nothing that moves.
 func hauls_drawn() -> int:
-	if _haul.is_empty() or _box == null:
-		return 0
-	if DisplaySettings.reduced_motion:
-		return 1
-	return ShipTagArt.hauls_drawn(float(_haul.t))
+	return 1 if _box != null and not (_box.tag.icon as Dictionary).is_empty() else 0
 
 
 ## "+1 ITEM", "+2 ITEMS": how many things landed on the pile (Jon, Nov 15: a count, not pictures).
@@ -445,12 +441,7 @@ func _process(delta: float) -> void:
 	_age += delta
 	if not _haul.is_empty() and showing and _on_ship > 0.0:
 		_haul.t = float(_haul.t) + delta
-		if _box != null:
-			var on := DisplaySettings.reduced_motion or ShipTagArt.icon_in_cell(float(_haul.t))
-			if _box.tag.icon_on != on:
-				_box.tag.icon_on = on
-				_box.tag.queue_redraw()
-		if ShipTagArt.haul_moving(float(_haul.t)):
+		if float(_haul.t) < ShipTagArt.FLASH_AT + ShipTagArt.FLASH_S + 0.1:
 			queue_redraw()
 	if _age <= SPOT_SETTLE_S + delta and not _spot.is_empty():
 		_key = ""
@@ -985,10 +976,9 @@ func _draw() -> void:
 			draw_string(f, Vector2(row[2]) + Vector2(0, asc), String(row[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, FS, Color(row[1] as Color, (row[1] as Color).a * _on_ship))
 	if not showing:
 		return
-	if not _haul.is_empty() and _box != null and _on_ship > 0.0 and not DisplaySettings.reduced_motion:
-		var cell := _box.tag.position + ShipTagArt.icon_at(_box.tag.size) + Vector2(MaterialArt.W, MaterialArt.H) * 0.5
-		ShipTagArt.draw_haul(self, float(_haul.t), _hull.get_center(), cell, _part_rect(&"hold").get_center(),
-			StringName(_haul.source), StringName(_haul.tier))
+	# (the hold's one flash in the haul's grade: still, a beat long; nothing flies)
+	if not _haul.is_empty() and _on_ship > 0.0 and ShipTagArt.flash_on(float(_haul.t)):
+		draw_brackets(self, _part_rect(&"hold").grow(2.0), MaterialArt.ink(StringName(_haul.tier)))
 	# THE RETICLE RIDES WITH THE SHIP (Jon, Nov 15: "the reticle can stay 'fixed' to the ship"): each
 	# bracket on its part where the ship is as this frame is drawn, arriving or zooming; the words
 	# wait for the ship to stop (`_settle_on_ship`). Why: docs/why/ShipChoices.md#nothing-on-a-moving-ship
@@ -1090,12 +1080,11 @@ class Tag extends Control:
 	var bare := false
 	## The DESK tag's pieces (`ShipTagArt.draw_desk`); empty, a plain label.
 	var desk: Dictionary = {}
-	## The result box's rows (`ShipTagArt.draw_box`), its container ({source, tier}, or none), its
-	## edge, and whether the container is in its cell (not while the haul is in flight).
+	## The result box's rows (`ShipTagArt.draw_box`), its material's icon ({source, tier}, or none)
+	## and its edge.
 	var rows: Array = []
 	var icon: Dictionary = {}
 	var edge := UITheme.MARK
-	var icon_on := false
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		focus_mode = Control.FOCUS_NONE
@@ -1145,7 +1134,7 @@ class Tag extends Control:
 			ShipTagArt.draw_desk(self, size, desk, hot, live)
 			return
 		if not rows.is_empty():
-			ShipTagArt.draw_box(self, size, rows, icon, edge, hot, icon_on)
+			ShipTagArt.draw_box(self, size, rows, icon, edge, hot)
 			return
 		var f := UITheme.pixel_font()
 		var asc := f.get_ascent(ShipChoices.FS)

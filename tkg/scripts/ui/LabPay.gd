@@ -16,9 +16,9 @@ const T := 26
 const TUBE := Rect2i(W - T - 14 - 330, 426, 330, 13)
 ## The hologram above it: rows of materials, a head line, a foot line.
 const HOLO_W := 300
-## A row holds the material's container cell at the hold's size (Jon, Nov 28: one look everywhere).
+## A row holds the material's line icon at 2x (Jon, Nov 29: one look everywhere).
 const ROW := MaterialArt.H + 2
-const MAX_ROWS := 7
+const MAX_ROWS := 12
 const HEAD := 18
 const FOOT := 16
 

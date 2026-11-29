@@ -150,8 +150,11 @@ func _run() -> void:
 	_h._ok("the tap took the reading once: its fuel, one material (%s, %s) into the hold" % [haul.get("name", "?"), haul.get("tier", "?")],
 		Run.fuel == fuel_want and MiniGamePlay.materials(n) == mats0 + 1 and Science.hold_materials().size() == held0 + 1 and bool(haul.get("held", false)))
 	if d.game != null:
+		# TAKE IS A BUTTON (Jon, Nov 29): a click off it does nothing; a click on it takes and leaves
 		MiniGamePlay.click_glass(d, Vector2(20, 110))
-		_h._ok("a click on the landed card's glass, off TAKE, takes it and leaves", d.leaving)
+		_h._ok("a click on the landed card's glass, off TAKE, does nothing", not d.leaving)
+		MiniGamePlay.click_glass(d, Vector2(d.game.reveal.take_box().get_center()))
+		_h._ok("a click on TAKE takes it and leaves", d.leaving)
 	else:
 		d.tap()
 		_h._ok("a tap after the outcome leaves", d.leaving)

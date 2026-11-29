@@ -14,10 +14,6 @@ const GUTTER := 6.0
 ## The flask, the map's science glyph, at 1 px a pixel, and the room it takes before the site.
 const FLASK := &"science"
 const FLASK_W := 15.0
-## How long the haul takes to rise from the ship into the box, wait there, and drop into the hold (s).
-const RISE_S := 0.7
-const DROP_AT := 1.9
-const DROP_S := 0.6
 
 
 # ------------------------------------------------------------------ the layout both share
@@ -96,12 +92,11 @@ static func box_want(rows: Array, icon: Dictionary) -> Vector2:
 	return size_for(w, rows.size(), not icon.is_empty())
 
 
-## `icon_on`: the container is in its cell (not while the haul is in flight to it or from it).
-static func draw_box(ci: CanvasItem, size: Vector2, rows: Array, icon: Dictionary, edge: Color, hot: bool, icon_on: bool) -> void:
+static func draw_box(ci: CanvasItem, size: Vector2, rows: Array, icon: Dictionary, edge: Color, hot: bool) -> void:
 	var f := UITheme.pixel_font()
 	_panel(ci, size, edge, hot)
 	var has := not icon.is_empty()
-	if has and icon_on:
+	if has:
 		MaterialArt.draw_icon(ci, icon_at(size), StringName(icon.source), StringName(icon.tier))
 	var x := _text_x(has)
 	for i in rows.size():
@@ -109,42 +104,15 @@ static func draw_box(ci: CanvasItem, size: Vector2, rows: Array, icon: Dictionar
 		_text(ci, f, Vector2(x, row_y(size, rows.size(), i)), String(r.text), r.get("ink", UITheme.ICE))
 
 
-## The haul in flight, `t` s after the box came up, as ONE sprite: up from the ship into the box's
-## container cell in a glow of its tier's colour, then out of it and down into the hold, fading.
-## `from` the ship's middle, `cell` the cell's middle, `hold` the hold's middle.
-static func draw_haul(ci: CanvasItem, t: float, from: Vector2, cell: Vector2, hold: Vector2,
-		src: StringName, tier: StringName) -> void:
-	var ink := MaterialArt.ink(tier)
-	var one := Vector2(MaterialArt.W, MaterialArt.H)
-	if t < RISE_S:
-		var u := _ease(t / RISE_S)
-		var at := from.lerp(cell, u).round()
-		for g: float in [8.0, 4.0]:
-			ci.draw_rect(Rect2(at - one * 0.5 - Vector2(g, g), one + Vector2(g, g) * 2.0), Color(ink, 0.16 * (1.0 - u * 0.7)))
-		ci.draw_texture_rect(MaterialArt.texture(src, tier), Rect2(at - one * 0.5, one), false)
-		return
-	var k := (t - DROP_AT) / DROP_S
-	if k < 0.0 or k > 1.0:
-		return
-	var at2 := cell.lerp(hold, _ease(k)).round()
-	ci.draw_texture_rect(MaterialArt.texture(src, tier), Rect2(at2 - one * 0.5, one), false, Color(1, 1, 1, 1.0 - k))
+## No flight (Jon, Nov 29: "I don't want the item to fly in AT ALL"): the box shows the material
+## in place from the start, and the ship's hold flashes once in the grade's colour, still, for a beat.
+const FLASH_AT := 0.2
+const FLASH_S := 0.25
 
 
-## Whether the box's cell holds the container at `t`: once the haul has risen into it, not while it
-## drops out of it, and again once it is in the hold (the box keeps what you got).
-static func icon_in_cell(t: float) -> bool:
-	return (t >= RISE_S and t < DROP_AT) or t >= DROP_AT + DROP_S
-
-
-## Whether the haul is still moving at `t` (the box redraws while it is).
-static func haul_moving(t: float) -> bool:
-	return t < DROP_AT + DROP_S
-
-
-## How many pictures of the haul are drawn at `t`: the one in the cell and the one in flight.
-static func hauls_drawn(t: float) -> int:
-	var flying := t < RISE_S or (t >= DROP_AT and t <= DROP_AT + DROP_S)
-	return (1 if icon_in_cell(t) else 0) + (1 if flying else 0)
+## Whether the hold's flash is on `t` s after the box came up.
+static func flash_on(t: float) -> bool:
+	return t >= FLASH_AT and t < FLASH_AT + FLASH_S
 
 
 # ------------------------------------------------------------------ pieces
@@ -166,8 +134,3 @@ static func _text(ci: CanvasItem, f: Font, at: Vector2, s: String, col: Color) -
 
 static func _w(f: Font, s: String) -> float:
 	return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, FS).x
-
-
-static func _ease(u: float) -> float:
-	u = clampf(u, 0.0, 1.0)
-	return 1.0 - (1.0 - u) * (1.0 - u)

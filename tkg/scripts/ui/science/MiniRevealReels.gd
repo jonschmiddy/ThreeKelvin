@@ -12,10 +12,10 @@ const XS: Array[int] = [14, 55, 96]
 const W := 40
 const Y := 27
 const H := 58
-const IH := 44
+const IH := 30
 const CY := Y + H / 2
 ## A reel blurs past this speed (px/s): the page's 220 at its 18 px step, at ours.
-const BLUR := 538.0
+const BLUR := 367.0
 ## The repeating grades a reel is cut from (the page's, held under the ceiling).
 const BASE: Array[int] = [0, 1, 0, 2, 0, 1, 3, 0, 1, 2, 0, 1]
 
@@ -125,10 +125,11 @@ func _reel(px: MiniPix, k: int, u: float, col: Color) -> void:
 		if i < 0:
 			continue
 		var g := int(s[i % s.size()])
-		var yy := CY - 20 + int(roundf(i * IH - o))
+		var yy := CY - MaterialArt.H / 2 + int(roundf(i * IH - o))
 		if blur:
-			wash(px, x, maxi(Y, yy - 12), W, mini(40, Y + H - maxi(Y, yy - 12)), Color(MiniKit.tier_ink(g), 0.12))
-		blit_clip(px, MaterialArt.icon(source(), MaterialArt.tier_at(g)), x, yy, clip)
+			var top := maxi(Y, yy - 8)
+			wash(px, x, top, W, maxi(0, mini(MaterialArt.H + 16, Y + H - top)), Color(MiniKit.tier_ink(g), 0.12))
+		blit_clip(px, MaterialArt.icon(source(), MaterialArt.tier_at(g)), x + (W - MaterialArt.W) / 2, yy, clip)
 	# the window's top and foot in shadow, so cells come and go behind the glass
 	wash(px, x, Y, W, 12, Color(MiniPix.VOID, 0.72))
 	wash(px, x, Y + H - 12, W, 12, Color(MiniPix.VOID, 0.72))

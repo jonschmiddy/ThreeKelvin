@@ -102,10 +102,8 @@ func _desk(n: MapGen.MapNode) -> void:
 		if ship.result_box() != null:
 			break
 		await RenderingServer.frame_post_draw
-	await _secs(ShipTagArt.RISE_S * 0.5)
-	_shot("2_result_rising")
-	await _secs(ShipTagArt.DROP_AT - ShipTagArt.RISE_S * 0.5 + ShipTagArt.DROP_S * 0.4)
-	_shot("3_result_dropping")
+	await _secs(ShipTagArt.FLASH_AT + 0.05)
+	_shot("2_result_flash")
 	await _secs(1.0)
 	_shot("3_result_box")
 	d.continue_on()
@@ -136,12 +134,12 @@ func _hold() -> void:
 	for raw in Run.cargo.duplicate():
 		if raw is MaterialData:
 			Run.take_from_hold(raw as HoldItem)
-	# (the sheet's three grades, common, rare and legendary, in its two forms, 1x1 and 2x1)
-	var want := [[&"wreck", &"common"], [&"mining", &"rare"], [&"fauna", &"legendary"],
-		[&"event", &"common"], [&"cosmic", &"rare"], [&"fight", &"legendary"]]
+	# (every source, mixed grades, a wide piece and a 2x2, as the icons have to read in a real hold)
+	var want := [[&"wreck", &"common", "3x1"], [&"mining", &"rare", "1x1"], [&"fauna", &"legendary", ""],
+		[&"event", &"uncommon", "1x1"], [&"cosmic", &"epic", ""], [&"fight", &"rare", ""], [&"mining", &"common", "2x2"]]
 	for w: Array in want:
 		for row in MaterialTable.all():
-			if row.source == w[0] and row.tier == w[1] and (String(row.cells) == "1x1" or String(row.cells) == "2x1") 					and not row.get("named", false):
+			if row.source == w[0] and row.tier == w[1] and (String(w[2]) == "" or String(row.cells) == String(w[2])) 					and not row.get("named", false):
 				Run.stow(MaterialData.of(row))
 				break
 	var sc := Router.current as SectorScreen

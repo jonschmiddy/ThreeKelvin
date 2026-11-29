@@ -41,6 +41,8 @@ var material: Dictionary = {}
 var info: Dictionary = {}
 var _rewarded := false
 var _step := -1
+## TAKE's look: "active", "active-hover" or "active-pressed" (Jon, Nov 29: a real button).
+var take_look := "active"
 ## The landing's sparks, rolled once at `begin` so a frame is a function of its time:
 ## [x, y, vx, vy, t0, life, colour].
 var _sparks: Array = []
@@ -153,7 +155,8 @@ func card(px: MiniPix) -> void:
 ## colour, TAKE.
 func footer(px: MiniPix) -> Rect2i:
 	var ink := MiniKit.tier_ink(tier)
-	px.blit(MaterialArt.icon(source(), MaterialArt.tier_at(tier)), FOOT_CELL.x, FOOT_CELL.y)
+	# (the source's line icon at 2x, in the middle of the footer's 40 px square)
+	px.blit(MaterialArt.icon(source(), MaterialArt.tier_at(tier)), FOOT_CELL.x + (40 - MaterialArt.W) / 2, FOOT_CELL.y + (40 - MaterialArt.H) / 2)
 	var y := FOOT_NAME_Y
 	for ln in name_lines(String(material.get("name", "")), CARD_BOX.end.x - 4 - FOOT_X):
 		px.text(ln, FOOT_X, y, ink)
@@ -163,7 +166,7 @@ func footer(px: MiniPix) -> Rect2i:
 		word += "  HOLD FULL"
 	px.text(word, FOOT_X, y + 1, FAINT)
 	var tr := foot_take_rect()
-	MiniKit.button(px, tr.position.x, tr.position.y, tr.size.x, tr.size.y, "TAKE", "active")
+	MiniKit.button(px, tr.position.x, tr.position.y, tr.size.x, tr.size.y, "TAKE", take_look)
 	return tr
 
 
@@ -186,6 +189,11 @@ static func name_lines(s: String, w: int) -> Array[String]:
 
 static func foot_take_rect() -> Rect2i:
 	return Rect2i(FOOT_X, FOOT_TAKE_Y, FOOT_TAKE_W, MiniKit.BTN_H)
+
+
+## Where this reveal's TAKE stands on the glass.
+func take_box() -> Rect2i:
+	return foot_take_rect()
 
 
 func source() -> StringName:

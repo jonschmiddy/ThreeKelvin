@@ -118,3 +118,17 @@ different was a 2x2 mining heap and an uncommon crate (a footprint and a grade t
 show) and the 16 px box-filtered reads in the tags and the result box. Those reads are gone; every
 place a material shows draws the same 1x1 cell at the same size. (The Round 2 reveals drew a 13 px
 line stand-in for the mining container; if that is what he meant, it is a different look again.)
+
+## Line icons
+
+Nov 29, Jon's pick "1A Everywhere": the Material Reveal Round 2 page's line icons (`srcIcon`)
+replace the container pictures in every place a material shows: the hold, the reveals, the result
+box, the DESK tag and the Lab's hologram. One a source: wreck a plate, mining two ore lumps on a
+pallet, fauna a jar, event a box with a handle, cosmic a bottle, fight the recorder's grid; flat
+outlines in the grade's colour, drawn in code at their native 13 x 11 px and scaled only by whole
+pixels (2x everywhere: 26 x 22 game px, 52 x 44 on screen at the game's 2x).
+
+In the hold each piece keeps the approved sheet's tray (a floor and a ring in the grade's colour,
+the corner pip with its dark keyline), as the grade has to read at a glance in a full hold, and draws
+one icon centred in each of its cells, as the sheet repeated a wide container: a 2x1 shows two, a 2x2
+four. The baked containers and their bake are deleted: nothing draws them now.

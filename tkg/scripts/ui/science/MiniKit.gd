@@ -74,6 +74,7 @@ const SKIN := {
 	"pressed": [MiniPix.BEVEL_LO, MiniPix.LINE, OFF, MiniPix.LINE, MiniPix.ICE, 1],
 	"active": [MiniPix.BEVEL_LO, MiniPix.EMBER, MiniPix.FLARE, Color("#8a4a16"), MiniPix.VOID, 0],
 	"active-pressed": [MiniPix.BEVEL_LO, MiniPix.EMBER, Color("#8a4a16"), MiniPix.EMBER, MiniPix.VOID, 1],
+	"active-hover": [MiniPix.BEVEL_LO, MiniPix.FLARE, MiniPix.HOT, MiniPix.EMBER, MiniPix.VOID, 0],
 	"disabled": [MiniPix.LINE, BORDER, BORDER, BORDER, MiniPix.BEVEL_HI, 0],
 }
 ## Button icons, 9x9, drawn in the label's colour; scan, dig, left, right are kit_swaps_c's (Seismic, Dock).

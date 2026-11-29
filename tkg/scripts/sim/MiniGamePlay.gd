@@ -149,9 +149,11 @@ func _play(d: DeskScene, n: MapGen.MapNode, sc: SectorScreen, data0: int, _pile0
 	_h._ok("a %s run scores as it should (%.2f)" % ["given-up" if fail else "clean", d.game.score],
 		d.game.score <= 0.2 if fail else d.game.score >= 0.95)
 	if Harness.arg("quit") != "":
-		# A (Nov 20): a click anywhere on the glass takes it and leaves once the pull has landed
+		# TAKE is a button (Jon, Nov 29): off it nothing; on it, it takes and leaves
 		click_glass(d, Vector2(20, 110))
-		_h._ok("a click on the landed card's glass, off TAKE, leaves", d.leaving)
+		_h._ok("a click on the landed card's glass, off TAKE, does nothing", not d.leaving)
+		click_glass(d, Vector2(d.game.reveal.take_box().get_center()))
+		_h._ok("a click on TAKE takes it and leaves", d.leaving)
 		await _until(func() -> bool: return _desk() == null, 1200)
 		await Harness.frames(_tree, 90)
 		await _shot("5_local")

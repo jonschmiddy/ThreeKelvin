@@ -636,17 +636,24 @@ func _card_checks(id: StringName, sh: MiniShell, early: bool, name: String, ti: 
 		dark = dark and sh.glass.get_pixel(dr.position.x, dr.position.y).is_equal_approx(MiniLadder.DIM_RUNG)
 	_h._ok("%s: rungs past the ceiling (%s) dark, saying where they unlock (%s)" % [id, MiniKit.TIERS[sh.ceiling()],
 		MiniLadder.dark_word(4, sh.depth) if sh.ceiling() < 4 else "none"], dark)
-	var anywhere := true
+	# TAKE IS A BUTTON (Jon, Nov 29): on it, it takes; anywhere else, nothing
+	var tb := sh.reveal.take_box()
+	var elsewhere := true
 	for p: Vector2 in [Vector2(0, 0), Vector2(75, 70), Vector2(149.5, 139.5), Vector2(10, 130), Vector2(140, 20)]:
-		anywhere = anywhere and sh.leave_hit(p)
-	_h._ok("%s: once it has landed a click anywhere on the glass leaves" % id, anywhere)
+		elsewhere = elsewhere and not sh.leave_hit(p)
+	var pressed := sh.take_down(Vector2(tb.get_center())) and sh.reveal.take_look == "active-pressed"
+	var took := sh.take_up(Vector2(tb.get_center()))
+	var slid := sh.take_down(Vector2(tb.get_center())) and not sh.take_up(Vector2(75, 70))
+	_h._ok("%s: once landed only TAKE takes (pressed look, let go on it), a click off it does nothing, a press slid off does not take" % id,
+		elsewhere and sh.leave_hit(Vector2(tb.get_center())) and pressed and took and slid)
 
 
 ## While the pull runs nothing leaves; it climbs one rung at a time, and a skip lands it at once.
 func _skip_checks(id: StringName, sh: MiniShell) -> void:
 	var spun := sh.spinning() and not sh.leave_hit(Vector2(75, 70))
 	sh.skip()
-	_h._ok("%s: while it spins a click leaves nothing; a skip lands it (%s)" % [id, sh.haul], spun and sh.revealed and sh.leave_hit(Vector2(75, 70)))
+	_h._ok("%s: while it spins a click leaves nothing; a skip lands it, with TAKE to press (%s)" % [id, sh.haul],
+		spun and sh.revealed and sh.leave_hit(Vector2(sh.reveal.take_box().get_center())) and not sh.leave_hit(Vector2(75, 70)))
 
 
 ## THE LADDER'S CLOCK (Nov 28): a rung a tick from COMMON, each wait longer than the last, the stop

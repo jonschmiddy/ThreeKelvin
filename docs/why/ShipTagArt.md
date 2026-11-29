@@ -30,3 +30,9 @@ The ghost was the haul's rising sprite caught under a box that already drew the 
 most of the rise there were two. Now there is one picture at a time (`hauls_drawn`): the box's cell
 is empty while the haul rises into it and while it drops out of it into the hold, and holds it
 otherwise. OutcomeTest checks that once the box has settled exactly one is drawn, and box-tests it.
+
+Nov 29, Jon playing it: "The item going into the hold as a ghost isn't good", then "I don't want the
+item to fly in AT ALL." Every flight is cut, the rise into the box and the drop into the hold, solid
+or faded. The box shows the material's icon in place from its first frame, and the ship's hold gives
+one still flash in the grade's colour (its brackets, a quarter of a second, nothing moving). OutcomeTest
+holds the box to exactly one picture of the haul on every frame.
