@@ -6,10 +6,19 @@ extends RefCounted
 ## "You can only do research on materials"). DATA is gone (Nov 28).
 ## Why: docs/why/Science.md#the-labs-services
 
+## The word the player reads for what a material is worth to the Lab: one place, so it is a
+## one-line swap (Jon, Nov 28: "call them something other than points"; SCIENCE for now).
+const WORD := "SCIENCE"
 ## What each grade of material is worth to the Lab: rarer gives more, no match bonus (Nov 19).
 ## Why: docs/why/Science.md#points
-const POINTS := {&"common": 1, &"uncommon": 2, &"rare": 4, &"epic": 7, &"legendary": 12,
+const BASE_POINTS := {&"common": 1, &"uncommon": 2, &"rare": 4, &"epic": 7, &"legendary": 12,
 	&"exotic": 10, &"contraband": 3, &"artifact": 20}
+## Every material pays half again its base (Jon's 1B, Nov 28), rounded half up: 2, 3, 6, 11, 18,
+## exotic 15, contraband 5, artifact 30. Prices and ceilings unchanged.
+const PAY := 1.5
+## Test seam: what `tier_points` multiplies by. Never set from game code; AugmentTest prices its
+## purses in base points (1 a common) to check the paying rules apart from the rates.
+static var rate := PAY
 ## What AUGMENT and STRIP cost, in points.
 const AUGMENT_POINTS := 6
 const STRIP_POINTS := 3
@@ -23,7 +32,12 @@ const OFFER_SIZE := 3
 
 ## A material's worth to the Lab, in points.
 static func points_of(m: MaterialData) -> int:
-	return int(POINTS.get(m.tier, 1)) if m != null else 0
+	return tier_points(m.tier) if m != null else 0
+
+
+## A grade's worth to the Lab: its base, half again, rounded half up.
+static func tier_points(tier: StringName) -> int:
+	return int(floorf(float(BASE_POINTS.get(tier, 1)) * rate + 0.5))
 
 
 ## Every material in the hold, in the hold's order.

@@ -29,7 +29,8 @@ const BLOOM := preload("res://shaders/lab_bloom.gdshader")
 ## `FX_S`, and come back over its last on the way out: no beat of their own.
 const FX_S := ZoomLadder.UI_OUT_S
 ## The header's word beside the hold's worth.
-const POINTS_WORD := "POINTS IN THE HOLD"
+static func points_word() -> String:
+	return Science.WORD + " IN THE HOLD"
 
 ## `stationshot labzoom=k`: the move held at this much of its camera (0..1).
 static var hold_at := -1.0
@@ -317,10 +318,10 @@ func _paint_header(c: CanvasItem, light: bool) -> void:
 	LabBoard.text_at(c, xr, 38, dn, LabBoard.OWN, 16)
 	xr -= 9
 	_mark(c, LabIcons.POINT_MARK, xr, 40, LabBoard.OWN)
-	xr -= 6 + LabBoard.tw(POINTS_WORD)
+	xr -= 6 + LabBoard.tw(points_word())
 	if light:
 		return
-	LabBoard.text_at(c, xr, 40, POINTS_WORD, UITheme.CHILL)
+	LabBoard.text_at(c, xr, 40, points_word(), UITheme.CHILL)
 	if _note != "":
 		xr -= 8 + LabBoard.tw(_note)
 		LabBoard.text_at(c, xr, 40, _note, LabBoard.BAD if _note.begins_with("-") else LabBoard.OWN)
@@ -362,7 +363,7 @@ func header_leaves() -> Array:
 	var lw := int(leave_button.size.x)
 	var xr := W - T - 12 - lw - 16
 	var pts := str(Science.hold_points())
-	for item: Array in [[pts, 16, 38, 9], [POINTS_WORD, 8, 40, 8]]:
+	for item: Array in [[pts, 16, 38, 9], [points_word(), 8, 40, 8]]:
 		var s: String = item[0]
 		var sz: int = item[1]
 		var w := LabBoard.tw(s, sz)

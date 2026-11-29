@@ -25,6 +25,8 @@ func _run() -> void:
 	Sig.log_line.connect(func(t: String, _k: StringName) -> void: _lines.append(t))
 	print("\n=== AUGMENT ===")
 	_prices()
+	# (the paying rules below in base points, a common 1, as their purses are counted)
+	Science.rate = 1.0
 	_offer()
 	_augment_fitted()
 	_augment_hold()
@@ -37,6 +39,7 @@ func _run() -> void:
 	_grade()
 	_no_data_recipes()
 	_science_off()
+	Science.rate = Science.PAY
 	print("augmenttest: %s" % ("PASS" if _fails == 0 else "%d FAILURES" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -108,12 +111,13 @@ func _prices() -> void:
 		Science.augment_cost(n0) == 6 and Science.strip_cost(n0) == 3 and Science.augment_cost(_stations()[-1]) == 6)
 	var ladder: Array[int] = []
 	for t: StringName in [&"common", &"uncommon", &"rare", &"epic", &"legendary"]:
-		ladder.append(int(Science.POINTS[t]))
+		ladder.append(Science.tier_points(t))
 	var rising := true
 	for i in range(1, ladder.size()):
 		rising = rising and ladder[i] > ladder[i - 1]
-	_ok("a rarer material is worth more (%s), every grade has a worth" % [ladder],
-		rising and ladder[0] == 1 and Science.POINTS.size() == MaterialTable.TIERS.size())
+	_ok("a rarer material is worth more, half again its base (Jon's 1B): %s, every grade has a worth" % [ladder],
+		rising and ladder == [2, 3, 6, 11, 18] and Science.tier_points(&"artifact") == 30
+		and Science.tier_points(&"contraband") == 5 and Science.BASE_POINTS.size() == MaterialTable.TIERS.size())
 
 func _offer() -> void:
 	var labs := _stations()

@@ -1,106 +1,140 @@
 class_name MiniRevealReels
 extends MiniReveal
 
-## REELS (round 1, Jon's random set, Nov 28): three reels, GRADE, SOURCE and MATERIAL, spin and stop
-## left to right, each with a lock. Why: docs/why/MiniGame.md#the-reveal
+## REELS, Round 2 (Jon, Nov 28: "New. These are sick."): three of a kind, every reel the container,
+## lining up in the grade's colour. The third reel spins longer for RARE or better with its lamp
+## blinking; a higher grade rolls through just before it stops; each stop locks and nudges the
+## glass; the payline flashes and sparks fly. Why: docs/why/MiniGame.md#the-reveal
 
-## Each reel's box: x, width; the row height of its items; when it stops (s).
-const REELS := [[12, 36, 9, 1.1], [52, 20, 18, 1.8], [76, 62, 9, 2.6]]
-const Y := 36
-const H := 46
-const LAND := 2.75
+## Each reel's left edge, its width (one container cell), the window's top and height, the step
+## between cells, and the middle the payline runs through.
+const XS: Array[int] = [14, 55, 96]
+const W := 40
+const Y := 27
+const H := 58
+const IH := 44
+const CY := Y + H / 2
+## A reel blurs past this speed (px/s): the page's 220 at its 18 px step, at ours.
+const BLUR := 538.0
+## The repeating grades a reel is cut from (the page's, held under the ceiling).
+const BASE: Array[int] = [0, 1, 0, 2, 0, 1, 3, 0, 1, 2, 0, 1]
 
-var _ticks := [0, 0, 0]
-var _locked := [false, false, false]
+var strips: Array = []
+var stops: Array[float] = []
+var targets: Array[int] = []
+var _stopped: Array[bool] = [false, false, false]
+
+
+func _setup() -> void:
+	strips.clear()
+	targets.clear()
+	for k in 3:
+		var s: Array[int] = []
+		for i in 44:
+			s.append(mini(BASE[(i * 5 + k * 7) % BASE.size()], ceiling))
+		var i0 := 32 + k * 3
+		s[i0] = tier
+		s[i0 - 1] = tier + 1 if k == 2 and tier < ceiling else maxi(0, tier - 1)
+		s[i0 + 1] = (tier + 2) % (ceiling + 1)
+		strips.append(s)
+		targets.append(i0)
+	stops.assign([1.0, 1.45, 2.7 if tier >= 2 else 2.15])
+	spawn(75, CY, tier * 10 + 2, MiniKit.tier_ink(tier), land_at(), 0.8 + tier * 0.25)
+
+
+func land_at() -> float:
+	return stops[2] + 0.05
 
 
 func length() -> float:
-	return LAND
+	return land_at() + 0.45
 
 
-## Item `i` of reel `k`: a grade's word, a source, or a material's name.
-func _list(k: int) -> Array[Variant]:
-	var out: Array[Variant] = []
-	match k:
-		0:
-			for i in ceiling + 1:
-				out.append(i)
-		1:
-			out.assign(MaterialTable.SOURCES)
-		_:
-			out.assign(material.get("names", []))
-			if out.is_empty():
-				out.append(String(material.get("name", "")))
-	return out
+## How far reel `k` has turned at `u` (px), with the nudge as it stops.
+func off(k: int, u: float) -> float:
+	var tot := float(targets[k] * IH)
+	var t := stops[k]
+	if u >= t:
+		var b := u - t
+		return tot - (sin(b / 0.14 * PI) * 5.0 if b < 0.14 else 0.0)
+	return tot * ease_pow(u / t, 5.0 if k == 2 else 3.0)
 
 
-func _target(k: int) -> int:
-	match k:
-		0:
-			return tier
-		1:
-			return maxi(0, MaterialTable.SOURCES.find(source()))
-	return maxi(0, _list(2).find(String(material.get("name", ""))))
+func _speed(k: int, u: float) -> float:
+	var pw := 5.0 if k == 2 else 3.0
+	var t := stops[k]
+	return pw * float(targets[k] * IH) * pow(1.0 - clampf(u / t, 0.0, 1.0), pw - 1.0) / t
 
 
-## How far reel `k` has turned at `u`, in px, and whether it has stopped.
-func _off(k: int, u: float) -> float:
-	var r: Array = REELS[k]
-	var n := _list(k).size()
-	var total := float(((4 + k * 2) * n + _target(k)) * int(r[2]))
-	var p := u / float(r[3])
-	if p < 1.0:
-		return total * ease3(p)
-	var b := u - float(r[3])
-	return total - (sin(b / 0.18 * PI) * 3.0 if b < 0.18 else 0.0)
-
-
-func sounds(u: float) -> void:
+func step_at(u: float) -> int:
+	var s := 0
 	for k in 3:
-		var step := int(_off(k, u) / float(REELS[k][2]))
-		if step > int(_ticks[k]):
-			_ticks[k] = step
-			Audio.play(TICK, 0.04, 0, -8.0)
-		if not bool(_locked[k]) and u >= float(REELS[k][3]):
-			_locked[k] = true
-			Audio.play(LOCK, 0.02, 0, -4.0)
-	if u >= LAND:
-		_reward()
+		s += floori(off(k, u) / IH)
+	return s
+
+
+## The ticks, then a lock as each reel stops.
+func sounds(u: float) -> void:
+	super.sounds(u)
+	for k in 3:
+		if not _stopped[k] and u >= stops[k]:
+			_stopped[k] = true
+			if u < land_at() + 0.1:
+				Audio.play(LOCK, 0.02, 0, -4.0)
+
+
+func skip_sounds() -> void:
+	_stopped.assign([true, true, true])
+	super.skip_sounds()
+
+
+func shake_at(u: float) -> int:
+	for t in stops:
+		if u - t >= 0.0 and u - t < 0.1:
+			return 1
+	var a := u - land_at()
+	return tier - 1 if a >= 0.0 and a < 0.25 and tier >= 2 else 0
 
 
 func _show(px: MiniPix, u: float) -> void:
-	var ink := MiniKit.tier_ink(tier)
+	var landed := u >= land_at()
+	var col := MiniKit.tier_ink(tier)
+	if landed:
+		dglow(px, 75, CY, 35 + tier * 9, col, 0.5 + tier * 0.12)
 	for k in 3:
-		var r: Array = REELS[k]
-		var x := int(r[0])
-		var w := int(r[1])
-		var ih := int(r[2])
-		var stopped := u >= float(r[3])
-		px.rect(x, Y, w, H, MiniPix.VOID)
-		var list := _list(k)
-		var n := list.size()
-		var off := _off(k, u)
-		var i0 := int(floorf(off / ih))
-		var mid := Y + H / 2
-		for i in range(i0 - 3, i0 + 4):
-			var item: Variant = list[posmod(i, n)]
-			var yy := mid + int(roundf(float(i * ih) - off))
-			if k == 1:
-				if yy - 8 >= Y + 1 and yy + 8 <= Y + H - 1:
-					var g := tier if stopped else 0
-					px.blit(MaterialArt.icon(StringName(item), MaterialArt.tier_at(g)), x + (w >> 1) - 8, yy - 8)
-				continue
-			if yy - 3 < Y + 1 or yy + 3 > Y + H - 1:
-				continue
-			var word := MiniKit.TIERS[int(item)] if k == 0 else String(item)
-			while MiniKit.tw(word) > w - 2 and word.length() > 1:
-				word = word.left(word.length() - 1)
-			var col := MiniKit.tier_ink(int(item)) if k == 0 else (ink if stopped and posmod(i, n) == _target(2) else MiniPix.CHILL)
-			px.text(word, x + (w >> 1), yy - 2, col, "center")
-		# the reel's top and foot in shadow, so items come and go behind the glass
-		wash(px, x, Y, w, 9, Color(MiniPix.VOID, 0.75))
-		wash(px, x, Y + H - 9, w, 9, Color(MiniPix.VOID, 0.75))
-		frame(px, x - 1, Y - 1, w + 2, H + 2, ink if stopped else FAINT)
-		px.text(["GRADE", "FROM", "FIND"][k], x + (w >> 1), Y - 9, FAINT, "center")
-	px.rect(SHOW.position.x - 1, Y + H / 2, 2, 1, MiniPix.MARK)
-	px.rect(SHOW.end.x - 1, Y + H / 2, 2, 1, MiniPix.MARK)
+		_reel(px, k, u, col)
+	if landed:
+		var b := u - land_at()
+		if b > 0.7 or floori(b * 9.0) % 2 == 0:
+			px.rect(12, CY, 126, 1, col)
+	else:
+		px.rect(10, CY, 3, 1, MiniPix.MARK)
+		px.rect(137, CY, 3, 1, MiniPix.MARK)
+
+
+func _reel(px: MiniPix, k: int, u: float, col: Color) -> void:
+	var x := XS[k]
+	var done := u >= stops[k]
+	var o := off(k, u)
+	px.rect(x, Y, W, H, MiniPix.VOID)
+	var clip := Rect2i(x, Y, W, H)
+	var blur := not done and _speed(k, u) > BLUR
+	var i0 := floori(o / IH)
+	var s: Array = strips[k]
+	for i in range(i0 - 2, i0 + 3):
+		if i < 0:
+			continue
+		var g := int(s[i % s.size()])
+		var yy := CY - 20 + int(roundf(i * IH - o))
+		if blur:
+			wash(px, x, maxi(Y, yy - 12), W, mini(40, Y + H - maxi(Y, yy - 12)), Color(MiniKit.tier_ink(g), 0.12))
+		blit_clip(px, MaterialArt.icon(source(), MaterialArt.tier_at(g)), x, yy, clip)
+	# the window's top and foot in shadow, so cells come and go behind the glass
+	wash(px, x, Y, W, 12, Color(MiniPix.VOID, 0.72))
+	wash(px, x, Y + H - 12, W, 12, Color(MiniPix.VOID, 0.72))
+	frame(px, x - 1, Y - 1, W + 2, H + 2, col if done else FAINT)
+	var blink := k == 2 and not done and u > stops[1] and tier >= 2 and floori(u * 12.0) % 2 == 0
+	var lamp := col if done else (BRIGHT if blink else DK)
+	if done or blink:
+		dglow(px, x + W / 2, Y - 5, 7, col if done else MiniPix.MARK, 0.9)
+	disc(px, x + W / 2, Y - 5, 2, lamp, lamp)

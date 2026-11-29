@@ -70,7 +70,7 @@ func _run() -> void:
 	Rng.forced = int(Harness.arg("seed", "4242"))
 	var id := _id()
 	var force := {id = id}
-	for k: String in ["depth", "sensors"]:
+	for k: String in ["depth", "sensors", "top"]:
 		if Harness.arg(k) != "":
 			force[k] = int(Harness.arg(k))
 	if Harness.arg("site") != "":

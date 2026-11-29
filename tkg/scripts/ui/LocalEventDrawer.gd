@@ -387,7 +387,8 @@ static func desk_deal(n: MapGen.MapNode, site: StringName) -> Dictionary[String,
 	if not MiniGames.enabled:
 		return {}
 	var d := MiniGames.deal(n, site)
-	d.top = ScienceHaul.ceiling_at(n, site)
+	# (a developer's `top=` stands in another ceiling, as `-- minigame` forces the rest)
+	d.top = int(MiniGames.force.get("top", ScienceHaul.ceiling_at(n, site)))
 	d.site = site
 	d.source = ScienceHaul.source_of(site)
 	return d

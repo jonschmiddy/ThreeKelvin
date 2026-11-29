@@ -1,17 +1,14 @@
 class_name MaterialArt
 extends RefCounted
 
-## THE SIX CONTAINERS BY SOURCE (Jon, Nov 18 to 19): the shape says where a material came from, the
-## colour its grade. The pictures are the approved drawings baked by `tools/art_containers/bake.py`:
-## the hold's at 40 px a cell for each footprint, and a small read (the same drawing box-filtered to
-## 16 px) for a tag, a reel, a row or the result box. And the tier pips: five, lit in each grade's
-## colour up to a ceiling, dark past it. Why: docs/why/MaterialIcon.md#approved-containers
+## THE SIX CONTAINERS BY SOURCE (Jon, Nov 18 to 19), the approved sheet's own pixels at 40 px a
+## cell; everywhere outside the hold the same 1x1 cell at the same size. And the tier pips.
+## Why: docs/why/MaterialIcon.md#approved-containers
 
 const DIR := "res://art/sprites/materials/containers/"
-## The small read's square.
-const SMALL := 16
-const W := SMALL
-const H := SMALL
+## The 1x1 cell's picture (a pixel of air round the 38 px tray, as the hold lays cells).
+const W := 40
+const H := 40
 ## A pip, and the step from one to the next, in game px.
 const PIP_W := 4
 const PIP_H := 6
@@ -39,12 +36,9 @@ static func _src(src: StringName) -> StringName:
 	return src if MaterialTable.SOURCES.has(src) else &"event"
 
 
-## Source `src`'s container in grade `tier`, the small read, as a texture (a Control draws it).
+## Source `src`'s container in grade `tier`, its 1x1 cell, as a texture (a Control draws it).
 static func texture(src: StringName, tier: StringName) -> Texture2D:
-	var key := "%s_%s_small" % [_src(src), tier]
-	if not _tex.has(key):
-		_tex[key] = load(DIR + key + ".png") as Texture2D
-	return _tex[key]
+	return hold_texture(src, tier, Vector2i.ONE)
 
 
 ## The same as a picture (the desk's glass blits it).
@@ -52,7 +46,7 @@ static func icon(src: StringName, tier: StringName) -> Image:
 	var key := "%s/%s" % [src, tier]
 	if not _img.has(key):
 		var t := texture(src, tier)
-		var im := t.get_image() if t != null else Image.create(SMALL, SMALL, false, Image.FORMAT_RGBA8)
+		var im := t.get_image() if t != null else Image.create(W, H, false, Image.FORMAT_RGBA8)
 		im.decompress()
 		im.convert(Image.FORMAT_RGBA8)
 		_img[key] = im

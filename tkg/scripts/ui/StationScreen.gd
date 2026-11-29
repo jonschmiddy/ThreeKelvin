@@ -1050,7 +1050,7 @@ func _show_tab(id: StringName) -> void:
 
 
 ## THE LAB'S REMINDER (Jon, Nov 8, S1A): with LAB_REMIND points or more of materials in the
-## hold the Laboratory's line on the elevator reads "N POINTS TO SPEND" in EMBER on every deck.
+## hold the Laboratory's line on the elevator reads "N SCIENCE TO SPEND" in EMBER on every deck.
 ## Why: docs/why/StationScreen.md#the-labs-reminder
 const LAB_REMIND := 10
 
@@ -1819,7 +1819,7 @@ func _refresh_bench(n: MapGen.MapNode) -> void:
 	# the system, so a partner docked here and a film see the same (`LabSavers.list_for`)
 	_login.station_key = hash("%d:%d" % [Run.galaxy_seed, n.index])
 	if _deck_note.has(&"bench"):
-		(_deck_note[&"bench"] as Label).text = ("%d POINTS TO SPEND" if lab_reminds() else "%d POINTS") % Science.hold_points()
+		(_deck_note[&"bench"] as Label).text = ("%d %s TO SPEND" if lab_reminds() else "%d %s") % [Science.hold_points(), Science.WORD]
 		_tint_note(&"bench", _tabs.has(&"bench") and (_tabs[&"bench"] as Button).disabled)
 	if _lab_zoom != null:
 		_lab_zoom.refresh()

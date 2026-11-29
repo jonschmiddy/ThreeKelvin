@@ -266,7 +266,7 @@ func _caption(ci: CanvasItem, h: HullData, up: HullData) -> void:
 		LabBoard.text_at(ci, r.position.x + floori((r.size.x - LabBoard.tw("UPGRADE")) / 2.0), r.position.y + 7, "UPGRADE", HOT)
 	var cost := Science.grade_cost()
 	var have := Science.hold_points()
-	var words := "%d POINTS" % cost
+	var words := "%d %s" % [cost, Science.WORD]
 	var col := CHILL
 	if not Science.can_pay(cost, true):
 		words = "YOU HAVE %d OF %d" % [have, cost]

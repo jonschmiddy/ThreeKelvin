@@ -563,7 +563,7 @@ func desk_haul(n: MapGen.MapNode, site: StringName) -> int:
 		return -1
 	var k := clampi(MaterialTable.TIERS.find(StringName(got.tier)), 0, 4)
 	(sci.hauls as Array)[k] = int((sci.hauls as Array)[k]) + 1
-	sci.haul_points += int(Science.POINTS.get(StringName(got.tier), 1))
+	sci.haul_points += Science.tier_points(StringName(got.tier))
 	return k
 
 

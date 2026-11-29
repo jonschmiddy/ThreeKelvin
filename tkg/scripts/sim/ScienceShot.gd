@@ -136,11 +136,12 @@ func _hold() -> void:
 	for raw in Run.cargo.duplicate():
 		if raw is MaterialData:
 			Run.take_from_hold(raw as HoldItem)
-	var want := [[&"wreck", &"common", "2x1"], [&"mining", &"rare", "1x1"], [&"fauna", &"legendary", "1x1"],
-		[&"event", &"uncommon", "2x1"], [&"cosmic", &"epic", "1x1"], [&"fight", &"rare", "1x1"], [&"mining", &"common", "2x2"]]
+	# (the sheet's three grades, common, rare and legendary, in its two forms, 1x1 and 2x1)
+	var want := [[&"wreck", &"common"], [&"mining", &"rare"], [&"fauna", &"legendary"],
+		[&"event", &"common"], [&"cosmic", &"rare"], [&"fight", &"legendary"]]
 	for w: Array in want:
 		for row in MaterialTable.all():
-			if row.source == w[0] and row.tier == w[1] and String(row.cells) == String(w[2]) and not row.get("named", false):
+			if row.source == w[0] and row.tier == w[1] and (String(row.cells) == "1x1" or String(row.cells) == "2x1") 					and not row.get("named", false):
 				Run.stow(MaterialData.of(row))
 				break
 	var sc := Router.current as SectorScreen

@@ -12,6 +12,8 @@ func _ready() -> void:
 
 func _run() -> void:
 	await get_tree().process_frame
+	# (its purses are counted in base points, a common 1; `_runs` flies the real rates)
+	Science.rate = 1.0
 	_flags()
 	_off_world()
 	_choices()
@@ -21,6 +23,7 @@ func _run() -> void:
 	_worst_fitted()
 	_dock_pull()
 	_strip_spare_cells()
+	Science.rate = Science.PAY
 	_runs()
 	Run.science_off = false
 	h.verdict("sciencesimtest")

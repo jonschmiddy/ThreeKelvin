@@ -16,8 +16,9 @@ const T := 26
 const TUBE := Rect2i(W - T - 14 - 330, 426, 330, 13)
 ## The hologram above it: rows of materials, a head line, a foot line.
 const HOLO_W := 300
-const ROW := 15
-const MAX_ROWS := 16
+## A row holds the material's container cell at the hold's size (Jon, Nov 28: one look everywhere).
+const ROW := MaterialArt.H + 2
+const MAX_ROWS := 7
 const HEAD := 18
 const FOOT := 16
 
@@ -213,6 +214,9 @@ func paint(ci: CanvasItem) -> void:
 	_tube(ci)
 	if not light:
 		_hologram(ci)
+	else:
+		# (the page's words under the hologram glow in the light pass too: black there, no bloom)
+		ci.draw_rect(Rect2(_holo), Color.BLACK)
 
 
 ## THE PHOSPHOR TUBE: glass with rounded ends, lit in each dropped material's grade colour, a
@@ -249,7 +253,7 @@ func _tube(ci: CanvasItem) -> void:
 	if light:
 		return
 	# the bill: what it pays for, how full, and the warning
-	var head := "%s  %d OF %d POINTS" % [label, filled(), need]
+	var head := "%s  %d OF %d %s" % [label, filled(), need, Science.WORD]
 	LabBoard.text_at(ci, r.position.x, r.position.y - 9, head, HOT)
 	if over() > 0:
 		var ow := "+%d OVER" % over()
@@ -279,8 +283,8 @@ func _hologram(ci: CanvasItem) -> void:
 	HoloTag.draw_tag(ci, Rect2(_holo), [], 1.0, 1, _age)
 	var x0 := _holo.position.x + 8
 	LabBoard.text_at(ci, x0, _holo.position.y + 6, "YOUR HOLD", HoloTag.EDGE)
-	var pw := LabBoard.tw("POINTS")
-	LabBoard.text_at(ci, _holo.end.x - 8 - pw, _holo.position.y + 6, "POINTS", CHILL)
+	var pw := LabBoard.tw(Science.WORD)
+	LabBoard.text_at(ci, _holo.end.x - 8 - pw, _holo.position.y + 6, Science.WORD, CHILL)
 	if _rows.is_empty():
 		LabBoard.text_at(ci, x0, _holo.position.y + HEAD + 4, "NO MATERIALS LEFT.", CHILL)
 	for i in mini(_rows.size(), MAX_ROWS):
@@ -291,14 +295,16 @@ func _hologram(ci: CanvasItem) -> void:
 			continue
 		if i == hover:
 			ci.draw_rect(Rect2(rr), Color(HoloTag.EDGE, 0.14))
-		MaterialArt.draw_icon(ci, Vector2(rr.position.x + 2, rr.position.y + 2), m.source, m.tier)
+		MaterialArt.draw_icon(ci, Vector2(rr.position.x, rr.position.y + 1), m.source, m.tier)
 		var left := (row.items as Array).filter(func(q: MaterialData) -> bool: return not dropped.has(q)).size()
 		var nm := m.name.to_upper()
-		LabBoard.text_at(ci, rr.position.x + 20, rr.position.y + 5, nm, MaterialArt.ink(m.tier))
+		# (the words on the cell's middle, as the result box sets its rows by its container)
+		var ty := rr.position.y + (ROW >> 1) - 3
+		LabBoard.text_at(ci, rr.position.x + MaterialArt.W + 6, ty, nm, MaterialArt.ink(m.tier))
 		if left > 1:
-			LabBoard.text_at(ci, rr.position.x + 24 + LabBoard.tw(nm), rr.position.y + 5, "X%d" % left, CHILL)
+			LabBoard.text_at(ci, rr.position.x + MaterialArt.W + 10 + LabBoard.tw(nm), ty, "X%d" % left, CHILL)
 		var pts := "ALL" if whole and m.tier == &"artifact" else str(Science.points_of(m))
-		LabBoard.text_at(ci, rr.end.x - 4 - LabBoard.tw(pts), rr.position.y + 5, pts, ICE)
+		LabBoard.text_at(ci, rr.end.x - 4 - LabBoard.tw(pts), ty, pts, ICE)
 	if _rows.size() > MAX_ROWS:
 		LabBoard.text_at(ci, x0, _holo.end.y - FOOT + 4, "AND %d MORE" % (_rows.size() - MAX_ROWS), CHILL)
 	else:

@@ -22,6 +22,8 @@ func _ready() -> void:
 
 func _run() -> void:
 	await _tree.process_frame
+	# (its purses and bills are counted in base points, a common 1: AugmentTest holds the rates)
+	Science.rate = 1.0
 	_dock_desk_rule()
 	_operators_fit()
 	_one_repair_drone()
@@ -472,7 +474,7 @@ func _upgrade_page(zoom: LabZoom, tag: String) -> void:
 	var bad1 := zoom.check()
 	_ok("%s: 16 points: the key is live, the bill reads %s, and it fits (%s)" % [tag, up.bill_words,
 		"clean" if bad1.is_empty() else "; ".join(bad1)],
-		not up.commit_button.disabled and up.bill_words == "12 POINTS" and bad1.is_empty()
+		not up.commit_button.disabled and up.bill_words == "12 %s" % Science.WORD and bad1.is_empty()
 		and up.leaves.any(func(l: Array) -> bool: return l[0] == "change MAX HULL"))
 	await _click(up.commit_button)
 	await Harness.frames(_tree, 2)
@@ -1188,7 +1190,7 @@ func _augment_page(st: StationScreen, zoom: LabZoom, here: MapGen.MapNode, tag: 
 		await Harness.frames(_tree, 2)
 	var b := aug.bill()
 	_ok("%s: AUGMENT costs 6 points (bill %s, the key's %s)" % [tag, b, aug.bill_words],
-		int(b.points) == 6 and aug.bill_words == "6 POINTS")
+		int(b.points) == 6 and aug.bill_words == "6 %s" % Science.WORD)
 	# A PICK MOVES NOTHING: every part where it was after every row is clicked
 	var places := _places()
 	var fails: Array[String] = []
@@ -1257,7 +1259,7 @@ func _strip_view(aug: LabAugment, m: ModuleData, _dev: int) -> bool:
 			print("    strip %d: %s" % [k, "; ".join(bad)])
 			ok = false
 		ok = ok and aug.commit_button.visible and aug.commit_button.label == "STRIP" \
-			and aug.bill_words == "3 POINTS"
+			and aug.bill_words == "3 %s" % Science.WORD
 	return ok
 
 
@@ -1460,7 +1462,7 @@ func _buy_rules(st: StationScreen, zoom: LabZoom, tag: String) -> void:
 
 
 ## THE LAB'S REMINDER (Jon's S1A, Nov 8): seen from another deck, the Laboratory's line reads
-## "9 POINTS" in COLD under LAB_REMIND and "10 POINTS TO SPEND" in EMBER at it (the hold's worth).
+## "9 SCIENCE" in COLD under LAB_REMIND and "10 SCIENCE TO SPEND" in EMBER at it (the hold's worth).
 func _reminder(st: StationScreen, tag: String) -> void:
 	var note := st._deck_note.get(&"bench") as Label
 	st._show_tab(&"services")
@@ -1474,7 +1476,7 @@ func _reminder(st: StationScreen, tag: String) -> void:
 	st._show_tab(&"bench")
 	await Harness.frames(_tree, 2)
 	_ok("%s: the Lab's line from the Shipyard reads %s" % [tag, seen],
-		seen == [["9 POINTS", false], ["10 POINTS TO SPEND", true]])
+		seen == [["9 %s" % Science.WORD, false], ["10 %s TO SPEND" % Science.WORD, true]])
 
 
 ## THE SAME BOARD AT A SECOND STATION of the run: the same steps where they

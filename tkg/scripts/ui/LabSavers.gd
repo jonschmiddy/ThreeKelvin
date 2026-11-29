@@ -540,7 +540,7 @@ func _paint_b() -> void:
 	text(tx, mcy + 3, "RESEARCH TERMINAL", ink(0.55))
 	_keep.append(Rect2i(mcx - 13, mcy - 13, 14 + 26 + LabBoard.tw("RESEARCH TERMINAL"), 27))
 	g.data_corner()
-	var ds := "%d POINTS" % g.data
+	var ds := "%d %s" % [g.data, Science.WORD]
 	_keep.append(Rect2i(a.end.x - 8 - LabBoard.tw(ds), y0 + 2, LabBoard.tw(ds) + 6, 10))
 	# the plate, pointed at: under the hub
 	var hub_r := maxi(5, roundi(float(LabBoard.HR) * kk))

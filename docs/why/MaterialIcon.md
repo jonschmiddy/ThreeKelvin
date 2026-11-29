@@ -110,3 +110,11 @@ drawing.
 The small reads (a tag, a reel, a row, the result box) are the same 1x1 drawing box-filtered to
 16 px with its edge made whole pixels; drawn straight onto a 13 px canvas the scripts broke the
 shapes into pieces. `MaterialArt` loads both. An artifact with its own picture keeps it.
+
+Nov 28, Jon's review: "I don't really like the highly detailed ones in Science A Built. I like the
+ones in Material Reveal Round 2." The hold's pictures were already the sheet's pixels (the bake
+diffs to 0 of 79,200 pixels against `reveal_v2/img/containers.png` at its 1x): what he saw as
+different was a 2x2 mining heap and an uncommon crate (a footprint and a grade the sheet does not
+show) and the 16 px box-filtered reads in the tags and the result box. Those reads are gone; every
+place a material shows draws the same 1x1 cell at the same size. (The Round 2 reveals drew a 13 px
+line stand-in for the mining container; if that is what he meant, it is a different look again.)

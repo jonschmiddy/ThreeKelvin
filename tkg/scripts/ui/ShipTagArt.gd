@@ -1,21 +1,46 @@
 class_name ShipTagArt
 extends RefCounted
 
-## Two labels on your own ship that hold more than words (Jon, Nov 28, direction A): the DESK tag
-## at a science site (the flask and the site, the game's one line, the source's container and tier
-## pips up to the ceiling) and the ONE result box over the ship (what you got, then what you paid),
-## for a desk's haul and every event's result alike. Drawn here; `ShipChoices` lays them out.
+## The DESK tag at a science site and the ONE result box over the ship (Jon, Nov 28), laid out
+## alike: the container in a column at the left, centred on the text, rows on one baseline grid.
 ## Why: docs/why/ShipTagArt.md#the-desk-tag-and-the-result-box
 
 const FS := UITheme.FS_SMALL
+## The baseline grid: a row every LINE px.
 const LINE := 11.0
+## The padding inside the frame, every side, and between the icon column and the text.
 const PAD := 6.0
-## The flask, the map's science glyph, at 1 px a pixel.
+const GUTTER := 6.0
+## The flask, the map's science glyph, at 1 px a pixel, and the room it takes before the site.
 const FLASK := &"science"
-## How long the haul takes to rise from the ship to the box, wait, and drop into the hold (s).
+const FLASK_W := 15.0
+## How long the haul takes to rise from the ship into the box, wait there, and drop into the hold (s).
 const RISE_S := 0.7
-const DROP_AT := 1.7
+const DROP_AT := 1.9
 const DROP_S := 0.6
+
+
+# ------------------------------------------------------------------ the layout both share
+
+## The size of a label of `rows` text rows `text_w` wide, with the container column or without.
+static func size_for(text_w: float, rows: int, icon: bool) -> Vector2:
+	var w := text_w + (float(MaterialArt.W) + GUTTER if icon else 0.0)
+	var h := maxf(float(MaterialArt.H) if icon else 0.0, rows * LINE)
+	return Vector2(ceilf(w) + PAD * 2.0, ceilf(h) + PAD * 2.0)
+
+
+## Where the container column's cell stands, in the label's px: centred on the content's height.
+static func icon_at(size: Vector2) -> Vector2:
+	return Vector2(PAD, floorf((size.y - float(MaterialArt.H)) * 0.5))
+
+
+## The top of text row `i` for `rows` rows: the block centred on the content's height.
+static func row_y(size: Vector2, rows: int, i: int) -> float:
+	return floorf((size.y - rows * LINE) * 0.5) + i * LINE
+
+
+static func _text_x(icon: bool) -> float:
+	return PAD + (float(MaterialArt.W) + GUTTER if icon else 0.0)
 
 
 # ------------------------------------------------------------------ the DESK tag
@@ -23,36 +48,37 @@ const DROP_S := 0.6
 ## `d`: {site, line, source, top, note, note_ink}. The size it wants.
 static func desk_want(d: Dictionary) -> Vector2:
 	var f := UITheme.pixel_font()
-	var w := 15.0 + _w(f, String(d.get("site", "")))
+	var w := FLASK_W + _w(f, String(d.get("site", "")))
 	w = maxf(w, _w(f, String(d.get("line", ""))))
-	w = maxf(w, float(MaterialArt.W) + 4.0 + MaterialArt.pips_w() + 6.0 + _w(f, _src_word(d)))
-	var rows := 3.0
+	w = maxf(w, MaterialArt.pips_w() + GUTTER + _w(f, _src_word(d)))
 	if String(d.get("note", "")) != "":
 		w = maxf(w, _w(f, String(d.note)))
-		rows += 1.0
-	return Vector2(ceilf(w) + PAD * 2.0, 8.0 + rows * LINE + 4.0)
+	return size_for(w, _desk_rows(d), true)
+
+
+static func _desk_rows(d: Dictionary) -> int:
+	return 4 if String(d.get("note", "")) != "" else 3
 
 
 static func draw_desk(ci: CanvasItem, size: Vector2, d: Dictionary, hot: bool, live: bool) -> void:
 	var f := UITheme.pixel_font()
 	_panel(ci, size, UITheme.MARK, hot)
-	var y := 8.0
-	# the flask and the site
-	for p: Vector3i in MapGlyphs.pixels(FLASK):
-		ci.draw_rect(Rect2(PAD + p.x, y - 2.0 + p.y * 0.9, 1, 1), EncounterDrawer.TAG_SCIENCE if p.z == 0 else Color(EncounterDrawer.TAG_SCIENCE, 0.55))
-	_text(ci, f, Vector2(PAD + 15.0, y), String(d.get("site", "")), ShipChoices.WHITE if hot else UITheme.MARK)
-	y += LINE + 1.0
-	_text(ci, f, Vector2(PAD, y), String(d.get("line", "")), UITheme.ICE if live else UITheme.COLD)
-	y += LINE + 1.0
 	var src := StringName(d.get("source", &"mining"))
 	var top := int(d.get("top", 2))
-	MaterialArt.draw_icon(ci, Vector2(PAD, y - 2.0), src, MaterialArt.tier_at(top))
-	var px := PAD + float(MaterialArt.W) + 4.0
-	MaterialArt.draw_pips(ci, Vector2(px, y + 1.0), top)
-	_text(ci, f, Vector2(px + MaterialArt.pips_w() + 6.0, y), _src_word(d), UITheme.COLD)
-	if String(d.get("note", "")) != "":
-		y += LINE
-		_text(ci, f, Vector2(PAD, y), String(d.note), d.get("note_ink", UITheme.FLARE))
+	MaterialArt.draw_icon(ci, icon_at(size), src, MaterialArt.tier_at(top))
+	var n := _desk_rows(d)
+	var x := _text_x(true)
+	var y := row_y(size, n, 0)
+	# the flask and the site
+	for p: Vector3i in MapGlyphs.pixels(FLASK):
+		ci.draw_rect(Rect2(x + p.x, y - 1.0 + floorf(p.y * 0.8), 1, 1), EncounterDrawer.TAG_SCIENCE if p.z == 0 else Color(EncounterDrawer.TAG_SCIENCE, 0.55))
+	_text(ci, f, Vector2(x + FLASK_W, y), String(d.get("site", "")), ShipChoices.WHITE if hot else UITheme.MARK)
+	_text(ci, f, Vector2(x, row_y(size, n, 1)), String(d.get("line", "")), UITheme.ICE if live else UITheme.COLD)
+	y = row_y(size, n, 2)
+	MaterialArt.draw_pips(ci, Vector2(x, y + 1.0), top)
+	_text(ci, f, Vector2(x + MaterialArt.pips_w() + GUTTER, y), _src_word(d), UITheme.COLD)
+	if n == 4:
+		_text(ci, f, Vector2(x, row_y(size, n, 3)), String(d.note), d.get("note_ink", UITheme.FLARE))
 
 
 static func _src_word(d: Dictionary) -> String:
@@ -61,61 +87,64 @@ static func _src_word(d: Dictionary) -> String:
 
 # ------------------------------------------------------------------ the result box
 
-## A row is {text, ink} and, for a haul, {source, tier}: its container drawn before the words.
-static func box_want(rows: Array) -> Vector2:
+## `rows`: {text, ink} each; `icon`: {source, tier} for a haul, else empty. The size it wants.
+static func box_want(rows: Array, icon: Dictionary) -> Vector2:
 	var f := UITheme.pixel_font()
 	var w := 0.0
 	for r: Dictionary in rows:
-		w = maxf(w, _w(f, String(r.text)) + (float(MaterialArt.W) + 5.0 if r.has("source") else 0.0))
-	return Vector2(ceilf(w) + PAD * 2.0, 6.0 + rows.size() * LINE + 4.0)
+		w = maxf(w, _w(f, String(r.text)))
+	return size_for(w, rows.size(), not icon.is_empty())
 
 
-static func draw_box(ci: CanvasItem, size: Vector2, rows: Array, edge: Color, hot: bool) -> void:
+## `icon_on`: the container is in its cell (not while the haul is in flight to it or from it).
+static func draw_box(ci: CanvasItem, size: Vector2, rows: Array, icon: Dictionary, edge: Color, hot: bool, icon_on: bool) -> void:
 	var f := UITheme.pixel_font()
 	_panel(ci, size, edge, hot)
-	var y := 6.0
-	for r: Dictionary in rows:
-		var x := PAD
-		if r.has("source"):
-			MaterialArt.draw_icon(ci, Vector2(x, y - 1.0), StringName(r.source), StringName(r.tier))
-			x += float(MaterialArt.W) + 5.0
-		_text(ci, f, Vector2(x, y), String(r.text), r.get("ink", UITheme.ICE))
-		y += LINE
+	var has := not icon.is_empty()
+	if has and icon_on:
+		MaterialArt.draw_icon(ci, icon_at(size), StringName(icon.source), StringName(icon.tier))
+	var x := _text_x(has)
+	for i in rows.size():
+		var r: Dictionary = rows[i]
+		_text(ci, f, Vector2(x, row_y(size, rows.size(), i)), String(r.text), r.get("ink", UITheme.ICE))
 
 
-## Where the haul's container stands in the box (its first row), in the box's own px.
-static func box_icon_at() -> Vector2:
-	return Vector2(PAD, 5.0)
-
-
-## The haul in flight, `t` s after the box came up: up from the ship into the box in its tier's
-## colour, then a copy down into the hold, fading. `from` the ship's middle, `box` the box's icon,
-## `hold` the hold's middle; nothing past the drop.
-static func draw_haul(ci: CanvasItem, t: float, from: Vector2, box: Vector2, hold: Vector2,
+## The haul in flight, `t` s after the box came up, as ONE sprite: up from the ship into the box's
+## container cell in a glow of its tier's colour, then out of it and down into the hold, fading.
+## `from` the ship's middle, `cell` the cell's middle, `hold` the hold's middle.
+static func draw_haul(ci: CanvasItem, t: float, from: Vector2, cell: Vector2, hold: Vector2,
 		src: StringName, tier: StringName) -> void:
 	var ink := MaterialArt.ink(tier)
 	var one := Vector2(MaterialArt.W, MaterialArt.H)
 	if t < RISE_S:
-		# up at twice its size in a glow of its tier's colour, settling to the box's size
 		var u := _ease(t / RISE_S)
-		var at := from.lerp(box, u).round()
-		var s := roundf(lerpf(2.0, 1.0, u))
-		for g in [Vector2(10, 9), Vector2(6, 5)]:
-			ci.draw_rect(Rect2(at - one * s * 0.5 - g, one * s + g * 2.0), Color(ink, 0.18 * (1.0 - u * 0.6)))
-		ci.draw_texture_rect(MaterialArt.texture(src, tier), Rect2(at - one * s * 0.5, one * s), false)
+		var at := from.lerp(cell, u).round()
+		for g: float in [8.0, 4.0]:
+			ci.draw_rect(Rect2(at - one * 0.5 - Vector2(g, g), one + Vector2(g, g) * 2.0), Color(ink, 0.16 * (1.0 - u * 0.7)))
+		ci.draw_texture_rect(MaterialArt.texture(src, tier), Rect2(at - one * 0.5, one), false)
 		return
 	var k := (t - DROP_AT) / DROP_S
 	if k < 0.0 or k > 1.0:
 		return
-	# then down into the hold, a copy that fades as it goes in
-	var at2 := box.lerp(hold, _ease(k)).round()
-	ci.draw_rect(Rect2(at2 - one * 0.5 - Vector2(4, 3), one + Vector2(8, 6)), Color(ink, 0.25 * (1.0 - k)))
-	ci.draw_texture_rect(MaterialArt.texture(src, tier), Rect2(at2 - one * 0.5, one), false, Color(1, 1, 1, 1.0 - k * 0.7))
+	var at2 := cell.lerp(hold, _ease(k)).round()
+	ci.draw_texture_rect(MaterialArt.texture(src, tier), Rect2(at2 - one * 0.5, one), false, Color(1, 1, 1, 1.0 - k))
+
+
+## Whether the box's cell holds the container at `t`: once the haul has risen into it, not while it
+## drops out of it, and again once it is in the hold (the box keeps what you got).
+static func icon_in_cell(t: float) -> bool:
+	return (t >= RISE_S and t < DROP_AT) or t >= DROP_AT + DROP_S
 
 
 ## Whether the haul is still moving at `t` (the box redraws while it is).
 static func haul_moving(t: float) -> bool:
 	return t < DROP_AT + DROP_S
+
+
+## How many pictures of the haul are drawn at `t`: the one in the cell and the one in flight.
+static func hauls_drawn(t: float) -> int:
+	var flying := t < RISE_S or (t >= DROP_AT and t <= DROP_AT + DROP_S)
+	return (1 if icon_in_cell(t) else 0) + (1 if flying else 0)
 
 
 # ------------------------------------------------------------------ pieces
@@ -130,6 +159,7 @@ static func _panel(ci: CanvasItem, size: Vector2, edge: Color, hot: bool) -> voi
 	ci.draw_rect(Rect2(size.x - 1, 0, 1, size.y), e)
 
 
+## Text with its cap top on `at.y`: the baseline is the font's ascent below.
 static func _text(ci: CanvasItem, f: Font, at: Vector2, s: String, col: Color) -> void:
 	ci.draw_string(f, at + Vector2(0, f.get_ascent(FS)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, FS, col)
 

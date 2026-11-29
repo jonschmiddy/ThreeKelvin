@@ -18,3 +18,15 @@ LOOT, and says TAKE on that row.
 The box is laid where the old reward stack was (`ShipChoices._lay_stack`), off your ship's drawn box
 as it is each frame, so it follows the ship wherever LOCAL puts it (stage 2 moves it 18 px on main);
 nothing here knows the ship's height.
+
+Nov 28, Jon's review: "the spacing of the text and icon in the box is kinda weird... not aligned
+well", and a ghost of the ore "floating outside the box". The layout now has one rule for both
+labels: the container in one column at the left, vertically centred on the text block; the rows on
+an 11 px baseline grid, the block centred on the content's height; 6 px padding all round and 6 px
+between the column and the text. The container is the 1x1 cell from the hold, at the hold's size
+(`MaterialArt`), never a smaller read.
+
+The ghost was the haul's rising sprite caught under a box that already drew the same container: for
+most of the rise there were two. Now there is one picture at a time (`hauls_drawn`): the box's cell
+is empty while the haul rises into it and while it drops out of it into the hold, and holds it
+otherwise. OutcomeTest checks that once the box has settled exactly one is drawn, and box-tests it.

@@ -34,6 +34,7 @@ func _run() -> void:
 		# ALL FOUR AT THEIR WIDEST (DATA's fifth row left on Nov 28)
 		await _bill_row(n, cases["reading"], "all four", {credits = 180, fuel = 40, heat = 2, hp = 40},
 			{credits = 252, fuel = 38, heat = 5, hp = 12}, ["+72 CREDITS", "+3 HEAT", "-28 HULL", "-2 FUEL"])
+		await _haul_box(n, cases["reading"])
 	LocalEventDrawer.quiet = false
 	print("")
 	h.verdict("outcometest")
@@ -68,6 +69,54 @@ func _take(n: MapGen.MapNode, f: Dictionary) -> Array:
 	var r: Dictionary = await d.choose(int(f.j))
 	await _settled(d)
 	return [d, OutcomeCheck.expect(n, before, r.get("res", {}))]
+
+
+## A DESK'S HAUL IN THE BOX (Jon, Nov 28: "why is there a ghost of the box of the platinum ore
+## floating outside the box?"): one picture of the haul once the box has settled, the box apart from
+## everything, and its container centred on its rows. Why: docs/why/ShipTagArt.md#the-desk-tag-and-the-result-box
+func _haul_box(n: MapGen.MapNode, f: Dictionary) -> void:
+	OutcomeCheck.reset(n, StringName(f.id), int(f.seed))
+	n.visited = true
+	SectorScreen._approached_at = n.index
+	LocalEventDrawer.request(n.index, 0)
+	Router.show_local()
+	var d: LocalEventDrawer = null
+	for i in 240:
+		await _tree.process_frame
+		var lo := Router.current as SectorScreen
+		d = lo.get("_events") if lo != null else null
+		if d != null and d.page == &"event" and not ZoomLadder.busy():
+			break
+	if not _ok("the haul's reading is up", d != null and d.page == &"event"):
+		return
+	var site := StringName(OptionTable.by_id(n.options[0]).get("site", &""))
+	var r: Dictionary = await OptionResolve.take(n, 0, 0, func() -> Dictionary: return ScienceHaul.pay(2, site, n))
+	d.show_taken(r, 0)
+	await _settled(d)
+	var ship: ShipChoices = d._ship
+	var mid := 0
+	for i in 30:
+		await _tree.process_frame
+		mid = maxi(mid, ship.hauls_drawn())
+	# (past the rise and the drop: the box holds the one picture)
+	var t0 := Time.get_ticks_msec()
+	while ship.hauls_drawn() != 1 or ShipTagArt.haul_moving(float(ship._haul.get("t", 9.0))):
+		await _tree.process_frame
+		if Time.get_ticks_msec() - t0 > 8000:
+			break
+	var box := ship.result_box()
+	var bad := OutcomeCheck.boxes(d)
+	var centred := false
+	if box != null:
+		var cell := ShipTagArt.icon_at(box.size)
+		var rows: Array = (box as ShipChoices.Tag).rows
+		var top := ShipTagArt.row_y(box.size, rows.size(), 0)
+		var block := rows.size() * ShipTagArt.LINE
+		centred = absf((cell.y + MaterialArt.H * 0.5) - (top + block * 0.5)) <= 1.0 and cell.x == ShipTagArt.PAD
+	_ok("the haul's box settles holding one picture of it, never more than two while it moves (%d at most), apart from everything (%s), its container centred on its rows" % [mid, ", ".join(bad)],
+		box != null and ship.hauls_drawn() == 1 and mid <= 2 and bad.is_empty() and centred)
+	d._drop()
+	await _tree.process_frame
 
 
 ## Until the result's words are on your ship and laid out (a ship at rest), or two seconds.

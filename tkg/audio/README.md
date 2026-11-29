@@ -65,6 +65,7 @@ About four minutes for the lot. `audio/out/` holds the WAV intermediates
 | `perpetuity.py` | Score for **"Perpetuity"** — organ passacaglia and fugue, 142 BPM, 96 bars. |
 | `first_light.py` | Score for **"First Light"** — title/lobby, one 142 s arc, 71 BPM, 42 bars. The alternative to `home.py`, written from a measurement. |
 | `sfx.py` | The sound effect set. |
+| `reveal_tick.py` | The material reveal's tick (Nov 28): the Round 2 page's square 1500 Hz, 30 ms, very quiet, as `reveal_tick.wav`. Stdlib only. |
 | `sampler.py` | The recorded instrument set. Same doors as `synth.py`. |
 | `fetch_samples.py` | Downloads the two CC0 libraries `sampler.py` plays. |
 | `build.py` | Renders everything and encodes it into `../assets/audio/`. |

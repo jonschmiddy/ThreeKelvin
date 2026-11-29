@@ -113,3 +113,9 @@ The new hull is the catalogue's frame (`DB.hull_frames`, matched on manufacturer
 name) at the next grade through `DB.at_tier`, never `at_tier` of the hull you fly: that one is
 already scaled, and scaling it again would compound. The damage carries over (max minus hp),
 so a step never heals.
+
+Nov 28, Jon's 1B on the balance page: every material pays half again its base, rounded half up,
+prices and ceilings unchanged: common 2, uncommon 3, rare 6, epic 11, legendary 18, exotic 15,
+contraband 5, artifact 30 (and a whole grade step). "But let's call them something other than
+points": the player reads `WORD` (SCIENCE for now, "COSTS 10 SCIENCE"), one constant, while the code
+keeps "points" as its own name.

@@ -793,7 +793,7 @@ func _caption(ci: CanvasItem) -> void:
 			var bl := buy_button.label
 			text_at(ci, r.position.x + floori((r.size.x - tw(bl)) / 2.0), r.position.y + floori((r.size.y - 5) / 2.0), bl, HOT)
 		if st == &"next":
-			var cost := "%d POINTS" % int(DB.BOARD_PRICES[k])
+			var cost := "%d %s" % [int(DB.BOARD_PRICES[k]), Science.WORD]
 			_text(ci, r.position.x + floori((r.size.x - tw(cost)) / 2.0), 486, cost, CHILL)
 		else:
 			# what the hold is worth, short in red, under the dead key

@@ -1248,7 +1248,7 @@ func _caption(ci: CanvasItem, b: Dictionary = {}) -> void:
 			LabBoard.text_at(ci, r.position.x + floori((r.size.x - LabBoard.tw(bl)) / 2.0),
 				r.position.y + floori((r.size.y - 5) / 2.0), bl, HOT)
 		var need := int(b.points)
-		var cost := [["%d " % need, LabBoard.OWN], ["POINTS", CHILL]]
+		var cost := [["%d " % need, LabBoard.OWN], [Science.WORD, CHILL]]
 		if not Science.can_pay(need):
 			cost = [["YOU HAVE ", CHILL], ["%d" % Science.hold_points(), BAD], [" OF %d" % need, CHILL]]
 		var cw := 0

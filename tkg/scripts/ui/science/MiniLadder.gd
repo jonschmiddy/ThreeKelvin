@@ -141,7 +141,7 @@ static func rung_rect(i: int) -> Rect2i:
 
 ## TAKE's box.
 static func take_rect() -> Rect2i:
-	return Rect2i(75 - (TAKE_W >> 1), TAKE_Y, TAKE_W, MiniKit.BTN_H)
+	return Rect2i(MiniReveal.FOOT_X, TAKE_Y, TAKE_W, MiniKit.BTN_H)
 
 
 ## What a dark rung says: where its grade unlocks, or NOT HERE when this sector has it but this
@@ -178,17 +178,15 @@ static func draw(px: MiniPix, s: Dictionary, u: float) -> Rect2i:
 	var names: Array[String] = []
 	names.assign(s.get("names", []))
 	var nm := won if landed or k >= REEL_TICKS else reel_name(names, won, k)
-	var icon := MaterialArt.icon(StringName(s.get("source", &"mining")), MaterialArt.tier_at(tier))
-	var w := MaterialArt.SMALL + 3 + MiniKit.tw(nm)
-	var x0 := 75 - (w >> 1)
-	px.blit(icon, x0, REEL_Y - 1)
-	px.text(nm, x0 + MaterialArt.SMALL + 3, REEL_Y + 5, MiniKit.tier_ink(tier) if landed else MiniPix.CHILL)
+	# (the container's cell at the hold's size on the left, as every reveal's footer has it)
+	px.blit(MaterialArt.icon(StringName(s.get("source", &"mining")), MaterialArt.tier_at(tier)), MiniReveal.FOOT_CELL.x, REEL_Y + 1)
+	px.text(nm, MiniReveal.FOOT_X, REEL_Y + 5, MiniKit.tier_ink(tier) if landed else MiniPix.CHILL)
 	if not landed:
 		return Rect2i()
 	var word: String = MiniKit.TIERS[clampi(tier, 0, 4)]
 	if not bool(s.get("held", true)):
 		word += "  HOLD FULL"
-	px.text(word, 75 - (MiniKit.tw(word) >> 1), WORD_Y, MiniKit.tier_ink(tier))
+	px.text(word, MiniReveal.FOOT_X, WORD_Y, MiniKit.tier_ink(tier))
 	var tr := take_rect()
 	MiniKit.button(px, tr.position.x, tr.position.y, tr.size.x, tr.size.y, "TAKE", "active")
 	return tr

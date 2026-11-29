@@ -686,12 +686,19 @@ func _reveals() -> void:
 				var early := r.paint(px, r.length() * 0.5)
 				var late := r.paint(px, r.length())
 				var won := _landed_on(r)
-				if early.size.x > 0 or late != MiniReveal.foot_take_rect() or won != ti or r.length() < 1.5 or r.length() > 3.2:
+				if early.size.x > 0 or late != MiniReveal.foot_take_rect() or won != ti or r.length() < 1.5 or r.length() > 3.8:
 					bad.append("%s %s/%s (landed %d, %.2f s)" % [st, ti, top, won, r.length()])
+		# THE LANDING GROWS WITH THE GRADE (Round 2): COMMON a nod, EPIC a moment
+		var lo := MiniReveal.make(st)
+		lo.begin(0, mat, 3, {})
+		var hi := MiniReveal.make(st)
+		hi.begin(3, mat, 3, {})
+		if not (hi._sparks.size() > lo._sparks.size() and hi.shake_at(hi.land_at() + 0.15) >= 2 and lo.shake_at(lo.land_at() + 0.15) == 0):
+			bad.append("%s's landing does not grow from COMMON to EPIC" % st)
 	var picks := {}
 	for k in 60:
 		picks[MiniReveal.make(&"random").get_script().get_global_name()] = true
-	_h._ok("the four random reveals land on the won grade under every ceiling, TAKE only once landed, 1.5-3.2 s (%s)" % ("all" if bad.is_empty() else "NOT " + ", ".join(bad.slice(0, 6))), bad.is_empty())
+	_h._ok("the four random reveals land on the won grade under every ceiling, TAKE only once landed, 1.5-3.8 s, more sparks and shake for rarer (%s)" % ("all" if bad.is_empty() else "NOT " + ", ".join(bad.slice(0, 6))), bad.is_empty())
 	_h._ok("RANDOM plays REELS, STRIP, PLINKO and NEEDLE, and nothing else (%s)" % ", ".join(picks.keys()),
 		picks.size() == 4 and not picks.has(&"MiniLadder"))
 
@@ -699,17 +706,23 @@ func _reveals() -> void:
 ## The grade a reveal shows at its end, read off its own state: the reel's target, the strip's
 ## stopped cell, the plinko ball's slot, the needle's band.
 func _landed_on(r: MiniReveal) -> int:
+	var u := r.length()
 	if r is MiniRevealReels:
-		return (r as MiniRevealReels)._target(0)
+		var re := r as MiniRevealReels
+		var got := -1
+		for k in 3:
+			var g := int((re.strips[k] as Array)[re.targets[k]])
+			if got >= 0 and g != got:
+				return -1
+			got = g
+		return got if roundi(re.off(0, u) / MiniRevealReels.IH) == re.targets[0] else -1
 	if r is MiniRevealStrip:
 		var s := r as MiniRevealStrip
-		var cell := int(roundf((s._off(r.length()) - float(MiniRevealStrip.CW) * 0.5) / float(MiniRevealStrip.CW + MiniRevealStrip.GAP)))
-		return s.row[clampi(cell, 0, s.row.size() - 1)]
+		return s.row[clampi(s.cell_at(u), 0, s.row.size() - 1)]
 	if r is MiniRevealPlinko:
-		var x := (r as MiniRevealPlinko).ball(r.length()).x
-		return int((x - MiniRevealPlinko.SLOT_X) / MiniRevealPlinko.SLOT_W)
+		return (r as MiniRevealPlinko).slot_at(u)
 	if r is MiniRevealNeedle:
-		return (r as MiniRevealNeedle).band_at(r.length())
+		return (r as MiniRevealNeedle).band_at(u)
 	return -1
 
 

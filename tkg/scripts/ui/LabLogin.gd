@@ -219,7 +219,7 @@ func leaf_text(x: int, ycap: int, s: String, c: Color, sz: int = 8) -> void:
 
 func data_corner() -> void:
 	var a := area()
-	var s := "%d POINTS" % data
+	var s := "%d %s" % [data, Science.WORD]
 	leaf_text(a.end.x - 6 - LabBoard.tw(s), a.position.y + 5, s, LabBoard.OWN)
 
 
