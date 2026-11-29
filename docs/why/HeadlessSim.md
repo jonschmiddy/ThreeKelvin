@@ -371,3 +371,15 @@ here draws from any stream.
   out; `sc_trim`, `sc_no_trim`: [dry-tank strands, runs] with FUEL TRIM
   owned at the end and without.
 ```
+
+## The sim's verdict
+
+`tools/dev/tests_for.py` runs every row whose code a change touches, and judges a headless run by a
+`name: PASS` or `name: FAIL` line. The sim printed a study report and no verdict, so any branch whose
+diff reached `RunState`, `Policy` or the sim (science-a, Nov 28; and main the same, as nothing on main
+printed one either) failed its two sim rows with "no PASS line printed", whatever the runs did.
+
+The verdict is the gate's own smoke check (`validate.sh` `unit_sim`) on the same report, no more:
+every run reached its end with no error, and with science on the pilot won at least one material.
+The win rate is reported and never judged: unseeded it moves about 15 points at 40 runs, and a
+balance study's numbers are for reading, not for passing.

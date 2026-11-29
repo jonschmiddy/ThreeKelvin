@@ -960,6 +960,26 @@ func _report() -> void:
 	print("Healthy target: 40-55% win rate for this competent-player model.")
 	print("Too easy? Raise station repair prices before touching enemy damage —")
 	print("this design's difficulty lives in the economy, not in single fights.")
+	_verdict()
+
+
+## THE SIM'S VERDICT, the gate's `unit_sim` smoke check on the same report: every run reached its
+## end with no error, and with science on the pilot won a material. The win rate is measured, never
+## judged. Why: docs/why/HeadlessSim.md#the-sims-verdict
+func _verdict() -> void:
+	var bad: PackedStringArray = []
+	if runs <= 0:
+		bad.append("no runs flown")
+	if errors > 0:
+		bad.append("%d runs ended in an error" % errors)
+	if science_mode == &"on" and _mean(sc_hauls) <= 0.0:
+		bad.append("science on and no material won")
+	if bad.is_empty():
+		print("sim: PASS (%d runs, no errors)" % runs)
+		return
+	for b in bad:
+		print("  FAIL " + b)
+	print("sim: FAIL")
 
 
 ## The Custodian template is scaled before any run; with no flags it is a no-op.
