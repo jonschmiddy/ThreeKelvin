@@ -380,6 +380,9 @@ diff reached `RunState`, `Policy` or the sim (science-a, Nov 28; and main the sa
 printed one either) failed its two sim rows with "no PASS line printed", whatever the runs did.
 
 The verdict is the gate's own smoke check (`validate.sh` `unit_sim`) on the same report, no more:
-every run reached its end with no error, and with science on the pilot won at least one material.
-The win rate is reported and never judged: unseeded it moves about 15 points at 40 runs, and a
-balance study's numbers are for reading, not for passing.
+it flew its runs and reached the report, and with science on the pilot won at least one material.
+`errors` is not judged, as the gate does not judge it: it counts fights cut off at 60 turns, which the
+combat study's doubled enemy hull makes on main too (`runs=100 seed=777 enemyhp=2 enemydmg=1.3`: 6
+on afa2c973, 7 on science-a, and 0 in the plain 200-run sim on both). The win rate is reported and
+never judged: unseeded it moves about 15 points at 40 runs, and a balance study's numbers are for
+reading, not for passing.

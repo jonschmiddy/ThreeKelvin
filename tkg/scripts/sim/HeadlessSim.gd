@@ -963,19 +963,17 @@ func _report() -> void:
 	_verdict()
 
 
-## THE SIM'S VERDICT, the gate's `unit_sim` smoke check on the same report: every run reached its
-## end with no error, and with science on the pilot won a material. The win rate is measured, never
-## judged. Why: docs/why/HeadlessSim.md#the-sims-verdict
+## THE SIM'S VERDICT, the gate's `unit_sim` smoke check on the same report and no more: it flew its
+## runs and reached this report, and with science on the pilot won a material. Fights cut off at 60
+## turns are said, not judged; win rates are never judged. Why: docs/why/HeadlessSim.md#the-sims-verdict
 func _verdict() -> void:
 	var bad: PackedStringArray = []
 	if runs <= 0:
 		bad.append("no runs flown")
-	if errors > 0:
-		bad.append("%d runs ended in an error" % errors)
 	if science_mode == &"on" and _mean(sc_hauls) <= 0.0:
 		bad.append("science on and no material won")
 	if bad.is_empty():
-		print("sim: PASS (%d runs, no errors)" % runs)
+		print("sim: PASS (%d runs, %d fights cut off at 60 turns)" % [runs, errors])
 		return
 	for b in bad:
 		print("  FAIL " + b)
