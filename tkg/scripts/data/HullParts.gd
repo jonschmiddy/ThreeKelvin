@@ -107,7 +107,7 @@ const SPOTS := {
 		flank = Vector2i(249, 119),
 		plating = Vector2i(311, 100),
 	},
-	# Probate's Nov 29 set: nothing on the heavy past its body (x 336), where its front is still being drawn.
+	# Probate's Nov 29 set: on the heavy, nothing on its front (the junction box and magnet past x 300).
 	"probate/hull_light_zero": {
 		bow = Vector2i(258, 31),
 		bridge = Vector2i(170, 14),
@@ -131,15 +131,15 @@ const SPOTS := {
 		plating = Vector2i(230, 55),
 	},
 	"probate/hull_heavy_zero": {
-		bow = Vector2i(334, 90),
-		bridge = Vector2i(255, 24),
-		guns = Vector2i(312, 53),
-		mast = Vector2i(250, 16),
-		radiators = Vector2i(110, 48),
-		engines = Vector2i(64, 55),
-		hold = Vector2i(250, 105),
-		flank = Vector2i(200, 100),
-		plating = Vector2i(290, 80),
+		bow = Vector2i(300, 90),
+		bridge = Vector2i(225, 24),
+		guns = Vector2i(282, 52),
+		mast = Vector2i(220, 16),
+		radiators = Vector2i(80, 48),
+		engines = Vector2i(34, 55),
+		hold = Vector2i(220, 105),
+		flank = Vector2i(170, 100),
+		plating = Vector2i(260, 80),
 	},
 }
 

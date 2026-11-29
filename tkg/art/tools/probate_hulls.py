@@ -45,8 +45,8 @@ FILES = {"light": ["light_final.png", "L1_final.png"], "medium": ["medium_final.
 
 # The mounts, in the order the grades open them (C first, then A's gun, then S's system).
 # Weapons are (column, side): the row comes off the art. Light 2 guns at S, medium 3, heavy 4,
-# one spare each; nothing on the heavy past column 330, where its front (the magnet) is still
-# being redrawn. Systems and utilities are points inside the hull.
+# one spare each; nothing on the heavy's front (the junction box and magnet past column 300).
+# Systems and utilities are points inside the hull.
 MOUNTS = {
     "light": dict(
         weapon=[(200, "top"), (196, "belly"), (124, "top")],
@@ -57,9 +57,9 @@ MOUNTS = {
         system=[(205, 60), (120, 60), (262, 62)],
         utility=[(150, 60), (240, 62), (298, 72)]),
     "heavy": dict(
-        weapon=[(312, "top"), (294, "belly"), (100, "top"), (196, "belly"), (250, "belly")],
-        system=[(250, 86), (115, 78), (300, 86)],
-        utility=[(205, 86), (252, 25)]),
+        weapon=[(284, "top"), (264, "belly"), (70, "top"), (166, "belly"), (220, "belly")],
+        system=[(220, 86), (85, 78), (270, 86)],
+        utility=[(175, 86), (222, 25)]),
 }
 
 

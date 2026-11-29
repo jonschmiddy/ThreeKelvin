@@ -1390,10 +1390,10 @@ const HULL_MOUNTS := {
 		utility = [Vector2(150, 60), Vector2(240, 62), Vector2(298, 72)],
 	},
 	"probate/hull_heavy_zero": {
-		weapon = [Vector2(312, 49), Vector2(294, 122), Vector2(100, 42), Vector2(196, 131), Vector2(250, 131)],
+		weapon = [Vector2(284, 47), Vector2(264, 122), Vector2(70, 42), Vector2(166, 131), Vector2(220, 131)],
 		guns = [&"top", &"belly", &"top", &"belly", &"belly"],
-		system = [Vector2(250, 86), Vector2(115, 78), Vector2(300, 86)],
-		utility = [Vector2(205, 86), Vector2(252, 25)],
+		system = [Vector2(220, 86), Vector2(85, 78), Vector2(270, 86)],
+		utility = [Vector2(175, 86), Vector2(222, 25)],
 	},
 }
 
@@ -1479,7 +1479,8 @@ const HULL_EXHAUST := {
 		{id = 2, at = Vector2i(55, 89), back = false},
 	],
 	# Probate's Nov 29 set: the frame's right edge on each nozzle's mouth, centred on its rows.
-	# The light's one square nozzle (x 62, rows 48-82); three round ones on the medium and heavy.
+	# The light's one square nozzle (x 62, rows 48-82); three round ones on the medium and heavy (the
+	# heavy's mouths at x 29 and 35, so a short strip: a plume past the canvas's left edge is cut off).
 	"probate/hull_light_zero": [
 		{id = 15, at = Vector2i(10, 45), back = false},
 	],
@@ -1489,9 +1490,9 @@ const HULL_EXHAUST := {
 		{id = 2, at = Vector2i(23, 72), back = false},
 	],
 	"probate/hull_heavy_zero": [
-		{id = 2, at = Vector2i(7, 45), back = false},
-		{id = 2, at = Vector2i(13, 68), back = false},
-		{id = 2, at = Vector2i(7, 94), back = false},
+		{id = 9, at = Vector2i(1, 46), back = false},
+		{id = 9, at = Vector2i(7, 70), back = false},
+		{id = 9, at = Vector2i(1, 95), back = false},
 	],
 }
 
@@ -1575,9 +1576,9 @@ const HULL_LINES := {
 		flank = [Vector2(75, 58), Vector2(105, 59), Vector2(134, 59), Vector2(164, 59), Vector2(194, 59), Vector2(223, 59), Vector2(253, 59), Vector2(282, 59), Vector2(312, 62)],
 	},
 	"probate/hull_heavy_zero": {
-		dorsal = [Vector2(59, 47), Vector2(100, 47), Vector2(141, 47), Vector2(182, 47), Vector2(223, 47), Vector2(264, 47), Vector2(305, 49), Vector2(346, 64), Vector2(387, 55)],
-		ventral = [Vector2(59, 114), Vector2(100, 121), Vector2(141, 117), Vector2(182, 121), Vector2(223, 121), Vector2(264, 121), Vector2(305, 121), Vector2(346, 121), Vector2(387, 112)],
-		flank = [Vector2(59, 80), Vector2(100, 84), Vector2(141, 82), Vector2(182, 84), Vector2(223, 84), Vector2(264, 84), Vector2(305, 85), Vector2(346, 92), Vector2(387, 83)],
+		dorsal = [Vector2(29, 47), Vector2(74, 47), Vector2(118, 47), Vector2(163, 47), Vector2(208, 47), Vector2(253, 47), Vector2(298, 47), Vector2(342, 63), Vector2(387, 50)],
+		ventral = [Vector2(29, 114), Vector2(74, 121), Vector2(118, 120), Vector2(163, 121), Vector2(208, 121), Vector2(253, 121), Vector2(298, 121), Vector2(342, 118), Vector2(387, 109)],
+		flank = [Vector2(29, 80), Vector2(74, 84), Vector2(118, 83), Vector2(163, 84), Vector2(208, 84), Vector2(253, 84), Vector2(298, 84), Vector2(342, 90), Vector2(387, 79)],
 	},
 	"probate/hull_light_zero": {
 		dorsal = [Vector2(85, 44), Vector2(96, 9), Vector2(108, 7), Vector2(120, 5), Vector2(131, 5), Vector2(142, 5), Vector2(154, 5), Vector2(166, 5), Vector2(177, 8)],

@@ -222,7 +222,7 @@ junker's torn plate took the medium's windshield for a panel and blacked it out)
 is the drawing as made, as Solari's is (Jon: build down from the full ship): no speck wipe, no
 trim. Probate wears Korvan's junker scars (`HullGrade.DRAMA`), which suit a salvage yard.
 The hulls are re-made by re-running the tool: the heavy's front (the magnet) was
-still changing on Nov 29, so nothing is tuned to its pixels and no mount sits past column 330.
+still changing on Nov 29, so nothing is tuned to its pixels; the final one (Nov 29, later) moved the whole ship 30 px aft.
 
 ## No dither fills
 

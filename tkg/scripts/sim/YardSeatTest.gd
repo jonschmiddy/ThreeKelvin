@@ -16,7 +16,8 @@ const SINK_MAX := 8
 ## the stencilled ones are `TarpMark.AT`'s. Why: docs/why/TarpMark.md#stencil
 const DRAWN_MARKS := {
 	"solari_light": [90, 54, 3], "solari_medium": [145, 67, 4], "solari_heavy": [154, 81, 5],
-	"probate_medium": [121, 65, 4], "probate_heavy": [150, 78, 5],
+	# (Probate's were drawn in its old brass, kept when its banner went green on Nov 29)
+	"probate_medium": [121, 65, 4, "#b3924e"], "probate_heavy": [150, 78, 5, "#b3924e"],
 	"redline_light": [90, 54, 3], "redline_medium": [61, 63, 4], "redline_heavy": [152, 79, 5],
 	"verity_light": [89, 54, 3], "verity_medium": [148, 65, 4], "verity_heavy": [151, 78, 5],
 	"cygnet_light": [89, 53, 3], "cygnet_medium": [146, 68, 4], "cygnet_heavy": [151, 78, 5],
@@ -187,7 +188,8 @@ static func mark_share(img: Image, art: Rect2i, m: StringName, at: Array) -> flo
 	if inside.is_empty() or ring.is_empty():
 		return 0.0
 	mo /= float(ring.size())
-	var mc: Color = (DB.manufacturers[m] as ManufacturerData).colour
+	# a mark painted in its own ink (a fifth element) is measured toward that ink
+	var mc: Color = Color(String(at[4])) if at.size() > 4 else (DB.manufacturers[m] as ManufacturerData).colour
 	var d := (Vector3(mc.r, mc.g, mc.b) - mo).normalized()
 	var along := PackedFloat32Array()
 	for c in ring:
