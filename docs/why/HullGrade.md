@@ -206,6 +206,24 @@ paint (saturation 0.75 and up, hue at or under 0.065) is the accent, and the fur
 colours (value over 0.85, or over 0.78 and saturated) are on neither ramp, so nothing
 steps into them or out of them.
 
+## Probate ramps
+
+Probate's Nov 29 hulls are three dead ships welded together: faded red paint, bronze and rust,
+steel grey and off-white, with weld beads glowing orange where the pieces meet. Korvan's rule
+put the red, the bronze, the rust and the welds all on the one accent ramp, so a C's wear would
+have stepped the bronze into red paint and the welds into rust; and one grey ramp holding both
+the steel and the bronze, sorted by lightness, steps a white panel's grime into tan. So Probate
+has three ramps: the faded red paint is the accent (worn to grey at C, as Korvan's amber is),
+the bronze and rust are a ramp of their own (`_Ramps.warm`, what `HullScars.rust` draws its rust
+from), and the steel, white and outlines are the grey. The weld glow (warm, saturated, bright)
+and the medium's teal cockpit glass are on no ramp, and `art/tools/probate_hulls.py` writes both
+as `lit` boxes, so they come back as drawn after every pass and no scar lands on them (a
+junker's torn plate took the medium's windshield for a panel and blacked it out). The S grade
+is the drawing as made, as Solari's is (Jon: build down from the full ship): no speck wipe, no
+trim. Probate wears Korvan's junker scars (`HullGrade.DRAMA`), which suit a salvage yard.
+The hulls are re-made by re-running the tool: the heavy's front (the magnet) was
+still changing on Nov 29, so nothing is tuned to its pixels and no mount sits past column 330.
+
 ## No dither fills
 
 Jon, Nov 20, on Solari's wear sheet: "There is some weird dithering happening that's kinda

@@ -56,7 +56,7 @@ const OWNERS := {
 		s6_route = true, s6_heat = true, s6_mark = "sun",
 	},
 	&"probate": {
-		acc = Color("#b3924e"),
+		acc = Color("#86d9a4"),
 		s1_label = "SURVEYING",
 		s2_label = "SALVAGE", s2_code = "S-%03d", s2_done = "WEIGHED, NOT PRICED", s2_shape = "fitting", s2_acc = true,
 		s3_own = ["CLAIM FILED ON A LIGHT HULL.", "PLATE FROM THE MERIDIAN WEIGHED. 38 T.", "DRIVE SECTION TOWED IN. PAID ON WEIGHT."],

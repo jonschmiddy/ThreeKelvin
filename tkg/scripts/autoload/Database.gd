@@ -77,7 +77,7 @@ func _seed_manufacturers() -> void:
 			"Guns hit harder the hotter you run.",
 			"Heat Blast", "Venting heat deals half of it to the enemy.",
 			"Ignition", "Overheat damage halved."],
-		[&"probate", "The Probate Combine", "Everything is salvage. Even you.", "#b3924e", "#6e5a2e",
+		[&"probate", "The Probate Combine", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
 			"Heavy plate and scrap that pays well.",
 			"Company Rates", "+50% credits from wrecks.",
 			"Reclaimed Plate", "Brace cards give +2."],
@@ -1095,6 +1095,7 @@ func hull_sprite(w: HullData.Weight, cls: int = 0, half: bool = false,
 const HULL_ART := {
 	&"korvan": {"light": "zero", "medium": "zero", "heavy": "zero"},
 	&"solari": {"light": "zero", "medium": "zero", "heavy": "zero"},
+	&"probate": {"light": "zero", "medium": "zero", "heavy": "zero"},
 }
 
 ## What the manufacturers without art (and the unbranded frames) wear: Korvan's old three, kept
@@ -1374,6 +1375,26 @@ const HULL_MOUNTS := {
 		system = [Vector2(239, 70), Vector2(147, 43), Vector2(147, 91)],
 		utility = [Vector2(239, 25)],
 	},
+	# Probate's Nov 29 set: written by art/tools/probate_hulls.py from its columns (a weapon's row read
+	# off the art, as Korvan's zero set), in the order grades open them; re-run it after a new picture.
+	"probate/hull_light_zero": {
+		weapon = [Vector2(200, 19), Vector2(196, 40), Vector2(124, 3)],
+		guns = [&"top", &"belly", &"top"],
+		system = [Vector2(140, 66), Vector2(132, 24), Vector2(100, 66)],
+		utility = [Vector2(150, 32), Vector2(224, 29), Vector2(120, 80)],
+	},
+	"probate/hull_medium_zero": {
+		weapon = [Vector2(292, 30), Vector2(230, 93), Vector2(124, 16), Vector2(122, 105)],
+		guns = [&"top", &"belly", &"top", &"belly"],
+		system = [Vector2(205, 60), Vector2(120, 60), Vector2(262, 62)],
+		utility = [Vector2(150, 60), Vector2(240, 62), Vector2(298, 72)],
+	},
+	"probate/hull_heavy_zero": {
+		weapon = [Vector2(312, 49), Vector2(294, 122), Vector2(100, 42), Vector2(196, 131), Vector2(250, 131)],
+		guns = [&"top", &"belly", &"top", &"belly", &"belly"],
+		system = [Vector2(250, 86), Vector2(115, 78), Vector2(300, 86)],
+		utility = [Vector2(205, 86), Vector2(252, 25)],
+	},
 }
 
 ## Each hull picks its own plume strip, not derived from weight. Offset is the frame's top-left.
@@ -1457,6 +1478,21 @@ const HULL_EXHAUST := {
 		{id = 2, at = Vector2i(55, 70), back = false},
 		{id = 2, at = Vector2i(55, 89), back = false},
 	],
+	# Probate's Nov 29 set: the frame's right edge on each nozzle's mouth, centred on its rows.
+	# The light's one square nozzle (x 62, rows 48-82); three round ones on the medium and heavy.
+	"probate/hull_light_zero": [
+		{id = 15, at = Vector2i(10, 45), back = false},
+	],
+	"probate/hull_medium_zero": [
+		{id = 2, at = Vector2i(23, 31), back = false},
+		{id = 2, at = Vector2i(23, 52), back = false},
+		{id = 2, at = Vector2i(23, 72), back = false},
+	],
+	"probate/hull_heavy_zero": [
+		{id = 2, at = Vector2i(7, 45), back = false},
+		{id = 2, at = Vector2i(13, 68), back = false},
+		{id = 2, at = Vector2i(7, 94), back = false},
+	],
 }
 
 ## Generated: re-run `art/tools/anchors.py` after a sprite change, and `-- mounts` will check.
@@ -1537,6 +1573,21 @@ const HULL_LINES := {
 		dorsal = [Vector2(75, 36), Vector2(105, 27), Vector2(134, 30), Vector2(164, 27), Vector2(194, 27), Vector2(223, 27), Vector2(253, 27), Vector2(282, 29), Vector2(312, 39)],
 		ventral = [Vector2(75, 81), Vector2(105, 91), Vector2(134, 89), Vector2(164, 91), Vector2(194, 91), Vector2(223, 91), Vector2(253, 91), Vector2(282, 90), Vector2(312, 85)],
 		flank = [Vector2(75, 58), Vector2(105, 59), Vector2(134, 59), Vector2(164, 59), Vector2(194, 59), Vector2(223, 59), Vector2(253, 59), Vector2(282, 59), Vector2(312, 62)],
+	},
+	"probate/hull_heavy_zero": {
+		dorsal = [Vector2(59, 47), Vector2(100, 47), Vector2(141, 47), Vector2(182, 47), Vector2(223, 47), Vector2(264, 47), Vector2(305, 49), Vector2(346, 64), Vector2(387, 55)],
+		ventral = [Vector2(59, 114), Vector2(100, 121), Vector2(141, 117), Vector2(182, 121), Vector2(223, 121), Vector2(264, 121), Vector2(305, 121), Vector2(346, 121), Vector2(387, 112)],
+		flank = [Vector2(59, 80), Vector2(100, 84), Vector2(141, 82), Vector2(182, 84), Vector2(223, 84), Vector2(264, 84), Vector2(305, 85), Vector2(346, 92), Vector2(387, 83)],
+	},
+	"probate/hull_light_zero": {
+		dorsal = [Vector2(85, 44), Vector2(96, 9), Vector2(108, 7), Vector2(120, 5), Vector2(131, 5), Vector2(142, 5), Vector2(154, 5), Vector2(166, 5), Vector2(177, 8)],
+		ventral = [Vector2(85, 86), Vector2(96, 86), Vector2(108, 87), Vector2(120, 87), Vector2(131, 87), Vector2(142, 87), Vector2(154, 87), Vector2(166, 85), Vector2(177, 47)],
+		flank = [Vector2(85, 65), Vector2(96, 47), Vector2(108, 47), Vector2(120, 46), Vector2(131, 46), Vector2(142, 46), Vector2(154, 46), Vector2(166, 45), Vector2(177, 27)],
+	},
+	"probate/hull_medium_zero": {
+		dorsal = [Vector2(75, 32), Vector2(105, 23), Vector2(135, 17), Vector2(165, 17), Vector2(196, 17), Vector2(226, 20), Vector2(256, 17), Vector2(286, 30), Vector2(316, 49)],
+		ventral = [Vector2(75, 91), Vector2(105, 96), Vector2(135, 96), Vector2(165, 96), Vector2(196, 91), Vector2(226, 92), Vector2(256, 96), Vector2(286, 96), Vector2(316, 92)],
+		flank = [Vector2(75, 61), Vector2(105, 59), Vector2(135, 56), Vector2(165, 56), Vector2(196, 54), Vector2(226, 56), Vector2(256, 56), Vector2(286, 63), Vector2(316, 70)],
 	},
 	"solari/hull_heavy_zero": {
 		dorsal = [Vector2(107, 35), Vector2(138, 31), Vector2(170, 31), Vector2(201, 31), Vector2(232, 31), Vector2(263, 31), Vector2(294, 31), Vector2(326, 37), Vector2(357, 50)],

@@ -177,12 +177,13 @@ static func grey_at(r: HullGrade._Ramps, l: float) -> Color:
 
 ## Rust: the darker half of the manufacturer's warm ramp, matched to the paint's lightness.
 static func rust(r: HullGrade._Ramps, c: Color) -> Color:
-	if r.accent.is_empty():
+	var ramp := r.rust_ramp()
+	if ramp.is_empty():
 		return down(r, c, 0.1)
 	var want := HullGrade.luma(c) * 0.65
-	var best: Color = r.accent[0]
-	for i in maxi(1, int(r.accent.size() * 0.45)):
-		var a: Color = r.accent[i]
+	var best: Color = ramp[0]
+	for i in maxi(1, int(ramp.size() * 0.45)):
+		var a: Color = ramp[i]
 		if absf(HullGrade.luma(a) - want) < absf(HullGrade.luma(best) - want):
 			best = a
 	return best

@@ -77,6 +77,21 @@ const HULL_LINES := {
 		ventral = [Vector2(75, 81), Vector2(105, 91), Vector2(134, 89), Vector2(164, 91), Vector2(194, 91), Vector2(223, 91), Vector2(253, 91), Vector2(282, 90), Vector2(312, 85)],
 		flank = [Vector2(75, 58), Vector2(105, 59), Vector2(134, 59), Vector2(164, 59), Vector2(194, 59), Vector2(223, 59), Vector2(253, 59), Vector2(282, 59), Vector2(312, 62)],
 	},
+	"probate/hull_heavy_zero": {
+		dorsal = [Vector2(59, 47), Vector2(100, 47), Vector2(141, 47), Vector2(182, 47), Vector2(223, 47), Vector2(264, 47), Vector2(305, 49), Vector2(346, 64), Vector2(387, 55)],
+		ventral = [Vector2(59, 114), Vector2(100, 121), Vector2(141, 117), Vector2(182, 121), Vector2(223, 121), Vector2(264, 121), Vector2(305, 121), Vector2(346, 121), Vector2(387, 112)],
+		flank = [Vector2(59, 80), Vector2(100, 84), Vector2(141, 82), Vector2(182, 84), Vector2(223, 84), Vector2(264, 84), Vector2(305, 85), Vector2(346, 92), Vector2(387, 83)],
+	},
+	"probate/hull_light_zero": {
+		dorsal = [Vector2(85, 44), Vector2(96, 9), Vector2(108, 7), Vector2(120, 5), Vector2(131, 5), Vector2(142, 5), Vector2(154, 5), Vector2(166, 5), Vector2(177, 8)],
+		ventral = [Vector2(85, 86), Vector2(96, 86), Vector2(108, 87), Vector2(120, 87), Vector2(131, 87), Vector2(142, 87), Vector2(154, 87), Vector2(166, 85), Vector2(177, 47)],
+		flank = [Vector2(85, 65), Vector2(96, 47), Vector2(108, 47), Vector2(120, 46), Vector2(131, 46), Vector2(142, 46), Vector2(154, 46), Vector2(166, 45), Vector2(177, 27)],
+	},
+	"probate/hull_medium_zero": {
+		dorsal = [Vector2(75, 32), Vector2(105, 23), Vector2(135, 17), Vector2(165, 17), Vector2(196, 17), Vector2(226, 20), Vector2(256, 17), Vector2(286, 30), Vector2(316, 49)],
+		ventral = [Vector2(75, 91), Vector2(105, 96), Vector2(135, 96), Vector2(165, 96), Vector2(196, 91), Vector2(226, 92), Vector2(256, 96), Vector2(286, 96), Vector2(316, 92)],
+		flank = [Vector2(75, 61), Vector2(105, 59), Vector2(135, 56), Vector2(165, 56), Vector2(196, 54), Vector2(226, 56), Vector2(256, 56), Vector2(286, 63), Vector2(316, 70)],
+	},
 	"solari/hull_heavy_zero": {
 		dorsal = [Vector2(107, 35), Vector2(138, 31), Vector2(170, 31), Vector2(201, 31), Vector2(232, 31), Vector2(263, 31), Vector2(294, 31), Vector2(326, 37), Vector2(357, 50)],
 		ventral = [Vector2(107, 104), Vector2(138, 112), Vector2(170, 116), Vector2(201, 116), Vector2(232, 116), Vector2(263, 116), Vector2(294, 116), Vector2(326, 116), Vector2(357, 101)],

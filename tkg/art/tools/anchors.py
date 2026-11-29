@@ -26,7 +26,7 @@ import pixeltools as pt
 # `DB.hull_art_key` files a hull's tables under.
 HULLS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                      "..", "sprites", "hulls")
-MANUFACTURERS = ("korvan", "solari")
+MANUFACTURERS = ("korvan", "solari", "probate")
 
 # A column counts as hull rather than nose-taper or nozzle when it is at least
 # this fraction of the deepest column. 0.45 keeps the flat middle and drops the

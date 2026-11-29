@@ -1,0 +1,1 @@
+- **Changed** — Probate's light, medium and heavy hulls are new pictures of their own: ships welded together from wrecks, the welds still glowing. They are graded C to S in code like Korvan's and Solari's: a C is patched, rusty and dirty, an S is the drawing as made. Probate's colours are now green on a dark green field.

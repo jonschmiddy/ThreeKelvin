@@ -5,14 +5,15 @@ extends RefCounted
 ## logo isn't on these ships"), painted on the cloth as Solari's cross is: the mark colour, shaded by the folds, worn.
 ## Why: docs/why/TarpMark.md#stencil
 
-## Each stencilled tarp by its file's stem: (centre x, centre y, px a mark unit, tone x the mark colour).
+## Each stencilled tarp by its file's stem: (centre x, centre y, px a mark unit, tone x the mark colour[, paint]).
 ## The units give Solari's cross's 27, 36 and 45 px; Calyx's light mark sits right of the cloth's old smear.
-## Probate's light was redrawn (Jon's b1, Nov 24) without its mark; its tone matches the medium's cream.
+## Probate's light was redrawn (Jon's b1, Nov 24) without its mark; its own paint (the old brass) matches the
+## cream drawn on its medium and heavy tarps, whatever Probate's banner colour is (green since Nov 29).
 const AT := {
 	"calyx_light": [118, 50, 3, 0.65],
 	"calyx_medium": [145, 67, 4, 0.65],
 	"calyx_heavy": [154, 81, 5, 0.65],
-	"probate_light": [89, 53, 3, 1.3],
+	"probate_light": [89, 53, 3, 1.3, "#b3924e"],
 }
 ## The share of a mark's pixels left bare (inside it, along its edge), and the share half faded after those.
 const WEAR := 0.08
@@ -73,6 +74,7 @@ static func stamp(img: Image, m: StringName, at: Array, art: Rect2i) -> Vector2:
 	var md: ManufacturerData = DB.manufacturers.get(m)
 	if md == null:
 		return span
+	var ink: Color = Color(String(at[4])) if at.size() > 4 else md.colour
 	var u := int(at[2])
 	var cells := cells_of(m, Vector2i(int(at[0]), int(at[1])), u)
 	var ref := _cloth_ref(img, cells, u, art)
@@ -88,7 +90,7 @@ static func stamp(img: Image, m: StringName, at: Array, art: Rect2i) -> Vector2:
 			continue
 		var c := img.get_pixelv(art.position + p)
 		var k := float(at[3]) * clampf(_lum(c) / maxf(ref.x, 0.004), 0.55, 1.35)
-		var paint := Color(minf(md.colour.r * k, 1.0), minf(md.colour.g * k, 1.0), minf(md.colour.b * k, 1.0))
+		var paint := Color(minf(ink.r * k, 1.0), minf(ink.g * k, 1.0), minf(ink.b * k, 1.0))
 		if h < wear + FADE:
 			paint = paint.lerp(c, 0.5)
 		img.set_pixelv(art.position + p, paint)

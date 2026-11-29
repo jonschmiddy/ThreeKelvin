@@ -4,7 +4,8 @@ extends Node
 ## Why: docs/why/HullScars.md#hull-scars
 
 const HULLS := ["korvan/hull_light_zero", "korvan/hull_medium_zero", "korvan/hull_heavy_zero",
-	"solari/hull_light_zero", "solari/hull_medium_zero", "solari/hull_heavy_zero"]
+	"solari/hull_light_zero", "solari/hull_medium_zero", "solari/hull_heavy_zero",
+	"probate/hull_light_zero", "probate/hull_medium_zero", "probate/hull_heavy_zero"]
 
 
 func _ready() -> void:

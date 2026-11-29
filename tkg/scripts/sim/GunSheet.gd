@@ -2,7 +2,7 @@ extends Node
 
 ## Korvan's three hulls at grades C to S with their guns on, as the game draws them
 ## (`ShipView` and a passive `MountPoints`), one still each, and a fight with a medium.
-## Windowed (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight] [manufacturer=solari]`;
+## Windowed (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight] [manufacturer=solari|probate]`;
 ## `ids=beam,slug,torch` instead: each on the medium's top and belly mount, and a Korvan still.
 ## Why: docs/why/Database.md#on-ship-guns
 
@@ -17,6 +17,12 @@ const SOLARI := {
 	HullData.Weight.LIGHT: [[&"emberlance", 0], [&"sparkthrower", 1], [&"sunspot", 2]],
 	HullData.Weight.MEDIUM: [[&"emberlance", 0], [&"sunspot", 1], [&"plasma", 2], [&"sparkthrower", 3]],
 	HullData.Weight.HEAVY: [[&"emberlance", 0], [&"overpressure", 1], [&"heliostat", 2], [&"sunspot", 3], [&"plasma", 4]],
+}
+## Probate's: its own two guns (hold pictures) beside the yard guns, on every mount it has.
+const PROBATE := {
+	HullData.Weight.LIGHT: [[&"breaker", 0], [&"slug", 1], [&"torch", 2]],
+	HullData.Weight.MEDIUM: [[&"breaker", 0], [&"beam", 1], [&"ripper", 2], [&"slug", 3]],
+	HullData.Weight.HEAVY: [[&"breaker", 0], [&"slug", 1], [&"ripper", 2], [&"beam", 3], [&"torch", 4]],
 }
 const NAMES := ["light", "medium", "heavy"]
 ## Room round a ship for the guns that stand past its canvas, in screen px.
@@ -55,12 +61,12 @@ func _run() -> void:
 		h.verdict("gunsheet")
 		get_tree().quit(h.code())
 		return
-	var loadout: Dictionary = SOLARI if _mf == &"solari" else LOADOUT
+	var loadout: Dictionary = {&"solari": SOLARI, &"probate": PROBATE}.get(_mf, LOADOUT)
 	for w: HullData.Weight in loadout:
 		for t in 4:
 			await _still(bg, w, t, out, _kit(w, t, loadout[w]))
 		# the worst case: on every mount of the top grade, the longest gun it takes
-		if _mf == &"korvan":
+		if _mf != &"solari":
 			await _still(bg, w, 3, out, _worst(w), "worst")
 	if "fight" in OS.get_cmdline_user_args():
 		layer.queue_free()
@@ -78,7 +84,7 @@ func _kit(_w: HullData.Weight, _t: int, rows: Array) -> Array[ModuleData]:
 	return kit
 
 
-## Korvan's longest gun each mount takes, by its picture's width on that side.
+## The longest gun each mount takes, by its picture's width on that side.
 func _worst(w: HullData.Weight) -> Array[ModuleData]:
 	var hull := DB.at_tier(DB.hull_for(_mf, w) as HullData, 3)
 	var rows: Array = []

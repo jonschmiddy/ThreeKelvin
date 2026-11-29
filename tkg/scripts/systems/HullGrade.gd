@@ -66,7 +66,9 @@ static func bake_mix(src: Image, grade: int, looks: Array, seed_in: int = 7, hul
 class _Ramps extends RefCounted:
 	var grey: Array = []
 	var accent: Array = []
-	var _where := {}           ## colour key -> [is_accent, index]
+	## Probate's bronze and rust, a ramp of their own beside its steel and white.
+	var warm: Array = []
+	var _where := {}           ## colour key -> [ramp (0 grey, 1 accent, 2 warm), index]
 	## Whose hull: its own, not a static, so bakes can run side by side (`bake_ahead`).
 	var mf := "korvan"
 
@@ -83,6 +85,9 @@ class _Ramps extends RefCounted:
 			if mf == "solari":
 				_solari(c)
 				continue
+			if mf == "probate":
+				_probate(c)
+				continue
 			# Warm only: a navy grey is saturated too and
 			# was worn as if it were Korvan's amber band.
 			if c.s > 0.28 and c.v > 0.25 and (c.h < 0.17 or c.h > 0.95):
@@ -96,10 +101,13 @@ class _Ramps extends RefCounted:
 		var by := func(a: Color, b: Color) -> bool: return HullGrade.luma(a) < HullGrade.luma(b)
 		grey.sort_custom(by)
 		accent.sort_custom(by)
+		warm.sort_custom(by)
 		for i in grey.size():
-			_where[HullGrade.key(grey[i])] = [false, i]
+			_where[HullGrade.key(grey[i])] = [0, i]
 		for i in accent.size():
-			_where[HullGrade.key(accent[i])] = [true, i]
+			_where[HullGrade.key(accent[i])] = [1, i]
+		for i in warm.size():
+			_where[HullGrade.key(warm[i])] = [2, i]
 
 	## Solari is warm all over: its brass is the grey ramp, only the deep orange paint is
 	## the accent, and the furnace's hot colours are on neither. Why: docs/why/HullGrade.md#solari-ramps
@@ -111,16 +119,38 @@ class _Ramps extends RefCounted:
 		else:
 			grey.append(c)
 
+	## Probate is salvage from three yards: its faded red is the accent, its bronze and rust a
+	## ramp apart from its steel and white, and the weld glow on none. Why: docs/why/HullGrade.md#probate-ramps
+	func _probate(c: Color) -> void:
+		if (c.h > 0.93 or c.h < 0.025) and c.s > 0.3 and c.v > 0.2:
+			accent.append(c)
+		elif c.h < 0.13 and c.s >= 0.5 and (c.v >= 0.88 or (c.h <= 0.08 and c.v >= 0.68 and c.s >= 0.6)):
+			return
+		elif (c.h < 0.17 or c.h > 0.93) and c.s > 0.28 and c.v > 0.2:
+			warm.append(c)
+		elif c.s <= 0.45 or c.v < 0.35:
+			grey.append(c)
+
+	## A set whose S is its drawing as made: no speck wipe and no trim (Solari, Probate).
+	func as_drawn() -> bool:
+		return mf == "solari" or mf == "probate"
+
+	## What rust is made of: the warm ramp where a hull has one apart, else the accent.
+	func rust_ramp() -> Array[Color]:
+		var out: Array[Color] = []
+		out.assign(warm if not warm.is_empty() else accent)
+		return out
+
 	func is_accent(c: Color) -> bool:
 		var w = _where.get(HullGrade.key(c))
-		return w != null and w[0]
+		return w != null and int(w[0]) == 1
 
 	## `k` steps lighter (or darker, negative) along the colour's own ramp.
 	func step(c: Color, k: int) -> Color:
 		var w = _where.get(HullGrade.key(c))
 		if w == null:
 			return c
-		var ramp: Array = accent if w[0] else grey
+		var ramp: Array = [grey, accent, warm][int(w[0])]
 		return ramp[clampi(int(w[1]) + k, 0, ramp.size() - 1)]
 
 	## The grey of the same lightness: an accent with its paint gone.
@@ -206,8 +236,8 @@ static func _wear(img: Image, r: _Ramps, age: float, seed_in: int) -> void:
 	var h := img.get_height()
 	var src := img.duplicate() as Image
 	if age <= 0.0:
-		# Solari's S is its art as drawn: the wipe took its one-pixel coil bars for specks
-		if r.mf == "solari":
+		# Solari's and Probate's S is the art as drawn: the wipe took Solari's one-pixel coil bars for specks
+		if r.as_drawn():
 			return
 		for y in h:
 			for x in range(1, w - 1):
@@ -298,8 +328,8 @@ static func _paint(img: Image, r: _Ramps, grade: int, seed_in: int) -> void:
 						if clump(x, y, seed_in + 8) < 0.45 * noise(x / 3, y / 3, seed_in + 6) + 0.1:
 							c = r.to_grey(c)
 			img.set_pixel(x, y, c)
-	# (no trim on Solari: its deep orange along the top outline read as a rust streak)
-	if grade == 3 and not r.accent.is_empty() and r.mf != "solari":
+	# (no trim on Solari: its deep orange along the top outline read as a rust streak; Probate's S is as drawn)
+	if grade == 3 and not r.accent.is_empty() and not r.as_drawn():
 		# the trim: the second row under the top edge, along every column
 		var trim: Color = r.accent[r.accent.size() / 2]
 		for x in w:
