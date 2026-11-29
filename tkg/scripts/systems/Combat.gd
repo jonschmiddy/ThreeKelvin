@@ -612,8 +612,10 @@ func _act_one(e: EnemyState) -> void:
 			# Feedback ran before the death check, so a killing hit could win and lose at once
 			# (`PlayerDeathTest`).
 			# Why: docs/why/Combat.md#dead-ship-returns-no-fire
+			# Back at the ship that attacked, not your target, like Thorns (Jon, Nov 29); once
+			# an attack, however many hits. Why: docs/why/Combat.md#feedback-hits-the-attacker
 			if feedback > 0 and not Run.dead:
-				damage_enemy(feedback, 1, "Feedback")
+				damage_enemy(feedback, 1, "Feedback", e)
 			if Run.dead:
 				_finish(&"dead", Run.death_reason)
 				return

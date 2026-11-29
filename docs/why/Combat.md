@@ -763,3 +763,22 @@ Rolled with `MaterialTable.roll(&"fight", danger, r)` on the wreck's own positio
 after the parts, so the money and parts of every wreck are the draws they were. They go in
 the wreck like any other material, so the container's reveal shows them with its tier sound.
 ```
+
+## Feedback hits the attacker
+
+Above `if feedback > 0 and not Run.dead:` in `_act_one`:
+
+```text
+FEEDBACK HITS THE SHIP THAT ATTACKED YOU (Jon, Nov 29: like Thorns in Slay
+the Spire). It used to go through `damage_enemy` with no target, which hits
+your current target, so in a fight with two ships the one that swung at you
+could walk away clean while the one you were aiming at took it. It now names
+the attacker. Unchanged: it fires once an attack however many hits the attack
+has, it fires when every hit was dodged, blocked or braced (the attack still
+came), and it does not fire when Negate cancelled the attack, or when the
+attack killed you (PlayerDeathTest). In a shared fight each machine resolves
+the swing it is sent by the attacker's index (`_on_swing`), and the hit goes
+to the host by that same index (`Net.hurt_foe`), so every machine names the
+same ship. An attacker it kills dies as any ship does; the rest of the enemy
+turn goes on, and the last one ends the fight.
+```
