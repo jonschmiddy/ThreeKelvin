@@ -409,6 +409,23 @@ func _chart() -> void:
 		ch._jump.disabled and ch._jump.text != "JUMP" and ch._jump_to.text == "" and db != null
 		and db.bg_color == UITheme.VOID)
 	_ok("the plate is the same size either way", ch._jump.size.y >= StarchartScreen.JUMP_H)
+	# A JOB'S STAR (Jon, Nov 28, 1A): known only by its contract, the plate was grey with
+	# JUMP on it and no reason.
+	var job_at := -1
+	for n: MapGen.MapNode in Run.map:
+		for c in Contracts.board(n):
+			var job: ContractData = c
+			if job_at < 0 and job.at >= 0 and not Run.can_jump_to(Run.map[job.at]) \
+					and not Run.holds_contract(job):
+				Run.take_contract(job)
+				if Run.known_only_by_contract(job.at):
+					job_at = job.at
+	if _ok("a signed job's star out of reach, known only by its contract", job_at >= 0):
+		ch._on_node_picked(job_at)
+		await _frames(3)
+		var want := StarchartScreen.jump_word(Run.map[job_at], here)
+		_ok("its plate is off and says why (\"%s\")" % ch._jump.text,
+			ch._jump.disabled and ch._jump.text == want and want != "JUMP" and ch._jump_to.text == "")
 
 
 ## POINT AT A WORD (T2): in a fight, a keyword pointed at lights and its sentence sits on the

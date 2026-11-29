@@ -942,9 +942,9 @@ class PileView extends Control:
 	# `W` is the floor `END TURN` needs; a wider rail makes a landscape pile.
 	# Why: docs/why/SectorScreen.md#rail-sizing
 	const W := 68
-	# 52 is the swept ceiling: the band is fixed at 170 and each pixel comes off the panel.
+	# 74 since END TURN doubled (Jon, Nov 28): both piles shrank alike so the right rail fits.
 	# Why: docs/why/SectorScreen.md#rail-sizing
-	const H := 88
+	const H := 74
 	var count: int = 0
 	var label: String = ""
 
@@ -1012,6 +1012,9 @@ class PileView extends Control:
 		var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
 		draw_string(f, Vector2((W - lw) * 0.5, H + 14), LowHull.scr(self, label, UITheme.FS_SMALL, f),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL, UITheme.COLD)
+
+## END TURN's height: twice FLEE's and HAIL's 16 (Jon, Nov 28).
+const END_H := 32
 
 ## Rails start where a hovered card starts; the gap after the spacer makes 4 land on 8.
 ## Why: docs/why/SectorScreen.md#rail-sizing
@@ -1108,12 +1111,10 @@ func _build_hand() -> Control:
 	right.alignment = BoxContainer.ALIGNMENT_BEGIN
 	right.add_child(_rail_drop())
 
-	# Three buttons sum to 54 like ENERGY and TURN opposite, so the piles stay level.
-	# Why: docs/why/SectorScreen.md#hand-layout
+	# END TURN twice FLEE's height, the button pressed every turn (Jon, Nov 28, 2); the piles
+	# stay level on the rails' bottoms. Why: docs/why/SectorScreen.md#hand-layout
 	_end_button = Widgets.button("END TURN", _on_end_turn)
-	# 16 not 22: a bevel button floors near 17, so three plus a 22 gave 62 against 54.
-	# Why: docs/why/SectorScreen.md#hand-layout
-	_end_button.custom_minimum_size = Vector2(PileView.W, 16)
+	_end_button.custom_minimum_size = Vector2(PileView.W, END_H)
 	_end_button.tooltip_text = Widgets.tip(END_TIP)
 	# Own stylebox: the default bevel padding made END TURN 28 against FLEE's 16.
 	_end_button.add_theme_stylebox_override("normal",

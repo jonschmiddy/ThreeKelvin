@@ -1084,6 +1084,16 @@ slack in it.
 
 ## Hand layout
 
+Nov 28 (Jon, simpler UI pass 2): "END TURN be twice as tall, FLEE and HAIL
+are the size they are now... make the discard icon the same height as the
+draw pile to accommodate. The spacing of the discard side should match the
+draw side." END TURN is 32 (`END_H`), FLEE and HAIL 16. The right rail then
+asked for 16 more than the band holds, so both piles came down from 88 to 74
+(`PileView.H`): the same height, both on their rail's bottom, the same gap
+under each and the same label line, so the two sides mirror. The left keeps
+ENERGY, TURN and DRAW exactly as they were (pick 3: "I like it as it was");
+the slack above the draw pile is the difference between the two top blocks.
+
 Inside `_build_hand()`, above `var left := VBoxContainer.new()`:
 
 ```text

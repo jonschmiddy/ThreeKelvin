@@ -601,9 +601,7 @@ func _refresh() -> void:
 		_rows.add_child(_row("SURVEY", "NONE"))
 		_say("")
 		_fill_star(t, here)
-		_jump.disabled = not Run.can_jump_to(t)
-		_jump_to.text = MapGen.star_name(t) if not _jump.disabled else ""
-		_berth_lock()
+		_set_jump(t, here)
 		return
 
 	# The name is the place; the classification is what kind of place it is -
@@ -649,26 +647,32 @@ func _refresh() -> void:
 	# The star's orbits and facts take the list's place (Jon, Nov 22, B).
 	_fill_star(t, here)
 
-	# Two different reasons a jump is impossible, and they need different words:
-	# no route at all, versus a route you cannot currently pay for.
+	_set_jump(t, here)
+
+
+## JUMP, or the plate greyed with why, for any star picked: a job's star too (Jon, Nov 28, 1A).
+func _set_jump(t: MapGen.MapNode, here: MapGen.MapNode) -> void:
 	_jump.disabled = not Run.can_jump_to(t)
 	_jump_to.text = MapGen.star_name(t) if not _jump.disabled else ""
-	if not _jump.disabled:
-		_jump.text = "JUMP"
-	elif t.index == here.index:
-		_jump.text = "YOU ARE HERE"
-	elif Run.too_deep_only(here, t):
-		# A FOURTH REASON (Oct 22): near enough, but three rings in or more.
-		_jump.text = "TOO DEEP"
-	elif not Run.reachable(t):
-		_jump.text = "TOO FAR TO REACH"
-	elif not t.sensed:
-		# `can_jump_to` has three tests; the old chain blamed fuel for the third.
-		# Why: docs/why/StarchartScreen.md#jump-button-reasons
-		_jump.text = "NOT SCANNED"
-	else:
-		_jump.text = "NOT ENOUGH FUEL"
+	_jump.text = jump_word(t, here)
 	_berth_lock()
+
+
+## The plate's word: JUMP, or the reason in as few words as fit. Why: docs/why/StarchartScreen.md#jump-button-reasons
+static func jump_word(t: MapGen.MapNode, here: MapGen.MapNode) -> String:
+	if Run.can_jump_to(t):
+		return "JUMP"
+	if t.index == here.index:
+		return "YOU ARE HERE"
+	if Run.too_deep_only(here, t):
+		# A FOURTH REASON (Oct 22): near enough, but three rings in or more.
+		return "TOO DEEP"
+	if not Run.reachable(t):
+		return "TOO FAR"
+	if not t.sensed:
+		# `can_jump_to` has three tests; the old chain blamed fuel for the third.
+		return "NOT SCANNED"
+	return "NO FUEL"
 
 
 ## Nothing to jump to: JUMP off, or UNDOCK FIRST at the berth.

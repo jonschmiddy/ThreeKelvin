@@ -590,7 +590,7 @@ the chart draws a delivery square on a place it says nobody operates.
 
 ## Jump button reasons
 
-Inside `_refresh()`, above `_jump.text = "NOT SCANNED"`:
+Inside `jump_word()` (was `_refresh()`), above the `"NOT SCANNED"` return:
 
 ```text
 THE THIRD REASON, and it used to fall through to the fuel message.
@@ -598,6 +598,12 @@ THE THIRD REASON, and it used to fall through to the fuel message.
 of the three and blamed the last one for everything left over, so a
 ship with a full tank was told it was broke.
 ```
+
+Nov 28 (Jon, simpler UI pass 1A): a job's star, picked from the chart, left the plate
+grey with JUMP still on it and no reason, the one case `_refresh` did not word. Both
+paths now go through `_set_jump`, and the words are cut to the fewest that still say
+it: TOO FAR (was TOO FAR TO REACH), NO FUEL (was NOT ENOUGH FUEL), TOO DEEP, NOT
+SCANNED, YOU ARE HERE. `jump_word` is static so a harness can ask it for any star.
 
 ## Berth lock
 
@@ -1023,7 +1029,7 @@ each screen's one action is its biggest thing. On the chart that is JUMP,
 which was a plain 24 px button under a 60-100 word panel, quieter than the
 map's GO. It is now a 56 px ember plate, JUMP in the heading size with the
 star's name under it in a child Label (`_jump_to`), the refusal word (TOO
-DEEP, NOT ENOUGH FUEL, ...) on a dark plate of the same size so the reason
+DEEP, NO FUEL, ...) on a dark plate of the same size so the reason
 stays readable and nothing moves between the two states. `_jump.text` keeps
 the word alone, as the harnesses read it.
 

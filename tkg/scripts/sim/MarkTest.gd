@@ -202,6 +202,7 @@ func _dim(sc: SectorScreen, v: EncounterView) -> void:
 	print("
 --- dim the rest")
 	var boxes_before: Array[Rect2] = _boxes(sc, v)
+	_rails(sc)
 	_ok("with a card to play, nothing is dimmed", not sc.dimmed())
 	# out of energy: dimmed exactly when no card in the hand is free
 	var energy0 := sc.combat.energy
@@ -247,6 +248,29 @@ func _dim(sc: SectorScreen, v: EncounterView) -> void:
 
 func _end_button(sc: SectorScreen) -> Button:
 	return sc._end_button
+
+
+## THE RAILS (Jon, Nov 28, 2): END TURN twice FLEE's height, HAIL as FLEE, the two piles the
+## same size and level; every piece inside the hand's panel and none over another.
+func _rails(sc: SectorScreen) -> void:
+	var e := sc._end_button.get_global_rect()
+	var f := sc._flee_button.get_global_rect()
+	var hl := sc._hail_button.get_global_rect()
+	var dr := sc._draw_pile.get_global_rect()
+	var di := sc._discard_pile.get_global_rect()
+	_ok("END TURN is twice FLEE's height, HAIL is FLEE's (%.0f, %.0f, %.0f)" % [e.size.y, f.size.y, hl.size.y],
+		is_equal_approx(e.size.y, 2.0 * f.size.y) and is_equal_approx(f.size.y, hl.size.y))
+	_ok("the draw and discard piles are the same size and level (%s, %s)" % [dr, di],
+		dr.size.is_equal_approx(di.size) and is_equal_approx(dr.position.y, di.position.y))
+	var panel := sc._hand_wrap.get_global_rect()
+	var parts: Array[Rect2] = [e, f, hl, dr, di]
+	var fits := true
+	for i in parts.size():
+		fits = fits and panel.encloses(parts[i])
+		for j in range(i + 1, parts.size()):
+			fits = fits and not parts[i].intersects(parts[j])
+	_ok("all five inside the hand's panel, which kept the drawer's height, none over another (panel %s)" % panel,
+		fits and panel.size.y <= SectorScreen.DRAWER_H + 0.5)
 
 
 ## The fixed clickable things on the fight screen: the three buttons, the piles, your hull.

@@ -134,3 +134,18 @@ people's disasters; Redline is never at the address on its invoices; Verity
 makes few and signs them; Cygnet's drones anticipate you and nobody discusses
 it; Calyx hulls are grown, with a clause about what not to feed them.
 ```
+
+## Decoys in grey
+
+Above `const DECOY_PAPER`:
+
+```text
+SIMPLER UI PASS 4A (Jon, Nov 28). Five of the marketplace's seven listings
+are decoys (SOLD, GONE, CLAIMED, PENDING...) and they were framed exactly
+like the two you can sign: a manufacturer's coloured strip and emblem, an amber
+price, a red stamp. A first-timer could not tell which ones were jobs. Of
+three options (fade to grey, remove them, two dim SOLD lines) he picked the
+fade: the board stays busy, but only a signable job wears colour, a blue
+frame and a SIGN plate. The decoys keep their words and stamp, in greys on
+near-black paper, with no emblem.
+```

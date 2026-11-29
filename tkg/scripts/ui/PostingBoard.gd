@@ -484,34 +484,35 @@ func _fill(w: float, h: float) -> void:
 		_scatter_draw(w, h)
 
 
-## Somebody else's listing on the marketplace, gone or going: a photo strip with
-## a manufacturer's emblem, a price, a title, how long ago, and a stamp.
+## Somebody else's listing on the marketplace, gone or going: a strip, a price, a title, how
+## long ago, and a stamp. All in grey paper (Jon, Nov 28, 4A), so only the jobs you can sign
+## wear colour and a frame. Why: docs/why/PostingBoard.md#decoys-in-grey
+const DECOY_PAPER := Color("#0f1215")
+const DECOY_STRIP := Color("#171a1e")
+const DECOY_EDGE := Color("#22272c")
+const DECOY_INK := Color("#4b5157")
+const DECOY_FAINT := Color("#353a40")
+const DECOY_STAMP := Color("#5d636a")
+
 func _decoy_listing(r: Rect2, i: int) -> void:
-	var ids: Array = DB.manufacturers.keys()
-	var mid: StringName = ids[_nth(ids.size(), 7, i)]
-	var m: ManufacturerData = DB.manufacturers.get(mid)
-	draw_rect(r, Color("#0a1a2a"))
+	draw_rect(r, DECOY_PAPER)
 	var ph := Rect2(r.position, Vector2(r.size.x, 40.0))
-	draw_rect(ph, m.field if m != null else Color("#203040"))
-	if m != null:
-		CardView.draw_emblem(self, mid, ph.get_center(), 1.2, m.colour, m.field)
-	draw_rect(ph, Color(0.02, 0.06, 0.1, 0.45))
+	draw_rect(ph, DECOY_STRIP)
 	var p := r.position + Vector2(6.0, 40.0)
-	text_at("%d CR" % (20 + (i * 37) % 180), p.x, p.y + 16.0, UITheme.FS_HEAD, Color("#8a6a3a"))
-	text_at(String(BoardScreen.DECOYS[_nth(BoardScreen.DECOYS.size(), 5, i)]), p.x, p.y + 30.0, UITheme.FS_SMALL, Color("#6f8ea4"))
-	text_at("%dH AGO" % (1 + (i * 5) % 23), p.x, p.y + 43.0, UITheme.FS_SMALL, Color("#3e5a70"))
+	text_at("%d CR" % (20 + (i * 37) % 180), p.x, p.y + 16.0, UITheme.FS_HEAD, DECOY_INK)
+	text_at(String(BoardScreen.DECOYS[_nth(BoardScreen.DECOYS.size(), 5, i)]), p.x, p.y + 30.0, UITheme.FS_SMALL, DECOY_INK)
+	text_at("%dH AGO" % (1 + (i * 5) % 23), p.x, p.y + 43.0, UITheme.FS_SMALL, DECOY_FAINT)
 	if r.size.y > 110.0:
 		for k in 2:
-			draw_rect(Rect2(p.x, p.y + 52.0 + float(k) * 7.0, r.size.x - 30.0 - float(k) * 24.0, 2.0), Color("#1c3448"))
-	draw_rect(r, Color("#1c3a52"), false, 1.0)
-	# the stamp, across the photo
+			draw_rect(Rect2(p.x, p.y + 52.0 + float(k) * 7.0, r.size.x - 30.0 - float(k) * 24.0, 2.0), DECOY_EDGE)
+	draw_rect(r, DECOY_EDGE, false, 1.0)
+	# the stamp, across the strip
 	var st := String(BoardScreen.STAMPS[_nth(BoardScreen.STAMPS.size(), 6, i)])
-	var col := LCD_ALARM if st != "PENDING" else LCD_AMBER
 	var sw := float(st.length()) * 12.0 + 12.0
 	var sr := Rect2(r.position.x + (r.size.x - sw) * 0.5, r.position.y + 10.0, sw, 22.0)
-	draw_rect(sr, Color(0, 0, 0, 0.5))
-	draw_rect(sr, col, false, 2.0)
-	centre_text_at(st, sr.position.x, sr.position.y + 17.0, sw, UITheme.FS_HEAD, col)
+	draw_rect(sr, Color(0, 0, 0, 0.35))
+	draw_rect(sr, DECOY_STAMP, false, 2.0)
+	centre_text_at(st, sr.position.x, sr.position.y + 17.0, sw, UITheme.FS_HEAD, DECOY_STAMP)
 
 
 func centre_text_at(t: String, x: float, baseline: float, width: float, fs: int, col: Color) -> void:
