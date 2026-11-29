@@ -153,8 +153,13 @@ func _run() -> void:
 		# TAKE IS A BUTTON (Jon, Nov 29): a click off it does nothing; a click on it takes and leaves
 		MiniGamePlay.click_glass(d, Vector2(20, 110))
 		_h._ok("a click on the landed card's glass, off TAKE, does nothing", not d.leaving)
-		MiniGamePlay.click_glass(d, Vector2(d.game.reveal.take_box().get_center()))
-		_h._ok("a click on TAKE takes it and leaves", d.leaving)
+		# (Esc once landed takes, as TAKE does, Jon Nov 29; MiniGamePlay's quit=1 clicks TAKE itself)
+		var esc := InputEventAction.new()
+		esc.action = &"ui_cancel"
+		esc.pressed = true
+		Input.parse_input_event(esc)
+		await Harness.frames(_tree, 3)
+		_h._ok("Esc on the landed card takes it and leaves, as TAKE does", d.leaving)
 	else:
 		d.tap()
 		_h._ok("a tap after the outcome leaves", d.leaving)

@@ -615,6 +615,6 @@ Nov 29, Jon playing the desk: "the TAKE button doesn't work... clicking anywhere
 to be a real button you have to click." Once the reveal has landed, only a press let go on TAKE (or
 Enter or Space, as it is the glass's only control) takes the haul and leaves, with the game's button
 click and the plain stow. A click anywhere else does nothing; a click while the reveal runs skips it to
-the landed card and never takes; Esc after landing does nothing either (it gives up a game, skips a
-reveal, or leaves a desk with no game). TAKE has a hover look and a pressed look (`MiniKit.SKIN`'s
+the landed card and never takes. Esc after landing takes, as TAKE does (Jon, Nov 29: "Esc takes
+too"); before that it gives up a game, skips a reveal, or leaves a desk with no game. TAKE has a hover look and a pressed look (`MiniKit.SKIN`'s
 `active-hover`, `active-pressed`). This replaces Nov 20's status A, "a click anywhere on the card leaves".

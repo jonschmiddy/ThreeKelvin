@@ -156,7 +156,7 @@ func card(px: MiniPix) -> void:
 func footer(px: MiniPix) -> Rect2i:
 	var ink := MiniKit.tier_ink(tier)
 	# (the source's line icon at 2x, in the middle of the footer's 40 px square)
-	px.blit(MaterialArt.icon(source(), MaterialArt.tier_at(tier)), FOOT_CELL.x + (40 - MaterialArt.W) / 2, FOOT_CELL.y + (40 - MaterialArt.H) / 2)
+	px.blit(MaterialArt.line_icon(source(), MaterialArt.tier_at(tier)), FOOT_CELL.x + (40 - MaterialArt.LINE_W) / 2, FOOT_CELL.y + (40 - MaterialArt.LINE_H) / 2)
 	var y := FOOT_NAME_Y
 	for ln in name_lines(String(material.get("name", "")), CARD_BOX.end.x - 4 - FOOT_X):
 		px.text(ln, FOOT_X, y, ink)

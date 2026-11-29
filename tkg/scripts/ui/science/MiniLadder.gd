@@ -183,7 +183,7 @@ static func draw(px: MiniPix, s: Dictionary, u: float) -> Rect2i:
 	names.assign(s.get("names", []))
 	var nm := won if landed or k >= REEL_TICKS else reel_name(names, won, k)
 	# (the container's cell at the hold's size on the left, as every reveal's footer has it)
-	px.blit(MaterialArt.icon(StringName(s.get("source", &"mining")), MaterialArt.tier_at(tier)), MiniReveal.FOOT_CELL.x + 7, REEL_Y + 4)
+	px.blit(MaterialArt.line_icon(StringName(s.get("source", &"mining")), MaterialArt.tier_at(tier)), MiniReveal.FOOT_CELL.x + 7, REEL_Y + 4)
 	px.text(nm, MiniReveal.FOOT_X, REEL_Y + 5, MiniKit.tier_ink(tier) if landed else MiniPix.CHILL)
 	if not landed:
 		return Rect2i()

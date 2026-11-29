@@ -275,12 +275,14 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed(&"ui_cancel"):
-		# Esc during a game gives up (it still pays); during the pull it skips; before a game it
-		# leaves; once landed only TAKE leaves
+		# Esc during a game gives up (it still pays); during the pull it skips; once landed it takes,
+		# as TAKE does (Jon, Nov 29); before a game it leaves
 		if game != null and game.playing():
 			game.give_up()
 		elif game != null and game.spinning():
 			game.skip()
+		elif game != null and game.revealed:
+			take()
 		elif game == null:
 			leave()
 		get_viewport().set_input_as_handled()

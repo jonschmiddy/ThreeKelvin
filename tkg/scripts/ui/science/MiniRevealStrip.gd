@@ -108,7 +108,7 @@ func _show(px: MiniPix, u: float) -> void:
 			px.rect(cell.position.x, cell.position.y, cell.size.x, cell.size.y, MiniPix.VOID)
 			if x >= clip.position.x and x + CW <= clip.end.x:
 				frame(px, x, yy, CW, CW, MiniKit.BORDER.lerp(col, 0.7))
-		blit_clip(px, MaterialArt.icon(source(), MaterialArt.tier_at(g)), x + (CW - MaterialArt.W) / 2, yy + (CW - MaterialArt.H) / 2, clip)
+		blit_clip(px, MaterialArt.line_icon(source(), MaterialArt.tier_at(g)), x + (CW - MaterialArt.LINE_W) / 2, yy + (CW - MaterialArt.LINE_H) / 2, clip)
 		var bar := Rect2i(x + 1, yy + CW + 2, CW - 2, 3).intersection(clip)
 		px.rect(bar.position.x, bar.position.y, bar.size.x, bar.size.y, col)
 		if me:

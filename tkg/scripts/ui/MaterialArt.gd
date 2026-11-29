@@ -1,28 +1,25 @@
 class_name MaterialArt
 extends RefCounted
 
-## ONE LINE ICON A SOURCE (Jon, Nov 29, "1A Everywhere"): the Material Reveal Round 2 page's
-## `srcIcon`, flat outlines in the grade's colour at their native 13 x 11 px, drawn in code and
-## scaled only by whole pixels, in every place a material shows. And the tier pips.
-## Why: docs/why/MaterialIcon.md#line-icons
+## A MATERIAL'S PICTURE (Jon, Nov 29): the approved containers by source, the sheet's own pixels,
+## everywhere outside the desk's terminal; Round 2's simple line icons only on the terminal's glass.
+## And the tier pips. Why: docs/why/MaterialIcon.md#line-icons
 
-## The icons' native size, and the scale they are drawn at outside the hold's cells (W x H).
+const DIR := "res://art/sprites/materials/containers/"
+## The container's 1x1 cell picture (a pixel of air round the 38 px tray, as the hold lays cells).
+const W := 40
+const H := 40
+## The terminal's line icons: their native size, and the whole-pixel scale the glass draws them at.
 const NATIVE := Vector2i(13, 11)
-const SCALE := 2
-const W := 26
-const H := 22
-## Which icon a source wears.
+const LINE_SCALE := 2
+const LINE_W := 26
+const LINE_H := 22
+## Which line icon a source wears.
 const KIND := {&"wreck": &"plate", &"mining": &"ore", &"fauna": &"jar", &"event": &"box",
 	&"cosmic": &"bottle", &"fight": &"grid"}
 ## The ore's pallet and the lumps' dark inside (Round 2's `ore`).
 const PALLET := Color("#5a4a38")
 const LUMP := Color("#141a22")
-## The hold's cell round the icons (the approved sheet's tray): its floor and ring are the grade's
-## colour over the dark, the floor faint, the ring strong; the pip in the corner with a dark keyline.
-const TRAY_DARK := Color("#0e121a")
-const FLOOR_K := 0.16
-const RING_K := 0.75
-const KEYLINE := Color("#0b0f16")
 ## A pip, and the step from one to the next, in game px.
 const PIP_W := 4
 const PIP_H := 6
@@ -45,9 +42,38 @@ static func tier_at(i: int) -> StringName:
 	return UITheme.TIER_ORDER[clampi(i, 0, UITheme.TIER_ORDER.size() - 1)]
 
 
-## Source `src`'s icon in grade `tier` at whole-pixel scale `s`, as a picture (the desk's glass
-## blits it); transparent round the lines.
-static func icon(src: StringName, tier: StringName, s := SCALE) -> Image:
+# ------------------------------------------------------------------ the containers
+
+## A source the art has, else the event crate (every material has one of the six).
+static func _src(src: StringName) -> StringName:
+	return src if MaterialTable.SOURCES.has(src) else &"event"
+
+
+## Source `src`'s container in grade `tier`, its 1x1 cell, as a texture.
+static func texture(src: StringName, tier: StringName) -> Texture2D:
+	return hold_texture(src, tier, Vector2i.ONE)
+
+
+## The hold's picture for `cells` (unturned, as `MaterialData.size`), or null for a footprint the
+## bake did not draw.
+static func hold_texture(src: StringName, tier: StringName, cells: Vector2i) -> Texture2D:
+	var key := "%s_%s_%dx%d" % [_src(src), tier, cells.x, cells.y]
+	if not _tex.has(key):
+		var p := DIR + key + ".png"
+		_tex[key] = load(p) as Texture2D if ResourceLoader.exists(p) else null
+	return _tex[key]
+
+
+## The container's 1x1 cell on a canvas at `at` (its top-left), at the hold's size.
+static func draw_icon(ci: CanvasItem, at: Vector2, src: StringName, tier: StringName) -> void:
+	ci.draw_texture_rect(texture(src, tier), Rect2(at.round(), Vector2(W, H)), false)
+
+
+# ------------------------------------------------------------------ the terminal's line icons
+
+## Source `src`'s line icon in grade `tier` at whole-pixel scale `s`, as a picture for the desk's
+## glass; transparent round the lines.
+static func line_icon(src: StringName, tier: StringName, s := LINE_SCALE) -> Image:
 	var key := "%s/%s/%d" % [src, tier, s]
 	if not _img.has(key):
 		var im := Image.create(NATIVE.x, NATIVE.y, false, Image.FORMAT_RGBA8)
@@ -59,44 +85,7 @@ static func icon(src: StringName, tier: StringName, s := SCALE) -> Image:
 	return _img[key]
 
 
-## The same at `s` as a texture (a Control draws it).
-static func texture(src: StringName, tier: StringName, s := SCALE) -> Texture2D:
-	var key := "%s/%s/%d" % [src, tier, s]
-	if not _tex.has(key):
-		_tex[key] = ImageTexture.create_from_image(icon(src, tier, s))
-	return _tex[key]
-
-
-## The icon on a canvas at `at` (its top-left), at the drawing scale.
-static func draw_icon(ci: CanvasItem, at: Vector2, src: StringName, tier: StringName) -> void:
-	ci.draw_texture_rect(texture(src, tier), Rect2(at.round(), Vector2(W, H)), false)
-
-
-## A hold piece in `r` (game px, `cells` across and down): the sheet's tray (floor, chamfered ring,
-## corner pip), then one icon centred in each cell, as the sheet repeated a wide container.
-static func draw_cells(ci: CanvasItem, r: Rect2, src: StringName, tier: StringName, cells: Vector2i) -> void:
-	var c := ink(tier)
-	var box := Rect2(r.position + Vector2.ONE, r.size - Vector2(2, 2))
-	ci.draw_rect(box.grow(-1.0), TRAY_DARK.lerp(c, FLOOR_K))
-	var ring := TRAY_DARK.lerp(c, RING_K)
-	ci.draw_rect(Rect2(box.position.x + 1, box.position.y, box.size.x - 2, 1), ring)
-	ci.draw_rect(Rect2(box.position.x + 1, box.end.y - 1, box.size.x - 2, 1), ring)
-	ci.draw_rect(Rect2(box.position.x, box.position.y + 1, 1, box.size.y - 2), ring)
-	ci.draw_rect(Rect2(box.end.x - 1, box.position.y + 1, 1, box.size.y - 2), ring)
-	var cell := Vector2(r.size.x / maxi(1, cells.x), r.size.y / maxi(1, cells.y))
-	# (2x in the hold's 40 px cells; 1x where the cell is too small for it, as the shelf's 20)
-	var s := SCALE if cell.x >= NATIVE.x * SCALE + 6 and cell.y >= NATIVE.y * SCALE + 6 else 1
-	var tex := texture(src, tier, s)
-	var one := Vector2(NATIVE * s)
-	for j in cells.y:
-		for i in cells.x:
-			var mid := r.position + cell * Vector2(i + 0.5, j + 0.5)
-			ci.draw_texture_rect(tex, Rect2((mid - one * 0.5).round(), one), false)
-	ci.draw_rect(Rect2(box.position + Vector2(1, 5), Vector2(5, 1)), KEYLINE)
-	ci.draw_rect(Rect2(box.position + Vector2(5, 1), Vector2(1, 5)), KEYLINE)
-	ci.draw_rect(Rect2(box.position + Vector2(2, 2), Vector2(3, 3)), c)
-	ci.draw_rect(Rect2(box.position + Vector2(2, 2), Vector2(1, 1)), c.lerp(Color.WHITE, 0.35))
-
+# ------------------------------------------------------------------ pips
 
 ## Five pips at `at`: lit in their grade's colour up to `top` (0..4), dark past it; `got` ringed.
 ## Returns the row's width.

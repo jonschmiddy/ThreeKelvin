@@ -125,11 +125,11 @@ func _reel(px: MiniPix, k: int, u: float, col: Color) -> void:
 		if i < 0:
 			continue
 		var g := int(s[i % s.size()])
-		var yy := CY - MaterialArt.H / 2 + int(roundf(i * IH - o))
+		var yy := CY - MaterialArt.LINE_H / 2 + int(roundf(i * IH - o))
 		if blur:
 			var top := maxi(Y, yy - 8)
-			wash(px, x, top, W, maxi(0, mini(MaterialArt.H + 16, Y + H - top)), Color(MiniKit.tier_ink(g), 0.12))
-		blit_clip(px, MaterialArt.icon(source(), MaterialArt.tier_at(g)), x + (W - MaterialArt.W) / 2, yy, clip)
+			wash(px, x, top, W, maxi(0, mini(MaterialArt.LINE_H + 16, Y + H - top)), Color(MiniKit.tier_ink(g), 0.12))
+		blit_clip(px, MaterialArt.line_icon(source(), MaterialArt.tier_at(g)), x + (W - MaterialArt.LINE_W) / 2, yy, clip)
 	# the window's top and foot in shadow, so cells come and go behind the glass
 	wash(px, x, Y, W, 12, Color(MiniPix.VOID, 0.72))
 	wash(px, x, Y + H - 12, W, 12, Color(MiniPix.VOID, 0.72))

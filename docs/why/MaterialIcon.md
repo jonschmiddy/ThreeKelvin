@@ -132,3 +132,11 @@ In the hold each piece keeps the approved sheet's tray (a floor and a ring in th
 the corner pip with its dark keyline), as the grade has to read at a glance in a full hold, and draws
 one icon centred in each of its cells, as the sheet repeated a wide container: a 2x1 shows two, a 2x2
 four. The baked containers and their bake are deleted: nothing draws them now.
+
+Later the same day Jon split it: "the more detailed icons should be for the hold and for the result
+box over the ship. Only on the terminal should we have the simplified icon." So the approved
+containers (the bake and its pictures, back from 0678ffc0) are drawn everywhere outside the desk's
+CRT: the hold and the shelf, the result box over the ship, the DESK tag on the bridge and the Lab's
+hologram (the hold again). The line icons (`MaterialArt.line_icon`) are drawn only on the terminal's
+glass: the reveals, their footer and the ladder. The hold's cells are the bake's again, not the
+icons in a drawn tray.
