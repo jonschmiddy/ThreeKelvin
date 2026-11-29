@@ -1507,7 +1507,8 @@ func _draw_lights(ci: CanvasItem) -> void:
 func _furnace() -> RefCounted:
 	var h := _hull()
 	var key := HullGrade.key_for(h)
-	if _engines_off or h.sprite == null:
+	# (no key for a null hull or an ungraded one: the key goes first, as h may be null)
+	if key == "" or _engines_off or h.sprite == null:
 		return null
 	var b := _b()
 	if b != null and b.damage() >= 1.0:
