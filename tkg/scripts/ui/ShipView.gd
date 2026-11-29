@@ -55,7 +55,7 @@ class FlameLayer extends Control:
 	func _draw() -> void:
 		view._draw_flame(self)
 
-## Solari's furnace (`SolariFurnace`), over the hull and under the added light.
+## Solari's furnace (`SolariFurnace`) or Probate's welds (`ProbateGlow`), over the hull and under the added light.
 var _furnace_layer: Control
 
 class FurnaceLayer extends Control:
@@ -1497,28 +1497,36 @@ func _draw_lights(ci: CanvasItem) -> void:
 	ci.draw_set_transform(canvas_to_local(Vector2.ZERO), 0.0, Vector2(float(_k), float(_k)))
 	var sc := 0.5 if _half and h.sprite_half != null else 1.0
 	HullGrade.draw_lights(ci, h, t, sc)
-	var fu := _furnace()
+	var fu: Variant = _furnace()
 	if fu != null:
 		fu.draw_halo(ci, clampi(h.tier, 0, 3), t, sc)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## This hull's furnace, or null: Solari's graded hulls carry one, with the same gates as its lights.
-func _furnace() -> SolariFurnace:
+## This hull's live painted light, or null: Solari's furnace or Probate's welds, with the same gates as its lights.
+func _furnace() -> RefCounted:
 	var h := _hull()
 	var key := HullGrade.key_for(h)
-	if not key.begins_with("solari/") or _engines_off or h.sprite == null:
+	if _engines_off or h.sprite == null:
 		return null
 	var b := _b()
 	if b != null and b.damage() >= 1.0:
 		return null
-	return SolariFurnace.of(key, h.sprite)
+	if key.begins_with("solari/"):
+		return SolariFurnace.of(key, h.sprite)
+	if key.begins_with("probate/"):
+		return ProbateGlow.of(key, h.sprite)
+	return null
 
 
 func _draw_furnace(ci: CanvasItem) -> void:
-	var fu := _furnace()
+	var fu: Variant = _furnace()
 	if fu == null:
 		return
+	# the layer's shader is the one this hull's light is drawn with
+	var want: Shader = ProbateGlow.SHADER if fu is ProbateGlow else SolariFurnace.SHADER
+	if (ci.material as ShaderMaterial).shader != want:
+		ci.material = ProbateGlow.material() if fu is ProbateGlow else SolariFurnace.material()
 	var h := _hull()
 	var t := shot_clock if shot_clock >= 0.0 else GameClock.now()
 	ci.draw_set_transform(canvas_to_local(Vector2.ZERO), 0.0, Vector2(float(_k), float(_k)))

@@ -4,16 +4,18 @@
     uv run --with pillow python -I tkg/art/tools/anchors.py --splice
 
 SRC is the folder of finals (default tk-scratch/makers/probate/final beside the repo):
-light_final.png (else L1_final.png), medium_final.png, heavy_final.png, facing right.
-Re-run both after replacing any of them (Jon may swap the heavy's front): nothing here is
-tuned to a pixel of the art, only to columns on the parts that stay.
+light_final.png (else L1_final.png), medium_final.png, heavy_final.png, facing right (final
+Nov 29). Re-run both after replacing any of them; the hand-set boxes below (glass, strips,
+nozzles, mounts) are the only things tied to where the parts are drawn.
 
 1. copies each final to art/sprites/hulls/probate/hull_<weight>_zero.png, byte for byte, and
    writes its half (every second pixel, as the other folders' halves are);
-2. finds the glowing weld beads (the only light the set carries, README) and the cockpit's
-   teal glass, and writes them as `lit` boxes, one per row run, into art/hull_grade.json, so
-   HullGrade puts them back as drawn after every pass and HullScars keeps off them (a junker's
-   torn plate took the medium's windshield for a panel);
+2. reads the set's light off the art (`ProbateGlow` draws it live): the glowing weld beads
+   (`welds`), the heavy magnet's rim seam (`seams`), the cockpit glass (`glass`), the light's
+   orange nozzle strips (`strips`) and the nozzle lips the flame lights (`lips`), as row runs
+   [x, y, w, 1] in the hull's `lit` in art/hull_grade.json; all but the lips are its `boxes`
+   too, so HullGrade puts them back as drawn after every pass and HullScars keeps off them (a
+   junker's torn plate took the medium's windshield for a panel);
 3. puts each weapon mount on the art: a top mount on the column's first opaque row, a belly
    mount on the row under the column's last, and splices Probate's HULL_MOUNTS into Database.gd;
 4. checks every system and utility mount and every HullParts spot is on the picture.
@@ -63,6 +65,26 @@ MOUNTS = {
 }
 
 
+# Where the light is that colour alone cannot find, in each final's pixels (hand-set, Nov 29).
+# glass: (box, rule) -- teal finds the medium's windshield anywhere; the heavy cab's dark
+# panes and the light's grey canopy are told from their frames inside a box.
+GLASS = {
+    "light": [((163, 6, 20, 8), "grey")],
+    "medium": [((0, 0, 324, 112), "teal")],
+    "heavy": [((220, 21, 26, 5), "dark")],
+}
+# the light's two lit strips on its nozzle (the lip and the collar ring), every pixel of them
+STRIPS = {"light": [(63, 49, 1, 33), (90, 49, 2, 33)]}
+# each nozzle's mouth column and rows, for its lips (the three columns behind the mouth; the
+# light's lip is its strip)
+NOZZLES = {
+    "medium": [(75, 31, 50), (75, 52, 71), (75, 73, 92)],
+    "heavy": [(29, 44, 65), (35, 68, 88), (29, 92, 115)],
+}
+# the heavy's magnet: a weld bead right of this column is its rim seam
+SEAM_FROM = {"heavy": 360}
+
+
 def hsv(c):
     return colorsys.rgb_to_hsv(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)
 
@@ -85,8 +107,97 @@ def glass(c):
     return 0.42 < h < 0.62 and s > 0.2 and v > 0.3
 
 
-def weld_runs(im):
-    """Row runs [x, y, w, 1] of every hot pixel joined (8-way) to a weld bead's orange, and of the glass."""
+def luma(c):
+    return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255.0
+
+
+def runs_of(keep, w, h):
+    """Row runs [x, y, w, 1] of a mask."""
+    runs = []
+    for y in range(h):
+        x = 0
+        while x < w:
+            if keep[y][x]:
+                x1 = x
+                while x1 < w and keep[y][x1]:
+                    x1 += 1
+                runs.append([x, y, x1 - x, 1])
+                x = x1
+            else:
+                x += 1
+    return runs
+
+
+def mask(w, h):
+    return [[False] * w for _ in range(h)]
+
+
+def glass_mask(im, weight):
+    w, h = im.size
+    px = im.load()
+    keep = mask(w, h)
+    for (bx, by, bw, bh), rule in GLASS.get(weight, []):
+        for y in range(by, by + bh):
+            for x in range(bx, bx + bw):
+                c = px[x, y]
+                if c[3] == 0:
+                    continue
+                hh, s, v = hsv(c)
+                if rule == "teal":
+                    on = glass(c)
+                elif rule == "dark":
+                    on = luma(c) <= 0.32 and s < 0.3
+                else:
+                    on = 0.35 <= luma(c) <= 0.65 and s < 0.3
+                keep[y][x] = keep[y][x] or on
+    return keep
+
+
+def strip_mask(im, weight):
+    w, h = im.size
+    px = im.load()
+    keep = mask(w, h)
+    for bx, by, bw, bh in STRIPS.get(weight, []):
+        for y in range(by, by + bh):
+            for x in range(bx, bx + bw):
+                keep[y][x] = px[x, y][3] > 0
+    return keep
+
+
+def lip_mask(im, weight):
+    w, h = im.size
+    px = im.load()
+    keep = mask(w, h)
+    for mx, y0, y1 in NOZZLES.get(weight, []):
+        for y in range(y0, y1 + 1):
+            for x in range(mx, mx + 3):
+                keep[y][x] = px[x, y][3] > 0 and luma(px[x, y]) > 0.12
+    return keep
+
+
+def light_parts(im, weight):
+    """The hull's `lit`: each part's row runs, and the boxes HullGrade restores."""
+    w, h = im.size
+    welds = weld_mask(im)
+    seams = mask(w, h)
+    for y in range(h):
+        for x in range(SEAM_FROM.get(weight, w), w):
+            seams[y][x], welds[y][x] = welds[y][x], False
+    parts = {"welds": welds, "seams": seams, "glass": glass_mask(im, weight),
+             "strips": strip_mask(im, weight), "lips": lip_mask(im, weight)}
+    lit = {k: runs_of(m, w, h) for k, m in parts.items()}
+    lit = {k: v for k, v in lit.items() if v}
+    shown = mask(w, h)
+    for k in ("welds", "seams", "glass", "strips"):
+        for y in range(h):
+            for x in range(w):
+                shown[y][x] = shown[y][x] or parts[k][y][x]
+    lit["boxes"] = runs_of(shown, w, h)
+    return lit
+
+
+def weld_mask(im):
+    """Every hot pixel joined (8-way) to a weld bead's orange."""
     w, h = im.size
     px = im.load()
     is_hot = [[px[x, y][3] > 0 and hot(px[x, y]) for x in range(w)] for y in range(h)]
@@ -111,23 +222,7 @@ def weld_runs(im):
             if has_core:
                 for x, y in comp:
                     keep[y][x] = True
-    for y in range(h):
-        for x in range(w):
-            if px[x, y][3] > 0 and glass(px[x, y]):
-                keep[y][x] = True
-    runs = []
-    for y in range(h):
-        x = 0
-        while x < w:
-            if keep[y][x]:
-                x1 = x
-                while x1 < w and keep[y][x1]:
-                    x1 += 1
-                runs.append([x, y, x1 - x, 1])
-                x = x1
-            else:
-                x += 1
-    return runs
+    return keep
 
 
 def install(src, weight):
@@ -210,12 +305,13 @@ def main():
         im = Image.open(os.path.join(OUT, "hull_%s_zero.png" % weight)).convert("RGBA")
         ims[weight] = im
         key = "probate/hull_%s_zero" % weight
-        runs = weld_runs(im)
+        lit = light_parts(im, weight)
         e = {"band": False, "windows": [], "nav": [], "markers": []}
-        if runs:
-            e["lit"] = {"boxes": runs}
+        if lit["boxes"]:
+            e["lit"] = lit
         table[key] = e
-        print("  %-6s %d weld and glass pixels in %d runs" % (weight, sum(r[2] for r in runs), len(runs)))
+        print("  %-6s light: %s" % (weight, ", ".join("%s %d px" % (k, sum(r[2] for r in v))
+                                                     for k, v in lit.items())))
         weapon, guns, system, utility = mounts(im, weight)
         entries.append((key, "\t\"%s\": {\n\t\tweapon = [%s],\n\t\tguns = [%s],\n\t\tsystem = [%s],\n"
                         "\t\tutility = [%s],\n\t}," % (key, vecs(weapon), ", ".join('&"%s"' % g for g in guns),

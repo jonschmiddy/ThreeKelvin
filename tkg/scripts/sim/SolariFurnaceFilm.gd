@@ -1,8 +1,8 @@
 extends Node
 
 ## Solari's three hulls at C and S side by side, as `ShipView` draws them, their furnaces live
-## on the game clock (2x on a 1920x1080 window). Windowed, through `render.sh`:
-## `--resolution 1920x1080 --fixed-fps 30 --write-movie <dir>/f.avi -- sheet=SolariFurnaceFilm [s=7]`.
+## on the game clock (2x on a 1920x1080 window); `manufacturer=probate`, Probate's welds (`ProbateGlow`).
+## Windowed (`render.sh`): `--resolution 1920x1080 --fixed-fps 30 --write-movie <dir>/f.avi -- sheet=SolariFurnaceFilm [s=7]`.
 ## Why: docs/why/SolariFurnace.md#furnace-light
 
 const WEIGHTS := [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]
@@ -18,6 +18,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var secs := float(Harness.arg("s", "7"))
+	var mf := StringName(Harness.arg("manufacturer", "solari"))
 	var bg := ColorRect.new()
 	bg.color = Color("#10121a")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -32,7 +33,7 @@ func _run() -> void:
 	for w: HullData.Weight in WEIGHTS:
 		var row_h := 0
 		for gi in 2:
-			var hull := DB.at_tier(DB.hull_for(&"solari", w) as HullData, [0, 3][gi])
+			var hull := DB.at_tier(DB.hull_for(mf, w) as HullData, [0, 3][gi])
 			var v := ShipView.new()
 			v.self_clip = false
 			v.setup_preview(hull, 0, 1)
@@ -41,10 +42,12 @@ func _run() -> void:
 			v.position = Vector2(gi * COL_W - ink + 44, y)
 			bg.add_child(v)
 			row_h = maxi(row_h, hull.sprite.get_height())
-			if SolariFurnace.of(HullGrade.key_for(hull), hull.sprite) != null:
+			var key := HullGrade.key_for(hull)
+			var lit: RefCounted = ProbateGlow.of(key, hull.sprite) if mf == &"probate" else SolariFurnace.of(key, hull.sprite)
+			if lit != null:
 				drawn += 1
 		y += row_h + 6
-	h._ok("%d of 6 hulls carry a furnace" % drawn, drawn == 6)
+	h._ok("%d of 6 hulls carry their live light" % drawn, drawn == 6)
 	await Harness.frames(get_tree(), int(secs * 30.0))
 	h.verdict("solarifurnacefilm")
 	get_tree().quit(h.code())
