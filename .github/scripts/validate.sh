@@ -2084,6 +2084,13 @@ if [ -n "$RIPY" ]; then
 		bad "the game's shop rooms are not the room bench's export"
 		sed 's/^/        /' "$LOG_DIR/rooms.log" | head -n 6
 	fi
+	# the ship-select rooms' stands data (post lips, Korvan's berth bands) against their pictures
+	if "$RIPY" tkg/art/tools/room_stands.py --check >"$LOG_DIR/roomstands.log" 2>&1; then
+		ok "$(tail -n 1 "$LOG_DIR/roomstands.log")"
+	else
+		bad "a ship-select room's stands.json is stale against its pictures"
+		sed 's/^/        /' "$LOG_DIR/roomstands.log" | head -n 6
+	fi
 else
 	gate_no_python "the shop-room check"
 fi

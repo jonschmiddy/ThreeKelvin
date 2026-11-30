@@ -146,8 +146,9 @@ one per berth, each as wide as Korvan's hulls stood in the film, and nothing out
 wider than Korvan's, or one standing where the berths make room (`ShipRoom.berths`), ran past its band
 into columns with no light at all, which `shade` turns near black: the Probate light's nozzle, the
 heavy's stern past column 310 and between 641 and 648, the medium's nose past 906. A hull now takes
-its berth's light over its whole silhouette: its own band, read off light7 round its berth's middle
-(`ShipRoomKorvan.berth_band`), clamps the column it samples. Korvan's hulls stood inside their bands
+its berth's light over its whole silhouette: its own band, the one round its berth's middle
+(`ShipRoomKorvan.berth_band`; the bands are read off light7 by `art/tools/room_stands.py` into
+`stands.json`), clamps the column it samples. Korvan's hulls stood inside their bands
 and are lit as before.
 
 The rest of what Jon saw as uneven was glare: the film's gain (`shade`, x1.45) was set for Korvan's

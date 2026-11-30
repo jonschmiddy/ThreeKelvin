@@ -118,34 +118,20 @@ func _hull_rows(s: YardStandSet) -> void:
 		todo.append_array(n.get_children())
 
 
-static var _bands: Array[Vector2i] = []
-
-
 ## The band of columns the berth lamps' ship light (light7) covers round column `x`: the film baked one
-## per berth, as wide as Korvan's hulls. Why: docs/why/ShipRoomKorvan.md#a-hull-takes-its-berths-light
+## per berth, as wide as Korvan's hulls (`berth_bands`, read off light7 by art/tools/room_stands.py).
+## Why: docs/why/ShipRoomKorvan.md#a-hull-takes-its-berths-light
 func berth_band(x: int) -> Vector2i:
-	if _bands.is_empty():
-		var img := tex(id, "light7.png").get_image() if tex(id, "light7.png") != null else null
-		if img == null or img.is_empty() or img.get_pixel(ShipRoom.CENTRE[HullData.Weight.HEAVY], 270).a == 0.0:
-			# (a headless run's textures hold no pixels: the file then)
-			img = Image.load_from_file((DIR % String(id)) + "light7.png")
-		var y := 270
-		var start := -1
-		for c in ShipRoom.W + 1:
-			var p := img.get_pixel(c, y) if c < ShipRoom.W else Color(0, 0, 0, 0)
-			var on := p.r + p.g + p.b > 0.0
-			if on and start < 0:
-				start = c
-			elif not on and start >= 0:
-				_bands.append(Vector2i(start, c - 1))
-				start = -1
 	var best := Vector2i(0, 0)
 	var d := 1 << 20
-	for b in _bands:
+	for v: Variant in stands().get("berth_bands", []):
+		var b := Vector2i(int(v[0]), int(v[1]))
 		var e := 0 if x >= b.x and x <= b.y else mini(absi(x - b.x), absi(x - b.y))
 		if e < d:
 			d = e
 			best = b
+	if d == 1 << 20:
+		push_error("ship room korvan: no berth_bands in stands.json (run art/tools/room_stands.py)")
 	return best
 
 
