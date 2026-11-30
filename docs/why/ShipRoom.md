@@ -141,3 +141,12 @@ brightest rows), 11 rows in all three rooms: the dark pad sits behind the hull a
 the first thing under it. The posts stand where they did, 8 rows taller. `YardSeatTest` measures
 from the lit lip: over each post's middle, no air between it and the hull's solid underside.
 PORT.md's measured stand tops (Korvan heavy 255, light 285, medium 288) are 8 rows higher now.
+
+## posts-about-level
+
+Jon, Nov 29, on Probate's light: "I don't like how uneven the stands are... it just feels weird."
+The pair nearest the berth's old posts stood one post under the light's engine block and one under
+its spike, 52 rows higher: one short stand, one tall. A pair's two seats are now kept within LEVEL
+(15) rows of each other where any clear pair allows it, the widest any approved Korvan or Solari set
+has (Korvan's light, 296 and 281); only where none does is any clear pair taken. Every approved set
+already stood within it, so none moved. `YardSeatTest` holds every hull to the bound.

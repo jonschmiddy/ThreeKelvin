@@ -48,7 +48,7 @@ FILES = {"light": ["light_final.png", "L1_final.png"], "medium": ["medium_final.
 # The mounts, in the order the grades open them (C first, then A's gun, then S's system).
 # Weapons are (column, side): the row comes off the art. Light 2 guns at S, medium 3, heavy 4,
 # one spare each; nothing on the heavy's front (the junction box and magnet past column 300). The
-# heavy's first belly gun is at the body's front, as Korvan's is, so its stands hold it amidships.
+# heavy's and medium's first belly guns are at the nose, so their stands hold them amidships.
 # Systems and utilities are points inside the hull.
 MOUNTS = {
     "light": dict(
@@ -56,7 +56,7 @@ MOUNTS = {
         system=[(140, 66), (132, 24), (100, 66)],
         utility=[(150, 32), (224, 29), (120, 80)]),
     "medium": dict(
-        weapon=[(292, "top"), (230, "belly"), (124, "top"), (122, "belly")],
+        weapon=[(292, "top"), (286, "belly"), (124, "top"), (122, "belly")],
         system=[(205, 60), (120, 60), (262, 62)],
         utility=[(150, 60), (240, 62), (298, 72)]),
     "heavy": dict(
@@ -95,7 +95,7 @@ NAV = {
                   markers=[[150, 4, "white", "hull"], [200, 20, "white", "hull"], [140, 88, "amber", "hull"]]),
     "medium": dict(nav=[[321, 64, "white"], [97, 30, "amber"], [97, 92, "amber"], [246, 14, "beacon"]],
                    markers=[[160, 10, "white", "hull"], [200, 90, "amber", "hull"], [247, 8, "white", "tip"]]),
-    "heavy": dict(nav=[[386, 55, "white"], [53, 44, "amber"], [50, 110, "amber"], [212, 11, "beacon"]],
+    "heavy": dict(nav=[[386, 75, "white"], [53, 44, "amber"], [50, 110, "amber"], [212, 11, "beacon"]],
                   markers=[[180, 51, "white", "hull"], [296, 48, "white", "hull"], [220, 129, "amber", "hull"],
                            [200, 7, "white", "tip"]]),
 }

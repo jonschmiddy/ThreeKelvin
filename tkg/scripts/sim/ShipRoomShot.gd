@@ -4,6 +4,7 @@ extends Node
 ## `room=korvan|solari|old at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
 ## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md.
 ## Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
+## `hulldbg=1..4`: Korvan's depot lights its hulls with one source switched off (ship_room_korvan.gdshader `dbg`).
 
 var _out := ""
 var _events: Array = []
@@ -58,6 +59,9 @@ func _run() -> void:
 			"heavy": HullData.Weight.HEAVY}[pick])
 	var y := cs._yard
 	_banner_args(y)
+	# `hulldbg=N`: Korvan's depot lights its hulls with one source off (`ShipRoomKorvan.hull_debug`)
+	if y.room is ShipRoomKorvan:
+		(y.room as ShipRoomKorvan).hull_debug(int(Harness.arg("hulldbg", "0")))
 	print("shiproomshot: %s room, %s set" % [y.room.id, y.manufacturer])
 	for w: HullData.Weight in y.sets:
 		var s: YardStandSet = y.sets[w]

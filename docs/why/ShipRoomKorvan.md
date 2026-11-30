@@ -135,3 +135,24 @@ The hall lamps relighting after the engine test (film frames 506-548) took a new
 blinked about 27 times a second. Jon picked A (Nov 26) of two fixes shown at game scale: each lamp holds a value
 for 3 or 4 frames, so it stutters on 8 to 10 times a second, like old lamps catching. B, a dip and a smooth
 fade up, was the other.
+
+## a-hull-takes-its-berths-light
+
+Jon, Nov 29, on Probate's hulls in the depot: "the lighting on the ships isn't really good or even.
+some black spots." Each light and shadow source on a hull was switched off in turn
+(`-- sheet=ShipRoomShot hulldbg=N`: the row light, the moving lights, the crane's shadow) and diffed:
+the black was none of them. The berth lamps' ship light (light7) is baked as three bands of columns,
+one per berth, each as wide as Korvan's hulls stood in the film, and nothing outside them. A hull
+wider than Korvan's, or one standing where the berths make room (`ShipRoom.berths`), ran past its band
+into columns with no light at all, which `shade` turns near black: the Probate light's nozzle, the
+heavy's stern past column 310 and between 641 and 648, the medium's nose past 906. A hull now takes
+its berth's light over its whole silhouette: its own band, read off light7 round its berth's middle
+(`ShipRoomKorvan.berth_band`), clamps the column it samples. Korvan's hulls stood inside their bands
+and are lit as before.
+
+The rest of what Jon saw as uneven was glare: the film's gain (`shade`, x1.45) was set for Korvan's
+dark steel, so any albedo over about 0.7 lightness came out flat white, and Probate's white heavy and
+its medium's pale grey plates (a C's swapped "new plate" most of all) went to blank white blobs. A
+hull's lit colour now rolls off above 0.82 into the white (`1 - exp`) instead of clipping. Korvan's
+hulls barely reach it and are within a few pixels of before. `dbg=4` draws the old rule, both
+changes off, for a before-and-after sheet.

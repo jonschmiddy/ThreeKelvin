@@ -224,6 +224,9 @@ func _post_rule(s: YardStandSet, tag: String, show: bool) -> void:
 		print("  %s: posts %d/%d top %d (seats %s, tuck %d) guns %s belly row %d" % [tag, s.post_x[0] + 19,
 			s.post_x[1] + 19, s.post_top, seats, s.room.tuck(), s.guns, at.y + b.x])
 	_ok("%s: each post seats on the hull (%s)" % [tag, seats], seats[0] >= 0 and seats[1] >= 0)
+	if s._view != null:
+		_ok("%s: the two seats within %d rows (%s)" % [tag, YardStandSet.LEVEL, seats],
+			absi(seats[0] - seats[1]) <= YardStandSet.LEVEL)
 	_ok("%s: both level, the higher seat less the tuck (top %d, seats %s)" % [tag, s.post_top, seats],
 		s.post_top == mini(seats[0], seats[1]) - s.room.tuck())
 	_ok("%s: clear of the belly guns %s" % [tag, s.guns], clear)

@@ -109,12 +109,49 @@ func _hull_rows(s: YardStandSet) -> void:
 			var u := Rect2(img.get_used_rect())
 			used = used.merge(Rect2(r.position + u.position * k, u.size * k))
 	var rows := Vector2(at.y + floorf(used.position.y), at.y + ceilf(used.end.y) - 1)
+	var band := berth_band(centre(s.weight))
 	var todo: Array[Node] = [s._view]
 	while not todo.is_empty():
 		var n: Node = todo.pop_back()
 		if n is CanvasItem:
-			(n as CanvasItem).set_instance_shader_parameter(&"li", Vector4(0, rows.x, rows.y, 1))
+			(n as CanvasItem).set_instance_shader_parameter(&"li", Vector4(band.x, rows.x, rows.y, band.y))
 		todo.append_array(n.get_children())
+
+
+static var _bands: Array[Vector2i] = []
+
+
+## The band of columns the berth lamps' ship light (light7) covers round column `x`: the film baked one
+## per berth, as wide as Korvan's hulls. Why: docs/why/ShipRoomKorvan.md#a-hull-takes-its-berths-light
+func berth_band(x: int) -> Vector2i:
+	if _bands.is_empty():
+		var img := tex(id, "light7.png").get_image() if tex(id, "light7.png") != null else null
+		if img == null or img.is_empty() or img.get_pixel(ShipRoom.CENTRE[HullData.Weight.HEAVY], 270).a == 0.0:
+			# (a headless run's textures hold no pixels: the file then)
+			img = Image.load_from_file((DIR % String(id)) + "light7.png")
+		var y := 270
+		var start := -1
+		for c in ShipRoom.W + 1:
+			var p := img.get_pixel(c, y) if c < ShipRoom.W else Color(0, 0, 0, 0)
+			var on := p.r + p.g + p.b > 0.0
+			if on and start < 0:
+				start = c
+			elif not on and start >= 0:
+				_bands.append(Vector2i(start, c - 1))
+				start = -1
+	var best := Vector2i(0, 0)
+	var d := 1 << 20
+	for b in _bands:
+		var e := 0 if x >= b.x and x <= b.y else mini(absi(x - b.x), absi(x - b.y))
+		if e < d:
+			d = e
+			best = b
+	return best
+
+
+## A sheet's switch for the hull light (`ship_room_korvan.gdshader`'s `dbg`), 0 in play.
+func hull_debug(k: int) -> void:
+	_uniform(&"dbg", k)
 
 
 func _uniform(n: StringName, v: Variant) -> void:

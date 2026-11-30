@@ -6,7 +6,8 @@ render_mode unshaded;
 // on the frame's 4x4 Bayer grid. Why: docs/why/ShipRoomKorvan.md#light
 //   mode 0  the room: its albedo under L (static + dyn + floor-only), the emissive over it
 //   1  a post: the stands' own light x WORK x the lamps, plus dyn and dobj, side-lit by work lights
-//   2  a hull: the berth lamps' ship light x its row light (hull_light), plus dsh, capped at 0.98
+//   2  a hull: the berth lamps' ship light x its row light (hull_light), plus dsh, capped at 0.98;
+//      its berth's light over its whole silhouette (li.x, li.w: the berth's band of columns)
 //   3  life: its own colour under the object light (lmode: 0 at its pixels, 1 at a point, 2 k-scaled,
 //      3 the room light at its pixels (albedo edits), 4 as drawn, 5 a flat light; then x mul + add;
 //      6 the rail as wall art, 7 a weld wisp)
@@ -63,6 +64,9 @@ uniform vec3 cb2 = vec3(0.0);
 uniform vec2 survey = vec2(0.0);
 // the posts: up to six (x, top, w, h), for the side-lit rule
 uniform vec4 posts[6];
+// a sheet's switch, 0 in play: 1 no row light, 2 no moving light, 3 no crane shadow, 4 the berth's light
+// cut at its band and no roll-off, the rule before Nov 30. Why: docs/why/ShipRoomKorvan.md#a-hull-takes-its-berths-light
+uniform int dbg = 0;
 uniform float hull_amb = 0.6;
 
 // Each item's own numbers in ONE instance slot (the global instance buffer is shared by the whole screen):
@@ -298,17 +302,32 @@ void fragment() {
 	} else if (mode == 2) {
 		vec3 dyn, dobj, dsh, flo;
 		l_moving(q, false, 0.3, dyn, dobj, dsh, flo);
-		vec4 s = texelFetch(lt7, q, 0) * 255.0 / 96.0;
+		// the berth's own light across the whole hull: the film's bands were Korvan's hulls' widths,
+		// and a wider hull went black past them
+		ivec2 qs = q;
+		if (dbg < 4 && li.w > li.x + 1.0) {
+			qs.x = int(clamp(float(q.x), li.x, li.w));
+		}
+		vec4 s = texelFetch(lt7, qs, 0) * 255.0 / 96.0;
 		vec3 ls = s.x * 0.72 * lk * WORK + (s.y + s.z) * 0.92 * lk * TUBE;
-		ls *= 1.0 - 0.78 * crane_cm(float(q.x));
+		if (dbg != 3) {
+			ls *= 1.0 - 0.78 * crane_cm(float(q.x));
+		}
 		vec2 rows = li.yz;
 		float u = clamp((float(q.y) - rows.x) / max(1.0, rows.y - rows.x), 0.0, 1.0);
 		float g = u < 0.42 ? 1.0 : (u < 0.5 ? 0.5 : 0.3 + 0.2 * clamp((u - 0.5) / 0.5, 0.0, 1.0));
-		g = step6(g, q);
-		vec3 L = ls * g + dsh;
+		g = dbg == 1 ? 1.0 : step6(g, q);
+		vec3 L = ls * g + (dbg == 2 ? vec3(0.0) : dsh);
 		float lm = max(L.r, max(L.g, L.b));
 		L *= min(1.0, 0.98 / max(lm, 1e-6));
-		COLOR = vec4(shade(c.rgb, L), c.a);
+		vec3 h = shade(c.rgb, L);
+		// a pale hull rolls off into the white rather than clipping flat: the film's gain was set
+		// for Korvan's dark steel, and a white or pale grey plate went to a blank white blob
+		if (dbg < 4) {
+			vec3 k = vec3(0.82);
+			h = mix(h, k + (1.0 - k) * (1.0 - exp(-(h - k) / (1.0 - k))), step(k, h));
+		}
+		COLOR = vec4(h, c.a);
 	} else {
 		vec3 rgb = c.rgb;
 		int code = int(li.x);

@@ -29,6 +29,10 @@ const END_IN := 12
 const SOLID := 6
 ## Where it can, a post stands under flat hull: its 17 columns' undersides within this many rows.
 const FLAT := 10
+## Where it can, a pair's two seats are within this many rows of each other, so its posts stand about
+## level (Jon, Nov 29: "I don't like how uneven the stands are"): the widest the approved Korvan and
+## Solari sets have, Korvan's light's 15. Why: docs/why/ShipRoom.md#posts-about-level
+const LEVEL := 15
 ## The pair keeps at least this share of the berth's old spread.
 const MIN_SPREAD := 0.8
 ## A post's saddle and cradle: its top rows, kept whole when it is cut or grown.
@@ -274,13 +278,19 @@ func _place_posts(under: PackedInt32Array, tuck: int, over: Image) -> void:
 		cands = flat
 	var spread0 := float(old[1] - old[0])
 	var best := [-1, -1, -1]
-	for a in cands:
-		for b in cands:
-			if float(b - a) < maxf(2.0 * POST_HALF + 4.0, MIN_SPREAD * spread0):
-				continue
-			var cost := absi(a - old[0]) + absi(b - old[1])
-			if best[0] < 0 or cost < best[0]:
-				best = [cost, a, b]
+	# a level pair where there is one, the nearest the old posts; any clear pair where there is not
+	for level in [true, false]:
+		for a in cands:
+			for b in cands:
+				if float(b - a) < maxf(2.0 * POST_HALF + 4.0, MIN_SPREAD * spread0):
+					continue
+				if level and absi(seat_at(under, a) - seat_at(under, b)) > LEVEL:
+					continue
+				var cost := absi(a - old[0]) + absi(b - old[1])
+				if best[0] < 0 or cost < best[0]:
+					best = [cost, a, b]
+		if best[0] >= 0:
+			break
 	if best[0] < 0:
 		# never a post through a gun: say which hull and span, and stand it at the old spots
 		push_error("ship room: no pair of posts clears the %s's belly guns %s" % [HullData.weight_name(weight), guns])

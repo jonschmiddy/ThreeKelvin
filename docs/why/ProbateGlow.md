@@ -29,6 +29,6 @@ nozzle lips' breathing was Probate's alone and is gone.
 Then (Jon, Nov 29, on the lights page): "Yes, but maybe some ... flight lights?" Probate's three
 carry the flight lights Korvan's hulls do, through HullGrade's own `nav` and `markers` in
 art/hull_grade.json (placed by `art/tools/probate_hulls.py`): a white light on the nose (the
-light's spike tip, the medium's nose, the heavy magnet's rim), amber at the tail's top and bottom
+light's spike tip, the medium's nose, the heavy magnet's hub, Jon: "in the center of the magnet"), amber at the tail's top and bottom
 corners, a beacon on the mast or the cab's roof at S, and surface markers that blink at A and S
 (an antenna tip's at S only). They burn and blink by HullGrade's rules, the same as Korvan's.
