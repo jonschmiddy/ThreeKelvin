@@ -1,10 +1,9 @@
 extends Node
 
-## Korvan's three hulls at grades C to S with their guns on, as the game draws them
-## (`ShipView` and a passive `MountPoints`), one still each, and a fight with a medium.
-## Windowed (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight [weight=light|medium|heavy]]
-## [hold] [manufacturer=solari|probate]`; `ids=beam,slug,torch` instead: each on the medium's top and
-## belly mount, and a Korvan still. `hold`: the manufacturer's parts as the hold draws them, 1x.
+## A manufacturer's three hulls at grades C to S with their guns on (`ShipView`, a passive `MountPoints`),
+## one still each; `fight` a fight (`weight=`), `hold` its parts as the hold draws them. Windowed
+## (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight] [hold] [manufacturer=solari|probate]`;
+## `ids=beam,slug,torch` instead: each on the medium's top and belly mount, and a Korvan still.
 ## Why: docs/why/Database.md#on-ship-guns
 
 ## A typical loadout per weight: [module id, weapon mount index] (`HULL_MOUNTS` order).

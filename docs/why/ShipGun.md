@@ -43,7 +43,7 @@ changes.
 ## Probate parts
 
 Probate's pictures (Nov 30) come from Jon's picked module drawings, exported with a manifest
-(`tk-scratch/makers/probate/art/modules_final`: key, cells, facing, mount point in drawn pixels).
+(the picks export in tk-scratch, `art/modules_final`: key, cells, facing, mount point in drawn pixels).
 `art/tools/probate_parts.py SRC` installs the parts the game has: Breaker Cannon, Tear-Down Rig,
 Salvage Claw, Slag Armor Kit, Field Refinery, Hull Reclamation Rig and Salvaged Trunk Line. The
 other eighteen drawings wait for the parts' rules; `PARTS` maps a drawing's key to a module id
