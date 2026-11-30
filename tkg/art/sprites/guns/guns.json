@@ -15,6 +15,22 @@
    "file": "beam_top.png"
   }
  },
+ "breaker": {
+  "belly": {
+   "anchor": [
+    33,
+    6
+   ],
+   "file": "breaker_belly.png"
+  },
+  "top": {
+   "anchor": [
+    33,
+    28
+   ],
+   "file": "breaker_top.png"
+  }
+ },
  "emberlance": {
   "belly": {
    "anchor": [
@@ -157,6 +173,22 @@
     32
    ],
    "file": "plasma_top.png"
+  }
+ },
+ "ripper": {
+  "belly": {
+   "anchor": [
+    30,
+    0
+   ],
+   "file": "ripper_belly.png"
+  },
+  "top": {
+   "anchor": [
+    30,
+    61
+   ],
+   "file": "ripper_top.png"
   }
  },
  "slug": {

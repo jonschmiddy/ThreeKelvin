@@ -40,6 +40,13 @@ func _hold_art() -> void:
 		if without == null and m.hold_sprite == null and m.sprite != null:
 			without = m
 	_ok("hold art: some part has a hold picture", with != null)
+	# (a drawn manufacturer's part without one is a placeholder in the hold: the green box Probate's were)
+	var bare: Array[String] = []
+	for id in DB.modules:
+		var d: ModuleData = DB.modules[id]
+		if d.manufacturer in [&"korvan", &"solari", &"probate"] and d.hold_sprite == null:
+			bare.append(String(id))
+	_ok("hold art: every Korvan, Solari and Probate part has its own (missing: %s)" % ", ".join(bare), bare.is_empty())
 	if with == null:
 		return
 	# (every part has its own since Solari's Heliostat, Nov 20: the fallback is tried on a copy without)

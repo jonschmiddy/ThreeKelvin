@@ -6,7 +6,7 @@ extends Harness
 
 ## Cards come from these manufacturers' modules plus malfunctions.
 ## The empty name is unbranded, a real key.
-const MANUFACTURERS: Array[StringName] = [&"korvan", &"", &"solari"]
+const MANUFACTURERS: Array[StringName] = [&"korvan", &"", &"solari", &"probate"]
 
 ## How far past its box a part may stand before it is a fault, in art pixels.
 ## Half a cell. Beyond that it is not a gun on a mount, it is a gun beside one.

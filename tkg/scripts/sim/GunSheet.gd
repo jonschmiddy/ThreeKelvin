@@ -2,8 +2,9 @@ extends Node
 
 ## Korvan's three hulls at grades C to S with their guns on, as the game draws them
 ## (`ShipView` and a passive `MountPoints`), one still each, and a fight with a medium.
-## Windowed (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight] [manufacturer=solari|probate]`;
-## `ids=beam,slug,torch` instead: each on the medium's top and belly mount, and a Korvan still.
+## Windowed (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight [weight=light|medium|heavy]]
+## [hold] [manufacturer=solari|probate]`; `ids=beam,slug,torch` instead: each on the medium's top and
+## belly mount, and a Korvan still. `hold`: the manufacturer's parts as the hold draws them, 1x.
 ## Why: docs/why/Database.md#on-ship-guns
 
 ## A typical loadout per weight: [module id, weapon mount index] (`HULL_MOUNTS` order).
@@ -68,9 +69,11 @@ func _run() -> void:
 		# the worst case: on every mount of the top grade, the longest gun it takes
 		if _mf != &"solari":
 			await _still(bg, w, 3, out, _worst(w), "worst")
+	if "hold" in OS.get_cmdline_user_args():
+		await _hold(bg, out)
 	if "fight" in OS.get_cmdline_user_args():
 		layer.queue_free()
-		await _fight(out)
+		await _fight(out, loadout)
 	h.verdict("gunsheet")
 	get_tree().quit(h.code())
 
@@ -150,12 +153,49 @@ func _still(bg: Control, w: HullData.Weight, t: int, out: String, kit: Array[Mod
 	await Harness.frames(get_tree(), 1)
 
 
-## Your medium at grade A in a fight, carrying the medium's loadout.
-func _fight(out: String) -> void:
-	Run.start_new_run(&"korvan", HullData.Weight.MEDIUM)
-	Run.hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM) as HullData, 2)
+## Every part of the manufacturer as the hold draws it (`ItemIcon.make(m, &"hold")`), at the
+## game's 1x, in rows by footprint: `hold.png`, and how many drew their own hold picture.
+func _hold(bg: Control, out: String) -> void:
+	var box := Control.new()
+	box.position = Vector2(16, 16)
+	bg.add_child(box)
+	var at := Vector2.ZERO
+	var row_h := 0.0
+	var own := 0
+	var ids: Array = DB.modules.keys()
+	ids.sort()
+	for id: StringName in ids:
+		var m := DB.modules[id] as ModuleData
+		if m.manufacturer != _mf:
+			continue
+		var ic := ItemIcon.make(m, &"hold") as ModuleIcon
+		ic.fit_footprint()
+		if at.x + ic.size.x > 1300.0:
+			at = Vector2(0, at.y + row_h + 8.0)
+			row_h = 0.0
+		ic.position = at
+		box.add_child(ic)
+		at.x += ic.size.x + 8.0
+		row_h = maxf(row_h, ic.size.y)
+		own += 1 if ModuleIcon.hold_art(m, ic.plate_scale) != null else 0
+	await Harness.frames(get_tree(), 3)
+	await RenderingServer.frame_post_draw
+	var img := _vp.get_texture().get_image()
+	var crop := Rect2i(Rect2(Vector2(8, 8), Vector2(1316, at.y + row_h + 16.0)))
+	img.get_region(crop.intersection(Rect2i(Vector2i.ZERO, img.get_size()))).save_png("%s/hold.png" % out)
+	print("  hold: %d of %d %s parts draw their own hold picture" % [own, box.get_child_count(), _mf])
+	box.queue_free()
+	await Harness.frames(get_tree(), 1)
+
+
+## Your ship (`weight=`, the medium by default) at grade A in a fight, carrying its loadout.
+func _fight(out: String, loadout: Dictionary) -> void:
+	var w: HullData.Weight = {"light": HullData.Weight.LIGHT, "heavy": HullData.Weight.HEAVY}.get(
+		Harness.arg("weight", "medium"), HullData.Weight.MEDIUM)
+	Run.start_new_run(_mf, w)
+	Run.hull = DB.at_tier(DB.hull_for(_mf, w) as HullData, 2)
 	Run.installed.clear()
-	for e: Array in LOADOUT[HullData.Weight.MEDIUM]:
+	for e: Array in loadout[w]:
 		var m := (DB.modules[e[0]] as ModuleData).duplicate(true) as ModuleData
 		m.mount = int(e[1])
 		Run.installed.append(m)
@@ -165,5 +205,6 @@ func _fight(out: String) -> void:
 	Router.start_combat(DB.enemies[pool[0]])
 	# past the system's title card
 	await Harness.frames(get_tree(), 900)
-	get_tree().root.get_texture().get_image().save_png("%s/fight.png" % out)
-	h._ok("fight still taken", FileAccess.file_exists("%s/fight.png" % out))
+	var file := "%s/fight_%s.png" % [out, NAMES[w]]
+	get_tree().root.get_texture().get_image().save_png(file)
+	h._ok("fight still taken", FileAccess.file_exists(file))

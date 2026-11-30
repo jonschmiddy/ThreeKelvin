@@ -15,6 +15,8 @@ outline to the manufacturer's ink (a lit emitter to the furnace ramp on Solari),
 detail at whole pixels, placed per gun (GEO) and re-shaded lit from above on both sides.
 Korvan: a steel collar, a rivet line, a hazard stencil in the hull band's colour.
 Solari: brass bands, a furnace vent with a dithered glow, soot at the muzzle, a warm lens.
+Probate: a lapped rust patch riveted over the housing, an orange-hot weld bead down its seam,
+a faded-red clamp band on the barrel.
 """
 import io
 import json
@@ -34,27 +36,38 @@ RAMP = {
                                  "#656c78", "#7b828d", "#9ea5ae", "#c3cad2", "#e4e8ee")],
     "solari": [hexc(h) for h in ("#0a0402", "#1a0e08", "#2d1e17", "#3d2a1e", "#4c3626", "#614128",
                                  "#7a5530", "#8b673e", "#b99062", "#d9b67a", "#f2dca8")],
+    # Probate's hull steel: warm grey, sampled from the three Nov 29 hulls
+    "probate": [hexc(h) for h in ("#0a0807", "#1d1a1e", "#302f29", "#3d3a37", "#4c4b42", "#5e5c5a",
+                                  "#746f62", "#8f897d", "#aca594", "#c2bfab", "#e1ddcb")],
 }
-INK = {"korvan": hexc("#08080f"), "solari": hexc("#0a0402")}
+INK = {"korvan": hexc("#08080f"), "solari": hexc("#0a0402"), "probate": hexc("#0a0807")}
 # Solari's guns sit darker: soot, with brass only on the lit edge.
-GAMMA = {"korvan": 1.0, "solari": 1.25}
+GAMMA = {"korvan": 1.0, "solari": 1.25, "probate": 1.1}
 FURNACE = [hexc(h) for h in ("#5c1e06", "#993a0d", "#ef9f27", "#ffd080", "#fff0c8")]
 HAZARD = hexc("#daa559")   # the band on Korvan's own hull
 STEEL = [hexc(h) for h in ("#e4e8ee", "#c3cad2", "#9ea5ae", "#6c727c", "#4e5360")]  # lit top to shadow
 BRASS = [hexc(h) for h in ("#f2dca8", "#d9b67a", "#b99062", "#8b673e", "#583c26")]
+# Probate's hull rust plate, its weld glow and its faded red, dark to light (sampled like the steel)
+RUST = [hexc(h) for h in ("#261c17", "#453224", "#63452e", "#82613a", "#b57f45", "#d1964e")]
+WELD = [hexc(h) for h in ("#b34a22", "#ea6f28", "#fbb847", "#fcd759")]
+FADED_RED = [hexc(h) for h in ("#b46360", "#9f444a", "#7f343b", "#5d2730", "#442527")]  # lit top to shadow
 
 # Where each detail goes, in the top sprite's pixels; the belly copy's rows are mirrored.
 # barrel (x0, x1, y0, y1), collar x, bands [x], rivets (x0, x1, y), hazard (x, y, w, h),
-# vent ([x], y0, y1), muzzle x or None, soot (x0, x1).
+# vent ([x], y0, y1), muzzle x or None, soot (x0, x1); Probate's patch (x, y, w, h) on the
+# housing (its weld seam on the barrel side) and red band x.
 GEO = {
     "beam": dict(barrel=(31, 92, 6, 16), collar=31, bands=[41, 62, 83], rivets=(6, 28, 15),
-                 hazard=(4, 10, 6, 3), vent=([19, 21, 23], 10, 13), muzzle=92, soot=(84, 91)),
+                 hazard=(4, 10, 6, 3), vent=([19, 21, 23], 10, 13), muzzle=92, soot=(84, 91),
+                 patch=(9, 4, 11, 6), red=62),
     "slug": dict(barrel=(56, 91, 5, 14), collar=55, bands=[66, 76], rivets=(4, 52, 16),
-                 hazard=(40, 13, 7, 3), vent=([36, 38, 40, 42], 6, 9), muzzle=None, soot=(84, 90)),
+                 hazard=(40, 13, 7, 3), vent=([36, 38, 40, 42], 6, 9), muzzle=None, soot=(84, 90),
+                 patch=(20, 3, 14, 7), red=70),
     "torch": dict(barrel=(46, 61, 4, 13), collar=45, bands=[50], rivets=(4, 43, 14),
-                  hazard=(6, 9, 6, 3), vent=([28, 30, 32], 8, 11), muzzle=None, soot=(51, 54)),
+                  hazard=(6, 9, 6, 3), vent=([28, 30, 32], 8, 11), muzzle=None, soot=(51, 54),
+                  patch=(22, 3, 11, 6), red=49),
 }
-MANUFACTURERS = ("korvan", "solari")
+MANUFACTURERS = ("korvan", "solari", "probate")
 
 
 def ramp_at(ramp, l):
@@ -89,8 +102,8 @@ def remap(im, manufacturer):
                 continue
             l = luma(c)
             if is_emitter(c):
-                if manufacturer == "solari":
-                    p[x, y] = ramp_at(FURNACE, l)
+                if manufacturer in ("solari", "probate"):
+                    p[x, y] = ramp_at(FURNACE if manufacturer == "solari" else WELD, l)
                 continue
             if l < 22:
                 p[x, y] = INK[manufacturer]
@@ -181,6 +194,36 @@ def solari_detail(p, h, g, fy, win):
                 p[x, y] = FURNACE[3] if e[0] + 1 < y < e[1] - 1 else FURNACE[2]
 
 
+def probate_detail(p, h, g, fy, win):
+    """A rust patch lapped over the housing (lit top edge, dark under, a rivet in each corner),
+    the weld bead down its barrel-side seam glowing, and a faded-red clamp band on the bore."""
+    px, py, pw, ph = g["patch"]
+    rows = sorted(fy(y) for y in range(py, py + ph))
+    y0, y1 = rows[0], rows[-1]
+    cells = [(x, y) for x in range(px, px + pw) for y in range(y0, y1 + 1) if p[x, y][3]]
+    for x, y in cells:
+        c = p[x, y]
+        if y == y0:
+            p[x, y] = RUST[-1]
+        elif y == y1 or x == px:
+            p[x, y] = INK["probate"]
+        else:
+            p[x, y] = ramp_at(RUST, luma(c) * 0.7 + 55)
+    for x, y in ((px + 1, y0 + 1), (px + pw - 3, y0 + 1), (px + 1, y1 - 1), (px + pw - 3, y1 - 1)):
+        if (x, y) in cells and y0 < y < y1:
+            p[x, y] = hexc("#e1ddcb")
+    # the bead: hot core, cooler ends, one px proud of the patch on the barrel side
+    xs = px + pw - 1
+    for i, y in enumerate(range(y0, y1 + 1)):
+        if solid(p[xs, y]):
+            p[xs, y] = WELD[2] if 0 < i < y1 - y0 and i % 2 else WELD[1]
+    band(p, h, g["red"], win, FADED_RED, INK["probate"])
+    band(p, h, g["red"] + 1, win, FADED_RED, INK["probate"])
+
+
+DETAIL = {"korvan": korvan_detail, "solari": solari_detail, "probate": probate_detail}
+
+
 def manufacturer_gun(im, gid, side, manufacturer):
     """The plain gun `im` (on its `side`) in `manufacturer`'s colours with its detail drawn on."""
     out = remap(im, manufacturer)
@@ -190,7 +233,7 @@ def manufacturer_gun(im, gid, side, manufacturer):
     fy = (lambda y: y) if side == "top" else (lambda y: h - 1 - y)
     _bx0, _bx1, by0, by1 = g["barrel"]
     win = tuple(sorted((fy(by0), fy(by1))))
-    (korvan_detail if manufacturer == "korvan" else solari_detail)(p, h, g, fy, win)
+    DETAIL[manufacturer](p, h, g, fy, win)
     return out
 
 

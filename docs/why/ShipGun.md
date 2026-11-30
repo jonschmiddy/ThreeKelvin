@@ -39,3 +39,23 @@ changes.
   passes the hull's manufacturer only for an unbranded weapon, so a branded gun keeps its own
   picture on any hull. An unbranded gun with no manufacturer copy falls back to the plain
   picture, or to none: the Singing Core, a precursor relic, has only its hold icon.
+
+## Probate parts
+
+Probate's pictures (Nov 30) come from Jon's picked module drawings, exported with a manifest
+(`tk-scratch/makers/probate/art/modules_final`: key, cells, facing, mount point in drawn pixels).
+`art/tools/probate_parts.py SRC` installs the parts the game has: Breaker Cannon, Tear-Down Rig,
+Salvage Claw, Slag Armor Kit, Field Refinery, Hull Reclamation Rig and Salvaged Trunk Line. The
+other eighteen drawings wait for the parts' rules; `PARTS` maps a drawing's key to a module id
+(some keys, `torch` and `keel`, are other parts' ids today, so nothing is installed by key).
+
+- Every picture is shrunk from the big drawing, never redrawn (Jon, Nov 19, the hold icons). Each
+  pixel takes the drawing's own nearest colour (`ship_guns.shrink_own`), so the weld glow and the
+  green LEDs survive the shrink, as Solari's glows did.
+- The guns go through `ship_guns.install(..., keep_others=True)` as Solari's did: `own_colours`
+  and a plain vertical flip for the belly (`relight: false`). Each is scaled to stand as long as
+  a Korvan gun of the same cells (0.6 of 52 px a cell). The manifest's mount is the foot's own
+  row; the install's anchor is the row past it.
+- The yard guns' Probate copies (`manufacturer_guns.py`): the hull's warm grey steel, a lapped
+  rust patch riveted over the housing with an orange-hot weld bead down its seam, and a
+  faded-red clamp band on the barrel, all sampled from the three Nov 29 hulls.

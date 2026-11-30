@@ -5,6 +5,9 @@ extends Node
 ## every clip above it (`MountPoints.clipped_guns`). `-- sheet=GunClipTest` (headless).
 ## Why: docs/why/Database.md#on-ship-guns
 
+## The manufacturers whose own guns are drawn for the hull: theirs never stand as a hold icon.
+const DRAWN: Array[StringName] = [&"korvan", &"solari", &"probate"]
+
 var h := Harness.new()
 var _shots := ""
 
@@ -22,6 +25,16 @@ func _run() -> void:
 	Router.show_chassis_select()
 	await Harness.frames(get_tree(), 120)
 	_check("ship choice", "choice")
+	# and each drawn manufacturer's own set on its stands, its launch weapon on the hull
+	var cs := Router.current as ChassisSelect
+	var sets := 0
+	for i in (DB.STARTABLE.size() if cs != null else 0):
+		if DB.STARTABLE[i] in DRAWN and DB.STARTABLE[i] != &"korvan":
+			cs._select(i)
+			await Harness.frames(get_tree(), 120)
+			_check("ship choice, %s" % DB.STARTABLE[i], "choice_%s" % DB.STARTABLE[i])
+			sets += 1
+	h._ok("the ship choice showed Solari's and Probate's sets (%d)" % sets, sets == 2)
 	h.verdict("guncliptest")
 	get_tree().quit(h.code())
 
@@ -123,10 +136,10 @@ func _check(what: String, shot: String) -> void:
 		for s: Dictionary in mp.spots():
 			if s.held != null and mp.shows(s.held) and mp.gun_for(s.held, s.slot) != null:
 				guns += 1
-			# (a Korvan gun, or any with an on-ship picture, on a hull with gun mounts is that picture, never the hold icon)
+			# (a drawn manufacturer's gun, or any with an on-ship picture, on a hull with gun mounts is that picture, never the hold icon)
 			var hh: HullData = mp.ship if mp.ship != null else Run.hull
 			var held: ModuleData = s.held
-			if held != null and mp.shows(held) and int(s.slot) == ModuleData.Slot.WEAPON and hh != null 					and not hh.gun_sides.is_empty() and (held.manufacturer == &"korvan" or ShipGun.ids().has(held.id)) and mp.gun_for(held, s.slot) == null:
+			if held != null and mp.shows(held) and int(s.slot) == ModuleData.Slot.WEAPON and hh != null 					and not hh.gun_sides.is_empty() and (held.manufacturer in DRAWN or ShipGun.ids().has(held.id)) and mp.gun_for(held, s.slot) == null:
 				cut.append("%s drawn as its hold icon" % held.name)
 		cut.append_array(mp.clipped_guns())
 	print("  %-18s %d guns drawn%s" % [what, guns, "" if cut.is_empty() else ", cut: " + "; ".join(cut)])
