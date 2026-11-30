@@ -1,32 +1,27 @@
 The reasoning behind `tkg/scripts/ui/ProbateGlow.gd` and `tkg/shaders/probate_glow.gdshader`; each heading is referenced from the code by a `Why:` line.
 
-## Weld light
+## Hull lights
 
-Probate's Nov 29 hulls are wrecks welded together, and the weld beads glowing orange-hot are
-the only light the artist drew (the README beside the Probate finals in tk-scratch). Jon's order for
-the set after its wear was its lights: the weld collars, the heavy's magnet seam and cab, the
-engine nozzles, done the way Solari's painted light was (`SolariFurnace`).
+Jon, Nov 29, on the first Probate lights (glowing welds, a crawling hot bead, a ring of warm
+light round every weld, the cockpits dipping, the magnet rim humming): "Lights aren't working.
+I don't think the cockpits should glow. Just lights around. The welds should not glow. The
+computery LED parts can glow (e.g., the panel on the magnet of the heavy)." So the welds, the
+glass, the magnet seam and the light's nozzle strips stay exactly as drawn (they are still in
+`lit.boxes`, which HullGrade restores after its passes), and what glows is the small lights,
+read off the art by `art/tools/probate_hulls.py` into `lit.lights`: the heavy's LED panel on
+the junction box (one light per LED) and its two amber lamps beside it; the light's two amber
+indicator windows on its engine block and its two lamps (the bar under them, the front edge);
+the medium's two amber lenses on its top block, which are drawn unlit and so are lit in the
+game. No hull has a lit screen; the light's dark screen stays dark.
 
-So it is built the same way. `art/tools/probate_hulls.py` reads the light off each final into
-the hull's `lit` in art/hull_grade.json, as row runs by part: `welds` (every hot pixel joined
-to a bead's own orange), `seams` (the heavy magnet's rim, the beads right of column 360),
-`glass` (the medium's teal windshield, the heavy cab's dark panes, the light's grey canopy),
-`strips` (the light's two lit bands on its nozzle) and `lips` (the three columns behind each
-nozzle mouth on the medium and heavy). All but the lips are the `boxes` HullGrade puts back as
-drawn after its passes, so wear never dims them and no scar lands on them.
+Each light is drawn the way Solari's furnace is: a light map of its pixels and the art's own
+lightness, set to a colour off a ramp of the hull's own warm colours (its lamps and welds, and a
+white-hot top) with a 4x4 Bayer step, plus two rings of its own colour added round it, a
+stepped falloff. On, a light is a fifth brighter than drawn (a lens nearly twice); off, it is
+darker than drawn and throws no glow.
 
-`ProbateGlow` turns those runs once into a light map the size of the hull (each pixel's part,
-its row along the seam, the art's own lightness), and the shader sets each lit pixel to a
-colour off its part's ramp of the art's own colours at a level times that lightness, with a
-4x4 Bayer step, as Solari's furnace does: nothing is added but a white-hot top, and a pixel
-at its rest level is left as the bake drew it.
-
-What moves, on the game clock: each 2 px cell of a weld shimmers six times a second, the
-welds breathe together over 2.6 s, and a hot bead crawls along each seam. `chaos` (as
-Solari's, 0.65 at C to 0 at S) lets a C's beads cool in patches for half a second at a time,
-dims every bead for a quarter second now and then (a sputter) and makes the magnet's hum
-skip; an S burns even. The magnet rim carries a pulse up its seam. The glass is steady but
-for a rare short shallow dip at C and B (Solari's cab rule). The light's strips breathe with
-the drive. Additive, with the hull lights: one ring of warm light round every weld bead,
-breathing with them, and the flame's light on the nozzle lips at ten changes a second.
-None of it was judged by Jon yet; the film is for that.
+Electronics, not a light show (the station sound rule, one mover over a bed): every light is
+steady but one, the first LED, which blinks slowly (on 1.8 s, off 0.6 s, eased). A C has one
+dead light and one that stutters for half a second every few seconds; a B has the stutter,
+rarer; A and S have every light working. The engine plumes are every ship's own and stay; the
+nozzle lips' breathing was Probate's alone and is gone.

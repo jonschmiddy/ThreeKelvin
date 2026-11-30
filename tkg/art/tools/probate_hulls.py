@@ -10,12 +10,11 @@ nozzles, mounts) are the only things tied to where the parts are drawn.
 
 1. copies each final to art/sprites/hulls/probate/hull_<weight>_zero.png, byte for byte, and
    writes its half (every second pixel, as the other folders' halves are);
-2. reads the set's light off the art (`ProbateGlow` draws it live): the glowing weld beads
-   (`welds`), the heavy magnet's rim seam (`seams`), the cockpit glass (`glass`), the light's
-   orange nozzle strips (`strips`) and the nozzle lips the flame lights (`lips`), as row runs
-   [x, y, w, 1] in the hull's `lit` in art/hull_grade.json; all but the lips are its `boxes`
-   too, so HullGrade puts them back as drawn after every pass and HullScars keeps off them (a
-   junker's torn plate took the medium's windshield for a panel);
+2. reads off the art what stays as drawn at every grade, the weld beads, the magnet's rim seam,
+   the cockpit glass, the light's nozzle strips and the lights, as row runs [x, y, w, 1] in the
+   hull's `lit.boxes` in art/hull_grade.json (HullGrade puts them back after every pass and
+   HullScars keeps off them: a junker's torn plate took the medium's windshield for a panel),
+   and the small lights that glow, `lit.lights` (`ProbateGlow` lights them);
 3. puts each weapon mount on the art: a top mount on the column's first opaque row, a belly
    mount on the row under the column's last, and splices Probate's HULL_MOUNTS into Database.gd;
 4. checks every system and utility mount and every HullParts spot is on the picture;
@@ -76,11 +75,15 @@ GLASS = {
 }
 # the light's two lit strips on its nozzle (the lip and the collar ring), every pixel of them
 STRIPS = {"light": [(63, 49, 1, 33), (90, 49, 2, 33)]}
-# each nozzle's mouth column and rows, for its lips (the three columns behind the mouth; the
-# light's lip is its strip)
-NOZZLES = {
-    "medium": [(75, 31, 50), (75, 52, 71), (75, 73, 92)],
-    "heavy": [(29, 44, 65), (35, 68, 88), (29, 92, 115)],
+# The small lights on the hull that glow (Jon, Nov 29: "the computery LED parts can glow"), read
+# off the art: (kind, box); a box's lit pixels are one light, a `panel`'s each patch an LED, a
+# `lens` an amber lamp drawn unlit (the medium's only two, on its top block), lit in the game.
+# The cockpits, welds and strips stay as drawn.
+LIGHTS = {
+    "light": [("led", (126, 60, 9, 12)), ("led", (151, 60, 9, 12)), ("lamp", (138, 79, 12, 6)),
+              ("lamp", (164, 57, 7, 24))],
+    "medium": [("lens", (173, 9, 9, 9)), ("lens", (182, 9, 10, 9))],
+    "heavy": [("panel", (317, 73, 14, 18)), ("lamp", (332, 57, 12, 14)), ("lamp", (332, 91, 12, 14))],
 }
 # the heavy's magnet: a weld bead right of this column is its rim seam
 SEAM_FROM = {"heavy": 360}
@@ -174,15 +177,56 @@ def strip_mask(im, weight):
     return keep
 
 
-def lip_mask(im, weight):
+def lit_colour(c):
+    """A light's own pixels: amber and bright, or an LED's bright red (not the faded red paint)."""
+    hh, sat, v = hsv(c)
+    if c[3] == 0:
+        return False
+    return (0.02 < hh < 0.14 and sat > 0.4 and v > 0.55) or ((hh < 0.02 or hh > 0.93) and sat > 0.6 and v > 0.7)
+
+
+def lens_colour(c):
+    """An unlit amber lens: warm, saturated, mid-bright."""
+    hh, sat, v = hsv(c)
+    return c[3] > 0 and 0.02 < hh < 0.14 and sat > 0.4 and v > 0.4
+
+
+def light_spots(im, weight):
+    """Each light: {kind, px: row runs}: a box's lit-coloured pixels, or a `panel` box's each
+    8-way patch of them (one LED each)."""
     w, h = im.size
     px = im.load()
-    keep = mask(w, h)
-    for mx, y0, y1 in NOZZLES.get(weight, []):
-        for y in range(y0, y1 + 1):
-            for x in range(mx, mx + 3):
-                keep[y][x] = px[x, y][3] > 0 and luma(px[x, y]) > 0.12
-    return keep
+    out = []
+    for kind, (bx, by, bw, bh) in LIGHTS.get(weight, []):
+        seen = set()
+        groups = []
+        for y0 in range(by, by + bh):
+            for x0 in range(bx, bx + bw):
+                on = lens_colour if kind == "lens" else lit_colour
+                if (x0, y0) in seen or not on(px[x0, y0]):
+                    continue
+                comp, stack = [], [(x0, y0)]
+                seen.add((x0, y0))
+                while stack:
+                    x, y = stack.pop()
+                    comp.append((x, y))
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            q = (x + dx, y + dy)
+                            if bx <= q[0] < bx + bw and by <= q[1] < by + bh and q not in seen and on(px[q]):
+                                seen.add(q)
+                                stack.append(q)
+                if len(comp) < 2:
+                    continue
+                groups.append(comp)
+        if kind != "panel" and groups:
+            groups = [[p for g in groups for p in g]]
+        for comp in groups:
+            m = mask(w, h)
+            for x, y in comp:
+                m[y][x] = True
+            out.append({"kind": "led" if kind == "panel" else kind, "px": runs_of(m, w, h)})
+    return out
 
 
 def cable_runs(im, weight):
@@ -201,23 +245,27 @@ def cable_runs(im, weight):
 
 
 def light_parts(im, weight):
-    """The hull's `lit`: each part's row runs, and the boxes HullGrade restores."""
+    """The hull's `lit`: the boxes HullGrade restores as drawn (welds, the magnet seam, glass,
+    the light's strips, the lights) and the lights `ProbateGlow` lights."""
     w, h = im.size
     welds = weld_mask(im)
     seams = mask(w, h)
     for y in range(h):
         for x in range(SEAM_FROM.get(weight, w), w):
             seams[y][x], welds[y][x] = welds[y][x], False
-    parts = {"welds": welds, "seams": seams, "glass": glass_mask(im, weight),
-             "strips": strip_mask(im, weight), "lips": lip_mask(im, weight)}
-    lit = {k: runs_of(m, w, h) for k, m in parts.items()}
-    lit = {k: v for k, v in lit.items() if v}
+    lights = light_spots(im, weight)
     shown = mask(w, h)
-    for k in ("welds", "seams", "glass", "strips"):
+    for part in (welds, seams, glass_mask(im, weight), strip_mask(im, weight)):
         for y in range(h):
             for x in range(w):
-                shown[y][x] = shown[y][x] or parts[k][y][x]
-    lit["boxes"] = runs_of(shown, w, h)
+                shown[y][x] = shown[y][x] or part[y][x]
+    for lt in lights:
+        for x, y, n, _ in lt["px"]:
+            for k in range(n):
+                shown[y][x + k] = True
+    lit = {"boxes": runs_of(shown, w, h)}
+    if lights:
+        lit["lights"] = lights
     return lit
 
 
@@ -338,8 +386,8 @@ def main():
         if cables:
             e["cables"] = cables
         table[key] = e
-        print("  %-6s light: %s" % (weight, ", ".join("%s %d px" % (k, sum(r[2] for r in v))
-                                                     for k, v in lit.items())))
+        print("  %-6s lights: %s" % (weight, ", ".join("%s %d px" % (lt["kind"], sum(r[2] for r in lt["px"]))
+                                                      for lt in lit.get("lights", []))))
         weapon, guns, system, utility = mounts(im, weight)
         entries.append((key, "\t\"%s\": {\n\t\tweapon = [%s],\n\t\tguns = [%s],\n\t\tsystem = [%s],\n"
                         "\t\tutility = [%s],\n\t}," % (key, vecs(weapon), ", ".join('&"%s"' % g for g in guns),

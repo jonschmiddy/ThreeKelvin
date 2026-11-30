@@ -1,40 +1,38 @@
 class_name ProbateGlow
 extends RefCounted
 
-## Probate's painted light, live: the weld beads smoulder and a hot bead crawls along each seam,
-## the heavy's magnet rim hums, the glass holds steady, the light's nozzle strips breathe and the
-## flame lights the nozzle lips; a C's welds cool in patches and sputter, an S burns even.
-## Why: docs/why/ProbateGlow.md#weld-light
+## Probate's lights, live: the small lamps, LEDs and amber lenses on the hull glow steady, one
+## LED blinks slowly; a C has one dead and one stuttering, an S has them all working. The welds,
+## glass and strips stay as drawn (Jon, Nov 29). Why: docs/why/ProbateGlow.md#hull-lights
 
-const PART_WELD := 1
-const PART_SEAM := 2
-const PART_GLASS := 3
-const PART_STRIP := 4
+const MAX_LIGHTS := 32
 const RAMP_W := 32
 const SHADER := preload("res://shaders/probate_glow.gdshader")
-const WARM := Color(1.0, 0.56, 0.22)
+## How far past a light its glow reaches, and how strong at each step (a stepped falloff).
+const HALO := [0.3, 0.13]
 
 var size := Vector2i.ZERO
 var data: ImageTexture
 var ramps: ImageTexture
-var ramp_n := Vector3i.ONE
+var ramp_n := 1
 var seed := 0
-## Light thrown past the welds onto the hull round them, and the nozzle lips the flame lights.
-var halo: PackedVector2Array = []
-var lips: PackedVector2Array = []
+## Per light: its kind ("led", "lamp", "lens"), its glow colour and its two glow rings.
+var kinds: Array[String] = []
+var tints: Array[Color] = []
+var rings: Array[Array] = []
 
 static var _cache := {}
 
 
-## The glow for a graded hull key ("probate/hull_heavy_zero"), or null for a hull without one.
+## The lights of a graded hull key ("probate/hull_heavy_zero"), or null for a hull without any.
 static func of(key: String, src: Texture2D) -> ProbateGlow:
 	if _cache.has(key):
 		return _cache[key]
 	var g: ProbateGlow = null
-	var at := HullGrade.places(key)
-	if key.begins_with("probate/") and at.has("lit") and src != null:
+	var lit: Dictionary = HullGrade.places(key).get("lit", {})
+	if key.begins_with("probate/") and src != null and not (lit.get("lights", []) as Array).is_empty():
 		g = ProbateGlow.new()
-		g._build(src, at.lit, key)
+		g._build(src, lit.lights, key)
 	_cache[key] = g
 	return g
 
@@ -47,7 +45,7 @@ static func material() -> ShaderMaterial:
 
 # ------------------------------------------------------------------ the light map
 
-func _build(src: Texture2D, lit: Dictionary, key: String) -> void:
+func _build(src: Texture2D, lights: Array, key: String) -> void:
 	var img := src.get_image()
 	if img.is_compressed():
 		img.decompress()
@@ -55,140 +53,138 @@ func _build(src: Texture2D, lit: Dictionary, key: String) -> void:
 	size = img.get_size()
 	seed = absi(key.hash()) % 9973
 	var map := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
-	var groups: Array[Dictionary] = [{}, {}, {}]
-	var parts := {"welds": PART_WELD, "seams": PART_SEAM, "glass": PART_GLASS, "strips": PART_STRIP}
-	for name: String in parts:
-		var part: int = parts[name]
-		for r: Array in lit.get(name, []):
+	var cols := {}
+	for i in mini(lights.size(), MAX_LIGHTS):
+		var lt: Dictionary = lights[i]
+		kinds.append(String(lt.kind))
+		var sum := Color(0, 0, 0, 0)
+		var pts: Array[Vector2i] = []
+		for r: Array in lt.px:
 			for x in range(int(r[0]), int(r[0]) + int(r[2])):
-				var y := int(r[1])
-				var c := img.get_pixel(x, y)
-				if c.a <= 0.0:
-					continue
-				# g: the pixel's place along its seam (welds run up and down the hull)
-				map.set_pixel(x, y, Color8(part * 40, y % 256, int(round(HullGrade.luma(c) * 255.0)), 255))
-				groups[[0, 0, 1, 2][part - 1]][HullGrade.key(c)] = c
-	for r: Array in lit.get("lips", []):
-		for x in range(int(r[0]), int(r[0]) + int(r[2])):
-			lips.append(Vector2(x, int(r[1])))
+				var c := img.get_pixel(x, int(r[1]))
+				pts.append(Vector2i(x, int(r[1])))
+				# g: which light; b: the art's own lightness
+				map.set_pixel(x, int(r[1]), Color8(40, i, int(round(HullGrade.luma(c) * 255.0)), 255))
+				cols[HullGrade.key(c)] = c
+				sum += c
+		var mean := sum / maxf(1.0, float(pts.size()))
+		# a lens is drawn unlit: its glow is amber, not its dull copper
+		tints.append(Color(1.0, 0.62, 0.25) if kinds[i] == "lens" else Color(mean.r, mean.g, mean.b).lightened(0.25))
+		rings.append(_ring(map, pts))
+	# the ramp: every warm, bright colour the hull has (its lamps and its welds), and white-hot
+	for y in size.y:
+		for x in size.x:
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0 and (c.h < 0.14 or c.h > 0.93) and c.s > 0.4 and c.v > 0.5:
+				cols[HullGrade.key(c)] = c
 	data = ImageTexture.create_from_image(map)
-	_ramps(groups)
-	_halo(map)
+	_ramp(cols.values())
 
 
-## Each part's colours dark to light, the most saturated at each lightness step, and white-hot:
-## row 0 the welds and the seam, row 2 the glass, row 4 the strips (a luma row under each).
-func _ramps(groups: Array[Dictionary]) -> void:
-	var img := Image.create(RAMP_W, 6, false, Image.FORMAT_RGBA8)
-	var counts: Array[int] = []
-	for gi in 3:
-		var buckets := {}
-		for c: Color in groups[gi].values():
-			var b := int(HullGrade.luma(c) / 0.045)
-			if not buckets.has(b) or c.s > (buckets[b] as Color).s:
-				buckets[b] = c
-		var keys := buckets.keys()
-		keys.sort()
-		var cols: Array[Color] = []
-		for b: int in keys:
-			cols.append(buckets[b])
-		if cols.size() >= RAMP_W:
-			cols.resize(RAMP_W - 1)
-		# the glass has no white-hot top: a pane only dims
-		if gi != 1 or cols.is_empty():
-			cols.append(Color8(255, 246, 228))
-		for i in cols.size():
-			img.set_pixel(i, gi * 2, cols[i])
-			var l := HullGrade.luma(cols[i])
-			img.set_pixel(i, gi * 2 + 1, Color(l, l, l))
-		counts.append(cols.size())
-	ramp_n = Vector3i(counts[0], counts[1], counts[2])
+## The colours dark to light, the most saturated at each lightness step, and white-hot on top.
+func _ramp(colours: Array) -> void:
+	var buckets := {}
+	for c: Color in colours:
+		var b := int(HullGrade.luma(c) / 0.045)
+		if not buckets.has(b) or c.s > (buckets[b] as Color).s:
+			buckets[b] = c
+	var keys := buckets.keys()
+	keys.sort()
+	var out: Array[Color] = []
+	for b: int in keys:
+		out.append(buckets[b])
+	if out.size() >= RAMP_W:
+		out.resize(RAMP_W - 1)
+	out.append(Color8(255, 246, 228))
+	var img := Image.create(RAMP_W, 2, false, Image.FORMAT_RGBA8)
+	for i in out.size():
+		img.set_pixel(i, 0, out[i])
+		var l := HullGrade.luma(out[i])
+		img.set_pixel(i, 1, Color(l, l, l))
+	ramp_n = out.size()
 	ramps = ImageTexture.create_from_image(img)
 
 
-## One ring of pixels round the welds and the seam, on the hull or off it, not on other light.
-func _halo(map: Image) -> void:
-	var ring := {}
-	for y in size.y:
-		for x in size.x:
-			var c := map.get_pixel(x, y)
-			var part := int(round(c.r8 / 40.0))
-			if c.a <= 0.0 or (part != PART_WELD and part != PART_SEAM):
-				continue
-			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var q := Vector2i(x, y) + d
-				if q.x >= 0 and q.y >= 0 and q.x < size.x and q.y < size.y and map.get_pixelv(q).a <= 0.0:
-					ring[q] = true
-	for p: Vector2i in ring:
-		halo.append(Vector2(p))
+## The light's rings of glow round it, off every light's own pixels.
+func _ring(map: Image, pts: Array[Vector2i]) -> Array[PackedVector2Array]:
+	var inside := {}
+	for p in pts:
+		inside[p] = true
+	var out: Array[PackedVector2Array] = []
+	var last := inside
+	for d in HALO.size():
+		var ring := {}
+		for p: Vector2i in last:
+			for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q := p + o
+				if q.x < 0 or q.y < 0 or q.x >= size.x or q.y >= size.y or inside.has(q) or map.get_pixelv(q).a > 0.0:
+					continue
+				ring[q] = true
+		var arr := PackedVector2Array()
+		for q: Vector2i in ring:
+			arr.append(Vector2(q))
+			inside[q] = true
+		out.append(arr)
+		last = ring
+	return out
 
 
 # --------------------------------------------------------------- the behaviour
-
-## 0 at S, 1 at C: how far from even the welds burn (Solari's furnace steps, `SolariFurnace.chaos`).
-static func chaos(grade: int) -> float:
-	return [0.65, 0.4, 0.18, 0.0][clampi(grade, 0, 3)]
-
 
 func _h(a: int, b: int) -> float:
 	return HullGrade.noise(a, b, seed + 29)
 
 
-## The welds' common breath at `t` (the shader adds each cell's shimmer and the crawl).
-func breath(grade: int, t: float) -> float:
-	var v := 0.5 + 0.5 * sin(t * TAU / 2.6 + float(seed % 7))
-	# a C's sputter: now and then a quarter second where every bead dims
-	var k := floori(t / 0.25)
-	if _h(k, 3) < 0.12 * chaos(grade):
-		v *= 0.3
-	return v
+## Which light blinks (the first LED, else the first light), which dies at C, which stutters.
+func roles() -> Vector3i:
+	var blink := maxi(0, kinds.find("led"))
+	var n := kinds.size()
+	var dead := (blink + n - 1) % n if n > 1 else -1
+	var stutter := (blink + 1) % n if n > 2 else -1
+	return Vector3i(blink, dead, stutter)
 
 
-## The glass: steady, but for a rare short shallow dip on a worn hull (as Solari's cab).
-func glass_level(grade: int, t: float) -> float:
-	if grade >= 2:
+## A light's brightness at `t`: 1 on, 0 off (darker than drawn), in between a blink's ease.
+func level(i: int, grade: int, t: float) -> float:
+	var r := roles()
+	if i == r.y and grade == 0:
+		return 0.0
+	if i == r.z and grade <= 1:
+		# a bad contact: now and then half a second of stutter, at C every few seconds, at B rarer
+		var per := 3.0 if grade == 0 else 7.0
+		var k := floori(t / per)
+		var at := _h(k, 9) * (per - 0.6)
+		var u := t - float(k) * per
+		if u > at and u < at + 0.5:
+			return 0.15 if fposmod((u - at) * 9.0, 1.0) < 0.45 else 1.0
 		return 1.0
-	var per := 3.0 if grade == 0 else 8.0
-	var k := floori(t / per)
-	var at := _h(k, 41) * (per - 0.3)
-	var u := t - float(k) * per
-	if u > at and u < at + 0.12:
-		return 0.75 if grade == 0 else 0.85
+	if i == r.x:
+		# the slow blink: on 1.8 s, off 0.6 s, eased in and out
+		var u2 := fposmod(t + _h(i, 3) * 2.4, 2.4)
+		if u2 < 1.8:
+			return 1.0
+		var q := (u2 - 1.8) / 0.6
+		return clampf(absf(q * 2.0 - 1.0) * 1.6 - 0.3, 0.0, 1.0)
 	return 1.0
-
-
-## The light's nozzle strips: lit with the drive, a slow breath, a worn hull's flutter.
-func strip_level(grade: int, t: float) -> float:
-	var v := 1.0 + 0.12 * (0.5 + 0.5 * sin(t * TAU / 1.8))
-	var k := floori(t * 10.0)
-	if _h(k, 51) < 0.25 * chaos(grade):
-		v -= 0.3
-	return v
-
-
-## The flame's light on the nozzle lips, ten changes a second.
-func lip_level(grade: int, t: float) -> float:
-	var k := floori(t * 10.0)
-	var v := 0.65 + 0.35 * _h(k, 61)
-	if _h(k, 62) < 0.3 * chaos(grade):
-		v *= 0.4
-	return v
 
 
 ## Everything the shader needs at `t`, set on `mat`.
 func apply(mat: ShaderMaterial, grade: int, t: float) -> void:
+	var lv := PackedFloat32Array()
+	var lens := PackedFloat32Array()
+	lv.resize(MAX_LIGHTS)
+	lens.resize(MAX_LIGHTS)
+	for i in kinds.size():
+		lv[i] = level(i, grade, t)
+		lens[i] = 1.0 if kinds[i] == "lens" else 0.0
 	mat.set_shader_parameter("ramps", ramps)
 	mat.set_shader_parameter("ramp_n", ramp_n)
 	mat.set_shader_parameter("size", Vector2(size))
-	mat.set_shader_parameter("t", t)
-	mat.set_shader_parameter("chaos", chaos(grade))
-	mat.set_shader_parameter("breath", breath(grade, t))
-	mat.set_shader_parameter("glass", glass_level(grade, t))
-	mat.set_shader_parameter("strip", strip_level(grade, t))
-	mat.set_shader_parameter("seed", float(seed))
+	mat.set_shader_parameter("levels", lv)
+	mat.set_shader_parameter("lens", lens)
 
 
-## The glow drawn into `ci` (its material this shader's), the picture's pixels at `scale`.
+## The lights drawn into `ci` (its material this shader's), the picture's pixels at `scale`.
 func draw(ci: CanvasItem, grade: int, t: float, scale: float) -> void:
 	var mat := ci.material as ShaderMaterial
 	if mat == null:
@@ -197,11 +193,13 @@ func draw(ci: CanvasItem, grade: int, t: float, scale: float) -> void:
 	ci.draw_texture_rect(data, Rect2(Vector2.ZERO, Vector2(size) * scale), false)
 
 
-## The light the welds throw round them and the flame throws on the lips, added with the hull lights.
+## Each light's glow round it, added with the hull lights.
 func draw_halo(ci: CanvasItem, grade: int, t: float, scale: float) -> void:
-	var a := WARM * (0.08 + 0.1 * breath(grade, t))
-	for p in halo:
-		ci.draw_rect(Rect2(p * scale, Vector2(scale, scale)), a)
-	var l := WARM * (0.32 * lip_level(grade, t))
-	for p in lips:
-		ci.draw_rect(Rect2(p * scale, Vector2(scale, scale)), l)
+	for i in kinds.size():
+		var lv := level(i, grade, t)
+		if lv <= 0.02:
+			continue
+		for d in rings[i].size():
+			var a: Color = tints[i] * (float(HALO[d]) * lv)
+			for p: Vector2 in rings[i][d]:
+				ci.draw_rect(Rect2(p * scale, Vector2(scale, scale)), a)

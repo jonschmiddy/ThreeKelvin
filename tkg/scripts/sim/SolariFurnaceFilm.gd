@@ -1,7 +1,7 @@
 extends Node
 
 ## Solari's three hulls at C and S side by side, as `ShipView` draws them, their furnaces live
-## on the game clock (2x on a 1920x1080 window); `manufacturer=probate`, Probate's welds (`ProbateGlow`).
+## on the game clock (2x on a 1920x1080 window); `manufacturer=probate`, Probate's lamps and LEDs (`ProbateGlow`).
 ## Windowed (`render.sh`): `--resolution 1920x1080 --fixed-fps 30 --write-movie <dir>/f.avi -- sheet=SolariFurnaceFilm [s=7]`.
 ## Why: docs/why/SolariFurnace.md#furnace-light
 
