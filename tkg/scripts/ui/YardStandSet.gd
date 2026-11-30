@@ -104,7 +104,7 @@ func _stand_hull(hull: HullData, kit: Array[ModuleData]) -> void:
 	var body := v.canvas()
 	var b := belly_of(body)
 	# the belly's median row two under the seat, the body's middle on the berth's (PORT.md, "Hulls")
-	var at := Vector2i(int(ShipRoom.CENTRE[weight]) - b.y, int(ShipRoom.SEAT[weight]) + 2 - b.x)
+	var at := Vector2i(room.centre(weight) - b.y, int(ShipRoom.SEAT[weight]) + 2 - b.x)
 	var ink := body.get_used_rect()
 	thing = Rect2i(at + ink.position, ink.size)
 	_frame_to(at, Vector2i(body.get_width(), body.get_height()))
@@ -225,7 +225,7 @@ static func _hull_with_guns(body: Image, at: Vector2i, pics: Array) -> Image:
 ## The two posts by the rule: the clear pair nearest the berth's old posts, both level.
 ## Why: docs/why/ShipRoom.md#posts-clear-the-guns
 func _place_posts(under: PackedInt32Array, tuck: int, over: Image) -> void:
-	var c0 := int(ShipRoom.CENTRE[weight])
+	var c0 := room.centre(weight)
 	var half := int(ShipRoom.APART[weight]) / 2
 	var old := [c0 - half, c0 + half]
 	var x0 := -1

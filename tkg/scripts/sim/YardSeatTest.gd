@@ -98,6 +98,7 @@ func _run() -> void:
 		print("  %s: %s" % [key.get_file().get_basename(), ", ".join(by_sprite[key]["names"])])
 	_front()
 	_berths()
+	_apart()
 	harness.verdict("yardseattest")
 	get_tree().quit(harness.code())
 
@@ -245,6 +246,42 @@ func _berths() -> void:
 		L.post_x.max() < Hv.post_x.min() and Hv.post_x.max() < M.post_x.min() and Hv.feet < L.feet and L.feet == M.feet)
 	_ok("berths: the posts stand behind the hull (each set draws its hull last)",
 		front.sets.values().all(func(s: YardStandSet) -> bool: return s.get_child(s.get_child_count() - 1) is ShipView))
+	front.free()
+
+
+## Every startable manufacturer's three hulls in their room: no hull on another, none on another set's
+## posts, no posts on posts, all inside the picture. Why: docs/why/ShipRoom.md#berths-make-room
+func _apart() -> void:
+	var front := YardFront.new()
+	add_child(front)
+	front.setup()
+	for m: StringName in DB.STARTABLE:
+		front.show_set(m, true, 0)
+		var boxes: Array = []
+		for s: YardStandSet in front.sets.values():
+			var posts: Array[Rect2i] = []
+			for px in s.post_x:
+				posts.append(Rect2i(px, s.post_top, s.post_w, s.feet - s.post_top))
+			boxes.append([s, s.thing, posts])
+		var bad: Array[String] = []
+		for a: Array in boxes:
+			var t: Rect2i = a[1]
+			if t.position.x < ShipRoom.EDGE or t.end.x > ShipRoom.W - ShipRoom.EDGE:
+				bad.append("%s past the edge" % HullData.weight_name((a[0] as YardStandSet).weight))
+			for b: Array in boxes:
+				if a == b:
+					continue
+				var nb := HullData.weight_name((b[0] as YardStandSet).weight)
+				var na := HullData.weight_name((a[0] as YardStandSet).weight)
+				if t.grow_individual(0, 0, ShipRoom.GAP - 1, 0).intersects(b[1]):
+					bad.append("%s on %s" % [na, nb])
+				for p: Rect2i in b[2]:
+					if t.intersects(p):
+						bad.append("%s on %s's post" % [na, nb])
+					for q: Rect2i in a[2]:
+						if q.intersects(p):
+							bad.append("%s's post on %s's" % [na, nb])
+		_ok("berths: %s's three apart, none on another's hull or posts (%s)" % [m, ", ".join(bad)], bad.is_empty())
 	front.free()
 
 

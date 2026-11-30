@@ -43,3 +43,12 @@ of a cable's pixels (Probate's written by `art/tools/probate_hulls.py` from a tr
 the plate finder steps through them up or down, so the plate either side is one plate. The
 cable's own pixels are never part of the plate, so it keeps its colour, drawn over the plate.
 A cable is crossed only up and down: a seam the cable lies over still splits the plates beside it.
+
+## Probate wear
+
+Jon, Nov 29, on Probate's grades: "The wear is good. We can probably make it even more
+prominent?" Three strengths of Probate's C and B (`HullScars.PROBATE_WEAR`, picked by
+`HullGrade.PROBATE_WEAR`), each more of the junker's own marks rather than a new kind: more of
+the plates swapped, darker soot, more and longer rust runs, more patches, and more plates torn
+off at C (and at B at the strongest). A and S are untouched, and no other manufacturer reads it.
+0 is what shipped first; 1 and 2 wait on Jon's pick (`-- sheet=GradeSheet ... wear=N`).

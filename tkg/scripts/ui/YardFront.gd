@@ -131,6 +131,13 @@ func show_set(m: StringName, open: bool, tier: int = 0) -> void:
 	var rid := ShipRoom.id_for(m, open)
 	if room == null or room.id != rid:
 		_set_room(rid)
+	# where a set's hulls would crowd, the berths make room (`ShipRoom.berths`)
+	var widths := {}
+	if open:
+		for w: HullData.Weight in sets:
+			var sp: Texture2D = (DB.hull_for(m, w) as HullData).sprite
+			widths[w] = sp.get_image().get_used_rect().size.x if sp != null else 0
+	room.centres = ShipRoom.berths(widths)
 	for w: HullData.Weight in sets:
 		var hull: HullData = DB.at_tier(DB.hull_for(m, w), tier) if open else null
 		var kit: Array[ModuleData] = []

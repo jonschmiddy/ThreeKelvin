@@ -1390,7 +1390,7 @@ const HULL_MOUNTS := {
 		utility = [Vector2(150, 60), Vector2(240, 62), Vector2(298, 72)],
 	},
 	"probate/hull_heavy_zero": {
-		weapon = [Vector2(284, 47), Vector2(264, 122), Vector2(70, 42), Vector2(166, 131), Vector2(220, 131)],
+		weapon = [Vector2(284, 47), Vector2(296, 131), Vector2(70, 42), Vector2(166, 131), Vector2(220, 131)],
 		guns = [&"top", &"belly", &"top", &"belly", &"belly"],
 		system = [Vector2(220, 86), Vector2(85, 78), Vector2(270, 86)],
 		utility = [Vector2(175, 86), Vector2(222, 25)],

@@ -8,6 +8,14 @@ extends RefCounted
 enum Idea { NONE, GRIME, BATTLE, JUNKER, HEAT, PATCHED, PATINA, MIXED }
 ## How much of the scarring each grade carries: C, B, A, S. B's scars are the first of C's.
 const AMT := [1.0, 0.5, 0.18, 0.0]
+## Probate's junker strengths on C and B (`HullGrade.probate_wear`), more of each mark it
+## already has: the share of plates swapped, soot, rust runs, px of hull per patch, torn plates
+## at C and at B. Why: docs/why/HullScars.md#probate-wear
+const PROBATE_WEAR := [
+	{swap = 0.5, soot = 0.55, rust = 0.6, per_patch = 9000.0, torn = [2, 1]},
+	{swap = 0.7, soot = 0.8, rust = 1.0, per_patch = 5500.0, torn = [3, 1]},
+	{swap = 0.9, soot = 1.05, rust = 1.5, per_patch = 3200.0, torn = [4, 2]},
+]
 
 
 ## Scars `img` (already graded) in place. Where they go is read off `base`, the ungraded
@@ -33,10 +41,13 @@ static func scar(img: Image, base: Image, r: HullGrade._Ramps, grade: int, idea:
 		Idea.MIXED:
 			SolariScars.mixed(img, base, r, m, amt, hs, at)
 		Idea.JUNKER:
-			_panels(img, base, r, m, amt, hs)
-			_soot(img, r, m, amt, hs, 0.55)
-			_rust(img, base, r, m, amt, hs, 0.6)
-			var n := _count(m, 9000.0, amt)
+			var k: Dictionary = PROBATE_WEAR[0]
+			if r.mf == "probate" and grade <= 1:
+				k = PROBATE_WEAR[clampi(HullGrade.probate_wear, 0, PROBATE_WEAR.size() - 1)]
+			_panels(img, base, r, m, amt, hs, float(k.swap), (k.torn as Array)[mini(grade, 1)])
+			_soot(img, r, m, amt, hs, float(k.soot))
+			_rust(img, base, r, m, amt, hs, float(k.rust))
+			var n := _count(m, float(k.per_patch), amt)
 			for i in n:
 				var p := m.place(Vector2i(10, 7), hs + 400 + i * 7)
 				if p.x >= 0:
@@ -398,16 +409,18 @@ static func _breach(img: Image, r: HullGrade._Ramps, m: _Mask, rc: Rect2i, salt:
 # ------------------------------------------------------------------ 3  junker
 
 ## Whole panels swapped for odd ones, one or two torn off down to the frame.
-static func _panels(img: Image, base: Image, r: HullGrade._Ramps, m: _Mask, amt: float, hs: int) -> void:
+static func _panels(img: Image, base: Image, r: HullGrade._Ramps, m: _Mask, amt: float, hs: int,
+		share: float = 0.5, torn_max: int = -1) -> void:
 	var panels := _find_panels(base, m)
 	if panels.is_empty():
 		return
 	# a fixed shuffle by the hull: the same panels go first at every grade
 	panels.sort_custom(func(a: Array, b: Array) -> bool:
 		return HullGrade.noise(a[1].x, a[1].y, hs) < HullGrade.noise(b[1].x, b[1].y, hs))
-	var swaps := int(round(float(panels.size()) * 0.5 * amt))
+	var swaps := int(round(float(panels.size()) * share * amt))
 	var torn := 0
-	var torn_max := 2 if amt >= 1.0 else (1 if amt >= 0.5 else 0)
+	if torn_max < 0 or amt < 0.5:
+		torn_max = 2 if amt >= 1.0 else (1 if amt >= 0.5 else 0)
 	var src := img.duplicate() as Image
 	for i in mini(swaps, panels.size()):
 		var px: Array = panels[i][0]

@@ -102,3 +102,16 @@ take their own field in the same three bands.
 The cloth now hangs and moves as Jon's banner page's cloth simulation (Nov 24: "The movement is PERFECT"), on the
 GPU, lit by each room's own lamps and throwing its shadow on the wall: `docs/why/YardBanner.md`. The travelling
 wave and its fixed rod are gone.
+
+## berths-make-room
+
+Jon, Nov 29, on Probate's set: "I think the heavy might be too big for the ship selection room? They
+also not on the stands correctly." The berths (`CENTRE`, PORT.md) were laid out for Korvan's and
+Solari's heavies, about 300 px of pixels; Probate's heavy runs 362 with its magnet out front, so
+centred on its berth it reached 3 px into the light's and 10 into the medium's, and its front post
+stood at the medium's back. No hull is scaled in a room (a fraction of a pixel-art hull is a blur),
+so the room makes room instead: `ShipRoom.berths` keeps every hull's pixels GAP (14 px) from its
+neighbours' and EDGE (10) from the picture's edge by stepping the light left and the medium right,
+and the heavy only when an edge stops them. Korvan's and Solari's sets already clear it and stand
+where they did. The posts' old spread moves with the berth. `YardSeatTest` box-tests every
+startable manufacturer's set: no two hulls, no hull and another set's posts, nothing past an edge.

@@ -20,6 +20,8 @@ func _run() -> void:
 	var wt := _arg("weight", "medium")
 	var base := _arg("base", "a")
 	var mk := _arg("manufacturer", "korvan")
+	# `wear=N`: Probate's C and B at another strength (`HullGrade.probate_wear`)
+	HullGrade.probate_wear = int(_arg("wear", str(HullGrade.PROBATE_WEAR)))
 	var grades := ["c", "b", "a", "s"]
 	if mk == "korvan":
 		for g in grades:

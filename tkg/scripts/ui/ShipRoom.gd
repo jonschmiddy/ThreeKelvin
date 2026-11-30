@@ -18,6 +18,9 @@ const FEET := {HullData.Weight.LIGHT: 372, HullData.Weight.MEDIUM: 372, HullData
 const SEAT := {HullData.Weight.LIGHT: 295, HullData.Weight.MEDIUM: 295, HullData.Weight.HEAVY: 267}
 ## A tarp's hem row over the stand tops, by weight (PORT.md, Old's tarps).
 const HEM := {HullData.Weight.LIGHT: 34, HullData.Weight.MEDIUM: 34, HullData.Weight.HEAVY: 30}
+## The least room between two hulls' pixels, and between a hull and the picture's edge.
+const GAP := 14
+const EDGE := 10
 
 var id: StringName = &""
 var under: Control
@@ -27,6 +30,8 @@ var layout: Dictionary = {}
 var t := 0.0
 ## The lamps' beat from outside (a launch's stutter): 1 is as the room lights itself.
 var lamp_k := 1.0
+## This set's berth middles (`berths`), where its hulls would crowd at `CENTRE`.
+var centres: Dictionary[int, int] = {}
 ## Light a launch throws (`ShipLift`): [x, y, rx, ry, k, Color, ...] each, as `YardLife.extra`.
 var extra: Array = []
 ## The stand sets, once the hulls are placed (`placed`).
@@ -48,6 +53,39 @@ static func id_for(m: StringName, open: bool) -> StringName:
 	if not open:
 		return &"old"
 	return &"solari" if m == &"solari" else &"korvan"
+
+
+## A berth's middle for the set standing now.
+func centre(w: HullData.Weight) -> int:
+	return int(centres.get(w, CENTRE[w]))
+
+
+## Each berth's middle for hulls of these ink widths (by weight): `CENTRE`, unless two hulls would
+## come within GAP of each other; then the light and the medium step out, the heavy only if the
+## edge stops them. Every room stands every hull at its pixels' own size.
+## Why: docs/why/ShipRoom.md#berths-make-room
+static func berths(widths: Dictionary) -> Dictionary[int, int]:
+	var L := HullData.Weight.LIGHT
+	var M := HullData.Weight.MEDIUM
+	var Hv := HullData.Weight.HEAVY
+	var cl := float(CENTRE[L])
+	var cm := float(CENTRE[M])
+	var ch := float(CENTRE[Hv])
+	var hl := float(widths.get(L, 0)) / 2.0
+	var hm := float(widths.get(M, 0)) / 2.0
+	var hh := float(widths.get(Hv, 0)) / 2.0
+	# the light out to the left, as far as the edge; what is left moves the heavy
+	var short := (cl + hl + GAP) - (ch - hh)
+	if short > 0.0:
+		var room := maxf(0.0, cl - hl - EDGE)
+		cl -= minf(short, room)
+		ch += maxf(0.0, short - room)
+	short = (ch + hh + GAP) - (cm - hm)
+	if short > 0.0:
+		var room2 := maxf(0.0, W - EDGE - (cm + hm))
+		cm += minf(short, room2)
+		ch -= maxf(0.0, short - room2)
+	return {L: int(round(cl)), M: int(round(cm)), Hv: int(round(ch))}
 
 
 static func make(room_id: StringName) -> ShipRoom:

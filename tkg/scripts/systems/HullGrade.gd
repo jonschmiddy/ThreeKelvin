@@ -19,6 +19,10 @@ static var drama: int = DRAMA
 ## Solari's own (Jon, Nov 20: "Can you do all three?"): heat, patches and old bronze together.
 const SOLARI_DRAMA := HullScars.Idea.MIXED
 static var solari_drama: int = SOLARI_DRAMA
+## How hard Probate's C and B are scarred (Jon, Nov 29: "make it even more prominent?"): 0 as
+## first shipped, 1 stronger, 2 much stronger (`HullScars.PROBATE_WEAR`); a sheet sets it apart.
+const PROBATE_WEAR := 0
+static var probate_wear: int = PROBATE_WEAR
 
 
 ## The graded copy. `grade` 0..3 is C..S. The source is never touched.
