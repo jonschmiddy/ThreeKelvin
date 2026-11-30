@@ -220,7 +220,10 @@ and the medium's teal cockpit glass are on no ramp, and `art/tools/probate_hulls
 as `lit` boxes, so they come back as drawn after every pass and no scar lands on them (a
 junker's torn plate took the medium's windshield for a panel and blacked it out). The S grade
 is the drawing as made, as Solari's is (Jon: build down from the full ship): no speck wipe, no
-trim. Probate wears Korvan's junker scars (`HullGrade.DRAMA`), which suit a salvage yard.
+trim. Its greys hold blue-grey steel, off-white and the cockpit's teal side by side at every
+lightness, so a step along one sorted ramp changed a plate's hue (Jon, Nov 29: a C's grey plates
+bleached to blue-white with teal flecks): the teal is on no ramp, and each grey steps within its
+own family, steel with the true greys, off-white with the true greys, a true grey among its own. Probate wears Korvan's junker scars (`HullGrade.DRAMA`), which suit a salvage yard.
 The hulls are re-made by re-running the tool: the heavy's front (the magnet) was
 still changing on Nov 29, so nothing is tuned to its pixels; the final one (Nov 29, later) moved the whole ship 30 px aft.
 

@@ -31,3 +31,15 @@ out for that reason.
 Battle damage leans hardest on condition's register (HullWear draws what fights did, off hull
 points), so a C in that idea can read as a hurt ship at full hull. Junker is build quality:
 cheap, mismatched, cobbled together, which is what a grade is.
+
+## Cables
+
+Jon, Nov 29, on Probate's medium at C: "Medium C coloring doesn't make sense. The panels are
+darker under the wires." The junker idea swaps whole plates, found as runs of panel between
+dark seams, and the medium's cable loop is a dark band across its three grey plates, so each
+plate was found as two: the half above the cable went lighter and the half under it darker.
+A cable lying across a plate is not its edge. A hull's placements may carry `cables`, row runs
+of a cable's pixels (Probate's written by `art/tools/probate_hulls.py` from a traced line), and
+the plate finder steps through them up or down, so the plate either side is one plate. The
+cable's own pixels are never part of the plate, so it keeps its colour, drawn over the plate.
+A cable is crossed only up and down: a seam the cable lies over still splits the plates beside it.

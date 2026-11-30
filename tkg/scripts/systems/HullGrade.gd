@@ -69,6 +69,8 @@ class _Ramps extends RefCounted:
 	## Probate's bronze and rust, a ramp of their own beside its steel and white.
 	var warm: Array = []
 	var _where := {}           ## colour key -> [ramp (0 grey, 1 accent, 2 warm), index]
+	## Probate's greys by hue family: colour key -> [its family's ramp, index] (`_families`).
+	var _fam := {}
 	## Whose hull: its own, not a static, so bakes can run side by side (`bake_ahead`).
 	var mf := "korvan"
 
@@ -108,6 +110,8 @@ class _Ramps extends RefCounted:
 			_where[HullGrade.key(accent[i])] = [1, i]
 		for i in warm.size():
 			_where[HullGrade.key(warm[i])] = [2, i]
+		if mf == "probate":
+			_families()
 
 	## Solari is warm all over: its brass is the grey ramp, only the deep orange paint is
 	## the accent, and the furnace's hot colours are on neither. Why: docs/why/HullGrade.md#solari-ramps
@@ -128,8 +132,29 @@ class _Ramps extends RefCounted:
 			return
 		elif (c.h < 0.17 or c.h > 0.93) and c.s > 0.28 and c.v > 0.2:
 			warm.append(c)
+		elif c.v >= 0.2 and c.h > 0.35 and c.h < 0.8 and c.s > 0.18:
+			# the cockpit's teal glass and its dark tones: a steel plate stepped into them went blue
+			return
 		elif c.s <= 0.45 or c.v < 0.35:
 			grey.append(c)
+
+	## Probate's greys hold its blue-grey steel and its off-white beside each other at every
+	## lightness, so a step along one ramp changed a plate's hue; each family steps on its own,
+	## the true greys with both. Why: docs/why/HullGrade.md#probate-ramps
+	func _families() -> void:
+		var by: Dictionary[String, Array] = {"n": [], "c": [], "w": []}
+		for c: Color in grey:
+			var f := "n"
+			if c.v >= 0.2 and c.s >= 0.07:
+				f = "c" if c.h > 0.35 and c.h < 0.8 else "w"
+			by[f].append(c)
+		var ramps := {"n": by["n"], "c": by["c"] + by["n"], "w": by["w"] + by["n"]}
+		var lum := func(a: Color, b: Color) -> bool: return HullGrade.luma(a) < HullGrade.luma(b)
+		for f: String in ramps:
+			var r: Array = ramps[f]
+			r.sort_custom(lum)
+			for c: Color in by[f]:
+				_fam[HullGrade.key(c)] = [r, r.find(c)]
 
 	## A set whose S is its drawing as made: no speck wipe and no trim (Solari, Probate).
 	func as_drawn() -> bool:
@@ -151,6 +176,10 @@ class _Ramps extends RefCounted:
 		if w == null:
 			return c
 		var ramp: Array = [grey, accent, warm][int(w[0])]
+		var f = _fam.get(HullGrade.key(c))
+		if f != null:
+			w = f
+			ramp = f[0]
 		return ramp[clampi(int(w[1]) + k, 0, ramp.size() - 1)]
 
 	## The grey of the same lightness: an accent with its paint gone.

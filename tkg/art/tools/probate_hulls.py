@@ -18,7 +18,8 @@ nozzles, mounts) are the only things tied to where the parts are drawn.
    junker's torn plate took the medium's windshield for a panel);
 3. puts each weapon mount on the art: a top mount on the column's first opaque row, a belly
    mount on the row under the column's last, and splices Probate's HULL_MOUNTS into Database.gd;
-4. checks every system and utility mount and every HullParts spot is on the picture.
+4. checks every system and utility mount and every HullParts spot is on the picture;
+5. writes the cables lying across plates (`cables`), traced by hand below.
 Why: docs/why/HullGrade.md#probate-ramps
 """
 import colorsys
@@ -83,6 +84,15 @@ NOZZLES = {
 }
 # the heavy's magnet: a weld bead right of this column is its rim seam
 SEAM_FROM = {"heavy": 360}
+# Cables lying across plates, traced by their middle (the medium's loop over its three grey
+# plates): the dark pixels within CABLE_HALF rows of the line are `cables`, which HullScars'
+# plate finder sees through, so a plate under a cable is one plate, not two.
+CABLES = {
+    "medium": [[(174, 47), (180, 55), (186, 62), (194, 68), (202, 73), (208, 76), (232, 76),
+                (240, 70), (250, 62), (258, 53), (264, 46)]],
+}
+CABLE_HALF = 5
+CABLE_DARK = 0.36
 
 
 def hsv(c):
@@ -173,6 +183,21 @@ def lip_mask(im, weight):
             for x in range(mx, mx + 3):
                 keep[y][x] = px[x, y][3] > 0 and luma(px[x, y]) > 0.12
     return keep
+
+
+def cable_runs(im, weight):
+    """Row runs of the dark pixels along each traced cable."""
+    w, h = im.size
+    px = im.load()
+    keep = mask(w, h)
+    for line in CABLES.get(weight, []):
+        for (x0, y0), (x1, y1) in zip(line, line[1:]):
+            for x in range(x0, x1 + 1):
+                yc = y0 + (y1 - y0) * (x - x0) / max(1, x1 - x0)
+                for y in range(int(round(yc)) - CABLE_HALF, int(round(yc)) + CABLE_HALF + 1):
+                    if 0 <= y < h and px[x, y][3] > 0 and luma(px[x, y]) < CABLE_DARK:
+                        keep[y][x] = True
+    return runs_of(keep, w, h)
 
 
 def light_parts(im, weight):
@@ -309,6 +334,9 @@ def main():
         e = {"band": False, "windows": [], "nav": [], "markers": []}
         if lit["boxes"]:
             e["lit"] = lit
+        cables = cable_runs(im, weight)
+        if cables:
+            e["cables"] = cables
         table[key] = e
         print("  %-6s light: %s" % (weight, ", ".join("%s %d px" % (k, sum(r[2] for r in v))
                                                      for k, v in lit.items())))

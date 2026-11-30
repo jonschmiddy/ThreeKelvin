@@ -52,6 +52,8 @@ class _Mask extends RefCounted:
 	var top := PackedInt32Array()      ## each column's first opaque row, -1 for none
 	var bottom := PackedInt32Array()
 	var taken: Array[Rect2i] = []
+	## Cables lying across plates (`cables` in the placements, row runs): 1 on a cable's pixels.
+	var cable := PackedByteArray()
 
 	func _init(img: Image, at: Dictionary) -> void:
 		w = img.get_width()
@@ -93,6 +95,11 @@ class _Mask extends RefCounted:
 			_keep(Rect2i(int(at.registry[0]), int(at.registry[1]), 26, 5).grow(2))
 		if at.has("chevrons"):
 			_keep(Rect2i(int(at.chevrons[0]) - 14, int(at.chevrons[1]) - 5, 15, 11))
+		cable.resize(w * h)
+		for r: Array in at.get("cables", []):
+			for x in range(maxi(0, int(r[0])), mini(w, int(r[0]) + int(r[2]))):
+				if int(r[1]) >= 0 and int(r[1]) < h:
+					cable[int(r[1]) * w + x] = 1
 		if at.has("lit"):
 			# the light, and the furnace's whole ring (`rings`), which a swapped panel flattened
 			var lm := HullGrade.lit_mask(at, w, h)
@@ -465,6 +472,9 @@ static func _find_panels(img: Image, m: _Mask) -> Array[Array]:
 				sum += HullGrade.luma(img.get_pixel(p.x, p.y))
 				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 					var q := p + d
+					# a cable lying across a plate is not its edge: seen through, up or down
+					if d.y != 0:
+						q = _past_cable(m, q, d)
 					if not m.ok(q.x, q.y) or seen[q.y * m.w + q.x]:
 						continue
 					if HullGrade.luma(img.get_pixel(q.x, q.y)) < seam:
@@ -476,6 +486,16 @@ static func _find_panels(img: Image, m: _Mask) -> Array[Array]:
 			if run.size() >= 50 and run.size() <= 2600 and sum / run.size() >= mean:
 				out.append([run, Vector2i(x0, y0), box])
 	return out
+
+
+## The first pixel past a cable from `q` along `d` (up or down), or `q` when it is no cable's.
+## Why: docs/why/HullScars.md#cables
+static func _past_cable(m: _Mask, q: Vector2i, d: Vector2i) -> Vector2i:
+	var k := 0
+	while k < 16 and q.x >= 0 and q.y >= 0 and q.x < m.w and q.y < m.h and m.cable[q.y * m.w + q.x] == 1:
+		q += d
+		k += 1
+	return q
 
 
 ## A plate gone: the dark inside, the frame's ribs, the plate's torn lower edge lit.
