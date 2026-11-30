@@ -1,0 +1,1 @@
+- **Fixed** — On the ship picker, every ship now sits on its stands. The dark top of each stand used to show under the hull and look like a gap.

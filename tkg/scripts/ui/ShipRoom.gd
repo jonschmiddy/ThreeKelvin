@@ -44,6 +44,7 @@ var _mat_room: ShaderMaterial
 var _mat_thing: ShaderMaterial
 var _mat_hull: ShaderMaterial
 var _post_img: Image = null
+var _tuck := -1
 var _shadows: TextureRect = null
 
 
@@ -185,9 +186,47 @@ func ceiling_lamps() -> Array[Vector2]:
 	return []
 
 
-## Rows a post's top is tucked up behind the belly (PORT.md: 3, Old's 4).
+## Rows a post's top is tucked up behind the belly: its dark cradle pad, so its lit lip is the first
+## thing under the hull (read off the room's post art). Why: docs/why/ShipRoom.md#the-lit-lip-meets-the-hull
 func tuck() -> int:
-	return 3
+	if _tuck < 0:
+		_tuck = pad_lip(_post_img) if _post_img != null else 0
+		# (a headless run's textures hold no pixels: the post's own file then)
+		if _tuck <= 0:
+			var f := Image.load_from_file((DIR % String(id)) + "post.png")
+			_tuck = pad_lip(f) if f != null and not f.is_empty() else 0
+		if _tuck <= 0:
+			push_error("ship room %s: no lit lip on the post art" % id)
+			_tuck = 3
+	return _tuck
+
+
+## The first row of a post's lit lip: the pad is its top rows at least half as wide as the post's widest
+## (down to the narrow neck); the lip is its brightest row and the rows over it at least 0.65 as bright.
+static func pad_lip(img: Image) -> int:
+	var wid: Array[int] = []
+	var lum: Array[float] = []
+	for y in img.get_height():
+		var n := 0
+		var sum := 0.0
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0:
+				n += 1
+				sum += 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+		wid.append(n)
+		lum.append(sum / maxf(1.0, float(n)))
+	var widest: int = wid.max()
+	var end := 0
+	while end < wid.size() and wid[end] * 2 >= widest:
+		end += 1
+	var top := 0
+	for y in end:
+		if lum[y] > lum[top]:
+			top = y
+	while top > 0 and lum[top - 1] >= 0.65 * lum[top]:
+		top -= 1
+	return top
 
 
 ## The tallest post of the room's stand A, every post built from it (`post_rows`).

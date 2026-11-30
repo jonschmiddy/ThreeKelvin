@@ -31,8 +31,9 @@ var harness := Harness.new()
 
 ## Korvan's launch kit's posts (centre, centre, top) by PORT.md's table, Nov 22. The mock's guns
 ## stood a pixel off the game's own mounts, so the game's posts may stand a pixel off them.
-const KORVAN_POSTS := {HullData.Weight.HEAVY: [377, 521, 258], HullData.Weight.LIGHT: [128, 266, 278],
-	HullData.Weight.MEDIUM: [696, 783, 284]}
+## (their tops 8 rows higher than PORT.md's since the pad went behind the hull, Jon, Nov 29)
+const KORVAN_POSTS := {HullData.Weight.HEAVY: [377, 521, 250], HullData.Weight.LIGHT: [128, 266, 270],
+	HullData.Weight.MEDIUM: [696, 783, 276]}
 
 
 func _ok(what: String, c: bool) -> bool:
@@ -235,22 +236,23 @@ func _post_rule(s: YardStandSet, tag: String, show: bool) -> void:
 	_ok("%s: inside the picture" % tag, s.thing.position.x >= 0 and s.thing.end.x <= YardFront.W)
 
 
-## Measured off the pixels: over each post's middle, no air between its cradle's top and the hull's
-## solid underside, and solid hull there (not a cable, a gun or nothing). Why: docs/why/ShipRoom.md#seated-on-solid-hull
+## Measured off the pixels: over each post's middle, no air between its cradle's lit lip (the first
+## row under its dark pad) and the hull's solid underside, and solid hull there (not a cable, a gun or
+## nothing). Why: docs/why/ShipRoom.md#the-lit-lip-meets-the-hull
 func _seated(s: YardStandSet, tag: String, img: Image, at: Vector2i, under: PackedInt32Array) -> void:
 	var gaps: Array[int] = []
 	var solid := true
 	for px in s.post_x:
 		var c := px + YardStandSet.POST_HALF
 		var u := under[c] if c >= 0 and c < under.size() else -1
-		gaps.append(s.post_top - u - 1 if u >= 0 else 999)
+		gaps.append(s.post_top + s.room.tuck() - u - 1 if u >= 0 else 999)
 		var lx := c - at.x
 		var run := 0
 		for y in range(u - at.y, maxi(-1, u - at.y - YardStandSet.SOLID), -1):
 			if lx >= 0 and lx < img.get_width() and y >= 0 and img.get_pixel(lx, y).a8 > 0:
 				run += 1
 		solid = solid and u >= 0 and run >= YardStandSet.SOLID
-	_ok("%s: each cradle touches the hull, no air under it (gaps %s)" % [tag, gaps], gaps.max() <= 0)
+	_ok("%s: each cradle's lit lip touches the hull, no air over it (gaps %s)" % [tag, gaps], gaps.max() <= 0)
 	_ok("%s: and solid hull over each cradle" % tag, solid)
 
 

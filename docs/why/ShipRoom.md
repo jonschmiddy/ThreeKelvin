@@ -128,3 +128,16 @@ found there, posts stand under flat hull, the undersides over a post's 17 column
 `YardSeatTest` measures every manufacturer's hulls off the pixels: over each post's middle, no air
 between its cradle's top and the solid hull. A pick does not move a hull, so picked and unpicked
 stand the same.
+
+## the-lit-lip-meets-the-hull
+
+Then, measured (Jon, Nov 29, again: "The ships aren't on the stands correctly"): every post's
+cradle did touch its hull, on every manufacturer, Korvan's and Solari's included. But a post's top
+17 rows are a dark steel pad, and with PORT.md's tuck of 3 rows (Old's 4) up to 14 of them showed
+under a hull's belly: at game scale, against the dark floor, the pad read as air, and the hull as
+floating over the post's lit collar. So the tuck is now the pad down to its lit lip, read off each
+room's own post art (`ShipRoom.pad_lip`: the pad is the top rows as wide as the post, the lip its
+brightest rows), 11 rows in all three rooms: the dark pad sits behind the hull and the lit lip is
+the first thing under it. The posts stand where they did, 8 rows taller. `YardSeatTest` measures
+from the lit lip: over each post's middle, no air between it and the hull's solid underside.
+PORT.md's measured stand tops (Korvan heavy 255, light 285, medium 288) are 8 rows higher now.
