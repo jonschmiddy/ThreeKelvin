@@ -98,6 +98,9 @@ def install(src_dir):
         spec[mid] = {"side_drawn": "top", "anchor": [mx, ay],
                      "scale": round(GUN_PX_PER_CELL / (drawn.width / cx), 4),
                      "own_colours": True, "relight": False}
+        # a barrel (one cell high) flips for the belly; a part two cells high hangs upright
+        if cy >= 2:
+            spec[mid]["belly"] = "hang"
     io.open(os.path.join(tmp, "guns.json"), "w", encoding="utf-8", newline="\n").write(json.dumps(spec, indent=1))
     ship_guns.install(tmp, keep_others=True)
     shutil.rmtree(tmp, ignore_errors=True)

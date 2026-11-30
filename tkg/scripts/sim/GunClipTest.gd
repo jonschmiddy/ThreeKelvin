@@ -2,7 +2,8 @@ extends Node
 
 ## No view cuts a gun: Korvan's medium and heavy, the longest gun each mount takes on every mount,
 ## through LOCAL, the cutaway, a fight, the yard and the refit page; every gun's whole box inside
-## every clip above it (`MountPoints.clipped_guns`). `-- sheet=GunClipTest` (headless).
+## every clip above it (`MountPoints.clipped_guns`). `-- sheet=GunClipTest` (headless);
+## `manufacturer=probate ids=breaker,ripper`: that manufacturer's three hulls with those guns in turn.
 ## Why: docs/why/Database.md#on-ship-guns
 
 ## The manufacturers whose own guns are drawn for the hull: theirs never stand as a hold icon.
@@ -10,6 +11,8 @@ const DRAWN: Array[StringName] = [&"korvan", &"solari", &"probate"]
 
 var h := Harness.new()
 var _shots := ""
+var _mf: StringName = &"korvan"
+var _ids: PackedStringArray = []
 
 
 func _ready() -> void:
@@ -18,8 +21,13 @@ func _ready() -> void:
 
 func _run() -> void:
 	_shots = Harness.arg("shots", "")
+	_mf = StringName(Harness.arg("manufacturer", "korvan"))
+	_ids = Harness.arg("ids", "").split(",", false)
 	await Harness.frames(get_tree(), 10)
-	for w: HullData.Weight in [HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
+	var weights: Array[HullData.Weight] = [HullData.Weight.MEDIUM, HullData.Weight.HEAVY]
+	if _mf != &"korvan":
+		weights.push_front(HullData.Weight.LIGHT)
+	for w: HullData.Weight in weights:
 		await _views(w)
 	# the front door's ship choice: every chassis on its stands with its launch weapons
 	Router.show_chassis_select()
@@ -102,12 +110,17 @@ func _views(w: HullData.Weight) -> void:
 	h._ok("%s refit page: every gun inside the ship's window (%s)" % [name, "; ".join(out)], ss != null and out.is_empty())
 
 
-## Korvan's frame at S with the longest gun each mount takes on every mount.
+## The frame at S with the longest gun each mount takes on every mount, or `ids` in turn.
 func _fit(w: HullData.Weight) -> void:
-	Run.start_new_run(&"korvan", w)
-	Run.hull = DB.at_tier(DB.hull_for(&"korvan", w) as HullData, 3)
+	Run.start_new_run(_mf, w)
+	Run.hull = DB.at_tier(DB.hull_for(_mf, w) as HullData, 3)
 	Run.installed.clear()
 	for i in Run.hull.slots_for(ModuleData.Slot.WEAPON):
+		if not _ids.is_empty():
+			var m := (DB.modules[StringName(_ids[i % _ids.size()])] as ModuleData).duplicate(true) as ModuleData
+			m.mount = i
+			Run.installed.append(m)
+			continue
 		var best: ModuleData = null
 		var best_w := -1.0
 		for id: StringName in ShipGun.ids():

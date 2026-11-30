@@ -3,7 +3,8 @@
     uv run --with pillow --with numpy python tkg/art/tools/ship_guns.py SRC_DIR
 
 SRC_DIR holds gun_<id>.png and guns.json (per gun: side_drawn, anchor, an optional
-"scale", and an optional "stencil" list of [x, y, w, h] boxes). Re-run it after the
+"scale", an optional "stencil" list of [x, y, w, h] boxes, and "belly": "hang" for a part
+that hangs upright under the hull instead of flipping). Re-run it after the
 artist drops in new PNGs or new anchors; that is the whole update.
 
 Writes tkg/art/sprites/guns/:
@@ -244,7 +245,13 @@ def install(src_dir, keep_others=False):
         name = "%s_%s.png" % (gid, side)
         src.save(os.path.join(OUT, name))
         entry[side] = {"file": name, "anchor": [ax, ay]}
-        if side == "top" or FLIP_BELLY_GUNS:
+        if side == "top" and g.get("belly") == "hang":
+            # a part, not a barrel: under the hull it hangs upright from its top edge, so its
+            # screen stays on top. Why: docs/why/ShipGun.md#probate-parts
+            fname = "%s_belly.png" % gid
+            src.save(os.path.join(OUT, fname))
+            entry["belly"] = {"file": fname, "anchor": [ax, 0]}
+        elif side == "top" or FLIP_BELLY_GUNS:
             # a plain flip where the relight splashed colour across the breeches (Jon, Nov 20)
             flip = relight(src, "plain") if g.get("relight", True) is False else relight(src)
             flip = restamp(src, flip, boxes)
