@@ -115,3 +115,16 @@ neighbours' and EDGE (10) from the picture's edge by stepping the light left and
 and the heavy only when an edge stops them. Korvan's and Solari's sets already clear it and stand
 where they did. The posts' old spread moves with the berth. `YardSeatTest` box-tests every
 startable manufacturer's set: no two hulls, no hull and another set's posts, nothing past an edge.
+
+## seated-on-solid-hull
+
+Jon, Nov 29: "The ships aren't on the stands correctly." Probate's heavy stood 20 px above its
+posts: a post seats on the hull's underside over its column, and that was the lowest opaque pixel,
+which under the heavy's back end is a loop of cable hanging well below the hull. A hull's underside
+for its posts is now its solid hull's (`YardStandSet.SOLID`): the lowest row of a run at least six
+rows tall, so a cable or a thin loop never holds a hull up off its cradle. Where the pair can be
+found there, posts stand under flat hull, the undersides over a post's 17 columns within ten rows
+(`FLAT`). Korvan's and Solari's posts are where they were (PORT.md's measured posts still hold).
+`YardSeatTest` measures every manufacturer's hulls off the pixels: over each post's middle, no air
+between its cradle's top and the solid hull. A pick does not move a hull, so picked and unpicked
+stand the same.

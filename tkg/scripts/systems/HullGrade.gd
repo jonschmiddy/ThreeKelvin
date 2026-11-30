@@ -21,7 +21,7 @@ const SOLARI_DRAMA := HullScars.Idea.MIXED
 static var solari_drama: int = SOLARI_DRAMA
 ## How hard Probate's C and B are scarred (Jon, Nov 29: "make it even more prominent?"): 0 as
 ## first shipped, 1 stronger, 2 much stronger (`HullScars.PROBATE_WEAR`); a sheet sets it apart.
-const PROBATE_WEAR := 0
+const PROBATE_WEAR := 1
 static var probate_wear: int = PROBATE_WEAR
 
 

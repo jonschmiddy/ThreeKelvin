@@ -1094,8 +1094,48 @@
  "probate/hull_light_zero": {
   "band": false,
   "windows": [],
-  "nav": [],
-  "markers": [],
+  "nav": [
+   [
+    264,
+    30,
+    "white"
+   ],
+   [
+    88,
+    16,
+    "amber"
+   ],
+   [
+    85,
+    84,
+    "amber"
+   ],
+   [
+    127,
+    3,
+    "beacon"
+   ]
+  ],
+  "markers": [
+   [
+    150,
+    4,
+    "white",
+    "hull"
+   ],
+   [
+    200,
+    20,
+    "white",
+    "hull"
+   ],
+   [
+    140,
+    88,
+    "amber",
+    "hull"
+   ]
+  ],
   "lit": {
    "boxes": [
     [
@@ -1984,8 +2024,48 @@
  "probate/hull_medium_zero": {
   "band": false,
   "windows": [],
-  "nav": [],
-  "markers": [],
+  "nav": [
+   [
+    321,
+    64,
+    "white"
+   ],
+   [
+    97,
+    30,
+    "amber"
+   ],
+   [
+    97,
+    92,
+    "amber"
+   ],
+   [
+    246,
+    14,
+    "beacon"
+   ]
+  ],
+  "markers": [
+   [
+    160,
+    10,
+    "white",
+    "hull"
+   ],
+   [
+    200,
+    90,
+    "amber",
+    "hull"
+   ],
+   [
+    247,
+    8,
+    "white",
+    "tip"
+   ]
+  ],
   "lit": {
    "boxes": [
     [
@@ -4198,8 +4278,54 @@
  "probate/hull_heavy_zero": {
   "band": false,
   "windows": [],
-  "nav": [],
-  "markers": [],
+  "nav": [
+   [
+    386,
+    55,
+    "white"
+   ],
+   [
+    53,
+    44,
+    "amber"
+   ],
+   [
+    50,
+    110,
+    "amber"
+   ],
+   [
+    212,
+    11,
+    "beacon"
+   ]
+  ],
+  "markers": [
+   [
+    180,
+    51,
+    "white",
+    "hull"
+   ],
+   [
+    296,
+    48,
+    "white",
+    "hull"
+   ],
+   [
+    220,
+    129,
+    "amber",
+    "hull"
+   ],
+   [
+    200,
+    7,
+    "white",
+    "tip"
+   ]
+  ],
   "lit": {
    "boxes": [
     [

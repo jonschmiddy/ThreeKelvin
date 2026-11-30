@@ -25,3 +25,10 @@ steady but one, the first LED, which blinks slowly (on 1.8 s, off 0.6 s, eased).
 dead light and one that stutters for half a second every few seconds; a B has the stutter,
 rarer; A and S have every light working. The engine plumes are every ship's own and stay; the
 nozzle lips' breathing was Probate's alone and is gone.
+
+Then (Jon, Nov 29, on the lights page): "Yes, but maybe some ... flight lights?" Probate's three
+carry the flight lights Korvan's hulls do, through HullGrade's own `nav` and `markers` in
+art/hull_grade.json (placed by `art/tools/probate_hulls.py`): a white light on the nose (the
+light's spike tip, the medium's nose, the heavy magnet's rim), amber at the tail's top and bottom
+corners, a beacon on the mast or the cab's roof at S, and surface markers that blink at A and S
+(an antenna tip's at S only). They burn and blink by HullGrade's rules, the same as Korvan's.

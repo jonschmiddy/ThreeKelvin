@@ -23,6 +23,12 @@ const GUN_MARGIN := 3
 ## A post seats on the median underside over its column +-8, all 17 present, 12 in from the hull's ends.
 const SEAT_REACH := 8
 const END_IN := 12
+## A hull's underside is its solid hull's: the lowest row of a run at least this many rows tall, so a
+## cable hanging under it, or a thin loop, never holds it up off its cradle (Jon, Nov 29).
+## Why: docs/why/ShipRoom.md#seated-on-solid-hull
+const SOLID := 6
+## Where it can, a post stands under flat hull: its 17 columns' undersides within this many rows.
+const FLAT := 10
 ## The pair keeps at least this share of the berth's old spread.
 const MIN_SPREAD := 0.8
 ## A post's saddle and cradle: its top rows, kept whole when it is cut or grown.
@@ -115,7 +121,7 @@ func _stand_hull(hull: HullData, kit: Array[ModuleData]) -> void:
 	_view = v
 	add_child(v)
 	mounts = YardMounts.mount(v, hull, kit)
-	var under := undersides(body, at.x, at.y)
+	var under := undersides(body, at.x, at.y, SOLID)
 	var pics: Array = mounts.gun_pictures_canvas() if mounts != null else []
 	guns = belly_guns(body, at, under, pics)
 	_place_posts(under, room.tuck(), _hull_with_guns(body, at, pics))
@@ -142,7 +148,8 @@ static func belly_of(img: Image) -> Vector2i:
 
 
 ## Per frame column, the lowest opaque row of `img` with its top left at (`x`, `top`); -1 where none.
-static func undersides(img: Image, x: int, top: int) -> PackedInt32Array:
+## With `solid` over 1, the lowest row of an opaque run at least that tall (a hull's solid underside).
+static func undersides(img: Image, x: int, top: int, solid: int = 1) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(ShipRoom.W)
 	out.fill(-1)
@@ -150,11 +157,31 @@ static func undersides(img: Image, x: int, top: int) -> PackedInt32Array:
 		var X := x + c
 		if X < 0 or X >= ShipRoom.W:
 			continue
+		var run := 0
+		var end := -1
 		for y in range(img.get_height() - 1, -1, -1):
 			if img.get_pixel(c, y).a8 > 0:
-				out[X] = top + y
-				break
+				if run == 0:
+					end = y
+				run += 1
+				if run >= solid:
+					out[X] = top + end
+					break
+			else:
+				run = 0
 	return out
+
+
+## How far the undersides over a post's 17 columns spread, or a big number where one is missing.
+static func roughness(under: PackedInt32Array, c: int) -> int:
+	var lo := 1 << 20
+	var hi := -1
+	for x in range(c - SEAT_REACH, c + SEAT_REACH + 1):
+		if x < 0 or x >= under.size() or under[x] < 0:
+			return 1 << 20
+		lo = mini(lo, under[x])
+		hi = maxi(hi, under[x])
+	return hi - lo
 
 
 ## The guns' pixels that hang below the body's median underside less 6 rows, each run of
@@ -236,9 +263,15 @@ func _place_posts(under: PackedInt32Array, tuck: int, over: Image) -> void:
 			if x0 < 0:
 				x0 = x
 	var cands: Array[int] = []
+	var flat: Array[int] = []
 	for c in range(x0 + END_IN, x1 - END_IN + 1):
 		if _clear(c) and seat_at(under, c) >= 0:
 			cands.append(c)
+			if roughness(under, c) <= FLAT:
+				flat.append(c)
+	# flat hull where it can hold the pair, and any solid hull where it cannot
+	if FLAT > 0 and _pair(flat, old):
+		cands = flat
 	var spread0 := float(old[1] - old[0])
 	var best := [-1, -1, -1]
 	for a in cands:
@@ -255,6 +288,12 @@ func _place_posts(under: PackedInt32Array, tuck: int, over: Image) -> void:
 	post_top = mini(seat_at(under, best[1]), seat_at(under, best[2])) - tuck
 	post_x.assign([int(best[1]) - POST_HALF, int(best[2]) - POST_HALF])
 	_build_posts(over)
+
+
+## Whether any two of `cands` make a pair far enough apart.
+func _pair(cands: Array[int], old: Array) -> bool:
+	var need := maxf(2.0 * POST_HALF + 4.0, MIN_SPREAD * float(old[1] - old[0]))
+	return not cands.is_empty() and float(cands.max() - cands.min()) >= need
 
 
 func _clear(c: int) -> bool:

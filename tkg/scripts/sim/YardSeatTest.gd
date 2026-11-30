@@ -208,7 +208,7 @@ static func mark_share(img: Image, art: Rect2i, m: StringName, at: Array) -> flo
 func _post_rule(s: YardStandSet, tag: String, show: bool) -> void:
 	var img: Image = s._view.canvas() if s._view != null else s._tarp.image
 	var at := Vector2i(s.position + s._view.position) if s._view != null else s.thing.position
-	var under := YardStandSet.undersides(img, at.x, at.y)
+	var under := YardStandSet.undersides(img, at.x, at.y, YardStandSet.SOLID if s._view != null else 1)
 	var seats: Array[int] = []
 	for px in s.post_x:
 		seats.append(YardStandSet.seat_at(under, px + YardStandSet.POST_HALF))
@@ -226,11 +226,32 @@ func _post_rule(s: YardStandSet, tag: String, show: bool) -> void:
 	_ok("%s: both level, the higher seat less the tuck (top %d, seats %s)" % [tag, s.post_top, seats],
 		s.post_top == mini(seats[0], seats[1]) - s.room.tuck())
 	_ok("%s: clear of the belly guns %s" % [tag, s.guns], clear)
+	if s._view != null:
+		_seated(s, tag, img, at, under)
 	_ok("%s: still holding it (spread %.0f of the old %.0f)" % [tag, spread, old], spread >= 0.8 * old)
 	_ok("%s: feet on the berth's row %d" % [tag, s.feet], s.feet == int(ShipRoom.FEET[s.weight]))
 	if s._view != null:
 		_ok("%s: the belly two under the seat row" % tag, at.y + b.x == int(ShipRoom.SEAT[s.weight]) + 2)
 	_ok("%s: inside the picture" % tag, s.thing.position.x >= 0 and s.thing.end.x <= YardFront.W)
+
+
+## Measured off the pixels: over each post's middle, no air between its cradle's top and the hull's
+## solid underside, and solid hull there (not a cable, a gun or nothing). Why: docs/why/ShipRoom.md#seated-on-solid-hull
+func _seated(s: YardStandSet, tag: String, img: Image, at: Vector2i, under: PackedInt32Array) -> void:
+	var gaps: Array[int] = []
+	var solid := true
+	for px in s.post_x:
+		var c := px + YardStandSet.POST_HALF
+		var u := under[c] if c >= 0 and c < under.size() else -1
+		gaps.append(s.post_top - u - 1 if u >= 0 else 999)
+		var lx := c - at.x
+		var run := 0
+		for y in range(u - at.y, maxi(-1, u - at.y - YardStandSet.SOLID), -1):
+			if lx >= 0 and lx < img.get_width() and y >= 0 and img.get_pixel(lx, y).a8 > 0:
+				run += 1
+		solid = solid and u >= 0 and run >= YardStandSet.SOLID
+	_ok("%s: each cradle touches the hull, no air under it (gaps %s)" % [tag, gaps], gaps.max() <= 0)
+	_ok("%s: and solid hull over each cradle" % tag, solid)
 
 
 ## The berths in their places: the light far left, the medium far right, the heavy between and behind.

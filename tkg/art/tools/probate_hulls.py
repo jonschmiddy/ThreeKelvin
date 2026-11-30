@@ -86,6 +86,19 @@ LIGHTS = {
     "medium": [("lens", (173, 9, 9, 9)), ("lens", (182, 9, 10, 9))],
     "heavy": [("panel", (317, 73, 14, 18)), ("lamp", (332, 57, 12, 14)), ("lamp", (332, 91, 12, 14))],
 }
+# The flight lights, as Korvan's hulls carry them (HullGrade's nav and markers; Jon, Nov 29: "some
+# ... flight lights?"): a white light at the nose, amber at the tail's top and bottom corners, the
+# beacon on the mast or cab roof (S only); surface markers on the hull (A and S) and at an
+# antenna's tip (S only). Each nav light's 2x2 sits on the hull's own pixels.
+NAV = {
+    "light": dict(nav=[[264, 30, "white"], [88, 16, "amber"], [85, 84, "amber"], [127, 3, "beacon"]],
+                  markers=[[150, 4, "white", "hull"], [200, 20, "white", "hull"], [140, 88, "amber", "hull"]]),
+    "medium": dict(nav=[[321, 64, "white"], [97, 30, "amber"], [97, 92, "amber"], [246, 14, "beacon"]],
+                   markers=[[160, 10, "white", "hull"], [200, 90, "amber", "hull"], [247, 8, "white", "tip"]]),
+    "heavy": dict(nav=[[386, 55, "white"], [53, 44, "amber"], [50, 110, "amber"], [212, 11, "beacon"]],
+                  markers=[[180, 51, "white", "hull"], [296, 48, "white", "hull"], [220, 129, "amber", "hull"],
+                           [200, 7, "white", "tip"]]),
+}
 # the heavy's magnet: a weld bead right of this column is its rim seam
 SEAM_FROM = {"heavy": 360}
 # Cables lying across plates, traced by their middle (the medium's loop over its three grey
@@ -380,7 +393,12 @@ def main():
         ims[weight] = im
         key = "probate/hull_%s_zero" % weight
         lit = light_parts(im, weight)
-        e = {"band": False, "windows": [], "nav": [], "markers": []}
+        e = {"band": False, "windows": [], "nav": NAV[weight]["nav"], "markers": NAV[weight]["markers"]}
+        for x, y, kind in e["nav"]:
+            on = sum(1 for dx in (0, 1) for dy in (0, 1) if im.getpixel((x + dx, y + dy))[3] > 0)
+            assert on == 4, "%s %s nav light at %d,%d is %d of 4 on the hull" % (weight, kind, x, y, on)
+        for x, y, _c, _w in e["markers"]:
+            assert im.getpixel((x, y))[3] > 0, "%s marker %d,%d is off the hull" % (weight, x, y)
         if lit["boxes"]:
             e["lit"] = lit
         cables = cable_runs(im, weight)
