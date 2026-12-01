@@ -13,9 +13,9 @@ static var path: String = TestRun.scratch("run", "save") if TestRun.active() els
 ## tell CONTINUE from a new run (A.S.H.'s introduction is a new run's only).
 static var restoring := false
 ## Bumped whenever the shape changes; an old file is discarded, never guessed at.
-## 45: no `data` (DATA gone, Nov 28); 44: `hive_drones` (Cygnet 5); 43: `moored_right`; 42 science's.
+## 46: `scrap` + `scrap_seen` (Probate, Dec 1); 45: no `data`; 44: `hive_drones`; 43: `moored_right`.
 ## Why: docs/why/SaveGame.md#version-history
-const VERSION := 45
+const VERSION := 46
 ## The oldest file this build reads. Everything from here to VERSION must load
 ## as what it meant; see 30.
 const OLDEST_READ := 29
@@ -148,6 +148,9 @@ static func _snapshot() -> Dictionary:
 		heat = Run.heat,
 		heat_cap_bonus = Run.heat_cap_bonus,
 		credits = Run.credits,
+		# The scrap pile, and whether a non-Probate HUD shows it yet (VERSION 46).
+		scrap = Run.scrap,
+		scrap_seen = Run.scrap_seen,
 		# Science (VERSION 42): the board as dealt (ids, never re-dealt at a load), the steps
 		# bought on it and the once-a-run black box. DATA left at 45; an older file's is dropped.
 		board = Array(Run.board).map(func(x: StringName) -> String: return String(x)),
@@ -203,6 +206,17 @@ static func _dross_from(d: Dictionary) -> Array[StringName]:
 		for x in (raw as Array):
 			ids.append(StringName(x))
 	return ids
+
+## Credits and scrap. Scrap is VERSION 46: an older save gets a new run's pile for its hull
+## (10 on Probate, else 0), unseen. Read after the hull, which `start_scrap` reads.
+static func _purse_from(d: Dictionary) -> void:
+	Run.credits = int(d.get("credits", 0))
+	if int(d.get("version", VERSION)) < 46:
+		Run.scrap = Run.start_scrap()
+		Run.scrap_seen = false
+		return
+	Run.scrap = maxi(0, int(d.get("scrap", 0)))
+	Run.scrap_seen = bool(d.get("scrap_seen", false))
 
 ## Cygnet 5's kept drones (VERSION 44); a 43 save kept none.
 static func _hive_from(d: Dictionary) -> Array[int]:
@@ -333,7 +347,7 @@ static func load_into_run() -> bool:
 	Run.hp = int(d.get("hp", 1))
 	Run.heat = int(d.get("heat", 0))
 	Run.heat_cap_bonus = int(d.get("heat_cap_bonus", 0))
-	Run.credits = int(d.get("credits", 0))
+	_purse_from(d)
 	Run.fuel = int(d.get("fuel", 0))
 	Run.dross = _dross_from(d)
 	Run.whale_boon = bool(d.get("whale_boon", false))

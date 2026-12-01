@@ -7,9 +7,9 @@ extends RefCounted
 ## Keys a loader reads with int(), float(), str() or bool(): a list or a map there is damage.
 const _TOP_SCALARS: Array[String] = ["started_at", "galaxy_kind", "galaxy_seed", "ascension",
 	"galaxy_spin", "galaxy_name", "galaxy_title", "data", "black_box_spent", "ship_name",
-	"launched_as", "hp", "max_hp", "heat", "heat_cap_bonus", "credits", "fuel", "whale_boon",
-	"next_contract_id", "at", "jumps", "party_jumps", "kills", "hellbender_at", "hellbender_hp",
-	"hellbender_max", "hellbender_moves", "hellbender_ticks", "core_won", "moored_right",
+	"launched_as", "hp", "max_hp", "heat", "heat_cap_bonus", "credits", "scrap", "scrap_seen",
+	"fuel", "whale_boon", "next_contract_id", "at", "jumps", "party_jumps", "kills", "hellbender_at",
+	"hellbender_hp", "hellbender_max", "hellbender_moves", "hellbender_ticks", "core_won", "moored_right",
 	"danger", "system"]
 const _ITEM_SCALARS: Array[String] = ["id", "rarity", "scrap_value", "mount", "turned",
 	"augmented", "kind", "amount"]

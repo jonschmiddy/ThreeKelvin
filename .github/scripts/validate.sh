@@ -1392,6 +1392,11 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet closesavetest 300 \
 	--headless --path "$PROJECT" -- sheet=CloseSaveTest
 }
 
+unit_scraptest() {
+step "Probate's scrap: the pile, its start, the save (VERSION 46) and the HUD's SCRAP"
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet scraptest 300 	"the pile starts per hull, floors at 0, round-trips, an old save gets its hull's start, SCRAP shows per 2B" 	"the scrap pile is wrong" 	--headless --path "$PROJECT" -- sheet=ScrapTest
+}
+
 unit_shipdrifttest() {
 step "The ship does not slide when a module comes off"
 ALLOW_EXTRA="$GATE_LEAKS" GATE_LABEL=shipdrift gate_sheet shipdrifttest 300 \

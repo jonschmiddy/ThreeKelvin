@@ -51,7 +51,7 @@ func _galaxy(sd: int) -> void:
 		tab != null and tab.text == "" and tab.name == "Quests"
 		and tab.get_index() > hud._tab_chart.get_index() + 1
 		and hud._tab_comms.get_index() == tab.get_index() + 1
-		and tab0.end.x < hud._scrap.get_global_rect().position.x)
+		and tab0.end.x < hud._credits.get_global_rect().position.x)
 	_ok("with nothing new, no mark on it", not HudBar.quests_new()
 		and not (tab.get_node("Glyph") as HudBar.PanelGlyph).marked)
 	_hud_fits("none held")

@@ -13,6 +13,10 @@ const ECON_GAP := 8
 const MID_GAP := 24
 ## The fuel bar's empty well.
 const FUEL_WELL := Color("#10161f")
+## Scrap's figure is rust, Probate's money beside credits (Nov 29, 1A).
+const SCRAP_INK := Color("#d9733a")
+## The words step may reword it; one sentence, as every readout's tip.
+const SCRAP_NOTE := "Scrap from wrecks. Probate ships patch their hull with it."
 
 var _row: HBoxContainer
 var _built: bool = false
@@ -37,6 +41,8 @@ var _hull_text: Label
 var _heat_label: Label
 var _heat: BoxGauge
 var _heat_text: Label
+var _credits: HBoxContainer
+## Probate's pile, after CREDITS (Jon, Dec 1, 2B): hidden on another hull until scrap is first gained.
 var _scrap: HBoxContainer
 var _fuel: HBoxContainer
 ## The tank as a bar between FUEL and "23/45" (Jon: "warn:A"). Drawn, flat and
@@ -163,10 +169,14 @@ func _build() -> void:
 	# Why: docs/why/HudBar.md#economy-readouts
 	var econ := HBoxContainer.new()
 	econ.add_theme_constant_override("separation", ECON_GAP)
-	_scrap = Widgets.stat("credits", "")
-	_scrap.add_theme_constant_override("separation", STAT_GAP)
+	_credits = Widgets.stat("credits", "")
+	_credits.add_theme_constant_override("separation", STAT_GAP)
 	# Held at four figures: QUESTS and COMMS sit just left of it and must not move as credits do.
-	_reserve(_scrap.get_node("Value") as Label, "0000")
+	_reserve(_credits.get_node("Value") as Label, "0000")
+	econ.add_child(_hintable(_credits))
+	_scrap = Widgets.stat("scrap", "", SCRAP_INK)
+	_scrap.add_theme_constant_override("separation", STAT_GAP)
+	_reserve(_scrap.get_node("Value") as Label, "00")
 	econ.add_child(_hintable(_scrap))
 	# No cargo here, and fuel sits inside `econ`, or readouts bind to the wrong pair.
 	# Why: docs/why/HudBar.md#economy-readouts
@@ -273,9 +283,12 @@ func refresh() -> void:
 		UITheme.FLARE if over > 0 else UITheme.COLD)
 	_hint(_heat_text, heat_note)
 
-	_value(_scrap, str(Run.credits))
+	_value(_credits, str(Run.credits))
 	# One sentence, in one place (`CreditChit`).
-	_hint(_scrap, CreditChit.WHAT_MONEY_IS)
+	_hint(_credits, CreditChit.WHAT_MONEY_IS)
+	_scrap.visible = Run.scrap_shown()
+	_value(_scrap, str(Run.scrap))
+	_hint(_scrap, SCRAP_NOTE)
 	# Amber at a third of the tank (where the hint fires); red if the dearest jumps would empty it.
 	var state := fuel_state()
 	var shown := Run.fuel
@@ -377,7 +390,7 @@ func tab_rect(which: StringName) -> Rect2:
 
 
 ## THE READOUT A STAT LIVES IN, for an event's result to fly its change to
-## (a harness reads them): "hp" "heat" "credits" "fuel". Not one of them
+## (a harness reads them): "hp" "heat" "credits" "scrap" "fuel". Not one of them
 ## takes a click, and the result only flickers them.
 func stat_nodes(key: String) -> Array:
 	match key:
@@ -386,6 +399,8 @@ func stat_nodes(key: String) -> Array:
 		"heat":
 			return [_heat_label, _heat, _heat_text]
 		"credits":
+			return [_credits]
+		"scrap":
 			return [_scrap]
 		"fuel":
 			return [_fuel]

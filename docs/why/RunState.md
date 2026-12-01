@@ -1418,6 +1418,27 @@ hardpoint asks "does this slot type match"; the hold asks "does this shape fit
 here", and the cell it fits at is information a mount has no use for.
 ```
 
+## Scrap
+
+Above `var scrap: int = 0`:
+
+```text
+SCRAP IS PROBATE'S MONEY, BESIDE CREDITS (Nov 29 1A; built Dec 1). Two words
+share the name: `scrap_module`, `scrap_value` and the found hull's SCRAP below
+still mean selling a part for credits (the words step renames the buttons to
+SELL); `Run.scrap` is the pile.
+
+Jon's Dec 1 picks: every ship has a pile (2B), and on a non-Probate hull the
+HUD's SCRAP stays hidden until the player first gains some (`scrap_seen`, set by
+`add_scrap`), then stays for the run. A Probate hull always shows it and starts
+with 10; any other hull starts at 0, or "first gain" would never happen. Fight
+scrap reaches the pile at once (1A). Only a Probate hull patches with scrap
+outside a station, up to 3/4 (3B), and it may still pay credits for repairs.
+
+Per player like credits, never on the wire: no PROTOCOL change. Not on the
+flight record (`RunHistory`). In the save from VERSION 46 (SaveGame.md).
+```
+
 ## Scrapping
 
 Above `func scrap_module(m: ModuleData) -> void:`:

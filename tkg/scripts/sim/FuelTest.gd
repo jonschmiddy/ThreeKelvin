@@ -769,22 +769,24 @@ func _no_data(hud: HudBar, tag: String, fuel: Rect2) -> void:
 	_ok("%s: nothing of the money group right of FUEL (%s), no \"data\" stat" % [tag, fuel],
 		not after and hud.stat_nodes("data").is_empty())
 	var money := Widgets.tip(CreditChit.WHAT_MONEY_IS)
-	var tips_ok := hud._scrap.tooltip_text == money
-	for p in hud._scrap.get_children():
+	var tips_ok := hud._credits.tooltip_text == money
+	for p in hud._credits.get_children():
 		tips_ok = tips_ok and (p as Control).tooltip_text == money
 	_ok("%s: CREDITS' hover says what money is, and nothing about DATA" % tag,
-		tips_ok and not hud._scrap.tooltip_text.contains("DATA"))
+		tips_ok and not hud._credits.tooltip_text.contains("DATA"))
 
 
 ## THE WORST CASE THE BAR CAN BE ASKED TO HOLD: in a party (the PARTY tab
-## shows), over the heat cap (the long "41 — 19 HULL" form) and 9999 credits. In player mode the row must fit its 932 clip; in developer mode
+## shows), over the heat cap (the long "41 — 19 HULL" form), 9999 credits and 99 scrap shown. In player mode the row must fit its 932 clip; in developer mode
 ## (CARDS, MODULES and the gap before them) it may clip, and the figure prints
 ## so the next thing added here can be weighed against it.
 func _worst(hud: HudBar) -> void:
 	var was_state = Net.state
-	var was := [Run.credits, Run.heat]
+	var was := [Run.credits, Run.heat, Run.scrap, Run.scrap_seen]
 	Net.state = Net.State.HOSTING
 	Run.credits = 9999
+	Run.scrap = 99
+	Run.scrap_seen = true
 	Run.heat = Run.heat_cap() + 19
 	for dev in [false, true]:
 		DevMode.enabled = dev
@@ -801,16 +803,20 @@ func _worst(hud: HudBar) -> void:
 		if dev:
 			continue
 		var heat_v := hud._heat_text.text
-		var credits_v := (hud._scrap.get_node("Value") as Label).text
-		_ok("%s: PARTY shows, heat reads over the cap (\"%s\"), credits \"%s\""
-			% [tag, heat_v, credits_v],
-			hud._tab_party.is_visible_in_tree() and heat_v.ends_with("19 HULL") and credits_v == "9999")
+		var credits_v := (hud._credits.get_node("Value") as Label).text
+		var scrap_v := (hud._scrap.get_node("Value") as Label).text
+		_ok("%s: PARTY shows, heat reads over the cap (\"%s\"), credits \"%s\", scrap \"%s\""
+			% [tag, heat_v, credits_v, scrap_v],
+			hud._tab_party.is_visible_in_tree() and heat_v.ends_with("19 HULL") and credits_v == "9999"
+			and hud._scrap.is_visible_in_tree() and scrap_v == "99")
 		_ok("%s: the row fits its %d px clip (wants %d)" % [tag, int(clip.size.x), need],
 			need <= int(clip.size.x))
 		_no_data(hud, tag, hud.fuel_rect())
 	Net.state = was_state
 	Run.credits = was[0]
 	Run.heat = was[1]
+	Run.scrap = was[2]
+	Run.scrap_seen = was[3]
 	DevMode.enabled = false
 	Sig.dev_mode_changed.emit()
 	await Harness.frames(_tree, 4)

@@ -357,6 +357,11 @@ at 29.
 materials). A 44 save or older still carries it and loads with it dropped: it
 buys nothing now. The board, its steps and the black box are unchanged.
 OLDEST_READ stays at 29.
+46: `scrap` and `scrap_seen` (Probate's scrap, Jon, Dec 1). Every hull holds a
+pile (2B); `scrap_seen` says a non-Probate HUD has shown SCRAP since the first
+gain. A 45 save or older has neither and loads with a new run's pile for the
+hull it was saved in (10 on a Probate hull, else 0), unseen (`_purse_from`,
+read after the hull). OLDEST_READ stays at 29.
 ```
 
 ## Saving

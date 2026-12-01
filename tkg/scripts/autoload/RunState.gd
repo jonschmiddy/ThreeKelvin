@@ -51,6 +51,13 @@ var old_hull: HullData = null
 ## Why: docs/why/RunState.md#moving-ships
 var _undo_move: Dictionary = {}
 var credits: int = 40
+## Scrap, Probate's money beside credits, per player (never synced). Every hull holds a pile (Jon, Dec 1, 2B).
+## Why: docs/why/RunState.md#scrap
+var scrap: int = 0
+## Set the first time scrap is gained: a non-Probate hull shows SCRAP only from then on (2B).
+var scrap_seen: bool = false
+## What a Probate pilot starts with; any other hull starts at 0.
+const START_SCRAP := 10
 ## THE RUN'S DEALT BOARD (pick 2B): nine routine ids, branch-major, FRAME 0-2,
 ## CORE 3-5, DRIVE 6-8, each branch weakest first (`deal_board`). The same at
 ## every Lab of the run. Saved AS IDS, never dealt again at a load: a retuned
@@ -281,6 +288,8 @@ func start_new_run(manufacturer: StringName = &"", w: int = -1) -> void:
 	old_hull = null
 	_undo_move.clear()
 	credits = 40
+	scrap = start_scrap()
+	scrap_seen = false
 	# A full tank, which is now a small one. See FUEL_TANK.
 	fuel = start_fuel()
 	dross = []
@@ -483,7 +492,7 @@ func place_in_hold(m: HoldItem, at: Vector2i = -Vector2i.ONE) -> bool:
 ## Events are measured by snapshot and diff, so the record cannot disagree with the ledger.
 ## Why: docs/why/RunState.md#event-ledger
 func ledger() -> Dictionary:
-	return {credits = credits, fuel = fuel, heat = heat, hp = hp}
+	return {credits = credits, fuel = fuel, heat = heat, hp = hp, scrap = scrap}
 
 
 ## The one disposal door, for cargo and the pad, so sell, scrap and jettison all cover both.
@@ -1408,6 +1417,25 @@ func heal(amount: int) -> int:
 func add_credits(n: int) -> void:
 	credits = maxi(0, credits + n)
 	Sig.resources_changed.emit()
+
+## Floored at 0 like credits. A gain marks the pile seen, so the HUD shows it from then on (2B).
+func add_scrap(n: int) -> void:
+	scrap = maxi(0, scrap + n)
+	if n > 0:
+		scrap_seen = true
+	Sig.resources_changed.emit()
+
+## The pile a new run (or a save from before scrap) starts with: 10 on a Probate hull, else 0.
+func start_scrap() -> int:
+	return START_SCRAP if is_probate() else 0
+
+## True on a Probate hull: the one that patches with scrap in space (Jon, Dec 1).
+func is_probate() -> bool:
+	return hull != null and hull.manufacturer == &"probate"
+
+## Whether the HUD shows SCRAP: always on a Probate hull, on others once any was gained (2B).
+func scrap_shown() -> bool:
+	return is_probate() or scrap_seen or scrap > 0
 
 # ---------------------------------------------------------------------- science
 # The dealt board and the routines bought on it: the run's, never the hull's. DATA is gone
