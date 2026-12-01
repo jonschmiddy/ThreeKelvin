@@ -681,9 +681,15 @@ func _ring(at: Vector2, r: float, col: Color) -> void:
 ## Parts are drawn by this node, not nodes of their own, so the cursor must be position-keyed.
 ## Why: docs/why/MountPoints.md#cursor-shape
 func _get_cursor_shape(at: Vector2) -> CursorShape:
-	if _passive or part_under(at) == null:
-		return Control.CURSOR_ARROW
-	return Control.CURSOR_POINTING_HAND
+	if not _passive and part_under(at) != null:
+		return Control.CURSOR_POINTING_HAND
+	if extra_cursor.is_valid() and bool(extra_cursor.call(at)):
+		return Control.CURSOR_POINTING_HAND
+	return Control.CURSOR_ARROW
+
+
+## Something else under the parts that a click presses (the cutaway's damage spots): true for a hand.
+var extra_cursor := Callable()
 
 
 ## The installed part under a point; a caller that flips it does not care which hardpoint.

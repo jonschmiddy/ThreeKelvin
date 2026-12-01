@@ -1,0 +1,1 @@
+- **Added** — Probate ships show hull damage as holes. Open the ship (click it) and click a hole to weld a plate over it: +5 hull for 5 scrap, up to 3/4 of the hull. The rest needs a station. Not in a fight.

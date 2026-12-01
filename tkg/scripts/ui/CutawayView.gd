@@ -37,6 +37,8 @@ var _src_hidden := false
 var _stand_layer: StandLayer
 var _stage: Control
 var _ship: ShipView
+## A Probate hull's damage, patched here and only here (Jon, Dec 1). Why: docs/why/PatchLayer.md#the-layer
+var _patches: PatchLayer
 var _mounts: MountPoints
 var _panel: PanelContainer
 var _panel_box: VBoxContainer
@@ -150,6 +152,7 @@ func _build() -> void:
 	_stage.add_child(_stand_layer)
 	_stage.add_child(_ship)
 	_ship.zoom(1)
+	_patches = PatchLayer.attach(_ship, true)
 	_mounts = MountPoints.new()
 	_mounts.attach(_ship)
 	_mounts.tooltips = false
@@ -159,6 +162,8 @@ func _build() -> void:
 	_mounts.lifted.connect(_on_lift)
 	_mounts.released.connect(_on_release)
 	_mounts.gui_input.connect(_on_hull_input)
+	_mounts.mouse_exited.connect(func() -> void: _patches.point(null))
+	_mounts.extra_cursor = func(p: Vector2) -> bool: return _patches.point(_spot_at(p))
 
 	_build_left()
 	_build_panel()
@@ -1323,13 +1328,34 @@ func _point(gp: Vector2) -> void:
 ## A click on the hull: on a part, the part's (a lift); on the hull's own
 ## pixels, nothing; on the clear canvas round it, the sky's.
 func _on_hull_input(e: InputEvent) -> void:
+	var mm := e as InputEventMouseMotion
+	if mm != null:
+		_patches.point(_spot_at(mm.position))
+		return
 	var mb := e as InputEventMouseButton
 	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if _mounts.part_under(mb.position) != null or on_hull(_ship, mb.position) or _mounts.hit_drawn(mb.position):
+	# a part first (it lifts), then a damage spot (it patches), then the rest of the hull (nothing)
+	if _mounts.part_under(mb.position) != null or _mounts.hit_drawn(mb.position):
+		return
+	var spot := _spot_at(mb.position)
+	if spot != null:
+		_mounts.accept_event()
+		_patches.press(spot)
+		return
+	if on_hull(_ship, mb.position):
 		return
 	_mounts.accept_event()
 	_sky_click(mb.global_position)
+
+
+## The damage spot under a point in the parts' pixels, or null: never under a drawn part, never
+## while a part is carried (the module covers the hole, Dec 1).
+func _spot_at(p: Vector2) -> PatchSpot:
+	if _patches == null or _carrying() or _mounts.part_under(p) != null or _mounts.hit_drawn(p):
+		return null
+	var q := _patches.get_global_transform().affine_inverse() * (_mounts.get_global_transform() * p)
+	return _patches.spot_at(q)
 
 
 func _gui_input(e: InputEvent) -> void:

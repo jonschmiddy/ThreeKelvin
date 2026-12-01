@@ -243,6 +243,19 @@ func manage_cargo() -> void:
 			if _worth(it2) < _worth(cheapest):
 				cheapest = it2
 		_shed(cheapest)
+	patch_hull()
+
+
+## A Probate pilot patches every spot the rule allows (Dec 1), through the one rule the cutaway asks.
+## Called out of a fight, beside the hold; the rule refuses in one anyway. Returns how many.
+func patch_hull() -> int:
+	var n := 0
+	var s := Run.patchable()
+	while s != null and n < 40:
+		Run.patch(s)
+		n += 1
+		s = Run.patchable()
+	return n
 
 
 ## The fitted part in `slot` a better find would replace: the cheapest.

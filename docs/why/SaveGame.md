@@ -362,6 +362,13 @@ pile (2B); `scrap_seen` says a non-Probate HUD has shown SCRAP since the first
 gain. A 45 save or older has neither and loads with a new run's pile for the
 hull it was saved in (10 on a Probate hull, else 0), unseen (`_purse_from`,
 read after the hull). OLDEST_READ stays at 29.
+47: `patch_spots` and `patch_serial` (Probate patching, Jon, Dec 1): each
+damage spot on a Probate hull as [x, y, kind, r, look, plated, serial], and
+how many spots the hull has opened (a new spot's place is drawn from it).
+Written settled to the hull points. A 46 save or older has none and loads
+with none; the next settle opens spots for its missing hull, so an old
+damaged Probate run shows its holes and has no plates (`_gauges_from`).
+OLDEST_READ stays at 29.
 ```
 
 ## Saving

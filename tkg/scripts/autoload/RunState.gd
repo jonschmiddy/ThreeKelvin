@@ -290,6 +290,9 @@ func start_new_run(manufacturer: StringName = &"", w: int = -1) -> void:
 	credits = 40
 	scrap = start_scrap()
 	scrap_seen = false
+	patch_spots.clear()
+	patch_serial = 0
+	_patch_hull = hull
 	# A full tank, which is now a small one. See FUEL_TANK.
 	fuel = start_fuel()
 	dross = []
@@ -1437,6 +1440,103 @@ func is_probate() -> bool:
 func scrap_shown() -> bool:
 	return is_probate() or scrap_seen or scrap > 0
 
+# ---------------------------------------------------------------------- patching
+# Why: docs/why/RunState.md#patching
+
+## Hull a spot holds, and the scrap a patch costs.
+const PATCH := 5
+## The damage on a Probate hull, open and plated, oldest first. Saved (VERSION 47).
+var patch_spots: Array[PatchSpot] = []
+## How many spots this hull has ever opened: a new spot's place is drawn from it.
+var patch_serial: int = 0
+## The hull the spots are on; another hull starts clean.
+var _patch_hull: HullData = null
+
+## The most a patch may bring the hull to: 3/4 of max hull (Jon's 3B); the rest is station work.
+func patch_cap() -> int:
+	return int(ceil(max_hp() * 0.75))
+
+## The spots, settled to the hull as it is now.
+func spots() -> Array[PatchSpot]:
+	settle_spots()
+	return patch_spots
+
+## The open spots (no plate yet).
+func open_spots() -> Array[PatchSpot]:
+	settle_spots()
+	return patch_spots.filter(func(p: PatchSpot) -> bool: return not p.plated)
+
+## Open spots follow missing hull both ways: one a `PATCH` missing; a repair closes the newest.
+func settle_spots() -> void:
+	if hull != _patch_hull:
+		patch_spots.clear()
+		patch_serial = 0
+		_patch_hull = hull
+	if not is_probate():
+		return
+	var want := maxi(0, (max_hp() - hp) / PATCH)
+	var open: Array[PatchSpot] = patch_spots.filter(func(p: PatchSpot) -> bool: return not p.plated)
+	while open.size() > want:
+		patch_spots.erase(open.pop_back())
+	while open.size() < want:
+		var s := _new_spot()
+		if s == null:
+			break
+		patch_spots.append(s)
+		open.append(s)
+
+func _new_spot() -> PatchSpot:
+	var r := Rng.derive(&"patch", patch_serial)
+	var at := PatchSpots.place(hull, patch_spots, r)
+	if at.x < 0:
+		return null
+	var s := PatchSpot.new()
+	s.at = at
+	s.kind = PatchSpot.KINDS[patch_serial % PatchSpot.KINDS.size()]
+	s.r = 3 + (patch_serial * 7) % 3
+	s.look = 17 + patch_serial * 31
+	s.serial = patch_serial
+	patch_serial += 1
+	return s
+
+## Spots read from a save, on the hull just loaded.
+func keep_spots(list: Array[PatchSpot], serial: int) -> void:
+	patch_spots = list
+	patch_serial = maxi(serial, list.size())
+	_patch_hull = hull
+
+## Why a spot cannot be patched now, or &"" when it can: &"probate", &"fight", &"done",
+## &"station" (hull + 5 would pass 3/4), &"scrap" (under 5). The one rule UI and pilots ask.
+func patch_refusal(s: PatchSpot) -> StringName:
+	if not is_probate():
+		return &"probate"
+	if Router.in_combat():
+		return &"fight"
+	if s == null or s.plated or not patch_spots.has(s):
+		return &"done"
+	if hp + PATCH > patch_cap():
+		return &"station"
+	if scrap < PATCH:
+		return &"scrap"
+	return &""
+
+## Weld a plate over a spot: +5 hull for 5 scrap. False, and nothing changes, when refused.
+func patch(s: PatchSpot) -> bool:
+	settle_spots()
+	if patch_refusal(s) != &"":
+		return false
+	s.plated = true
+	hp = mini(max_hp(), hp + PATCH)
+	add_scrap(-PATCH)
+	return true
+
+## The first open spot a patch would take now, or null: for pilots, which patch whatever they can.
+func patchable() -> PatchSpot:
+	for s in open_spots():
+		if patch_refusal(s) == &"":
+			return s
+	return null
+
 # ---------------------------------------------------------------------- science
 # The dealt board and the routines bought on it: the run's, never the hull's. DATA is gone
 # (Jon, Nov 28): the Lab is paid in materials (`Science.pay`). Why: docs/why/RunState.md#science-data
@@ -1809,6 +1909,8 @@ func transfer_to_hull(h: HullData, paid: int = 0,
 		found = found_hull,
 		# And with what it cuts up for, so backing out keeps its SCRAP.
 		scrap = found_scrap.duplicate(),
+		# And its damage and plates, which a new hull does not carry.
+		patches = [patch_spots.duplicate(), patch_serial],
 	}
 
 	# THE SHARE OF THE SHIP YOU WERE FLYING, plates and all, read before they
@@ -1880,6 +1982,10 @@ func abandon_move() -> void:
 
 	hull = _undo_move.get("hull", hull)
 	hp = int(_undo_move.get("hp", hp))
+	var was_patched: Array = _undo_move.get("patches", [[], 0])
+	var kept: Array[PatchSpot] = []
+	kept.assign(was_patched[0])
+	keep_spots(kept, int(was_patched[1]))
 	add_credits(int(_undo_move.get("paid", 0)))
 	var n: MapGen.MapNode = _undo_move.get("node", null)
 	if n != null:

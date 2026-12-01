@@ -704,7 +704,7 @@ func run_version_test() -> void:
 	check("a new run clears the lead ship's jumps and the badge's seen count", "0 0",
 		"%d %d" % [Run.party_jumps, Run.custodian_seen])
 
-	# THE ASCENSION LEVEL (VERSION 41, Jon, Nov 8; this build writes 46). The
+	# THE ASCENSION LEVEL (VERSION 41, Jon, Nov 8; this build writes 47). The
 	# Hellbender flies only at 7 and up, so the level is saved and comes back;
 	# a 40 save has none and loads at 0, the game a 40 build played, and keeps
 	# a live Hellbender it already had (pulling one mid-chase is worse).
@@ -946,13 +946,14 @@ func _hive_versions() -> void:
 	check("a new run keeps no drones", 0, Run.hive_drones.size())
 
 
-## SCIENCE (VERSION 42, Phase 12): this build writes 46 (DATA left at 45, Nov 28). A 44 save with
+## SCIENCE (VERSION 42, Phase 12): this build writes 47 (DATA left at 45, Nov 28). A 44 save with
 ## DATA in it loads and drops it; a 41 save (the Hellbender's build, its `ascension` key unread
 ## here) and a 40 one load with nothing bought, the black box unspent, no part augmented, and
 ## the board its seed and seat deal; a malformed one is mended, not refused; and a new run after
 ## a used one starts clean.
 func _science_versions() -> void:
-	check("this build writes VERSION 46 (42's science, 43's mooring, 44's drones, 45 no DATA, 46 scrap)", 46, SaveGame.VERSION)
+	check("this build writes VERSION 47 (42's science, 43's mooring, 44's drones, 45 no DATA, 46 scrap, 47 patches)",
+		47, SaveGame.VERSION)
 	Run.start_new_run(&"korvan", 1)
 	var dealt := Run.board.duplicate()
 	check("a new run is dealt a whole board", 9, dealt.size())

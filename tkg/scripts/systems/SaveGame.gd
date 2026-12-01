@@ -13,9 +13,9 @@ static var path: String = TestRun.scratch("run", "save") if TestRun.active() els
 ## tell CONTINUE from a new run (A.S.H.'s introduction is a new run's only).
 static var restoring := false
 ## Bumped whenever the shape changes; an old file is discarded, never guessed at.
-## 46: `scrap` + `scrap_seen` (Probate, Dec 1); 45: no `data`; 44: `hive_drones`; 43: `moored_right`.
+## 47: `patch_spots` + `patch_serial` (Probate patching); 46: `scrap` + `scrap_seen`; 45: no `data`.
 ## Why: docs/why/SaveGame.md#version-history
-const VERSION := 46
+const VERSION := 47
 ## The oldest file this build reads. Everything from here to VERSION must load
 ## as what it meant; see 30.
 const OLDEST_READ := 29
@@ -92,15 +92,9 @@ static func clear() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 static func _snapshot() -> Dictionary:
-	var installed: Array = []
-	for m in Run.installed:
-		installed.append(_module_to(m))
-	var cargo: Array = []
-	for m in Run.cargo:
-		cargo.append(_item_to(m))
-	var pad: Array = []
-	for m in Run.pad:
-		pad.append(_item_to(m))
+	var installed: Array = Run.installed.map(_module_to)
+	var cargo: Array = Run.cargo.map(_item_to)
+	var pad: Array = Run.pad.map(_item_to)
 	var nodes: Array = []
 	for n in Run.map:
 		nodes.append(_node_to(n))
@@ -145,6 +139,9 @@ static func _snapshot() -> Dictionary:
 		old_hull = _hull_to(Run.old_hull) if Run.old_hull != null and not Run.pad.is_empty() else null,
 
 		hp = Run.hp,
+		# A Probate hull's damage spots and plates, settled to its hull points (VERSION 47).
+		patch_spots = Run.spots().map(func(p: PatchSpot) -> Array[int]: return p.to_row()),
+		patch_serial = Run.patch_serial,
 		heat = Run.heat,
 		heat_cap_bonus = Run.heat_cap_bonus,
 		credits = Run.credits,
@@ -206,6 +203,21 @@ static func _dross_from(d: Dictionary) -> Array[StringName]:
 		for x in (raw as Array):
 			ids.append(StringName(x))
 	return ids
+
+## Hull points, heat, and the damage spots hull points leave on a Probate hull (VERSION 47; an
+## older save has none, and the next settle opens its spots). Read after the hull.
+static func _gauges_from(d: Dictionary) -> void:
+	Run.hp = int(d.get("hp", 1))
+	Run.heat = int(d.get("heat", 0))
+	Run.heat_cap_bonus = int(d.get("heat_cap_bonus", 0))
+	var kept: Array[PatchSpot] = []
+	var raw: Variant = d.get("patch_spots", [])
+	if typeof(raw) == TYPE_ARRAY:
+		for row in (raw as Array):
+			var p := PatchSpot.from_row(row)
+			if p != null:
+				kept.append(p)
+	Run.keep_spots(kept, int(d.get("patch_serial", 0)))
 
 ## Credits and scrap. Scrap is VERSION 46: an older save gets a new run's pile for its hull
 ## (10 on Probate, else 0), unseen. Read after the hull, which `start_scrap` reads.
@@ -344,9 +356,7 @@ static func load_into_run() -> bool:
 	# then falls back to the hull it ends in (`RunHistory.record`).
 	Run.launched_as = StringName(str(d.get("launched_as", "")))
 
-	Run.hp = int(d.get("hp", 1))
-	Run.heat = int(d.get("heat", 0))
-	Run.heat_cap_bonus = int(d.get("heat_cap_bonus", 0))
+	_gauges_from(d)
 	_purse_from(d)
 	Run.fuel = int(d.get("fuel", 0))
 	Run.dross = _dross_from(d)

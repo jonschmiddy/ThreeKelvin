@@ -77,7 +77,7 @@ func _purse() -> void:
 
 func _round_trip() -> void:
 	print("the save, VERSION %d" % SaveGame.VERSION)
-	h._ok("the save is VERSION 46", SaveGame.VERSION == 46)
+	h._ok("the save holds scrap (VERSION 46 on)", SaveGame.VERSION >= 46)
 	for m in [&"korvan", &"probate"]:
 		_used(m)
 		Run.add_scrap(17)
