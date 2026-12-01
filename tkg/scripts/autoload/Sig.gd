@@ -64,3 +64,5 @@ signal party_map_changed()
 signal party_fight_changed(at: int)
 ## Sent to one machine only: dodge, block, brace and hull exist only there.
 signal party_fight_swing(at: int, which: int, kind: int, pick: int)
+## A give this ship sent came back (PROTOCOL 21): `why` empty when it landed, else the refusal.
+signal party_give_done(to: int, why: String)

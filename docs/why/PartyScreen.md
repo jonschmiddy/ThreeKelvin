@@ -44,3 +44,34 @@ their business, and `coop-design.md`'s first pillar is that the wallets stay
 separate. What the party shares is exposure, and exposure is exactly these
 four.
 ```
+
+Since Dec 1 the wallets are still apart but a partner can hand you something
+from theirs (see Giving). The rows still print only the four numbers: what a
+partner holds stays theirs to show.
+
+## Giving
+
+Jon, Dec 1: "Why not use the party screen/button as it is now?" then "Yes. Only
+same-system. before the alpha." Co-op had no way to hand a partner anything; the
+only sharing was first-come loot claims.
+
+YOUR HOLD OPENS UNDER THE PARTY. Drag a part from it onto a partner's ship row and
+it is theirs. DRAGGING IS THE CONFIRMATION, the sell counter's rule
+(docs/why/TradeCounter.md#counter-design): nobody gives away a rare by twitching,
+because the thing has to be carried there. So there is no GIVE button.
+
+MONEY IS A FIGURE YOU CARRY. CREDITS and SCRAP sit beside the hold (SCRAP only once
+the HUD shows it, `Run.scrap_shown`). Drag one onto a ship and a small picker asks how
+much: 10, 50 or ALL (`GivePicker`). That click is the give. A step you cannot afford is
+greyed; a click off the picker or Esc gives nothing. The picker is its own layer and is
+built once per drop, so the rows rebuilding under it (every presence) cannot eat the
+click.
+
+THE ROW ANSWERS WHAT IS HELD OVER IT, like the counter's lit edge: a mint edge when it
+will take the drop, red when it will not. Why not is already on the row: NOT HERE
+(another system), IN A FIGHT, LOST. A refusal only the receiver can know, a full hold,
+comes back after the drop: their ship flashes and the thing is back in your hold
+(`Sig.party_give_done`). Flashing, not moving: nothing that can be clicked moves.
+
+The rules, the wire and what a lost link does: docs/why/NetSession.md#gives and
+docs/why/PartyGive.md.

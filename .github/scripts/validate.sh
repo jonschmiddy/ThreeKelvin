@@ -2233,6 +2233,13 @@ if ALLOW_EXTRA='resources still in use at exit|RID allocations of type .* were l
 fi
 }
 
+unit_tradetest() {
+step "Co-op gives: a part, credits and scrap to a partner, every refusal, and a ship leaving mid-give"
+# Jon, Dec 1: trading on the PARTY screen (PROTOCOL 21); nothing made, nothing doubled.
+# Why: docs/why/validate.md#unit_tradetest
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet tradetest 180 	"a give lands once, a refusal brings it back, and a ship leaving never doubles one" 	"co-op gives failed" 	--headless --path "$PROJECT" -- sheet=TradeTest
+}
+
 unit_sciencesimtest() {
 step "The sim pilot flies science"
 # Science (Phase 12): `-- sim science=on|off|ignore` and Policy's choices. The

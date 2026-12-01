@@ -415,6 +415,11 @@ func _refusal_tests() -> void:
 	await _one_refusal("a version 17 peer", PORT_BASE + 36, 17, 0,
 		"Different game version. Host is protocol %d, you are 17." % NetSession.PROTOCOL)
 	ok("PROTOCOL is past 17, when a late ship was dealt a hand at once and the worlds turned at the old pace", NetSession.PROTOCOL >= 18)
+	# GIVES BETWEEN SHIPS (PROTOCOL 21, Jon, Dec 1): a 20 peer answers none of the
+	# five give messages, so a give to it would wait in escrow: turned away
+	await _one_refusal("a version 20 peer", PORT_BASE + 38, 20, 0,
+		"Different game version. Host is protocol %d, you are 20." % NetSession.PROTOCOL)
+	ok("PROTOCOL is past 20, when partners could not give", NetSession.PROTOCOL >= 21)
 	# THE REFUSAL READ LATE (sweep 2): a refused ship that polls after the host has
 	# already shut the socket got "The host left." The race, made certain.
 	# Why: docs/why/NetTest.md#refusal-read-late

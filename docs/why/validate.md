@@ -599,3 +599,12 @@ named by tag `v4`. Each is now the full commit that `v4` pointed at on Nov 14, f
 the tag kept after it in a comment. The versions in use are the same; a later `v4` fix reaches
 the workflow when someone raises the pin.
 ```
+
+
+## unit_tradetest
+
+Dec 1, co-op trading (PROTOCOL 21): `-- sheet=TradeTest`. Three ships on loopback
+give credits, scrap and a part; every refusal (HOLD FULL, NOT HERE, IN A FIGHT, NOT
+ENOUGH, LOST) leaves both purses as they were; the host drops repeats, strangers and a
+yes from the wrong ship; and a receiver, giver or host leaving with a give in the air
+never doubles it. Then the ship side on the real Run. docs/why/TradeTest.md.

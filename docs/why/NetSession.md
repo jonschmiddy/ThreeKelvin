@@ -176,6 +176,11 @@ This is cheap to raise and very expensive to have forgotten.
 20: a presence carries `docked`, so partners at a station take a docked ship
    off LOCAL and show it dock and undock (docs/why/SectorScreen.md#partners).
    A 19 build sends none, and its docked ship would stand out on LOCAL.
+21: GIVES BETWEEN SHIPS (Jon, Dec 1: co-op trading, before the alpha). Five
+   new messages: `_give_at_host`, `_give_offer_to`, `_give_answer_at_host`,
+   `_give_final_to` and `_give_done_to`, and `Sig.party_give_done`. A 20
+   build answers none of them, so a give to it would sit in the giver's
+   escrow until the party broke up, and count as given then.
 ```
 
 ## Take timeout
@@ -1078,3 +1083,45 @@ polled after that held the refusal and ENet's disconnect in one read; ENet's dis
 the peer's queues, the refusal was dropped, and the player was told "The host left." instead of
 why. nettest saw it once under load (sweep 2); `NetTest._refusal_read_late` makes it certain.
 A refused ship is not on the roster, so its messages are dropped meanwhile (`_member_sender`).
+
+## Gives
+
+Above `func give(to: int, kind: int, item: HoldItem = null, amount: int = 0) -> String:`:
+
+```text
+A part from the hold, or some credits or scrap, handed to a partner in the
+same system (Jon, Dec 1). The PARTY screen calls it when something is
+dropped on a partner's ship.
+
+ONE PATH, THE SHAPE OF A CLAIM. Like `_claim_at_host`, the giver asks and
+the host answers: nothing is decided peer to peer. Unlike a claim it takes
+two ships' say: the host checks what the roster can tell it (both on it,
+both alive, same system, neither in a fight, a row it can read), and only
+the receiver can tell whether a part fits its hold, so the host offers it
+and waits for a yes. Five messages:
+
+  giver   -> host      _give_at_host(serial, to, kind, row)
+  host    -> receiver  _give_offer_to(gid, from, kind, row, at)
+  receiver -> host     _give_answer_at_host(gid, why)
+  host    -> receiver  _give_final_to(gid)              on a yes
+  host    -> giver     _give_done_to(serial, to, why)    always
+
+The giver's thing is already off its ship when the first leaves
+(`PartyGive.take_out`, saved); the receiver takes it in only at the final,
+and saves. Who keeps what when a link dies in between is
+docs/why/PartyGive.md#link-loss: every case the host sees is exact, and the
+one it cannot see loses a give rather than making two.
+
+NO DUPES FROM REPEATS. Each giver numbers its gives, and the host drops a
+serial it has seen from that sender, or an older one. A give id is the
+host's, and the receiver answers only an id it was offered, from its own
+seat: a third ship cannot answer for it.
+
+WHAT THE HOST DOES NOT CHECK: whether the giver really had it. Every
+machine owns its run, as it owns the build its presence says, so the host
+holds the row to the shape a save writes (`give_row_ok`) and no more. A
+hacked client could mint a part; it could edit its own save just as well.
+
+BOTS NEVER GIVE. BotPilot has no call to `give`; a bot is a player and
+takes gives like any other ship.
+```

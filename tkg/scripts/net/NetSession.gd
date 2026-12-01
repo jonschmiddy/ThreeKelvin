@@ -7,7 +7,7 @@ extends Node
 ## Bump on any change to the messages or the meaning of their fields.
 ## Cheap to raise, very expensive to forget: a mismatch is refused at the door.
 ## Why: docs/why/NetSession.md#protocol-versions
-const PROTOCOL: int = 20
+const PROTOCOL: int = 21
 
 ## Generous: giving up early costs a wreck, assuming costs the party's economy.
 ## Why: docs/why/NetSession.md#take-timeout
@@ -298,6 +298,7 @@ func leave_party() -> void:
 	dive_ascension = 0
 	galaxy_jumps = 0
 	_jumps_said.clear()
+	_forget_gives()
 	_set_state(State.OFFLINE)
 	Sig.party_changed.emit()
 
@@ -844,6 +845,7 @@ func _on_peer_disconnected(id: int) -> void:
 	spots.erase(id)
 	flights.erase(id)
 	_jumps_said.erase(id)
+	_gives_lost_peer(id)
 	if roster.erase(id):
 		_builds.erase(id)
 		_push_roster()
@@ -1609,6 +1611,244 @@ func _forget_claims() -> void:
 	_claims_dirty = false
 
 
+# --- gives between ships (PROTOCOL 21) ------------------------------------
+# Giver -> host -> receiver -> host -> both: one path, the host checks, the receiver decides room.
+# Why: docs/why/NetSession.md#gives
+
+## This ship's end of a give. `-- nettest` sets one per session, as its sessions share one Run.
+var give_side: PartyGive = PartyGive.new()
+## Giver: the last serial said, so the host can tell a give from a repeat of it.
+var _give_serial := 0
+## Host: offered and not yet answered, by give id: {from, serial, to, kind, row}.
+var _gives_open: Dictionary = {}
+var _give_id := 0
+## Host: each sender's last serial; a repeat or an older one is dropped.
+var _give_last: Dictionary = {}
+## Receiver: said yes to, by give id -> the giver's peer id, until the host says final.
+var _gives_said: Dictionary = {}
+## What a given part is held to, made once: a module's save row and a crate's.
+static var _give_models: Array[Dictionary] = []
+## Test seam (`-- nettest`): offers wait here unanswered until `release_offers()`, so a ship
+## can leave with a give in the air. Never set from game code.
+var hold_offers := false
+var _held_offers: Array = []
+## A bound on what a hostile peer can pile up on the host.
+const GIVES_OPEN_MAX := 64
+## Far above any purse in play.
+const GIVE_AMOUNT_MAX := 1000000
+## Affixes a given part may name: twice the most any part carries.
+const GIVE_AFFIXES_MAX := 8
+
+
+## Why a give from `from` to `to` breaks the rules every machine can see, or "".
+## Same system, both alive, neither in a fight (Jon, Dec 1).
+func give_rule(from: int, to: int) -> String:
+	if state != State.DIVING:
+		return PartyGive.NOT_HERE
+	if to == from or not roster.has(to) or not roster.has(from):
+		return PartyGive.GONE
+	var a := build_of(from)
+	var b := build_of(to)
+	if a == null or b == null:
+		return PartyGive.NOT_HERE
+	if a.dead or b.dead:
+		return PartyGive.LOST
+	var at := where_is(from)
+	if at < 0 or at != where_is(to) or bool(roster[from].get("away", false)) \
+			or bool(roster[to].get("away", false)):
+		return PartyGive.NOT_HERE
+	for f: SharedFight in fights.values():
+		if not f.over and (f.crew.has(from) or f.crew.has(to)):
+			return PartyGive.IN_FIGHT
+	return ""
+
+
+## Hand a part, or `amount` credits or scrap, to partner `to`. "" once it is on its way (the
+## answer is `Sig.party_give_done`); else why not, and nothing moved.
+## Why: docs/why/NetSession.md#gives
+func give(to: int, kind: int, item: HoldItem = null, amount: int = 0) -> String:
+	if not _can_talk():
+		return PartyGive.GONE
+	var why := give_rule(local_id(), to)
+	if why == "":
+		why = give_side.can_give(kind, item, amount)
+	if why != "":
+		return why
+	_give_serial += 1
+	var row := {}
+	row.merge(give_side.take_out(_give_serial, kind, item, amount))
+	if is_host():
+		_open_give(1, _give_serial, to, kind, row)
+	else:
+		_give_at_host.rpc_id(1, _give_serial, to, kind, row)
+	return ""
+
+
+## The test seam's other half: answer every held offer now, in order. Nothing once the party is gone.
+func release_offers() -> void:
+	hold_offers = false
+	var held := _held_offers
+	_held_offers = []
+	if not _can_talk():
+		return
+	for o: Array in held:
+		_offered(o[0], o[1], o[2], o[3], o[4])
+
+
+## Only the giver's own serial and the row travel; what it is worth is the receiver's business.
+@rpc("any_peer", "call_remote", "reliable")
+func _give_at_host(serial: int, to: int, kind: int, row: Dictionary) -> void:
+	var who := _member_sender()
+	if who != 0:
+		_open_give(who, serial, to, kind, row)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _give_offer_to(gid: int, from: int, kind: int, row: Dictionary, at: int) -> void:
+	_offered(gid, from, kind, row, at)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _give_answer_at_host(gid: int, why: String) -> void:
+	var who := _member_sender()
+	if who != 0:
+		_answered(who, gid, why)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _give_final_to(gid: int) -> void:
+	_made_final(gid)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _give_done_to(serial: int, to: int, why: String) -> void:
+	_give_done(serial, to, why)
+
+
+## Host: the rules, then an offer to the receiver. A refusal goes straight back to the giver.
+func _open_give(from: int, serial: int, to: int, kind: int, row: Dictionary) -> void:
+	# One message per serial: a repeat, or an older one, changes nothing.
+	if serial <= int(_give_last.get(from, 0)):
+		return
+	_give_last[from] = serial
+	var why := give_rule(from, to)
+	if why == "" and (not give_row_ok(kind, row) or _gives_open.size() >= GIVES_OPEN_MAX):
+		why = PartyGive.CANT
+	if why != "":
+		_tell_giver(from, serial, to, why)
+		return
+	_give_id += 1
+	_gives_open[_give_id] = {from = from, serial = serial, to = to, kind = kind}
+	if to == 1:
+		_offered(_give_id, from, kind, row, where_is(to))
+	else:
+		_give_offer_to.rpc_id(to, _give_id, from, kind, row, where_is(to))
+
+
+## Receiver: room and place are this ship's to judge. A yes holds the cells; nothing arrives yet.
+func _offered(gid: int, from: int, kind: int, row: Dictionary, at: int) -> void:
+	if hold_offers:
+		_held_offers.append([gid, from, kind, row, at])
+		return
+	var why := give_side.accept(gid, from, kind, row, at)
+	if why == "":
+		_gives_said[gid] = from
+	if is_host():
+		_answered(1, gid, why)
+	else:
+		_give_answer_at_host.rpc_id(1, gid, why)
+
+
+## Host: final to the receiver first, then the giver told. A giver that left still gave it.
+## Why: docs/why/PartyGive.md#link-loss
+func _answered(by: int, gid: int, why: String) -> void:
+	var g: Dictionary = _gives_open.get(gid, {})
+	if g.is_empty() or int(g.to) != by:
+		return
+	_gives_open.erase(gid)
+	if why != "" and not PartyGive.REFUSALS.has(why):
+		why = PartyGive.CANT
+	if why == "":
+		if by == 1:
+			_made_final(gid)
+		else:
+			_give_final_to.rpc_id(by, gid)
+	_tell_giver(int(g.from), int(g.serial), by, why)
+
+
+func _tell_giver(from: int, serial: int, to: int, why: String) -> void:
+	if from == 1:
+		_give_done(serial, to, why)
+	elif roster.has(from) and multiplayer.get_peers().has(from):
+		_give_done_to.rpc_id(from, serial, to, why)
+
+
+func _made_final(gid: int) -> void:
+	if not _gives_said.has(gid):
+		return
+	var from := int(_gives_said[gid])
+	_gives_said.erase(gid)
+	var what := give_side.take_in(gid)
+	if what != "":
+		var who := name_of(from)
+		Run.log_line("%s gave you %s." % [who if who != "" else "A partner", what], &"good")
+
+
+func _give_done(serial: int, to: int, why: String) -> void:
+	if why == "":
+		give_side.gave(serial)
+	else:
+		give_side.put_back(serial)
+	Sig.party_give_done.emit(to, why)
+
+
+## Host: a receiver that left never got it, so its giver takes it back.
+func _gives_lost_peer(id: int) -> void:
+	_give_last.erase(id)
+	for gid: int in _gives_open.keys():
+		var g: Dictionary = _gives_open[gid]
+		if int(g.to) == id:
+			_gives_open.erase(gid)
+			_tell_giver(int(g.from), int(g.serial), id, PartyGive.GONE)
+
+
+## The party is gone: a give sent counts as given, one held is let go. Never both kept.
+## Why: docs/why/PartyGive.md#link-loss
+func _forget_gives() -> void:
+	give_side.forget_out()
+	give_side.let_go_all()
+	_gives_open.clear()
+	_gives_said.clear()
+	_give_last.clear()
+	_held_offers.clear()
+
+
+## A given row as the receiver reads it: one amount, or a part written the way a save writes one.
+static func give_row_ok(kind: int, row: Dictionary) -> bool:
+	if kind == PartyGive.Kind.CREDITS or kind == PartyGive.Kind.SCRAP:
+		var n: Variant = row.get("amount")
+		return row.size() == 1 and typeof(n) == TYPE_INT and int(n) > 0 and int(n) <= GIVE_AMOUNT_MAX
+	if kind != PartyGive.Kind.PART or typeof(row.get("id")) != TYPE_STRING:
+		return false
+	if _give_models.is_empty():
+		_give_models.append(SaveGame.item_wire(ModuleData.new()))
+		_give_models.append(SaveGame.item_wire(MaterialData.new()))
+	var crate := str(row.get("kind", "")) == "material"
+	if not _like(row, _give_models[1] if crate else _give_models[0], WORD_MAX):
+		return false
+	var cell: Variant = row.get("hold_at", [])
+	for v: Variant in cell:
+		if typeof(v) != TYPE_INT:
+			return false
+	var fx: Variant = row.get("affixes", [])
+	if (fx as Array).size() > GIVE_AFFIXES_MAX:
+		return false
+	for a: Variant in fx:
+		if typeof(a) != TYPE_STRING or str(a).length() > WORD_MAX:
+			return false
+	return true
+
+
 # --- fights, on the host --------------------------------------------------
 
 func _fight_ask_ok(ids: PackedStringArray, hp: PackedInt32Array, brace: PackedInt32Array,
@@ -1963,6 +2203,7 @@ func _drop(message: String) -> void:
 	# whose host left flies on at the count it had and its boss never shrinks
 	galaxy_jumps = 0
 	_jumps_said.clear()
+	_forget_gives()
 	_set_state(State.FAILED)
 	Sig.party_failed.emit(message)
 

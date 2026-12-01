@@ -494,6 +494,20 @@ static func _item_from(e: Variant) -> HoldItem:
 	return _module_from(e)
 
 
+## A hold item as a give carries it between ships (`NetSession.give`): the save's own row.
+static func item_wire(m: HoldItem) -> Dictionary[String, Variant]:
+	var out: Dictionary[String, Variant] = {}
+	var raw := _item_to(m)
+	for k: Variant in raw:
+		out[str(k)] = raw[k]
+	return out
+
+
+## A given row back into an item, or null for a part this build does not know.
+static func item_of(row: Dictionary) -> HoldItem:
+	return _item_from(row)
+
+
 static func _module_to(m: ModuleData) -> Dictionary:
 	var affixes: Array = []
 	for a in m.affixes:
