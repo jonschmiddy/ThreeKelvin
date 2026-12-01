@@ -28,7 +28,10 @@ It reads the same tables the rig bench does (the slot counts, `HULL_MOUNTS`,
 - mounts are numbered in the order grades open them, with A and S marked;
 - the page saves through the artifact `db` capability (collection `rigs`, one doc per
   hull) and through `downloads` (rigging-<manufacturer>.json, which `read_rig.py`
-  finds); `read_rig.py --apply` writes either into `HULL_MOUNTS`.
+  finds); `read_rig.py --apply` writes either into `HULL_MOUNTS` (Probate's through
+  `apply_mounts.py`, as probate_hulls.py owns its mounts);
+- a gun is tinted red where it hangs over air (GunOverlapTest's seat rule), and an unbranded
+  gun wears the manufacturer's paint where it has a copy.
 
 The gun pictures are the ones `ship_guns.py` installs in art/sprites/guns (already 60%
 of the drawn size). `--guns-src DIR` runs `ship_guns.install` on an artist's folder
@@ -198,6 +201,8 @@ def guns(src, manufacturer, gun_dir):
     sizes = module_sizes(src, mods)
     table = json.load(io.open(os.path.join(gun_dir, 'guns.json'), encoding='utf-8'))
     game = installed()
+    mine = os.path.join(GUNS, manufacturer, 'guns.json')
+    own = json.load(io.open(mine, encoding='utf-8')) if os.path.exists(mine) else {}
     out = []
 
     def order(gid):
@@ -214,6 +219,12 @@ def guns(src, manufacturer, gun_dir):
                 continue
             w, h, _r = pt.decode(p)
             sides[side] = dict(img=b64(p), w=w, h=h, ax=e['anchor'][0], ay=e['anchor'][1])
+        # an unbranded gun is drawn in the hull manufacturer's paint where it has a copy
+        # (ShipGun.of with the manufacturer, `manufacturer_guns.py`)
+        for side, e in own.get(gid, {}).items():
+            p = os.path.join(GUNS, manufacturer, e['file'])
+            if side in sides and os.path.exists(p) and mf == '':
+                sides[side]['img'] = b64(p)
         if not sides:
             continue
         icon = os.path.join(MODULES, gid + '.png')

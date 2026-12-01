@@ -61,6 +61,8 @@ button.chip{font:400 12px var(--display)}
 .gun{z-index:5;pointer-events:auto;cursor:grab}
 .gun.holdicon{outline:1px dashed var(--bad);outline-offset:-1px;background:#ff6b5a22}
 .gun.closed{opacity:.18}
+.air{z-index:6;pointer-events:none;background:#ff2a1e;opacity:.55;-webkit-mask-size:100% 100%;mask-size:100% 100%;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .box{position:absolute;pointer-events:none;z-index:6;outline:1px dashed #8e9bb066;outline-offset:-1px}
 .box.hit{outline:2px solid var(--bad);outline-offset:-2px;background:#ff6b5a33}
 .guide{position:absolute;background:var(--go);pointer-events:none;z-index:7;opacity:.85}
@@ -125,7 +127,7 @@ details p{font:11.5px/1.9 var(--mono);color:var(--dim);margin:8px 0 0}
 <h1>Mount Placer</h1>
 <p class="lede">Drag a mount or its gun. <b>Guns are drawn at their in-game size</b>, standing on the mount the way
 the game stands them. <b>System and utility mounts show the box their part fills</b> in the refit, cells drawn in;
-pick which part size under Mounts. Red means two gun boxes, or two part boxes, overlap. Changes save for Claude by themselves.</p>
+pick which part size under Mounts. Red means two gun boxes, or two part boxes, overlap; a gun tinted red hangs over air. Changes save for Claude by themselves.</p>
 </header>
 
 <div class="bar">
@@ -219,6 +221,43 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 
 // ------------------------------------------------------------------ state
 function H(){ return D.hulls[st.hull]; }
+
+// GunOverlapTest's seat rule: nothing past the gun's contact row over air, its foot within a row
+// of the hull. Masks are read from the pictures once they decode; until then nothing is judged.
+const MASK = {};
+function maskOf(b64){
+  if(MASK[b64] !== undefined) return MASK[b64];
+  MASK[b64] = null;
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, im.width, im.height).data, a = new Uint8Array(im.width * im.height);
+    for(let k = 0; k < a.length; k++) a[k] = d[k * 4 + 3] >= 128 ? 1 : 0;
+    MASK[b64] = {w:im.width, h:im.height, a:a};
+    clearTimeout(maskOf.t); maskOf.t = setTimeout(() => { render(); panel(); }, 30);
+  };
+  im.src = "data:image/png;base64," + b64;
+  return null;
+}
+function airOf(h, q, gid, side){
+  const g = GUN[gid], s = g && g.sides[side]; if(!s) return null;
+  const hm = maskOf(h.img), gm = maskOf(s.img); if(!hm || !gm) return null;
+  const at = [Math.round(q[0]), Math.round(q[1])], foot = side === "top" ? s.ay - 1 : s.ay;
+  const on = (x, y) => x >= 0 && y >= 0 && x < hm.w && y < hm.h && hm.a[y * hm.w + x] === 1;
+  let air = 0, gap = 0;
+  for(let gy = 0; gy < gm.h; gy++) for(let gx = 0; gx < gm.w; gx++){
+    if(!gm.a[gy * gm.w + gx]) continue;
+    const hx = at[0] - s.ax + gx, hy = at[1] - s.ay + gy;
+    if((side === "top" ? gy >= s.ay : gy < s.ay) && !on(hx, hy)) air++;
+    if(gy === foot){
+      let d = 0;
+      for(; d < 99; d++){ const y = side === "top" ? at[1] + d : at[1] - 1 - d; if(y < 0 || y >= hm.h){ d = 99; break; } if(on(hx, y)) break; }
+      gap = Math.max(gap, d);
+    }
+  }
+  return {air:air, gap:gap, bad:!(air === 0 && gap <= 1)};
+}
 function longestFor(side){
   let best = null, bw = -1;
   D.guns.forEach(g => { const s = g.sides[side]; if(s && s.w > bw){ best = g.id; bw = s.w; } });
@@ -442,6 +481,12 @@ function render(){
     place(im, b.x, b.y, b.w, b.h);
     im.addEventListener("pointerdown", ev => { if(ev.button !== 0) return; ev.stopPropagation(); startDrag(ev, {k:"weapon", i:i}); });
     if(st.boxes && open){ const bx = el("div", "box" + (bad.has(i) ? " hit" : "")); place(bx, b.x, b.y, b.w, b.h); }
+    const air = open && !b.hold ? airOf(h, q, e.load[i], e.guns[i]) : null;
+    if(air && air.bad){
+      const a = el("div", "air"); place(a, b.x, b.y, b.w, b.h);
+      a.style.webkitMaskImage = a.style.maskImage = "url(data:image/png;base64," + b.img + ")";
+      im.title += "  hangs over air: " + air.air + " px past its contact row, foot " + air.gap + " rows off the hull";
+    }
   });
 
   if(drag && drag.gx != null){ const g = el("div", "guide"); g.style.left = ((PAD.l + drag.gx) * z) + "px"; g.style.top = "0"; g.style.width = "1px"; g.style.height = stage.style.height; }
@@ -620,6 +665,11 @@ function checks(){
     const g = GUN[e.load[i]];
     if(isOpen(h, "weapon", i) && g && !g.sides[e.guns[i]])
       L.push(['bad', 'weapon ' + (i + 1) + ': ' + esc(g.name) + ' has no ' + e.guns[i] + ' drawing (hold icon)']);
+  });
+  e.weapon.forEach((q, i) => {
+    const a = isOpen(h, "weapon", i) ? airOf(h, q, e.load[i], e.guns[i]) : null;
+    if(a && a.bad) L.push(['bad', 'weapon ' + (i + 1) + ': ' + esc(GUN[e.load[i]].name) + ' hangs over air (' + a.air +
+      ' px past its contact row, foot ' + a.gap + ' rows off the hull; the seat rule GunOverlapTest uses)']);
   });
   const ph = partHits(h);
   const fpSay = ["system","utility"].map(S => S + " " + fpShapes(S).map(f => f.w + "\u00d7" + f.h).join("+")).join(", ");
@@ -920,7 +970,7 @@ render(); panel(); tick();
 requestAnimationFrame(recentre);
 initDb();
 // for the headless check: the boxes as drawn, in sprite px
-window.__placer = {D:D, st:st, E:E, gunBox:gunBox, liveHits:liveHits, worstCase:worstCase, pickHull:pickHull,
+window.__placer = {D:D, st:st, E:E, gunBox:gunBox, airOf:airOf, liveHits:liveHits, worstCase:worstCase, pickHull:pickHull,
   partBoxes:partBoxes, partHits:partHits, fpShapes:fpShapes, panel:panel, checks:checks,
   render:render, setZoom:z => { const b = document.querySelector('[data-z="' + z + '"]'); if(b) b.click(); else { st.zoomSet = z; render(); } }, exportState:exportState, gdBlock:gdBlock};
 })();

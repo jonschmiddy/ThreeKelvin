@@ -114,6 +114,10 @@ def apply(hulls, everything, dry):
         h = hulls[key]
         if not (everything or h['edited']):
             continue
+        # Probate's mounts live in probate_hulls.py, which re-splices HULL_MOUNTS: write them there
+        if key.startswith('probate/'):
+            print('%s: Probate, not written here; run apply_mounts.py on this file' % key)
+            continue
         if 'guns' in h and len(h['guns']) != len(h['weapon']):
             print('%s: %d weapon points but %d sides, not written' % (key, len(h['weapon']), len(h['guns'])))
             continue
