@@ -53,17 +53,17 @@ FILES = {"light": ["light_final.png", "L1_final.png"], "medium": ["medium_final.
 # Systems and utilities are points inside the hull.
 MOUNTS = {
     "light": dict(
-        weapon=[(200, "top"), (196, "belly"), (124, "top")],
-        system=[(140, 66), (132, 24), (100, 66)],
-        utility=[(150, 32), (224, 29), (120, 80)]),
+        weapon=[(150, "belly", 89), (130, "top", 8), (-7, "belly", -48)],
+        system=[(101, 67), (126, 67), (160, 67)],
+        utility=[(171, 12), (156, 36), (194, 28)]),
     "medium": dict(
-        weapon=[(292, "top"), (286, "belly"), (124, "top"), (122, "belly")],
-        system=[(205, 60), (120, 60), (262, 62)],
-        utility=[(150, 60), (240, 62), (298, 72)]),
+        weapon=[(229, "belly", 92), (139, "top", 17), (135, "belly", 101), (-13, "belly", -65)],
+        system=[(135, 39), (135, 75), (220, 61)],
+        utility=[(294, 47), (265, 23), (247, 21)]),
     "heavy": dict(
-        weapon=[(284, "top"), (296, "belly"), (70, "top"), (166, "belly"), (220, "belly")],
-        system=[(220, 86), (85, 78), (270, 86)],
-        utility=[(175, 86), (222, 25)]),
+        weapon=[(227, "belly", 130), (300, "top", 50), (91, "top", 44), (161, "belly", 127), (342, "belly", -60)],
+        system=[(91, 77), (162, 83), (269, 85)],
+        utility=[(205, 27), (324, 83)]),
 }
 
 
@@ -342,12 +342,14 @@ def mounts(im, weight):
     weapon, guns = [], []
     for w in d["weapon"]:
         x, side = w[0], w[1]
-        top, bottom = column(im, x)
-        row = top if side == "top" else bottom + 1
-        # a row set by hand on the mount editor page (apply_mounts.py) wins over the art's
+        # a row set by hand on the Mount Placer (apply_mounts.py) wins over the art's, and may be a
+        # spare parked off the picture, where the art has no column to read
         rows = [v for v in w[2:] if isinstance(v, int)]
         if rows:
             row = rows[0]
+        else:
+            top, bottom = column(im, x)
+            row = top if side == "top" else bottom + 1
         weapon.append((x, row))
         guns.append(side)
     for kind in ("system", "utility"):

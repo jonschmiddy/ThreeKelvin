@@ -61,6 +61,8 @@ var post_w: int = 39
 var post_top: int = 0
 ## The belly guns' spans (with their margin) the posts keep clear of, in frame columns.
 var guns: Array[Vector2i] = []
+## A post stands behind a belly gun, seated on the hull over it (no clear level pair: Jon, Dec 1).
+var behind_gun := false
 ## Each post's saddle and column (`_posts`, it sinks) and its base (`_bases`, it never moves, drawn over the column).
 var _posts: Array[TextureRect] = []
 var _bases: Array[TextureRect] = []
@@ -250,11 +252,13 @@ static func _hull_with_guns(body: Image, at: Vector2i, pics: Array) -> Image:
 			g.resize(int(r.size.x), int(r.size.y), Image.INTERPOLATE_NEAREST)
 		m.blend_rect(g, Rect2i(Vector2i.ZERO, g.get_size()), Vector2i(r.position))
 	m.set_meta(&"at", at)
+	m.set_meta(&"body", body)
 	return m
 
 
-## The two posts by the rule: the clear pair nearest the berth's old posts, both level.
-## Why: docs/why/ShipRoom.md#posts-clear-the-guns
+## The two posts by the rule: the clear pair nearest the berth's old posts, both level. Where no
+## level pair clears the belly guns, a post may stand behind one, seated on the hull's own underside
+## (Jon, Dec 1: "the guns hang down"). Why: docs/why/ShipRoom.md#posts-clear-the-guns
 func _place_posts(under: PackedInt32Array, tuck: int, over: Image) -> void:
 	var c0 := room.centre(weight)
 	var half := int(ShipRoom.APART[weight]) / 2
@@ -266,38 +270,54 @@ func _place_posts(under: PackedInt32Array, tuck: int, over: Image) -> void:
 			x1 = x
 			if x0 < 0:
 				x0 = x
+	var clear := _candidates(under, x0, x1, old, true)
+	behind_gun = false
+	var best := _best_pair(clear, under, old, true)
+	if best[0] < 0:
+		best = _best_pair(_candidates(under, x0, x1, old, false), under, old, true)
+		behind_gun = best[0] >= 0
+	if best[0] < 0:
+		best = _best_pair(clear, under, old, false)
+	if best[0] < 0:
+		# no pair at all: say which hull and span, and stand it at the old spots
+		push_error("ship room: no pair of posts clears the %s's belly guns %s" % [HullData.weight_name(weight), guns])
+		best = PackedInt32Array([0, int(old[0]), int(old[1])])
+	post_top = mini(seat_at(under, best[1]), seat_at(under, best[2])) - tuck
+	post_x.assign([int(best[1]) - POST_HALF, int(best[2]) - POST_HALF])
+	_build_posts(over)
+
+
+## The columns a post may stand on: solid hull 12 in from its ends, clear of the belly guns unless
+## `clear` is off; the flat ones where they can hold a pair.
+func _candidates(under: PackedInt32Array, x0: int, x1: int, old: Array, clear: bool) -> Array[int]:
 	var cands: Array[int] = []
 	var flat: Array[int] = []
 	for c in range(x0 + END_IN, x1 - END_IN + 1):
-		if _clear(c) and seat_at(under, c) >= 0:
+		if (not clear or _clear(c)) and seat_at(under, c) >= 0:
 			cands.append(c)
 			if roughness(under, c) <= FLAT:
 				flat.append(c)
 	# flat hull where it can hold the pair, and any solid hull where it cannot
 	if FLAT > 0 and _pair(flat, old):
-		cands = flat
+		return flat
+	return cands
+
+
+## [cost, a, b]: the pair of `cands` far enough apart nearest the old posts, both seats within LEVEL
+## rows when `level`; cost -1 when there is none.
+func _best_pair(cands: Array[int], under: PackedInt32Array, old: Array, level: bool) -> PackedInt32Array:
 	var spread0 := float(old[1] - old[0])
-	var best := [-1, -1, -1]
-	# a level pair where there is one, the nearest the old posts; any clear pair where there is not
-	for level in [true, false]:
-		for a in cands:
-			for b in cands:
-				if float(b - a) < maxf(2.0 * POST_HALF + 4.0, MIN_SPREAD * spread0):
-					continue
-				if level and absi(seat_at(under, a) - seat_at(under, b)) > LEVEL:
-					continue
-				var cost := absi(a - old[0]) + absi(b - old[1])
-				if best[0] < 0 or cost < best[0]:
-					best = [cost, a, b]
-		if best[0] >= 0:
-			break
-	if best[0] < 0:
-		# never a post through a gun: say which hull and span, and stand it at the old spots
-		push_error("ship room: no pair of posts clears the %s's belly guns %s" % [HullData.weight_name(weight), guns])
-		best = [0, old[0], old[1]]
-	post_top = mini(seat_at(under, best[1]), seat_at(under, best[2])) - tuck
-	post_x.assign([int(best[1]) - POST_HALF, int(best[2]) - POST_HALF])
-	_build_posts(over)
+	var best := PackedInt32Array([-1, -1, -1])
+	for a in cands:
+		for b in cands:
+			if float(b - a) < maxf(2.0 * POST_HALF + 4.0, MIN_SPREAD * spread0):
+				continue
+			if level and absi(seat_at(under, a) - seat_at(under, b)) > LEVEL:
+				continue
+			var cost := absi(a - old[0]) + absi(b - old[1])
+			if best[0] < 0 or cost < best[0]:
+				best = PackedInt32Array([cost, a, b])
+	return best
 
 
 ## Whether any two of `cands` make a pair far enough apart.
@@ -385,20 +405,28 @@ func _post_piece(tex: Texture2D, rows: Rect2) -> TextureRect:
 
 ## The post's pixels in the first row under the hull (with its kit), column by column, x0.45.
 func _contact_line(img: Image, over: Image, at: Vector2i, px: int) -> void:
+	var body: Image = over.get_meta(&"body", null)
 	for c in img.get_width():
 		var ox := px + c - at.x
 		if ox < 0 or ox >= over.get_width():
 			continue
-		var last := -1
-		for y in range(over.get_height() - 1, -1, -1):
-			if over.get_pixel(ox, y).a8 > 0:
-				last = y
-				break
+		var last := _lowest(over, ox)
+		# (where a gun hangs below the hull it covers the post: no contact line under the gun)
+		if body != null and last != _lowest(body, ox):
+			continue
 		var r := at.y + last + 1 - post_top
 		if last >= 0 and r >= 0 and r < img.get_height():
 			var p := img.get_pixel(c, r)
 			if p.a8 > 0:
 				img.set_pixel(c, r, Color(p.r * 0.45, p.g * 0.45, p.b * 0.45, p.a))
+
+
+## The lowest opaque row of column `x`, or -1.
+static func _lowest(img: Image, x: int) -> int:
+	for y in range(img.get_height() - 1, -1, -1):
+		if img.get_pixel(x, y).a8 > 0:
+			return y
+	return -1
 
 
 ## Rows sunk: each column drawn lower and cut where it meets its base.

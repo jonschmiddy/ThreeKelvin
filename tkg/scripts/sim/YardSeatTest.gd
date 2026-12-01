@@ -105,7 +105,8 @@ func _run() -> void:
 
 
 ## THE SHIP-SELECT POSTS (PORT.md's rule, Jon Nov 22: "The stands go through the guns?"):
-## every manufacturer's three hulls at every grade on two level posts, clear of the belly guns,
+## every manufacturer's three hulls at every grade on two level posts, clear of the belly guns (or,
+## where no level pair is, one behind a gun, seated on the hull: Jon, Dec 1),
 ## tucked behind the belly, their feet on the berth's row; each locked set's tarp on two.
 ## Why: docs/why/ShipRoom.md#posts-clear-the-guns
 func _front() -> void:
@@ -229,7 +230,13 @@ func _post_rule(s: YardStandSet, tag: String, show: bool) -> void:
 			absi(seats[0] - seats[1]) <= YardStandSet.LEVEL)
 	_ok("%s: both level, the higher seat less the tuck (top %d, seats %s)" % [tag, s.post_top, seats],
 		s.post_top == mini(seats[0], seats[1]) - s.room.tuck())
-	_ok("%s: clear of the belly guns %s" % [tag, s.guns], clear)
+	# where no level pair clears them, a post stands behind a belly gun (Jon, Dec 1: "the guns hang
+	# down"): seated on the hull's own pixels (the seats above), drawn behind the gun
+	if clear:
+		_ok("%s: clear of the belly guns %s" % [tag, s.guns], true)
+	else:
+		_ok("%s: a post behind the belly guns %s, chosen only when no level pair clears them, drawn behind them"
+			% [tag, s.guns], s.behind_gun and _posts_behind(s))
 	if s._view != null:
 		_seated(s, tag, img, at, under)
 	_ok("%s: still holding it (spread %.0f of the old %.0f)" % [tag, spread, old], spread >= 0.8 * old)
@@ -237,6 +244,16 @@ func _post_rule(s: YardStandSet, tag: String, show: bool) -> void:
 	if s._view != null:
 		_ok("%s: the belly two under the seat row" % tag, at.y + b.x == int(ShipRoom.SEAT[s.weight]) + 2)
 	_ok("%s: inside the picture" % tag, s.thing.position.x >= 0 and s.thing.end.x <= YardFront.W)
+
+
+## Every post piece is drawn before the hull and its guns (they are the view's children).
+static func _posts_behind(s: YardStandSet) -> bool:
+	if s._view == null:
+		return false
+	for c in s.get_children():
+		if c is TextureRect and c.get_index() > s._view.get_index():
+			return false
+	return true
 
 
 ## Measured off the pixels: over each post's middle, no air between its cradle's lit lip (the first

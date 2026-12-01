@@ -1378,22 +1378,22 @@ const HULL_MOUNTS := {
 	# Probate's Nov 29 set: written by art/tools/probate_hulls.py from its columns (a weapon's row read
 	# off the art, as Korvan's zero set), in the order grades open them; re-run it after a new picture.
 	"probate/hull_light_zero": {
-		weapon = [Vector2(200, 19), Vector2(196, 40), Vector2(124, 3)],
-		guns = [&"top", &"belly", &"top"],
-		system = [Vector2(140, 66), Vector2(132, 24), Vector2(100, 66)],
-		utility = [Vector2(150, 32), Vector2(224, 29), Vector2(120, 80)],
+		weapon = [Vector2(150, 89), Vector2(130, 8), Vector2(-7, -48)],
+		guns = [&"belly", &"top", &"belly"],
+		system = [Vector2(101, 67), Vector2(126, 67), Vector2(160, 67)],
+		utility = [Vector2(171, 12), Vector2(156, 36), Vector2(194, 28)],
 	},
 	"probate/hull_medium_zero": {
-		weapon = [Vector2(292, 30), Vector2(286, 99), Vector2(124, 16), Vector2(122, 105)],
-		guns = [&"top", &"belly", &"top", &"belly"],
-		system = [Vector2(205, 60), Vector2(120, 60), Vector2(262, 62)],
-		utility = [Vector2(150, 60), Vector2(240, 62), Vector2(298, 72)],
+		weapon = [Vector2(229, 92), Vector2(139, 17), Vector2(135, 101), Vector2(-13, -65)],
+		guns = [&"belly", &"top", &"belly", &"belly"],
+		system = [Vector2(135, 39), Vector2(135, 75), Vector2(220, 61)],
+		utility = [Vector2(294, 47), Vector2(265, 23), Vector2(247, 21)],
 	},
 	"probate/hull_heavy_zero": {
-		weapon = [Vector2(284, 47), Vector2(296, 131), Vector2(70, 42), Vector2(166, 131), Vector2(220, 131)],
-		guns = [&"top", &"belly", &"top", &"belly", &"belly"],
-		system = [Vector2(220, 86), Vector2(85, 78), Vector2(270, 86)],
-		utility = [Vector2(175, 86), Vector2(222, 25)],
+		weapon = [Vector2(227, 130), Vector2(300, 50), Vector2(91, 44), Vector2(161, 127), Vector2(342, -60)],
+		guns = [&"belly", &"top", &"top", &"belly", &"belly"],
+		system = [Vector2(91, 77), Vector2(162, 83), Vector2(269, 85)],
+		utility = [Vector2(205, 27), Vector2(324, 83)],
 	},
 }
 

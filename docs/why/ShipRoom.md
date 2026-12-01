@@ -70,8 +70,14 @@ light, medium and heavy). Now:
    row under the hull with its kit, so the cradle reads as holding it. Saddle rows over the hull read as grey clamps
    pasted on its side at game scale.
 
-No clear pair is an error that names the hull and the span; it never falls back to a post through a gun (the
-posts stand at the old spots only so the screen still draws). A tarp is measured the same way with no guns.
+Where no level pair clears the guns, a post may stand behind a belly gun (Jon, Dec 1, on Probate's light and
+medium with his mounts: "Can we have it so the guns go over the stands? Like the ship sits on a stand on a solid
+hull and the guns hang down"). The clear search runs first, so every hull with a clear level pair keeps its posts;
+only then are columns under a gun allowed, still seated on the hull's own underside (the hull's pixels, never the
+gun's), level within 15 rows, 80 % of the spread, 12 px in. The gun is the view's child and the view draws after
+the posts, so the gun hangs in front of the post; no contact line is drawn where a gun hangs below the hull.
+No pair at all is an error that names the hull and the span (the posts stand at the old spots only so the screen
+still draws). A tarp is measured the same way with no guns.
 Korvan's launch kit gives heavy 377/521 top 258, light 128/266 top 278, medium 696/783 top 284 (PORT.md's table).
 
 ## fade-into-the-band
