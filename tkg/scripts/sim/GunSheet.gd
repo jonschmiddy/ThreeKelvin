@@ -18,10 +18,10 @@ const SOLARI := {
 	HullData.Weight.MEDIUM: [[&"emberlance", 0], [&"sunspot", 1], [&"plasma", 2], [&"sparkthrower", 3]],
 	HullData.Weight.HEAVY: [[&"emberlance", 0], [&"overpressure", 1], [&"heliostat", 2], [&"sunspot", 3], [&"plasma", 4]],
 }
-## Probate's: its own two guns (hold pictures) beside the yard guns, on every mount it has.
+## Probate's: the cannon, the rig and the yard guns, on every mount it has (the cannon on the launch mount).
 const PROBATE := {
-	HullData.Weight.LIGHT: [[&"breaker", 0], [&"slug", 1], [&"torch", 2]],
-	HullData.Weight.MEDIUM: [[&"breaker", 0], [&"beam", 1], [&"ripper", 2], [&"slug", 3]],
+	HullData.Weight.LIGHT: [[&"breaker", 0], [&"ripper", 1], [&"slug", 2]],
+	HullData.Weight.MEDIUM: [[&"breaker", 0], [&"ripper", 1], [&"slug", 2], [&"beam", 3]],
 	HullData.Weight.HEAVY: [[&"breaker", 0], [&"slug", 1], [&"ripper", 2], [&"beam", 3], [&"torch", 4]],
 }
 const NAMES := ["light", "medium", "heavy"]
