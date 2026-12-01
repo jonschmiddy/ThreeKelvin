@@ -19,14 +19,14 @@
   "belly": {
    "anchor": [
     33,
-    6
+    0
    ],
    "file": "breaker_belly.png"
   },
   "top": {
    "anchor": [
     33,
-    28
+    34
    ],
    "file": "breaker_top.png"
   }

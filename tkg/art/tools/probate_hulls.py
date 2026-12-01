@@ -49,12 +49,11 @@ FILES = {"light": ["light_final.png", "L1_final.png"], "medium": ["medium_final.
 # Weapons are (column, side): the row comes off the art. Light 2 guns at S, medium 3, heavy 4,
 # one spare each; nothing on the heavy's front (the junction box and magnet past column 300). The
 # heavy's and medium's first belly guns are at the nose, so their stands hold them amidships.
-# A third value "seat" sinks the mount until the issued gun rests on solid hull (`seated_row`).
 # An int instead is the mount's row as set by hand on the mount editor (`apply_mounts.py`).
 # Systems and utilities are points inside the hull.
 MOUNTS = {
     "light": dict(
-        weapon=[(200, "top", "seat"), (196, "belly"), (124, "top")],
+        weapon=[(200, "top"), (196, "belly"), (124, "top")],
         system=[(140, 66), (132, 24), (100, 66)],
         utility=[(150, 32), (224, 29), (120, 80)]),
     "medium": dict(
@@ -338,44 +337,6 @@ def column(im, x):
     return ys[0], ys[-1]
 
 
-# The gun Probate launches with, and where the installed guns are (ship_guns.py, probate_parts.py).
-ISSUED = "breaker"
-GUNS = os.path.join(TKG, "art", "sprites", "guns")
-
-
-def gun_air(im, x, y, side, gid=ISSUED):
-    """Pixels of gun `gid` on mount (x, y) that hang past its contact row with no hull under them,
-    and the most rows of air between its foot and the hull."""
-    e = json.load(io.open(os.path.join(GUNS, "guns.json"), encoding="utf-8"))[gid][side]
-    g = Image.open(os.path.join(GUNS, e["file"])).convert("RGBA")
-    ax, ay = e["anchor"]
-    solid = lambda hx, hy: 0 <= hx < im.width and 0 <= hy < im.height and im.getpixel((hx, hy))[3] > 0
-    air, gap = 0, 0
-    foot = ay - 1 if side == "top" else ay
-    for gy in range(g.height):
-        for gx in range(g.width):
-            if not g.getpixel((gx, gy))[3]:
-                continue
-            hx, hy = x - ax + gx, y - ay + gy
-            if (gy >= ay if side == "top" else gy < ay) and not solid(hx, hy):
-                air += 1
-            if gy == foot:
-                ys = [r for r in range(im.height) if solid(hx, r)]
-                gap = max(gap, 99 if not ys else max(0, ys[0] - y if side == "top" else y - 1 - ys[-1]))
-    return air, gap
-
-
-def seated_row(im, x, row, side):
-    """The row nearest the hull's edge at column x where the issued gun rests on solid hull: nothing
-    past its contact row over air, its foot within a row of the hull (the yard's posts' rule)."""
-    step = 1 if side == "top" else -1
-    for d in range(0, 24):
-        air, gap = gun_air(im, x, row + step * d, side)
-        if air == 0 and gap <= 1:
-            return row + step * d
-    sys.exit("%s mount at column %d: the %s never rests on solid hull" % (side, x, ISSUED))
-
-
 def mounts(im, weight):
     d = MOUNTS[weight]
     weapon, guns = [], []
@@ -383,8 +344,6 @@ def mounts(im, weight):
         x, side = w[0], w[1]
         top, bottom = column(im, x)
         row = top if side == "top" else bottom + 1
-        if "seat" in w[2:]:
-            row = seated_row(im, x, row, side)
         # a row set by hand on the mount editor page (apply_mounts.py) wins over the art's
         rows = [v for v in w[2:] if isinstance(v, int)]
         if rows:

@@ -5,10 +5,6 @@ extends Node
 ## (any gun goes on any mount, Jon's ruling B), drawn boxes as `MountPoints.part_rect` gives them at 1x.
 ## `-- sheet=GunOverlapTest` (headless). Why: docs/why/Database.md#on-ship-guns
 
-## Hulls whose launch gun still hangs over air, waiting on Jon's pick of where their front mounts go
-## (Nov 30): printed, not failed. Remove a key when its mount is seated.
-const SEAT_PENDING: Array[String] = ["probate/hull_medium_zero", "probate/hull_heavy_zero"]
-
 var h := Harness.new()
 
 
@@ -186,9 +182,7 @@ func _seated() -> void:
 		seen += 1
 		var miss := _air_under(g, side, pts[front], (load(path) as Texture2D).get_image())
 		var line := "%s: %s on mount %d (%s) %s" % [key, gid, front + 1, side, miss if miss != "" else "seated"]
-		if miss != "" and key in SEAT_PENDING:
-			print("  PENDING " + line)
-		elif miss != "":
+		if miss != "":
 			bad.append(line)
 	h._ok("every launch gun rests on solid hull (%d checked; %s)" % [seen, "; ".join(bad)], seen > 0 and bad.is_empty())
 

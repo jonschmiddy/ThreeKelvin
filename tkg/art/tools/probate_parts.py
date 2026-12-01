@@ -36,6 +36,9 @@ MODULES = os.path.join(HERE, "..", "sprites", "modules")
 # drawing key -> module id, for the parts the game has today
 PARTS = {"cannon": "breaker", "rig": "ripper", "claw": "claw", "slag": "slag",
          "refinery": "refinery", "reclaim": "reclaim", "trunk": "trunkline"}
+# Guns whose blade points away from the ship on every mount (Jon, Dec 1: "The blade should sit
+# away from the ships"): drawn blade down, so the drawing is the belly picture and the top its flip.
+BLADE_OUT = {"cannon"}
 HOLD_CELL = 40
 SPRITE_CELL = 20
 # A gun stands as long as a Korvan gun of the same cells: Korvan's 0.6 of 52 px a cell.
@@ -95,7 +98,11 @@ def install(src_dir):
         mx, my = e["mount"]
         # ship_guns' anchor is the row past a top gun's foot; the manifest's is the foot's own row
         ay = my + 1 if my >= drawn.height - 1 else my
-        spec[mid] = {"side_drawn": "top", "anchor": [mx, ay],
+        side = "top"
+        if key in BLADE_OUT:
+            # the drawing as it is stands under the hull, its top row on it; the top copy is its flip
+            side, ay = "belly", 0
+        spec[mid] = {"side_drawn": side, "anchor": [mx, ay],
                      "scale": round(GUN_PX_PER_CELL / (drawn.width / cx), 4),
                      "own_colours": True, "relight": False}
     io.open(os.path.join(tmp, "guns.json"), "w", encoding="utf-8", newline="\n").write(json.dumps(spec, indent=1))

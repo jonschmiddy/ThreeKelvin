@@ -62,13 +62,13 @@ other eighteen drawings wait for the parts' rules; `PARTS` maps a drawing's key 
 - On a belly mount the Tear-Down Rig is its top picture flipped upside down, like every gun (Jon,
   Dec 1, in the Mount Placer: "it needs to be upside down"). A Nov 30 round hung it upright from its
   top edge instead; that rule (`"belly": "hang"`) is gone.
-- The launch gun rests on solid hull, as the yard's posts do. The Breaker Cannon has no base plate:
-  its blade hangs six rows below the body it is mounted by, so on the light's sloping nose it hung
-  over air. `probate_hulls.py` marks the light's front mount "seat" and sinks it until nothing past
-  the contact row is over air (row 19 to 28). GunOverlapTest checks every manufacturer's launch gun
-  on the mount the launch fills first. The medium's and heavy's front mounts cannot seat it near
-  the nose at any depth (the medium's blade runs past the hull; the heavy launches on its belly),
-  so they are printed PENDING until Jon picks where their front mounts go.
+- The launch gun rests on solid hull, as the yard's posts do: nothing past its contact row over
+  air, its foot at the mount within a row of the hull (GunOverlapTest, and the Mount Placer's red
+  tint). The Breaker Cannon was first stood with its blade hanging under its body onto the hull,
+  which hung over air on every Probate nose; a Nov 30 round sank the light's front mount 9 rows to
+  seat it. Jon, Dec 1: "The blade should sit away from the ships". The cannon is now drawn blade out
+  on every mount (`probate_parts.py` BLADE_OUT: the drawing is its belly picture, the top its flip),
+  its body on the hull, so the sunk mount, the "seat" option and the pending list are gone.
 - Jon sets the mounts himself (Nov 30) on the Mount Placer he used for Korvan and Solari
   (`art/tools/mount_placer.py probate`, https://claude.ai/artifact/UwYwoecGpsQc7pZiHanj88). The
   yard guns there wear the manufacturer's paint, and a gun is tinted red where it hangs over air by
