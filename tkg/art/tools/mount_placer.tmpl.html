@@ -61,7 +61,7 @@ button.chip{font:400 12px var(--display)}
 .gun{z-index:5;pointer-events:auto;cursor:grab}
 .gun.holdicon{outline:1px dashed var(--bad);outline-offset:-1px;background:#ff6b5a22}
 .gun.closed{opacity:.18}
-.air{z-index:6;pointer-events:none;background:#ff2a1e;opacity:.55;-webkit-mask-size:100% 100%;mask-size:100% 100%;
+.air{position:absolute;z-index:6;pointer-events:none;background:#ff2a1e;opacity:.55;-webkit-mask-size:100% 100%;mask-size:100% 100%;
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .box{position:absolute;pointer-events:none;z-index:6;outline:1px dashed #8e9bb066;outline-offset:-1px}
 .box.hit{outline:2px solid var(--bad);outline-offset:-2px;background:#ff6b5a33}
@@ -222,8 +222,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 // ------------------------------------------------------------------ state
 function H(){ return D.hulls[st.hull]; }
 
-// GunOverlapTest's seat rule: nothing past the gun's contact row over air, its foot within a row
-// of the hull. Masks are read from the pictures once they decode; until then nothing is judged.
+// GunOverlapTest's seat rule: nothing past the gun's contact row over air, its foot at the mount
+// (the anchor column, a column either side) within a row of the hull; a barrel may reach past it. Masks are read from the pictures once they decode; until then nothing is judged.
 const MASK = {};
 function maskOf(b64){
   if(MASK[b64] !== undefined) return MASK[b64];
@@ -250,7 +250,7 @@ function airOf(h, q, gid, side){
     if(!gm.a[gy * gm.w + gx]) continue;
     const hx = at[0] - s.ax + gx, hy = at[1] - s.ay + gy;
     if((side === "top" ? gy >= s.ay : gy < s.ay) && !on(hx, hy)) air++;
-    if(gy === foot){
+    if(gy === foot && Math.abs(gx - s.ax) <= 1){
       let d = 0;
       for(; d < 99; d++){ const y = side === "top" ? at[1] + d : at[1] - 1 - d; if(y < 0 || y >= hm.h){ d = 99; break; } if(on(hx, y)) break; }
       gap = Math.max(gap, d);
@@ -904,7 +904,8 @@ function load(){
       const d = s.data() || {}, r = fromDoc(d);
       lastSaved[h.key] = JSON.stringify(r.weapon.concat([r.guns], r.system, r.utility));
       // a hull with no local edits opens on its save, so the next visit starts where the last stopped
-      if(!edit[h.key] && JSON.stringify({weapon:r.weapon, guns:r.guns, system:r.system, utility:r.utility}) !== JSON.stringify(seedRig(h))){
+      // (render makes a fresh copy of the shown hull before the store answers: that is no edit)
+      if((!edit[h.key] || !edited(h)) && JSON.stringify({weapon:r.weapon, guns:r.guns, system:r.system, utility:r.utility}) !== JSON.stringify(seedRig(h))){
         const e = fresh(h);
         e.weapon = r.weapon; e.guns = r.guns; e.system = r.system; e.utility = r.utility;
         e.load = r.guns.map((s, i) => (r.load && GUN[r.load[i]]) ? r.load[i] : longestFor(s));

@@ -72,7 +72,9 @@ other eighteen drawings wait for the parts' rules; `PARTS` maps a drawing's key 
 - Jon sets the mounts himself (Nov 30) on the Mount Placer he used for Korvan and Solari
   (`art/tools/mount_placer.py probate`, https://claude.ai/artifact/UwYwoecGpsQc7pZiHanj88). The
   yard guns there wear the manufacturer's paint, and a gun is tinted red where it hangs over air by
-  GunOverlapTest's seat rule. Its saves (db collection `rigs`, or rigging-probate.json) go in through
+  GunOverlapTest's seat rule. The rule's foot is the gun's contact row at the mount (the anchor
+  column and one either side): a barrel reaching past the nose is no fault, as Jon approved on
+  Korvan and Solari; the first rule took the whole row and tinted every long gun on a nose. Its saves (db collection `rigs`, or rigging-probate.json) go in through
   `art/tools/apply_mounts.py SAVED --check`, not `read_rig.py --apply`: Probate's mounts live in
   probate_hulls.py's MOUNTS, which re-splices HULL_MOUNTS, so they are written there (weapons as
   column, side, row) and the seat, mounts and stands tests run after.

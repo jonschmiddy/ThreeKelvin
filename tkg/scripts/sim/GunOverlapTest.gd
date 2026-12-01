@@ -158,8 +158,8 @@ func _drawn_parts() -> void:
 
 
 ## The gun each manufacturer launches with, on the mount the launch fills first (the foremost one the
-## lowest grade opens): nothing past its contact row over air, its foot within a row of the hull, as
-## the yard's posts sit on solid hull. Why: docs/why/ShipGun.md#probate-parts
+## lowest grade opens): nothing past its contact row over air, its foot at the mount within a row of the
+## hull (a barrel may reach past it), as the yard's posts sit on solid hull. Why: docs/why/ShipGun.md#probate-parts
 func _seated() -> void:
 	var bad: Array[String] = []
 	var seen := 0
@@ -209,7 +209,7 @@ func _air_under(g: ShipGun, side: StringName, at: Vector2, img: Image) -> String
 			var hy := int(at.y) - ay + gy
 			if (gy >= ay if side == &"top" else gy < ay) and not _solid(img, hx, hy):
 				air += 1
-			if gy == foot:
+			if gy == foot and absi(gx - ax) <= 1:
 				gap = maxi(gap, _rows_to_hull(img, hx, int(at.y), side))
 	if air == 0 and gap <= 1:
 		return ""
