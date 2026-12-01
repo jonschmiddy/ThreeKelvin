@@ -2,7 +2,7 @@ extends Node
 
 ## The patch as a player sees it, for the windowed check (run with `--fixed-fps 30`, so a frame is
 ## 1/30 s): LOCAL's still with the spots, then the cutaway, pointing at a hole and two welds.
-## `-- sheet=PatchFilm out=<dir> [weight=1]`. Why: docs/why/PatchLayer.md#the-layer
+## `-- sheet=PatchFilm out=<dir> [weight=1] [still=1]`. Why: docs/why/PatchLayer.md#the-layer
 
 
 func _ready() -> void:
@@ -53,6 +53,16 @@ func _run() -> void:
 	var layer: PatchLayer = cut._patches
 	_say("cutaway", layer)
 	var holes := Run.open_spots()
+	# `still=1`: one plate welded and cooled, the rest still holes, then one picture
+	if Harness.arg("still") == "1" and not holes.is_empty():
+		var q := _in_mounts(cut, layer, holes[0])
+		cut._mounts.gui_input.emit(_press(q))
+		cut._mounts.gui_input.emit(_motion(q + Vector2(400, 300)))
+		await _frames(tree, 100)
+		await _shot(tree, "%s/cutaway_weld.png" % dir)
+		print("patchfilm: still, hull %d/%d, scrap %d" % [Run.hp, Run.max_hp(), Run.scrap])
+		tree.quit()
+		return
 	var f := 0
 	var plan := {10: 0, 40: 1}
 	var points := {0: 0}
