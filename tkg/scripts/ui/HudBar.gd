@@ -13,8 +13,6 @@ const ECON_GAP := 8
 const MID_GAP := 24
 ## The fuel bar's empty well.
 const FUEL_WELL := Color("#10161f")
-## Scrap's figure is rust, Probate's money beside credits (Nov 29, 1A).
-const SCRAP_INK := Color("#d9733a")
 ## The words step may reword it; one sentence, as every readout's tip.
 const SCRAP_NOTE := "Scrap from wrecks. Probate ships patch their hull with it."
 
@@ -174,7 +172,8 @@ func _build() -> void:
 	# Held at four figures: QUESTS and COMMS sit just left of it and must not move as credits do.
 	_reserve(_credits.get_node("Value") as Label, "0000")
 	econ.add_child(_hintable(_credits))
-	_scrap = Widgets.stat("scrap", "", SCRAP_INK)
+	# Its figure in CREDITS' colour (Jon, Dec 1: "the same color as credits"): `stat`'s default.
+	_scrap = Widgets.stat("scrap", "")
 	_scrap.add_theme_constant_override("separation", STAT_GAP)
 	_reserve(_scrap.get_node("Value") as Label, "00")
 	econ.add_child(_hintable(_scrap))

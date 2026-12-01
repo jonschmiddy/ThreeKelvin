@@ -175,6 +175,9 @@ func _hud() -> void:
 		sc.position.x >= cr.end.x and sc.end.x <= fu.position.x)
 	var label := box.get_child(0) as Label
 	h._ok("its label reads SCRAP", label != null and label.text == "SCRAP")
+	var cv := (hud.stat_nodes("credits")[0] as Control).get_node("Value") as Label
+	h._ok("its figure is CREDITS' colour (Jon, Dec 1)",
+		v.get_theme_color("font_color") == cv.get_theme_color("font_color"))
 	h._ok("its tip is one sentence and names no berth",
 		box.tooltip_text != "" and not box.tooltip_text.to_lower().contains("berth"))
 	Run.add_scrap(-6)
