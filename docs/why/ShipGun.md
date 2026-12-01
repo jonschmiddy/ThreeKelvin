@@ -59,9 +59,9 @@ other eighteen drawings wait for the parts' rules; `PARTS` maps a drawing's key 
 - The yard guns' Probate copies (`manufacturer_guns.py`): the hull's warm grey steel, a lapped
   rust patch riveted over the housing with an orange-hot weld bead down its seam, and a
   faded-red clamp band on the barrel, all sampled from the three Nov 29 hulls.
-- A part two cells high (the Tear-Down Rig) does not flip for a belly mount: `"belly": "hang"`
-  hangs the top picture upright from its top edge, so its screen stays on top (coordinator, Nov 30).
-  A barrel still flips.
+- On a belly mount the Tear-Down Rig is its top picture flipped upside down, like every gun (Jon,
+  Dec 1, in the Mount Placer: "it needs to be upside down"). A Nov 30 round hung it upright from its
+  top edge instead; that rule (`"belly": "hang"`) is gone.
 - The launch gun rests on solid hull, as the yard's posts do. The Breaker Cannon has no base plate:
   its blade hangs six rows below the body it is mounted by, so on the light's sloping nose it hung
   over air. `probate_hulls.py` marks the light's front mount "seat" and sinks it until nothing past
