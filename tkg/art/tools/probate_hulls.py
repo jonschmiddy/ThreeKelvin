@@ -50,6 +50,7 @@ FILES = {"light": ["light_final.png", "L1_final.png"], "medium": ["medium_final.
 # one spare each; nothing on the heavy's front (the junction box and magnet past column 300). The
 # heavy's and medium's first belly guns are at the nose, so their stands hold them amidships.
 # A third value "seat" sinks the mount until the issued gun rests on solid hull (`seated_row`).
+# An int instead is the mount's row as set by hand on the mount editor (`apply_mounts.py`).
 # Systems and utilities are points inside the hull.
 MOUNTS = {
     "light": dict(
@@ -384,6 +385,10 @@ def mounts(im, weight):
         row = top if side == "top" else bottom + 1
         if "seat" in w[2:]:
             row = seated_row(im, x, row, side)
+        # a row set by hand on the mount editor page (apply_mounts.py) wins over the art's
+        rows = [v for v in w[2:] if isinstance(v, int)]
+        if rows:
+            row = rows[0]
         weapon.append((x, row))
         guns.append(side)
     for kind in ("system", "utility"):

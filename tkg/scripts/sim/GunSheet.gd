@@ -138,6 +138,9 @@ func _still(bg: Control, w: HullData.Weight, t: int, out: String, kit: Array[Mod
 	print("  %-10s canvas %s  guns %s  over the canvas by top %d, bottom %d, nose %d px (2x)" % [name,
 		ship.size, parts, maxi(0, int(-all.position.y)), maxi(0, int(all.end.y - ship.end.y)),
 		maxi(0, int(all.end.x - ship.end.x))])
+	# `canvas`: the graded hull alone at 1x, for the mount editor page
+	if "canvas" in OS.get_cmdline_user_args() and tag == "":
+		v.canvas().save_png("%s/%s_canvas.png" % [out, name])
 	await RenderingServer.frame_post_draw
 	var img := _vp.get_texture().get_image()
 	var crop := Rect2i(Rect2(v.global_position + all.position - Vector2(16, 16), all.size + Vector2(32, 32)))

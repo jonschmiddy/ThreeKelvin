@@ -69,3 +69,9 @@ other eighteen drawings wait for the parts' rules; `PARTS` maps a drawing's key 
   on the mount the launch fills first. The medium's and heavy's front mounts cannot seat it near
   the nose at any depth (the medium's blade runs past the hull; the heavy launches on its belly),
   so they are printed PENDING until Jon picks where their front mounts go.
+- Jon sets the mounts himself (Nov 30): the guns page (https://claude.ai/artifact/KqbFQqBfBSy2Z9Vo36Sn4s)
+  has a mount editor over the game's own C and S hull pictures (GunSheet `canvas`), with the seat
+  rule and ship select's posts redrawn as he drags. It saves to its db, collection `mounts`, one
+  document per hull. `art/tools/apply_mounts.py SAVED.json --check` writes them into probate_hulls.py
+  as (column, side, row), re-splices HULL_MOUNTS, and runs the seat, mounts and stands tests.
+  The page and its builder (`mounts/build.py`) live in tk-scratch, under the Probate art folder.
