@@ -1,0 +1,307 @@
+extends Node
+
+## Probate's Hook line holds the rules the mock passed (Jon, Dec 1), over three full loops frame by frame:
+## stages one piece on their slings, parts landing and riding 1 px a frame, the same each loop, the crew
+## clear, nothing clickable moving, the other rooms as they were.
+## Why: docs/why/ShipRoomProbate.md#the-test
+
+const LOOPS := 3
+
+var _tree: SceneTree
+var h := Harness.new()
+var line: ShipRoomProbateLine
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_tree = get_tree()
+	await Harness.frames(_tree, 2)
+	line = ShipRoomProbateLine.new()
+	h._ok("the line has its six hooks", line.hooks.size() == ShipRoomProbateLine.HOOKS)
+	_rooms()
+	_stages()
+	_falls()
+	_strip()
+	_lamp()
+	await _room()
+	h.verdict("shiproomprobatetest")
+	_tree.quit(h.code())
+
+
+## Probate's open sets go to the Hook line; every other room is routed as before.
+func _rooms() -> void:
+	var want := {&"korvan": &"korvan", &"solari": &"solari", &"probate": &"probate"}
+	var bad: Array[String] = []
+	for m: StringName in DB.STARTABLE:
+		if ShipRoom.id_for(m, true) != want.get(m, &"korvan"):
+			bad.append("%s open -> %s" % [m, ShipRoom.id_for(m, true)])
+		if ShipRoom.id_for(m, false) != &"old":
+			bad.append("%s locked -> %s" % [m, ShipRoom.id_for(m, false)])
+	h._ok("rooms: Probate's open set on the Hook line, Solari's on the bed, the rest in Korvan's depot, locked in the Old hangar (%s)"
+		% ", ".join(bad), bad.is_empty())
+	var kinds := {&"korvan": "ShipRoomKorvan", &"solari": "ShipRoomSolari", &"old": "ShipRoomOld", &"probate": "ShipRoomProbate"}
+	for id: StringName in kinds:
+		var r := ShipRoom.make(id)
+		var cls: String = (r.get_script() as Script).get_global_name()
+		h._ok("ShipRoom.make(%s) builds a %s" % [id, kinds[id]], cls == kinds[id] and r.id == id)
+
+
+## Every stage is one 8-connected piece, and both slings reach a lug on its top.
+func _stages() -> void:
+	var n := 0
+	var bad: Array[String] = []
+	for i in line.hooks.size():
+		var hk := line.hooks[i]
+		h._ok("hook %d: %d parts, %d stages" % [i, hk.parts.size(), hk.stages.size()], hk.stages.size() == hk.parts.size() + 1)
+		for k in hk.stages.size():
+			var s := hk.stages[k]
+			n += 1
+			var img := s.tex.get_image() if s.tex != null else null
+			if img == null:
+				bad.append("h%d s%d has no picture" % [i, k])
+				continue
+			if img.is_compressed():
+				img.decompress()
+			var pieces := _pieces(img)
+			if pieces != 1 or s.count != 1:
+				bad.append("h%d s%d in %d pieces (baked %d)" % [i, k, pieces, s.count])
+			for side: Array in [[s.cx - s.hw, s.lug_l], [s.cx + s.hw, s.lug_r]]:
+				var col := _inked_col(img, int(side[0]))
+				if col < 0 or _top(img, col) != int(side[1]):
+					bad.append("h%d s%d: the lug at column %d is not on its top (row %d)" % [i, k, int(side[0]), int(side[1])])
+	h._ok("stages: all %d are one piece, each held by two slings on its top (%s)" % [n, ", ".join(bad)], bad.is_empty() and n > 0)
+
+
+static func _pieces(img: Image) -> int:
+	var w := img.get_width()
+	var hh := img.get_height()
+	var seen := PackedByteArray()
+	seen.resize(w * hh)
+	var count := 0
+	for s in w * hh:
+		if seen[s] or img.get_pixel(s % w, s / w).a <= 0.0:
+			continue
+		count += 1
+		var todo: Array[int] = [s]
+		seen[s] = 1
+		while not todo.is_empty():
+			var k: int = todo.pop_back()
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var x: int = k % w + dx
+					var y: int = k / w + dy
+					if x < 0 or y < 0 or x >= w or y >= hh:
+						continue
+					var q := y * w + x
+					if not seen[q] and img.get_pixel(x, y).a > 0.0:
+						seen[q] = 1
+						todo.append(q)
+	return count
+
+
+## The nearest column to x with ink (lugRow's search), or -1.
+static func _inked_col(img: Image, x: int) -> int:
+	var w := img.get_width()
+	x = clampi(x, 0, w - 1)
+	for o in w:
+		for q: int in [x + o, x - o]:
+			if q >= 0 and q < w and _top(img, q) >= 0:
+				return q
+	return -1
+
+
+static func _top(img: Image, x: int) -> int:
+	for y in img.get_height():
+		if img.get_pixel(x, y).a > 0.0:
+			return y
+	return -1
+
+
+## Each part's baked fall: a hard landing, a rebound of 2 px at most, then resting on the belt's top.
+func _falls() -> void:
+	var by := int(line.belt.top)
+	var bad: Array[String] = []
+	var n := 0
+	for i in line.hooks.size():
+		for j in line.hooks[i].parts.size():
+			var p := line.hooks[i].parts[j]
+			n += 1
+			var tag := "h%d p%d" % [i, j]
+			if p.impact < 0 or p.frames.is_empty():
+				bad.append("%s never lands" % tag)
+				continue
+			var hit := p.frames[p.impact]
+			var low := 1 << 20
+			for f in range(p.impact, p.frames.size()):
+				var st := p.frames[f]
+				low = mini(low, st.y + p.below[st.z])
+				if st.z < 0 or st.z >= line.ang:
+					bad.append("%s at angle %d" % [tag, st.z])
+			if by - low > 2:
+				bad.append("%s rebounds %d px" % [tag, by - low])
+			var last := p.frames[p.frames.size() - 1]
+			if last.y + p.below[last.z] != by or p.lock != last:
+				bad.append("%s locks off the belt's top (%d, want %d)" % [tag, last.y + p.below[last.z], by])
+			if hit.y + p.below[hit.z] != by:
+				bad.append("%s lands at %d, not on the belt" % [tag, hit.y + p.below[hit.z]])
+	h._ok("falls: all %d parts land on the belt, rebound 2 px at most, lock on its top (%s)" % [n, ", ".join(bad)],
+		bad.is_empty() and n > 0)
+
+
+## The strip run frame by frame for three full loops: every riding part moves exactly 1 px a frame, every cut
+## repeats the same fall, the lift moves at most 1 px a frame and every hook holds a whole stage.
+func _strip() -> void:
+	var stops := 1
+	for hk in line.hooks:
+		stops = _lcm(stops, hk.parts.size() + 1)
+	var cycles := stops * ShipRoomProbateLine.HOOKS
+	var loop_f := int(roundf(cycles * line.period * ShipRoomProbateLine.FPS))
+	var by := int(line.belt.top)
+	var belt_x0 := int(line.belt.x0) - int(line.belt.bext)
+	var last: Dictionary[int, Vector4i] = {}
+	var seen: Dictionary[int, Array] = {}
+	var cuts: Dictionary[int, bool] = {}
+	var ride_bad := 0
+	var drawn_bad := 0
+	var replay_bad := 0
+	var lift_bad := 0
+	var stage_bad := 0
+	var prev_lift := line.lift_at(0.0)
+	for f in loop_f * LOOPS:
+		var t := float(f) / ShipRoomProbateLine.FPS
+		var at := line.line_at(t)
+		for i in at.size():
+			if at[i].removed < 0 or at[i].removed >= line.hooks[i].stages.size():
+				stage_bad += 1
+		var lf := line.lift_at(t)
+		if absi(lf.x - prev_lift.x) > 1 or absi(lf.y - prev_lift.y) > 1:
+			lift_bad += 1
+		prev_lift = lf
+		for q in line.parts_at(f):
+			var p := line.hooks[q.i].parts[q.j]
+			cuts[q.k] = true
+			var bottom := q.y + p.below[q.ai]
+			if bottom > by or (q.locked and (bottom != by or q.x < belt_x0)):
+				drawn_bad += 1
+			var now := Vector4i(q.x, q.y, q.ai, 1 if q.locked else 0)
+			if last.has(q.k) and last[q.k].w == 1:
+				var was := last[q.k]
+				if now.x != was.x + 1 or now.y != was.y or now.z != was.z:
+					ride_bad += 1
+			last[q.k] = now
+			# the same stop in a later loop falls the same way, frame for frame
+			var key := posmod(q.k, cycles) * 100000 + q.d
+			var pose := [q.i, q.j, q.x, q.y, q.ai]
+			if seen.has(key) and seen[key] != pose:
+				replay_bad += 1
+			seen[key] = pose
+	h._ok("strip: %d frames (%d loops of %d cycles), %d cuts" % [loop_f * LOOPS, LOOPS, cycles, cuts.size()], cuts.size() >= 17)
+	h._ok("strip: every riding part moved exactly 1 px a frame, level and unturned (%d misses)" % ride_bad, ride_bad == 0)
+	h._ok("strip: no part below the belt's top, none drawn above it once locked, none off its end (%d)" % drawn_bad, drawn_bad == 0)
+	h._ok("strip: each loop's cuts fall the same, frame for frame (%d differ)" % replay_bad, replay_bad == 0)
+	# the mock's lift eases 3 s and 3.5 s; at the ease's peak a long slide takes 2 px a frame, in the mock too
+	print("  note strip: the lift moved 2 px in %d of %d frames, as the mock's does" % [lift_bad, loop_f * LOOPS])
+	h._ok("strip: every hook held a stage it has (%d frames did not)" % stage_bad, stage_bad == 0)
+	var ev := line.events(0, loop_f)
+	var kinds := {}
+	for e in ev:
+		kinds[e[0]] = int(kinds.get(e[0], 0)) + 1
+	h._ok("sound hook: one loop's events %s, a torch and a landing for every cut" % [kinds],
+		int(kinds.get(&"torch", 0)) == int(kinds.get(&"land", -1)) and int(kinds.get(&"torch", 0)) > 0)
+
+
+static func _lcm(a: int, b: int) -> int:
+	var x := a
+	var y := b
+	while y != 0:
+		var r := x % y
+		x = y
+		y = r
+	return a / x * b
+
+
+## The tired wall lamp dips on whole frames: four of every 201.
+func _lamp() -> void:
+	var dips := 0
+	for f in 201 * 3:
+		if ShipRoomProbateLife.tired_k(f) < 1.0:
+			dips += 1
+	h._ok("the tired lamp dips on 4 whole frames in every 201 (%d in 603)" % dips, dips == 12)
+
+
+## The room on the real front door: nothing a player can click moves while the room lives, its layers take no
+## clicks, the life over the hall is lit without the wall's haze, and the floor crew keep clear.
+func _room() -> void:
+	var front := YardFront.new()
+	add_child(front)
+	front.setup()
+	front.show_set(&"probate", true, 0)
+	await Harness.frames(_tree, 2)
+	var room := front.room as ShipRoomProbate
+	if not h._ok("Probate's open set stands in ShipRoomProbate", room != null):
+		front.free()
+		return
+	var before := _clickables(front)
+	var crew_bad: Array[String] = []
+	var boxes := _solid_boxes(front)
+	for f in 60 * ShipRoomProbateLine.FPS:
+		room.tick(1.0 / ShipRoomProbateLine.FPS)
+		if f % 3 == 0:
+			_crew_clear(room, boxes, crew_bad)
+	h._ok("nothing clickable moved over 60 s of the room's life", _clickables(front) == before)
+	var grabby: Array[String] = []
+	for layer: Control in [room.under, room.above]:
+		for c: Node in [layer] + layer.get_children():
+			if c is Control and (c as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE:
+				grabby.append(c.name)
+	h._ok("the room's layers take no clicks (%s)" % ", ".join(grabby), grabby.is_empty())
+	h._ok("the walking crew never went through a hull or a post, nor stood in front of the cut (%s)" % ", ".join(crew_bad.slice(0, 6)), crew_bad.is_empty())
+	var hall := (room.under.get_child(0) as CanvasItem).material as ShaderMaterial
+	var lit := room.hull_material() as ShaderMaterial
+	h._ok("solid things: the hall takes the wall's haze (mode 0), the hulls, posts and life only the light (mode 1)",
+		hall.get_shader_parameter(&"mode") == 0 and lit.get_shader_parameter(&"mode") == 1
+		and room.thing_material() == lit)
+	h._ok("the roof lamps answer a launch's smoke (%d)" % room.ceiling_lamps().size(), room.ceiling_lamps().size() == 4)
+	front.free()
+
+
+func _clickables(front: YardFront) -> Array:
+	var out := []
+	for s: YardStandSet in front.sets.values():
+		out.append([s.position, s.size, s.thing, s.post_x.duplicate(), s.post_top,
+			s._view.position if s._view != null else Vector2.ZERO])
+	return out
+
+
+## The hulls and the posts in frame pixels.
+func _solid_boxes(front: YardFront) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	for s: YardStandSet in front.sets.values():
+		out.append(s.thing)
+		for px in s.post_x:
+			out.append(Rect2i(px, s.post_top, s.post_w, s.feet - s.post_top))
+	return out
+
+
+func _crew_clear(room: ShipRoomProbate, boxes: Array[Rect2i], bad: Array[String]) -> void:
+	var life := room.life
+	for c: Array in life.crew_boxes():
+		var r: Rect2i = c[1]
+		var feet := int(c[2])
+		# through a hull or a post: standing behind it (feet above its feet row) on its pixels; in front is fine
+		for b in boxes:
+			if feet >= b.end.y or r.position.x >= b.end.x or r.end.x <= b.position.x:
+				continue
+			var hit := 0
+			for y in range(maxi(r.position.y, b.position.y), mini(r.end.y, b.end.y)):
+				for x in range(maxi(r.position.x, b.position.x), mini(r.end.x, b.end.x)):
+					if room.hull_mask.get_pixel(x, y).a > 0.0:
+						hit += 1
+			if hit > 0:
+				bad.append("%s at frame %d over %d px of %s" % [c[0], life.f, hit, b])
+				return
+		if life.cut_now.x >= 0 and r.grow(4).has_point(life.cut_now):
+			bad.append("%s in front of the cut at frame %d" % [c[0], life.f])

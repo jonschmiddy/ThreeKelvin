@@ -1,0 +1,230 @@
+class_name ShipRoomProbate
+extends ShipRoom
+
+## Probate's Hook line (Jon, Dec 1: the hangar mock): hall 403 lit by its wall lamps, roof lamps and a work
+## lamp over the cut; six hung rejects stripped one part a stop onto belt 532; the cutters' lift, the
+## shipyard's drones and the Korvan and Solari rooms' people. All on the mock's 30 fps frame clock.
+## Why: docs/why/ShipRoomProbate.md#the-line
+
+const SHADER := preload("res://shaders/ship_room_probate.gdshader")
+const MAX_PTS := 24
+const MAX_POOLS := 8
+const MAX_FRONTS := 4
+const MAX_SHADES := 10
+const MASK_SHADER := preload("res://shaders/ship_room_probate_mask.gdshader")
+## The rows the line's mask covers (the wall, with a row to spare).
+const MASK_H := 208
+const ROOF := [60, 300, 540, 780]
+
+var line: ShipRoomProbateLine
+var life: ShipRoomProbateLife
+var _room_mat: ShaderMaterial
+var _lit_mat: ShaderMaterial
+var _mats: Array[ShaderMaterial] = []
+var _layers: Array[Layer] = []
+var _shown := -1
+var _sent: Dictionary[StringName, Variant] = {}
+var _mask_vp: SubViewport
+## The hulls (with their guns) and posts as placed, alpha 1 where solid: the welders' floor-shadow mask.
+var hull_mask: Image
+
+
+## A layer of the room's life: it paints itself with `paint` when the frame changes.
+class Layer extends Control:
+	var paint: Callable
+
+	func _init(p: Callable, mat: Material) -> void:
+		paint = p
+		material = mat
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(ShipRoom.W, ShipRoom.H)
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		paint.call(self)
+
+
+func hull_amb() -> float:
+	return 0.55
+
+
+func hull_material() -> Material:
+	return _lit_mat
+
+
+func thing_material() -> Material:
+	return _lit_mat
+
+
+## The four roof lamps over the line, as (x, reach), for a launch's smoke tops (`ShipLift.lamps`).
+func ceiling_lamps() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for x: int in ROOF:
+		out.append(Vector2(x, 40))
+	return out
+
+
+func _build() -> void:
+	line = ShipRoomProbateLine.new()
+	life = ShipRoomProbateLife.new(line)
+	_room_mat = _probate_mat(0)
+	_lit_mat = _probate_mat(1)
+	(under.get_child(0) as CanvasItem).material = _room_mat
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_line_mask()
+	_add_layer(under, life.paint_back, _lit_mat)
+	_add_layer(under, life.paint_heat, null)
+	_add_layer(above, life.paint_front, _lit_mat)
+	_add_layer(above, life.paint_sparks, add)
+	_add_layer(above, life.paint_air, null)
+	_add_layer(above, life.paint_lamps, add)
+	_tick(0.0)
+
+
+func _probate_mat(m: int) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter(&"mode", m)
+	mat.set_shader_parameter(&"albedo", tex(id, "albedo.png"))
+	for k: String in ["light_hi", "light_lo", "haze_hi", "haze_lo", "lamp0", "glass"]:
+		mat.set_shader_parameter(StringName(k), tex(id, k + ".png"))
+	# the light map's 16-bit scales, as bake.py wrote them
+	var lt: Dictionary = line.meta.get("light", {})
+	mat.set_shader_parameter(&"l_scale", float(lt.get("l_scale", 10000.0)))
+	mat.set_shader_parameter(&"h_scale", float(lt.get("h_scale", 100.0)))
+	_mats.append(mat)
+	return mat
+
+
+## The hook line drawn again each frame, solid white, into a small viewport: the mask the roof lamps, the
+## work lamp and the torch throw on the wall. Why: docs/why/ShipRoomProbate.md#cast-shadows
+func _line_mask() -> void:
+	_mask_vp = SubViewport.new()
+	_mask_vp.size = Vector2i(W, MASK_H)
+	_mask_vp.transparent_bg = true
+	_mask_vp.disable_3d = true
+	_mask_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var mm := ShaderMaterial.new()
+	mm.shader = MASK_SHADER
+	var l := Layer.new(life.paint_line, mm)
+	_mask_vp.add_child(l)
+	_layers.append(l)
+	under.add_child(_mask_vp)
+	for m in _mats:
+		m.set_shader_parameter(&"line_mask", _mask_vp.get_texture())
+
+
+func _add_layer(parent: Control, p: Callable, mat: Material) -> void:
+	var l := Layer.new(p, mat)
+	parent.add_child(l)
+	_layers.append(l)
+
+
+## The mock's frame on show: the room's clock on its 30 fps, never wrapped (the strip's loop is long).
+func frame() -> int:
+	return ShipRoomProbateLine.frame_of(t)
+
+
+func _tick(_dt: float) -> void:
+	var f := frame()
+	if f != _shown:
+		_shown = f
+		life.at(f)
+		_uniform(&"tired", ShipRoomProbateLife.tired_k(f))
+		_send_lights()
+		for l in _layers:
+			l.queue_redraw()
+	_uniform(&"lamp_k", lamp_k)
+	_send_pools()
+
+
+func _send_lights() -> void:
+	var c := PackedVector4Array()
+	for col in life.light_cols:
+		c.append(Vector4(col.r, col.g, col.b, 0.0))
+	_list(&"n_pt", &"pt_a", &"pt_c", PackedVector4Array(life.lights), c, MAX_PTS)
+	var fc := PackedVector4Array()
+	for v in life.front_cols:
+		fc.append(Vector4(v.x, v.y, v.z, 0.0))
+	_list(&"n_front", &"front_a", &"front_c", PackedVector4Array(life.fronts), fc, MAX_FRONTS)
+	var sc := PackedVector4Array()
+	for col in life.shade_cols:
+		sc.append(Vector4(col.r, col.g, col.b, col.a))
+	_list(&"n_sh", &"sh_a", &"sh_c", PackedVector4Array(life.shades), sc, MAX_SHADES)
+	var sp := PackedVector4Array(life.shade_ps)
+	sp.resize(MAX_SHADES)
+	_uniform(&"sh_p", sp)
+	var sm := life.shade_ms.duplicate()
+	sm.resize(MAX_SHADES)
+	_uniform(&"sh_m", sm)
+
+
+## A list of `n` (at, colour) pairs to the shader, padded to its array's size.
+func _list(n_key: StringName, a_key: StringName, c_key: StringName, a: PackedVector4Array, c: PackedVector4Array,
+		most: int) -> void:
+	var n := mini(a.size(), most)
+	a.resize(most)
+	c.resize(most)
+	_uniform(n_key, n)
+	_uniform(a_key, a)
+	_uniform(c_key, c)
+
+
+## The welders' floor pools, and a launch's light (`extra`: [x, y, rx, ry, k, Color, ...] each) as pools.
+func _send_pools() -> void:
+	var a := PackedVector4Array(life.pools)
+	var c := PackedVector4Array()
+	for col in life.pool_cols:
+		c.append(Vector4(col.r, col.g, col.b, col.a))
+	for e: Variant in extra:
+		var l := e as Array
+		if l == null or l.size() < 6 or a.size() >= MAX_POOLS:
+			continue
+		var col := l[5] as Color
+		a.append(Vector4(float(l[0]), float(l[1]), maxf(1.0, float(l[2])), maxf(1.0, float(l[3]))))
+		c.append(Vector4(col.r, col.g, col.b, float(l[4])))
+	_list(&"n_pool", &"pool_a", &"pool_c", a, c, MAX_POOLS)
+
+
+## The hulls are placed: the shade under each ship, the welders' mask of hulls and posts, and the post screen
+## and clipboard on the game's own posts.
+func _placed() -> void:
+	var img := contact_shadows(sets)
+	var mask := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	for st: Variant in sets:
+		var s := st as YardStandSet
+		if s == null or s.post_x.size() < 2:
+			continue
+		var half := s.post_w / 2.0
+		var c0 := s.post_x[0] + half
+		var c1 := s.post_x[1] + half
+		ShipRoomProbateLife.ao_ellipse(img, (c0 + c1) / 2.0, s.feet - 8, (c1 - c0) / 2.0 + 34.0, 14.0, 0.42)
+		for px in s.post_x:
+			mask.fill_rect(Rect2i(px, s.post_top, s.post_w, s.feet - s.post_top), Color.WHITE)
+		if s._view != null:
+			var body := s._view.canvas()
+			if body != null:
+				var b := body.duplicate() as Image
+				b.convert(Image.FORMAT_RGBA8)
+				mask.blend_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), Vector2i(s.position + s._view.position))
+		if s.weight == HullData.Weight.LIGHT:
+			life.screen_at = Vector2i(s.post_x[0] + 5, 318)
+			life.crew_life.screen_dx = life.screen_at.x - 108
+		elif s.weight == HullData.Weight.HEAVY:
+			life.clip_at = Vector2i(s.post_x[0] + 24, 300)
+	_shadows.texture = ImageTexture.create_from_image(img)
+	hull_mask = mask
+	var mt := ImageTexture.create_from_image(mask)
+	for m in _mats:
+		m.set_shader_parameter(&"hull_mask", mt)
+	_shown = -1
+
+
+func _uniform(n: StringName, v: Variant) -> void:
+	# each set is a call into the renderer: only what changed since the last frame is sent
+	if _sent.has(n) and _sent[n] == v:
+		return
+	_sent[n] = v
+	for m in _mats:
+		m.set_shader_parameter(n, v)

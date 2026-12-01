@@ -330,7 +330,7 @@ func show_room(r: ShipRoom, yard: Control) -> void:
 	room = r
 	_yard = weakref(yard) if yard != null else null
 	var us := Time.get_ticks_usec()
-	plan = HangarCues.plan_for(r) if r != null else null
+	plan = HangarCues.plan_for(r) if r != null and HangarCues.has_plan(r.id) else null
 	build_ms = (Time.get_ticks_usec() - us) / 1000.0
 	_t_prev = -1.0
 	_bed_seg = PackedInt32Array([-99, -99])

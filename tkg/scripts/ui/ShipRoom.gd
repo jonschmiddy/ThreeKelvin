@@ -50,11 +50,13 @@ var _shadows: TextureRect = null
 
 
 ## The room a set is shown in: a locked manufacturer's tarps in the Old hangar, Solari's ships on
-## the casting bed, and every other open manufacturer's in Korvan's depot.
+## the casting bed, Probate's on its Hook line, and every other open manufacturer's in Korvan's depot.
 static func id_for(m: StringName, open: bool) -> StringName:
 	if not open:
 		return &"old"
-	return &"solari" if m == &"solari" else &"korvan"
+	if m == &"solari" or m == &"probate":
+		return m
+	return &"korvan"
 
 
 ## A berth's middle for the set standing now.
@@ -97,6 +99,8 @@ static func make(room_id: StringName) -> ShipRoom:
 			r = ShipRoomSolari.new()
 		&"old":
 			r = ShipRoomOld.new()
+		&"probate":
+			r = ShipRoomProbate.new()
 		_:
 			r = ShipRoomKorvan.new()
 	r.id = room_id

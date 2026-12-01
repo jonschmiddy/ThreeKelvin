@@ -91,6 +91,15 @@ static var _baked: Dictionary[StringName, Array] = {}
 
 
 ## The room's plan: its layers built on its life, its cues the baked ones.
+## The rooms with a sound plan. Probate's Hook line has none yet: its life gives the hook for one
+## (`ShipRoomProbateLine.events`), and until a plan lands here the room is silent.
+const SOUNDED: Array[StringName] = [&"korvan", &"solari", &"old"]
+
+
+static func has_plan(id: StringName) -> bool:
+	return id in SOUNDED
+
+
 static func plan_for(r: ShipRoom) -> Plan:
 	var p := _plan(r, false)
 	p.cues.assign(baked(r.id))

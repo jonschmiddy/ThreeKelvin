@@ -32,6 +32,7 @@ func _run() -> void:
 	await _launch()
 	await _launch_reduced()
 	await _undock()
+	await _launch_probate()
 	DisplaySettings.reduced_motion = rm_was
 	h.verdict("shiplifttest")
 	_tree.quit(h.code())
@@ -48,6 +49,47 @@ func _hull_pick() -> ChassisSelect:
 	cs._pick_weight(HullData.Weight.MEDIUM)
 	await Harness.frames(_tree, 3)
 	return cs
+
+
+## LAUNCH from Probate's Hook line (developer mode opens its banner): the heavy lifts off its stands and goes,
+## once, the launch's light reaches the room (`extra`) and the hall's lamps hold.
+func _launch_probate() -> void:
+	if not DevMode.available:
+		print("  skip LAUNCH from the Hook line: this binary has no developer mode to open Probate")
+		return
+	var dev_was := DevMode.enabled
+	DevMode.enabled = true
+	h.seed_run(4242)
+	Run.start_new_run(&"probate", int(HullData.Weight.HEAVY))
+	Router.show_chassis_select()
+	await Harness.frames(_tree, 6)
+	var cs := Router.current as ChassisSelect
+	if cs != null and cs._yard.ready_hall:
+		cs._select(DB.STARTABLE.find(&"probate"))
+		await Harness.frames(_tree, 3)
+		cs._pick_weight(HullData.Weight.HEAVY)
+		await Harness.frames(_tree, 3)
+	var room := cs._yard.room if cs != null else null
+	if _ok("the Hook line's heavy is picked and launchable", room is ShipRoomProbate and cs.launchable()):
+		var fired := [0]
+		cs.launched.connect(func() -> void: fired[0] += 1)
+		var lamps0 := room.lamp_k
+		var lit := 0
+		var lamps_moved := 0
+		cs._launch()
+		await Harness.frames(_tree, 1)
+		var lift := cs._yard.lift
+		_ok("LAUNCH on the Hook line starts the lift", lift != null)
+		for f in 60 * 20:
+			if Router.current != cs or cs._yard.lift == null:
+				break
+			lit = maxi(lit, room.extra.size())
+			if room.lamp_k != lamps0:
+				lamps_moved += 1
+			await _tree.process_frame
+		_ok("the Hook line's heavy goes, once (launched %d), its light on the room (%d lights at most), the lamps held (%d frames moved)"
+			% [fired[0], lit, lamps_moved], fired[0] == 1 and lit > 0 and lamps_moved == 0)
+	DevMode.enabled = dev_was
 
 
 ## LAUNCH: the medium lifts, sinks its stands, smokes, burns off right; once.

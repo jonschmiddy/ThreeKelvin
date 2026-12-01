@@ -1696,6 +1696,14 @@ step "LOCAL moored on the station's right, and the partners in it"
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet mirrorlocaltest 240 	"LOCAL is drawn both ways round with its partners" 	"LOCAL moored on the right misbehaved" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=MirrorLocalTest
 }
 
+unit_shiproomprobatetest() {
+step "Probate's Hook line strips its hulls and carries the parts as the mock does"
+# Jon's Dec 1 hangar mock: every hull stage one piece on its slings, every part
+# landing on the belt and riding it exactly 1 px a frame, the same each loop,
+# the crew clear of the hulls and the cut, nothing clickable moving. Frame counts.
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet shiproomprobatetest 240 	"the Hook line's strip, fall and belt hold the mock's rules" 	"the Hook line broke a rule the mock passed" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=ShipRoomProbateTest
+}
+
 unit_yardperftest() {
 step "The banner shipyard's click stays cheap and looks the same"
 # Nov 12, Jon: "VERY laggy". A banner's first click baked three hulls on the main
