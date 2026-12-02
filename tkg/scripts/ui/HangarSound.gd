@@ -23,9 +23,9 @@ const HALL_DB := -10.5
 ## Godot's compressor reads 2.08x the dB over its threshold, averaged sample by sample: this ratio is the mixer's
 ## 2:1, and its threshold sits this far over the mixer's RMS one (set by capture). Why: docs/why/HangarSound.md#the-bus
 const COMP_RATIO := 1.3165
-const COMP_DETECT := {&"korvan": 6.0, &"solari": 12.0, &"old": 2.0}
+const COMP_DETECT := {&"korvan": 6.0, &"solari": 12.0, &"old": 2.0, &"probate": 6.0}
 ## A trim on every room after its capture was measured against its approved mix.
-const LEVEL_TRIM := {&"korvan": -2.3, &"solari": -3.0, &"old": 1.5}
+const LEVEL_TRIM := {&"korvan": -2.3, &"solari": -3.0, &"old": 1.5, &"probate": -5.5}
 ## How crisp the rooms sound (Jon, Nov 25: "maybe even less muddy"): A the page mixes, B1 a bit crisper, B2
 ## clearly (Jon picked B2, Nov 26); each matched to A. `hangarcrisp=` or settings.cfg `[audio] hangar_crisp` picks one live.
 ## Why: docs/why/HangarSound.md#crispness
@@ -33,9 +33,9 @@ const CRISP := {
 	&"A": {dark_k = 1.0, damp = 0.5, shelf = 0.5, hall_db = 0.0, mud = 0.0, pres = 0.0, air = 0.0,
 		trim = {}},
 	&"B1": {dark_k = 0.93, damp = 0.4, shelf = 0.6, hall_db = -1.0, mud = -1.0, pres = 2.0, air = 2.0,
-		trim = {&"korvan": 0.54, &"solari": 0.58, &"old": 0.45}},
+		trim = {&"korvan": 0.54, &"solari": 0.58, &"old": 0.45, &"probate": 0.54}},
 	&"B2": {dark_k = 0.85, damp = 0.3, shelf = 0.8, hall_db = -2.0, mud = -2.0, pres = 4.0, air = 4.0,
-		trim = {&"korvan": 0.78, &"solari": 0.79, &"old": 0.81}},
+		trim = {&"korvan": 0.78, &"solari": 0.79, &"old": 0.81, &"probate": 0.78}},
 }
 const CRISP_DEFAULT := &"B2"
 ## The bus EQ's bands each `CRISP` lift goes on (`AudioEffectEQ21`'s, by index).
@@ -474,9 +474,10 @@ func _log(id: StringName, file: StringName, t: float, at: float, lead: float, x:
 
 # ------------------------------------------------------------------ the cues
 func _due(t0: float, t1: float) -> void:
-	var L := plan.loop
-	var n0 := floori(t0 / L) - 1
 	for c in plan.cues:
+		# a cue on its own clock (Probate's welders and tired lamp) laps on that, the rest on the room's loop
+		var L := c.every if c.every > 0.0 else plan.loop
+		var n0 := floori(t0 / L) - 1
 		for n in range(n0, floori(t1 / L) + 2):
 			if c.lap >= 0 and posmod(n, 2) != c.lap:
 				continue
@@ -499,7 +500,7 @@ func _occurrence(c: HangarCues.Cue, n: int) -> Vector4:
 	if c.k >= 0:
 		take = posmod(c.k + n, c.files.size())
 		spread = 0.06
-	var pitch := 1.0 + (h01(key + "|p") - 0.5) * spread
+	var pitch := (1.0 + (h01(key + "|p") - 0.5) * spread) * c.pitch
 	var lead := 0.0
 	if c.kind == HangarCues.Kind.SHOT:
 		var fi := file_info(c.files[take])
@@ -540,9 +541,9 @@ func _fire(c: HangarCues.Cue, at: float, occ: Vector4, t: float) -> void:
 	v.wet_db = v.dry_db + linear_to_db(wet)
 	if c.kind == HangarCues.Kind.SPAN:
 		v.env = 0.0
-		v.rate = 1.0 / 0.05
+		v.rate = 1.0 / maxf(0.005, c.fin)
 		v.stop_at = t + (c.end - c.at)
-		v.fade_out = 0.25
+		v.fade_out = c.fout
 	else:
 		v.env = 0.0 if from > 0.0 else 1.0
 		v.rate = 1.0 / 0.1
@@ -639,7 +640,7 @@ func _layers(t: float) -> void:
 func _beds(t: float) -> void:
 	var seg := plan.seg
 	var xf := minf(3.0, seg / 3.0)
-	var period := plan.loop * (2.0 if plan.loop >= 30.0 else 3.0)
+	var period := plan.drift if plan.drift > 0.0 else plan.loop * (2.0 if plan.loop >= 30.0 else 3.0)
 	var drift := 1.0 + 0.12 * sin(TAU * t / period + h01(plan.room + "|drift") * TAU)
 	var j := floori((t + xf * 0.5) / seg)
 	for s: int in [j - 1, j]:

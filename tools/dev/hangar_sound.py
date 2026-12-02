@@ -11,6 +11,10 @@ approved mixes were built from. Docs: docs/why/HangarSound.md.
       needs no sound3 folder or packages. Rerun after changing a room's life or HangarCues (HangarSoundTest says so)
   ... python -I tools/dev/hangar_sound.py hall PROBE.wav
       the Godot hall's decay and level from a probe capture (`-- sheet=HangarSoundFilm probe=1`)
+  ... --with imageio-ffmpeg python -I tools/dev/hangar_sound.py probate
+      Probate's Hook line (Jon, Dec 2: mix B, welders W1): its p_* files from tk-scratch/makers/probate/hangar/sound
+      and its bus numbers (the page mixer's B with W1, its bus watched), merged into hangar.json; the other rooms'
+      files are left as they are
 
 Needs the sound3 folder: TK_SCRATCH/shipselect/sound3 (TK_SCRATCH, else the nearest tk-scratch above the repo that has it).
 """
@@ -269,10 +273,110 @@ def hall(path):
     print(json.dumps(dict(game=g, mixer=ref)))
 
 
+# ------------------------------------------------------------------ Probate's Hook line (Jon, Dec 2: mix B + welders W1)
+PB = SCRATCH / "makers" / "probate" / "hangar" / "sound"
+# name: (take under PB/takes, how it is stored): mix B's takes, as the page mixed them (its tools/mixes.py SPEC["B"])
+PROBATE = {
+    "p_bed_1": ("bed/B1.wav", dict(loop=True, dark=0.1)),
+    "p_bed_2": ("bed/B2.wav", dict(loop=True, dark=0.1)),
+    "p_travel_1": ("line_travel/A1.wav", dict(loop=True, narrow=0.8)),
+    "p_stop_1": ("line_stop/A2.wav", dict(mono=True)),
+    "p_stop_2": ("line_stop/A1.wav", dict(mono=True)),
+    "p_torch_1": ("torch_cut/C1.wav", dict(narrow=0.6)),
+    "p_torch_2": ("torch_cut/C2.wav", dict(narrow=0.6)),
+    "p_heavy_1": ("drop_heavy/C1.wav", dict(narrow=0.6)),
+    "p_heavy_2": ("drop_heavy/C2.wav", dict(narrow=0.6)),
+    "p_light_1": ("drop_light/C1.wav", dict(mono=True)),
+    "p_light_2": ("drop_light/A1.wav", dict(mono=True)),
+    "p_belt_1": ("belt_run/A1.wav", dict(mono=True, loop=True)),
+    "p_sort_1": ("sort_toss/C1.wav", dict(mono=True)),
+    "p_shout_1": ("shout/A1.wav", dict(mono=True)),
+}
+
+
+def probate_buzz():
+    """The tired wall lamp's buzz over one lamp period (`ShipRoomProbateLife.tired_k`, 201 frames = 6.7 s), so the
+    game plays it at the room clock's place (a synced layer): 100 Hz mains and its harmonics under 3 kHz (670 whole
+    cycles a lap), soft-clipped, faint while the lamp holds, swelling on each dip. Its envelope reads tired_k's
+    schedule from the life file, so it cannot drift from the lamp."""
+    src = (REPO / "tkg" / "scripts" / "ui" / "ShipRoomProbateLife.gd").read_text(encoding="utf-8")
+    assert "posmod(fr, 201)" in src, "tired_k's period changed: update probate_buzz"
+    n = int(round(201 / 30 * SR))
+    t = np.arange(n) / SR
+    tone = sum(np.sin(2 * np.pi * 100 * h * t) / h ** 1.3 for h in range(1, 30) if 100 * h < 3000)
+    tone = np.tanh(1.8 * tone) + 0.06 * np.sign(np.sin(2 * np.pi * 200 * t)) * np.random.default_rng(3).random(n)
+    tone = M.lowpass(tone[:, None], 2800)
+    k = {0: 0.45, 1: 0.45, 2: 0.8, 5: 0.6}
+    lvl = np.array([k.get(int(round(s * 30)) % 201, 1.0) for s in t])
+    env = np.where(lvl < 1.0, 1.0 - 0.6 * (lvl - 0.45) / 0.55, 0.1)
+    w = int(0.01 * SR)
+    env = np.convolve(np.r_[env[-w:], env, env[:w]], np.ones(w) / w, "same")[w:-w]
+    return M.norm(tone * env[:, None], -20.0)
+
+
+def probate_bus():
+    """Mix B with welders W1 as Jon picked it, run through the page mixer with its bus watched: the level the bus gave
+    it and the compressor's threshold, as `bus_numbers` keeps them for the other rooms."""
+    got = {}
+    real_bus = M.bus
+    sys.path.insert(0, str(PB / "tools"))
+    import welders as WL  # noqa: E402   (it imports the page's mixes.py; both share this mix module)
+    X = WL.X
+
+    def spy(x, target, tp=-3.5):
+        n = len(x)
+        y = np.vstack([x, x, x])
+        y = signal.sosfilt(M.HP30, y, axis=0)
+        for s in M.BUS_EQ():
+            y = signal.sosfilt(s, y, axis=0)
+        from scipy import ndimage
+        m = np.mean(y[n:2 * n] ** 2, 1)
+        rms = np.sqrt(ndimage.uniform_filter1d(m, int(0.05 * SR)) + 1e-12)
+        got["thr_rms_db"] = float(np.median(20 * np.log10(rms)) + 6)
+        got["pre_lufs"] = float(M.integrated(y[n:2 * n]))
+        out = real_bus(x, target, tp)
+        got["gain_db"] = float(M.LAST_GAIN_DB)
+        got["mix"] = M.measure(out)
+        return out
+
+    M.bus = spy
+    try:
+        X.OUT = PB / "mix"
+        X.WELD = {"lane": WL.lane_for(WL.IDEAS["W1"])}
+        X.OPTS = {"name": "B_W1_bus"}
+        X.build("B", X.events())
+    finally:
+        M.bus = real_bus
+    return {k: (round(v, 2) if isinstance(v, float) else v) for k, v in got.items()}
+
+
+def probate():
+    """Probate's files and its bus numbers, merged into hangar.json; the other rooms' files are left as they are."""
+    data = json.loads((OUT / "hangar.json").read_text(encoding="utf-8"))
+    for name, (src, spec) in PROBATE.items():
+        x = M.tame(M.read(PB / "takes" / src))                  # as sound3's game stems were tamed
+        if spec.get("mono"):
+            x = to_mono(x)
+        if spec.get("narrow"):
+            x = narrow(x, spec["narrow"])
+        if spec.get("loop"):
+            x = fold_loop(x)
+        y = write(OUT / f"{name}.wav", M.norm(x, -20.0))
+        data["files"][name] = measure_file(name, y, spec) | dict(src=f"makers/probate/hangar/sound/takes/{src}")
+        print(name, data["files"][name]["loud"], data["files"][name]["onset"], data["files"][name]["hit"], flush=True)
+    y = write(OUT / "p_buzz_1.wav", probate_buzz())
+    data["files"]["p_buzz_1"] = measure_file("p_buzz_1", y, dict(loop=True)) | dict(src="hangar_sound.py probate_buzz")
+    data["rooms"]["probate"] = probate_bus()
+    print("probate", data["rooms"]["probate"], flush=True)
+    (OUT / "hangar.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "build"
     if cmd == "build":
         build()
+    elif cmd == "probate":
+        probate()
     elif cmd == "measure":
         measure(ARGS[1:])
     elif cmd == "hall":

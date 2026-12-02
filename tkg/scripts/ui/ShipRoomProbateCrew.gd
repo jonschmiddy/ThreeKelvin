@@ -124,6 +124,12 @@ func at(f: int, t: float) -> void:
 	_lights(f)
 
 
+## Is the sorter carrying a part down to the rack, tt s into the line's cycle: from 5.4 s until he sets it down at
+## 7.4. The sound's set-down (`HangarCues._probate_crew`) reads this edge.
+static func sorter_carries(tt: float) -> bool:
+	return tt >= 5.4 and tt < 7.4
+
+
 func _sorter(f: int, tt: float) -> void:
 	var near := false
 	for x in life.riders:
@@ -131,19 +137,17 @@ func _sorter(f: int, tt: float) -> void:
 			near = true
 	var y := 232
 	var fr := (f >> 2) % 8 if near else 0
-	var carry := false
+	var carry := sorter_carries(tt)
 	var left := true
 	if tt >= 5.4 and tt < 9.6:
 		var u := tt - 5.4
 		if u < 1.4:
 			y = 232 + ShipRoomProbateLine.jsround(26.0 * u / 1.4)
 			fr = (f >> 2) % 8
-			carry = true
 			left = false
 		elif u < 2.6:
 			y = 258
 			fr = 2 if u < 2.0 else 0
-			carry = u < 2.0
 		elif u < 4.0:
 			y = 258 - ShipRoomProbateLine.jsround(26.0 * (u - 2.6) / 1.4)
 			fr = (f >> 2) % 8

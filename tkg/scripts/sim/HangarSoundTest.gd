@@ -52,6 +52,8 @@ func _run() -> void:
 	await _room(cs, &"solari")
 	cs._yard.show_set(&"calyx", false, 0)
 	await _room(cs, &"old")
+	cs._yard.show_set(&"probate", true, 0)
+	await _room(cs, &"probate")
 	await _hidden(cs)
 	_finish()
 
@@ -76,7 +78,12 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 	var dark_n := 0
 	var dust_n := 0
 	var loop := hs.plan.loop
-	while r.t - t_show < loop + 1.0:
+	# Probate's strip loop is minutes long; its first four line cycles hold every kind of event (a light part's
+	# rebound first comes in the fourth, at 65 s)
+	var play := loop
+	if id == &"probate":
+		play = 4.0 * (r as ShipRoomProbate).line.period
+	while r.t - t_show < play + 1.0:
 		await _tree.process_frame
 		var t := r.t
 		for wi in watch.size():
@@ -109,6 +116,13 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 	var got := hs.starts.slice(n0)
 	_match(id, acts, got, t_show)
 	_ok("%s: at most two crew sounds at once (most let through: %d)" % [id, crew_max], crew_max <= 2)
+	if id == &"probate":
+		var missing: Array[String] = []
+		for c in hs.plan.cues:
+			if not acts.any(func(a: Array) -> bool: return a[0] == c.id) and not String(c.id) in missing:
+				missing.append(String(c.id))
+		_ok("probate: every kind of sound in its plan was heard on its event (%s)" % ("all" if missing.is_empty()
+			else "none for " + ", ".join(missing)), missing.is_empty())
 	if id == &"old":
 		_ok("old: the buzz is cut through every out and back with the light (%d of %d frames wrong)" % [buzz_bad, buzz_n],
 			buzz_n > 0 and buzz_bad == 0)
@@ -146,6 +160,8 @@ func _watchers(r: ShipRoom) -> Array[Array]:
 			return _korvan_watch(r as ShipRoomKorvan)
 		&"solari":
 			return _solari_watch()
+		&"probate":
+			return _probate_watch(r as ShipRoomProbate)
 		_:
 			return _old_watch()
 
@@ -242,6 +258,51 @@ static func _still_before(j: int, ue: float) -> bool:
 		if not is_nan(y) and not is_nan(x) and y != x:
 			return false
 	return true
+
+
+## Probate's Hook line (mix B, welders W1), read off its life: the line standing, a hull torched, each part's
+## landing and light parts' rebound (its baked fall, frame by frame), the sorter setting down, the signaller's call
+## every fourth wave, each welder's arc, and the tired lamp dropping and coming back.
+func _probate_watch(r: ShipRoomProbate) -> Array[Array]:
+	var ln := r.line
+	var parts := func(t: float, want: StringName) -> PackedByteArray:
+		var s := PackedByteArray([0, 0, 0, 0])
+		for q in ln.parts_at(ShipRoomProbateLine.frame_of(t)):
+			var pt := ln.hooks[q.i].parts[q.j]
+			var heavy := pt.heft == 2
+			var hit := false
+			if want == &"drop.rebound":
+				hit = not heavy and q.d == HangarCues.rebound_of(pt)
+			else:
+				hit = q.d == pt.impact and heavy == (want == &"drop.heavy")
+			s[posmod(q.k, 4)] = 1 if hit else 0
+		return s
+	var out: Array[Array] = [
+		[&"line.stop", func(t: float) -> PackedByteArray: return _one(not ln.line_at(t)[0].moving)],
+		[&"torch.cut", func(t: float) -> PackedByteArray:
+			return _one(ln.line_at(t).any(func(hk: ShipRoomProbateLine.HookAt) -> bool: return hk.cut >= 0))],
+		[&"crew.sort", func(t: float) -> PackedByteArray:
+			return _one(not ShipRoomProbateCrew.sorter_carries(fposmod(t, ln.period)))],
+		[&"crew.shout", func(t: float) -> PackedByteArray:
+			return _one(ln.line_at(t)[0].moving and posmod(int(floorf(t / ln.period)), HangarCues.P_SHOUT_EVERY) == 2)],
+		[&"lamp.dip", func(t: float) -> PackedByteArray: return _lamp_step(t, -1)],
+		[&"lamp.back", func(t: float) -> PackedByteArray: return _lamp_step(t, 1)],
+	]
+	for want: StringName in [&"drop.heavy", &"drop.light", &"drop.rebound"]:
+		out.append([want, func(t: float) -> PackedByteArray: return parts.call(t, want)])
+	for j in HangarCues.P_WELDERS.size():
+		out.append([HangarCues.P_WELDERS[j][0], func(t: float) -> PackedByteArray: return _one(ShipRoomProbateLift.weld_on(j, t))])
+	return out
+
+
+## The tired lamp changing level this frame (down -1, up 1), one flag per frame parity so two steps on
+## neighbouring frames are two events.
+static func _lamp_step(t: float, way: int) -> PackedByteArray:
+	var f := ShipRoomProbateLine.frame_of(t)
+	var d := ShipRoomProbateLife.tired_k(f) - ShipRoomProbateLife.tired_k(f - 1)
+	var s := PackedByteArray([0, 0])
+	s[posmod(f, 2)] = 1 if d * way > 0.0 else 0
+	return s
 
 
 func _old_watch() -> Array[Array]:

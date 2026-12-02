@@ -189,12 +189,53 @@ banner's click. Its level is the page's (-16.1 dB on a file whose loudest second
 the faders' default gap (SFX 0.9 against Ambient 0.7). A soft shove is quieter, a fast one louder, by the kick's
 strength: 10 log10(kick / 2.4), held to -4..+2 dB. A stir with nobody pointing makes no sound.
 
+## probate
+
+Jon, Dec 2, on the Probate sound page (artifact 1U25888DWCPUigv5c6nzXw): mix B, "The breakers", with welder sound
+W1. B: the line runs and bangs to a stop, then the torch and the heavy drops lead, the belt hums under the parts,
+the sorter sets each part down and the signaller calls about once a minute. W1: the three belly welders on
+Korvan's arc crackle (`weld_1`, `weld_2`), each panned to his torch tip and pitched his own (light +10 %, heavy
+-12 %, medium as recorded), so you can tell which one burns. Earlier he said "the welders also don't make sound
+when they weld": on the first page their crackle sat 15-25 dB under the room, because the page mixer darkened far
+sources without making the level back up. The game makes it up (`dark_comp`), so the welders here are at W1's
+level as the game plays it: -3 dB vs the bed, 5 dB over B's page level.
+
+The plan is `HangarCues._probate`, every cue read off the room's life: the line's stop (the first frame
+`ShipRoomProbateLine.line_at` stands), the torch and each part's landing (`ShipRoomProbateLine.events` and the
+part's baked fall), a light part's one rebound (`rebound_of`, from its baked fall), the sorter's set-down
+(`ShipRoomProbateCrew.sorter_carries`), the signaller's call (every fourth move), each welder's burns
+(`ShipRoomProbateLift.weld_windows`), and the tired lamp's ticks (`ShipRoomProbateLife.tired_k`). Gains are
+`P_GAIN`, dB vs the bed, as the page mixed B (its `mixes.py` SPEC["B"], in the Probate sound folder in tk-scratch
+that `hangar_sound.py` names `PB`).
+Heroes (+4 dB): the torch and the heavy drops. Crew (the two-at-once rule): the sorter and the call. The welders
+are not crew: an arc on screen always sounds.
+
+**Its own clocks.** The strip repeats once every hook has gone round its parts (`probate_loop`, 408 s now), the
+plan's loop. The welders' loops (11, 7.5 and 10 s) and the lamp's 201 frames don't divide it, so those cues carry
+`every`, their own period, and `HangarSound._due` laps each on it. A cue's `pitch` is its base pitch under the
+variation; `fin` and `fout` are a span's fades (the welders 20 and 80 ms, so each burst starts and stops on its
+arc). The beds drift over 60 s (`Plan.drift`), as the page's did, not twice the loop.
+
+**Files.** `python tools/dev/hangar_sound.py probate` makes the `p_*` files from the round-one takes in
+`PB`/takes (tamed as sound3's game stems were, at -20 dB loudest second, loops
+folded), the lamp's buzz (`p_buzz_1`, one 6.7 s lamp period, played at the room clock's place), and the room's bus
+numbers (the page mixer's B with W1, its bus watched, as `bus_numbers` does for the others). The air is Korvan's
+(`k_air_1`); the lamp's ticks are Old's filament ticks.
+
+**Level.** `LEVEL_TRIM` probate is set by capture (`ShipRoomShot room=probate film=32 --write-movie`,
+`tools/dev/hangar_sound.py measure`) so the Hangar bus sits at -37 LUFS, as the others do: the first capture read
+-35.5 LUFS at the default faders, where -41 is the others' (4 dB under -37), so -5.5 dB; the next read -41.0. The
+room is that much hotter than the page's B because the game makes up what its depth low-pass takes off (the page
+did not), which lifts every bright sound, the welders most. In that capture the 2.5-7 kHz band reads about
+-53 dB while any welder burns and about -72 when none does.
+
 ## the-test
 
-`-- sheet=HangarSoundTest` (headless, `--fixed-fps 60`) shows each room on the real hull pick (Korvan, then Solari
-and a locked set's Old hangar) for a lap and a second, and reads its life with its own predicates each frame. Every
-life event must have its sound landing within one frame (start + lead), held-back crew shots counting, and every
+`-- sheet=HangarSoundTest` (headless, `--fixed-fps 60`) shows each room on the real hull pick (Korvan, then Solari,
+a locked set's Old hangar and Probate's Hook line) for a lap and a second (Probate: its first four line cycles,
+its strip's loop being minutes long), and reads its life with its own predicates each frame. Every life event must have its sound landing within one frame (start + lead), held-back crew shots counting, and every
 sound must have its event; at most two crew sounds may be let through at once; Old's buzz must be cut on every dark
-frame and full on every lit one, and run at the lamp's place in its three cycles. Then a room switched away from
+frame and full on every lit one, and run at the lamp's place in its three cycles; every kind of Probate sound must be
+heard on its event. Then a room switched away from
 plays nothing more and its voices are out in 0.4 s, the hull pick hidden starts nothing for 3 s, shown again it
 plays, and leaving the screen leaves the hangar silent. `red=1` moves `door.open` 0.3 s off its door: it must fail.

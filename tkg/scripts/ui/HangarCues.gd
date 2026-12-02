@@ -12,7 +12,7 @@ enum Sync { ONSET, HIT }
 const KF := preload("res://scripts/ui/ShipRoomKorvanFilm.gd")
 const SC := preload("res://scripts/ui/ShipRoomSolariCycle.gd")
 ## The mixer's hero lift per room (concept A's 4 dB, Old A's extra 5.5).
-const HERO_DB := {&"korvan": 4.0, &"solari": 4.0, &"old": 9.5}
+const HERO_DB := {&"korvan": 4.0, &"solari": 4.0, &"old": 9.5, &"probate": 4.0}
 ## The flicker as Jon set it: the cue map's gains + flick_1.wav's 12.2 dB over them + his 10 dB.
 ## Why: docs/why/HangarSound.md#flicker-and-buzz
 const FLICK_DB := 12.2 + 10.0
@@ -48,6 +48,14 @@ class Cue:
 	var per := 1
 	## Extra variation key: the flicker's place in the lamp's schedule.
 	var k := -1
+	## Its own period, s (0: the plan's loop): Probate's welders and tired lamp run on clocks the line's loop does
+	## not divide. `at` is then its place in that period.
+	var every := 0.0
+	## Its pitch before the variation (Probate's welders: each his own).
+	var pitch := 1.0
+	## A span's fade in and out, s.
+	var fin := 0.05
+	var fout := 0.25
 
 
 ## A steady layer: a loop under the room (bed layer, hum, buzz, a moving source).
@@ -77,6 +85,8 @@ class Plan:
 	var cues: Array[Cue] = []
 	var layers: Array[Layer] = []
 	var hero_db := 4.0
+	## The beds' slow drift, s a cycle (0: twice the loop, three times a short one).
+	var drift := 0.0
 
 
 ## Each room's cues, worked out offline by `-- sheet=HangarCuesBake` (90 to 165 ms a room, a hitch at first show).
@@ -85,21 +95,20 @@ const BAKED := "res://assets/audio/hangar/cues.json"
 const REBAKE := "python tools/dev/hangar_sound.py plans"
 ## A cue's fields as BAKED stores them.
 const FIELDS: Array[String] = ["id", "kind", "at", "end", "x", "y", "files", "gain", "hero", "prio", "dark", "sync",
-	"cut", "dur", "lap", "n", "per", "k"]
+	"cut", "dur", "lap", "n", "per", "k", "every", "pitch", "fin", "fout"]
 ## BAKED read once a run: each room's cues.
 static var _baked: Dictionary[StringName, Array] = {}
 
 
-## The room's plan: its layers built on its life, its cues the baked ones.
-## The rooms with a sound plan. Probate's Hook line has none yet: its life gives the hook for one
-## (`ShipRoomProbateLine.events`), and until a plan lands here the room is silent.
-const SOUNDED: Array[StringName] = [&"korvan", &"solari", &"old"]
+## The rooms with a sound plan: all four (Probate's since Jon's Dec 2 pick, mix B with welders W1).
+const SOUNDED: Array[StringName] = [&"korvan", &"solari", &"old", &"probate"]
 
 
 static func has_plan(id: StringName) -> bool:
 	return id in SOUNDED
 
 
+## The room's plan: its layers built on its life, its cues the baked ones.
 static func plan_for(r: ShipRoom) -> Plan:
 	var p := _plan(r, false)
 	p.cues.assign(baked(r.id))
@@ -124,6 +133,8 @@ static func _plan(r: ShipRoom, cues: bool) -> Plan:
 			_solari(p, r as ShipRoomSolari, cues)
 		&"old":
 			_old(p, r as ShipRoomOld, cues)
+		&"probate":
+			_probate(p, r as ShipRoomProbate, cues)
 	return p
 
 
@@ -585,3 +596,204 @@ static func _old_layers(p: Plan, r: ShipRoomOld) -> void:
 	buzz.synced = true
 	buzz.level = func(_t: float) -> float: return 0.0 if r.level() <= 0.0 else 1.0
 	p.layers.append(buzz)
+
+
+# ------------------------------------------------------------------ Probate's Hook line (Jon, Dec 2: mix B, welders W1)
+## Mix B, "The breakers": the torch and the heavy drops lead; the line runs and bangs to a stop under them; the belt
+## hums; the sorter and the signaller are the crew; the three belly welders crackle on their own arcs (W1: Korvan's
+## crackle, each welder his own pitch, 5 dB over B's page level). Gains are dB vs the bed, as the page mixed them.
+## Why: docs/why/HangarSound.md#probate
+const P_GAIN := {&"travel": -12.0, &"stop": -6.0, &"torch": 0.0, &"heavy": 0.0, &"mid": -4.0, &"small": -8.0,
+	&"rebound": -18.0, &"belt": -10.0, &"dip": -16.0, &"back": -22.0, &"buzz": -22.0, &"sort": -10.0,
+	&"shout": -6.0, &"weld": -3.0}
+## The welders (light, heavy, medium): the cue's name, its file and its pitch, so each is told apart.
+const P_WELDERS := [[&"weld.light", &"weld_1", 1.10], [&"weld.heavy", &"weld_2", 0.88], [&"weld.medium", &"weld_1", 1.0]]
+## The signaller calls on one cycle in this many (about once a minute), as his wave sets the line off.
+const P_SHOUT_EVERY := 4
+## The torch's sound runs this long past its burn before its 0.6 s fade (the page's 0.35 s tail).
+const P_TORCH_TAIL := 0.2
+
+
+## The strip's whole loop: every hook round its parts and its bare stop (6 hooks x the line's period x the lcm).
+static func probate_loop(ln: ShipRoomProbateLine) -> float:
+	var l := 1
+	for hk in ln.hooks:
+		var n := hk.parts.size() + 1
+		var a := l
+		var b := n
+		while b != 0:
+			var m := a % b
+			a = b
+			b = m
+		l = l * n / a
+	return ln.period * ShipRoomProbateLine.HOOKS * l
+
+
+## The frame a part's one rebound comes back down on the belt, from its baked fall (-1: it does not bounce).
+static func rebound_of(pt: ShipRoomProbateLine.Part) -> int:
+	if pt.impact < 0:
+		return -1
+	var y0 := pt.frames[pt.impact].y
+	var up := false
+	for f in range(pt.impact + 1, pt.frames.size()):
+		var y := pt.frames[f].y
+		if y < y0:
+			up = true
+		elif up:
+			return f
+	return -1
+
+
+## The line's speed 0..1 at t: the slope of its own ease over the move (its peak, 1.5 a move, is 1).
+static func probate_speed(ln: ShipRoomProbateLine, t: float) -> float:
+	var u := fposmod(t, ln.period) / ShipRoomProbateLine.MOVE
+	if u >= 1.0:
+		return 0.0
+	var e := 0.01
+	return (ShipRoomProbateLine.smooth(u + e) - ShipRoomProbateLine.smooth(u - e)) / (2.0 * e) / 1.5
+
+
+static func _probate(p: Plan, r: ShipRoomProbate, cues: bool) -> void:
+	var ln := r.line
+	p.loop = probate_loop(ln)
+	p.beds.assign([&"p_bed_1", &"p_bed_2"])
+	p.seg = 15.0
+	p.drift = 60.0
+	p.air = &"k_air_1"
+	var travel := Layer.new()
+	travel.id = &"line.travel"
+	travel.file = &"p_travel_1"
+	travel.gain = float(P_GAIN[&"travel"])
+	travel.dark = 0.45
+	travel.wet = 0.35
+	travel.level = func(t: float) -> float: return probate_speed(ln, t)
+	p.layers.append(travel)
+	var belt := Layer.new()
+	belt.id = &"belt.run"
+	belt.file = &"p_belt_1"
+	belt.gain = float(P_GAIN[&"belt"])
+	belt.dark = 0.35
+	belt.wet = 0.35
+	belt.x = 823
+	belt.pan_k = 0.75
+	p.layers.append(belt)
+	var lamps: Array = ln.meta.get("wall_lamps", [[79, 164]])
+	var lamp := Vector2(float(lamps[0][0]), float(lamps[0][1]))
+	var buzz := Layer.new()
+	buzz.id = &"lamp.buzz"
+	buzz.file = &"p_buzz_1"
+	buzz.gain = float(P_GAIN[&"buzz"])
+	buzz.wet = 0.7
+	buzz.x = lamp.x
+	buzz.pan_k = 0.75
+	buzz.synced = true
+	p.layers.append(buzz)
+	if cues:
+		_probate_line(p, ln)
+		_probate_crew(p, ln)
+		_probate_welds(p)
+		_probate_lamp(p, lamp)
+
+
+static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
+	var fps := float(ShipRoomProbateLine.FPS)
+	# the stop's bang: the first frame the line stands (its own `moving`)
+	for e in edges(func(t: float) -> bool: return not ln.line_at(t)[0].moving, p.loop):
+		var c := _cue(p, &"line.stop", e, ln.stx, 40, [&"p_stop_1", &"p_stop_2"], float(P_GAIN[&"stop"]))
+		c.sync = Sync.HIT
+		c.dark = 0.3
+	for ev: Array in ln.events(0, int(roundf(p.loop * fps))):
+		var at := float(ev[1]) / fps
+		if ev[0] == &"torch":
+			var c := _hero(p, _cue(p, &"torch.cut", at, float(ev[2]), float(ev[3]), [&"p_torch_1", &"p_torch_2"],
+				float(P_GAIN[&"torch"])))
+			c.cut = ShipRoomProbateLine.TC - ShipRoomProbateLine.TS + P_TORCH_TAIL
+		elif ev[0] == &"move" and posmod(int(roundf(at / ln.period)), P_SHOUT_EVERY) == 2:
+			var c := _cue(p, &"crew.shout", at, 668, 214, [&"p_shout_1"], float(P_GAIN[&"shout"]))
+			c.prio = 1
+			c.dark = 0.5
+	# the landings, and each light part's one rebound, off every cut's baked fall
+	var top := float(ln.belt.get("top", 186))
+	for k in int(roundf(p.loop / ln.period)):
+		var sp := ln.stop_part(k)
+		if sp.y < 0:
+			continue
+		var pt := ln.hooks[sp.x].parts[sp.y]
+		if pt.impact < 0:
+			continue
+		var fr := ln.free_frame(k)
+		var heavy := pt.heft == 2
+		var files: Array[StringName] = [&"p_light_1", &"p_light_2"]
+		if heavy:
+			files = [&"p_heavy_1", &"p_heavy_2"]
+		var g := float(P_GAIN[&"heavy" if heavy else (&"mid" if pt.heft == 1 else &"small")])
+		var c := _cue(p, &"drop.heavy" if heavy else &"drop.light", (fr + pt.impact) / fps, pt.frames[pt.impact].x, top,
+			files, g)
+		if heavy:
+			_hero(p, c)
+		c.sync = Sync.HIT
+		c.dark = 0.2
+		var rb := rebound_of(pt)
+		if not heavy and rb >= 0:
+			var b := _cue(p, &"drop.rebound", (fr + rb) / fps, pt.frames[rb].x + 2, top, [&"p_light_1", &"p_light_2"],
+				float(P_GAIN[&"rebound"]))
+			b.sync = Sync.HIT
+			b.dark = 0.3
+
+
+## The sorter sets each part down on the rack: the first instant he stops carrying (`ShipRoomProbateCrew`).
+static func _probate_crew(p: Plan, ln: ShipRoomProbateLine) -> void:
+	var down := func(t: float) -> bool: return not ShipRoomProbateCrew.sorter_carries(fposmod(t, ln.period))
+	for e in edges(down, p.loop):
+		var c := _cue(p, &"crew.sort", e, 948, 232, [&"p_sort_1"], float(P_GAIN[&"sort"]))
+		c.sync = Sync.HIT
+		c.prio = 5
+		c.dark = 0.3
+
+
+## Each belly welder's arc, one span a burn, on his own loop (`ShipRoomProbateLift.weld_windows`), at his torch tip.
+## Not crew: an arc on screen always sounds (Jon, Dec 2: "the welders also don't make sound when they weld").
+static func _probate_welds(p: Plan) -> void:
+	for j in P_WELDERS.size():
+		var w: Array = ShipRoomProbateLift.WELD[j]
+		var period := float(w[0])
+		var spot: Array = ShipRoomProbateLift.WSPOTS[j]
+		var who: Array = P_WELDERS[j]
+		var files: Array[StringName] = [who[1]]
+		for ab in ShipRoomProbateLift.weld_windows(j, float(w[1]), float(w[1]) + period):
+			var c := _span(p, who[0], ab, float(spot[0]) + 5.0, float(spot[2]), files, float(P_GAIN[&"weld"]), 0, 0.5)
+			c.every = period
+			c.at = fposmod(ab.x, period)
+			c.end = c.at + (ab.y - ab.x)
+			c.pitch = float(who[2])
+			c.fin = 0.02
+			c.fout = 0.08
+
+
+## The tired wall lamp's ticks (Old's filament ticks): one as it drops, a softer one each time it comes back, on
+## its own beat (`ShipRoomProbateLife.tired_k`).
+static func _probate_lamp(p: Plan, at: Vector2) -> void:
+	var fps := float(ShipRoomProbateLine.FPS)
+	var per := 2
+	while per < 1000:
+		var same := true
+		for q in per:
+			if ShipRoomProbateLife.tired_k(q) != ShipRoomProbateLife.tired_k(q + per):
+				same = false
+				break
+		if same:
+			break
+		per += 1
+	for q in per:
+		var a := ShipRoomProbateLife.tired_k(q - 1)
+		var b := ShipRoomProbateLife.tired_k(q)
+		if a == b:
+			continue
+		var dip := b < a
+		var fs: Array[StringName] = []
+		for v in (4 if dip else 2):
+			fs.append(StringName("o_flick_%s_%d" % ["dip" if dip else "back", v + 1]))
+		var c := _cue(p, &"lamp.dip" if dip else &"lamp.back", q / fps, at.x, at.y, fs,
+			float(P_GAIN[&"dip" if dip else &"back"]))
+		c.every = per / fps
+		c.at = q / fps
