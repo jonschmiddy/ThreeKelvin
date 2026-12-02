@@ -157,3 +157,20 @@ its medium's pale grey plates (a C's swapped "new plate" most of all) went to bl
 hull's lit colour now rolls off above 0.82 into the white (`1 - exp`) instead of clipping. Korvan's
 hulls barely reach it and are within a few pixels of before. `dbg=4` draws the old rule, both
 changes off, for a before-and-after sheet.
+
+## the-load-further-back
+
+Jon, Dec 2: "can we have the ship on the rail further back? it should also cast shadows on the back wall
+probably. Kinda like the Probate." The ship on the rail is the crane's load, the wrecked half-ship the trolley
+carries along the roof rail. It now reads as hanging deeper in the hall by four cues: it is smaller (0.75 of
+the film's size), it hangs higher (top row 102, not 115, the cables shortened to match), it is darker and
+hazier (`tools/dev/korvan_far_load.py` bakes it dimmed and fogged toward the back wall's own colour), and the
+room's haze takes it, because the crisp mask that keeps the crane sharp no longer covers it, so more of it sits
+behind the banners. The trolley, its timing, its sway and its sound are unchanged; only what hangs from it moved.
+
+Its shadow is Probate's projection: the two ceiling tubes nearest the load each throw its silhouette on the
+back wall, a point of the load seen from a tube at `SHADOW_Q` 0.80 of the way to the wall, so the shadow lands
+about 26 px below the load and leans away from the tube. It is the far load's own silhouette at 0.45, multiplied
+onto the hall picture only, with a dithered rim, and it moves with the load and its sway. Under a lamp pool it
+takes about 40% of the wall's light; between pools the wall is already near black and the shadow barely shows,
+which is right for a shadow. `ShipRoomKorvanFilm.FAR` false puts the film's own load back.

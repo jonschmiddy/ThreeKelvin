@@ -98,7 +98,9 @@ func _crane_mask(t: float) -> void:
 		var s := life.src(n)
 		rects.append(Vector4(x, y, s.size.x, s.size.y))
 		srcs.append(Vector4(s.position.x, s.position.y, 0, 0))
-	add.call("part%d_half" % cr.part, cr.lx, cr.ly)
+	# (the far load is left to the haze: farther back, it is hazier than the trolley above it)
+	if not F.FAR:
+		add.call("part%d_half" % cr.part, cr.lx, cr.ly)
 	var tw := int(K["trolley_w"])
 	add.call("trolley_half", cr.x - tw / 2, int(K["trolley_y"]))
 	var bt := int(K["trolley_y"]) + int(K["trolley_h"]) + 1

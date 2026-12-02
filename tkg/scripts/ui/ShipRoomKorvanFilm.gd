@@ -34,6 +34,13 @@ static var K: Dictionary = {}
 static var Y: Dictionary = {}
 ## fx.json: the baked sparks' blocks and palette, the motes' draws, the wisps' draws.
 static var FX: Dictionary = {}
+## The crane's load set farther back in the hall (Jon, Dec 2: "can we have the ship on the rail further back?"):
+## smaller, hung higher, darker and hazier (tools/dev/korvan_far_load.py bakes it; far.json its sizes). FAR false
+## puts the film's own load back. Why: docs/why/ShipRoomKorvan.md#the-load-further-back
+const FAR := true
+## The far load's top row (the film's 115, hung higher on a shorter drop).
+const FAR_TOP := 102
+static var FAR_D: Dictionary = {}
 
 
 static func ensure() -> void:
@@ -44,6 +51,9 @@ static func ensure() -> void:
 	if FX.is_empty():
 		var x: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + "fx.json"))
 		FX = x if x is Dictionary else {}
+	if FAR_D.is_empty():
+		var fd: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + "far.json"))
+		FAR_D = fd if fd is Dictionary else {"k": 1.0, "parts": {}}
 	if Y.is_empty():
 		var y: Variant = JSON.parse_string(FileAccess.get_file_as_string(YARD + "yard.json"))
 		Y = (y as Dictionary).get("art", {}) if y is Dictionary else {}
@@ -174,16 +184,28 @@ static func crane(t: float) -> Crane:
 	var x := float(cr["x"][f])
 	var sway := float(cr["sw"][str(part)][f]) * 40.0
 	var lw := int(p["w"])
+	var lh := int(p["h"])
+	var top := int(c["load_top"]) + int(p["sag"])
+	var fp: Array = (FAR_D.get("parts", {}) as Dictionary).get(str(part), [])
+	if FAR and fp.size() == 2:
+		lw = int(fp[0])
+		lh = int(fp[1])
+		top = FAR_TOP + pyround(int(p["sag"]) * far_k())
 	var o := Crane.new()
 	o.x = pyround(x)
 	o.lx = pyround(x + sway) - lw / 2
-	o.ly = int(c["load_top"]) + int(p["sag"])
+	o.ly = top
 	o.sway = sway
 	o.part = part
 	o.lw = lw
-	o.lh = int(p["h"])
+	o.lh = lh
 	o.vel = (float(cr["x"][(f + 1) % NF]) - x) * 30.0
 	return o
+
+
+## The far load's scale (1 when the film's own load is drawn).
+static func far_k() -> float:
+	return float(FAR_D.get("k", 1.0)) if FAR else 1.0
 
 
 class Drones:

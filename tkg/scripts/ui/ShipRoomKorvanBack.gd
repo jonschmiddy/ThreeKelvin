@@ -6,6 +6,12 @@ extends RefCounted
 ## drones, the cargo swap and the crane. Why: docs/why/ShipRoomKorvan.md#life
 
 const F := preload("res://scripts/ui/ShipRoomKorvanFilm.gd")
+## The ceiling tubes' x along row TUBE_Y (the emissive picture's top row of glass): the lamps the far load's
+## shadow is thrown from, as Probate's roof lamps throw its hook line on the wall.
+const TUBES := [22, 100, 180, 263, 352, 401, 451, 503, 560, 615, 675, 734, 800, 860, 920]
+const TUBE_Y := 11
+## How far along each tube's ray the load stands from the wall (Probate's q): near 1 is close to the wall.
+const SHADOW_Q := 0.80
 const L := preload("res://scripts/ui/ShipRoomKorvanLife.gd")
 const P := preload("res://scripts/ui/ShipRoomKorvanPaint.gd")
 const INK := Color(14 / 255.0, 16 / 255.0, 20 / 255.0)
@@ -22,6 +28,9 @@ var p: Dictionary[StringName, ShipRoomKorvanPaint] = {}
 var _office: Image
 var _albedo: Texture2D
 var _wall: Array = []
+## The far load's pictures and their shadows, by part (`ShipRoomKorvanFilm.FAR`).
+var _far: Dictionary[int, Texture2D] = {}
+var _far_sh: Dictionary[int, Texture2D] = {}
 var _corridor: Array = []
 var _top_truck: ShipRoomKorvanLife.Walker
 ## The holo room's layer being drawn on: its unchanging walls, cone, table and crew are kept.
@@ -61,6 +70,11 @@ func build_edits() -> void:
 
 
 func build() -> void:
+	# the far load's shadow on the back wall, first: it darkens the hall's picture, nothing in front of it
+	_mk(&"load_sh", P.Blend.MUL)
+	for part: int in [1, 3]:
+		_far[part] = ShipRoom.tex(&"korvan", "far_part%d.png" % part)
+		_far_sh[part] = ShipRoom.tex(&"korvan", "far_part%d_sh.png" % part)
 	_mk(&"corridor")
 	_mk(&"cor_crew").light(5, Vector2.ZERO, 0.55, 0, 9, 0.55, P.c8(40, 30, 20))
 	_mk(&"office", P.Blend.MUL)
@@ -799,13 +813,18 @@ func _crane(t: float, f: int, lk: float) -> void:
 	var sw := F.pyround(clampf(cr.sway / 4.0, -1.0, 1.0) * 4.0) / 4.0 * 0.06
 	var ld := p[&"load"]
 	ld.light(4, Vector2.ZERO, 0, 0, 9, 2.0 * lk * (1.0 + sw))
-	life.piece(ld, "part%d_half" % cr.part, cr.lx, cr.ly)
+	var fk := F.far_k()
+	if F.FAR and _far.get(cr.part) != null:
+		ld.sprite(_far[cr.part], Rect2(0, 0, cr.lw, cr.lh), cr.lx, cr.ly)
+		_load_shadow(cr)
+	else:
+		life.piece(ld, "part%d_half" % cr.part, cr.lx, cr.ly)
 	var bits := p[&"load_bits"]
 	var lag := -cr.sway * 0.15 - cr.vel * 0.004
 	for cb: Array in pd["cables"]:
-		var x0 := cr.lx + int(cb[0])
-		var y0 := cr.ly + int(cb[1])
-		var ln := int(cb[2])
+		var x0 := cr.lx + F.pyround(int(cb[0]) * fk)
+		var y0 := cr.ly + F.pyround(int(cb[1]) * fk)
+		var ln := F.pyround(int(cb[2]) * fk)
 		var col: Array = cb[3]
 		for i in ln + 1:
 			var uu := float(i) / ln
@@ -816,7 +835,8 @@ func _crane(t: float, f: int, lk: float) -> void:
 	for i in pe.size():
 		var e := int(emb[i]) if i < emb.size() else 0
 		if e > 0:
-			bits.px(cr.lx + int(pe[i][0]), cr.ly + int(pe[i][1]), P.c8(255, 170, 60) if e == 1 else P.c8(220, 90, 30))
+			bits.px(cr.lx + F.pyround(int(pe[i][0]) * fk), cr.ly + F.pyround(int(pe[i][1]) * fk),
+				P.c8(255, 170, 60) if e == 1 else P.c8(220, 90, 30))
 	var c := maxf(0.0, cos(TAU * (1.3 * t + 1.0)))
 	bits.rect(cr.lx + cr.lw / 2 - 1, cr.ly - 14, 3, 2, P.c8(255 * (0.35 + 0.65 * c), 170 * (0.35 + 0.65 * c), 60 * (0.35 + 0.65 * c)))
 	_rig(cr, lk)
@@ -827,8 +847,26 @@ func _crane(t: float, f: int, lk: float) -> void:
 		for i in 7:
 			var age := fposmod(t * 0.8 + i / 7.0 + j * 0.37, 1.0)
 			var life_s := 2.2 * age
-			ShipRoomKorvanLife.puff(p[&"smoke"], cr.lx + float(sm[j][0]) - cr.vel * 0.35 * life_s + 3.0 * sin(i * 1.7 + j),
-				cr.ly + float(sm[j][1]) - 14.0 * life_s, 2.0 + 5.0 * age, (1.0 - age) * 0.5)
+			ShipRoomKorvanLife.puff(p[&"smoke"], cr.lx + float(sm[j][0]) * fk - cr.vel * 0.35 * life_s + 3.0 * sin(i * 1.7 + j),
+				cr.ly + float(sm[j][1]) * fk - 14.0 * life_s, (2.0 + 5.0 * age) * fk, (1.0 - age) * 0.5)
+
+
+## The far load's shadow on the back wall, thrown by the two ceiling tubes nearest it (Jon, Dec 2: "it should also
+## cast shadows on the back wall probably. Kinda like the Probate"): Probate's projection, a point of the load seen
+## from a tube at Q of the way to the wall, so each shadow sits below and away from its tube; it moves with the
+## load and its sway. Each tube's shadow multiplies the wall by the silhouette; where both fall it is darker.
+func _load_shadow(cr: ShipRoomKorvanFilm.Crane) -> void:
+	var sh: Texture2D = _far_sh.get(cr.part)
+	if sh == null:
+		return
+	var c := Vector2(cr.lx + cr.lw / 2.0, cr.ly + cr.lh / 2.0)
+	var near: Array[int] = []
+	near.assign(TUBES)
+	near.sort_custom(func(a: int, b: int) -> bool: return absf(a - c.x) < absf(b - c.x))
+	var q := p[&"load_sh"]
+	for lx: int in near.slice(0, 2):
+		var d := (c - Vector2(lx, TUBE_Y)) * (1.0 / SHADOW_Q - 1.0)
+		q.sprite(sh, Rect2(0, 0, cr.lw, cr.lh), cr.lx + F.pyround(d.x), cr.ly + F.pyround(d.y))
 
 
 func _rig(cr: ShipRoomKorvanFilm.Crane, lk: float) -> void:
