@@ -61,6 +61,8 @@ func _run() -> void:
 	Run.start_new_run(mk, int(wt))
 	if Harness.arg("grade", "") != "":
 		Run.fit_chassis(mk, wt as HullData.Weight, int(Harness.arg("grade", "0")))
+	# `hold=CxR`: the hold resized for a render (`DevFlags.apply_hold`)
+	DevFlags.apply_hold()
 	if Harness.arg("fit", "") == "full":
 		_fit_full()
 	# `carry=<slot>` wants an empty mount of that slot to show: a hull that
