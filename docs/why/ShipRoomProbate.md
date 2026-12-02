@@ -90,8 +90,9 @@ those over the six hooks, times 6 cycles of 10 s.
 - The swing: every hull is within 0.5 px of rest (unrounded) when the torch lights, and draws at rest.
 - The flashlight: a spot found, lit on some frames, no beam pixel on a post or anything solid, and the
   beam's last row next to the plating under 0.08 (it fades; it never ends hard).
-- The welders: no lift (or welder) box overlaps a placed belly gun, the lifts never move, and all three
-  never burn at once.
+- The welders: no lift (or welder) box overlaps a placed belly gun, the lifts never move, each holds his
+  pose off the arc, the three loops differ, all three burn together under 15 % of 330 s and the room is
+  never quiet for 2 s.
 - Routing: Probate's open set goes to this room; Korvan, Solari and every locked set to the rooms they
   went to before.
 
@@ -129,8 +130,14 @@ his yellow to the post's bronze ramp, the rest to its rust ramp (`tools/dev/prob
   pinned at their middles, rollers sliding in as it rises, in the sprite's own arm colours. The light's welder
   (a 92-row rise) and the cutters' lift at every height draw this way.
 - The welders are parked (Jon: "they should be stationary"), as Korvan's lift welder: light 252, heavy 333,
-  medium 696, clear of the posts and the launch belly guns. The beat is Korvan's `weld_pose` on a 15 s loop
-  offset 0, 5 and 10 s, so all three never burn at once; in the long rest he turns to look away.
+  medium 696, clear of the posts and the launch belly guns. Jon, Dec 2: "why do all the welders have the same
+  animation?" Each holds his welding pose; only the arc, its light and its sparks come and go, each on his own
+  beat (`ShipRoomProbateLift.WELD`, read through `welder_at` / `weld_on` / `weld_windows` by the picture, the
+  light, the sparks and the sound): the light on Korvan's lift welder's three runs on 11 s, the heavy on
+  Korvan's ladder welder (7.5 s, two burns), the medium on one long run of Solari's welder on 10 s, offset
+  0, 6.5 and 2 s. The loops meet every 330 s; all three burn together about 10 % of the time and the room is
+  never quiet for 2 s (measured, `ShipRoomProbateTest`). With his arc off, the torch's hot pixels are cooled
+  (Solari's `cool_strip`).
 - The cutters' lift folds to deck 172 after its cut, slides along while down, then rises to the next part
   (`ShipRoomProbateLine.lift_at`).
 

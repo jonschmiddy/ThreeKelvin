@@ -21,6 +21,8 @@ const CARRIER := [[812, 3.0, &"load"], [74, 2.5, &"dump"], [500, 3.0, &"load"], 
 
 var life: ShipRoomProbateLife
 var welder: Texture2D
+## The welder's strip with the torch's hot pixels cooled (Solari's), for his held pose with the arc off.
+var welder_cold: Texture2D
 var lift_tex: Texture2D
 ## The post screen's shift from where the mock's light post stood to where the game's stands (`placed`).
 var screen_dx := 0
@@ -42,6 +44,7 @@ var lamp := ShipRoomProbateLamp.new()
 func _init(l: ShipRoomProbateLife) -> void:
 	life = l
 	welder = load(ShipRoomProbateLife.YARD + "life_welder_strip.png") as Texture2D
+	welder_cold = ShipRoomSolariCrew.cool_strip(welder, true)
 	lift_tex = ShipRoomProbateLift.picture()
 
 
@@ -250,18 +253,12 @@ func _draw_tech(ci: CanvasItem) -> void:
 	lamp.draw_arm(ci)
 
 
-## A welder on Korvan's lift, parked raised under his belly (`ShipRoomProbateLift`), in Korvan's
-## weld_pose; in the long rest he turns to look away (the sprite mirrored about x - 4).
+## A welder on Korvan's lift, parked raised under his belly (`ShipRoomProbateLift`), holding his welding pose: the
+## arc frames while it burns, his first frame with the torch cooled while it is off.
 func _draw_welder(ci: CanvasItem, w: ShipRoomProbateLift.WeldAt) -> void:
 	ShipRoomProbateLift.korvan(ci, lift_tex, w.x, w.deck, w.floor_y)
-	var dst := Rect2(w.x - 20, w.deck - 38, 32, 40)
-	var src := Rect2(w.frame * 32, 0, 32, 40)
-	if w.turn:
-		ci.draw_set_transform(Vector2(2 * (w.x - 4), 0), 0.0, Vector2(-1, 1))
-		ci.draw_texture_rect_region(welder, dst, src)
-		ci.draw_set_transform(Vector2.ZERO)
-	else:
-		ci.draw_texture_rect_region(welder, dst, src)
+	ci.draw_texture_rect_region(welder if w.on else welder_cold, Rect2(w.x - 20, w.deck - 38, 32, 40),
+		Rect2(w.frame * 32, 0, 32, 40))
 
 
 ## Solari's walker shadow: the figure's own shape, flattened onto the floor behind it, leaning `lean` px a row.

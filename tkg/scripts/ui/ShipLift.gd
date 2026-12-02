@@ -198,6 +198,8 @@ func setup(v: ShipView, h: Control, under: int, over_node: Node = null) -> void:
 	view = v
 	host = h
 	rest = v.position
+	# the mains' flame built now, so it draws the moment they light (and its glow with it)
+	v.warm_flame()
 	var gt := host.get_global_transform().affine_inverse() * v.get_global_transform()
 	_origin = gt * v.canvas_to_local(Vector2.ZERO)
 	var img := v.canvas()
@@ -277,7 +279,9 @@ func lift_at(t: float) -> void:
 	var amp := (1.0 if t > 0.2 and t < 2.0 else 0.0) + (2.0 * (1.0 - burn) if t >= 2.0 and burn < 0.85 else 0.0)
 	_shake(t, amp)
 	_belly_glow(jets)
-	if burn > 0.0 and burn < 1.0:
+	# the glow is the flame's: only once it is drawn, never ahead of it (Jon, Dec 2: "a glow by the big engine...
+	# then it fires... weird")
+	if burn > 0.0 and burn < 1.0 and view.flame_shown():
 		_nozzle_glow(1.2)
 	if _walk == "" and t > 0.3:
 		_walkers()

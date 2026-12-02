@@ -21,12 +21,16 @@ const PAL := {
 ## The welders' spots: [lift centre x, deck row (his feet), floor row], clear of the posts and the launch belly
 ## guns, the torch tip a row under the belly: the light's nose, the heavy's engines, the medium's tail.
 const WSPOTS := [[252, 280, 372], [333, 296, 334], [696, 334, 372]]
-## Korvan's weld_pose on a 15 s loop, offset 5 s a welder so all three never burn at once: the runs, and the long
-## rest when he turns to look away.
-const WLOOP := 15.0
-const WOFF := [0.0, 5.0, 10.0]
-const WRUNS := [[0.55, 3.35], [4.45, 6.75], [7.7, 9.45]]
-const WTURN := [11.2, 12.6]
+## Each welder's own beat, one table for the picture, the light, the sparks and the sound (Jon, Dec 2: "why do all
+## the welders have the same animation?"): [loop s, offset s, arc-on runs within the loop]. The light: Korvan's lift
+## welder's three runs (A_RUNS) on 11 s; the heavy: Korvan's ladder welder (weld8, 7.5 s, two burns); the medium: one
+## long run of Solari's welder on 10 s. The loops meet every 330 s; all three burn together about 10 % of the time
+## and the room is never quiet for 2 s.
+const WELD := [
+	[11.0, 0.0, [[0.55, 3.35], [4.45, 6.75], [7.7, 9.45]]],
+	[7.5, 6.5, [[1.6, 3.6], [5.0, 6.6]]],
+	[10.0, 2.0, [[0.4, 3.9]]],
+]
 ## The gas hoses from the bottles at the wall to under each belly (grime.js HOSES): where each tail starts.
 const HOSE_ENDS := [Vector2(232, 371), Vector2(320, 333), Vector2(682, 371)]
 const HOSE := Color8(0x1e, 0x1c, 0x18)
@@ -34,18 +38,18 @@ const HOSE_HI := Color8(0x3e, 0x3a, 0x32)
 const COIL := Color8(0x20, 0x1e, 0x1a)
 
 
-## A welder this frame: his lift's x, deck and floor, burning or not, his frame, and turned away.
+## A welder this frame: his lift's x, deck and floor, the arc on or not, and his frame (he holds his pose).
 class WeldAt:
 	var j := 0
 	var x := 0
 	var deck := 0
 	var floor_y := 0
 	var on := false
-	var frame := 5
-	var turn := false
+	var frame := 0
 
 
-## Welder j now: parked for the whole loop, in Korvan's weld_pose (`welder_pose`), his loop offset 5 s a welder.
+## Welder j now: parked for the whole loop, holding his welding pose; only the arc (frames 0, 1, 2, 1 at 8 fps,
+## its light and its sparks) comes and goes, on his own beat (`weld_on`).
 static func welder_at(j: int, t: float) -> WeldAt:
 	var s: Array = WSPOTS[j]
 	var o := WeldAt.new()
@@ -53,28 +57,33 @@ static func welder_at(j: int, t: float) -> WeldAt:
 	o.x = int(s[0])
 	o.deck = int(s[1])
 	o.floor_y = int(s[2])
-	var u := fposmod(t - float(WOFF[j]), WLOOP)
-	var p := welder_pose(u)
-	o.frame = p.x
-	o.on = p.y == 1
-	o.turn = not o.on and u >= float(WTURN[0]) and u < float(WTURN[1])
+	var u := fposmod(t - float(WELD[j][1]), float(WELD[j][0]))
+	for r: Array in WELD[j][2]:
+		if u >= float(r[0]) and u < float(r[1]):
+			o.on = true
+			o.frame = [0, 1, 2, 1][int(floorf((u - float(r[0])) * 8.0)) % 4]
 	return o
 
 
-## Korvan's weld_pose at u seconds into the loop: (frame, burning). Burning: frames 0, 1, 2, 1 at 8 fps; 0.39 s
-## after a run the torch comes down through 3, 4, 5 (0.13 s each), 0.39 s before one it goes back up; idle on 5.
-static func welder_pose(u: float) -> Vector2i:
-	for r: Array in WRUNS:
-		if u >= float(r[0]) and u < float(r[1]):
-			return Vector2i([0, 1, 2, 1][int(floorf((u - float(r[0])) * 8.0)) % 4], 1)
-	for r: Array in WRUNS:
-		var a := float(r[0])
-		var b := float(r[1])
-		if u >= b and u < b + 0.39:
-			return Vector2i(3 + mini(2, int(floorf((u - b) / 0.13))), 0)
-		if u >= a - 0.39 and u < a:
-			return Vector2i(5 - mini(2, int(floorf((u - (a - 0.39)) / 0.13))), 0)
-	return Vector2i(5, 0)
+## Is welder j's arc on at t (room clock): the one rule the picture, light, sparks and sound all read.
+static func weld_on(j: int, t: float) -> bool:
+	return welder_at(j, t).on
+
+
+## Welder j's arc-on windows that overlap [t0, t1) on the room clock, each (start, end): for the sound's cues.
+static func weld_windows(j: int, t0: float, t1: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var loop_s := float(WELD[j][0])
+	var off := float(WELD[j][1])
+	var k := floorf((t0 - off) / loop_s) - 1.0
+	while off + k * loop_s < t1:
+		for r: Array in WELD[j][2]:
+			var a := off + k * loop_s + float(r[0])
+			var b := off + k * loop_s + float(r[1])
+			if b > t0 and a < t1:
+				out.append(Vector2(a, b))
+		k += 1.0
+	return out
 
 
 ## The lift's picture (`LOOK`): Probate's recolour, or Korvan's atlas.

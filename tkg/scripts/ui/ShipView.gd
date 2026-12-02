@@ -1451,6 +1451,24 @@ func _draw_flame(ci: CanvasItem) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## Build this hull's flame pictures now, off the main thread, so a burn that starts later draws on its
+## first frame: a flame asked for cold waits about 0.3 s for its build (`ThrusterFx.draw`, `wait` false).
+func warm_flame() -> void:
+	var h := _hull()
+	if h != null and h.has_exhaust() and h.sprite != null:
+		ThrusterFx.for_view(h, _half and h.sprite_half != null)
+
+
+## Whether the engine flame is drawn this frame: burning, and its pictures built. Light that belongs to the
+## flame (a launch's nozzle glow) waits on this, so it never shows before the flame does.
+func flame_shown() -> bool:
+	if _thrust_now() < 0:
+		return false
+	var h := _hull()
+	var fx := ThrusterFx.for_view(h, _half and h.sprite_half != null)
+	return fx != null and fx.is_ready()
+
+
 ## Where this hull's flame can reach parked, LOCAL's cruise burn (full-sheet art px, a box per engine);
 ## fixed, so nothing moves as the burn changes. What the cutaway keeps its parts off (`ThrusterFx.reach`).
 func flame_reach() -> Array[Rect2]:

@@ -1,0 +1,1 @@
+- **Fixed** — At LAUNCH, the glow behind a ship's main engines no longer shows a moment before the flame: they now light together.

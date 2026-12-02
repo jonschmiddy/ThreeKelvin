@@ -294,7 +294,7 @@ func _room() -> void:
 
 
 ## The welders stand still (Jon: "they should be stationary"): each lift parked for the whole loop, none over a
-## belly gun, and never all three torches at once.
+## belly gun, each holding his pose on his own beat (Jon, Dec 2).
 func _welders(room: ShipRoomProbate) -> void:
 	var on_guns: Array[String] = []
 	for j in ShipRoomProbateLift.WSPOTS.size():
@@ -306,21 +306,39 @@ func _welders(room: ShipRoomProbate) -> void:
 				on_guns.append("welder %d on the gun at %s" % [j, g])
 	h._ok("no welder's lift overlaps a belly gun (%d guns placed; %s)" % [room.gun_boxes.size(), ", ".join(on_guns)],
 		on_guns.is_empty() and not room.gun_boxes.is_empty())
+	# each on his own beat (Jon, Dec 2): over the 330 s the three loops take to meet, frame by frame
 	var moved := 0
 	var all_three := 0
-	var burns := 0
-	for f in int(ShipRoomProbateLift.WLOOP * ShipRoomProbateLine.FPS) * 2:
+	var burns := PackedInt32Array([0, 0, 0])
+	var unheld := 0
+	var quiet := 0
+	var longest := 0
+	var frames := 330 * ShipRoomProbateLine.FPS
+	for f in frames:
 		var t := float(f) / ShipRoomProbateLine.FPS
 		var n := 0
 		for j in ShipRoomProbateLift.WSPOTS.size():
 			var w := ShipRoomProbateLift.welder_at(j, t)
 			if w.x != int(ShipRoomProbateLift.WSPOTS[j][0]) or w.deck != int(ShipRoomProbateLift.WSPOTS[j][1]):
 				moved += 1
-			n += 1 if w.on else 0
-		burns += n
+			if not w.on and w.frame != 0:
+				unheld += 1
+			if w.on:
+				n += 1
+				burns[j] += 1
 		all_three += 1 if n == 3 else 0
-	h._ok("the welders' lifts never move (%d frames moved), burn in bursts (%d welder-frames), never all three at once (%d)"
-		% [moved, burns, all_three], moved == 0 and burns > 0 and all_three == 0)
+		quiet = quiet + 1 if n == 0 else 0
+		longest = maxi(longest, quiet)
+	var loops := {}
+	for e: Array in ShipRoomProbateLift.WELD:
+		loops[float(e[0])] = true
+	h._ok("the welders' lifts never move (%d frames moved) and each holds his pose off the arc (%d frames not)"
+		% [moved, unheld], moved == 0 and unheld == 0)
+	h._ok("each welder on his own beat: loops %s, burning %s of %d frames" % [loops.keys(), burns, frames],
+		loops.size() == 3 and burns[0] > 0 and burns[1] > 0 and burns[2] > 0)
+	h._ok("all three burn at once %.1f %% of the time (under 15) and the room is never quiet %.2f s (under 2)"
+		% [100.0 * all_three / frames, float(longest) / ShipRoomProbateLine.FPS],
+		float(all_three) / frames < 0.15 and longest < 2 * ShipRoomProbateLine.FPS)
 
 
 func _clickables(front: YardFront) -> Array:
