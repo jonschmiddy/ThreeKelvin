@@ -41,10 +41,6 @@ window.__dump = function (cfgSrc) {
     const L = PR(k, id); png(k, canvasOf(L.im));
     const m = {}; for (const q in L.p) if (q !== 'src') m[q] = L.p[q]; out.meta[k] = m;
   }
-  // the floor scrap: its own layer, so a new floor pick swaps one file
-  const sc = document.createElement('canvas'); sc.width = W; sc.height = H; const sg = sc.getContext('2d');
-  for (const [k, sx, sy] of SCRAP) { const q = PIMGS[k]; sg.fillStyle = 'rgba(0,0,0,.35)'; sg.fillRect(sx + 1, sy - 1, q.width - 2, 2); sg.drawImage(q, sx, sy - q.height); }
-  png('scrap', sc);
   // the belt frame's oil and caked grime, laid over the belt and its parts (grime.js beltGrime)
   if (typeof beltGrime === 'function') {
     const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
@@ -52,8 +48,6 @@ window.__dump = function (cfgSrc) {
     png('belt_grime', bg);
   }
   out.meta.puddles = typeof PUDDLES !== 'undefined' ? PUDDLES : [];
-  png('cube', canvasOf(PIMGS['cube627']));
-  out.meta.scrap = SCRAP;
   // the wall lamps' glass, as the mock lays it (13 x 14 round each lamp)
   const ge = document.createElement('canvas'); ge.width = W; ge.height = H; const gg = ge.getContext('2d');
   WALL_LAMPS.forEach(([lx, ly]) => gg.drawImage(WEM, lx - 6, ly - 7, 13, 14, lx - 6, ly - 7, 13, 14));

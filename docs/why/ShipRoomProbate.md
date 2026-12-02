@@ -64,16 +64,18 @@ all three at once. Everyone has a contact shadow and the near walkers Solari's f
 they are drawn nearest last by the feet. Nobody stands behind a hull or a post on its pixels or in front of
 the cut, and nothing a player can click moves.
 
+## Floor
+
+Jon, Dec 2, floor A: the floor carries nothing loose, as Korvan's and Solari's floors (clean painted plate;
+the only things on them are in use: crates on trucks and stacks, carried plates). The mock's props layer
+(bucket, jug, wheel, wrench, pipe, lantern) and the two other options (cut parts at rest by the posts; one
+heap where the carrier tips) were shown side by side and dropped. The floor's grime is in the hall itself.
+
 ## Swappable
 
-Jon has two open picks (db "hangar"): the floor scrap ("floorscrap") and the atmosphere ("atmos"). The
-scrap is one line, `ShipRoomProbateLife.SCRAP_LOOK` (Jon, Dec 2: "the scrap on the floor is bad"): &"now"
-(the mock's props layer, `scrap.png`), &"a" (nothing loose: Korvan's and Solari's floors are clean painted
-plate, and the only things on them are in use, crates on trucks and stacks, carried plates), &"b" (three of
-the line's own cut parts at rest beside posts, with contact shadows), &"c" (one heap of cut parts where the
-carrier tips his load, the floor otherwise clean). ShipRoomShot's `scrap=` shows each. and the light map is baked by `bake.py` from the
-mock's settings plus `PROBATE_PICKS` (for example `,scrapv:'ground',atm:'A'`), so a pick is a rebake and,
-for an atmosphere's air and fog, a shader pass on top.
+The atmosphere ("atmos") is still Jon's to pick: the light map is baked by `bake.py` from the mock's settings
+plus `PROBATE_PICKS` (for example `,atm:'A'`), so a pick is a rebake and, for an atmosphere's air and fog, a
+shader pass on top.
 
 ## The test
 

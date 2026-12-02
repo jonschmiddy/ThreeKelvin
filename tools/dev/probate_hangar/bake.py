@@ -5,7 +5,7 @@
 
 MOCK_DIR is the mock's folder (default tk-scratch/makers/probate/hangar beside the repo). It runs the
 mock's own page.html code (build.py's output, up to its views) in the installed Chrome with dump.js, and
-writes tkg/art/sprites/station/shiprooms/probate/: the hall, the belt, the line's props, the floor scrap,
+writes tkg/art/sprites/station/shiprooms/probate/: the hall, the belt, the line's props,
 the wall lamps' glass, the steady light map, every hull stage, every part at the mock's 24 angles with its
 fall, and line.json. Nothing is redrawn here: the game loads what the mock drew. The post and stands.json
 are not baked here (post.png is copied from r4/post_probate.png; then run art/tools/room_stands.py).
