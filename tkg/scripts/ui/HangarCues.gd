@@ -601,17 +601,27 @@ static func _old_layers(p: Plan, r: ShipRoomOld) -> void:
 # ------------------------------------------------------------------ Probate's Hook line (Jon, Dec 2: mix B, welders W1)
 ## Mix B, "The breakers": the torch and the heavy drops lead; the line runs and bangs to a stop under them; the belt
 ## hums; the sorter and the signaller are the crew; the three belly welders crackle on their own arcs (W1: Korvan's
-## crackle, each welder his own pitch, 5 dB over B's page level). Gains are dB vs the bed, as the page mixed them.
+## crackle, each welder his own pitch, at Korvan's welder's -6 dB). Gains are dB vs the bed, as the page mixed them.
 ## Why: docs/why/HangarSound.md#probate
 const P_GAIN := {&"travel": -12.0, &"stop": -6.0, &"torch": 0.0, &"heavy": 0.0, &"mid": -4.0, &"small": -8.0,
 	&"rebound": -18.0, &"belt": -10.0, &"dip": -16.0, &"back": -22.0, &"buzz": -22.0, &"sort": -10.0,
-	&"shout": -6.0, &"weld": -3.0}
-## The welders (light, heavy, medium): the cue's name, its file and its pitch, so each is told apart.
-const P_WELDERS := [[&"weld.light", &"weld_1", 1.10], [&"weld.heavy", &"weld_2", 0.88], [&"weld.medium", &"weld_1", 1.0]]
+	&"shout": -6.0, &"weld": -6.0, &"grind": -9.0}
+## The workers on the lifts (light, heavy, medium): the cue's name, its files and its pitch, so each is told apart.
+## The light and the heavy weld (Korvan's crackle); the medium grinds (Korvan's ladder grinder: its files, its -9 dB,
+## its crew priority and darkness), by `ShipRoomProbateLift.kind`.
+const P_WELDERS := [[&"weld.light", [&"weld_1"], 1.10], [&"weld.heavy", [&"weld_2"], 0.88],
+	[&"grind.medium", [&"grind_1", &"grind_2"], 1.0]]
 ## The signaller calls on one cycle in this many (about once a minute), as his wave sets the line off.
 const P_SHOUT_EVERY := 4
 ## The torch's sound runs this long past its burn before its 0.6 s fade (the page's 0.35 s tail).
 const P_TORCH_TAIL := 0.2
+## How dark the welders' crackle is (Jon, Dec 2, on the first in-game film: "PERFECT, but it needs to be way less
+## sharp... like the korvan/solari ship selection menus"): their treble was 10 dB over Korvan's welders, the room's
+## 2.5-7 kHz 8 dB over Korvan's and Solari's. Why: docs/why/HangarSound.md#probate
+const P_WELD_DARK := 0.7
+## Darkness added to every Probate sound, cues and layers: V1, 0.05, matches Korvan's and Solari's measured tilt
+## above 2.5 kHz; V2, one step softer (about 3 and 6 dB less at 2.5-7 and over 7 kHz), is 0.2.
+const P_SOFT := 0.05
 
 
 ## The strip's whole loop: every hook round its parts and its bare stop (6 hooks x the line's period x the lcm).
@@ -693,6 +703,10 @@ static func _probate(p: Plan, r: ShipRoomProbate, cues: bool) -> void:
 		_probate_crew(p, ln)
 		_probate_welds(p)
 		_probate_lamp(p, lamp)
+	for c in p.cues:
+		c.dark += P_SOFT
+	for ly in p.layers:
+		ly.dark += P_SOFT
 
 
 static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
@@ -751,23 +765,32 @@ static func _probate_crew(p: Plan, ln: ShipRoomProbateLine) -> void:
 		c.dark = 0.3
 
 
-## Each belly welder's arc, one span a burn, on his own loop (`ShipRoomProbateLift.weld_windows`), at his torch tip.
-## Not crew: an arc on screen always sounds (Jon, Dec 2: "the welders also don't make sound when they weld").
+## Each worker under a belly, one span a run on his own loop, at his tool tip (`ShipRoomProbateLift.welder_at`): a
+## welder's arc (`weld_windows`) is not crew, so an arc on screen always sounds (Jon, Dec 2: "the welders also don't
+## make sound when they weld"); the grinder (`grind_windows`) is crew, as Korvan's is.
 static func _probate_welds(p: Plan) -> void:
 	for j in P_WELDERS.size():
 		var w: Array = ShipRoomProbateLift.WELD[j]
 		var period := float(w[0])
 		var spot: Array = ShipRoomProbateLift.WSPOTS[j]
 		var who: Array = P_WELDERS[j]
-		var files: Array[StringName] = [who[1]]
-		for ab in ShipRoomProbateLift.weld_windows(j, float(w[1]), float(w[1]) + period):
-			var c := _span(p, who[0], ab, float(spot[0]) + 5.0, float(spot[2]), files, float(P_GAIN[&"weld"]), 0, 0.5)
+		var files: Array[StringName] = []
+		files.assign(who[1])
+		var grind := ShipRoomProbateLift.kind(j) == &"grind"
+		var tip := float(ShipRoomProbateLift.welder_at(j, 0.0).tip.x)
+		var runs := ShipRoomProbateLift.grind_windows(j, float(w[1]), float(w[1]) + period) if grind 			else ShipRoomProbateLift.weld_windows(j, float(w[1]), float(w[1]) + period)
+		for ab in runs:
+			var c: Cue
+			if grind:
+				c = _span(p, who[0], ab, tip, float(spot[2]), files, float(P_GAIN[&"grind"]), 3, 0.75)
+			else:
+				c = _span(p, who[0], ab, tip, float(spot[2]), files, float(P_GAIN[&"weld"]), 0, P_WELD_DARK)
+				c.fin = 0.02
+				c.fout = 0.08
 			c.every = period
 			c.at = fposmod(ab.x, period)
 			c.end = c.at + (ab.y - ab.x)
 			c.pitch = float(who[2])
-			c.fin = 0.02
-			c.fout = 0.08
 
 
 ## The tired wall lamp's ticks (Old's filament ticks): one as it drops, a softer one each time it comes back, on

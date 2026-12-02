@@ -25,7 +25,7 @@ const HALL_DB := -10.5
 const COMP_RATIO := 1.3165
 const COMP_DETECT := {&"korvan": 6.0, &"solari": 12.0, &"old": 2.0, &"probate": 6.0}
 ## A trim on every room after its capture was measured against its approved mix.
-const LEVEL_TRIM := {&"korvan": -2.3, &"solari": -3.0, &"old": 1.5, &"probate": -5.5}
+const LEVEL_TRIM := {&"korvan": -2.3, &"solari": -3.0, &"old": 1.5, &"probate": -4.0}
 ## How crisp the rooms sound (Jon, Nov 25: "maybe even less muddy"): A the page mixes, B1 a bit crisper, B2
 ## clearly (Jon picked B2, Nov 26); each matched to A. `hangarcrisp=` or settings.cfg `[audio] hangar_crisp` picks one live.
 ## Why: docs/why/HangarSound.md#crispness

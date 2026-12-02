@@ -198,13 +198,15 @@ Korvan's arc crackle (`weld_1`, `weld_2`), each panned to his torch tip and pitc
 -12 %, medium as recorded), so you can tell which one burns. Earlier he said "the welders also don't make sound
 when they weld": on the first page their crackle sat 15-25 dB under the room, because the page mixer darkened far
 sources without making the level back up. The game makes it up (`dark_comp`), so the welders here are at W1's
-level as the game plays it: -3 dB vs the bed, 5 dB over B's page level.
+level as the game plays it (-3 dB vs the bed at first; see Softer, below).
 
 The plan is `HangarCues._probate`, every cue read off the room's life: the line's stop (the first frame
 `ShipRoomProbateLine.line_at` stands), the torch and each part's landing (`ShipRoomProbateLine.events` and the
 part's baked fall), a light part's one rebound (`rebound_of`, from its baked fall), the sorter's set-down
 (`ShipRoomProbateCrew.sorter_carries`), the signaller's call (every fourth move), each welder's burns
-(`ShipRoomProbateLift.weld_windows`), and the tired lamp's ticks (`ShipRoomProbateLife.tired_k`). Gains are
+(`ShipRoomProbateLift.weld_windows`) and the medium's grinder (`grind_windows`, since the builder's Dec 2 change:
+Korvan's ladder grinder's files, -9 dB, crew priority 3, darkness 0.75), each at its tool tip
+(`welder_at(j, 0).tip`), and the tired lamp's ticks (`ShipRoomProbateLife.tired_k`). Gains are
 `P_GAIN`, dB vs the bed, as the page mixed B (its `mixes.py` SPEC["B"], in the Probate sound folder in tk-scratch
 that `hangar_sound.py` names `PB`).
 Heroes (+4 dB): the torch and the heavy drops. Crew (the two-at-once rule): the sorter and the call. The welders
@@ -224,10 +226,23 @@ numbers (the page mixer's B with W1, its bus watched, as `bus_numbers` does for 
 
 **Level.** `LEVEL_TRIM` probate is set by capture (`ShipRoomShot room=probate film=32 --write-movie`,
 `tools/dev/hangar_sound.py measure`) so the Hangar bus sits at -37 LUFS, as the others do: the first capture read
--35.5 LUFS at the default faders, where -41 is the others' (4 dB under -37), so -5.5 dB; the next read -41.0. The
+-35.5 LUFS at the default faders, where -41 is the others' (4 dB under -37), so -5.5 dB; the next read -41.0
+(after the softening below it is -4.0, read -40.8). The
 room is that much hotter than the page's B because the game makes up what its depth low-pass takes off (the page
 did not), which lifts every bright sound, the welders most. In that capture the 2.5-7 kHz band reads about
 -53 dB while any welder burns and about -72 when none does.
+
+**Softer.** Jon, Dec 2, on that film: "This is PERFECT, but it needs to be way less sharp... Basically it should
+sound like the korvan/solari ship selection menus." Captures of all three rooms the same way (`ShipRoomShot film=32`,
+game level, band levels vs the whole): Korvan's 2.5-7 kHz -18.2 dB and over 7 kHz -29.6, Solari's -16.4 and -26.8,
+Probate's -10.1 and -19.1 (spectral centroid 990 Hz against 445 and 426). The transients were no sharper (the 2.5-7 kHz
+5 ms peaks over their 300 ms level, 95th percentile: 13.8 dB against 14.4 and 14.9): it was brightness, and the
+welders made it (offline, through the game's own rules, their treble was 10 dB over Korvan's welders': three of
+them, burning half the time, at -3 dB and darkness 0.5 against Korvan's one at -6 and 0.7). So the welders take
+Korvan's welder's level (-6) and darkness 0.7 (`P_WELD_DARK`), every Probate sound 0.05 more darkness (`P_SOFT`), and
+`LEVEL_TRIM` -4.0 brings the room back to -41 LUFS at the default faders. With the medium grinding (Korvan's grinder),
+V1 (the default) reads 1-2.5 kHz -8.1, 2.5-7 kHz -17.3, over 7 kHz -30.2, centroid 499 Hz, between Korvan's and
+Solari's. V2, `P_SOFT` 0.2, reads -8.2, -20.4 and -36.3, centroid 454.
 
 ## the-test
 
