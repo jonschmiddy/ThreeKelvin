@@ -123,3 +123,21 @@ the platform and base are the art's own rows, never stretched or repeated.
 - The yard's own lift (`yard/lift_unclaimed.png`, as Solari stands its welder on) carries each welder:
   4 stages, L 34, track 34; rail deck rows 0-11, wheeled base rows 25-31. Each welds 8.2 s at one seam in
   bursts, folds, drives at 10 px/s to a second seam under the same belly, and rises again.
+
+## The flashlight
+
+Jon, Dec 1: "What about the flash light guy?" The lamp tech carries Korvan's approved flashlight (Nov 22;
+his one note, "he doesn't look like he's aiming the flashlight", was fixed there): the arm raised along a
+stepped aim (42, 57 or 72 degrees, mix18.tech_pose), the barrel and lens, a cone widening to the belly and
+the lens's glow. On Probate's `look_rigger` figure it is drawn as Solari's lamp tech draws it (his hanging
+hand painted out, `ShipRoomSolariCrew._cool_strip`). Two changes for this room:
+
+- The spot is chosen on the light hull as it stands: the column nearest the mock's (x 98) whose lowest solid
+  pixel the cone reaches in 50 px or less (Korvan's run 30-40), without touching a post or anything solid on
+  the way. The mock's own stops (spots near 98 and 176) land on the game's posts. On the game's light hull the
+  posts and the belly gun (landed Dec 1) cover the belly from x 92 to 232, and the only bare plating is the
+  nose, about 130 px up, so the beam ends on the belly gun's underside: he checks the gun.
+  He stands 26 px left of it with the lamp up, then logs at the post screen; the beam is off while he logs.
+- Jon flagged "guys flashlight ends harsh on solari heavy": here the cone ends column by column at the
+  plating and fades over its last five rows, and the spot on the belly is Korvan's stepped glow, lit only
+  on the plating.

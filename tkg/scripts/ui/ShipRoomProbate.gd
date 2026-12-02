@@ -192,6 +192,10 @@ func _send_pools() -> void:
 func _placed() -> void:
 	var img := contact_shadows(sets)
 	var mask := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var posts: Array[Rect2i] = []
+	var guns: Array[Rect2i] = []
+	var light_body: Image = null
+	var light_at := Vector2i.ZERO
 	for st: Variant in sets:
 		var s := st as YardStandSet
 		if s == null or s.post_x.size() < 2:
@@ -201,24 +205,52 @@ func _placed() -> void:
 		var c1 := s.post_x[1] + half
 		ShipRoomProbateLife.ao_ellipse(img, (c0 + c1) / 2.0, s.feet - 8, (c1 - c0) / 2.0 + 34.0, 14.0, 0.42)
 		for px in s.post_x:
-			mask.fill_rect(Rect2i(px, s.post_top, s.post_w, s.feet - s.post_top), Color.WHITE)
+			posts.append(Rect2i(px, s.post_top, s.post_w, s.feet - s.post_top))
+			mask.fill_rect(posts[posts.size() - 1], Color.WHITE)
 		if s._view != null:
+			var at := Vector2i(s.position + s._view.position)
 			var body := s._view.canvas()
 			if body != null:
 				var b := body.duplicate() as Image
 				b.convert(Image.FORMAT_RGBA8)
-				mask.blend_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), Vector2i(s.position + s._view.position))
+				mask.blend_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), at)
+				if s.weight == HullData.Weight.LIGHT:
+					light_body = b
+					light_at = at
+			guns.append_array(_guns(s, at, mask))
 		if s.weight == HullData.Weight.LIGHT:
 			life.screen_at = Vector2i(s.post_x[0] + 5, 318)
 			life.crew_life.screen_dx = life.screen_at.x - 108
 		elif s.weight == HullData.Weight.HEAVY:
 			life.clip_at = Vector2i(s.post_x[0] + 24, 300)
+	if light_body != null:
+		life.crew_life.lamp.place(mask, light_at.x, light_at.x + light_body.get_width(), posts, life.screen_at.x)
 	_shadows.texture = ImageTexture.create_from_image(img)
 	hull_mask = mask
 	var mt := ImageTexture.create_from_image(mask)
 	for m in _mats:
 		m.set_shader_parameter(&"hull_mask", mt)
 	_shown = -1
+
+
+## A set's guns into the hull mask, and their boxes in frame pixels (the flashlight's beam keeps off them).
+func _guns(s: YardStandSet, at: Vector2i, mask: Image) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	if s.mounts == null:
+		return out
+	for p: Array in s.mounts.gun_pictures_canvas():
+		var r: Rect2 = p[0]
+		var g := p[1] as Image
+		if g == null or r.size.x < 1.0 or r.size.y < 1.0:
+			continue
+		g = g.duplicate() as Image
+		g.decompress()
+		g.convert(Image.FORMAT_RGBA8)
+		g.resize(int(r.size.x), int(r.size.y), Image.INTERPOLATE_NEAREST)
+		var pos := at + Vector2i(r.position)
+		mask.blend_rect(g, Rect2i(Vector2i.ZERO, g.get_size()), pos)
+		out.append(Rect2i(pos, g.get_size()))
+	return out
 
 
 func _uniform(n: StringName, v: Variant) -> void:

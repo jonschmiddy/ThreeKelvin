@@ -12,6 +12,14 @@ const FPS := 30
 const HOOKS := 6
 ## The belt's speed: one pixel a frame.
 const BELT_V := 1
+## The 17 s cycle (Jon, Dec 1: "They should swing more... the ships should also come to a rest before the cutting
+## begins"): the line moves 5 s, then stands; the torch lights 7.0 s into the stand and the part drops at 8.3.
+const MOVE := 5.0
+const TS := 7.0
+const TC := 8.3
+## The swing after the stop's bang: 6.5 px, damped 0.38 a second, so every hull is under 0.5 px by 6.75 s.
+const SWING_A := 6.5
+const SWING_Z := 0.38
 
 ## A hull stage: what is left on the hook after so many cuts.
 class Stage:
@@ -51,6 +59,7 @@ class Part:
 
 
 class Hook:
+	var h := 60
 	var cw := 0
 	var ch := 0
 	var pad := 0
@@ -117,6 +126,7 @@ func _init() -> void:
 
 func _hook(hd: Dictionary, i: int) -> Hook:
 	var hk := Hook.new()
+	hk.h = int(hd.get("h", 60))
 	hk.cw = int(hd.cw)
 	hk.ch = int(hd.ch)
 	hk.pad = int(hd.pad)
@@ -196,29 +206,32 @@ static func frame_of(t: float) -> int:
 
 
 # ------------------------------------------------------------------ the line (lineState, motion C)
-## Every hook this frame: x, sway, time stopped and whether the line is moving.
+## Every hook this frame: x, sway, time stopped and whether the line is moving. The hook stays put and the hull
+## swings under it: leaning back up to 3 px while the line moves, then a damped swing from the stop's bang.
 func line_at(t: float) -> Array[HookAt]:
 	var tot := step * HOOKS
 	var k := floorf(t / period)
-	var f := fmod_pos(t, period) / period
-	var moving := f < 0.5
-	var off := k * step + (smooth(f / 0.5) if moving else 1.0) * step
-	var ts := 0.0 if moving else fmod_pos(t, period) - period * 0.5
-	var sway := 0
-	if moving:
-		sway = -jsround(1.5 * sin(PI * (fmod_pos(t, period) / (period * 0.5))))
-	else:
-		sway = jsround(2.6 * exp(-ts * 0.7) * sin(ts * 3.1))
+	var u := fmod_pos(t, period)
+	var moving := u < MOVE
+	var off := k * step + (smooth(u / MOVE) if moving else 1.0) * step
+	var ts := 0.0 if moving else u - MOVE
 	var out: Array[HookAt] = []
 	for i in HOOKS:
 		var h := HookAt.new()
 		h.x = jsround(fmod_pos(i * step + off, tot) - 180.0)
-		h.sway = sway
+		h.sway = -jsround(3.0 * sin(PI * (u / MOVE))) if moving else jsround(swing(i, ts))
 		h.ts = ts
 		h.moving = moving
 		_strip(i, t, h)
 		out.append(h)
 	return out
+
+
+## A hull's swing ts seconds into the stand, unrounded: its period by its height (a big one swings slower).
+func swing(i: int, ts: float) -> float:
+	var hh := hooks[i].h if i < hooks.size() else 60
+	var period_s := clampf(1.9 + hh * 0.012, 2.2, 3.6)
+	return SWING_A * exp(-ts * SWING_Z) * sin(ts * TAU / period_s)
 
 
 ## The cycles in which hook i stops at the cut spot: k = rot(i) mod 6.
@@ -228,13 +241,13 @@ static func rot(i: int) -> int:
 
 func stops_by(i: int, t: float) -> int:
 	var r := rot(i)
-	if t < r * period + 5.0:
+	if t < r * period + MOVE:
 		return 0
-	return int(floorf((t - 5.0 - r * period) / (HOOKS * period))) + 1
+	return int(floorf((t - MOVE - r * period) / (HOOKS * period))) + 1
 
 
 func _cut_age(i: int, t: float, m: int) -> float:
-	return t - ((rot(i) + HOOKS * (m - 1)) * period + 6.5)
+	return t - ((rot(i) + HOOKS * (m - 1)) * period + MOVE + TC)
 
 
 ## stripState: how many parts the hook has lost, the part being torched now (or -1), its last cut's age.
@@ -254,9 +267,9 @@ func _strip(i: int, t: float, h: HookAt) -> void:
 		return
 	var j := (m - 1) % L
 	var at := absi(h.x - stx) <= 4 and not h.moving
-	var done := h.ts > 1.5 if at else true
+	var done := h.ts > TC if at else true
 	h.removed = j + (1 if done else 0) if j < np else np
-	if at and j < np and h.ts > 0.2 and h.ts < 1.5:
+	if at and j < np and h.ts > TS and h.ts < TC:
 		h.cut = j
 	if j < np and done:
 		h.age = _cut_age(i, t, m)
@@ -292,9 +305,9 @@ func heat_k(age: float) -> float:
 
 
 # ------------------------------------------------------------------ the fall and the belt
-## The frame cycle k's part is cut free (6.5 s into the cycle).
+## The frame cycle k's part is cut free (MOVE + TC into the cycle).
 func free_frame(k: int) -> int:
-	return jsround((k * period + 6.5) * FPS)
+	return jsround((k * period + MOVE + TC) * FPS)
 
 
 ## Every part falling or riding this frame, oldest first (the mock draws cycles K-3 to K).
@@ -303,7 +316,7 @@ func parts_at(f: int) -> Array[PartAt]:
 	var t := float(f) / FPS
 	var big_k := int(floorf(t / period))
 	for k in range(big_k - 3, big_k + 1):
-		if t - (k * period + 6.5) < 0.0:
+		if t - (k * period + MOVE + TC) < 0.0:
 			continue
 		var sp := stop_part(k)
 		if sp.y < 0:
@@ -340,11 +353,12 @@ func lift_at(t: float) -> Vector2i:
 	var a := _aim(big_k - 1)
 	var b := _aim(big_k)
 	var up := smooth((tt - 1.7) / 3.5)
-	if tt < 5.0:
+	var t0 := MOVE + TC + 0.1
+	if tt < MOVE:
 		return Vector2i(jsround(a.x + (b.x - a.x) * smooth(tt / 3.0)), jsround(LOW_DECK + (b.y - LOW_DECK) * up))
-	if tt < 6.6:
+	if tt < t0:
 		return Vector2i(b.x, jsround(LOW_DECK + (b.y - LOW_DECK) * minf(1.0, up)))
-	return Vector2i(b.x, jsround(b.y + (LOW_DECK - b.y) * smooth((tt - 6.6) / 3.4)))
+	return Vector2i(b.x, jsround(b.y + (LOW_DECK - b.y) * smooth((tt - t0) / 3.4)))
 
 
 func _aim(k: int) -> Vector3i:
@@ -371,7 +385,7 @@ func events(f0: int, f1: int) -> Array[Array]:
 			continue
 		var p := hooks[sp.x].parts[sp.y]
 		var cp := cut_at(sp.x, sp.y, stx)
-		var torch := jsround((k * period + 5.2) * FPS)
+		var torch := jsround((k * period + MOVE + TS) * FPS)
 		if torch >= f0 and torch < f1:
 			out.append([&"torch", torch, cp.x, cp.y, p.heft])
 		var fr := free_frame(k)

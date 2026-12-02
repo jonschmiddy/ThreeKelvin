@@ -170,9 +170,17 @@ func _strip() -> void:
 	var lift_bad := 0
 	var stage_bad := 0
 	var prev_lift := line.lift_at(0.0)
+	var unrest := 0
+	var worst_rest := 0.0
 	for f in loop_f * LOOPS:
 		var t := float(f) / ShipRoomProbateLine.FPS
 		var at := line.line_at(t)
+		# when the torch lights, every hull has come to rest (Jon: "come to a rest before the cutting begins")
+		if not at[0].moving and at[0].ts >= ShipRoomProbateLine.TS and at[0].ts - 1.0 / ShipRoomProbateLine.FPS < ShipRoomProbateLine.TS:
+			for i in at.size():
+				worst_rest = maxf(worst_rest, absf(line.swing(i, at[i].ts)))
+				if absf(line.swing(i, at[i].ts)) > 0.5 or at[i].sway != 0:
+					unrest += 1
 		for i in at.size():
 			if at[i].removed < 0 or at[i].removed >= line.hooks[i].stages.size():
 				stage_bad += 1
@@ -205,6 +213,8 @@ func _strip() -> void:
 	# the mock's lift eases 3 s and 3.5 s; at the ease's peak a long slide takes 2 px a frame, in the mock too
 	print("  note strip: the lift moved 2 px in %d of %d frames, as the mock's does" % [lift_bad, loop_f * LOOPS])
 	h._ok("strip: every hook held a stage it has (%d frames did not)" % stage_bad, stage_bad == 0)
+	h._ok("swing: every hull within 0.5 px of rest when the torch lights (worst %.3f px; %d off)" % [worst_rest, unrest],
+		unrest == 0 and worst_rest > 0.0)
 	var ev := line.events(0, loop_f)
 	var kinds := {}
 	for e in ev:
@@ -247,10 +257,20 @@ func _room() -> void:
 	var before := _clickables(front)
 	var crew_bad: Array[String] = []
 	var boxes := _solid_boxes(front)
+	var lamp := room.life.crew_life.lamp
+	var lamp_lit := 0
+	var clipped := 0
+	var hard := 0.0
 	for f in 60 * ShipRoomProbateLine.FPS:
 		room.tick(1.0 / ShipRoomProbateLine.FPS)
 		if f % 3 == 0:
 			_crew_clear(room, boxes, crew_bad)
+		if lamp.on:
+			lamp_lit += 1
+			clipped += lamp.clipped
+			for b in lamp.beam:
+				if int(b.y) <= int(lamp.plate.get(int(b.x), -99)) + 1:
+					hard = maxf(hard, b.z)
 	h._ok("nothing clickable moved over 60 s of the room's life", _clickables(front) == before)
 	var grabby: Array[String] = []
 	for layer: Control in [room.under, room.above]:
@@ -258,6 +278,10 @@ func _room() -> void:
 			if c is Control and (c as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE:
 				grabby.append(c.name)
 	h._ok("the room's layers take no clicks (%s)" % ", ".join(grabby), grabby.is_empty())
+	h._ok("the flashlight: a clear belly spot at x %d, lit on %d of %d frames" % [lamp.spot, lamp_lit, 60 * ShipRoomProbateLine.FPS],
+		lamp.spot >= 0 and lamp_lit > 0)
+	h._ok("the flashlight's beam never crosses a post or a belly gun (%d pixels kept off)" % clipped, clipped == 0)
+	h._ok("the flashlight's beam fades into the plating, never ends hard (%.3f at its end, under 0.08)" % hard, hard < 0.08)
 	h._ok("the walking crew never went through a hull or a post, nor stood in front of the cut (%s)" % ", ".join(crew_bad.slice(0, 6)), crew_bad.is_empty())
 	var hall := (room.under.get_child(0) as CanvasItem).material as ShaderMaterial
 	var lit := room.hull_material() as ShaderMaterial

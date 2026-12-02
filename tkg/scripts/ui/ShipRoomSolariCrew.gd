@@ -51,9 +51,9 @@ func _init(r: ShipRoomSolari) -> void:
 	meta = (d as Dictionary).get("art", {}) if d is Dictionary else {}
 	for look: String in ["t_loader", "look_rigger", "look_loader"]:
 		_tex[StringName(look)] = load(YARD + str(meta.crew[look].picture)) as Texture2D
-	_tex[&"welder"] = _cool_strip(load(YARD + str(meta.life.welder_strip.picture)) as Texture2D, true)
+	_tex[&"welder"] = cool_strip(load(YARD + str(meta.life.welder_strip.picture)) as Texture2D, true)
 	_tex[&"welder_hot"] = load(YARD + str(meta.life.welder_strip.picture)) as Texture2D
-	_tex[&"tech_raised"] = _cool_strip(_tex[&"look_rigger"], false)
+	_tex[&"tech_raised"] = cool_strip(_tex[&"look_rigger"], false)
 	_tex[&"lift"] = _lift_tex(load(YARD + str(meta.lifts.unclaimed.picture)) as Texture2D)
 	_belly = r.layout.get("solari", {}).get("belly_rows", {})
 	for look: StringName in [&"look_rigger", &"look_loader", &"tech_raised"]:
@@ -64,7 +64,7 @@ func _init(r: ShipRoomSolari) -> void:
 
 ## The welder's strip with the torch's hot pixels cooled (the fettler grinds dark), or the rigger's
 ## with his hanging hand painted out (the lamp tech's raised arm is drawn on).
-static func _cool_strip(src: Texture2D, welder: bool) -> Texture2D:
+static func cool_strip(src: Texture2D, welder: bool) -> Texture2D:
 	if src == null:
 		return null
 	var img := src.get_image()

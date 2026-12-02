@@ -84,6 +84,9 @@ func _init(l: ShipRoomProbateLine) -> void:
 	crew = art.get("crew", {})
 	for look: String in ["t_loader", "t_rigger", "t_suit", "look_loader", "look_rigger"]:
 		tex[StringName(look)] = load(YARD + str(crew[look].picture)) as Texture2D
+	# the lamp tech with his hanging hand painted out, his arm drawn raised (Solari's tech_raised)
+	tex[&"tech_raised"] = ShipRoomSolariCrew.cool_strip(tex[&"look_rigger"], false)
+	crew["tech_raised"] = crew["look_rigger"]
 	var life: Dictionary = art.get("life", {})
 	for k in 3:
 		var dm: Dictionary = life.get("drone_%d" % (k + 1), {})

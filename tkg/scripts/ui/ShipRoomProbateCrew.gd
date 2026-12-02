@@ -18,7 +18,6 @@ const SCREEN_BG := Color(40 / 255.0, 110 / 255.0, 80 / 255.0)
 const SCREEN_INK := Color(120 / 255.0, 220 / 255.0, 160 / 255.0)
 const SHADOW_INK := Color(0, 0, 0, 0.32)
 const CARRIER := [[812, 3.0, &"load"], [74, 2.5, &"dump"], [500, 3.0, &"load"], [74, 2.5, &"dump"]]
-const TECH := [[72, 2.0, &"look"], [150, 1.5, &"look"], [96, 3.0, &"log"]]
 
 var life: ShipRoomProbateLife
 var welder: Texture2D
@@ -36,6 +35,8 @@ var lifts: Array[ShipRoomProbateLift.WeldAt] = []
 var inspect := Vector2i.ZERO
 var head := Vector2i.ZERO
 var tap := false
+## The lamp tech's flashlight (Korvan's, as Solari's tech carries it).
+var lamp := ShipRoomProbateLamp.new()
 
 
 func _init(l: ShipRoomProbateLife) -> void:
@@ -94,18 +95,22 @@ static func route(legs: Array, v: float, t: float) -> RouteAt:
 func at(f: int, t: float) -> void:
 	var tt := fposmod(t, life.line.period)
 	_sorter(f, tt)
-	var out := tt < 5.4
+	# the signaller waves the line on, holds a palm out, walks to the tool chest and back (5.4 to 10), holds again
+	var out := tt < 5.4 or tt >= 10.0
 	var dx := 0.0 if out else ((tt - 5.4) * 10.0 if tt < 6.4 else (10.0 if tt < 9.0 else 10.0 - (tt - 9.0) * 10.0))
 	var wk := not out and (tt < 6.4 or tt >= 9.0)
-	signaller = [ShipRoomProbateLine.jsround(668.0 + dx), (f >> 2) % 8 if wk else 0, false if (not out and tt < 6.4) else tt >= 9.0]
+	signaller = [ShipRoomProbateLine.jsround(668.0 + dx), (f >> 2) % 8 if wk else 0,
+		false if (not out and tt < 6.4) else (tt >= 9.0 and tt < 10.0)]
 	carrier = route(CARRIER, 26.0, t + 31.0)
 	head = Vector2i(ShipRoomProbateLine.jsround(carrier.x), 384 - 38)
-	tech = route(TECH, 12.0, t)
+	tech = route(lamp.legs(), 12.0, t)
 	var tx := ShipRoomProbateLine.jsround(tech.x)
 	tap = not tech.walk and tech.job == &"log"
-	var left: bool = tech.dir < 0.0 if tech.walk else (false if tap else tx > 110)
+	var look := not tech.walk and tech.job == &"look"
+	var left: bool = tech.dir < 0.0 if tech.walk else (false if tap else lamp.spot < tx)
 	tech.left = left
 	inspect = Vector2i(tx + (-6 if left else 6), 376 - 26)
+	lamp.at(tech.x, 376, left, look, int(life.crew["look_rigger"].frame_w))
 	welds.clear()
 	lifts.clear()
 	for j in ShipRoomProbateLift.WSPOTS.size():
@@ -145,8 +150,11 @@ func _sorter(f: int, tt: float) -> void:
 ## The lamps the crew carry and work by: the tech's hand lamp, the carrier's headlamp, the post screen while
 ## the tech logs at it, and each burning welder's torch (with its floor pool, front haze and floor shadows).
 func _lights(f: int) -> void:
-	life.add_light(inspect.x, inspect.y - 40, 40.0, 1.0, Color(0.95, 1.0, 1.15))
-	life.add_light(inspect.x, inspect.y, 26.0, 0.8, Color(0.95, 1.0, 1.1))
+	if lamp.on:
+		life.add_light(lamp.spot, int(lamp.plate.get(lamp.spot, 0)) + 1, 40.0, 1.0, Color(0.95, 1.0, 1.15))
+		life.add_light(lamp.lens.x, lamp.lens.y, 26.0, 0.8, Color(0.95, 1.0, 1.1))
+	elif not tap:
+		life.add_light(inspect.x, inspect.y, 26.0, 0.8, Color(0.95, 1.0, 1.1))
 	life.add_light(head.x, head.y, 28.0, 0.8, Color(1.0, 0.95, 0.85))
 	if tap:
 		life.add_light(116 + screen_dx, 323, 24.0, 1.0, Color(0.6, 1.15, 0.85))
@@ -188,8 +196,8 @@ func _draw_signaller(ci: CanvasItem) -> void:
 	var x := int(signaller[0])
 	life.walker(ci, &"t_rigger", x, 214, int(signaller[1]), bool(signaller[2]))
 	var tt := fposmod(life.t, life.line.period)
-	if tt < 5.4:
-		if tt < 5.0:
+	if tt < 5.4 or tt >= 10.0:
+		if tt < ShipRoomProbateLine.MOVE:
 			var up := (life.f >> 3) % 2
 			ci.draw_rect(Rect2(671, 214 - 15 - (3 if up else 1), 1, 4 if up else 3), ARM)
 		else:
@@ -235,9 +243,11 @@ func _draw_tech(ci: CanvasItem) -> void:
 	var x := ShipRoomProbateLine.jsround(tech.x)
 	var fy := 376
 	var fr := int(floorf(tech.dist / 1.6)) if tech.walk else 0
-	walker_shadow(ci, &"look_rigger", x, fy, fr, tech.left, -0.3)
+	var body := &"tech_raised" if lamp.on else &"look_rigger"
+	walker_shadow(ci, body, x, fy, fr, tech.left, -0.3)
 	ShipRoomProbateLife.contact_shadow(ci, x - 7, x + 7, fy, 3, 0.5)
-	life.walker(ci, &"look_rigger", x, fy, fr, tech.left)
+	life.walker(ci, body, x, fy, fr, tech.left)
+	lamp.draw_arm(ci)
 
 
 ## A welder on the yard's scissor lift, the lift raised to his seam or driving between two (`ShipRoomProbateLift`):
@@ -271,12 +281,14 @@ func walker_shadow(ci: CanvasItem, look: StringName, x: float, feet: int, fr: in
 # ------------------------------------------------------------------ over the lit room (unlit)
 ## The lamps themselves: the tech's hand lamp and the carrier's headlamp, a pixel or two of white.
 func paint_lamps(ci: CanvasItem) -> void:
-	ci.draw_rect(Rect2(inspect.x, inspect.y, 2, 2), LAMP_PX)
+	if tech.walk:
+		ci.draw_rect(Rect2(inspect.x, inspect.y, 2, 2), LAMP_PX)
 	ci.draw_rect(Rect2(head.x + 2, head.y, 1, 1), HEAD_PX)
 
 
 ## Added light: the welders' sparks falling to the floor, the lamps in the puddles, the post screen.
 func paint_add(ci: CanvasItem, t: float) -> void:
+	lamp.paint_beam(ci)
 	for w in welds:
 		for q in 12:
 			var s := fposmod(t * 1.4 + ShipRoomProbateLine.hash1(q + w.w * 13), 1.0)
