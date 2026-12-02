@@ -139,6 +139,9 @@ func _run() -> void:
 	await _party_tests()
 	print("\n=== a ship leaves with a give in the air ===")
 	await _leave_tests()
+	print("\n=== a partner's fuel, credits and hold on the wire (PROTOCOL 22) ===")
+	_kit_rules()
+	await _kit_wire()
 	print("\n=== the ship's own end, on the real Run ===")
 	_ship_tests()
 	h.verdict("tradetest")
@@ -405,6 +408,62 @@ func _leave_tests() -> void:
 	await Harness.frames(_tree, 5)
 	_ok("the host leaves mid-give: A %d + B %d is never more than the 200 there were" % [pa.credits, pb.credits],
 		pa.credits + pb.credits <= 200 and pb.held() == 0 and pa.sending() == 0)
+	await _teardown()
+
+
+# --- the kit ----------------------------------------------------------------
+
+func _kit_rules() -> void:
+	var k := PartyKit.read(PackedInt32Array([30, 45, 210, 4, 2, 0, 0, 2, 1, 3, 1, 1, 1]))
+	_ok("a kit reads: fuel, tank, credits, a 4x2 hold, two things", k != null and k.fuel == 30 and k.tank == 45
+		and k.credits == 210 and k.cols == 4 and k.rows == 2 and k.items.size() == 2)
+	_ok("its room is the cells left: %d" % (k.room() if k != null else -1), k != null and k.room() == 5)
+	_ok("a 2x1 would land at (2, 0)", k != null and k.landing(Vector2i(2, 1)) == Vector2i(2, 0))
+	_ok("a 3x2 would not land at all", k != null and k.landing(Vector2i(3, 2)) == -Vector2i.ONE)
+	_ok("too short, a ragged tail, no hold or a hold past 8 is no kit",
+		PartyKit.read(PackedInt32Array([1, 2, 3])) == null
+		and PartyKit.read(PackedInt32Array([1, 45, 3, 4, 2, 0, 0])) == null
+		and PartyKit.read(PackedInt32Array([1, 45, 3, 0, 2])) == null
+		and PartyKit.read(PackedInt32Array([1, 45, 3, 9, 2])) == null)
+	var many := PackedInt32Array([1, 45, 3, 6, 6])
+	for i in PartyKit.ITEMS_MAX + 1:
+		many.append_array([0, 0, 1, 1])
+	_ok("more things than a hold can hold is no kit", PartyKit.read(many) == null)
+	var odd := PartyKit.read(PackedInt32Array([-5, 0, 99999999, 4, 2, 3, 1, 2, 1, 0, 0, 1, 1]))
+	_ok("a thing off the grid is dropped, and the numbers are held in range",
+		odd != null and odd.items.size() == 1 and odd.fuel == 0 and odd.tank == 1 and odd.credits == PartyKit.NUM_MAX)
+	var twice := PartyKit.read(PackedInt32Array([1, 45, 3, 4, 2, 0, 0, 2, 2, 0, 0, 2, 2]))
+	_ok("two things said on one cell count it once", twice != null and twice.room() == 4)
+
+
+## A guest's presence carries its kit to the host, and the host's roster to the other guest.
+func _kit_wire() -> void:
+	var three := await _party_of_three(PORT_BASE + 4)
+	if three.is_empty():
+		await _teardown()
+		return
+	var host: NetSession = three[0]
+	var a: NetSession = three[1]
+	var b: NetSession = three[2]
+	var aid := a.local_id()
+	var credits := Run.credits
+	a._presence_sent = 0
+	a._send_presence()
+	var got := await _wait_until(func() -> bool: return host.kit_of(aid) != null and b.kit_of(aid) != null, 3.0)
+	var hk := host.kit_of(aid)
+	_ok("A's kit reaches the host and B: hold %s" % (Vector2i(hk.cols, hk.rows) if hk != null else Vector2i.ZERO),
+		got and hk.cols == Run.hold_grid().x and hk.rows == Run.hold_grid().y and hk.credits == credits)
+	var sent := a._presence_sent
+	a._send_presence()
+	_ok("nothing changed, nothing is sent again", a._presence_sent == sent)
+	Run.credits = credits + 7
+	a._send_presence()
+	_ok("credits change: the kit says so", await _wait_until(func() -> bool:
+		var kk := host.kit_of(aid)
+		return kk != null and kk.credits == credits + 7, 3.0))
+	Run.credits = credits
+	host._apply_presence(aid, {}, host.where_is(aid), 3, false, PackedInt32Array([1, 2, 3]))
+	_ok("a bad kit is kept as none", host.kit_of(aid) == null)
 	await _teardown()
 
 

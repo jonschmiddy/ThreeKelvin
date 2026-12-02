@@ -7,7 +7,7 @@ extends Node
 ## Bump on any change to the messages or the meaning of their fields.
 ## Cheap to raise, very expensive to forget: a mismatch is refused at the door.
 ## Why: docs/why/NetSession.md#protocol-versions
-const PROTOCOL: int = 21
+const PROTOCOL: int = 22
 
 ## Generous: giving up early costs a wreck, assuming costs the party's economy.
 ## Why: docs/why/NetSession.md#take-timeout
@@ -416,6 +416,14 @@ func build_of(id: int) -> ShipBuild:
 	return made
 
 
+## A partner's fuel, credits and hold (PROTOCOL 22), or null before they have said one.
+func kit_of(id: int) -> PartyKit:
+	if not roster.has(id):
+		return null
+	var raw: Variant = roster[id].get("kit", PackedInt32Array())
+	return PartyKit.read(raw) if raw is PackedInt32Array else null
+
+
 ## -1 is a real answer: a player on the chassis select has no position yet.
 func where_is(id: int) -> int:
 	if not roster.has(id):
@@ -615,9 +623,10 @@ func _choose_hull_at_host(hull_id: StringName) -> void:
 ## Through the host, not peer to peer: one message shape, one direction, one place to fail.
 ## Why: docs/why/NetSession.md#presence-relay
 @rpc("any_peer", "call_remote", "reliable")
-func _report_presence_at_host(wire: Dictionary, at: int, jumps: int, dk: bool = false) -> void:
+func _report_presence_at_host(wire: Dictionary, at: int, jumps: int, dk: bool = false,
+		kit := PackedInt32Array()) -> void:
 	if is_host():
-		_apply_presence(multiplayer.get_remote_sender_id(), wire, at, jumps, dk)
+		_apply_presence(multiplayer.get_remote_sender_id(), wire, at, jumps, dk, kit)
 
 
 ## Only a node index and option id travel: the seed already puts the same loot everywhere.
@@ -884,14 +893,16 @@ func _send_presence() -> void:
 	var jumps := _my_jumps()
 	# (docked: partners at the station take you off LOCAL, and see you dock and undock)
 	var dk := Router.docked
-	var stamp := hash([wire, at, jumps, dk])
+	# (fuel, credits and the hold, for the PARTY cards: PROTOCOL 22, `PartyKit`)
+	var kit := PartyKit.local()
+	var stamp := hash([wire, at, jumps, dk, kit])
 	if stamp == _presence_sent:
 		return
 	_presence_sent = stamp
 	if is_host():
-		_apply_presence(1, wire, at, jumps, dk)
+		_apply_presence(1, wire, at, jumps, dk, kit)
 	else:
-		_report_presence_at_host.rpc_id(1, wire, at, jumps, dk)
+		_report_presence_at_host.rpc_id(1, wire, at, jumps, dk, kit)
 
 
 ## Only in a dive on the dive's own galaxy: a stale or NEW RUN ship must not raise the count.
@@ -905,7 +916,8 @@ func _on_dive_galaxy() -> bool:
 		and not Run.map.is_empty()
 
 
-func _apply_presence(id: int, wire: Dictionary, at: int, jumps: int = -1, dk: bool = false) -> void:
+func _apply_presence(id: int, wire: Dictionary, at: int, jumps: int = -1, dk: bool = false,
+		kit := PackedInt32Array()) -> void:
 	if not roster.has(id) or not _is_place(at, true):
 		return
 	# Kept as every machine reads it, not as it came. An empty one stays empty: no ship yet.
@@ -922,6 +934,8 @@ func _apply_presence(id: int, wire: Dictionary, at: int, jumps: int = -1, dk: bo
 	roster[id].build = kept
 	roster[id].at = at
 	roster[id].docked = dk
+	# Kept only when it reads as a kit; a bad one says nothing rather than something wrong.
+	roster[id].kit = kit if PartyKit.read(kit) != null else PackedInt32Array()
 	# (in the dive, a presence with no jumps to say is a ship off this galaxy:
 	# not one of the players the fights are built for, `party_count`)
 	roster[id].away = state == State.DIVING and jumps < 0

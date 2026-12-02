@@ -1,17 +1,23 @@
 extends Node
 
-## The PARTY screen's giving, photographed at 2x (Jon, Dec 1): at rest, a part held over a ship
-## that takes it and over each that will not, the amount picker, and a full hold's flash.
-## Windowed: `render.sh --path tkg --resolution 1920x1080 -- sheet=TradeShots out=<dir>`.
+## The PARTY screen's cards, photographed at 2x (Jon, Dec 2, "1A + HOLD"): 1, 2, 5 and 7 partners,
+## a part held over a partner who can take it and one who cannot, the picker, a full hold's flash,
+## and holds from 4 x 2 to 6 x 6. Windowed: `render.sh --path tkg -- sheet=TradeShots out=<dir>`.
 ## Why: docs/why/TradeTest.md#trade-shots
 
 var _out := ""
 var _screen: PartyScreen
-## Peer ids on the fake roster: with you, in another system, in a fight here, lost here.
-const WITH := 2
-const AWAY := 3
-const FIGHT := 4
-const LOST := 5
+## name, manufacturer, weight, state (here / fight / away / lost), hull share, heat share, hold
+const CREW: Array = [
+	["MERCER", &"solari", HullData.Weight.HEAVY, &"here", 1.0, 0.27, Vector2i(5, 3)],
+	["VELA", &"probate", HullData.Weight.LIGHT, &"away", 0.9, 0.2, Vector2i(4, 2)],
+	["OKONKWO", &"korvan", HullData.Weight.LIGHT, &"fight", 0.6, 0.5, Vector2i(4, 2)],
+	["REYES", &"probate", HullData.Weight.MEDIUM, &"lost", 0.0, 0.0, Vector2i(5, 4)],
+	["NAKATA", &"korvan", HullData.Weight.HEAVY, &"here", 0.8, 0.1, Vector2i(6, 4)],
+	["DIALLO", &"solari", HullData.Weight.LIGHT, &"away", 0.5, 0.6, Vector2i(4, 2)],
+	["BRENNAN", &"probate", HullData.Weight.HEAVY, &"here", 0.95, 0.3, Vector2i(6, 6)],
+]
+const SETS := {1: [0], 2: [0, 1], 5: [0, 1, 2, 3, 4], 7: [0, 1, 2, 3, 4, 5, 6]}
 
 
 func _ready() -> void:
@@ -28,153 +34,128 @@ func _run() -> void:
 		Hints.mark_seen(id)
 	Rng.forced = 4242
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
-	_stock()
-	_fake_party()
-	Router.show_party()
-	_screen = Router.current as PartyScreen
-	await _secs(1.0)
-	_shot("1_rest")
-
-	var part: HoldItem = Run.cargo[0]
-	await _hold_over(WITH, {module = part, origin = &"cargo"}, part)
-	_shot("2_part_over_partner_takes_it")
-	await _hold_over(AWAY, {module = part, origin = &"cargo"}, part)
-	_shot("3_part_over_not_here")
-	await _hold_over(FIGHT, {module = part, origin = &"cargo"}, part)
-	_shot("4_part_over_in_a_fight")
-	await _hold_over(LOST, {module = part, origin = &"cargo"}, part)
-	_shot("5_part_over_lost")
-	await _let_go()
-
-	await _scroll_to(WITH)
-	_screen._drop(_centre_in(WITH), {money = PartyGive.Kind.CREDITS}, WITH)
-	await _secs(0.3)
-	_shot("6_credits_picker")
-	_screen._picker.close()
-	_screen._drop(_centre_in(WITH), {money = PartyGive.Kind.SCRAP}, WITH)
-	await _secs(0.3)
-	_shot("7_scrap_picker_12_left")
-	_screen._picker.close()
-
-	# What a HOLD FULL answer does: their ship flashes, the part is back in yours.
-	await _scroll_to(WITH)
-	_screen._on_give_done(WITH, PartyGive.FULL)
-	await _flash_on()
-	_shot("8_full_hold_flash")
+	_own_hold(Vector2i(5, 3))
+	for n in [1, 2, 5, 7]:
+		await _show(n)
+		_shot("party_%d" % n)
+		if n == 5:
+			await _held_over(2)
+			_shot("party_5_part_over_mercer")
+			await _held_over(3)
+			_shot("party_5_part_over_vela_not_here")
+			_screen.card_of(3).set_lit(0)
+			_screen._drop(Vector2(60, 60), {money = PartyGive.Kind.CREDITS}, 2)
+			await _secs(0.3)
+			_shot("party_5_credits_picker")
+			_screen._picker.close()
+			_screen._on_give_done(2, PartyGive.FULL)
+			await _flash_on(2)
+			_shot("party_5_full_hold_flash")
+	# Your own hold at its largest, a Probate 6 x 6, with seven partners
+	Run.start_new_run(&"probate", int(HullData.Weight.HEAVY))
+	_own_hold(Vector2i(6, 6))
+	await _show(7)
+	_shot("party_7_own_probate_6x6")
+	# and at its smallest, 4 x 2
+	Run.start_new_run(&"korvan", int(HullData.Weight.LIGHT))
+	_own_hold(Vector2i(4, 2))
+	await _show(2)
+	_shot("party_2_own_4x2")
 	print("tradeshots: done, %s" % ProjectSettings.globalize_path(_out))
 	tree.quit(0)
 
 
-## A hold with parts and crates in it, credits, and some scrap so SCRAP shows.
-func _stock() -> void:
+func _show(n: int) -> void:
+	_party(n)
+	Router.show_party()
+	_screen = Router.current as PartyScreen
+	await _secs(0.8)
+
+
+## A hold of this shape (sizes are not settled, Dec 2), with parts and crates in it.
+func _own_hold(g: Vector2i) -> void:
+	Run.hull.hold_grid = g
+	Run.cargo.clear()
 	var ids := DB.modules.keys()
 	ids.sort()
 	var n := 0
 	for id: StringName in ids:
 		var m := (DB.modules[id] as ModuleData).duplicate(true) as ModuleData
-		if m.manufacturer == &"korvan" and Run.place_in_hold(m):
+		if m.manufacturer == Run.hull.manufacturer and Run.place_in_hold(m):
 			n += 1
-		if n >= 3:
+		if n >= 2:
 			break
 	Run.place_in_hold(MaterialData.by_id(&"coil_stock"))
 	Run.place_in_hold(MaterialData.by_id(&"deck_plate"))
 	Run.credits = 340
-	Run.add_scrap(12)
+	if Run.scrap == 0:
+		Run.add_scrap(12)
 
 
-func _fake_party() -> void:
-	var ct: GDScript = load("res://scripts/sim/ConvoyTest.gd")
-	ct.fake_party(4)
+## A party of `n` partners (peer ids 2 and up) around this ship, in the dive.
+func _party(n: int) -> void:
+	Net.roster.clear()
+	Net.fights.clear()
 	var here := Run.at
 	var away := here
 	for raw in Run.map:
-		var n: MapGen.MapNode = raw
-		if n.index != here:
-			away = n.index
+		if (raw as MapGen.MapNode).index != here:
+			away = (raw as MapGen.MapNode).index
 			break
-	Net.roster[1].build = ShipBuild.local().to_wire()
-	Net.roster[1].name = "YOU"
-	for id in [WITH, AWAY, FIGHT, LOST]:
-		var b := ShipBuild.from_wire(Net.roster[id].build)
-		b.hp = b.max_hp
-		b.heat = int(b.heat_cap * 0.3)
-		b.dead = id == LOST
-		Net.roster[id].build = b.to_wire()
-	Net.roster[AWAY].at = away
-	var foe := PackedStringArray([String(DB.enemies.keys()[0])])
-	Net.fights[here] = SharedFight.open(here, foe, PackedInt32Array([60]), PackedInt32Array([0]),
-		PackedInt32Array([60]), FIGHT, -1, 2)
+	Net.roster[1] = {"id": 1, "name": "YOU", "hull": &"", "ready": true, "order": 0,
+		"build": ShipBuild.local().to_wire(), "at": here, "kit": PartyKit.local()}
+	for i: int in SETS[n]:
+		var c: Array = CREW[i]
+		var id := 2 + i
+		var b := ShipBuild.showroom(DB.hull_for(c[1], c[2]))
+		b.pilot = c[0]
+		b.hp = int(b.max_hp * float(c[4]))
+		b.heat = int(b.heat_cap * float(c[5]))
+		b.dead = c[3] == &"lost"
+		Net.roster[id] = {"id": id, "name": c[0], "hull": c[1], "ready": true, "order": 1 + i,
+			"build": b.to_wire(), "at": away if c[3] == &"away" else here, "kit": _kit(c[6], i)}
+		if c[3] == &"fight":
+			var foe := PackedStringArray([String(DB.enemies.keys()[0])])
+			Net.fights[here] = SharedFight.open(here, foe, PackedInt32Array([60]), PackedInt32Array([0]),
+				PackedInt32Array([60]), id, -1, 2)
 	Net.state = NetSession.State.DIVING
 	Sig.party_changed.emit()
 
 
-## A real drag held over one row, and the row's own drop check, which lights its edge.
-func _hold_over(id: int, data: Dictionary, part: HoldItem) -> void:
-	await _scroll_to(id)
-	var p: Control = _screen._panels.get(id, null)
-	if p == null:
-		print("  [tradeshots] no row for %d" % id)
+## A partner's fuel, credits and a hold part full, as `PartyKit.local` would pack it.
+static func _kit(g: Vector2i, seed_i: int) -> PackedInt32Array:
+	var k := PackedInt32Array([20 + 3 * seed_i, 45, 60 + 50 * seed_i, g.x, g.y])
+	k.append_array([0, 0, 2, 1])
+	k.append_array([0, 1, 1, 1])
+	if g.x >= 5:
+		k.append_array([2, 0, 2, 2])
+	if g.y >= 4:
+		k.append_array([0, 2, 2, 2])
+	return k
+
+
+## A part held over one card, its own drop check lighting it (a hidden desktop's viewport
+## never asks a control under a mouse it did not see enter).
+func _held_over(id: int) -> void:
+	var part: HoldItem = Run.cargo[0]
+	var c := _screen.card_of(id)
+	if c == null:
+		print("  [tradeshots] no card for %d" % id)
 		return
-	if not get_viewport().gui_is_dragging():
-		var ghost := ItemIcon.make(part, &"cargo")
-		ghost.custom_minimum_size = ModuleIcon.footprint_box(part)
-		_screen._hold.force_drag(data, ghost)
-		# lifted, as the icon's own drag hides it
-		for c in _screen._hold.get_children():
-			if c is ItemIcon and (c as ItemIcon).held_item() == part:
-				(c as Control).visible = false
-	_move(p.get_global_rect().get_center())
-	# The viewport asks the row itself only for a mouse it saw enter the window, which a
-	# hidden desktop's never does: so the row is asked here, with the same drag data.
-	_screen._can_drop(p.size * 0.5, data, id)
+	for other: int in [2, 3]:
+		if _screen.card_of(other) != null:
+			_screen.card_of(other).set_lit(0)
+	_screen._can_drop(c.size * 0.5, {module = part, origin = &"cargo"}, id)
 	await _secs(0.25)
 
 
-func _let_go() -> void:
-	_move(Vector2(4, 4))
-	var up := InputEventMouseButton.new()
-	up.button_index = MOUSE_BUTTON_LEFT
-	up.pressed = false
-	up.position = Vector2(4, 4)
-	_screen.get_viewport().push_input(up, true)
-	await _secs(0.2)
-	_screen._hold.refresh()
-
-
-func _move(at: Vector2) -> void:
-	var ev := InputEventMouseMotion.new()
-	ev.position = at
-	ev.global_position = at
-	ev.button_mask = MOUSE_BUTTON_MASK_LEFT
-	_screen.get_viewport().push_input(ev, true)
-
-
-func _scroll_to(id: int) -> void:
-	var p: Control = _screen._panels.get(id, null)
-	var scroll := _scroll_of(p) if p != null else null
-	if scroll != null:
-		scroll.ensure_control_visible(p)
-	await _secs(0.2)
-
-
-func _centre_in(id: int) -> Vector2:
-	var p: Control = _screen._panels.get(id, null)
-	return p.size * 0.5 if p != null else Vector2.ZERO
-
-
-func _scroll_of(c: Node) -> ScrollContainer:
-	var n := c.get_parent()
-	while n != null and not n is ScrollContainer:
-		n = n.get_parent()
-	return n as ScrollContainer
-
-
-func _flash_on() -> void:
+func _flash_on(id: int) -> void:
+	_screen.card_of(id).set_lit(0)
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 2000:
 		await RenderingServer.frame_post_draw
-		var art: Control = _screen._arts.get(WITH, null)
-		if art != null and art.modulate == PartyScreen.FLASH_TINT:
+		var c := _screen.card_of(id)
+		if c != null and c._art.modulate == PartyCard.FLASH_TINT:
 			return
 
 
@@ -186,5 +167,6 @@ func _secs(t: float) -> void:
 
 func _shot(name: String) -> void:
 	var img := get_tree().root.get_texture().get_image()
+	img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
 	img.save_png("%s/%s.png" % [_out, name])
 	print("  tradeshots: %s.png %dx%d" % [name, img.get_width(), img.get_height()])

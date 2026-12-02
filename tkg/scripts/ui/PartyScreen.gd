@@ -1,57 +1,49 @@
 class_name PartyScreen
 extends Control
 
-## Does what the convoy strip cannot: the whole party, scrolling, from existing wire facts.
+## The whole party at once: your ship and hold down the left, one card per partner filling
+## the rest, sized by what matters now (Jon, Dec 2, "1A + HOLD"). Nothing scrolls.
 ## Why: docs/why/PartyScreen.md#party-page
 
 ## Remembers where it came from, so LEAVE goes back there, not to a fixed screen.
 var _back: Callable = Callable()
 
-var _list: VBoxContainer
-var _head: Label
+## Card size follows what you can do with them: here or fighting big, away smaller, lost least.
+## Why: docs/why/PartyScreen.md#card-weights
+const WEIGHT_HERE := 3.0
+const WEIGHT_AWAY := 1.5
+const WEIGHT_LOST := 0.6
+const GAP := 6.0
+## The strip lost ships share along the bottom: a name and a small ship.
+const LOST_H := 64.0
+## Your column: a 6 x 6 hold at 40 px a cell, and its frame.
+const COLUMN_W := 256
 
-## A fixed cell wide enough for the widest hull (a heavy is 237), the ship centred in it.
-const CELL_W := 248
-const CELL_H := 104
-## Between rows. Wider than the panels inside a row, so the party reads as a
-## list of ships rather than as one block of chrome.
-const ROW_GAP := 8
-
-## Your hold under the party, CREDITS and SCRAP beside it: what you can give (Jon, Dec 1).
+## Your hold, CREDITS and SCRAP: what you can give (Jon, Dec 1).
 ## Why: docs/why/PartyScreen.md#giving
-var _give_box: HBoxContainer
+var _area: Control
+var _alone: Label
 var _hold: HoldGrid
 var _credits: Label
 var _scrap: Control
 var _scrap_value: Label
+var _me_name: Label
+var _me_line: Label
+var _me_box: Control
+var _me_art: ShipView
+var _me_nat := Vector2.ZERO
+var _me_facts: Control
+var _fitted: HFlowContainer
 var _picker: GivePicker
-## The partner the picker is open for, and which purse.
 var _pick_to := 0
 var _pick_kind := 0
-## Each row's panel and ship, by peer id, rebuilt with the rows.
-var _panels: Dictionary = {}
-var _arts: Dictionary = {}
-## The row a drag is over and whether it would take it; 0 is none.
-var _lit_id := 0
-var _lit_ok := false
-## Ships flashing a refusal: peer id -> when it stops (msec). Flashed, never moved.
-var _flash: Dictionary = {}
-const FLASH_MS := 700
-const FLASH_STEP_MS := 90
-const FLASH_TINT := Color(1.0, 0.42, 0.36)
-const LOST_TINT := Color(0.45, 0.45, 0.52)
-
-var _row_style: StyleBoxFlat
-var _ok_style: StyleBoxFlat
-var _no_style: StyleBoxFlat
+## One card per partner, by peer id: made when they join, freed when they leave, else reused.
+var _cards: Dictionary = {}
 
 
 func setup(back: Callable = Callable()) -> void:
 	_back = back
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_row_style = UITheme.flat(Color(UITheme.PANEL, UITheme.PANEL_A), UITheme.LINE, 0, 12, 12)
-	_ok_style = _edged(UITheme.MARK)
-	_no_style = _edged(UITheme.BAD)
 	_build()
 	# Presence is one message, so `party_changed` covers join, leave, jump, damage and vent.
 	Sig.party_changed.connect(_refresh)
@@ -60,79 +52,88 @@ func setup(back: Callable = Callable()) -> void:
 	Sig.ship_changed.connect(_refresh_hold)
 	Sig.resources_changed.connect(_refresh_hold)
 	Sig.party_give_done.connect(_on_give_done)
-	set_process(false)
 	_refresh()
 
 
-## The lit edge a row shows while a give is held over it: two pixels, so it reads at 1x.
-static func _edged(c: Color) -> StyleBoxFlat:
-	var sb := UITheme.flat(Color(UITheme.PANEL, UITheme.PANEL_A), c, 0, 11, 11)
-	sb.set_border_width_all(2)
-	return sb
-
-
 func _build() -> void:
-	var pad := Widgets.pad(null, 12, 8)
+	var pad := Widgets.pad(null, 8, 6)
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(pad)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	pad.add_child(col)
-
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
-	top.add_child(UITheme.header("PARTY"))
-	_head = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
-	_head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_head)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(gap)
-	top.add_child(Widgets.button("LEAVE", func() -> void:
-		if _back.is_valid():
-			_back.call()
-		else:
-			Router.show_sector()))
-	col.add_child(top)
-	col.add_child(UITheme.hsep())
-
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", ROW_GAP)
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	# A scrolling list has no opinion on how many ships there are.
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
-	col.add_child(scroll)
-	col.add_child(_build_give())
-
-	# Its own layer, built per drop: the rows rebuild on every presence and must not eat its click.
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(GAP))
+	pad.add_child(row)
+	row.add_child(_build_mine())
+	_area = Control.new()
+	_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_area.mouse_filter = Control.MOUSE_FILTER_PASS
+	_area.resized.connect(_layout_cards)
+	row.add_child(_area)
+	_alone = UITheme.body("", UITheme.QUOTE, UITheme.FS_SMALL)
+	_area.add_child(_alone)
+	# Its own layer, built per drop: a card redrawn under it must not eat its click.
 	_picker = GivePicker.new()
 	_picker.chose.connect(_give_money)
 	add_child(_picker)
 
 
-## The hold, and the two purses beside it, each something to carry onto a ship.
-func _build_give() -> Control:
-	_give_box = HBoxContainer.new()
-	_give_box.add_theme_constant_override("separation", 14)
+## Your column: name, hold, purses, your ship filling what is left, your gauges, LEAVE.
+func _build_mine() -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 5)
+	_me_name = UITheme.body("", UITheme.ICE, UITheme.FS_SMALL)
+	col.add_child(_me_name)
+	_me_line = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
+	col.add_child(_me_line)
 	_hold = HoldGrid.new()
 	_hold.dropped.connect(_on_hold_move)
-	_give_box.add_child(_hold)
-	var side := VBoxContainer.new()
-	side.add_theme_constant_override("separation", 6)
-	_give_box.add_child(side)
+	_hold.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(_hold)
+	var purses := HBoxContainer.new()
+	purses.add_theme_constant_override("separation", 6)
 	var credits := _figure("CREDITS", PartyGive.Kind.CREDITS)
 	_credits = credits.get_child(0).get_node("Value") as Label
-	side.add_child(credits)
+	purses.add_child(credits)
 	_scrap = _figure("SCRAP", PartyGive.Kind.SCRAP)
 	_scrap_value = _scrap.get_child(0).get_node("Value") as Label
-	side.add_child(_scrap)
-	side.add_child(UITheme.body("Drag onto a ship to give.", UITheme.QUOTE, UITheme.FS_SMALL))
-	return _give_box
+	purses.add_child(_scrap)
+	col.add_child(purses)
+	col.add_child(UITheme.body("Drag onto a ship to give.", UITheme.QUOTE, UITheme.FS_SMALL))
+	# What you fly, small: it fills the column a small hold leaves, as the cards fill theirs.
+	_fitted = HFlowContainer.new()
+	_fitted.add_theme_constant_override("h_separation", 4)
+	_fitted.add_theme_constant_override("v_separation", 4)
+	_fitted.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_fitted)
+	# Your ship takes whatever height the hold leaves, so a small hold leaves no gap.
+	_me_box = Control.new()
+	_me_box.clip_contents = true
+	_me_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_me_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_me_art = ShipView.new()
+	_me_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_me_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_me_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_me_art.bob(1, 0.19)
+	_me_box.add_child(_me_art)
+	_me_box.resized.connect(_fit_me)
+	col.add_child(_me_box)
+	_me_facts = Control.new()
+	_me_facts.custom_minimum_size = Vector2(COLUMN_W - 16, PartyCard.LINE_H * 3.0)
+	_me_facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_me_facts.draw.connect(func() -> void:
+		if Run.hull != null:
+			PartyCard.draw_facts(_me_facts, UITheme.pixel_font(), Vector2.ZERO, _me_facts.size.x,
+				Run.hp, Run.max_hp(), Run.heat, Run.heat_cap(), Run.fuel, Run.fuel_cap(), -1))
+	col.add_child(_me_facts)
+	col.add_child(Widgets.button("LEAVE", func() -> void:
+		if _back.is_valid():
+			_back.call()
+		else:
+			Router.show_sector()))
+	var panel := Widgets.panel_with(Widgets.pad(col, 8, 8))
+	panel.custom_minimum_size = Vector2(COLUMN_W, 0)
+	return panel
 
 
 ## A purse you can pick up: framed like a hold cell, with the hand cursor a part has.
@@ -163,154 +164,177 @@ func _purse(kind: int) -> int:
 	return Run.credits if kind == PartyGive.Kind.CREDITS else Run.scrap
 
 
+# --- the party ---------------------------------------------------------------
+
 func _refresh() -> void:
-	Widgets.clear(_list)
-	_panels.clear()
-	_arts.clear()
-
-	if not Net.is_networked():
-		_head.text = ""
-		_give_box.visible = false
-		_list.add_child(UITheme.body(
-			"Flying alone. FLY TOGETHER on the title screen opens a party.",
-			UITheme.QUOTE, UITheme.FS_SMALL))
-		return
-
-	var slots := Net.slots()
-	_head.text = "%d SHIPS" % slots.size()
-	for slot in slots:
-		_list.add_child(_row(slot))
+	var partners: Array[int] = []
+	if Net.is_networked():
+		for s: Dictionary in Net.partners():
+			if Net.build_of(int(s.id)) != null:
+				partners.append(int(s.id))
+	_alone.visible = partners.is_empty()
+	_alone.text = "Nobody else has a ship yet." if Net.is_networked() \
+		else "Flying alone. FLY TOGETHER on the title screen opens a party."
+	for id: int in _cards.keys():
+		if not partners.has(id):
+			(_cards[id] as Node).queue_free()
+			_cards.erase(id)
+	for id in partners:
+		if not _cards.has(id):
+			var c := PartyCard.new()
+			_area.add_child(c)
+			c.setup(id, _can_drop, _drop)
+			_cards[id] = c
+		else:
+			(_cards[id] as PartyCard).refresh()
+	_layout_cards()
 	_refresh_hold()
 
 
+## Partners in the order they are laid out: the ones you can give to first, the lost last.
+func _order() -> Array[int]:
+	var keyed: Array = []
+	var i := 0
+	for s: Dictionary in Net.partners():
+		var id := int(s.id)
+		if _cards.has(id):
+			keyed.append([-weight_of(PartyCard.state_of(id)), i, id])
+			i += 1
+	keyed.sort()
+	var out: Array[int] = []
+	for k: Array in keyed:
+		out.append(int(k[2]))
+	return out
+
+
+static func weight_of(st: StringName) -> float:
+	match st:
+		&"here", &"fight":
+			return WEIGHT_HERE
+		&"away":
+			return WEIGHT_AWAY
+	return WEIGHT_LOST
+
+
+func _layout_cards() -> void:
+	var ids := _order()
+	var weights: Array[float] = []
+	for id in ids:
+		weights.append(weight_of(PartyCard.state_of(id)))
+	var rects := card_rects(Rect2(Vector2.ZERO, _area.size), weights)
+	for i in ids.size():
+		var c: PartyCard = _cards[ids[i]]
+		c.position = rects[i].position
+		c.size = rects[i].size
+
+
+## Lost ships share a strip along the bottom, the rest split what is left by weight.
+## `weights` in layout order, lost last. Public and static for `-- sheet=PartyLayoutTest`.
+static func card_rects(area: Rect2, weights: Array[float]) -> Array[Rect2]:
+	var live: Array[float] = []
+	var lost := 0
+	for w in weights:
+		if w <= WEIGHT_LOST:
+			lost += 1
+		else:
+			live.append(w)
+	if lost == 0 or live.is_empty():
+		return tiles(area, weights)
+	var top := Rect2(area.position, Vector2(area.size.x, area.size.y - LOST_H - GAP))
+	var out := tiles(top, live)
+	var w := (area.size.x - GAP * (lost - 1)) / lost
+	for i in lost:
+		out.append(Rect2(Vector2(area.position.x + i * (w + GAP), area.end.y - LOST_H), Vector2(w, LOST_H)))
+	return out
+
+
+## The area split among cards by weight, each split along the longer side, so they fill it.
+## Public and static for `-- sheet=PartyLayoutTest`.
+## Why: docs/why/PartyScreen.md#card-weights
+static func tiles(area: Rect2, weights: Array[float]) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if weights.is_empty():
+		return out
+	if weights.size() == 1:
+		out.append(area)
+		return out
+	var total := 0.0
+	for w in weights:
+		total += w
+	var acc := 0.0
+	var cut := 1
+	for i in weights.size() - 1:
+		acc += weights[i]
+		cut = i + 1
+		if acc >= total * 0.5:
+			break
+	var first: Array[float] = weights.slice(0, cut)
+	var rest: Array[float] = weights.slice(cut)
+	var f := 0.0
+	for w in first:
+		f += w
+	f /= total
+	var a: Rect2
+	var b: Rect2
+	if area.size.x >= area.size.y:
+		var m := roundf(area.size.x * f)
+		a = Rect2(area.position, Vector2(m - GAP * 0.5, area.size.y))
+		b = Rect2(area.position + Vector2(m + GAP * 0.5, 0), Vector2(area.size.x - m - GAP * 0.5, area.size.y))
+	else:
+		var m := roundf(area.size.y * f)
+		a = Rect2(area.position, Vector2(area.size.x, m - GAP * 0.5))
+		b = Rect2(area.position + Vector2(0, m + GAP * 0.5), Vector2(area.size.x, area.size.y - m - GAP * 0.5))
+	out.append_array(tiles(a.abs(), first))
+	out.append_array(tiles(b.abs(), rest))
+	return out
+
+
 func _refresh_hold() -> void:
-	# Only in a dive with a ship: before launch there is no hold to give from.
-	_give_box.visible = Net.is_networked() and Run.hull != null and not Run.map.is_empty()
-	if not _give_box.visible:
+	var live := Run.hull != null and not Run.map.is_empty()
+	_hold.visible = live
+	if not live:
 		return
 	_hold.refresh()
 	_credits.text = str(Run.credits)
 	_scrap.visible = Run.scrap_shown()
 	_scrap_value.text = str(Run.scrap)
+	_me_name.text = "YOU"
+	_me_line.text = "%s · %s · %s" % [DB.short_name(DB.manufacturer_name(Run.hull.manufacturer)).to_upper(),
+		Run.hull.name.to_upper(), Run.hull.tier_letter()]
+	_me_facts.queue_redraw()
+	_fill_fitted()
+	_fit_me()
 
 
-## Four numbers only: hull, heat, place, fight. What others hold is theirs; wallets stay apart.
-## Why: docs/why/PartyScreen.md#party-rows
-func _row(slot: Dictionary) -> Control:
-	var id := int(slot.id)
-	var b: ShipBuild = Net.build_of(id)
-	var me := id == Net.local_id()
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-
-	row.add_child(_portrait(id, b))
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 3)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(col)
-
-	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 6)
-	var who := String(slot.get("name", "")).to_upper()
-	if id == 1:
-		who += "  (HOST)"
-	if me:
-		who += "  (YOU)"
-	name_row.add_child(UITheme.body(who, UITheme.ICE, UITheme.FS_BODY))
-	name_row.add_child(_marks(id, b))
-	col.add_child(name_row)
-
-	if b == null:
-		# Said out loud, not drawn as an empty hull with full gauges, which would be a lie.
-		col.add_child(UITheme.body("Still choosing a chassis.",
-			UITheme.QUOTE, UITheme.FS_SMALL))
-		return _panel(id, row)
-
-	col.add_child(UITheme.body("%s · %s" % [
-		DB.manufacturer_name(b.hull.manufacturer).to_upper(),
-		HullData.weight_name(b.hull.weight).to_upper()],
-		DB.manufacturer_colour(b.hull.manufacturer), UITheme.FS_SMALL))
-
-	col.add_child(_gauge("HULL", BoxGauge.Mode.HULL, b.max_hp, b.hp,
-		"%d/%d" % [b.hp, b.max_hp]))
-	# Heat as a fraction too, as a count means nothing without the cap it is measured against.
-	col.add_child(_gauge("HEAT", BoxGauge.Mode.HEAT, b.heat_cap, b.heat,
-		"%d/%d" % [b.heat, b.heat_cap]))
-	col.add_child(UITheme.body(_where(id), UITheme.COLD, UITheme.FS_SMALL))
-
-	return _panel(id, row)
+func _fill_fitted() -> void:
+	Widgets.clear(_fitted)
+	for m in Run.installed:
+		var tex := DB.module_sprite(m.id)
+		if tex == null:
+			continue
+		var t := TextureRect.new()
+		t.texture = tex
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fitted.add_child(t)
 
 
-## The row's panel is where a give is dropped; everything inside passes the drop up to it.
-func _panel(id: int, row: Control) -> Control:
-	var p := Widgets.panel_with(Widgets.pad(row))
-	_pass_drops(p)
-	p.set_drag_forwarding(Callable(), _can_drop.bind(id), _drop.bind(id))
-	p.mouse_exited.connect(func() -> void:
-		if _lit_id == id:
-			_light(0, false))
-	_panels[id] = p
-	_style(id)
-	return p
-
-
-## A Control that STOPs ends a drop's walk up to the panel; text and boxes only need to pass.
-static func _pass_drops(n: Node) -> void:
-	for c in n.get_children():
-		var ctl := c as Control
-		if ctl != null and ctl.mouse_filter == Control.MOUSE_FILTER_STOP:
-			ctl.mouse_filter = Control.MOUSE_FILTER_PASS
-		_pass_drops(c)
-
-
-## `follow_peer` for a partner, nothing for yourself: peer id zero already means local.
-func _portrait(id: int, b: ShipBuild) -> Control:
-	var box := Control.new()
-	box.clip_contents = true
-	# A ship nobody has picked reserves nothing, or the row keeps a full height for no hull.
-	if b == null:
-		return box
-	box.custom_minimum_size = Vector2(CELL_W, CELL_H)
-	var art := ShipView.new()
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if id != Net.local_id():
-		art.follow_peer(id)
-	art.bob(1, 0.19)
-	art.modulate = LOST_TINT if b.dead else Color.WHITE
-	box.add_child(art)
-	_arts[id] = art
-	return box
-
-
-## LOST, IN A FIGHT, and for a partner WITH YOU or NOT HERE: what decides what you can do next.
-func _marks(id: int, b: ShipBuild) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	if b != null and b.dead:
-		row.add_child(Widgets.chip("LOST", UITheme.LEAVE))
-		return row
-	var at := Net.where_is(id)
-	var f := Net.fight_at(at) if at >= 0 else null
-	if f != null and not f.over and f.crew.has(id):
-		row.add_child(Widgets.chip("IN A FIGHT", UITheme.FLARE))
-	elif at >= 0 and at == Run.at and id != Net.local_id():
-		# Same system as you, which is what decides whether you can join their
-		# fight and whether your signatures sum. See coop-design.md §6.
-		row.add_child(Widgets.chip("WITH YOU", UITheme.GOOD))
-	elif b != null and id != Net.local_id() and Net.state == NetSession.State.DIVING:
-		# And whether you can give them anything: same system only (Jon, Dec 1).
-		row.add_child(Widgets.chip("NOT HERE", UITheme.COLD))
-	return row
+func _fit_me() -> void:
+	if Run.hull == null or _me_box.size == Vector2.ZERO:
+		return
+	if _me_nat == Vector2.ZERO:
+		_me_art.use_half(false)
+		_me_art.zoom(1)
+		_me_nat = Vector2(_me_art.ink_rect().size)
+	var k := maxf(PartyCard.ship_scale(_me_nat, _me_box.size), 0.5)
+	if k != _me_art.art_scale():
+		_me_art.use_half(k < 1.0)
+		_me_art.zoom(maxi(1, int(k)))
 
 
 # --- giving ---------------------------------------------------------------
 
-## Why this row will not take `data`, "" when it will. Asked while the thing is still in your hand.
+## Why this card will not take `data`, "" when it will. Asked while the thing is still in your hand.
 func _refusal(id: int, data: Variant) -> String:
 	if typeof(data) != TYPE_DICTIONARY:
 		return PartyGive.CANT
@@ -328,24 +352,27 @@ func _refusal(id: int, data: Variant) -> String:
 
 
 func _can_drop(_at: Vector2, data: Variant, id: int) -> bool:
-	if id == Net.local_id():
-		_light(0, false)
-		return false
 	var ok := _refusal(id, data) == ""
-	_light(id, ok)
+	var gift := Vector2i.ZERO
+	if typeof(data) == TYPE_DICTIONARY and (data as Dictionary).get("module") is HoldItem:
+		gift = ((data as Dictionary).module as HoldItem).footprint()
+	var c: PartyCard = _cards.get(id, null)
+	if c != null:
+		c.set_lit(1 if ok else -1, gift)
 	return ok
 
 
 func _drop(at: Vector2, data: Variant, id: int) -> void:
-	_light(0, false)
+	var c: PartyCard = _cards.get(id, null)
+	if c != null:
+		c.set_lit(0)
 	if _refusal(id, data) != "":
 		return
 	var d: Dictionary = data
 	if d.has("money"):
 		_pick_to = id
 		_pick_kind = int(d.money)
-		var p: Control = _panels.get(id, null)
-		var spot := at + (p.global_position - _picker.global_position if p != null else Vector2.ZERO)
+		var spot := at + (c.global_position - _picker.global_position if c != null else Vector2.ZERO)
 		_picker.open(spot, "CREDITS" if _pick_kind == PartyGive.Kind.CREDITS else "SCRAP",
 			_purse(_pick_kind), Net.name_of(id))
 		return
@@ -370,49 +397,14 @@ func _on_give_done(to: int, why: String) -> void:
 
 
 func _flash_ship(id: int) -> void:
-	_flash[id] = Time.get_ticks_msec() + FLASH_MS
-	set_process(true)
+	var c: PartyCard = _cards.get(id, null)
+	if c != null:
+		c.flash()
 
 
-func _process(_delta: float) -> void:
-	var now := Time.get_ticks_msec()
-	for id: int in _flash.keys():
-		var on := now < int(_flash[id])
-		if not on:
-			_flash.erase(id)
-		var art: Control = _arts.get(id, null)
-		if art == null or not is_instance_valid(art):
-			continue
-		var b := Net.build_of(id)
-		var rest := LOST_TINT if b != null and b.dead else Color.WHITE
-		art.modulate = FLASH_TINT if on and now % (FLASH_STEP_MS * 2) < FLASH_STEP_MS else rest
-	if _flash.is_empty():
-		set_process(false)
-
-
-func _light(id: int, ok: bool) -> void:
-	if id == _lit_id and ok == _lit_ok:
-		return
-	var was := _lit_id
-	_lit_id = id
-	_lit_ok = ok
-	_style(was)
-	_style(id)
-
-
-func _style(id: int) -> void:
-	var p: PanelContainer = _panels.get(id, null)
-	if p == null or not is_instance_valid(p):
-		return
-	var sb := _row_style
-	if id != 0 and id == _lit_id:
-		sb = _ok_style if _lit_ok else _no_style
-	p.add_theme_stylebox_override("panel", sb)
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_DRAG_END:
-		_light(0, false)
+## The card for a partner, or null. For the shot and test sheets.
+func card_of(id: int) -> PartyCard:
+	return _cards.get(id, null)
 
 
 ## Moving a part within your own hold, as at the station: a refused move costs nothing.
@@ -425,26 +417,3 @@ func _on_hold_move(payload: Dictionary, at: Vector2i) -> void:
 	if not Run.place_in_hold(m, at) and was.x >= 0:
 		Run.place_in_hold(m, was)
 	_refresh_hold()
-
-
-## A name, not an index; -1 from `where_is` is a real answer, not an error.
-func _where(id: int) -> String:
-	var at := Net.where_is(id)
-	if at < 0 or at >= Run.map.size():
-		return "Not under way yet."
-	var n: MapGen.MapNode = Run.map[at]
-	return "%s · layer %d · danger %d" % [MapGen.star_name(n), n.layer, n.danger]
-
-
-func _gauge(label: String, mode: BoxGauge.Mode, cap: int, value: int,
-		text: String) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var key := UITheme.body(label, UITheme.COLD, UITheme.FS_SMALL)
-	key.custom_minimum_size = Vector2(34, 0)
-	row.add_child(key)
-	var g := BoxGauge.new()
-	g.setup(mode, cap, value)
-	row.add_child(g)
-	row.add_child(UITheme.body(text, UITheme.CHILL, UITheme.FS_SMALL))
-	return row

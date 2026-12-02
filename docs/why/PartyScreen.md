@@ -75,3 +75,23 @@ comes back after the drop: their ship flashes and the thing is back in your hold
 
 The rules, the wire and what a lost link does: docs/why/NetSession.md#gives and
 docs/why/PartyGive.md.
+
+## Card weights
+
+Dec 2 (Jon, "1A + HOLD", after "it feels like a lot of wasted space" and "I don't
+want a lot of EMPTY space"): the scrolling list of rows became cards that split the
+space, and the screen no longer scrolls. Your own ship is no longer a row: it is the
+column on the left, with your hold, CREDITS and SCRAP, your gauges and LEAVE, and your
+ship takes whatever height the hold leaves (a 4 x 2 hold gives it most of the column, a
+6 x 6 hold still leaves it about a hundred pixels).
+
+Cards are sized by what you can do with each partner: a ship in your system or in a
+fight here gets weight 3, one in another system 1.5, a lost one 0.6. The area is split
+by those weights, each time along its longer side (`tiles`), so the cards always fill it
+with no gap, a lost ship never gets the big card, and with one partner the card is the
+whole right side. Partners are laid out with the ones you can give to first.
+
+The rows' DROP TARGET became the card: `PartyCard` takes the drop and asks this screen,
+which still owns every rule (`_refusal`, `Net.give_rule`). The lit edge, the red
+refusal, the flash and the 10 / 50 / ALL picker are as before; the card also outlines,
+in mint, the gap in their hold where the part in your hand would land.

@@ -1,0 +1,35 @@
+The reasoning behind `tkg/scripts/ui/PartyCard.gd`; each heading is referenced from the code by a `Why:` line.
+
+## Party card
+
+Jon, Dec 2, on the PARTY screen page: idea 1 "cards split the space", with A's facts
+(hull, heat, fuel, credits, manufacturer · hull · grade, where they are) plus C's hold grid,
+its ROOM count and the mint landing gap while you hold a part over them: "1A + HOLD".
+His rule for the round: no empty space. With one partner the card fills the right
+side; with seven it is a seventh of it, and everything on it shrinks to fit.
+
+DRAWN, NOT BUILT. The cards are laid out again whenever a partner moves or the window
+resizes, and every presence redraws them. A card built from labels and containers would
+be rebuilt each time, and a control that rebuilds under the pointer cannot be dropped on
+reliably. So the card is one Control that keeps its ShipView and draws the rest; the
+screen makes a card when a partner joins and frees it when they leave, nothing more.
+
+CREDITS ARE ONE SWITCH. `SHOW_CREDITS`: Jon has not said whether partners see each
+other's money. The kit still carries the number, as the cost is three bytes.
+
+## Card plan
+
+Where the name, the facts, the hold and the ship go, for any card size and any hold
+from 4 x 2 to 6 x 6 (hold sizes are changing, Dec 2: Korvan and Solari lose a row,
+Probate is being chosen between 4 x 3..6 x 5 and 4 x 4..6 x 6).
+
+Two arrangements are tried at every hold cell size from 20 px down to 6: BAND (the name
+on top, facts and hold side by side along the bottom, the ship between) and SIDE (name
+and facts down the left, the hold down the right, the ship the full height between).
+The one kept shows the ship at the largest whole step (2x, 1x, the half sheet), then
+the largest hold cell, then wastes the least space round the ship. SIDE is what fills
+the blank either side of a 1x ship on a wide, short card.
+
+`-- sheet=PartyLayoutTest` box-tests it: 1, 2, 5 and 7 partners in every mix of here,
+away, fighting and lost, every hold from 4 x 2 to 6 x 6: no two parts overlap, all stay
+inside the card, the cards tile the space, and no hold cell is under 6 px.

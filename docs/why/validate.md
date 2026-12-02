@@ -608,3 +608,13 @@ give credits, scrap and a part; every refusal (HOLD FULL, NOT HERE, IN A FIGHT, 
 ENOUGH, LOST) leaves both purses as they were; the host drops repeats, strangers and a
 yes from the wrong ship; and a receiver, giver or host leaving with a give in the air
 never doubles it. Then the ship side on the real Run. docs/why/TradeTest.md.
+
+
+## unit_partylayouttest
+
+Dec 2, the PARTY screen's cards (Jon, "1A + HOLD"): `-- sheet=PartyLayoutTest`. For 1,
+2, 5 and 7 partners in fifteen mixes of here, away, fighting and lost, in the game's
+card area and a smaller one: the cards tile the area with no overlap; then every card
+with every hold from 4 x 2 to 6 x 6 and three ship sizes: name, facts, hold, ROOM and
+ship stay inside the card and apart, the hold is whole cells, and no cell is under 6 px.
+docs/why/PartyCard.md#card-plan.

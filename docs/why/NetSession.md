@@ -181,6 +181,10 @@ This is cheap to raise and very expensive to have forgotten.
    `_give_final_to` and `_give_done_to`, and `Sig.party_give_done`. A 20
    build answers none of them, so a give to it would sit in the giver's
    escrow until the party broke up, and count as given then.
+22: A PRESENCE CARRIES A KIT (Jon, Dec 2, the PARTY cards "1A + HOLD"): fuel,
+   tank, credits and the hold's shape, as `PartyKit.local()` packs it, a fifth
+   argument to `_report_presence_at_host`. A 21 build sends a presence one
+   argument short and its card would show no fuel, credits or hold.
 ```
 
 ## Take timeout
