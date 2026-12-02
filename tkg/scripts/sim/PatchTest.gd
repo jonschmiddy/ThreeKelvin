@@ -23,6 +23,7 @@ func _run() -> void:
 	_new_hull()
 	_save()
 	_pilot()
+	_art()
 	await _cutaway_clicks()
 	await _local_clicks()
 	SaveGame.clear()
@@ -204,6 +205,40 @@ func _pilot() -> void:
 		n > 0 and Run.hp <= Run.patch_cap() and Run.patchable() == null)
 
 
+## The rough plates are the spot's own (seeded by it), and nothing is drawn under the minimum size.
+func _art() -> void:
+	print("the drawing")
+	_used(12, 40)
+	Run.patch(Run.patchable())
+	var canvas := Run.hull.sprite.get_image()
+	if canvas.is_compressed():
+		canvas.decompress()
+	canvas.convert(Image.FORMAT_RGBA8)
+	var open: Array[PatchSpot] = Run.open_spots()
+	var plated: Array[PatchSpot] = []
+	for p in Run.spots():
+		if p.plated:
+			plated.append(p)
+	var a := PatchArt.build(canvas, 0, 1.0, open, plated, null, 3)
+	var b := PatchArt.build(canvas, 0, 1.0, open, plated, null, 3)
+	h._ok("the same spots draw the same pixels every time (a plate never changes)",
+		a.get_data() == b.get_data() and a.get_used_rect().has_area())
+	var s := plated[0]
+	var greys := 0
+	var rc := PatchArt.plate_rect(Vector2i(s.at), PatchArt.radius(s, 1.0, 3))
+	for y in range(rc.position.y, rc.end.y):
+		for x in range(rc.position.x, rc.end.x):
+			var c := a.get_pixel(x, y)
+			if c.a > 0.0 and absf(c.r - c.g) < 0.06 and absf(c.g - c.b) < 0.08 and c.v > 0.35:
+				greys += 1
+	h._ok("a plate is grey scrap (%d grey pixels on it)" % greys, greys > rc.get_area() / 3)
+	var big := PatchArt.plate_rect(Vector2i.ZERO, PatchArt.radius(s, 1.0, 6)).size
+	h._ok("at 1x a spot is drawn at least 6 px in radius, its plate %dx%d" % [big.x, big.y],
+		PatchArt.radius(s, 1.0, 6) >= 6 and big.x >= 21 and big.y >= 18)
+	h._ok("at 2x the minimum moves nothing (every spot is 3 or more)",
+		Run.spots().all(func(p: PatchSpot) -> bool: return PatchArt.radius(p, 1.0, 3) == p.r))
+
+
 ## The cutaway: a hole click patches and plays; a part takes its own press; a refused click moves nothing.
 func _cutaway_clicks() -> void:
 	print("the cutaway")
@@ -216,6 +251,9 @@ func _cutaway_clicks() -> void:
 	var layer: PatchLayer = cut._patches
 	h._ok("the cutaway has the patch layer, live, under the parts", layer != null and layer.live
 		and layer.get_index() < cut._mounts.get_index())
+	h._ok("its picture was rebuilt for the zoom it pushed in to (%dx, minimum %d)" % [cut._ship.zoom_level(),
+		layer._r_min()], layer._built_r_min == layer._r_min()
+		and layer._r_min() == int(ceil(6.0 / cut._ship.zoom_level())))
 	var s := Run.open_spots()[0]
 	var p := _in_mounts(cut, layer, s)
 	cut._mounts.gui_input.emit(_motion(p))

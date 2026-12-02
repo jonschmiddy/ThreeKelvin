@@ -4,16 +4,15 @@ extends RefCounted
 ## The pixels of a Probate hull's damage and plates, as the approved mock drew them (patch_mock/app.js,
 ## `damage` and `drawPlate`): built once when a spot changes, never per frame. Why: docs/why/PatchLayer.md
 
-const PLATES: Array[Array] = [
-	# hi, base, lo, line: red, bronze, white, as the mock's PLATE_ORDER
-	[Color8(176, 104, 84), Color8(146, 76, 60), Color8(104, 52, 42), Color8(36, 22, 18)],
-	[Color8(182, 146, 88), Color8(146, 112, 62), Color8(102, 78, 44), Color8(34, 26, 16)],
-	[Color8(214, 207, 186), Color8(184, 177, 158), Color8(134, 128, 114), Color8(38, 36, 32)],
-	[Color8(182, 146, 88), Color8(146, 112, 62), Color8(102, 78, 44), Color8(34, 26, 16)],
-	[Color8(176, 104, 84), Color8(146, 76, 60), Color8(104, 52, 42), Color8(36, 22, 18)],
-	[Color8(214, 207, 186), Color8(184, 177, 158), Color8(134, 128, 114), Color8(38, 36, 32)],
+## The plates are rough scrap (Jon, Dec 1, "YES!"): three greys that do not quite match, one a plate.
+const GREYS: Array[Array] = [
+	# hi, base, lo, line
+	[Color8(150, 152, 150), Color8(118, 120, 118), Color8(84, 86, 86), Color8(28, 28, 30)],
+	[Color8(146, 144, 136), Color8(114, 112, 104), Color8(80, 78, 72), Color8(30, 28, 26)],
+	[Color8(140, 146, 150), Color8(108, 114, 118), Color8(76, 80, 84), Color8(26, 28, 30)],
 ]
-const WELD := Color8(196, 98, 45)
+## The bead round a plate, scorched: burnt orange, brown and soot, picked a pixel at a time.
+const SCORCH_BEAD: Array[Color] = [Color8(70, 40, 24), Color8(120, 64, 34), Color8(36, 26, 22)]
 const RIVET := Color8(232, 222, 196)
 const PIT := Color8(5, 5, 7)
 const PIT_RIM := Color8(22, 20, 20)
@@ -35,6 +34,11 @@ class Lcg:
 		return float(s) / 2147483647.0
 
 
+## A spot's radius in the sheet's pixels: its own, at least `r_min` (the minimum size on screen).
+static func radius(s: PatchSpot, sheet: float, r_min: int) -> int:
+	return maxi(maxi(2, r_min), int(round(s.r * sheet)))
+
+
 ## Where a plate sits, in sheet pixels, around a spot at `c` with radius `r`.
 static func plate_rect(c: Vector2i, r: int) -> Rect2i:
 	var w := 2 * r + 9
@@ -45,13 +49,13 @@ static func plate_rect(c: Vector2i, r: int) -> Rect2i:
 ## The overlay for a hull: transparent but for damage and plates, the size of `hull` (the view's
 ## canvas, read at `dy`, the bob). `open` spots draw as damage; `plated` as plates, `lifted` 1 px up.
 static func build(hull: Image, dy: int, sheet: float, open: Array[PatchSpot], plated: Array[PatchSpot],
-		lifted: PatchSpot) -> Image:
+		lifted: PatchSpot, r_min: int = 0) -> Image:
 	var out := Image.create(hull.get_width(), hull.get_height(), false, Image.FORMAT_RGBA8)
 	var pix := Pix.new(hull, out, dy)
 	for s in open:
-		_damage(pix, s, sheet)
+		_damage(pix, s, sheet, r_min)
 	for s in plated:
-		_plate(pix, s, sheet, s == lifted)
+		_plate(pix, s, sheet, s == lifted, r_min)
 	return out
 
 
@@ -79,11 +83,11 @@ class Pix:
 		put(x, y, get_c(x, y).lerp(LIFT_TO, f))
 
 
-static func _damage(p: Pix, s: PatchSpot, sheet: float) -> void:
+static func _damage(p: Pix, s: PatchSpot, sheet: float, r_min: int) -> void:
 	var rnd := Lcg.new(s.look)
 	var cx := int(round(s.at.x * sheet))
 	var cy := int(round(s.at.y * sheet))
-	var r := maxi(2, int(round(s.r * sheet)))
+	var r := radius(s, sheet, r_min)
 	var reach := r + 7
 	for dy in range(-reach, reach + 1):
 		for dx in range(-reach - 3, reach + 4):
@@ -174,45 +178,81 @@ static func _tears(p: Pix, s: PatchSpot, cx: int, cy: int, r: int, rnd: Lcg) -> 
 				p.put(cx + o.x, cy + o.y, GLOW)
 
 
-static func _plate(p: Pix, s: PatchSpot, sheet: float, lifted: bool) -> void:
-	var cols: Array = PLATES[s.serial % PLATES.size()]
+## A rough plate (Jon's pick, Dec 1): a torn edge stepping in 0 to 2 px, a mismatched grey, a scorched
+## bead all round with soot off it, and 6 to 8 rivets not all in line. Seeded by the spot, so it never
+## changes between frames or saves.
+static func _plate(p: Pix, s: PatchSpot, sheet: float, lifted: bool, r_min: int) -> void:
+	var cols: Array = GREYS[s.serial % GREYS.size()]
 	var c := Vector2i(int(round(s.at.x * sheet)), int(round(s.at.y * sheet)))
-	var rc := plate_rect(c, maxi(2, int(round(s.r * sheet))))
+	var rc := plate_rect(c, radius(s, sheet, r_min))
 	if lifted:
 		rc.position.y -= 1
 	var rnd := Lcg.new(s.look * 7 + 3)
+	var cuts := _torn(rc.size, rnd)
 	var inside := func(x: int, y: int) -> bool:
-		return rc.has_point(Vector2i(x, y)) and p.on(x, y)
-	# its shadow on the hull, one pixel down and right
-	for y in range(rc.position.y + 1, rc.end.y + 1):
-		for x in range(rc.position.x + 1, rc.end.x + 1):
-			if not inside.call(x, y) and p.on(x, y) and inside.call(x - 1, y - 1):
-				p.shade(x, y, 0.55)
+		if not rc.has_point(Vector2i(x, y)) or not p.on(x, y):
+			return false
+		var i := x - rc.position.x
+		var j := y - rc.position.y
+		return j >= cuts[0][i] and j < rc.size.y - cuts[1][i] and i >= cuts[2][j] and i < rc.size.x - cuts[3][j]
+	_soot(p, rc, inside, rnd)
 	for y in range(rc.position.y, rc.end.y):
 		for x in range(rc.position.x, rc.end.x):
 			if not inside.call(x, y):
 				continue
-			var edge: bool = not inside.call(x - 1, y) or not inside.call(x + 1, y) \
-				or not inside.call(x, y - 1) or not inside.call(x, y + 1)
+			var edge: bool = not inside.call(x - 1, y) or not inside.call(x + 1, y) 				or not inside.call(x, y - 1) or not inside.call(x, y + 1)
 			var col: Color = cols[1]
 			if edge:
-				col = cols[3]
-			elif y == rc.position.y + 1:
+				col = SCORCH_BEAD[int(rnd.next() * 3.0)]
+			elif not inside.call(x, y - 2):
 				col = cols[0]
-			elif y >= rc.end.y - 2:
+			elif not inside.call(x, y + 2):
 				col = cols[2]
-			elif rnd.next() < 0.12:
-				col = cols[2]
+			elif rnd.next() < 0.16:
+				col = cols[2] if rnd.next() < 0.6 else cols[0]
 			p.put(x, y, col)
-	# the weld bead along the bottom, cooled to Probate's orange-brown
-	for x in range(rc.position.x + 1, rc.end.x - 1):
-		if inside.call(x, rc.end.y - 1) and (x + s.look) % 3 != 0:
-			p.put(x, rc.end.y - 1, WELD)
-	var riv: Array[Vector2i] = [rc.position + Vector2i(1, 1), Vector2i(rc.end.x - 2, rc.position.y + 1),
-		Vector2i(rc.position.x + 1, rc.end.y - 3), Vector2i(rc.end.x - 2, rc.end.y - 3)]
-	if rc.size.x >= 10:
-		riv.append(Vector2i(rc.position.x + rc.size.x / 2, rc.position.y + 1))
-	for q in riv:
+	_rivets(p, rc, inside, cols[3], rnd)
+
+
+## How far each side's edge steps in, per column (top, bottom) and per row (left, right): 0 to 2 px,
+## held for a run of 2 or 3 so the tear reads as torn plate, not noise.
+static func _torn(sz: Vector2i, rnd: Lcg) -> Array[Array]:
+	var out: Array[Array] = [[], [], [], []]
+	var runs: Array[int] = [3, 2, 2, 3]
+	var reach: Array[float] = [2.6, 2.6, 2.2, 2.2]
+	for side in 4:
+		var n := sz.x if side < 2 else sz.y
+		var a: Array = out[side]
+		for i in n:
+			a.append(int(rnd.next() * reach[side]) if i % runs[side] == 0 or a.is_empty() else a[i - 1])
+	return out
+
+
+## Soot off the bead: the hull a pixel or two round the plate, darkened unevenly.
+static func _soot(p: Pix, rc: Rect2i, inside: Callable, rnd: Lcg) -> void:
+	var near_by: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+		Vector2i(2, 0), Vector2i(-2, 0)]
+	for y in range(rc.position.y - 2, rc.end.y + 3):
+		for x in range(rc.position.x - 2, rc.end.x + 3):
+			if inside.call(x, y) or not p.on(x, y):
+				continue
+			var near := false
+			for o in near_by:
+				near = near or inside.call(x + o.x, y + o.y)
+			if near and rnd.next() < 0.7:
+				p.shade(x, y, 0.45 if rnd.next() < 0.5 else 0.62)
+
+
+## Four near the corners, nudged off line, and two to four more anywhere on the plate.
+static func _rivets(p: Pix, rc: Rect2i, inside: Callable, line: Color, rnd: Lcg) -> void:
+	var corners: Array[Vector2i] = [rc.position + Vector2i(2, 2), Vector2i(rc.end.x - 3, rc.position.y + 2),
+		Vector2i(rc.position.x + 2, rc.end.y - 3), Vector2i(rc.end.x - 3, rc.end.y - 3)]
+	var n := 6 + int(rnd.next() * 3.0)
+	for k in n:
+		var q := Vector2i(rc.position.x + 2 + int(rnd.next() * maxf(1.0, rc.size.x - 4)),
+			rc.position.y + 2 + int(rnd.next() * maxf(1.0, rc.size.y - 4)))
+		if k < 4:
+			q = corners[k] + Vector2i(int(rnd.next() * 2.0) - 1, 0)
 		if inside.call(q.x, q.y) and inside.call(q.x + 1, q.y + 1):
 			p.put(q.x, q.y, RIVET)
-			p.put(q.x + 1, q.y + 1, cols[3])
+			p.put(q.x + 1, q.y + 1, line)

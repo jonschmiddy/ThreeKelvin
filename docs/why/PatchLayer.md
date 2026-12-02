@@ -33,4 +33,18 @@ changes (a plate dropping, a spot opening or closing), never per frame. Light
 is a child drawn additively, stepped and dithered as the mock's.
 
 Your own ship only: a partner's view draws none (no PROTOCOL change).
+
+ROUGH PLATES (Jon, Dec 1, "YES!" to the rough take over the mock's neat red,
+bronze and white ones): three greys that do not quite match, a torn edge that
+steps in 0 to 2 px a run at a time, a scorched bead all round with soot off
+it, and 6 to 8 rivets not all in line. Every random choice is drawn from the
+spot's own seed (`look`), so a plate is the same every frame, every rebuild
+and after a load.
+
+A MINIMUM SIZE (Jon, Dec 1, "Yes"): a hole's radius is at least 6 px on
+screen, so a plate is at least 21x18. The heavy's cutaway opens at 1x and its
+spots were half the size of the others'; the 2x views are already past the
+minimum and do not move. The image is built in the sheet's pixels, so the
+minimum depends on the zoom; the cutaway builds its layer before it pushes in,
+so the layer rebuilds whenever the zoom moves the minimum (`_built_r_min`).
 ```

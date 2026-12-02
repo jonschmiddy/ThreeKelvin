@@ -21,6 +21,9 @@ const RING_QUEUED := Color8(111, 165, 138)
 const TAG_BG := Color(0.03, 0.047, 0.07, 0.92)
 const TAG_LINE := Color8(61, 77, 97)
 const BAYER: Array[Array] = [[0, 2], [3, 1]]
+## A hole's radius is at least this on screen (Jon, Dec 1, "Yes"): the heavy's cutaway opens at 1x and
+## drew its spots half size. A plate is then at least 21x18 px. The 2x views are already past it.
+const MIN_SCREEN_R := 6
 ## What pointing at a spot says, by `RunState.patch_refusal`.
 const SAYS := {&"station": "AT A STATION", &"scrap": "NO SCRAP", &"fight": "AFTER THE FIGHT"}
 
@@ -38,6 +41,8 @@ var _job_t := 0.0
 var _cooled: Dictionary = {}
 var _motes: Array[Mote] = []
 var _glow: Glow
+## The minimum radius the image was built at; a zoom that moves it rebuilds the image.
+var _built_r_min := -1
 ## The bob, zoom and ember step last drawn at: a change is a redraw.
 var _drawn_at := Vector3.ZERO
 
@@ -107,7 +112,7 @@ func refresh() -> void:
 		queue_redraw()
 		return
 	var spots := Run.spots()
-	var key := "%d|%s" % [view.canvas().get_width(), str(view.is_half())]
+	var key := "%d|%s|%d" % [view.canvas().get_width(), str(view.is_half()), _r_min()]
 	for s in spots:
 		key += "|%d%d%d" % [s.serial, 1 if _shows_plate(s) else 0, 1 if _lifted() == s else 0]
 	if key == _over_key and _over != null:
@@ -123,7 +128,8 @@ func refresh() -> void:
 	# (a view not painted yet has no hull to mark: try again next frame)
 	if not spots.is_empty() and not _painted(spots[0]):
 		_over_key = ""
-	var img := PatchArt.build(view.canvas(), view.sheet_dy(), _sheet(), open, plated, _lifted())
+	_built_r_min = _r_min()
+	var img := PatchArt.build(view.canvas(), view.sheet_dy(), _sheet(), open, plated, _lifted(), _r_min())
 	if _over == null:
 		_over = ImageTexture.create_from_image(img)
 	else:
@@ -164,13 +170,13 @@ func spot_at(p: Vector2) -> PatchSpot:
 		return null
 	var best: PatchSpot = null
 	var best_d := INF
-	var k := _k() * _sheet()
+	var k := _k()
 	for s in Run.spots():
 		if s.plated:
 			continue
 		var c := at(s)
 		var q := (p - c) / k
-		if Vector2(q.x / (s.r + 8.0), q.y / (s.r + 6.0)).length() > 1.0:
+		if Vector2(q.x / (_r(s) + 8.0), q.y / (_r(s) + 6.0)).length() > 1.0:
 			continue
 		if c.distance_to(p) < best_d:
 			best_d = c.distance_to(p)
@@ -221,7 +227,8 @@ func _process(delta: float) -> void:
 			refresh()
 		return
 	_now += delta
-	if _over_key == "":
+	# (and when the zoom moved the minimum size: the cutaway builds this before it pushes in)
+	if _over_key == "" or _r_min() != _built_r_min:
 		refresh()
 	_step_job(delta)
 	_step_motes(delta)
@@ -289,7 +296,18 @@ func _tip(s: PatchSpot, k: float) -> Vector2:
 
 func _plate_rect(s: PatchSpot) -> Rect2i:
 	var c := Vector2i((Vector2(s.at) * _sheet()).round())
-	return PatchArt.plate_rect(c, maxi(2, int(round(s.r * _sheet()))))
+	return PatchArt.plate_rect(c, _r(s))
+
+
+## The smallest radius a spot is drawn at in the sheet's pixels, so it is `MIN_SCREEN_R` on screen
+## at this view's zoom. The zoom changes (the cutaway pushes in), so the image is rebuilt with it.
+func _r_min() -> int:
+	return int(ceil(float(MIN_SCREEN_R) / float(maxi(1, view.zoom_level()))))
+
+
+## A spot's radius as drawn, in the sheet's pixels.
+func _r(s: PatchSpot) -> int:
+	return PatchArt.radius(s, _sheet(), _r_min())
 
 
 func _grit(s: PatchSpot) -> void:
@@ -408,7 +426,6 @@ func _seams(o: Vector2, k: float) -> void:
 
 ## The game's mark ink round a spot a click would patch; nothing round one it would not.
 func _ring(k: float) -> void:
-	var sk := k * _sheet()
 	for s in [hover] + _queue:
 		if s == null:
 			continue
@@ -416,8 +433,8 @@ func _ring(k: float) -> void:
 		if not queued and (s.plated or Run.patch_refusal(s) != &""):
 			continue
 		var c := at(s)
-		var rx: float = (s.r + 8.0) * sk
-		var ry: float = (s.r + 6.0) * sk
+		var rx: float = (_r(s) + 8.0) * k
+		var ry: float = (_r(s) + 6.0) * k
 		for a in range(0, 360, 2):
 			var t := deg_to_rad(a)
 			var p := (c + Vector2(cos(t) * rx, sin(t) * ry)).floor()
@@ -442,7 +459,7 @@ func _tag(k: float) -> void:
 	var f := UITheme.pixel_font()
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x + 8.0
 	var c := at(hover)
-	var box := Rect2(Vector2(c.x - w * 0.5, c.y - (hover.r * _sheet() + 8.0) * k - 14.0).floor(), Vector2(w, 12))
+	var box := Rect2(Vector2(c.x - w * 0.5, c.y - (_r(hover) + 8.0) * k - 14.0).floor(), Vector2(w, 12))
 	box.position.x = clampf(box.position.x, 2.0, maxf(2.0, size.x - w - 2.0))
 	draw_rect(box, TAG_BG, true)
 	draw_rect(box, TAG_LINE, false, 1.0)
