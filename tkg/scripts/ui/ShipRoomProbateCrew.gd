@@ -350,18 +350,19 @@ func paint_add(ci: CanvasItem, t: float) -> void:
 		ci.draw_rect(Rect2(sx0 + 1, 321 + r * 2, w, 1), Color(SCREEN_INK, 0.7 * k))
 
 
-## The grinder's fan of sparks: thrown back and down off the disc, hot white to orange to dull red, falling,
-## short-lived; and the disc's hot spot (Korvan's grinder, drawn here in code).
+## The grinder's fan of sparks: thrown off the disc where it bites the belly, back along the underside and
+## falling, hot white to orange to dull red, short-lived; the hot spot on the plating (Korvan's grinder, drawn here
+## in code).
 func _grind_fan(ci: CanvasItem, w: Vector4i, t: float) -> void:
 	var j := (life.f >> 1) % 2
 	ci.draw_rect(Rect2(w.x, w.y + j, 1, 1), Color8(255, 236, 190))
-	ci.draw_rect(Rect2(w.x, w.y + 1 + j, 1, 1), Color8(255, 170, 70))
+	ci.draw_rect(Rect2(w.x - 1, w.y + j, 1, 1), Color8(255, 170, 70))
 	for q in 18:
 		var s := fposmod(t * 2.6 + ShipRoomProbateLine.hash1(q * 1.7 + w.w * 7), 1.0)
-		var vx := -(22.0 + ShipRoomProbateLine.hash1(q * 3.1) * 38.0)
-		var vy := -8.0 + ShipRoomProbateLine.hash1(q * 5.3) * 26.0
+		var vx := -(30.0 + ShipRoomProbateLine.hash1(q * 3.1) * 44.0)
+		var vy := -2.0 + ShipRoomProbateLine.hash1(q * 5.3) * 12.0
 		var px := ShipRoomProbateLine.jsround(w.x - 1 + vx * s * 0.5)
-		var py := ShipRoomProbateLine.jsround(w.y + vy * s * 0.5 + 40.0 * s * s)
+		var py := ShipRoomProbateLine.jsround(w.y + 1 + vy * s * 0.5 + 30.0 * s * s)
 		ci.draw_rect(Rect2(px, py, 1, 1), SPARKS[0] if s < 0.2 else (SPARKS[1] if s < 0.55 else SPARKS[2]))
 
 

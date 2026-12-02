@@ -149,8 +149,11 @@ his yellow to the post's bronze ramp, the rest to its rust ramp (`tools/dev/prob
   (`life_welder_strip` 0-2), the heavy at his chest with the torch forward (6-8, Korvan's ladder welder), the
   medium grinds (Korvan's grinder tech, his atlas's `tech_tg`, the grinder drawn as `ShipRoomKorvanFront._grinder`
   draws it; its spark fan is drawn here in code, as Korvan's is a shader layer placed for his room). Each lift is
-  raised at placement so its worker's tool tip sits a row under the belly at its column (the mock's rule), off the
-  game's own hull mask. The grinder throws no arc: a small warm spot and its sparks. `kind(j)` and
+  raised at placement so its worker's tool meets the belly at its column, off the game's own hull mask: a torch's
+  tip a row under the lowest solid pixel (the mock's rule); the grinder's disc 5 rows in, on the lower face of
+  the medium's rear block, its sparks thrown back along the underside (Jon, Dec 2: "the medium welder is aiming
+  lower than the medium ship": his disc sat on the block's bottom edge with his sparks spraying down at his legs;
+  the tech's arm is drawn at his chest, so the tool cannot go over his head). The grinder throws no arc: a small warm spot and its sparks. `kind(j)` and
   `grind_windows` let the sound tell the grinder from the welders.
 - The cutters' lift folds to deck 172 after its cut, slides along while down, then rises to the next part
   (`ShipRoomProbateLine.lift_at`).

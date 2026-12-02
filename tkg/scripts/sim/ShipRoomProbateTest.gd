@@ -343,10 +343,12 @@ func _welders(room: ShipRoomProbate) -> void:
 	for j in ShipRoomProbateLift.WSPOTS.size():
 		var w := ShipRoomProbateLift.welder_at(j, 0.0)
 		looks["%s %s" % [w.kind, ShipRoomProbateLift.JOB[j][1]]] = true
-		# his tool meets the belly: the row above the tip is solid, the tip itself clear
-		if room.hull_mask.get_pixel(w.tip.x, w.tip.y - 1).a <= 0.0 or room.hull_mask.get_pixel(w.tip.x, w.tip.y).a > 0.0:
-			tips_bad.append("%d at %s" % [j, w.tip])
-	h._ok("three jobs on the lifts (%s), each tool a row under its belly (%s)" % [looks.keys(), ", ".join(tips_bad)],
+		# his tool meets the belly: a torch's tip a row under its lowest solid pixel, the grinder's disc pressed in
+		var bite := int(ShipRoomProbateLift.JOB[j][3])
+		var low := w.tip.y - bite
+		if room.hull_mask.get_pixel(w.tip.x, low).a <= 0.0 or room.hull_mask.get_pixel(w.tip.x, low + 1).a > 0.0:
+			tips_bad.append("%d at %s (lowest solid row %d)" % [j, w.tip, low])
+	h._ok("three jobs on the lifts (%s), each tool on its belly (%s)" % [looks.keys(), ", ".join(tips_bad)],
 		looks.size() == 3 and tips_bad.is_empty() and ShipRoomProbateLift.grind_windows(2, 0.0, 30.0).size() > 0
 		and ShipRoomProbateLift.grind_windows(0, 0.0, 30.0).is_empty())
 	h._ok("all three burn at once %.1f %% of the time (under 15) and the room is never quiet %.2f s (under 2)"

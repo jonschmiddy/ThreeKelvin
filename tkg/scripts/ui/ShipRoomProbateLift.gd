@@ -24,11 +24,12 @@ const WSPOTS := [[252, 280, 372], [333, 296, 334], [696, 334, 372]]
 ## Each one's job (Jon, Dec 2: "the three welders all have the same welding animation"), as Korvan's and Solari's
 ## rooms mix theirs: the light welds overhead (life_welder_strip 0-2), the heavy at his chest with the torch forward
 ## (6-8, Korvan's ladder welder), the medium grinds (Korvan's grinder tech, tech_tg). [kind, burning frames, tool tip
-## from his feet on the lift's x]; the lift raises each so the tip sits a row under the belly (`place`).
+## from his feet on the lift's x, rows the tip sits under the belly's lowest row (`place`): a torch a row under
+## it, the grinder's disc on its lower face, 5 rows in (Jon: "aiming lower than the medium ship")].
 const JOB := [
-	[&"weld", [0, 1, 2, 1], Vector2i(5, -34)],
-	[&"weld", [6, 7, 8, 7], Vector2i(0, -27)],
-	[&"grind", [0], Vector2i(13, -25)],
+	[&"weld", [0, 1, 2, 1], Vector2i(5, -34), 1],
+	[&"weld", [6, 7, 8, 7], Vector2i(0, -27), 1],
+	[&"grind", [0], Vector2i(13, -25), -5],
 ]
 
 ## Each welder's own beat, one table for the picture, the light, the sparks and the sound (Jon, Dec 2: "why do all
@@ -65,8 +66,8 @@ class WeldAt:
 	var tip := Vector2i.ZERO
 
 
-## Raise each lift so its worker's tool tip sits one row under the belly above it (the mock's rule for the torch):
-## the lowest solid pixel of `mask` (hulls, guns, posts) at the tip's column. Without a mask, the table's decks.
+## Raise each lift so its worker's tool meets the belly above it: the torch's tip a row under its lowest solid pixel
+## (the mock's rule), the grinder's disc pressed into it (JOB's bite). Without a mask, the table's decks.
 static func place(mask: Image) -> void:
 	decks = PackedInt32Array()
 	for j in WSPOTS.size():
@@ -77,7 +78,7 @@ static func place(mask: Image) -> void:
 		if mask != null and col >= 0 and col < mask.get_width():
 			for y in range(int(s[2]) - 1, 150, -1):
 				if mask.get_pixel(col, y).a > 0.0:
-					deck = mini(int(s[2]) - 14, y + 1 - tip.y)
+					deck = mini(int(s[2]) - 14, y + int(JOB[j][3]) - tip.y)
 					break
 		decks.append(deck)
 
