@@ -19,16 +19,18 @@ const PAL := {
 	&"korvan": [Color8(0, 0, 0), Color8(0x30, 0x36, 0x3d), Color8(0x1f, 0x24, 0x28), Color8(0x4a, 0x50, 0x58), Color8(0x66, 0x68, 0x6b)],
 }
 ## The welders' spots: [lift centre x, deck row (his feet), floor row], clear of the posts and the launch belly
-## guns, the torch tip a row under the belly: the light's nose, the heavy's engines, the medium's tail.
-const WSPOTS := [[252, 280, 372], [333, 296, 334], [696, 334, 372]]
-## Each one's job (Jon, Dec 2: "the three welders all have the same welding animation"), as Korvan's and Solari's
-## rooms mix theirs: the light welds overhead (life_welder_strip 0-2), the heavy at his chest with the torch forward
-## (6-8, Korvan's ladder welder), the medium grinds (Korvan's grinder tech, tech_tg). [kind, burning frames, tool tip
-## from his feet on the lift's x, rows the tip sits under the belly's lowest row (`place`): a torch a row under
-## it, the grinder's disc on its lower face, 5 rows in (Jon: "aiming lower than the medium ship")].
+## guns, the torch tip a row under the belly: the light's nose, the heavy's engines, the medium's tail. The heavy's
+## welder stands under his bottom engine bell's mouth, his head clear of the hull to its left (Jon, Dec 2: "the
+## middle guy is still aiming too low": at 333 his chest torch met only the hoses hanging under the plating).
+const WSPOTS := [[252, 280, 372], [297, 267, 334], [696, 334, 372]]
+## Each one's job (Jon, Dec 2: "the three welders all have the same welding animation"): the light welds overhead
+## (life_welder_strip 0-2), the heavy at his chest (6-8), the medium grinds (Korvan's tech_tg). [kind, burning
+## frames, tool tip from his feet (where the frame's flame meets metal), rows the tip sits under the plating's
+## lowest row (`place`): the light's torch 1, the heavy's 3 up his bottom engine bell's lip, the grinder's disc 5 up
+## its lower face]. Why: docs/why/ShipRoomProbate.md#welders-aim
 const JOB := [
 	[&"weld", [0, 1, 2, 1], Vector2i(5, -34), 1],
-	[&"weld", [6, 7, 8, 7], Vector2i(0, -27), 1],
+	[&"weld", [6, 7, 8, 7], Vector2i(7, -14), -3],
 	[&"grind", [0], Vector2i(13, -25), -5],
 ]
 
@@ -66,8 +68,8 @@ class WeldAt:
 	var tip := Vector2i.ZERO
 
 
-## Raise each lift so its worker's tool meets the belly above it: the torch's tip a row under its lowest solid pixel
-## (the mock's rule), the grinder's disc pressed into it (JOB's bite). Without a mask, the table's decks.
+## Raise each lift so its worker's tool meets the belly above it: the torch's tip a row under the plating's lowest
+## row (the mock's rule), the grinder's disc pressed into it (JOB's bite). Without a mask, the table's decks.
 static func place(mask: Image) -> void:
 	decks = PackedInt32Array()
 	for j in WSPOTS.size():
@@ -77,10 +79,27 @@ static func place(mask: Image) -> void:
 		var col := int(s[0]) + tip.x
 		if mask != null and col >= 0 and col < mask.get_width():
 			for y in range(int(s[2]) - 1, 150, -1):
-				if mask.get_pixel(col, y).a > 0.0:
+				if plated(mask, col, y):
 					deck = mini(int(s[2]) - 14, y + int(JOB[j][3]) - tip.y)
 					break
 		decks.append(deck)
+
+
+## The block of hull a tool must meet to be on plating, wide x tall (`plated`).
+const PLATE := Vector2i(7, 5)
+
+
+## Is (col, y) the bottom of the plating: a PLATE block solid up from it? The hoses and cables that hang under a
+## belly are a few pixels across and never fill it (Jon, Dec 2: the heavy's torch met only hoses).
+static func plated(mask: Image, col: int, y: int) -> bool:
+	var hw := PLATE.x / 2
+	if col - hw < 0 or col + hw >= mask.get_width() or y - PLATE.y + 1 < 0:
+		return false
+	for yy in range(y - PLATE.y + 1, y + 1):
+		for xx in range(col - hw, col + hw + 1):
+			if mask.get_pixel(xx, yy).a <= 0.0:
+				return false
+	return true
 
 
 ## Welder j now: parked for the whole loop, holding his welding pose; only the arc (frames 0, 1, 2, 1 at 8 fps,

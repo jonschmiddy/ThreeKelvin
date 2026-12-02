@@ -343,11 +343,24 @@ func _welders(room: ShipRoomProbate) -> void:
 	for j in ShipRoomProbateLift.WSPOTS.size():
 		var w := ShipRoomProbateLift.welder_at(j, 0.0)
 		looks["%s %s" % [w.kind, ShipRoomProbateLift.JOB[j][1]]] = true
-		# his tool meets the belly: a torch's tip a row under its lowest solid pixel, the grinder's disc pressed in
-		var bite := int(ShipRoomProbateLift.JOB[j][3])
-		var low := w.tip.y - bite
-		if room.hull_mask.get_pixel(w.tip.x, low).a <= 0.0 or room.hull_mask.get_pixel(w.tip.x, low + 1).a > 0.0:
-			tips_bad.append("%d at %s (lowest solid row %d)" % [j, w.tip, low])
+		# his tool on plating, not on the hoses and cables hanging under it (Jon, Dec 2: "still aiming too low"): the
+		# plating's lowest row at the tip's column a row above it to 6 rows below; a chest welder's head (his tip below
+		# it) clear of every hull: the overhead welder's helmet is meant to touch the belly he reaches up to
+		var mk := room.hull_mask
+		var plate := -1
+		for y in range(w.floor_y - 1, 150, -1):
+			if ShipRoomProbateLift.plated(mk, w.tip.x, y):
+				plate = y
+				break
+		if plate < w.tip.y - 1 or plate > w.tip.y + 6:
+			tips_bad.append("%d at %s (plating's lowest row %d)" % [j, w.tip, plate])
+		var in_hull := 0
+		if w.kind == &"weld" and w.tip.y > w.deck - 30:
+			for y in range(w.deck - 34, w.deck - 23):
+				for x in range(w.x - 11, w.x + 3):
+					in_hull += 1 if mk.get_pixel(x, y).a > 0.0 else 0
+		if in_hull > 0:
+			tips_bad.append("%d's head on %d hull pixels" % [j, in_hull])
 	h._ok("three jobs on the lifts (%s), each tool on its belly (%s)" % [looks.keys(), ", ".join(tips_bad)],
 		looks.size() == 3 and tips_bad.is_empty() and ShipRoomProbateLift.grind_windows(2, 0.0, 30.0).size() > 0
 		and ShipRoomProbateLift.grind_windows(0, 0.0, 30.0).is_empty())

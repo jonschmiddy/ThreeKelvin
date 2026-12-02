@@ -150,13 +150,29 @@ his yellow to the post's bronze ramp, the rest to its rust ramp (`tools/dev/prob
   medium grinds (Korvan's grinder tech, his atlas's `tech_tg`, the grinder drawn as `ShipRoomKorvanFront._grinder`
   draws it; its spark fan is drawn here in code, as Korvan's is a shader layer placed for his room). Each lift is
   raised at placement so its worker's tool meets the belly at its column, off the game's own hull mask: a torch's
-  tip a row under the lowest solid pixel (the mock's rule); the grinder's disc 5 rows in, on the lower face of
+  tip a row under the plating's lowest row (the mock's rule; see [Welders' aim](#welders-aim)); the grinder's disc 5 rows in, on the lower face of
   the medium's rear block, its sparks thrown back along the underside (Jon, Dec 2: "the medium welder is aiming
   lower than the medium ship": his disc sat on the block's bottom edge with his sparks spraying down at his legs;
   the tech's arm is drawn at his chest, so the tool cannot go over his head). The grinder throws no arc: a small warm spot and its sparks. `kind(j)` and
   `grind_windows` let the sound tell the grinder from the welders.
 - The cutters' lift folds to deck 172 after its cut, slides along while down, then rises to the next part
   (`ShipRoomProbateLine.lift_at`).
+
+## Welders' aim
+
+Jon, Dec 2: "The middle guy is still aiming too low." The middle of the three by position is the heavy's welder,
+the chest torch. Two things put his flame in open air at 333. `JOB` gave his tip as 27 rows up, which is the glint
+on his visor; the flame in frames 6-8 is 14 up and 7 forward. And `place` took the lowest solid pixel of the hull
+mask at that column as the belly, which under the heavy is the gas hoses and cables hanging below the plating.
+
+Now `place` looks for plating: the lowest row with a 7 x 5 block of hull solid up from it (`plated`), which a
+hanging hose or cable never fills. The heavy's lift moved to x 297, under his bottom engine bell's mouth: his
+torch is on the bell's lip, 3 rows up from its lowest row, and his head is in open air left of the bell, his back
+under the light's nose. Raising
+him at 333 instead would put his head and shoulders inside the hull, since a chest torch can only reach plating
+from below with the head above it. He keeps his job: chest weld, between the light's overhead torch and the
+medium's grinder. `ShipRoomProbateTest` checks each tip against the plating, not the raw mask, and checks
+each welder's head clear of the hull.
 
 ## The flashlight
 
