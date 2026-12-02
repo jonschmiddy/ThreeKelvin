@@ -20,6 +20,7 @@ func _run() -> void:
 	_spots_follow_hull()
 	_placement()
 	_rule()
+	_spend_order()
 	_new_hull()
 	_save()
 	_pilot()
@@ -40,7 +41,16 @@ func _used(hp: int, scrap: int, manufacturer: StringName = &"probate") -> void:
 				Run.jump_to(n.index)
 				break
 	Run.hp = hp
-	Run.scrap = scrap
+	_scrap(scrap)
+
+
+## The hold's scrap set to `n`: piles cleared, then big piles while a 2x2 fits, then small.
+func _scrap(n: int) -> void:
+	for p in Run.piles():
+		Run.take_from_hold(p)
+	Run.scrap_owed = 0
+	Run.pile_purse(n)
+	Sig.ship_changed.emit()
 
 
 func _open() -> int:
@@ -118,17 +128,17 @@ func _rule() -> void:
 	h._ok("3/4 of %d is %d" % [mx, cap], cap == int(ceil(mx * 0.75)))
 	Run.hp = cap - 20
 	var s := Run.open_spots()[0]
-	var want := [Run.hp + 5, Run.scrap - 5, _open() - 1, Run.spots().size()]
+	var want := [Run.hp + 5, Run.scrap_total() - 5, _open() - 1, Run.spots().size()]
 	h._ok("a patch is allowed", Run.patch_refusal(s) == &"" and Run.patch(s))
 	h._ok("it is +5 hull for 5 scrap, the spot plated, no spot lost",
-		str([Run.hp, Run.scrap, _open(), Run.spots().size()]) == str(want) and s.plated)
+		str([Run.hp, Run.scrap_total(), _open(), Run.spots().size()]) == str(want) and s.plated)
 	h._ok("a plated spot cannot be patched again", Run.patch_refusal(s) == &"done" and not Run.patch(s))
-	Run.scrap = 4
+	_scrap(4)
 	var s2 := Run.open_spots()[0]
 	var hp0 := Run.hp
 	h._ok("under 5 scrap: refused, NO SCRAP, nothing moves",
-		Run.patch_refusal(s2) == &"scrap" and not Run.patch(s2) and Run.hp == hp0 and Run.scrap == 4)
-	Run.scrap = 200
+		Run.patch_refusal(s2) == &"scrap" and not Run.patch(s2) and Run.hp == hp0 and Run.scrap_total() == 4)
+	_scrap(200)
 	var n := 0
 	while Run.patchable() != null and n < 50:
 		Run.patch(Run.patchable())
@@ -153,6 +163,37 @@ func _rule() -> void:
 	h._ok("a Korvan hull never patches", Run.patchable() == null)
 
 
+## A patch takes its 5 from the hold's piles, small ones before big (Jon, Dec 2): scrap is piles now.
+func _spend_order() -> void:
+	print("a patch spends from the piles")
+	_used(1, 0)
+	Run.place_in_hold(ScrapPile.of(8))
+	Run.place_in_hold(ScrapPile.of(30, true))
+	Run.place_in_hold(ScrapPile.of(4))
+	Run.hp = Run.patch_cap() - 30
+	var big: ScrapPile = Run.piles().back()
+	h._ok("three piles aboard, 42 scrap, a big one last in spend order",
+		Run.piles().size() == 3 and Run.scrap_total() == 42 and big.is_big())
+	Run.patch(Run.patchable())
+	h._ok("the first patch takes the small 8 down to 3, the 4 and the big untouched",
+		Run.piles()[0].amount == 3 and Run.piles()[1].amount == 4 and big.amount == 30)
+	Run.patch(Run.patchable())
+	h._ok("the second empties the 3 (gone from the hold) and takes 2 of the 4",
+		Run.piles().size() == 2 and Run.piles()[0].amount == 2 and big.amount == 30)
+	Run.patch(Run.patchable())
+	h._ok("the third empties the last small pile and takes 3 from the big",
+		Run.piles().size() == 1 and big.amount == 27 and Run.scrap_total() == 27)
+	h._ok("an emptied pile frees its cell", Run.cargo.all(func(m: HoldItem) -> bool:
+		return not (m is ScrapPile) or (m as ScrapPile).amount > 0))
+	# a pile on the pad is not aboard
+	_used(1, 0)
+	Run.pad.append(ScrapPile.of(10))
+	Run.hp = Run.patch_cap() - 10
+	h._ok("a pile on the pad pays nothing: NO SCRAP", Run.scrap_total() == 0
+		and Run.patch_refusal(Run.open_spots()[0]) == &"scrap")
+	Run.pad.clear()
+
+
 func _new_hull() -> void:
 	print("a new hull")
 	_used(20, 40)
@@ -169,7 +210,7 @@ func _new_hull() -> void:
 
 func _save() -> void:
 	print("the save, VERSION %d" % SaveGame.VERSION)
-	h._ok("the save is VERSION 47", SaveGame.VERSION == 47)
+	h._ok("the save holds the spots (VERSION 47 on)", SaveGame.VERSION >= 47)
 	_used(14, 40)
 	Run.patch(Run.patchable())
 	Run.patch(Run.patchable())
@@ -281,13 +322,23 @@ func _cutaway_clicks() -> void:
 		cut._mounts.gui_input.emit(_press(part_p))
 		h._ok("a press on a part patches nothing", Run.hp == hp)
 	# refused: no scrap
-	Run.scrap = 3
+	_scrap(3)
 	var s3 := Run.open_spots()[0]
 	hp = Run.hp
 	cut._mounts.gui_input.emit(_motion(_in_mounts(cut, layer, s3)))
 	h._ok("under 5 scrap: no hand", not cut._mounts.extra_cursor.call(_in_mounts(cut, layer, s3)))
+	await Harness.frames(_tree, 2)
+	var icons := cut._hold.get_children().filter(func(c: Node) -> bool: return c is ScrapIcon)
 	cut._mounts.gui_input.emit(_press(_in_mounts(cut, layer, s3)))
-	h._ok("and a click moves nothing", Run.hp == hp and Run.scrap == 3 and not s3.plated and not layer.busy())
+	h._ok("and a click moves nothing", Run.hp == hp and Run.scrap_total() == 3 and not s3.plated and not layer.busy())
+	h._ok("NO SCRAP blinks the hold's pile red (%d pile)" % icons.size(), icons.size() == 1
+		and (icons[0] as ScrapIcon).flashing())
+	_scrap(0)
+	await Harness.frames(_tree, 30)
+	h._ok("the pile's blink ends", not (icons[0] as ScrapIcon).flashing() if is_instance_valid(icons[0]) else true)
+	cut._mounts.gui_input.emit(_press(_in_mounts(cut, layer, s3)))
+	h._ok("with no pile aboard, the hold's edge blinks red instead", cut._hold.edge_flashing()
+		and Run.hp == hp)
 	cut.close_now()
 	host.queue_free()
 	await Harness.frames(_tree, 2)

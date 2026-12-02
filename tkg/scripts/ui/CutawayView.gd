@@ -807,7 +807,7 @@ func _show(m: Variant, at: Rect2 = Rect2()) -> void:
 			else get_theme_stylebox(&"panel", &"TooltipPanel"))
 		if m is ModuleData:
 			_panel_box.add_child(ModuleIcon.tip_for(m as ModuleData))
-		elif m is MaterialData or m is CreditChit:
+		elif m is MaterialData or m is CreditChit or m is ScrapPile:
 			# A material's tooltip too (Jon, Oct 22): `_quiet` strips Godot's own.
 			_panel_box.add_child(MaterialIcon.tip_for(m as HoldItem))
 		elif typeof(m) == TYPE_STRING_NAME and m == &"dross":
@@ -1198,16 +1198,18 @@ func _on_hold_drop(payload: Dictionary, at: Vector2i) -> void:
 		return
 	if String(payload.get("origin", &"")) == "bag":
 		_busy = true
+		# (named now: scrap poured into the piles aboard leaves its pile at 0)
+		var said := m.name.to_upper()
 		var got: bool = await Run.take_item(m)
 		_busy = false
 		if not got:
-			_toast("NO ROOM IN THE HOLD FOR %s" % m.name.to_upper(), true)
+			_toast("NO ROOM IN THE HOLD FOR %s" % said, true)
 			return
 		# where it was dropped, if it fits there (it is in the hold already); money was cashed, not held
 		if not m is CreditChit:
 			Run.stow_at(m, at)
 		TransferView.take_fx()
-		_toast("TAKEN %s" % m.name.to_upper())
+		_toast("TAKEN %s" % said)
 		_refresh()
 		return
 	if not Run.stow_at(m, at, m == _lifted):
@@ -1317,7 +1319,7 @@ func _point(gp: Vector2) -> void:
 				if s.held == part:
 					var r := _mounts.part_rect(part, s.slot, _mounts.part_drawn_at(s), _mounts.part_mag())
 					at = Rect2(_mounts.get_global_transform() * r.position, r.size * _mounts.get_global_transform().get_scale())
-	if not (m is ModuleData or m is MaterialData or m is CreditChit):
+	if not (m is ModuleData or m is MaterialData or m is CreditChit or m is ScrapPile):
 		m = null
 	if m == null and _dross.is_visible_in_tree() and UiRect.of(_dross).has_point(gp):
 		_show(&"dross", UiRect.of(_dross))

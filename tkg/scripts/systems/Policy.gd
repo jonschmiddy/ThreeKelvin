@@ -67,6 +67,9 @@ static func _worth(m: HoldItem) -> int:
 		return 1 << 30
 	if m is MaterialData:
 		return (m as MaterialData).value
+	# Scrap patches a Probate hull and nothing buys it: kept over most crates, not over parts.
+	if m is ScrapPile:
+		return (m as ScrapPile).amount * 3
 	return Market.base_value(m as ModuleData)
 
 
@@ -371,7 +374,8 @@ func sell_hold(n: MapGen.MapNode) -> void:
 		guard += 1
 		var item: HoldItem = Run.cargo[i]
 		var mat := item as MaterialData
-		if mat != null and keep.has(mat):
+		# Scrap is not sold: no market buys it.
+		if item is ScrapPile or (mat != null and keep.has(mat)):
 			i += 1
 			continue
 		if mat != null:

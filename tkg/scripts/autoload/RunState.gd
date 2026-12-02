@@ -51,12 +51,10 @@ var old_hull: HullData = null
 ## Why: docs/why/RunState.md#moving-ships
 var _undo_move: Dictionary = {}
 var credits: int = 40
-## Scrap, Probate's money beside credits, per player (never synced). Every hull holds a pile (Jon, Dec 1, 2B).
-## Why: docs/why/RunState.md#scrap
-var scrap: int = 0
-## Set the first time scrap is gained: a non-Probate hull shows SCRAP only from then on (2B).
-var scrap_seen: bool = false
-## What a Probate pilot starts with; any other hull starts at 0.
+## Scrap won in a fight: it counts up there and lands in the hold's piles when the fight ends.
+## Scrap itself is piles in the hold (`ScrapPile`, Jon, Dec 2). Why: docs/why/RunState.md#scrap
+var scrap_owed: int = 0
+## What a Probate pilot starts with, as one small pile; any other hull starts with none.
 const START_SCRAP := 10
 ## THE RUN'S DEALT BOARD (pick 2B): nine routine ids, branch-major, FRAME 0-2,
 ## CORE 3-5, DRIVE 6-8, each branch weakest first (`deal_board`). The same at
@@ -288,8 +286,9 @@ func start_new_run(manufacturer: StringName = &"", w: int = -1) -> void:
 	old_hull = null
 	_undo_move.clear()
 	credits = 40
-	scrap = start_scrap()
-	scrap_seen = false
+	scrap_owed = 0
+	# After `cargo.clear()`, into the empty hold: one small pile on a Probate hull.
+	store_scrap(start_scrap())
 	patch_spots.clear()
 	patch_serial = 0
 	_patch_hull = hull
@@ -453,6 +452,9 @@ func has_room_for(m: HoldItem, leaving: HoldItem = null) -> bool:
 	# A full hold cannot refuse money: credits take no cell.
 	if m is CreditChit:
 		return true
+	# Scrap pours into the piles aboard first, so it fits with no free cell when they have room.
+	if m is ScrapPile and not cargo.has(m) and scrap_room() >= (m as ScrapPile).amount:
+		return true
 	return find_hold_slot(m, leaving) != -Vector2i.ONE
 
 ## True when nothing at all will fit — the honest replacement for `hold_full`,
@@ -481,6 +483,9 @@ func can_place(m: HoldItem, at: Vector2i, leaving: HoldItem = null) -> bool:
 ## The only way into `cargo`: a bare append leaves a part claimed by no cell and drawn nowhere.
 ## Why: docs/why/RunState.md#doors-into-the-hold
 func place_in_hold(m: HoldItem, at: Vector2i = -Vector2i.ONE) -> bool:
+	# A pile poured empty is gone: it must never come back as a 0 in a cell.
+	if m is ScrapPile and (m as ScrapPile).amount <= 0:
+		return false
 	var cell := at if at != -Vector2i.ONE else find_hold_slot(m)
 	if cell == -Vector2i.ONE or not can_place(m, cell):
 		return false
@@ -495,7 +500,7 @@ func place_in_hold(m: HoldItem, at: Vector2i = -Vector2i.ONE) -> bool:
 ## Events are measured by snapshot and diff, so the record cannot disagree with the ledger.
 ## Why: docs/why/RunState.md#event-ledger
 func ledger() -> Dictionary:
-	return {credits = credits, fuel = fuel, heat = heat, hp = hp, scrap = scrap}
+	return {credits = credits, fuel = fuel, heat = heat, hp = hp, scrap = scrap_total()}
 
 
 ## The one disposal door, for cargo and the pad, so sell, scrap and jettison all cover both.
@@ -868,6 +873,15 @@ func stow(m: HoldItem) -> bool:
 		hauls += 1
 		Sig.ship_changed.emit()
 		return true
+	# Scrap from outside tops up the piles aboard first; a pile poured empty is not placed.
+	if m is ScrapPile and not cargo.has(m) and not pad.has(m):
+		var pile := m as ScrapPile
+		pile.amount = _top_up(pile.amount)
+		if pile.amount == 0:
+			hauls += 1
+			Sig.resources_changed.emit()
+			Sig.ship_changed.emit()
+			return true
 	if not place_in_hold(m):
 		log_line("No room in the hold for %s." % m.name, &"them")
 		return false
@@ -1421,24 +1435,197 @@ func add_credits(n: int) -> void:
 	credits = maxi(0, credits + n)
 	Sig.resources_changed.emit()
 
-## Floored at 0 like credits. A gain marks the pile seen, so the HUD shows it from then on (2B).
+## A gain tops up the hold's piles (in a fight it is owed until the fight ends); a loss spends.
+## Why: docs/why/ScrapPile.md#scrap-piles
 func add_scrap(n: int) -> void:
-	scrap = maxi(0, scrap + n)
-	if n > 0:
-		scrap_seen = true
-	Sig.resources_changed.emit()
+	if n < 0:
+		spend_scrap(mini(-n, scrap_total()))
+		return
+	if n == 0:
+		return
+	if Router.in_combat():
+		scrap_owed += n
+		Sig.resources_changed.emit()
+		return
+	store_scrap(n)
 
-## The pile a new run (or a save from before scrap) starts with: 10 on a Probate hull, else 0.
+## The scrap aboard: every pile in the hold, plus what this fight has won so far.
+func scrap_total() -> int:
+	var n := scrap_owed
+	for p in piles():
+		n += p.amount
+	return n
+
+## The piles in the hold, in the order spending takes them: small before big, then hold order.
+func piles() -> Array[ScrapPile]:
+	var small: Array[ScrapPile] = []
+	var big: Array[ScrapPile] = []
+	for m in cargo:
+		var p := m as ScrapPile
+		if p != null:
+			(big if p.is_big() else small).append(p)
+	small.append_array(big)
+	return small
+
+## Take `n` scrap: this fight's winnings first, then small piles, then big; an empty pile goes.
+## False, and nothing taken, when there is not that much aboard.
+func spend_scrap(n: int) -> bool:
+	if n <= 0:
+		return true
+	if scrap_total() < n:
+		return false
+	var left := n
+	var owed := mini(scrap_owed, left)
+	scrap_owed -= owed
+	left -= owed
+	var emptied := false
+	for p in piles():
+		if left <= 0:
+			break
+		var take := mini(p.amount, left)
+		p.amount -= take
+		left -= take
+		if p.amount == 0:
+			take_from_hold(p)
+			emptied = true
+	if emptied:
+		Sig.ship_changed.emit()
+	Sig.resources_changed.emit()
+	return true
+
+## Into the hold: top up the piles there (big first), then new small piles. Returns what did not
+## fit, which goes to this system's SECTOR LOOT as small piles. Why: docs/why/ScrapPile.md#scrap-piles
+func store_scrap(n: int) -> int:
+	var left := _top_up(n)
+	while left > 0:
+		var p := ScrapPile.of(left)
+		if not place_in_hold(p):
+			break
+		left -= p.amount
+	if left > 0:
+		left = _scrap_overboard(left)
+	Sig.resources_changed.emit()
+	Sig.ship_changed.emit()
+	return left
+
+## Pour up to `n` into the piles already in the hold, big ones first, then small in hold order;
+## returns what is left.
+func _top_up(n: int) -> int:
+	var left := n
+	var order: Array[ScrapPile] = []
+	for big in [true, false]:
+		for p in piles():
+			if p.is_big() == big:
+				order.append(p)
+	for p in order:
+		var put := mini(p.room(), left)
+		p.amount += put
+		left -= put
+		if left <= 0:
+			break
+	return left
+
+## How much the hold's piles can still take without a new cell.
+func scrap_room() -> int:
+	var n := 0
+	for p in piles():
+		n += p.room()
+	return n
+
+## No room aboard: small piles onto this system's floor, as a part you cannot carry stays.
+## Returns what could not be left anywhere (no system: a new run's hold before its map).
+func _scrap_overboard(n: int) -> int:
+	if at < 0 or at >= map.size():
+		return n
+	var floor_pile := sector_jetsam(map[at])
+	var left := n
+	while left > 0:
+		var p := ScrapPile.of(left)
+		floor_pile.items.append(p)
+		left -= p.amount
+	log_line("No room in the hold. %d scrap stays in this system, in SECTOR LOOT." % n, &"them")
+	Sig.map_changed.emit()
+	return 0
+
+## An old save's purse as piles: big piles while a 2x2 is free, then small ones, then the pad
+## (small piles), so nothing is lost. Returns how much went on the pad. Why: docs/why/ScrapPile.md#scrap-piles
+func pile_purse(n: int) -> int:
+	var left := n
+	while left > ScrapPile.SMALL_CAP:
+		var big := ScrapPile.of(left, true)
+		if not place_in_hold(big):
+			break
+		left -= big.amount
+	while left > 0:
+		var small := ScrapPile.of(left)
+		if not place_in_hold(small):
+			break
+		left -= small.amount
+	var padded := left
+	while left > 0:
+		var p := ScrapPile.of(left)
+		pad.append(p)
+		left -= p.amount
+	return padded
+
+## Land what this fight won, once it is over. Called by `Combat._finish`.
+func land_scrap() -> void:
+	var n := scrap_owed
+	scrap_owed = 0
+	if n > 0:
+		store_scrap(n)
+
+## Why dropping pile `from` on pile `onto` would do nothing: &"" when it pours, else &"same",
+## &"full" (nothing would move). Why: docs/why/ScrapPile.md#scrap-piles
+func merge_refusal(from: ScrapPile, onto: ScrapPile) -> StringName:
+	if from == null or onto == null or from == onto or not cargo.has(onto):
+		return &"same"
+	if not cargo.has(from) and not pad.has(from):
+		return &"same"
+	if onto.room() > 0 or merge_box(from, onto) != -Vector2i.ONE:
+		return &""
+	return &"full"
+
+## Where two small piles would sit as one big pile: a free 2x2 holding the target's cell
+## (both piles' cells count as free), or (-1,-1). Only when together they pass a small cap.
+func merge_box(from: ScrapPile, onto: ScrapPile) -> Vector2i:
+	if from.is_big() or onto.is_big() or from.amount + onto.amount <= ScrapPile.SMALL_CAP:
+		return -Vector2i.ONE
+	var taken := HoldPacking.taken(cargo, onto, from)
+	var big := ScrapPile.of(0, true)
+	for dy in [0, -1]:
+		for dx in [0, -1]:
+			var box := onto.hold_at + Vector2i(dx, dy)
+			if HoldPacking.fits_at(hold_grid(), taken, big, box):
+				return box
+	return -Vector2i.ONE
+
+## Pour pile `from` into pile `onto`, up to its cap; two small piles past 10 become one big pile
+## where `merge_box` finds room. What is left stays in `from`. False when refused.
+func merge_piles(from: ScrapPile, onto: ScrapPile) -> bool:
+	if merge_refusal(from, onto) != &"":
+		return false
+	var box := merge_box(from, onto)
+	if box != -Vector2i.ONE:
+		onto.size = ScrapPile.BIG
+		onto.turned = false
+		onto.hold_at = box
+	var put := mini(onto.room(), from.amount)
+	onto.amount += put
+	from.amount -= put
+	if from.amount == 0:
+		take_from_hold(from)
+	Sig.ship_changed.emit()
+	Sig.resources_changed.emit()
+	return true
+
+## The pile a new run starts with: 10 on a Probate hull, else none.
 func start_scrap() -> int:
 	return START_SCRAP if is_probate() else 0
 
 ## True on a Probate hull: the one that patches with scrap in space (Jon, Dec 1).
 func is_probate() -> bool:
 	return hull != null and hull.manufacturer == &"probate"
-
-## Whether the HUD shows SCRAP: always on a Probate hull, on others once any was gained (2B).
-func scrap_shown() -> bool:
-	return is_probate() or scrap_seen or scrap > 0
 
 # ---------------------------------------------------------------------- patching
 # Why: docs/why/RunState.md#patching
@@ -1516,7 +1703,7 @@ func patch_refusal(s: PatchSpot) -> StringName:
 		return &"done"
 	if hp + PATCH > patch_cap():
 		return &"station"
-	if scrap < PATCH:
+	if scrap_total() < PATCH:
 		return &"scrap"
 	return &""
 
@@ -1527,7 +1714,7 @@ func patch(s: PatchSpot) -> bool:
 		return false
 	s.plated = true
 	hp = mini(max_hp(), hp + PATCH)
-	add_scrap(-PATCH)
+	spend_scrap(PATCH)
 	return true
 
 ## The first open spot a patch would take now, or null: for pilots, which patch whatever they can.

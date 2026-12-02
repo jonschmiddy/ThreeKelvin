@@ -1393,8 +1393,8 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet closesavetest 300 \
 }
 
 unit_scraptest() {
-step "Probate's scrap: the pile, its start, the save (VERSION 46) and the HUD's SCRAP"
-ALLOW_EXTRA="$GATE_LEAKS" gate_sheet scraptest 300 	"the pile starts per hull, floors at 0, round-trips, an old save gets its hull's start, SCRAP shows per 2B" 	"the scrap pile is wrong" 	--headless --path "$PROJECT" -- sheet=ScrapTest
+step "Scrap as hold piles: start, top-up, merges, overflow, fight landing, spend order, hold rows, the save (VERSION 48)"
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet scraptest 300 	"piles top up, merge, overflow to SECTOR LOOT, land after a fight, spend small first, round-trip, old purses become piles" 	"the scrap piles are wrong" 	--headless --path "$PROJECT" -- sheet=ScrapTest
 }
 
 unit_patchtest() {

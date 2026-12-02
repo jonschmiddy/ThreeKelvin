@@ -13,9 +13,9 @@ static var path: String = TestRun.scratch("run", "save") if TestRun.active() els
 ## tell CONTINUE from a new run (A.S.H.'s introduction is a new run's only).
 static var restoring := false
 ## Bumped whenever the shape changes; an old file is discarded, never guessed at.
-## 47: `patch_spots` + `patch_serial` (Probate patching); 46: `scrap` + `scrap_seen`; 45: no `data`.
-## Why: docs/why/SaveGame.md#version-history
-const VERSION := 47
+## 48: scrap is piles in the hold (`kind` "scrap" rows), `scrap` + `scrap_seen` gone; 47: `patch_spots`
+## + `patch_serial`; 46: `scrap` + `scrap_seen`; 45: no `data`. Why: docs/why/SaveGame.md#version-history
+const VERSION := 48
 ## The oldest file this build reads. Everything from here to VERSION must load
 ## as what it meant; see 30.
 const OLDEST_READ := 29
@@ -145,9 +145,6 @@ static func _snapshot() -> Dictionary:
 		heat = Run.heat,
 		heat_cap_bonus = Run.heat_cap_bonus,
 		credits = Run.credits,
-		# The scrap pile, and whether a non-Probate HUD shows it yet (VERSION 46).
-		scrap = Run.scrap,
-		scrap_seen = Run.scrap_seen,
 		# Science (VERSION 42): the board as dealt (ids, never re-dealt at a load), the steps
 		# bought on it and the once-a-run black box. DATA left at 45; an older file's is dropped.
 		board = Array(Run.board).map(func(x: StringName) -> String: return String(x)),
@@ -219,16 +216,19 @@ static func _gauges_from(d: Dictionary) -> void:
 				kept.append(p)
 	Run.keep_spots(kept, int(d.get("patch_serial", 0)))
 
-## Credits and scrap. Scrap is VERSION 46: an older save gets a new run's pile for its hull
-## (10 on Probate, else 0), unseen. Read after the hull, which `start_scrap` reads.
+## Credits, and a purse from before piles (VERSION 48) made into piles. A 46 or 47 save's `scrap`
+## (an older one's start pile for its hull) goes into the hold as big piles while a 2x2 fits, then
+## small; the rest onto the pad, never lost. Read after the hull and the hold.
 static func _purse_from(d: Dictionary) -> void:
 	Run.credits = int(d.get("credits", 0))
-	if int(d.get("version", VERSION)) < 46:
-		Run.scrap = Run.start_scrap()
-		Run.scrap_seen = false
+	Run.scrap_owed = 0
+	var v := int(d.get("version", VERSION))
+	if v >= 48:
 		return
-	Run.scrap = maxi(0, int(d.get("scrap", 0)))
-	Run.scrap_seen = bool(d.get("scrap_seen", false))
+	var purse := Run.start_scrap() if v < 46 else maxi(0, int(d.get("scrap", 0)))
+	var moved := Run.pile_purse(purse)
+	if moved > 0:
+		Run.log_line("%d scrap would not fit in the hold. It is on the pad." % moved, &"them")
 
 ## Cygnet 5's kept drones (VERSION 44); a 43 save kept none.
 static func _hive_from(d: Dictionary) -> Array[int]:
@@ -472,6 +472,11 @@ static func _galaxy_from(kind: int, saved: Variant) -> Dictionary:
 static func _item_to(m: HoldItem) -> Dictionary:
 	if m is CreditChit:
 		return {kind = "credits", amount = (m as CreditChit).amount}
+	# A scrap pile (VERSION 48): how much, which size, and its cell.
+	if m is ScrapPile:
+		var p := m as ScrapPile
+		return {kind = "scrap", amount = p.amount, big = p.is_big(),
+			hold_at = [p.hold_at.x, p.hold_at.y], turned = p.turned}
 	if m is MaterialData:
 		var mat := m as MaterialData
 		return {
@@ -490,6 +495,14 @@ static func _item_from(e: Variant) -> HoldItem:
 	if String(row.get("kind", "")) == "credits":
 		# Only the amount. A chit has no other state and never sits in a cell.
 		return CreditChit.of(int(row.get("amount", 0)))
+	if String(row.get("kind", "")) == "scrap":
+		var pile := ScrapPile.of(int(row.get("amount", 0)), bool(row.get("big", false)))
+		if pile.amount <= 0:
+			return null
+		var pat: Array = row.get("hold_at", [-1, -1])
+		pile.hold_at = Vector2i(int(pat[0]), int(pat[1])) if pat.size() == 2 else -Vector2i.ONE
+		pile.turned = bool(row.get("turned", false))
+		return pile
 	if String(row.get("kind", "")) == "material":
 		var mat := MaterialData.by_id(StringName(row.get("id", &"")))
 		if mat == null:

@@ -12,7 +12,7 @@ const _TOP_SCALARS: Array[String] = ["started_at", "galaxy_kind", "galaxy_seed",
 	"hellbender_hp", "hellbender_max", "hellbender_moves", "hellbender_ticks", "core_won", "moored_right",
 	"danger", "system"]
 const _ITEM_SCALARS: Array[String] = ["id", "rarity", "scrap_value", "mount", "turned",
-	"augmented", "kind", "amount"]
+	"augmented", "kind", "amount", "big"]
 const _NODE_SCALARS: Array[String] = ["index", "layer", "row", "rows_in_layer", "region",
 	"development", "security", "manufacturer", "fauna", "danger", "star", "gas_giant",
 	"near_pulsar", "twin", "type", "visited", "sensed", "cleared", "eaten", "fled", "event_key",

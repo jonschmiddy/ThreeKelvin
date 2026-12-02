@@ -20,8 +20,11 @@ and says why (AT A STATION, NO SCRAP). A click asks `RunState.patch`, which
 applies at once; the picture then plays it: the plate drops and thuds with a
 puff of grit (0.1 s), a bead runs round its edge with sparks and torch light
 (1.0 s), a short hold (0.35 s), and the seam cools white, orange, brown over
-1.4 s. Clicks queue. HULL and SCRAP count with the bead
-(`SectorScreen.shown_hull`, `HudBar.shown_scrap`).
+1.4 s. Clicks queue. HULL counts with the bead (`SectorScreen.shown_hull`).
+Since Dec 2 there is no SCRAP on the HUD: scrap is piles in the hold, a patch
+takes its 5 from them (small piles first), each pile shows its own count, and
+NO SCRAP blinks the hold's piles red (`Sig.scrap_short`; the hold's edge when
+there is no pile).
 
 Under the view's parts (`attach` puts it first among the view's children), so
 a part drawn over a spot covers it, and the cutaway asks its parts before a

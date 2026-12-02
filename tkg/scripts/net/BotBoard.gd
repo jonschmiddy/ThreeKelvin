@@ -212,9 +212,11 @@ static func station(seq: int) -> Dictionary:
 		})
 		if not gone and Run.credits >= price and Run.has_room_for(m):
 			moves.append("buy %d" % i)
-	d["hold"] = _modules(Run.cargo)
+	d["hold"] = _modules(Run.cargo.filter(func(it: HoldItem) -> bool: return it is ModuleData))
+	# Parts only: a crate or a scrap pile is not a part, and the market buys no scrap.
 	for i in Run.cargo.size():
-		moves.append("sell %d" % i)
+		if Run.cargo[i] is ModuleData:
+			moves.append("sell %d" % i)
 	var missing := Run.max_hp() - Run.hp
 	d["repair_price"] = Market.repair_price(n, missing) if missing > 0 else 0
 	d["refuel_price"] = int(Run.refuel_offer(n).cost)

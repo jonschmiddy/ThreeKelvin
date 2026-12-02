@@ -21,7 +21,8 @@ func _run() -> void:
 	Run.start_new_run(&"probate", int(Harness.arg("weight", "1")))
 	# 2/5 of the hull: five holes, over the low-hull line, three patches to 3/4
 	Run.hp = int(ceil(Run.max_hp() * 0.4))
-	Run.scrap = 40
+	# the start's small pile (10) and a big one (30): a patch spends the small one first
+	Run.pile_purse(30)
 	DevMode.enabled = false
 	Sig.dev_mode_changed.emit()
 	# parked in an empty system, as CutawayShot does, so LOCAL shows the ship at once
@@ -60,7 +61,7 @@ func _run() -> void:
 		cut._mounts.gui_input.emit(_motion(q + Vector2(400, 300)))
 		await _frames(tree, 100)
 		await _shot(tree, "%s/cutaway_weld.png" % dir)
-		print("patchfilm: still, hull %d/%d, scrap %d" % [Run.hp, Run.max_hp(), Run.scrap])
+		print("patchfilm: still, hull %d/%d, scrap %d" % [Run.hp, Run.max_hp(), Run.scrap_total()])
 		tree.quit()
 		return
 	var f := 0
@@ -76,7 +77,7 @@ func _run() -> void:
 		await _frames(tree, 1)
 		get_viewport().get_texture().get_image().save_png("%s/f_%04d.png" % [dir, f])
 		f += 1
-	print("patchfilm: %d frames, hull %d/%d, scrap %d" % [f, Run.hp, Run.max_hp(), Run.scrap])
+	print("patchfilm: %d frames, hull %d/%d, scrap %d" % [f, Run.hp, Run.max_hp(), Run.scrap_total()])
 	ShipView.shot_clock = -1.0
 	CutawayView.fixed_step = 0.0
 	tree.quit()

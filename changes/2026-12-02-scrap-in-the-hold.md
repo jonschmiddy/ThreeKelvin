@@ -1,0 +1,2 @@
+- **Added** — Scrap, kept as piles in your hold. A small pile takes one cell and holds 10; a big one takes four cells and holds 50. New scrap fills the piles you have first. Drop a pile on a pile to join them; two small piles over 10 make a big one if there is room. Scrap with no room stays in SECTOR LOOT. A Probate ship starts with one pile of 10 and patches its hull from its piles.
+- **Changed** — Korvan and Solari holds are one row shorter.

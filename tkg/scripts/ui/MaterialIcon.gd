@@ -48,6 +48,8 @@ static func tip_for(m: HoldItem) -> Control:
 		l.text = tip_text(m as MaterialData)
 	elif m is CreditChit:
 		l.text = ChitIcon.tip_text(m as CreditChit)
+	elif m is ScrapPile:
+		l.text = ScrapIcon.tip_text(m as ScrapPile)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.set_meta(&"item", m)
 	return l
