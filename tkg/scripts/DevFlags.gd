@@ -403,7 +403,7 @@ func _party() -> bool:
 
 
 ## `hold=CxR` gives the ship that hold for a render (`chassis=<manufacturer>` `weight=` fit that first,
-## `holdmix` stows one crate of each shape). Called once the run exists, before the hold is filled.
+## `holdmix` stows one crate of each shape, `scrap=` piles). Called once the run exists, before the hold is filled.
 static func apply_hold() -> void:
 	var mk := Harness.arg("chassis")
 	if mk != "":
@@ -420,6 +420,13 @@ static func apply_hold() -> void:
 				if String(row.get("cells", "")) == shape:
 					Run.stow(MaterialData.of(row))
 					break
+	# `scrap=10,30`: one scrap pile each, big past a small pile's cap (renders of the piles)
+	var piles := Harness.arg("scrap")
+	if piles != "":
+		for p in Run.piles():
+			Run.take_from_hold(p)
+		for a in piles.split(","):
+			Run.place_in_hold(ScrapPile.of(int(a), int(a) > ScrapPile.SMALL_CAP))
 	# `holdbox=<file.json>`: each hold grid's fit, box by box (`HoldBoxDump`)
 	if Harness.arg("holdbox") != "":
 		var dump: Node = load("res://scripts/sim/HoldBoxDump.gd").new()

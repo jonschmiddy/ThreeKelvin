@@ -130,6 +130,11 @@ func _run() -> void:
 		var pile := Run.sector_jetsam(n, true)
 		pile.items.append(LootGen.roll_module(3))
 		pile.items.append(MaterialData.of(MaterialTable.all()[5]))
+	# `scrapover=N`: the hold filled with scrap and N more it cannot take, which goes to SECTOR
+	# LOOT by the overflow's own path (`RunState.store_scrap`)
+	if Harness.arg("scrapover") != "":
+		var free := Run.cargo_slots() - Run.cargo_used()
+		Run.store_scrap(Run.scrap_room() + free * ScrapPile.SMALL_CAP + int(Harness.arg("scrapover")))
 	# `orbit`: parked in orbit of the system's first world, as the sector map
 	# leaves you, so LOCAL draws it near (the layer that zooms with the ship)
 	if "orbit" in _args:
