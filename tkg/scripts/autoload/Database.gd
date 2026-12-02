@@ -1483,6 +1483,9 @@ const HULL_EXHAUST := {
 	# heavy's mouths at x 29 and 35, so a short strip: a plume past the canvas's left edge is cut off).
 	"probate/hull_light_zero": [
 		{id = 15, at = Vector2i(10, 45), back = false},
+		# Jon, Dec 1 (pick A): "a small second flame there ... so it really is an engine": the white hull's
+		# squared stub (its face x 88, rows 15-24) burns as a second, smaller drive.
+		{id = 0, at = Vector2i(60, 12), back = false},
 	],
 	"probate/hull_medium_zero": [
 		{id = 2, at = Vector2i(23, 31), back = false},

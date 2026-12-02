@@ -92,7 +92,7 @@ LIGHTS = {
 # beacon on the mast or cab roof (S only); surface markers on the hull (A and S) and at an
 # antenna's tip (S only). Each nav light's 2x2 sits on the hull's own pixels.
 NAV = {
-    "light": dict(nav=[[264, 30, "white"], [88, 16, "amber"], [85, 84, "amber"], [127, 3, "beacon"]],
+    "light": dict(nav=[[264, 30, "white"], [93, 13, "amber"], [85, 84, "amber"], [127, 3, "beacon"]],
                   markers=[[150, 4, "white", "hull"], [200, 20, "white", "hull"], [140, 88, "amber", "hull"]]),
     "medium": dict(nav=[[321, 64, "white"], [97, 30, "amber"], [97, 92, "amber"], [246, 14, "beacon"]],
                    markers=[[160, 10, "white", "hull"], [200, 90, "amber", "hull"], [247, 8, "white", "tip"]]),

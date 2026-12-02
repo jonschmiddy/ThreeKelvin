@@ -1,0 +1,1 @@
+- **Changed** — The Picker's upper hull is an engine now: a second, smaller flame burns from the back of its white hull whenever the main drive does, in flight and at launch.
