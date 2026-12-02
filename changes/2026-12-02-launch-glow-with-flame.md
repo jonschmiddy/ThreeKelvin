@@ -1,1 +1,1 @@
-- **Fixed** — At LAUNCH, the soft glow cloud behind a ship's main engines is gone, and the flame no longer lights a moment late: the engines fire and light the room together.
+- **Fixed** — At LAUNCH, the soft glow behind a ship's main engines is gone: the engines fire with their flame alone, on time.

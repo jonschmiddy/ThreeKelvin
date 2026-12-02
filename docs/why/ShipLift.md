@@ -10,7 +10,7 @@ The weight is the idea, and a slow rise needs about a second and a half to read 
 
 The mains light on one beat, `MAINS_ON` (2.05 s), and nowhere sooner: the flame, the sideways burn and the `lateral` signal the thruster sound keys off all start on it (Jon, Nov 12: "The horizontal thrusters shouldn't visually turn on until the thrusters sound turns on"). Through the rise the mains are dark; only the belly jets and their smoke are lit.
 
-The light is drawn as light (the memory "draw light as light"): the jets' floor light goes in as the yard's own small lights (`YardLight.dyn`, through `YardLife.extra`), so it lands on the floor, the stands, the crew and the hull through the hall's shader; the jets' line and the nozzle glow are an added layer stepped in six levels with a dither (`launch_glow.gdshader`). The lamps stutter through `YardLight.lamp_k`, on top of whatever else sets them.
+The light is drawn as light (the memory "draw light as light"): the jets' floor light goes in as the yard's own small lights (`YardLight.dyn`, through `YardLife.extra`), so it lands on the floor, the stands, the crew and the hull through the hall's shader; the jets' line is an added layer stepped in six levels with a dither (`launch_glow.gdshader`). The mains carry no light of their own: Jon, Dec 2, "i just don't like the glow at all", so the nozzle's glow, its bloom and its light on the steam are gone and the flame is all (`ShipView.warm_flame` builds it before MAINS_ON, so it draws on its first frame). The lamps stutter through `YardLight.lamp_k`, on top of whatever else sets them.
 
 ## Plume
 

@@ -279,10 +279,7 @@ func lift_at(t: float) -> void:
 	var amp := (1.0 if t > 0.2 and t < 2.0 else 0.0) + (2.0 * (1.0 - burn) if t >= 2.0 and burn < 0.85 else 0.0)
 	_shake(t, amp)
 	_belly_glow(jets)
-	# the glow is the flame's: only once it is drawn, never ahead of it (Jon, Dec 2: "a glow by the big engine...
-	# then it fires... weird")
-	if burn > 0.0 and burn < 1.0 and view.flame_shown():
-		_nozzle_glow(1.2)
+	# no light of its own round the mains: the flame is all (Jon, Dec 2: "i just don't like the glow at all")
 	if _walk == "" and t > 0.3:
 		_walkers()
 	_pose()
@@ -524,17 +521,6 @@ func _belly_glow(kk: float) -> void:
 	# (steady: it follows the plume's eased light, no flicker, Jon's F1)
 	_lights.append([c.x, c.y + 4.0, plume.src_w * 1.3, 12.0 * k, Color(1.0, 0.7, 0.4), 0.8 * plume.light_level()])
 	_jets_k = kk
-
-
-func _nozzle_glow(kk: float) -> void:
-	var g := view.engine_glow()
-	if g.is_empty():
-		return
-	var at: Vector2 = host.get_global_transform().affine_inverse() * (g.at as Vector2)
-	_lights.append([at.x - 6.0, at.y, 46.0 * k, 26.0 * k, Color(1.0, 0.7, 0.4), 0.8 * kk])
-	# (and on the steam it passes over; no soft bloom behind it: Jon, Dec 2, "i just don't like the glow at all")
-	plume.main_g = at
-	plume.main_k = clampf(kk / 1.2, 0.0, 1.0)
 
 
 ## The crew near the blast walk off from it; the rest stop and look.
