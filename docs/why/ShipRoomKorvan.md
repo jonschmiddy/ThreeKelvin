@@ -174,3 +174,9 @@ about 26 px below the load and leans away from the tube. It is the far load's ow
 onto the hall picture only, with a dithered rim, and it moves with the load and its sway. Under a lamp pool it
 takes about 40% of the wall's light; between pools the wall is already near black and the shadow barely shows,
 which is right for a shadow. `ShipRoomKorvanFilm.FAR` false puts the film's own load back.
+
+Jon, Dec 2: "The ship on the crane should not cast a shadow on the ships now." The film's near load kept the
+lamps off whatever stood under it: the `crane` uniform cut each bay's light on the hulls by 78 %, the bays'
+haze by 85 % and the wall's straight-down light by 55 % in its columns. Hung behind the bays it can do none of
+that, so with `FAR` the light sends no crane (`ShipRoomKorvanLight._crane`). The projected shadow is drawn in the
+back layers before anything else, so it darkens only the hall's picture: the wall and what is painted on it.

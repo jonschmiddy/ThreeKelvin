@@ -140,6 +140,10 @@ static func _relight_spans() -> Array[Vector2i]:
 func _crane(t: float) -> void:
 	var cr := F.crane(t)
 	u[&"crane"] = Vector4(cr.lx + 6, cr.lx + cr.lw + 6, cr.ly + cr.lh, 0)
+	# the far load hangs behind the bays, so it keeps no light off the hulls, the haze or the wall under it (Jon, Dec
+	# 2: "should not cast a shadow on the ships now"); its shadow is the wall's alone (ShipRoomKorvanBack._load_shadow)
+	if F.FAR:
+		u[&"crane"] = Vector4(NONE, NONE, 999, 0)
 	var d := F.drones(t)
 	u[&"drone_load"] = Vector2(d.xc, d.lw / 2.0) if d != null else Vector2(NONE, 0)
 	# the beacons sweep spots along the top deck and the wall behind the load
