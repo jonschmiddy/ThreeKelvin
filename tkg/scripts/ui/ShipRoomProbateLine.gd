@@ -341,24 +341,30 @@ func parts_at(f: int) -> Array[PartAt]:
 	return out
 
 
-## The lift folded down between cuts (Jon: "should gently rise and lower").
-const LOW_DECK := 172
+## When in the line's step (s) the cutters' lift sets off for its next cut: it arrives by 4.8, before the torch.
+const GO := 0.8
 
 
-## The cutters' lift: x and its deck's row. It folds down once its cut is done, slides along while down, and
-## rises to the next part before its cut, each a 3.5 s ease: never a jump, never 2 px a frame.
+## The cutters' lift: x and its deck's row (Jon, Dec 2: "cutters stay", as the welders do). It holds still up at
+## its last cut, the torch off, until the line steps the next part in, then goes straight to that cut in one 4 s
+## ease (GO into the step): no folding down, no slide along the floor. The cuts lie up to 106 px and 56 rows
+## apart, so it cannot hold one spot for good. A stop with no part to cut leaves it where it is.
 func lift_at(t: float) -> Vector2i:
 	var big_k := int(floorf(t / period))
 	var tt := t - big_k * period
-	var a := _aim(big_k - 1)
-	var b := _aim(big_k)
-	var up := smooth((tt - 1.7) / 3.5)
-	var t0 := MOVE + TC + 0.1
-	if tt < MOVE:
-		return Vector2i(jsround(a.x + (b.x - a.x) * smooth(tt / 3.0)), jsround(LOW_DECK + (b.y - LOW_DECK) * up))
-	if tt < t0:
-		return Vector2i(b.x, jsround(LOW_DECK + (b.y - LOW_DECK) * minf(1.0, up)))
-	return Vector2i(b.x, jsround(b.y + (LOW_DECK - b.y) * smooth((tt - t0) / 3.4)))
+	var a := _held(big_k - 1)
+	var b := _held(big_k)
+	var u := smooth((tt - GO) / 4.0)
+	return Vector2i(jsround(a.x + (b.x - a.x) * u), jsround(a.y + (b.y - a.y) * u))
+
+
+## The aim the lift holds in cycle k: that cycle's cut, or the last cut before it (a stop with no part).
+func _held(k: int) -> Vector3i:
+	for back in HOOKS * 2:
+		var a := _aim(k - back)
+		if a.z >= 0:
+			return a
+	return _aim(k)
 
 
 func _aim(k: int) -> Vector3i:

@@ -155,8 +155,11 @@ his yellow to the post's bronze ramp, the rest to its rust ramp (`tools/dev/prob
   lower than the medium ship": his disc sat on the block's bottom edge with his sparks spraying down at his legs;
   the tech's arm is drawn at his chest, so the tool cannot go over his head). The grinder throws no arc: a small warm spot and its sparks. `kind(j)` and
   `grind_windows` let the sound tell the grinder from the welders.
-- The cutters' lift folds to deck 172 after its cut, slides along while down, then rises to the next part
-  (`ShipRoomProbateLine.lift_at`).
+- The cutters stay up (Jon, Dec 2: "cutters stay", the welders' rule): after a cut the lift holds still at it,
+  torch off, until the line steps the next part in, then goes straight to that cut in one 4 s ease, 0.8 s into
+  the step, and is there before the torch lights (`ShipRoomProbateLine.lift_at`). It used to fold to deck 172,
+  slide along while down and rise again. The cuts lie up to 106 px and 56 rows apart, so the lift cannot stand
+  in one place for good; a stop with no part to cut leaves it where it is.
 
 ## Welders' aim
 
