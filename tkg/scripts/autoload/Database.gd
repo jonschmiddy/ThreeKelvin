@@ -975,12 +975,13 @@ const MANUFACTURER_HULLS := {
 		# One name per weight across grades C to S (Jon, Oct 15): a grade is graded in code.
 		# Why: docs/why/Database.md#hull-names
 		perk_id = &"baffled_vents",
-		d = {max_hull = 5, heat_cap = 2, dodge = -0.02, initiative = -1}},
+		# One hold row fewer at every weight (Jon, Dec 2): 4x2, 5x3, 6x4.
+		d = {max_hull = 5, heat_cap = 2, dodge = -0.02, initiative = -1, hold_rows = -1}},
 	&"solari": {
 		# Jon's pick, Oct 15 (the name page, group O "Flare, Prominence, Nova")
 		names = ["Flare", "Prominence", "Nova"],
 		perk_id = &"overspec_reactor",
-		d = {heat_cap = 8, dissipation = -1, stealth = -2, fuel_factor = 0.1}},
+		d = {heat_cap = 8, dissipation = -1, stealth = -2, fuel_factor = 0.1, hold_rows = -1}},
 	&"probate": {
 		# Jon's pick, Oct 15 (the name page, group S "The salvage crew")
 		names = ["Picker", "Wrecker", "Breaker"],
@@ -1059,6 +1060,11 @@ func _manufacturer_hull(manufacturer: StringName, w: HullData.Weight, spec: Dict
 		h.set(k, base[k])
 	var d: Dictionary = spec.d
 	for k in d.keys():
+		# Rows off the weight's hold, never under one (not a HullData field, so not `set`).
+		if k == &"hold_rows":
+			h.hold_grid = Vector2i(h.hold_grid.x, maxi(1, h.hold_grid.y + int(d[k])))
+			h.cargo_slots = h.hold_grid.x * h.hold_grid.y
+			continue
 		h.set(k, h.get(k) + d[k])
 	# Floors, as a delta table cannot see collisions: Verity or Calyx would build a gunless light.
 	h.weapon_slots = maxi(1, h.weapon_slots)
