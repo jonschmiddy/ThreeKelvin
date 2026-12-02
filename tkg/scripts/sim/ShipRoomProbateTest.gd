@@ -299,7 +299,7 @@ func _welders(room: ShipRoomProbate) -> void:
 	var on_guns: Array[String] = []
 	for j in ShipRoomProbateLift.WSPOTS.size():
 		var w := ShipRoomProbateLift.welder_at(j, 0.0)
-		var lift := Rect2i(ShipRoomProbateLine.jsround(w.x - 21.5), w.deck - 11, 44, w.floor_y - w.deck + 12)
+		var lift := Rect2i(ShipRoomProbateLine.jsround(w.x - 22.0), w.deck - 11, 44, w.floor_y - w.deck + 12)
 		var welder := Rect2i(w.x - 20, w.deck - 38, 32, 40)
 		for g in room.gun_boxes:
 			if lift.intersects(g) or welder.intersects(g):

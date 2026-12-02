@@ -86,6 +86,7 @@ func _init(l: ShipRoomProbateLine) -> void:
 		tex[StringName(look)] = load(YARD + str(crew[look].picture)) as Texture2D
 	# the lamp tech with his hanging hand painted out, his arm drawn raised (Solari's tech_raised)
 	tex[&"tech_raised"] = ShipRoomSolariCrew.cool_strip(tex[&"look_rigger"], false)
+	tex[&"klift"] = ShipRoomProbateLift.picture()
 	crew["tech_raised"] = crew["look_rigger"]
 	var life: Dictionary = art.get("life", {})
 	for k in 3:
@@ -297,9 +298,9 @@ func _drones(ci: CanvasItem) -> void:
 			Vector2(floorf(x - float(dm.cx) + 0.5), floorf(y - float(dm.foot) + 0.5)))
 
 
-## Lift 612 at the cut (`ShipRoomProbateLift.cutters`), the two cutters on its deck, and the torch's lance.
+## The cutters' lift at the cut (Korvan's, `ShipRoomProbateLift.korvan`), the two cutters on its deck, and the lance.
 func _lift(ci: CanvasItem) -> void:
-	ShipRoomProbateLift.cutters(ci, tex[&"lift"], lift_meta, lift.x, deck)
+	ShipRoomProbateLift.korvan(ci, tex[&"klift"], lift.x, deck, 205)
 	walker(ci, &"t_suit", lift.x - 8, deck, 0, false)
 	walker(ci, &"t_rigger", lift.x + 7, deck, 0, false)
 	if cut_now.x >= 0:

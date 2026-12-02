@@ -1,19 +1,26 @@
 class_name ShipRoomProbateLift
 extends RefCounted
 
-## The Hook line's scissor lifts as mechanisms (the mock's scissor.js): crossed arms of a fixed length, never
-## scaled, rollers sliding in as the lift rises. Lift 612 carries the cutters; the yard's own lift holds each
-## welder raised and parked under a belly, welding in Korvan's lift welder's bursts.
+## The Hook line's lifts: Korvan's own ship-select lift, recoloured as the stands were (tools/dev/probate_hangar/
+## klift.py), whole at its own height; at any other the arms between platform and base are the mock's scissor.js
+## mechanism, never stretched. It carries the cutters, and each welder parked raised under a belly.
 ## Why: docs/why/ShipRoomProbate.md#the-lifts
 
-## Lift 612's arms: stages, arm length, track, and its palette (ink, body, back, lit, pin).
-const L612 := {n = 4, L = 26.5, wmax = 26.0,
-	col = [Color8(0x26, 0x26, 0x29), Color8(0x71, 0x5f, 0x4d), Color8(0x4b, 0x4c, 0x27), Color8(0x9b, 0x74, 0x4b), Color8(0xc3, 0xbf, 0xb4)]}
-const LYARD := {n = 4, L = 34.0, wmax = 34.0,
-	col = [Color8(0x08, 0x05, 0x05), Color8(0x60, 0x2f, 0x39), Color8(0x34, 0x12, 0x1a), Color8(0x8f, 0x61, 0x40), Color8(0x95, 0x62, 0x40)]}
+## Which colours the lifts wear: &"probate" (Korvan's lift recoloured as the stands were) or &"korvan" (his yellow).
+## Jon has not picked; this is the one line to change.
+const LOOK := &"probate"
+## Korvan's lift in his atlas, and its rows: the railed platform 0-13 (feet on 11), the arms 13-39, the base 40-49.
+const KORVAN_RECT := Rect2(227, 0, 44, 50)
+## The arms between platform and base at any height but the sprite's own: stages, arm length, track.
+const KL := {n = 4, L = 27.0, wmax = 28.0}
+## The arms' palettes (ink, body, back, lit, pin), read off the sprite's arm rows through the same ramps.
+const PAL := {
+	&"probate": [Color8(0x0c, 0x0a, 0x09), Color8(0x26, 0x1b, 0x14), Color8(0x1c, 0x15, 0x11), Color8(0x3c, 0x27, 0x1b), Color8(0x48, 0x2d, 0x1e)],
+	&"korvan": [Color8(0, 0, 0), Color8(0x30, 0x36, 0x3d), Color8(0x1f, 0x24, 0x28), Color8(0x4a, 0x50, 0x58), Color8(0x66, 0x68, 0x6b)],
+}
 ## The welders' spots: [lift centre x, deck row (his feet), floor row], clear of the posts and the launch belly
 ## guns, the torch tip a row under the belly: the light's nose, the heavy's engines, the medium's tail.
-const WSPOTS := [[252, 280, 372], [340, 299, 334], [700, 339, 372]]
+const WSPOTS := [[252, 280, 372], [333, 296, 334], [696, 334, 372]]
 ## Korvan's weld_pose on a 15 s loop, offset 5 s a welder so all three never burn at once: the runs, and the long
 ## rest when he turns to look away.
 const WLOOP := 15.0
@@ -70,32 +77,34 @@ static func welder_pose(u: float) -> Vector2i:
 	return Vector2i(5, 0)
 
 
-## Lift 612 at x with its deck at `deck`: its base on the walkway (row 205), the arms, then its platform.
-static func cutters(ci: CanvasItem, tex: Texture2D, m: Dictionary, lx: int, deck: int) -> void:
-	var w := int(m.w)
-	var hh := int(m.h)
-	var x := ShipRoomProbateLine.jsround(lx - w / 2.0)
-	var top := deck - int(m.deck)
-	var pl := 24
-	var b0 := 44
-	var base_h := hh - b0
-	ci.draw_texture_rect_region(tex, Rect2(x, 205 - base_h, w, base_h), Rect2(0, b0, w, base_h))
-	arms(ci, x + 4, top + pl, 205 - base_h, L612)
-	ci.draw_texture_rect_region(tex, Rect2(x, top, w, pl), Rect2(0, 0, w, pl))
+## The lift's picture (`LOOK`): Probate's recolour, or Korvan's atlas.
+static func picture() -> Texture2D:
+	return ShipRoom.tex(&"korvan", "atlas.png") if LOOK == &"korvan" else ShipRoom.tex(&"probate", "klift.png")
 
 
-## The yard's scissor lift under a welder: its contact shadow, wheeled base, the arms, then its rail deck.
-static func yard(ci: CanvasItem, tex: Texture2D, cx: int, deck: int, fl: int) -> void:
-	var x := ShipRoomProbateLine.jsround(cx - 21.5)
+## Where the lift lies in its picture.
+static func origin() -> Vector2:
+	return KORVAN_RECT.position if LOOK == &"korvan" else Vector2.ZERO
+
+
+## kLift: Korvan's lift centred on cx with his feet on `deck`, its base on `fl`: its contact shadow, then the sprite
+## whole when it stands at its own height (feet 38 over the floor), else its base, the arms, and its platform.
+static func korvan(ci: CanvasItem, tex: Texture2D, cx: int, deck: int, fl: int) -> void:
+	var o := origin()
+	var x := ShipRoomProbateLine.jsround(cx - 22.0)
 	var top := deck - 11
-	var bh := 7
-	ShipRoomProbateLife.contact_shadow(ci, x + 2, x + 42, fl, 3, 0.5)
-	ci.draw_texture_rect_region(tex, Rect2(x, fl - bh + 1, 44, bh), Rect2(0, 25, 44, bh))
-	arms(ci, x + 5, top + 12, fl - bh + 1, LYARD)
-	ci.draw_texture_rect_region(tex, Rect2(x, top, 44, 12), Rect2(0, 0, 44, 12))
+	ShipRoomProbateLife.contact_shadow(ci, x + 3, x + 42, fl, 3, 0.5)
+	if tex == null:
+		return
+	if fl - deck == 38:
+		ci.draw_texture_rect_region(tex, Rect2(x, top, 44, 50), Rect2(o.x, o.y, 44, 50))
+		return
+	ci.draw_texture_rect_region(tex, Rect2(x, fl - 9, 44, 10), Rect2(o.x, o.y + 40, 44, 10))
+	arms(ci, x + 8, top + 13, fl - 9, {n = KL.n, L = KL.L, wmax = KL.wmax, col = PAL[LOOK]})
+	ci.draw_texture_rect_region(tex, Rect2(x, top, 44, 14), Rect2(o.x, o.y, 44, 14))
 
 
-## scissorArms: per stage h = (base - top) / n and span w = sqrt(L^2 - h^2); the back arms, the front arms over
+## scissorArms (the col list is ink, body, back, lit, pin): per stage h = (base - top) / n and span w = sqrt(L^2 - h^2); the back arms, the front arms over
 ## them, a pin at every joint and crossing, and the two rollers.
 static func arms(ci: CanvasItem, xl: int, top: int, base: int, o: Dictionary) -> void:
 	var n := int(o.n)

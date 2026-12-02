@@ -114,24 +114,25 @@ The wall lamps throw nothing: they sit on the wall behind everything they light.
 
 ## The lifts
 
-Jon, Dec 1: "The scissor lift STRETCHES instead of expanding like in real life". Both lifts are the mock's
-`scissor.js` mechanism: n stages of crossed arms, each a fixed length that is never scaled, pinned at the
-middle, the left ends on fixed pins at the base and under the platform, the right ends on rollers that
-slide along tracks. Per stage h = (base − platform) / n and span w = √(L² − h²): rising, the rollers slide
-in and every stage steepens together. The arms are drawn in code each frame as 3 px bars (ink outline,
-body, a lit top edge on the front arms, the back arms darker), with a pin at every joint and crossing;
-the platform and base are the art's own rows, never stretched or repeated.
+Jon, Dec 1: "The scissor lift STRETCHES instead of expanding like in real life", then "are these the same lifts
+as the other manufacturers ship selection rooms?" Every lift in the Hook line, the cutters' and the three
+welders', is Korvan's own ship-select lift (`korvan/atlas.png`, piece "lift", 227,0,44,50, as
+`ShipRoomKorvanFront._lift` draws it), recoloured the way Korvan's post was for Probate's stands: alpha kept,
+his yellow to the post's bronze ramp, the rest to its rust ramp (`tools/dev/probate_hangar/klift.py` writes
+`probate/klift.png`, equal to the mock's `r4/klift_probate.png`). Jon has not picked the colour:
+`ShipRoomProbateLift.LOOK` is the one line that puts Korvan's yellow back.
 
-- Lift 612 carries the cutters: 4 stages, L 26.5, track 26; platform rows 0-23, base rows 44-48 on the
-  walkway (row 205). It folds to deck 172 after its cut, slides along while down, then rises to the next
-  part (`ShipRoomProbateLine.lift_at`).
-- The yard's own lift (`yard/lift_unclaimed.png`, as Solari stands its welder on) holds each welder:
-  4 stages, L 34, track 34; rail deck rows 0-11, wheeled base rows 25-31. Jon: "I don't really like the
-  welding guys moving around on the scissor lifts... they should be stationary." So, as Korvan's lift welder,
-  each lift is parked raised at one spot for the whole loop (light 252, heavy 340, medium 700), clear of the
-  posts and of the launch belly guns, his torch tip a row under the belly. The beat is Korvan's `weld_pose`
-  on a 15 s loop offset 0, 5 and 10 s, so all three never burn at once; in the long rest he turns to look
-  away.
+- At its own height (feet 38 rows over the floor) the sprite is drawn whole: the heavy's and medium's welders
+  stand there (x 333 and 696), the torch on the belly.
+- At any other height the platform (rows 0-13) and the base (rows 40-49) are the art's own rows and the arms
+  between them are the mock's `scissor.js` mechanism: 4 stages of crossed arms of length 27, never stretched,
+  pinned at their middles, rollers sliding in as it rises, in the sprite's own arm colours. The light's welder
+  (a 92-row rise) and the cutters' lift at every height draw this way.
+- The welders are parked (Jon: "they should be stationary"), as Korvan's lift welder: light 252, heavy 333,
+  medium 696, clear of the posts and the launch belly guns. The beat is Korvan's `weld_pose` on a 15 s loop
+  offset 0, 5 and 10 s, so all three never burn at once; in the long rest he turns to look away.
+- The cutters' lift folds to deck 172 after its cut, slides along while down, then rises to the next part
+  (`ShipRoomProbateLine.lift_at`).
 
 ## The flashlight
 

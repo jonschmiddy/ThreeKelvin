@@ -21,7 +21,7 @@ const CARRIER := [[812, 3.0, &"load"], [74, 2.5, &"dump"], [500, 3.0, &"load"], 
 
 var life: ShipRoomProbateLife
 var welder: Texture2D
-var yard_lift: Texture2D
+var lift_tex: Texture2D
 ## The post screen's shift from where the mock's light post stood to where the game's stands (`placed`).
 var screen_dx := 0
 ## This frame: the sorter (y, frame, carrying, left), the signaller (x, frame, flip), the carrier's route,
@@ -42,7 +42,7 @@ var lamp := ShipRoomProbateLamp.new()
 func _init(l: ShipRoomProbateLife) -> void:
 	life = l
 	welder = load(ShipRoomProbateLife.YARD + "life_welder_strip.png") as Texture2D
-	yard_lift = load(ShipRoomProbateLife.YARD + "lift_unclaimed.png") as Texture2D
+	lift_tex = ShipRoomProbateLift.picture()
 
 
 ## Where a route has someone this frame: x, walking or at a job, the walk's direction, the job (or the one
@@ -250,10 +250,10 @@ func _draw_tech(ci: CanvasItem) -> void:
 	lamp.draw_arm(ci)
 
 
-## A welder on the yard's scissor lift, parked raised under his belly (`ShipRoomProbateLift`), in Korvan's
+## A welder on Korvan's lift, parked raised under his belly (`ShipRoomProbateLift`), in Korvan's
 ## weld_pose; in the long rest he turns to look away (the sprite mirrored about x - 4).
 func _draw_welder(ci: CanvasItem, w: ShipRoomProbateLift.WeldAt) -> void:
-	ShipRoomProbateLift.yard(ci, yard_lift, w.x, w.deck, w.floor_y)
+	ShipRoomProbateLift.korvan(ci, lift_tex, w.x, w.deck, w.floor_y)
 	var dst := Rect2(w.x - 20, w.deck - 38, 32, 40)
 	var src := Rect2(w.frame * 32, 0, 32, 40)
 	if w.turn:
