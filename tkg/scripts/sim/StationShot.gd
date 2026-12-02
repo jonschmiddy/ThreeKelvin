@@ -83,7 +83,7 @@ func run(tree: SceneTree) -> void:
 		if (a4 as String).begins_with("runseed="):
 			Rng.forced = int((a4 as String).substr(8))
 	Run.start_new_run(&"korvan" if berths.is_empty() else berths[0], 1)
-	# `hold=CxR` (`maker=` `weight=`): before `full` packs it, so a bigger hold is packed too.
+	# `hold=CxR` (`chassis=` `weight=`): before `full` packs it, so a bigger hold is packed too.
 	DevFlags.apply_hold()
 
 	# Builds the same state as `-- station`, so the two flags photograph one screen.

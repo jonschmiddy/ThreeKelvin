@@ -402,10 +402,10 @@ func _party() -> bool:
 	return false
 
 
-## `hold=CxR` gives the ship that hold for a render (`maker=` `weight=` fit that chassis first,
+## `hold=CxR` gives the ship that hold for a render (`chassis=<manufacturer>` `weight=` fit that first,
 ## `holdmix` stows one crate of each shape). Called once the run exists, before the hold is filled.
 static func apply_hold() -> void:
-	var mk := Harness.arg("maker")
+	var mk := Harness.arg("chassis")
 	if mk != "":
 		var weights := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM,
 			"heavy": HullData.Weight.HEAVY}
