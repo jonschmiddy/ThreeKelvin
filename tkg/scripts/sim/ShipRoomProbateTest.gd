@@ -289,7 +289,38 @@ func _room() -> void:
 		hall.get_shader_parameter(&"mode") == 0 and lit.get_shader_parameter(&"mode") == 1
 		and room.thing_material() == lit)
 	h._ok("the roof lamps answer a launch's smoke (%d)" % room.ceiling_lamps().size(), room.ceiling_lamps().size() == 4)
+	_welders(room)
 	front.free()
+
+
+## The welders stand still (Jon: "they should be stationary"): each lift parked for the whole loop, none over a
+## belly gun, and never all three torches at once.
+func _welders(room: ShipRoomProbate) -> void:
+	var on_guns: Array[String] = []
+	for j in ShipRoomProbateLift.WSPOTS.size():
+		var w := ShipRoomProbateLift.welder_at(j, 0.0)
+		var lift := Rect2i(ShipRoomProbateLine.jsround(w.x - 21.5), w.deck - 11, 44, w.floor_y - w.deck + 12)
+		var welder := Rect2i(w.x - 20, w.deck - 38, 32, 40)
+		for g in room.gun_boxes:
+			if lift.intersects(g) or welder.intersects(g):
+				on_guns.append("welder %d on the gun at %s" % [j, g])
+	h._ok("no welder's lift overlaps a belly gun (%d guns placed; %s)" % [room.gun_boxes.size(), ", ".join(on_guns)],
+		on_guns.is_empty() and not room.gun_boxes.is_empty())
+	var moved := 0
+	var all_three := 0
+	var burns := 0
+	for f in int(ShipRoomProbateLift.WLOOP * ShipRoomProbateLine.FPS) * 2:
+		var t := float(f) / ShipRoomProbateLine.FPS
+		var n := 0
+		for j in ShipRoomProbateLift.WSPOTS.size():
+			var w := ShipRoomProbateLift.welder_at(j, t)
+			if w.x != int(ShipRoomProbateLift.WSPOTS[j][0]) or w.deck != int(ShipRoomProbateLift.WSPOTS[j][1]):
+				moved += 1
+			n += 1 if w.on else 0
+		burns += n
+		all_three += 1 if n == 3 else 0
+	h._ok("the welders' lifts never move (%d frames moved), burn in bursts (%d welder-frames), never all three at once (%d)"
+		% [moved, burns, all_three], moved == 0 and burns > 0 and all_three == 0)
 
 
 func _clickables(front: YardFront) -> Array:

@@ -87,6 +87,11 @@ those over the six hooks, times 6 cycles of 10 s.
 - On the real front door: nothing a player can click (the stand sets, hulls and posts) moves over 60 s
   of the room's life; the room's layers take no clicks; the floor crew never overlap a hull, a post or the
   cut point; the hall takes the wall's haze and the hulls, posts and life do not (solid things).
+- The swing: every hull is within 0.5 px of rest (unrounded) when the torch lights, and draws at rest.
+- The flashlight: a spot found, lit on some frames, no beam pixel on a post or anything solid, and the
+  beam's last row next to the plating under 0.08 (it fades; it never ends hard).
+- The welders: no lift (or welder) box overlaps a placed belly gun, the lifts never move, and all three
+  never burn at once.
 - Routing: Probate's open set goes to this room; Korvan, Solari and every locked set to the rooms they
   went to before.
 
@@ -120,9 +125,13 @@ the platform and base are the art's own rows, never stretched or repeated.
 - Lift 612 carries the cutters: 4 stages, L 26.5, track 26; platform rows 0-23, base rows 44-48 on the
   walkway (row 205). It folds to deck 172 after its cut, slides along while down, then rises to the next
   part (`ShipRoomProbateLine.lift_at`).
-- The yard's own lift (`yard/lift_unclaimed.png`, as Solari stands its welder on) carries each welder:
-  4 stages, L 34, track 34; rail deck rows 0-11, wheeled base rows 25-31. Each welds 8.2 s at one seam in
-  bursts, folds, drives at 10 px/s to a second seam under the same belly, and rises again.
+- The yard's own lift (`yard/lift_unclaimed.png`, as Solari stands its welder on) holds each welder:
+  4 stages, L 34, track 34; rail deck rows 0-11, wheeled base rows 25-31. Jon: "I don't really like the
+  welding guys moving around on the scissor lifts... they should be stationary." So, as Korvan's lift welder,
+  each lift is parked raised at one spot for the whole loop (light 252, heavy 340, medium 700), clear of the
+  posts and of the launch belly guns, his torch tip a row under the belly. The beat is Korvan's `weld_pose`
+  on a 15 s loop offset 0, 5 and 10 s, so all three never burn at once; in the long rest he turns to look
+  away.
 
 ## The flashlight
 

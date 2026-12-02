@@ -250,11 +250,18 @@ func _draw_tech(ci: CanvasItem) -> void:
 	lamp.draw_arm(ci)
 
 
-## A welder on the yard's scissor lift, the lift raised to his seam or driving between two (`ShipRoomProbateLift`):
-## torch up in bursts (frames 0-2 at 10 fps), visor up after (3), resting (4).
+## A welder on the yard's scissor lift, parked raised under his belly (`ShipRoomProbateLift`), in Korvan's
+## weld_pose; in the long rest he turns to look away (the sprite mirrored about x - 4).
 func _draw_welder(ci: CanvasItem, w: ShipRoomProbateLift.WeldAt) -> void:
 	ShipRoomProbateLift.yard(ci, yard_lift, w.x, w.deck, w.floor_y)
-	ci.draw_texture_rect_region(welder, Rect2(w.x - 20, w.deck - 38, 32, 40), Rect2(w.frame * 32, 0, 32, 40))
+	var dst := Rect2(w.x - 20, w.deck - 38, 32, 40)
+	var src := Rect2(w.frame * 32, 0, 32, 40)
+	if w.turn:
+		ci.draw_set_transform(Vector2(2 * (w.x - 4), 0), 0.0, Vector2(-1, 1))
+		ci.draw_texture_rect_region(welder, dst, src)
+		ci.draw_set_transform(Vector2.ZERO)
+	else:
+		ci.draw_texture_rect_region(welder, dst, src)
 
 
 ## Solari's walker shadow: the figure's own shape, flattened onto the floor behind it, leaning `lean` px a row.

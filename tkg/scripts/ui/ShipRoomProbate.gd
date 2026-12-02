@@ -27,6 +27,8 @@ var _sent: Dictionary[StringName, Variant] = {}
 var _mask_vp: SubViewport
 ## The hulls (with their guns) and posts as placed, alpha 1 where solid: the welders' floor-shadow mask.
 var hull_mask: Image
+## Every gun's box in frame pixels, as placed (the welders' lifts and the flashlight keep off them).
+var gun_boxes: Array[Rect2i] = []
 
 
 ## A layer of the room's life: it paints itself with `paint` when the frame changes.
@@ -223,6 +225,7 @@ func _placed() -> void:
 			life.crew_life.screen_dx = life.screen_at.x - 108
 		elif s.weight == HullData.Weight.HEAVY:
 			life.clip_at = Vector2i(s.post_x[0] + 24, 300)
+	gun_boxes = guns
 	if light_body != null:
 		life.crew_life.lamp.place(mask, light_at.x, light_at.x + light_body.get_width(), posts, life.screen_at.x)
 	_shadows.texture = ImageTexture.create_from_image(img)
