@@ -226,6 +226,8 @@ func _placed() -> void:
 		elif s.weight == HullData.Weight.HEAVY:
 			life.clip_at = Vector2i(s.post_x[0] + 24, 300)
 	gun_boxes = guns
+	# each belly worker's lift raised so his tool meets the belly as the hulls stand
+	ShipRoomProbateLift.place(mask)
 	if light_body != null:
 		life.crew_life.lamp.place(mask, light_at.x, light_at.x + light_body.get_width(), posts, life.screen_at.x)
 	_shadows.texture = ImageTexture.create_from_image(img)

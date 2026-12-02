@@ -21,6 +21,16 @@ const PAL := {
 ## The welders' spots: [lift centre x, deck row (his feet), floor row], clear of the posts and the launch belly
 ## guns, the torch tip a row under the belly: the light's nose, the heavy's engines, the medium's tail.
 const WSPOTS := [[252, 280, 372], [333, 296, 334], [696, 334, 372]]
+## Each one's job (Jon, Dec 2: "the three welders all have the same welding animation"), as Korvan's and Solari's
+## rooms mix theirs: the light welds overhead (life_welder_strip 0-2), the heavy at his chest with the torch forward
+## (6-8, Korvan's ladder welder), the medium grinds (Korvan's grinder tech, tech_tg). [kind, burning frames, tool tip
+## from his feet on the lift's x]; the lift raises each so the tip sits a row under the belly (`place`).
+const JOB := [
+	[&"weld", [0, 1, 2, 1], Vector2i(5, -34)],
+	[&"weld", [6, 7, 8, 7], Vector2i(0, -27)],
+	[&"grind", [0], Vector2i(13, -25)],
+]
+
 ## Each welder's own beat, one table for the picture, the light, the sparks and the sound (Jon, Dec 2: "why do all
 ## the welders have the same animation?"): [loop s, offset s, arc-on runs within the loop]. The light: Korvan's lift
 ## welder's three runs (A_RUNS) on 11 s; the heavy: Korvan's ladder welder (weld8, 7.5 s, two burns); the medium: one
@@ -38,14 +48,38 @@ const HOSE_HI := Color8(0x3e, 0x3a, 0x32)
 const COIL := Color8(0x20, 0x1e, 0x1a)
 
 
-## A welder this frame: his lift's x, deck and floor, the arc on or not, and his frame (he holds his pose).
+## Each lift's deck as placed (`place`): the row his feet stand on, so his tool meets the belly.
+static var decks: PackedInt32Array = PackedInt32Array()
+
+
+## A welder this frame: his lift's x, deck and floor, his job, at work or not, his frame (he holds his pose) and
+## where his tool's tip is.
 class WeldAt:
 	var j := 0
 	var x := 0
 	var deck := 0
 	var floor_y := 0
+	var kind: StringName = &"weld"
 	var on := false
 	var frame := 0
+	var tip := Vector2i.ZERO
+
+
+## Raise each lift so its worker's tool tip sits one row under the belly above it (the mock's rule for the torch):
+## the lowest solid pixel of `mask` (hulls, guns, posts) at the tip's column. Without a mask, the table's decks.
+static func place(mask: Image) -> void:
+	decks = PackedInt32Array()
+	for j in WSPOTS.size():
+		var s: Array = WSPOTS[j]
+		var deck := int(s[1])
+		var tip: Vector2i = JOB[j][2]
+		var col := int(s[0]) + tip.x
+		if mask != null and col >= 0 and col < mask.get_width():
+			for y in range(int(s[2]) - 1, 150, -1):
+				if mask.get_pixel(col, y).a > 0.0:
+					deck = mini(int(s[2]) - 14, y + 1 - tip.y)
+					break
+		decks.append(deck)
 
 
 ## Welder j now: parked for the whole loop, holding his welding pose; only the arc (frames 0, 1, 2, 1 at 8 fps,
@@ -55,13 +89,17 @@ static func welder_at(j: int, t: float) -> WeldAt:
 	var o := WeldAt.new()
 	o.j = j
 	o.x = int(s[0])
-	o.deck = int(s[1])
+	o.deck = decks[j] if j < decks.size() else int(s[1])
 	o.floor_y = int(s[2])
+	o.kind = JOB[j][0]
+	var frames: Array = JOB[j][1]
+	o.frame = int(frames[0])
 	var u := fposmod(t - float(WELD[j][1]), float(WELD[j][0]))
 	for r: Array in WELD[j][2]:
 		if u >= float(r[0]) and u < float(r[1]):
 			o.on = true
-			o.frame = [0, 1, 2, 1][int(floorf((u - float(r[0])) * 8.0)) % 4]
+			o.frame = int(frames[int(floorf((u - float(r[0])) * 8.0)) % frames.size()])
+	o.tip = Vector2i(o.x, o.deck) + (JOB[j][2] as Vector2i)
 	return o
 
 
@@ -70,7 +108,18 @@ static func weld_on(j: int, t: float) -> bool:
 	return welder_at(j, t).on
 
 
-## Welder j's arc-on windows that overlap [t0, t1) on the room clock, each (start, end): for the sound's cues.
+## Worker j's job: &"weld" or &"grind" (the sound picks its cue by this).
+static func kind(j: int) -> StringName:
+	return JOB[j][0]
+
+
+## The grinder's running windows that overlap [t0, t1): `weld_windows` for a worker whose kind is &"grind", else none.
+static func grind_windows(j: int, t0: float, t1: float) -> Array[Vector2]:
+	return weld_windows(j, t0, t1) if kind(j) == &"grind" else ([] as Array[Vector2])
+
+
+## Worker j's at-work windows (arc on, or grinder running) that overlap [t0, t1) on the room clock, each
+## (start, end): for the sound's cues, whatever his job (`kind`).
 static func weld_windows(j: int, t0: float, t1: float) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var loop_s := float(WELD[j][0])

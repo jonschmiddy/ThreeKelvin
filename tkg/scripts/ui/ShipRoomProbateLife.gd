@@ -37,6 +37,15 @@ const TORCH_HAZE := Vector3(255, 200, 120)
 const GLOW := Color(1.3, 0.6, 0.28)
 const ROOF_LAMP := Color(1.0, 0.9, 0.72)
 const WORK_LAMP := Color(1.25, 1.0, 0.72)
+## The floor's scrap (Jon, Dec 2: "the scrap on the floor is bad"), one line to pick: &"now" (the mock's props
+## layer), &"a" (none: Korvan's and Solari's floors carry nothing loose), &"b" (three of the line's own cut parts
+## at rest by the posts), &"c" (one heap where the carrier tips his load). ShipRoomShot's `scrap=` overrides it.
+const SCRAP_LOOK := &"now"
+static var scrap_look: StringName = SCRAP_LOOK
+## B's pieces and C's heap: [hook, part, angle, centre x, the floor row its lowest pixel rests on].
+const SCRAP_B := [[3, 0, -1, 620, 334], [1, 1, -1, 58, 372], [4, 0, -1, 905, 372]]
+const SCRAP_C := [[1, 1, -1, 62, 388], [3, 1, 5, 48, 389], [2, 2, 13, 77, 389], [4, 1, 20, 56, 382],
+	[2, 1, 7, 70, 383], [3, 2, 2, 63, 378]]
 ## The sorter takes a riding part off the belt past this column.
 const SORTED_X := 938
 
@@ -205,7 +214,10 @@ static func tired_k(fr: int) -> float:
 # ------------------------------------------------------------------ behind the hulls
 func paint_back(ci: CanvasItem) -> void:
 	paint_line(ci)
-	ci.draw_texture(tex[&"scrap"], Vector2.ZERO)
+	if scrap_look == &"now":
+		ci.draw_texture(tex[&"scrap"], Vector2.ZERO)
+	elif scrap_look == &"b":
+		_scrap(ci, SCRAP_B)
 	_drones(ci)
 	_cable(ci)
 	_lift(ci)
@@ -255,6 +267,20 @@ func _hook(ci: CanvasItem, i: int, h: ShipRoomProbateLine.HookAt) -> void:
 	ci.draw_texture(s.tex, Vector2(o.x + s.x0, o.y + s.y0))
 	ci.draw_rect(Rect2(l1 - 2, t1 - 4, 5, 5), LUG)
 	ci.draw_rect(Rect2(l2 - 2, t2 - 4, 5, 5), LUG)
+
+
+## Cut parts lying on the floor: each the line's own part picture at an angle (-1: the angle it rests on after its
+## fall), its lowest pixel on its row, a contact shadow under it, lit as the room is.
+func _scrap(ci: CanvasItem, pieces: Array) -> void:
+	for e: Array in pieces:
+		var p := line.hooks[int(e[0])].parts[int(e[1])]
+		var ai := p.lock.z if int(e[2]) < 0 else int(e[2])
+		var w := p.wid[ai]
+		var cx := int(e[3])
+		var fl := int(e[4])
+		contact_shadow(ci, cx - w / 2, cx + w / 2, fl, 3, 0.5)
+		var cy := fl - p.below[ai]
+		ci.draw_texture_rect_region(p.atlas, Rect2(cx - p.d / 2, cy - p.d / 2, p.d, p.d), Rect2(ai * p.d, 0, p.d, p.d))
 
 
 ## A 1 px line, Bresenham, ends included.
@@ -382,6 +408,8 @@ func _dip(ci: CanvasItem, xl: int, wd: int, by: int, dip: int) -> void:
 # ------------------------------------------------------------------ in front of the hulls (lit)
 ## The post screen and the clipboard on their posts, then the floor crew (`ShipRoomProbateCrew`).
 func paint_front(ci: CanvasItem) -> void:
+	if scrap_look == &"c":
+		_scrap(ci, SCRAP_C)
 	var sa := screen_at
 	ci.draw_rect(Rect2(sa.x, sa.y, 16, 11), SCREEN[0])
 	ci.draw_rect(Rect2(sa.x + 1, sa.y + 1, 14, 9), SCREEN[1])

@@ -532,10 +532,9 @@ func _nozzle_glow(kk: float) -> void:
 		return
 	var at: Vector2 = host.get_global_transform().affine_inverse() * (g.at as Vector2)
 	_lights.append([at.x - 6.0, at.y, 46.0 * k, 26.0 * k, Color(1.0, 0.7, 0.4), 0.8 * kk])
-	# (and on the steam it passes over)
+	# (and on the steam it passes over; no soft bloom behind it: Jon, Dec 2, "i just don't like the glow at all")
 	plume.main_g = at
 	plume.main_k = clampf(kk / 1.2, 0.0, 1.0)
-	_extra.append([at.x - 10.0, at.y, 140.0 * k, 80.0 * k, 1.4 * kk, Color(1.0, 0.65, 0.35), 1.0])
 
 
 ## The crew near the blast walk off from it; the rest stop and look.

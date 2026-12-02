@@ -27,6 +27,9 @@ func _run() -> void:
 	if Harness.arg("look") == "flat":
 		DisplaySettings.set_look(DisplaySettings.Look.FLAT)
 	var room := Harness.arg("room", "korvan")
+	# `scrap=now|a|b|c`: the Hook line's floor scrap option (`ShipRoomProbateLife.SCRAP_LOOK`)
+	if Harness.arg("scrap") != "":
+		ShipRoomProbateLife.scrap_look = StringName(Harness.arg("scrap"))
 	var cs := await _pick_screen()
 	# Solari's casting bed needs Solari open: a won Korvan flight on the scratch record opens it
 	if room == "solari" and cs != null and not Unlocks.unlocked(&"solari"):

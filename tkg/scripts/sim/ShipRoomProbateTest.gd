@@ -300,7 +300,7 @@ func _welders(room: ShipRoomProbate) -> void:
 	for j in ShipRoomProbateLift.WSPOTS.size():
 		var w := ShipRoomProbateLift.welder_at(j, 0.0)
 		var lift := Rect2i(ShipRoomProbateLine.jsround(w.x - 22.0), w.deck - 11, 44, w.floor_y - w.deck + 12)
-		var welder := Rect2i(w.x - 20, w.deck - 38, 32, 40)
+		var welder := Rect2i(w.x - 20, w.deck - 38, 32, 40) if w.kind == &"weld" else Rect2i(w.x - 18, w.deck - 43, 36, 44)
 		for g in room.gun_boxes:
 			if lift.intersects(g) or welder.intersects(g):
 				on_guns.append("welder %d on the gun at %s" % [j, g])
@@ -319,9 +319,10 @@ func _welders(room: ShipRoomProbate) -> void:
 		var n := 0
 		for j in ShipRoomProbateLift.WSPOTS.size():
 			var w := ShipRoomProbateLift.welder_at(j, t)
-			if w.x != int(ShipRoomProbateLift.WSPOTS[j][0]) or w.deck != int(ShipRoomProbateLift.WSPOTS[j][1]):
+			var w0 := ShipRoomProbateLift.welder_at(j, 0.0)
+			if w.x != w0.x or w.deck != w0.deck:
 				moved += 1
-			if not w.on and w.frame != 0:
+			if not w.on and w.frame != int((ShipRoomProbateLift.JOB[j][1] as Array)[0]):
 				unheld += 1
 			if w.on:
 				n += 1
@@ -336,6 +337,18 @@ func _welders(room: ShipRoomProbate) -> void:
 		% [moved, unheld], moved == 0 and unheld == 0)
 	h._ok("each welder on his own beat: loops %s, burning %s of %d frames" % [loops.keys(), burns, frames],
 		loops.size() == 3 and burns[0] > 0 and burns[1] > 0 and burns[2] > 0)
+	# three jobs, not one (Jon, Dec 2: "the three welders all have the same welding animation")
+	var looks := {}
+	var tips_bad: Array[String] = []
+	for j in ShipRoomProbateLift.WSPOTS.size():
+		var w := ShipRoomProbateLift.welder_at(j, 0.0)
+		looks["%s %s" % [w.kind, ShipRoomProbateLift.JOB[j][1]]] = true
+		# his tool meets the belly: the row above the tip is solid, the tip itself clear
+		if room.hull_mask.get_pixel(w.tip.x, w.tip.y - 1).a <= 0.0 or room.hull_mask.get_pixel(w.tip.x, w.tip.y).a > 0.0:
+			tips_bad.append("%d at %s" % [j, w.tip])
+	h._ok("three jobs on the lifts (%s), each tool a row under its belly (%s)" % [looks.keys(), ", ".join(tips_bad)],
+		looks.size() == 3 and tips_bad.is_empty() and ShipRoomProbateLift.grind_windows(2, 0.0, 30.0).size() > 0
+		and ShipRoomProbateLift.grind_windows(0, 0.0, 30.0).is_empty())
 	h._ok("all three burn at once %.1f %% of the time (under 15) and the room is never quiet %.2f s (under 2)"
 		% [100.0 * all_three / frames, float(longest) / ShipRoomProbateLine.FPS],
 		float(all_three) / frames < 0.15 and longest < 2 * ShipRoomProbateLine.FPS)

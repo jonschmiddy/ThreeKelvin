@@ -24,6 +24,9 @@ var welder: Texture2D
 ## The welder's strip with the torch's hot pixels cooled (Solari's), for his held pose with the arc off.
 var welder_cold: Texture2D
 var lift_tex: Texture2D
+## Korvan's grinder tech (his atlas's "tech_tg"), the medium's worker.
+var korvan_atlas: Texture2D
+var tech_tg := Rect2(555, 0, 36, 44)
 ## The post screen's shift from where the mock's light post stood to where the game's stands (`placed`).
 var screen_dx := 0
 ## This frame: the sorter (y, frame, carrying, left), the signaller (x, frame, flip), the carrier's route,
@@ -46,6 +49,11 @@ func _init(l: ShipRoomProbateLife) -> void:
 	welder = load(ShipRoomProbateLife.YARD + "life_welder_strip.png") as Texture2D
 	welder_cold = ShipRoomSolariCrew.cool_strip(welder, true)
 	lift_tex = ShipRoomProbateLift.picture()
+	korvan_atlas = ShipRoom.tex(&"korvan", "atlas.png")
+	var a: Variant = JSON.parse_string(FileAccess.get_file_as_string(ShipRoom.DIR % "korvan" + "atlas.json"))
+	if a is Dictionary and (a as Dictionary).has("tech_tg"):
+		var r: Array = a["tech_tg"]
+		tech_tg = Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
 
 
 ## Where a route has someone this frame: x, walking or at a job, the walk's direction, the job (or the one
@@ -120,7 +128,7 @@ func at(f: int, t: float) -> void:
 		var w := ShipRoomProbateLift.welder_at(j, t)
 		lifts.append(w)
 		if w.on:
-			welds.append(Vector4i(w.x + 5, w.deck - 34, w.floor_y, j))
+			welds.append(Vector4i(w.tip.x, w.tip.y, w.floor_y, j))
 	_lights(f)
 
 
@@ -167,6 +175,10 @@ func _lights(f: int) -> void:
 		life.add_light(116 + screen_dx, 323, 24.0, 1.0, Color(0.6, 1.15, 0.85))
 	for w in welds:
 		var k := 0.7 + 0.3 * (posmod(f * 7 + w.w * 5, 10) / 10.0)
+		if ShipRoomProbateLift.kind(w.w) == &"grind":
+			# a grinder throws no arc: a small warm spot where the wheel bites, and its sparks
+			life.add_light(w.x, w.y, 20.0, 0.6 * k, Color(1.3, 0.8, 0.45))
+			continue
 		life.add_light(w.x, w.y, 44.0, 1.4 * k, Color(1.35, 0.95, 0.6))
 		life.add_light(w.x, w.y, 96.0, 0.7 * k, Color(1.2, 0.85, 0.55))
 		life.add_shade(Vector4(w.x, w.y, 96.0, 0.7 * k), Color(1.2, 0.85, 0.55, 0.6), Vector4(0.62, 2.0, 207.0, 539.0), 1)
@@ -257,12 +269,35 @@ func _draw_tech(ci: CanvasItem) -> void:
 	lamp.draw_arm(ci)
 
 
-## A welder on Korvan's lift, parked raised under his belly (`ShipRoomProbateLift`), holding his welding pose: the
-## arc frames while it burns, his first frame with the torch cooled while it is off.
+## A worker on Korvan's lift, parked raised under his belly (`ShipRoomProbateLift`), holding his pose between
+## bursts: a welder (overhead or at his chest; the torch cooled while the arc is off), or the grinder tech.
 func _draw_welder(ci: CanvasItem, w: ShipRoomProbateLift.WeldAt) -> void:
 	ShipRoomProbateLift.korvan(ci, lift_tex, w.x, w.deck, w.floor_y)
+	if w.kind == &"grind":
+		_draw_grinder(ci, w)
+		return
 	ci.draw_texture_rect_region(welder if w.on else welder_cold, Rect2(w.x - 20, w.deck - 38, 32, 40),
 		Rect2(w.frame * 32, 0, 32, 40))
+
+
+## Korvan's grinder tech (ShipRoomKorvanFront._grinder): the tool in his hand, its disc on the seam, shaking a
+## pixel while it runs, a hot spot where it bites; still and dark between runs.
+func _draw_grinder(ci: CanvasItem, w: ShipRoomProbateLift.WeldAt) -> void:
+	var x0 := w.x - 18
+	var y0 := w.deck - 43
+	ci.draw_texture_rect_region(korvan_atlas, Rect2(x0, y0, tech_tg.size.x, tech_tg.size.y), tech_tg)
+	var j := (life.f >> 1) % 2 if w.on else 0
+	var hx := x0 + 26
+	var hy := y0 + 18
+	var tx := w.tip.x
+	var ty := w.tip.y
+	ci.draw_rect(Rect2(hx + 1, hy - 1 + j, 4, 3), Color8(16, 18, 22))
+	ci.draw_rect(Rect2(hx + 1, hy + j, 3, 1), Color8(70, 76, 86))
+	ci.draw_rect(Rect2(hx + 2, hy - 1 + j, 2, 1), Color8(214, 160, 50))
+	ci.draw_rect(Rect2(hx + 2, hy - 4 + j, 1, 3), Color8(24, 26, 30))
+	for d in range(-3, 4):
+		ci.draw_rect(Rect2(tx - 1, ty + d + j, 1, 1), Color8(150, 156, 166) if absi(d) < 3 else Color8(20, 22, 26))
+	ci.draw_rect(Rect2(tx - 2, ty - 3 + j, 1, 4), Color8(30, 32, 38))
 
 
 ## Solari's walker shadow: the figure's own shape, flattened onto the floor behind it, leaning `lean` px a row.
@@ -298,6 +333,9 @@ func paint_lamps(ci: CanvasItem) -> void:
 func paint_add(ci: CanvasItem, t: float) -> void:
 	lamp.paint_beam(ci)
 	for w in welds:
+		if ShipRoomProbateLift.kind(w.w) == &"grind":
+			_grind_fan(ci, w, t)
+			continue
 		for q in 12:
 			var s := fposmod(t * 1.4 + ShipRoomProbateLine.hash1(q + w.w * 13), 1.0)
 			var sx := ShipRoomProbateLine.jsround(w.x + (ShipRoomProbateLine.hash1(q * 3 + w.w) - 0.5) * 16.0 * s)
@@ -310,6 +348,21 @@ func paint_add(ci: CanvasItem, t: float) -> void:
 	for r in 3:
 		var w := 3 + int(floorf(ShipRoomProbateLine.hash1(r + floorf(t * (4.0 if tap else 0.5))) * 8.0))
 		ci.draw_rect(Rect2(sx0 + 1, 321 + r * 2, w, 1), Color(SCREEN_INK, 0.7 * k))
+
+
+## The grinder's fan of sparks: thrown back and down off the disc, hot white to orange to dull red, falling,
+## short-lived; and the disc's hot spot (Korvan's grinder, drawn here in code).
+func _grind_fan(ci: CanvasItem, w: Vector4i, t: float) -> void:
+	var j := (life.f >> 1) % 2
+	ci.draw_rect(Rect2(w.x, w.y + j, 1, 1), Color8(255, 236, 190))
+	ci.draw_rect(Rect2(w.x, w.y + 1 + j, 1, 1), Color8(255, 170, 70))
+	for q in 18:
+		var s := fposmod(t * 2.6 + ShipRoomProbateLine.hash1(q * 1.7 + w.w * 7), 1.0)
+		var vx := -(22.0 + ShipRoomProbateLine.hash1(q * 3.1) * 38.0)
+		var vy := -8.0 + ShipRoomProbateLine.hash1(q * 5.3) * 26.0
+		var px := ShipRoomProbateLine.jsround(w.x - 1 + vx * s * 0.5)
+		var py := ShipRoomProbateLine.jsround(w.y + vy * s * 0.5 + 40.0 * s * s)
+		ci.draw_rect(Rect2(px, py, 1, 1), SPARKS[0] if s < 0.2 else (SPARKS[1] if s < 0.55 else SPARKS[2]))
 
 
 ## A wall lamp caught in a puddle under it: a 1-3 px streak at its x, rippling twice a second, dipping with

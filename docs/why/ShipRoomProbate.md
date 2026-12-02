@@ -67,7 +67,11 @@ the cut, and nothing a player can click moves.
 ## Swappable
 
 Jon has two open picks (db "hangar"): the floor scrap ("floorscrap") and the atmosphere ("atmos"). The
-scrap is its own picture (`scrap.png`) on its own layer, and the light map is baked by `bake.py` from the
+scrap is one line, `ShipRoomProbateLife.SCRAP_LOOK` (Jon, Dec 2: "the scrap on the floor is bad"): &"now"
+(the mock's props layer, `scrap.png`), &"a" (nothing loose: Korvan's and Solari's floors are clean painted
+plate, and the only things on them are in use, crates on trucks and stacks, carried plates), &"b" (three of
+the line's own cut parts at rest beside posts, with contact shadows), &"c" (one heap of cut parts where the
+carrier tips his load, the floor otherwise clean). ShipRoomShot's `scrap=` shows each. and the light map is baked by `bake.py` from the
 mock's settings plus `PROBATE_PICKS` (for example `,scrapv:'ground',atm:'A'`), so a pick is a rebake and,
 for an atmosphere's air and fog, a shader pass on top.
 
@@ -138,6 +142,14 @@ his yellow to the post's bronze ramp, the rest to its rust ramp (`tools/dev/prob
   0, 6.5 and 2 s. The loops meet every 330 s; all three burn together about 10 % of the time and the room is
   never quiet for 2 s (measured, `ShipRoomProbateTest`). With his arc off, the torch's hot pixels are cooled
   (Solari's `cool_strip`).
+- Jon, Dec 2: "the three welders all have the same welding animation." Three jobs, as Korvan's and Solari's
+  rooms mix theirs, all art already in the game (`ShipRoomProbateLift.JOB`): the light welds overhead
+  (`life_welder_strip` 0-2), the heavy at his chest with the torch forward (6-8, Korvan's ladder welder), the
+  medium grinds (Korvan's grinder tech, his atlas's `tech_tg`, the grinder drawn as `ShipRoomKorvanFront._grinder`
+  draws it; its spark fan is drawn here in code, as Korvan's is a shader layer placed for his room). Each lift is
+  raised at placement so its worker's tool tip sits a row under the belly at its column (the mock's rule), off the
+  game's own hull mask. The grinder throws no arc: a small warm spot and its sparks. `kind(j)` and
+  `grind_windows` let the sound tell the grinder from the welders.
 - The cutters' lift folds to deck 172 after its cut, slides along while down, then rises to the next part
   (`ShipRoomProbateLine.lift_at`).
 
