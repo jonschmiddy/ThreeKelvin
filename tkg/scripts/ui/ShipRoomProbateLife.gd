@@ -32,20 +32,18 @@ const ROOF_GLOW := Color8(0xc8, 0x96, 0x50)
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 ## The work lamp over the cut spot, and the light the hot cut edges and the torch throw (the mock's numbers).
 const WORK_X := 764
-## The room's own lamps (Jon, Dec 3: "the lights currently come from nothing"), hung in the banners' gaps so none
-## covers a banner, a hull or anything clickable: three caged industrial lamps on cords from the roof, the
-## cones' sources with the work lamp; and a row of small floods under the rail, aimed down at the ships, the
-## hulls' even key light. Why: docs/why/ShipRoomProbate.md#drama
+## The room's lamps, the Old hangar's dome pendants on cords from the ceiling, in the banners' gaps: the big one
+## (PENDANT_ART) at CAGED, its rim on row PENDANT_Y where a cone starts; the small one (FLOOD_ART) at FLOODS, its
+## rim on row FLOOD_Y + 5 where its beam starts. A picture's bottom-centre pixel is its rim's bottom centre, and
+## *_glow.png its rim alone (`tools/dev/probate_hangar/pendants.py`). Why: docs/why/ShipRoomProbate.md#drama
 const CAGED := [62, 318, 540]
 const FLOODS := [206, 428, 652, 903]
-const CAGE := Color8(0x3a, 0x38, 0x32)
+const PENDANT_Y := 52
 const FLOOD_Y := 42
-## The flood fixture's art hook (Jon, Dec 3: the floods to be made in PixelLab): a sprite at FLOOD_ART % x, or the
-## shared FLOOD_ART_ALL, drawn with its bottom-centre pixel (floor(w / 2), h - 1) on the flood's lens centre
-## (x, FLOOD_Y + 5), where its beam starts; with neither, the fixture is drawn in code.
-const FLOOD_ART := "flood_%d.png"
-const FLOOD_ART_ALL := "flood.png"
-var flood_tex: Dictionary[int, Texture2D] = {}
+const PENDANT_ART := "pendant"
+const FLOOD_ART := "flood"
+## Each lamp kind's picture and its rim's glow.
+var lamp_art: Dictionary[StringName, Texture2D] = {}
 const TORCH := Color(1.3, 0.75, 0.4)
 const TORCH_HAZE := Vector3(255, 200, 120)
 const GLOW := Color(1.3, 0.6, 0.28)
@@ -109,11 +107,9 @@ func _init(l: ShipRoomProbateLine) -> void:
 		tex[StringName("drone_%d" % (k + 1))] = load(YARD + str(dm.get("picture", "life_drone_%d.png" % (k + 1)))) as Texture2D
 	drones = line.meta.get("ydrones", [])
 	roof = CAGED.duplicate()
-	for x: int in FLOODS:
-		for path: String in [DIR + FLOOD_ART % x, DIR + FLOOD_ART_ALL]:
-			if ResourceLoader.exists(path):
-				flood_tex[x] = load(path) as Texture2D
-				break
+	for k: String in [PENDANT_ART, FLOOD_ART]:
+		lamp_art[StringName(k)] = load(DIR + k + ".png") as Texture2D
+		lamp_art[StringName(k + "_glow")] = load(DIR + k + "_glow.png") as Texture2D
 	lift_meta = line.meta.get("lift", {})
 	puddles = line.meta.get("puddles", [])
 	crew_life = ShipRoomProbateCrew.new(self)
@@ -605,39 +601,34 @@ func paint_sparks(ci: CanvasItem) -> void:
 			sparks(ci, q.x, by - 1, t * 1.3, 10)
 
 
-## Added light over everything: the work lamp's face, the caged lamps' bulbs and the floods' lenses.
+## Added light over everything: the work lamp's face and each pendant's glowing rim.
 func paint_lamps(ci: CanvasItem) -> void:
 	ci.draw_rect(Rect2(WORK_X - 6, 40, 12, 2), LAMP_GLOW)
 	for x: int in CAGED:
-		ci.draw_rect(Rect2(x - 2, 48, 5, 3), ROOF_GLOW)
-		ci.draw_rect(Rect2(x - 1, 49, 3, 2), LAMP_GLOW)
+		_lamp(ci, lamp_art.get(&"pendant_glow"), x, PENDANT_Y, false)
 	for x: int in FLOODS:
-		if not flood_tex.has(x):
-			ci.draw_rect(Rect2(x - 3, FLOOD_Y + 5, 7, 1), LAMP_GLOW)
+		_lamp(ci, lamp_art.get(&"flood_glow"), x, FLOOD_Y + 5, false)
 
 
-## The lamps' bodies (lit by the room as everything else is): each caged lamp's cord from the roof, its shade
-## and the wire cage round its bulb; each flood's bracket on the rail and its housing (or its sprite, FLOOD_ART).
+## The pendants (lit by the room as everything else is), each on its cord up to the ceiling.
 func _lamp_bodies(ci: CanvasItem) -> void:
 	for x: int in CAGED:
-		ci.draw_rect(Rect2(x, 0, 1, 43), LAMP_CORD)
-		ci.draw_rect(Rect2(x - 1, 43, 3, 1), LAMP_CORD)
-		for r in 4:
-			var hw := 3 + mini(r, 2)
-			ci.draw_rect(Rect2(x - hw, 44 + r, hw * 2 + 1, 1), LAMP_SHADE.lightened(0.35) if r == 0 else LAMP_SHADE)
-		for bx: int in [-4, 0, 4]:
-			ci.draw_rect(Rect2(x + bx, 48, 1, 4), CAGE)
-		ci.draw_rect(Rect2(x - 4, 51, 9, 1), CAGE)
+		_lamp(ci, lamp_art.get(&"pendant"), x, PENDANT_Y, true)
 	for x: int in FLOODS:
-		var art: Texture2D = flood_tex.get(x)
-		if art != null:
-			ci.draw_texture(art, Vector2(x - art.get_width() / 2, FLOOD_Y + 5 - (art.get_height() - 1)))
-			continue
-		ci.draw_rect(Rect2(x, FLOOD_Y - 8, 1, 10), LAMP_CORD)
-		ci.draw_rect(Rect2(x - 4, FLOOD_Y + 2, 9, 3), LAMP_SHADE.lightened(0.25))
-		ci.draw_rect(Rect2(x - 4, FLOOD_Y + 2, 9, 1), LAMP_SHADE.lightened(0.6))
-		ci.draw_rect(Rect2(x - 4, FLOOD_Y + 5, 1, 1), LAMP_SHADE)
-		ci.draw_rect(Rect2(x + 4, FLOOD_Y + 5, 1, 1), LAMP_SHADE)
+		_lamp(ci, lamp_art.get(&"flood"), x, FLOOD_Y + 5, true)
+
+
+## A lamp picture with its bottom-centre pixel on (x, rim); with `cord`, its top row (the cord alone) stretched up
+## to the frame's top, so the cord runs to the ceiling in its own colour and width.
+func _lamp(ci: CanvasItem, art: Texture2D, x: int, rim: int, cord: bool) -> void:
+	if art == null:
+		return
+	var w := art.get_width()
+	var h := art.get_height()
+	var at := Vector2(x - w / 2, rim - (h - 1))
+	if cord and at.y > 0.0:
+		ci.draw_texture_rect_region(art, Rect2(at.x, 0, w, at.y), Rect2(0, 0, w, 1))
+	ci.draw_texture(art, at)
 
 
 static func sparks(ci: CanvasItem, x: float, y: float, tt: float, n: int) -> void:

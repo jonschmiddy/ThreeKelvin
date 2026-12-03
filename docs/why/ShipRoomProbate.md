@@ -92,17 +92,23 @@ Jon, Dec 3: "make sure that the lights on the probate lighting the ships actuall
 physical... the lights currently come from nothing." Every light now starts on a lamp you can see, hung in the
 banners' gaps so none covers a banner, a hull or anything clickable (`ShipRoomProbateLife.CAGED`, `FLOODS`):
 
-- Three caged industrial lamps on cords from the roof (x 62, 318, 540; a dark shade, a wire cage, a warm bulb):
-  three of the cones start at their bulbs (row 52), and the hook line's shadows on the wall are thrown from them.
-- The work lamp over the cut (x 764) is the fourth cone's source (it was a cone at x 780 from nothing).
-- A row of small floods under the rail (x 206, 428, 652, 903), each on a rod, its lens lit: the hulls' even key
-  comes from this row and the caged lamps, from above. Jon, Dec 3 ("yes a beam is good"): each throws a faint beam
-  of its own from its lens (the cones' lists, after the lamps: `ShipRoomProbate.BEAM_*`, 0.22 px wide per row,
-  strength 0.5 against the cones' 2.8, no halo), fading out at the top of the ship below it, on the wall, posts and
-  crew only: never on a hull, whose even key is already the floods' light. The fixture is drawn in code until its
-  PixelLab sprite lands: `ShipRoomProbateLife.FLOOD_ART` (`probate/flood_<x>.png`, else `probate/flood.png`), any
-  size, its bottom-centre pixel (floor(w / 2), h - 1) on the lens centre (x, 47), where the beam starts.
-- The four amber marks on the truss that stood for "roof lamps" are gone; they lit nothing.
+Jon, Dec 3 (then): reuse the Old hangar's hanging lamps, one kind of lamp throughout, every light on a cord from
+the ceiling. `tools/dev/probate_hangar/pendants.py` cuts the Old hangar's two dome pendants out of its albedo (each
+row grown from the lamp's centre to the dark gap at the wall, the cord kept whole, the light painted on its wall
+left out) with their glowing rims (its emissive; the small one's rim is painted in the albedo):
+
+- The big dome pendant (`probate/pendant.png`, 45 x 29) at x 62, 318 and 540: three of the cones start on its rim
+  (row 52), and the hook line's shadows on the wall are thrown from them.
+- The work lamp over the cut (x 764), the room's own art, is the fourth cone's source.
+- The small dome pendant (`probate/flood.png`, 23 x 29) at x 206, 428, 652 and 903: the hulls' even key light comes
+  from these and the big pendants, from above. Jon ("yes a beam is good"): each throws a faint beam from its rim
+  (row 47; `ShipRoomProbate.BEAM_*`, 0.22 px wide per row, strength 0.5 against the cones' 2.8, no halo), fading
+  out at the top of the ship below it, on the wall, posts and crew only, never on a hull.
+
+Each picture's bottom-centre pixel is its rim's bottom centre (`ShipRoomProbateLife._lamp`), its top row (the cord
+alone) is stretched up to the frame's top so the cord runs to the ceiling in its own colour and width, it is drawn
+in the lit layer so the room lights it, and its rim (`*_glow.png`) is added over it so the rim stays bright. The
+code-drawn caged lamps and floods are gone, and so are the four amber marks on the truss that lit nothing.
 
 All of it is warm (tungsten: the bulbs and lenses `LAMP_GLOW`, the cones and the key `ROOF_LAMP` and `HULL_KEY`).
 
