@@ -26,7 +26,7 @@ const AMB_CUT := 0.28
 ## Each cone's soft halo (its share of the cone's strength, out to this many cone widths): the light hull, between
 ## two lamps, still takes some.
 const HALO := Vector2(0.28, 2.6)
-const FALL_TOP := 0.4
+const FALL_TOP := 0.2
 
 var line: ShipRoomProbateLine
 var life: ShipRoomProbateLife

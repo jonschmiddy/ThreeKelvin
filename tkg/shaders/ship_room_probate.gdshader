@@ -51,6 +51,9 @@ uniform int n_cone = 0;
 uniform vec4 cone_a[6];
 uniform vec4 cone_c[6];
 uniform float amb_cut = 0.0;
+// the rows over which the cut fades out toward the viewer: the near floor keeps the baked ambient, so its tiles
+// read down to the frame's bottom
+uniform vec2 amb_rows = vec2(400.0, 470.0);
 // each cone's soft halo: this much of its strength, out to this many times its width
 uniform vec2 halo = vec2(0.0, 2.0);
 // set on hulls by YardStandSet; unused here (the map lights them)
@@ -139,7 +142,8 @@ void fragment() {
 	vec2 p = cell * 2.0 + 1.0;
 	int bi = (int(px.y) & 1) * 2 + (int(px.x) & 1);
 	float b = bi == 0 ? 0.0 : (bi == 1 ? 0.5 : (bi == 2 ? 0.75 : 0.25));
-	vec3 L = max(dec(light_hi, light_lo, uv, l_scale) - vec3(amb_cut), vec3(0.0)) + cones(p, mode == 0);
+	float cut = amb_cut * clamp((amb_rows.y - p.y) / (amb_rows.y - amb_rows.x), 0.0, 1.0);
+	vec3 L = max(dec(light_hi, light_lo, uv, l_scale) - vec3(cut), vec3(0.0)) + cones(p, mode == 0);
 	for (int i = 0; i < n_pt; i++) {
 		float d = length(p - pt_a[i].xy) / pt_a[i].z;
 		if (d < 1.0) {

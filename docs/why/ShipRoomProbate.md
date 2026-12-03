@@ -70,7 +70,8 @@ up to Korvan's drama": the cones went from 1.3 to 2.8 and the ambient cut from 0
 from 76 to 117 (Korvan 113) while the room's mean rose (31.6 to 38.4): brighter cones, darker gaps, not a darker
 room. The light hull sits at 69 on average, the heavy at 64, the medium at 62. On the hall the hulls
 and posts block each cone along its ray (five points), so they throw their shadows on the floor and the wall;
-what stands in a cone (hulls, crew, parts) takes it whole. The baked ambient drops by 0.28, so the gaps go dark;
+what stands in a cone (hulls, crew, parts) takes it whole. The baked ambient drops by 0.28, so the gaps go dark, fading out over rows 400-470 so the near floor keeps the
+baked ambient and its tiles read down to the frame's bottom;
 the torch reaches 210 px at 1.9 (it was 170 at 1.6). Probate's own look stays: rust and bronze, the hook line,
 the sparks. Korvan's ship-darkening that 65359746 turned off was only its crane load's column on its own hulls
 (332 px); it never touched Probate, and its drama is the berth light graded down each hull, which the cones now
@@ -125,7 +126,7 @@ row 372 (`YardFront.fall_texture`), fully at the frame's bottom. Korvan's and So
 stands, so theirs reads as a floor falling off into the dark (Korvan 73 to 14 in mean brightness, row 360 to the
 bottom). Probate's was as dark as the band already at row 360 (19 to 13), and Probate used the default blue-black
 band, so its tiles seemed to stop in a flat band. Now the floor takes the roof lamps' light (see Drama) and fades
-only 40 % into a warm black (`ShipRoomProbate.fall_top`, `band_colour`), so its tiles and seams reach the bottom.
+only 20 % into a warm black (`ShipRoomProbate.fall_top`, `band_colour`), so its tiles and seams reach the bottom.
 
 Jon, Dec 3 (2B): "The floor near the bottom is at the wrong angle compared to the rest of the floor." The mock's
 hall painted the floor in perspective down to its seam at row 406 and filled the rows under it with a copy of rows
