@@ -106,16 +106,26 @@ whole ladder out on the first run — which would make six locked rows into a
 checklist instead of a horizon.
 ```
 
-## Unfinished in developer mode
+## Unfinished manufacturers
 
 Jon, Dec 3: "in the ship selection screen, in developer mode, let's not use placeholder
 ships for the unfinished manufacturers. They should still be the tarps and unclickable
-(they don't exist yet)." Developer mode still opens every manufacturer's parts to the
-world (`open_now`), since a build you cannot find Calyx parts in cannot test them. Only
-the yard narrows: `flyable` is `unlocked` less, in developer mode, any manufacturer with
-no hulls of its own (`DB.has_own_hulls`, a key in `DB.HULL_ART`). Those banners read ???,
-their sets stand under their tarps in the Old hangar, and `lock_line` says "Not built
-yet." instead of naming a win the developer does not need. Finished means the art is
-in: adding a manufacturer's three to `HULL_ART`, which its hulls need anyway, opens it
-in the yard with no other change. Outside developer mode nothing changed; a manufacturer
-opened by a win still flies Korvan's borrowed hulls until its own are drawn.
+(they don't exist yet)." Then, on the first cut: "In dev mode we can show the actual
+manufacturer's banners (they're finished already)" and "You can say COMING SOON for both
+dev and non-dev mode for the unfinished manufacturers."
+
+Asked whether a player who has met the unlock should see the real banner, Jon: "Nah just
+tarps and COMING SOON."
+
+So `flyable` is `unlocked` and finished (`DB.has_own_hulls`, a key in `DB.HULL_ART`): only
+then do its ships stand. `named` decides the banner: unlocked and finished, or anything in
+developer mode, hangs its own banner and the band names it; the rest are ??? and LOCKED
+MANUFACTURER. An unfinished set stands its tarps in the Old hangar, with no hover, click or
+pick and LAUNCH grey, and `lock_line` says "Coming soon" in every mode, in place of the win
+that would unlock it, since that win would open nothing to fly. Outside developer mode that
+holds even after the unlock is met: a player who wins with Probate sees ??? over tarps, not
+Korvan's borrowed hulls in Redline's name. The borrowed art itself stays (`DB.BORROWED_ART`)
+for the unbranded frames and for an unfinished manufacturer's hull dropped as loot, as the
+world's pool (`open_now`) did not change. Finished means the art is
+in: adding a manufacturer's three to `HULL_ART`, which its hulls need anyway, opens it in
+the yard with no other change.

@@ -4,6 +4,7 @@ extends Node
 ## the tarps, a tarp pointed at and clicked (nothing answers), and with `dev` every other set's heavy picked (or its tarps, unfinished).
 ## `-- sheet=YardFrontShot out=<dir> [dev|nodev]`; needs a window.
 ## `nodev` shows a fresh profile's banners from the editor binary.
+## `set=<id> [won=<id>]`: one still of that set settled, on a record won up to `won` (the scratch profile's).
 
 var _out := ""
 
@@ -20,6 +21,9 @@ func _run() -> void:
 		DevMode.enabled = true
 	if OS.get_cmdline_user_args().has("nodev"):
 		DevMode.enabled = false
+	if Harness.arg("set", "") != "":
+		await _one_set(StringName(Harness.arg("set", "")), StringName(Harness.arg("won", "")))
+		return
 	Router.new_run(4242)
 	await _secs(3.0)
 	var cs := Router.current as ChassisSelect
@@ -63,6 +67,28 @@ func _run() -> void:
 			# an unfinished manufacturer's tarps (Jon, Dec 3) are shot settled, not mid-drop
 			await _secs(0.6 if cs.open() else 2.5)
 			_shot("8_%s" % DB.STARTABLE[i])
+	print("yardfrontshot: done, %s" % _out)
+	get_tree().quit()
+
+
+## The record won with every manufacturer up to `won`, a new run, `m`'s set, its tarps settled.
+func _one_set(m: StringName, won: StringName) -> void:
+	var runs: Array = []
+	for c: StringName in Unlocks.CHAIN.slice(0, Unlocks.CHAIN.find(won) + 1):
+		runs.append({"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": String(c)})
+	var f := FileAccess.open(RunHistory.path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": RunHistory.VERSION, "runs": runs}))
+	f.close()
+	Router.new_run(4242)
+	await _secs(2.0)
+	var cs := Router.current as ChassisSelect
+	if cs == null:
+		print("yardfrontshot: no hull pick")
+		get_tree().quit(1)
+		return
+	cs._select(DB.STARTABLE.find(m))
+	await _secs(3.0)
+	_shot("set_%s_%s" % [m, "dev" if DevMode.enabled else ("won_" + String(won) if won != &"" else "fresh")])
 	print("yardfrontshot: done, %s" % _out)
 	get_tree().quit()
 

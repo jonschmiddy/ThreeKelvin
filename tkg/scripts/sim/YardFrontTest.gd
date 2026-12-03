@@ -45,6 +45,7 @@ func _run() -> void:
 	await _away(cs)
 	await _launch(cs)
 	await _dev()
+	await _won_probate()
 	_finish()
 
 
@@ -242,7 +243,7 @@ func _launch(cs: ChassisSelect) -> void:
 		and Run.hull.manufacturer == &"korvan")
 
 
-## Developer mode opens every finished banner (the editor side only: a release has no switch).
+## Developer mode names every banner and stands every drawn set (the editor side only: a release has no switch).
 func _dev() -> void:
 	if not DevMode.available:
 		print("  (no developer mode in this binary: the all-open case is skipped)")
@@ -253,33 +254,10 @@ func _dev() -> void:
 	var cs := Router.current as ChassisSelect
 	if not _ok("developer mode: a new run opens the hull pick", cs != null):
 		return
-	# open exactly where the hulls are drawn (Jon, Dec 3): the rest have no ships yet
-	_ok("every finished banner is open and every unfinished one ??? (%s)" % ", ".join(DB.HULL_ART.keys()),
-		cs._yard.banners.all(func(b: YardBanner) -> bool: return b.open == DB.has_own_hulls(b.manufacturer))
-		and cs._yard.banners.any(func(b: YardBanner) -> bool: return not b.open))
+	_ok("every banner is named and marked", cs._yard.banners.all(func(b: YardBanner) -> bool: return b.open))
 	_ok("the grade chips wait for a pick, as LAUNCH does", cs._band._tiers.size() == 4
 		and cs._band._tiers.all(func(b: Button) -> bool: return not b.visible))
-	var calyx: YardBanner = cs._yard.banners[DB.STARTABLE.find(&"calyx")]
-	await _click(cs, calyx.global_position + Vector2(YardBanner.MARGIN + 24, 50))
-	_ok("an unfinished manufacturer (Calyx) is tarped in the Old hangar", cs.manufacturer() == &"calyx"
-		and not cs.open() and cs._yard.room.id == &"old"
-		and cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return s.tarped))
-	_ok("its band says it is not built yet, LAUNCH hidden", _band_says(cs, "NOT BUILT YET.")
-		and _band_says(cs, "LOCKED MANUFACTURER") and not cs._band.key.visible)
-	var tarp: YardStandSet = cs._yard.set_of(HullData.Weight.HEAVY)
-	_ok("its tarps show the arrow", tarp.mouse_default_cursor_shape == Control.CURSOR_ARROW)
-	await _enter(tarp)
-	_ok("and hover nothing", not tarp.hover and cs._yard.hover_w < 0)
-	await _enter(null)
-	await _click(cs, _spot(tarp, true))
-	cs._pick_weight(HullData.Weight.HEAVY)
-	await Harness.frames(_tree, 3)
-	_ok("a click or a pick on its tarp takes nothing", cs._picked < 0 and not cs.launchable()
-		and not cs._band.key.visible)
-	var was := Router.current
-	cs._launch()
-	_ok("and nothing launches", Router.current == was)
-	_fit(cs, "developer mode, Calyx under tarps")
+	await _unfinished(cs, &"calyx", true, "developer mode")
 	var probate: YardBanner = cs._yard.banners[DB.STARTABLE.find(&"probate")]
 	await _click(cs, probate.global_position + Vector2(YardBanner.MARGIN + 24, 50))
 	_ok("a finished manufacturer (Probate) stands its own hulls", cs.open() and cs.manufacturer() == &"probate"
@@ -290,10 +268,61 @@ func _dev() -> void:
 	_ok("the grade chips appear with LAUNCH", cs._band.key.visible
 		and cs._band._tiers.all(func(b: Button) -> bool: return b.visible))
 	_fit(cs, "developer mode, a Probate heavy")
+	var calyx: YardBanner = cs._yard.banners[DB.STARTABLE.find(&"calyx")]
 	await _click(cs, calyx.global_position + Vector2(YardBanner.MARGIN + 24, 50))
 	_ok("a Probate pick carried to Calyx's tarps cannot launch", cs._picked >= 0 and not cs.launchable()
 		and cs._band.key.disabled and Run.hull.manufacturer == &"probate")
 	Run.hull = null
+
+
+## A player who has won with Probate has met Redline's unlock, but Redline is not drawn:
+## ??? over tarps and COMING SOON, never Korvan's borrowed hulls (Jon, Dec 3: "just tarps and COMING SOON").
+func _won_probate() -> void:
+	DevMode.enabled = false
+	var runs: Array = []
+	for m: StringName in [&"korvan", &"solari", &"probate"]:
+		runs.append({"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": String(m)})
+	var f := FileAccess.open(RunHistory.path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": RunHistory.VERSION, "runs": runs}))
+	f.close()
+	Router.new_run(4242)
+	await Harness.frames(_tree, 6)
+	var cs := Router.current as ChassisSelect
+	if not _ok("won with Probate: a new run opens the hull pick", cs != null):
+		return
+	_ok("Redline's unlock is met (%s)" % Unlocks.lock_line(&"redline"), Unlocks.unlocked(&"redline"))
+	_ok("the three drawn banners are named, the four undrawn ???",
+		cs._yard.banners.all(func(b: YardBanner) -> bool: return b.open == DB.has_own_hulls(b.manufacturer)))
+	await _unfinished(cs, &"redline", false, "won with Probate")
+	await _unfinished(cs, &"calyx", false, "won with Probate")
+	Run.hull = null
+
+
+## An undrawn manufacturer's set: tarps in the Old hangar, COMING SOON, and nothing on them answers.
+func _unfinished(cs: ChassisSelect, m: StringName, named: bool, when: String) -> void:
+	var banner: YardBanner = cs._yard.banners[DB.STARTABLE.find(m)]
+	await _click(cs, banner.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	var who := DB.short_name(DB.manufacturer_name(m)).to_upper()
+	_ok("%s: %s is tarped in the Old hangar" % [when, who], cs.manufacturer() == m
+		and not cs.open() and cs._yard.room.id == &"old"
+		and cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return s.tarped))
+	_ok("  its band says COMING SOON under %s, LAUNCH hidden" % (who if named else "???"),
+		_band_says(cs, "COMING SOON") and _band_says(cs, who if named else "LOCKED MANUFACTURER")
+		and not cs._band.key.visible)
+	var tarp: YardStandSet = cs._yard.set_of(HullData.Weight.HEAVY)
+	_ok("  its tarps show the arrow", tarp.mouse_default_cursor_shape == Control.CURSOR_ARROW)
+	await _enter(tarp)
+	_ok("  and hover nothing", not tarp.hover and cs._yard.hover_w < 0)
+	await _enter(null)
+	await _click(cs, _spot(tarp, true))
+	cs._pick_weight(HullData.Weight.HEAVY)
+	await Harness.frames(_tree, 3)
+	_ok("  a click or a pick on its tarp takes nothing", cs._picked < 0 and not cs.launchable()
+		and not cs._band.key.visible)
+	var was := Router.current
+	cs._launch()
+	_ok("  and nothing launches", Router.current == was)
+	_fit(cs, "%s, %s under tarps" % [when, who])
 
 
 # ------------------------------------------------------------------ driving

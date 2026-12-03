@@ -79,15 +79,18 @@ func _profile(label: String, korvan_won: bool, dev: bool) -> void:
 			read_ok = read_ok and Run.unlocked_manufacturers.size() == Unlocks.CHAIN.size()
 		_roll_everything(seen, by_source, empty)
 	h._ok("the run read %s off the record at its start" % label, read_ok)
-	# the yard's pick: developer mode opens only the drawn (Jon, Dec 3); otherwise it is the unlock
+	# the yard's pick is the unlock AND the art, in every mode (Jon, Dec 3); the banner is named
+	# where it can be picked, and in developer mode everywhere
 	var odd: Array[String] = []
 	for m: StringName in Unlocks.CHAIN:
-		var want := DB.has_own_hulls(m) if dev else Unlocks.unlocked(m)
-		if Unlocks.flyable(m) != want:
+		var fly := Unlocks.unlocked(m) and DB.has_own_hulls(m)
+		if Unlocks.flyable(m) != fly or Unlocks.named(m) != (fly or dev):
 			odd.append(String(m))
-	h._ok("the yard can pick %s%s" % ["the drawn manufacturers alone" if dev else "what is unlocked",
-		"" if odd.is_empty() else ", not " + ", ".join(odd)], odd.is_empty()
-		and (not dev or not Unlocks.flyable(&"calyx")))
+		if not DB.has_own_hulls(m) and Unlocks.lock_line(m) != "Coming soon":
+			odd.append("%s's lock line" % m)
+	h._ok("the yard can pick what is unlocked and drawn%s" % (
+		"" if odd.is_empty() else ", not " + ", ".join(odd)), odd.is_empty()
+		and not Unlocks.flyable(&"calyx"))
 
 	var names := PackedStringArray()
 	for m in seen:

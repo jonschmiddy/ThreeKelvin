@@ -73,7 +73,9 @@ func setup() -> void:
 	add_child(_fall)
 	for i in DB.STARTABLE.size():
 		var b := YardBanner.new()
-		b.setup(i, DB.STARTABLE[i], Unlocks.flyable(DB.STARTABLE[i]), int(BANNER_X[i % BANNER_X.size()]))
+		# its ships stand only once drawn (Jon, Dec 3), and outside developer mode so does its name
+		var m: StringName = DB.STARTABLE[i]
+		b.setup(i, m, Unlocks.named(m), int(BANNER_X[i % BANNER_X.size()]), Unlocks.flyable(m))
 		b.pressed.connect(func() -> void: banner_pressed.emit(i))
 		banners.append(b)
 		add_child(b)

@@ -246,9 +246,7 @@ func _screens(dev: bool) -> void:
 			open_banners += 1
 	if dev:
 		_ok("the chassis select builds the C-B-A-S tier row", tiers == HullData.TIER_NAMES.size())
-		# every drawn manufacturer; the rest stay tarped, as they have no ships yet (Jon, Dec 3)
-		_ok("and every finished manufacturer's banner is named and open", open_banners
-			== DB.STARTABLE.filter(func(m: StringName) -> bool: return DB.has_own_hulls(m)).size())
+		_ok("and every manufacturer's banner is named and open", open_banners == DB.STARTABLE.size())
 	else:
 		_ok("the chassis select builds no tier row", tiers == 0)
 		_ok("and a fresh profile has Korvan's banner alone open, six ???", open_banners == 1 and pick._yard.banners[0].open)

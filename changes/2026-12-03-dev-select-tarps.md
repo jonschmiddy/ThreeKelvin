@@ -1,1 +1,1 @@
-- **Changed** — In developer mode, the ship select keeps the manufacturers whose ships are not drawn yet under their tarps: ???, no hover, no pick, no LAUNCH. Korvan, Solari and Probate stay open.
+- **Changed** — The ship select keeps the manufacturers whose ships are not drawn yet (Redline, Cygnet, Verity, Calyx) under their tarps, in every mode: no hover, no pick, no LAUNCH, and COMING SOON on the band. In developer mode they hang their own banners; otherwise they stay ???, even once unlocked.
