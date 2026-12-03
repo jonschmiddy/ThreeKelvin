@@ -115,3 +115,12 @@ so the six panels always hold every partner.
 
 YOUR COLUMN no longer lists your fitted parts (Jon): the freed height goes to your ship,
 which takes whatever the hold leaves.
+
+## See-through panels
+
+Jon, Dec 3: the partner panels and your column let the stars through at the same
+strength as the star chart's plates. Both use `NavField.PLATE_A` (0.80) for the panel's
+fill, the star chart's own constant, instead of `UITheme.PANEL_A` (0.88); your column
+takes `NavField.plate_style()` itself. The PARTY screen already sits over the game's
+starfield (`SpaceLayer`, behind every screen), so the change shows. The hold cells, the
+purse boxes and the text stay solid: only the panels' backs are see-through.

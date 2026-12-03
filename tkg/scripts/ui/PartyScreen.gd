@@ -127,6 +127,8 @@ func _build_mine() -> Control:
 		else:
 			Router.show_sector()))
 	var panel := Widgets.panel_with(Widgets.pad(col, 8, 8))
+	# The star chart's plate (`NavField.PLATE_A`): the stars show through, as on the chart (Jon, Dec 3).
+	panel.add_theme_stylebox_override("panel", NavField.plate_style())
 	panel.custom_minimum_size = Vector2(COLUMN_W, 0)
 	return panel
 

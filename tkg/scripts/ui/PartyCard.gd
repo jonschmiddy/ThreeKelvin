@@ -415,7 +415,8 @@ func _draw() -> void:
 		edge = UITheme.HULL_GREEN
 	elif _state == &"lost":
 		edge = Color(UITheme.LEAVE, 0.5)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(UITheme.PANEL, UITheme.PANEL_A), true)
+	# The star chart's plates' fill, so the stars show through as they do there (Jon, Dec 3).
+	draw_rect(Rect2(Vector2.ZERO, size), Color(UITheme.PANEL, NavField.PLATE_A), true)
 	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), edge, false, width)
 	if _plan.is_empty():
 		return
