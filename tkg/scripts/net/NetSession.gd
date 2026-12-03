@@ -7,7 +7,7 @@ extends Node
 ## Bump on any change to the messages or the meaning of their fields.
 ## Cheap to raise, very expensive to forget: a mismatch is refused at the door.
 ## Why: docs/why/NetSession.md#protocol-versions
-const PROTOCOL: int = 23
+const PROTOCOL: int = 24
 
 ## Generous: giving up early costs a wreck, assuming costs the party's economy.
 ## Why: docs/why/NetSession.md#take-timeout
@@ -228,6 +228,7 @@ func host_party(player_name: String, hull_id: StringName, t: NetTransport = null
 	_presence_dirty = true
 	galaxy_jumps = 0
 	_jumps_said.clear()
+	_forget_tows()
 	roster[1] = _slot(1, player_name, hull_id, 0)
 	_set_state(State.HOSTING)
 	Sig.party_changed.emit()
@@ -266,6 +267,7 @@ func join_party(code: String, player_name: String, hull_id: StringName, t: NetTr
 	_presence_dirty = true
 	galaxy_jumps = 0
 	_jumps_said.clear()
+	_forget_tows()
 	_handshake_deadline = _now() + handshake_timeout
 	_set_state(State.JOINING)
 	return true
@@ -299,6 +301,7 @@ func leave_party() -> void:
 	galaxy_jumps = 0
 	_jumps_said.clear()
 	_forget_gives()
+	_forget_tows()
 	_set_state(State.OFFLINE)
 	Sig.party_changed.emit()
 
@@ -557,6 +560,7 @@ func _hello(protocol: int, fingerprint: int, player_name: String, hull_id: Strin
 		# Sent after `_begin_dive` on the same reliable channel, and quiet so no arrival shows.
 		_push_growth_to.rpc_id(who, galaxy_jumps, true)
 		_push_claims_to.rpc_id(who, claims)
+		_push_tows_to.rpc_id(who, _tow_pairs())
 		_push_hellbender_to.rpc_id(who, Run.hellbender_at, Run.hellbender_hp, Run.hellbender_moves, false)
 		for f: SharedFight in fights.values():
 			if not f.over:
@@ -855,10 +859,13 @@ func _on_peer_disconnected(id: int) -> void:
 	flights.erase(id)
 	_jumps_said.erase(id)
 	_gives_lost_peer(id)
+	_tows_lost_peer(id)
 	if roster.erase(id):
 		_builds.erase(id)
 		_push_roster()
 		Sig.party_changed.emit()
+		# (the last ship flying gone: the wrecks left are a party lost)
+		_check_party_lost()
 
 
 func _apply_ready(id: int, value: bool) -> void:
@@ -928,6 +935,9 @@ func _apply_presence(id: int, wire: Dictionary, at: int, jumps: int = -1, dk: bo
 		if b == null:
 			return
 		kept = b.to_wire()
+	# A wreck in tow is where the host put it, whatever a late presence says (`_tow_follow`).
+	if is_host() and tows.has(id):
+		at = where_is(tower_of(id))
 	# A moved `at` is a jump for others only: the host's own jumps tick in `RunState.jump_to()`.
 	var was := int(roster[id].get("at", -1))
 	var said := int(_jumps_said.get(id, -1))
@@ -941,7 +951,7 @@ func _apply_presence(id: int, wire: Dictionary, at: int, jumps: int = -1, dk: bo
 	roster[id].away = state == State.DIVING and jumps < 0
 	_jumps_said[id] = jumps
 	# Both presences must be from this dive's galaxy, so a first or late presence is no jump.
-	if is_host() and id != 1 and state == State.DIVING \
+	if is_host() and id != 1 and state == State.DIVING and not bool(kept.get("dead", false)) \
 			and was >= 0 and at >= 0 and at != was and said >= 0 and jumps >= 0:
 		Run.hellbender_jumped()
 	# Every guest presence, its first too: the lead ship's count is a max, and
@@ -950,6 +960,7 @@ func _apply_presence(id: int, wire: Dictionary, at: int, jumps: int = -1, dk: bo
 		_fold_growth(jumps)
 	_push_roster()
 	Sig.party_changed.emit()
+	_tows_after_presence(id)
 
 
 ## The build a presence says, read as every machine reads it and cut to what a ship is drawn
@@ -1863,6 +1874,260 @@ static func give_row_ok(kind: int, row: Dictionary) -> bool:
 	return true
 
 
+# --- the tow (PROTOCOL 24, Jon, Dec 2) --------------------------------------
+# Why: docs/why/NetSession.md#tows
+
+## Who tows which wreck, as the host says: {wreck id: tower id}. Pushed whole on every change.
+var tows: Dictionary = {}
+## This ship's end of a tow; `-- sheet=ReviveTest` swaps it, as its sessions share one Run.
+var tow_side: PartyTow = PartyTow.new()
+## The party-lost word went out for this set of wrecks: said once, not on every presence.
+var _lost_said := false
+
+
+## Whether a loss here is a wreck to tow: in the dive, on its galaxy, with a partner still flying.
+func revive_open() -> bool:
+	if not is_networked() or not _on_dive_galaxy():
+		return false
+	var me := local_id()
+	for id: int in roster.keys():
+		if id == me or bool(roster[id].get("away", false)):
+			continue
+		var b := build_of(id)
+		if b != null and not b.dead:
+			return true
+	return false
+
+
+## The wreck `tower` tows, or 0.
+func towing_of(tower: int) -> int:
+	for w: int in tows:
+		if int(tows[w]) == tower:
+			return w
+	return 0
+
+
+## Who tows `wreck`, or 0.
+func tower_of(wreck: int) -> int:
+	return int(tows.get(wreck, 0))
+
+
+## A flying ship in the same system as a wreck nobody tows, with no tow of its own. The host asks again.
+func can_hitch(tower: int, wreck: int) -> bool:
+	if state != State.DIVING or tower == wreck or not roster.has(tower) or not roster.has(wreck):
+		return false
+	var bt := build_of(tower)
+	var bw := build_of(wreck)
+	if bt == null or bw == null or bt.dead or not bw.dead:
+		return false
+	var at := where_is(wreck)
+	return at >= 0 and at == where_is(tower) and not tows.has(wreck) and towing_of(tower) == 0
+
+
+## The wrecks this ship could hitch where it is, in arrival order.
+func wrecks_here() -> Array[int]:
+	var out: Array[int] = []
+	for s: Dictionary in partners():
+		if can_hitch(local_id(), int(s.id)):
+			out.append(int(s.id))
+	return out
+
+
+## One press on the map: hitch `wreck`. The host decides.
+func hitch(wreck: int) -> void:
+	if not _can_talk() or not can_hitch(local_id(), wreck):
+		return
+	if is_host():
+		_apply_hitch(1, wreck)
+	else:
+		_hitch_at_host.rpc_id(1, wreck)
+
+
+## Let go of the wreck in tow. It stays where it is.
+func unhitch() -> void:
+	if not _can_talk() or towing_of(local_id()) == 0:
+		return
+	if is_host():
+		_apply_unhitch(1)
+	else:
+		_unhitch_at_host.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _hitch_at_host(wreck: int) -> void:
+	var by := _member_sender()
+	if by != 0:
+		_apply_hitch(by, wreck)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _unhitch_at_host() -> void:
+	var by := _member_sender()
+	if by != 0:
+		_apply_unhitch(by)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _push_tows_to(pairs: PackedInt32Array) -> void:
+	_apply_tows(pairs)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _tow_moved_to(at: int) -> void:
+	if _is_place(at):
+		tow_side.towed_to(at)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _tow_repaired_to(at: int) -> void:
+	if _is_place(at):
+		tow_side.repaired(at)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _party_lost_to() -> void:
+	tow_side.party_lost()
+
+
+func _apply_hitch(by: int, wreck: int) -> void:
+	if not can_hitch(by, wreck):
+		return
+	tows[wreck] = by
+	# (hitched at a station: in already)
+	_tow_follow(wreck)
+	_push_tows()
+
+
+func _apply_unhitch(by: int) -> void:
+	var w := towing_of(by)
+	if w == 0:
+		return
+	tows.erase(w)
+	_push_tows()
+
+
+## Host: after a presence, a repaired wreck or a lost tower drops its line, a tower's wreck moves
+## with it, a station repairs it, and a party with nobody flying is over.
+func _tows_after_presence(id: int) -> void:
+	if not is_host():
+		return
+	var changed := false
+	for w: int in tows.keys():
+		var t := int(tows[w])
+		var bw := build_of(w)
+		var bt := build_of(t)
+		if bw == null or not bw.dead or bt == null or bt.dead:
+			tows.erase(w)
+			changed = true
+	var w := towing_of(id)
+	if w != 0 and _tow_follow(w):
+		changed = true
+	if changed:
+		_push_tows()
+	_check_party_lost()
+
+
+## Host: the wreck goes where its tower is; in a station's system it is repaired and let go.
+## True when the line was let go.
+func _tow_follow(w: int) -> bool:
+	var at := where_is(tower_of(w))
+	if at < 0 or not roster.has(w):
+		return false
+	if where_is(w) != at:
+		roster[w].at = at
+		_tell_wreck(w, &"moved", at)
+		_push_roster()
+		Sig.party_changed.emit()
+	if not _on_dive_galaxy() or not _is_place(at) or Run.map[at].type != MapGen.NodeType.STATION:
+		return false
+	tows.erase(w)
+	_tell_wreck(w, &"repaired", at)
+	return true
+
+
+func _tell_wreck(w: int, what: StringName, at: int) -> void:
+	if w == local_id():
+		if what == &"moved":
+			tow_side.towed_to(at)
+		else:
+			tow_side.repaired(at)
+	elif multiplayer.get_peers().has(w):
+		if what == &"moved":
+			_tow_moved_to.rpc_id(w, at)
+		else:
+			_tow_repaired_to.rpc_id(w, at)
+
+
+## Host: every ship in the dive is a wreck, so the run is over for all of them, as a death is.
+func _check_party_lost() -> void:
+	if not is_host() or state != State.DIVING or not _on_dive_galaxy():
+		return
+	var wrecks: Array[int] = []
+	for id: int in roster.keys():
+		if bool(roster[id].get("away", false)):
+			continue
+		var b := build_of(id)
+		if b == null or not b.dead:
+			_lost_said = false
+			return
+		wrecks.append(id)
+	if wrecks.is_empty() or _lost_said:
+		return
+	_lost_said = true
+	if not tows.is_empty():
+		tows.clear()
+		_push_tows()
+	for id in wrecks:
+		if id == local_id():
+			tow_side.party_lost()
+		elif multiplayer.get_peers().has(id):
+			_party_lost_to.rpc_id(id)
+
+
+func _tow_pairs() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for w: int in tows:
+		out.append(w)
+		out.append(int(tows[w]))
+	return out
+
+
+func _push_tows() -> void:
+	if not is_host():
+		return
+	var pairs := _tow_pairs()
+	_apply_tows(pairs)
+	if not multiplayer.get_peers().is_empty():
+		_push_tows_to.rpc(pairs)
+
+
+func _apply_tows(pairs: PackedInt32Array) -> void:
+	if pairs.size() % 2 != 0 or pairs.size() > MAX_PLAYERS * 2:
+		return
+	var next := {}
+	for i in range(0, pairs.size(), 2):
+		next[pairs[i]] = pairs[i + 1]
+	tows = next
+	tow_side.set_towing(towing_of(local_id()))
+	Sig.party_changed.emit()
+
+
+## A peer gone: its wreck goes with it, and a wreck it towed stays where it is.
+func _tows_lost_peer(id: int) -> void:
+	var w := towing_of(id)
+	if tows.erase(id) or w != 0:
+		tows.erase(w)
+		_push_tows()
+
+
+## The session is gone: no tow, and a wreck's run ends here.
+func _forget_tows() -> void:
+	tows.clear()
+	_lost_said = false
+	tow_side.set_towing(0)
+	tow_side.party_lost()
+
+
 # --- fights, on the host --------------------------------------------------
 
 func _fight_ask_ok(ids: PackedStringArray, hp: PackedInt32Array, brace: PackedInt32Array,
@@ -2139,6 +2404,8 @@ func _apply_dive(seed_value: int, unlocked: Array = [], asc: int = 0) -> void:
 	dive_ascension = clampi(asc, 0, Run.ASCENSION_MAX)
 	galaxy_jumps = 0
 	_jumps_said.clear()
+	tows.clear()
+	_lost_said = false
 	dive_unlocked.clear()
 	for m in unlocked:
 		var id := StringName(str(m))
@@ -2218,6 +2485,7 @@ func _drop(message: String) -> void:
 	galaxy_jumps = 0
 	_jumps_said.clear()
 	_forget_gives()
+	_forget_tows()
 	_set_state(State.FAILED)
 	Sig.party_failed.emit(message)
 

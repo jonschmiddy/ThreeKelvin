@@ -43,6 +43,10 @@ a stamp; it has a one-pixel dark shadow at its own scale. The wreck under it is 
 faded (a small greyscale canvas shader, `grey()`, and alpha 0.45), so the red word is the
 loudest thing in the panel.
 
+Jon, Dec 2 (the revive): a lost partner in co-op is a wreck a partner can tow to a station,
+so the stamp and the word under the name say DISABLED, with the same grey faded wreck. The
+heading keeps its name so older pointers resolve.
+
 ## Guns on the ship
 
 Jon, Dec 2: the party screen draws every ship's weapons, yours and each partner's,

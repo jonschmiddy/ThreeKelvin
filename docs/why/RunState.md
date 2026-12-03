@@ -2149,3 +2149,29 @@ moves its second gun from the top deck aft (201, 42) to the nose's lower mount
 (271, 89); Solari's Prominence and Nova take their nose mount (292, 63) and
 (340, 80) first. The two-mount mediums of the manufacturers on Korvan's art already
 filled the forward mount first.
+
+## Disabled
+
+Jon, Dec 2 (the co-op revive brief): in co-op a ship lost is a DISABLED wreck where it
+stopped, not the end of its run, while a partner is still flying (`Net.revive_open`). A solo
+run, or a party with nobody else flying, dies as before.
+
+`dead` is set as well as `disabled`, so every door a lost ship shuts stays shut with no new
+check: no jump (`can_jump_to` asks `not dead`), no autosave, no fight, no give, and every
+screen that ends on `Router.show_game_over` lands on the wreck's chart instead.
+
+HELD IN MEMORY, NOT SAVED. The suspend save goes at the loss, as a death's does
+(`SaveGame.clear`): left on disk it would bring the ship back alive from before it died.
+The run stays in this process's `Run` with its hold untouched (nothing is dropped, Jon), and
+the first safe point after the repair writes a new save. Leaving while disabled (ABANDON,
+SAVE & EXIT, NEW RUN, closing the window, the session going) ends it as the death it was:
+`give_up` emits `run_ended`, which records DIED.
+
+TOWED, NOT FLOWN. `towed_to` moves only `at`: no jump, no fuel, no arrival, no visit.
+`tow_repaired` puts the hull at `TOW_REPAIR` (a quarter, floored, at least 1) of the max,
+free, marks the station visited and charts from it. Heat is left as it was.
+
+THE TOWER'S FUEL. `towing` is set by `Net` from the host's tow table. `fuel_cost_to` doubles
+while it is set (`TOW_FUEL`), so `can_jump_to` refuses what the tank cannot pay. Being
+stranded is judged on the cost alone (`has_legal_jump(false)`): a tow too dear is a reason
+to unhitch, not a death.

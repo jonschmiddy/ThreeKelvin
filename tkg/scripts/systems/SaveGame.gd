@@ -407,6 +407,8 @@ static func load_into_run() -> bool:
 	# kill and its body (`save_core_won`): won already, recorded already.
 	Run.won = bool(d.get("core_won", false))
 	Run.dead = false
+	Run.disabled = false
+	Run.towing = 0
 	Run.death_reason = ""
 	# Last, once the map is back: a part put in the hold announces a ship change.
 	var mended := Run.mend_loadout()

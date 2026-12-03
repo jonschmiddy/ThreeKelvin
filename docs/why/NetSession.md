@@ -190,6 +190,12 @@ This is cheap to raise and very expensive to have forgotten.
    did: a fight's `party` and `paid` are clamped to the cap on read, so an
    eight-seat build's fight of eight reads as seven here and its hull and pay
    disagree. Bumped so the two builds refuse each other at the door.
+24: THE TOW (Jon, Dec 2: a lost ship in co-op is a DISABLED wreck a partner
+   can tow to a station). Six new messages: `_hitch_at_host`,
+   `_unhitch_at_host`, `_push_tows_to`, `_tow_moved_to`, `_tow_repaired_to`
+   and `_party_lost_to`. A 23 build answers none of them: its wreck would
+   never move or be repaired, and its last ship flying would never end the
+   run for the wrecks.
 ```
 
 ## Take timeout
@@ -1134,3 +1140,42 @@ hacked client could mint a part; it could edit its own save just as well.
 BOTS NEVER GIVE. BotPilot has no call to `give`; a bot is a player and
 takes gives like any other ship.
 ```
+
+## Tows
+
+Jon, Dec 2 (the co-op revive brief): when a ship dies in co-op it becomes a DISABLED wreck
+in the system where it died. A partner flies there, presses HITCH on the map, and tows it.
+Each jump with a wreck in tow costs the tower 2x the fuel, and a jump it cannot pay for is
+not offered. The tower can let go at any time and the wreck stays where it is. Towed into a
+station's system, the wreck is repaired to 1/4 hull, free, and its pilot is back in the run.
+If every ship in the dive is a wreck, the run is over for all of them, as a death is.
+
+THE HOST OWNS THE TOW, as it owns claims and fights. `tows` is `{wreck id: tower id}`,
+pushed whole (`_push_tows_to`) on every change. A hitch is an ask (`_hitch_at_host`), checked
+again on the host by `can_hitch`: both on the roster, the tower flying and the wreck dead in
+its build, both in the same system, the wreck not in tow and the tower towing nothing.
+
+THE WRECK MOVES WITH ITS TOWER'S PRESENCE. Every presence the host applies runs
+`_tows_after_presence`: a line whose wreck is flying again or whose tower is lost is let go;
+the tower's wreck takes the tower's `at` in the roster at once (pushed, so partners see it
+move with the tower) and is told (`_tow_moved_to`), so its own `Run.at` follows and its next
+presence agrees. A late presence from the wreck is overruled by the tow while it is in tow.
+A towed wreck's moves are not jumps: they never tick the Hellbender, and the wreck's own
+`Run.jumps` and fuel do not change.
+
+A STATION REPAIRS IT. When the wreck's new place is a station's system (by the host's map,
+the dive's galaxy), the line is let go and the wreck is told `_tow_repaired_to`; a hitch made
+at a station repairs at once. The wreck's machine does the repair on its own `Run`
+(`RunState.tow_repaired`): hull to `TOW_REPAIR` of the max, free; past that the station's
+repair is paid as usual.
+
+THE PARTY LOST. `_check_party_lost` runs after every presence and every peer leaving: when
+every ship in the dive (not away) is dead in its build, each is told `_party_lost_to`, once.
+A wreck ends its run as a death (`RunState.give_up`, the death letter); a ship that died
+plainly, as the last one flying does, ignores it.
+
+A PEER LEAVING takes its wreck with it, and a wreck it towed stays where it was. The session
+going (`leave_party`, `_drop`) ends this machine's wreck too: nobody is left to tow it.
+
+The ship side is `PartyTow`, an object so `-- sheet=ReviveTest` can give each of its
+sessions a record of its own (they share one `Run`).

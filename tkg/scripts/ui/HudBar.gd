@@ -43,6 +43,8 @@ var _credits: HBoxContainer
 ## Probate's pile, after CREDITS (Jon, Dec 1, 2B): hidden on another hull until scrap is first gained.
 var _scrap: HBoxContainer
 var _fuel: HBoxContainer
+## TOWING, beside the tank while a wreck is in tow (Jon, Dec 2). Why: docs/why/TowBar.md#tow-bar
+var _tow: Label
 ## The tank as a bar between FUEL and "23/45" (Jon: "warn:A"). Drawn, flat and
 ## not a control anyone presses; see `FuelBar`.
 var _fuel_bar: FuelBar
@@ -186,7 +188,7 @@ func _build() -> void:
 	_fuel.add_child(_fuel_bar)
 	_fuel.move_child(_fuel_bar, 1)
 	_reserve(_fuel.get_node("Value") as Label, "%d/%d" % [Run.FUEL_TANK, Run.FUEL_TANK])
-	econ.add_child(_hintable(_fuel))
+	_add_fuel(econ)
 	_row.add_child(econ)
 
 	# The run history and frame counter are gone: the counter was cut first when the row ran out.
@@ -297,6 +299,24 @@ func refresh() -> void:
 		fv.add_theme_color_override("font_color", FUEL_INK[state])
 	_fuel_bar.set_tank(shown, Run.fuel_cap(), state)
 	_hint(_fuel, "Every jump burns some; run dry between stations and the run ends.")
+
+## TOWING, then the tank: the mark sits just left of the fuel it doubles.
+func _add_fuel(econ: HBoxContainer) -> void:
+	_tow = UITheme.body("TOWING", UITheme.WARN, UITheme.FS_SMALL)
+	_tow.visible = false
+	econ.add_child(_hintable(_tow))
+	_hint(_tow, "A wreck is in tow: jumps cost 2x fuel. A station repairs it.")
+	if not Sig.resources_changed.is_connected(_show_tow):
+		Sig.resources_changed.connect(_show_tow)
+		Sig.party_changed.connect(_show_tow)
+	_show_tow()
+	econ.add_child(_hintable(_fuel))
+
+
+func _show_tow() -> void:
+	if _tow != null:
+		_tow.visible = Run.towing != 0
+
 
 ## 0 the tank is fine, 1 low (a third or less), 2 critical (under two of the
 ## dearest jump on offer). Public for the harnesses.

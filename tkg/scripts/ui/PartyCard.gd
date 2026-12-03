@@ -23,9 +23,10 @@ const SHIP_MIN := Vector2(64.0, 24.0)
 const FLASH_MS := 700
 const FLASH_STEP_MS := 90
 const FLASH_TINT := Color(1.0, 0.42, 0.36)
-## A destroyed ship: grey and faded under the red DESTROYED, so the word is the loudest thing.
+## A disabled ship: grey and faded under the red DISABLED, so the word is the loudest thing.
+## In co-op a loss is a wreck a partner can tow (Jon, Dec 2).
 const LOST_TINT := Color(1.0, 1.0, 1.0, 0.45)
-const STAMP := "DESTROYED"
+const STAMP := "DISABLED"
 ## The stamp's sizes, whole multiples of the pixel font's 8 so it stays crisp, largest first.
 const STAMP_SIZES: Array[int] = [48, 40, 32, 24, 16, 8]
 static var _grey: ShaderMaterial = null
@@ -364,7 +365,7 @@ void fragment() {
 	return _grey
 
 
-## DESTROYED across a lost ship, as big as the panel allows, in the danger red.
+## DISABLED across a lost ship, as big as the panel allows, in the danger red.
 ## Why: docs/why/PartyCard.md#destroyed
 func _draw_stamp() -> void:
 	if _state != &"lost":

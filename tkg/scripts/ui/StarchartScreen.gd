@@ -171,6 +171,8 @@ func _build() -> void:
 	strip.add_child(strip_gap)
 	# ONE VIEW BUTTON holds the switches, the key and dev mode's buttons (Jon, Nov 28, 5B).
 	# Why: docs/why/ViewMenu.md#one-view-button
+	# THE TOW (Jon, Dec 2): a wreck's DISABLED, or TOWING and UNHITCH. Why: docs/why/TowBar.md#tow-bar
+	strip.add_child(TowBar.make(false))
 	view_menu = ViewMenu.new()
 	strip.add_child(view_menu)
 	if NavField.used():
@@ -552,7 +554,9 @@ func _refresh() -> void:
 		else:
 			_dest_name.text = "NOWHERE"
 			_class("")
-			_blurb("Not enough fuel to reach any system.")
+			# (a wreck goes where it is towed: Jon, Dec 2)
+			_blurb("Disabled. A partner can tow you to a station." if Run.disabled
+				else "Not enough fuel to reach any system.")
 			# Not repeated here, as the header already said it: the same sentence twice.
 			_say("")
 		_lock_jump()
@@ -848,6 +852,8 @@ func _neighbour_row(n: MapGen.MapNode) -> Control:
 	b.tooltip_text = "%s\ndanger %d of %d · %s · %d fuel" % [
 		MapGen.place_line(n), n.danger, MapGen.DANGER_MAX,
 		MapGen.tier_name(n.danger), cost]
+	if Run.towing != 0:
+		b.tooltip_text += " (x2, towing)"
 	return b
 
 ## A PICKED STAR (Jon, Nov 22): under its name the star itself, then one list of its facts with
@@ -1019,7 +1025,8 @@ func _danger_row(danger: int) -> Control:
 ## Fuel in the same boxes as danger, at the same count, so the two rows read as
 ## one comparison: what it costs against what it costs you.
 func _fuel_row(cost: int, afford: bool) -> Control:
-	var row := _gauge_row("FUEL", cost,
+	# (a wreck in tow doubles it, and the row says so: `RunState.TOW_FUEL`)
+	var row := _gauge_row("FUEL X2" if Run.towing != 0 else "FUEL", cost,
 		MicroGauge.Mode.FUEL if afford else MicroGauge.Mode.UNAFFORDABLE)
 	# its cost in danger's slot, so both rows' boxes start and end together (Jon, Nov 23: "X FUEL")
 	row.add_child(_word_slot("%d FUEL" % cost, UITheme.COLD if afford else _WARN))

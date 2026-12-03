@@ -364,6 +364,8 @@ A rendezvous is therefore a promise, not a waypoint. You agree a system and you 
 
 Under extraction, death is not the end of a player's evening. It is the start of everybody else's real decision.
 
+> **Built, Dec 2 (Jon's brief), smaller than this section:** a lost ship is DISABLED, a wreck in its system with its hold; a partner hitches it on the map and tows it at 2x fuel, and a station repairs it to 1/4 hull, free. No WRECK node, no cold approach, no once-a-run cap yet. Every ship disabled ends the run. docs/why/NetSession.md#tows.
+
 When a ship dies it becomes a **WRECK** node at the system where it fell, holding the hull, the installed modules and the entire hold. `MapGen.NodeType` holds START, STATION, CORE, PULSAR and SYSTEM. This one is placed at runtime.
 
 - **Every chart shows it always, through fog.** The pull has to be legible or it is not a decision.

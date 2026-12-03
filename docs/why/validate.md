@@ -618,3 +618,13 @@ the grid picked gives a 6 x 6 hold the bigger cells; then for 1 to 6 partners, h
 lost, every hold from 4 x 2 to 6 x 6 and three ship sizes: name, facts, hold, ROOM and
 ship stay inside the card and apart, the hold is whole cells, and no cell is under 6 px.
 docs/why/PartyCard.md#card-plan.
+
+
+## unit_revivetest
+
+Dec 2, the co-op revive (PROTOCOL 24, Jon): `-- sheet=ReviveTest`. Three ships on loopback:
+a lost ship is a DISABLED wreck, a partner in the same system hitches it, it moves with its
+tower, UNHITCH leaves it where it is, a station's system repairs it, a tower lost or leaving
+lets go, and when every ship is a wreck the run is over for all of them. Then the real Run:
+2x fuel a towed jump, a jump the tank cannot pay not offered, 1/4 hull free with the hold
+kept, a wreck given up ending as a death, and solo dying as before. docs/why/ReviveTest.md.

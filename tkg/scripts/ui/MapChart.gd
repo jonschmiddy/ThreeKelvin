@@ -1493,7 +1493,7 @@ func tip_lines(n: MapGen.MapNode, here: MapGen.MapNode) -> PackedStringArray:
 	if deep:
 		l4 += "   TOO DEEP"
 	elif here.links.has(n.index):
-		l4 += "   %d FUEL" % Run.fuel_cost_to(n)
+		l4 += "   %d FUEL" % Run.fuel_cost_to(n) + (" X2" if Run.towing != 0 else "")
 
 	# The tooltip must withhold the survey too, or one hover undoes the panel's refusal.
 	# Fuel and TOO DEEP survive: they are facts about your tank and link, not the place.
@@ -1507,7 +1507,7 @@ func tip_lines(n: MapGen.MapNode, here: MapGen.MapNode) -> PackedStringArray:
 		if deep:
 			l4 += "   TOO DEEP"
 		elif here.links.has(n.index):
-			l4 += "   %d FUEL" % Run.fuel_cost_to(n)
+			l4 += "   %d FUEL" % Run.fuel_cost_to(n) + (" X2" if Run.towing != 0 else "")
 		return PackedStringArray([l1, l2, l3, l4])
 	# A FEW LINES (Jon, Nov 9, Q1): the survey rows that followed these four are gone; what a
 	# player needs at a glance is the name, what is there, the place, and danger with fuel.
@@ -1559,7 +1559,10 @@ func _draw_party() -> void:
 		var row: int = e[2]
 		# Backed in ink: the deepest ship sits over the bright core and was unseeable.
 		# Why: docs/why/MapChart.md#party-markers
-		ChartGlyphs.draw_mark(self, &"party", ChartGlyphs.centre(c), UITheme.GOOD, _UNDER)
+		# (a disabled ship's wreck in the danger red, Jon, Dec 2)
+		var b := Net.build_of(int(slot.get("id", 0)))
+		var col := UITheme.BAD if (b != null and b.dead) else UITheme.GOOD
+		ChartGlyphs.draw_mark(self, &"party", ChartGlyphs.centre(c), col, _UNDER)
 		# Stacked when two ships share a system, and stepped off THE HELLBENDER's name.
 		var label := String(slot.get("name", "")).to_upper()
 		var at_text := party_label_at(c, row, label)
@@ -1567,7 +1570,7 @@ func _draw_party() -> void:
 		draw_string(UITheme.pixel_font(), at_text + Vector2(1, 1), label,
 			align, 92, 8, Color(0, 0, 0, 0.85))
 		draw_string(UITheme.pixel_font(), at_text, label,
-			align, 92, 8, UITheme.GOOD)
+			align, 92, 8, col)
 
 ## Off your own system: a partner there sat on your marker (Oct 22 playtest).
 ## Diamonds stand upper right, one under another, names beside; elsewhere names stack above.

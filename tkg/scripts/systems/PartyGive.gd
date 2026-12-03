@@ -11,7 +11,7 @@ enum Kind { PART, CREDITS, SCRAP }
 ## Refusals, said on the partner's row: short, as the row is.
 const NOT_HERE := "NOT HERE"
 const IN_FIGHT := "IN A FIGHT"
-const LOST := "LOST"
+const LOST := "DISABLED"
 const FULL := "HOLD FULL"
 const NOT_ENOUGH := "NOT ENOUGH"
 const GONE := "GONE"

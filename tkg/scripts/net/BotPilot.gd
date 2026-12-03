@@ -176,12 +176,15 @@ func _fly() -> void:
 	var guard := 0
 	# A holding bot would otherwise sell its hold to the same station on every loop pass.
 	var done := -1
-	while not Run.won and not Run.dead and guard < JUMP_CEILING:
-		guard += 1
+	while not Run.won and (not Run.dead or Run.disabled) and guard < JUMP_CEILING:
 		await _tree.process_frame
 		if Net.state == NetSession.State.OFFLINE:
 			print("[bot] the party ended. Standing down.")
 			return
+		# A wreck waits for a tow (Jon, Dec 2), and the wait is no jump.
+		if Run.disabled:
+			continue
+		guard += 1
 
 		# A fight can start on arrival without being asked for — an ambush
 		# follows heat in — so this is checked before anything else is decided.

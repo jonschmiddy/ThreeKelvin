@@ -557,6 +557,10 @@ A version 16 partner reads no stun, deals itself a hand and waits on a turn that
 
 Jon, Nov 8: *"ONLY have the hellbender show up on Ascention 7+."* A run now has an ascension level (`Run.ascension`, 0 until the ladder is built), and the Hellbender spawns only at `RunState.HELLBENDER_ASCENSION` (7) and up. Whether the galaxy has a rival is a fact of the galaxy, so the level is the host's to say, like the seed and the unlocks: `launch_dive` reads `Run.ascension_for_new_run()` and sends it as `_begin_dive`'s third argument; `_apply_dive` keeps it as `dive_ascension`, the late-join door sends it too, and `ascension_for_new_run` returns it on every machine while DIVING. A version 18 partner would call `_begin_dive` one argument short, so it is refused at the door. The host starts a level-7 dive with `-- asc=7` (no picker yet). `-- nettest` checks every client and the late joiner get the host's level; `tools/cofight.sh hellbender` runs its host at 7 and checks the guest's rival came with it.
 
+### Protocol 24: a lost ship is a wreck a partner tows (Dec 2)
+
+Jon, Dec 2: in co-op a ship lost is DISABLED, a wreck where it stopped, while a partner is still flying (`Net.revive_open`). A partner in that system presses HITCH on the map; the host keeps `tows` (wreck to tower), moves the wreck with its tower's presence and tells it (`_tow_moved_to`), and when the tower reaches a station's system tells it `_tow_repaired_to`: 1/4 hull, free. The tower pays 2x fuel a jump (`RunState.TOW_FUEL`) and can UNHITCH at any time. When every ship in the dive is dead in its build, the host tells each wreck `_party_lost_to` and their runs end as a death. Six new messages, so a 23 build is refused at the door. The disabled pilot's run is held in its own process, unsaved, until the repair. docs/why/NetSession.md#tows; `-- sheet=ReviveTest`.
+
 ### Eight seats, flown before the number was raised
 
 `NetTransport.MAX_PLAYERS` is eight. It was four, and the way it was raised is

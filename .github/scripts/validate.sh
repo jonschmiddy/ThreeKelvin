@@ -2247,6 +2247,13 @@ step "Co-op gives: a part, credits and scrap to a partner, every refusal, and a 
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet tradetest 180 	"a give lands once, a refusal brings it back, and a ship leaving never doubles one" 	"co-op gives failed" 	--headless --path "$PROJECT" -- sheet=TradeTest
 }
 
+unit_revivetest() {
+step "Co-op revive: a lost ship is a wreck, a partner tows it at 2x fuel, a station repairs it to 1/4"
+# Jon, Dec 2: the tow (PROTOCOL 24); every ship a wreck ends the run; solo unchanged.
+# Why: docs/why/validate.md#unit_revivetest
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet revivetest 180 	"a wreck is towed, let go, repaired at a station, and a party of wrecks ends" 	"the co-op tow failed" 	--headless --path "$PROJECT" -- sheet=ReviveTest
+}
+
 unit_sciencesimtest() {
 step "The sim pilot flies science"
 # Science (Phase 12): `-- sim science=on|off|ignore` and Policy's choices. The

@@ -452,6 +452,8 @@ func toggle_menu(animate: bool = true) -> void:
 	# Why: docs/why/Main.md#abandon-and-quit
 	_menu.quit_requested.connect(func() -> void:
 		toggle_menu(false)
+		# (a wreck left is the death it was: `RunState.give_up`)
+		Run.give_up()
 		# Skip if the run already ended, as `Router.new_run` does, or ABANDONED follows DIED.
 		if not Run.dead and not Run.won:
 			RunHistory.record(RunHistory.Outcome.ABANDONED, "Abandoned mid-run.")
@@ -471,6 +473,8 @@ func toggle_menu(animate: bool = true) -> void:
 	# Save and quit skips mid-combat: combat is outside the save and would bank spent hull.
 	# Why: docs/why/Main.md#abandon-and-quit
 	_menu.save_and_quit_requested.connect(func() -> void:
+		# (a wreck has no save to come back to: it ends here, `RunState.give_up`)
+		Run.give_up()
 		# Combat is outside the save, so the arrival bookmark stands; a write would be unloadable.
 		if not Router.in_combat():
 			SaveGame.save()
