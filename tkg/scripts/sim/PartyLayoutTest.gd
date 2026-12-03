@@ -1,7 +1,7 @@
 extends Node
 
-## Box-tests the PARTY screen's cards (Jon, Dec 2: no empty space; holds from 4 x 2 to 6 x 6):
-## every party size and mix, every hold, the cards tile the area and nothing on a card overlaps.
+## Box-tests the PARTY screen's six equal panels (Jon, Dec 2): 1 to 6 partners, every hold from
+## 4 x 2 to 6 x 6, here or lost; the panels tile without overlap and nothing on a card overlaps.
 ## Headless: `-- sheet=PartyLayoutTest`.
 ## Why: docs/why/PartyCard.md#card-plan
 
@@ -14,9 +14,6 @@ const AREAS: Array[Vector2] = [Vector2(680, 484), Vector2(600, 430)]
 ## Ships' drawn sizes at 1x: a light, a medium and the widest heavy.
 const SHIPS: Array[Vector2] = [Vector2(150, 60), Vector2(210, 80), Vector2(290, 118)]
 const MIN_CELL := 6.0
-const W := PartyScreen.WEIGHT_HERE
-const A := PartyScreen.WEIGHT_AWAY
-const L := PartyScreen.WEIGHT_LOST
 
 
 func _ready() -> void:
@@ -25,53 +22,52 @@ func _ready() -> void:
 
 func _run() -> void:
 	await get_tree().process_frame
-	var mixes: Array = [
-		[W], [A], [L],
-		[W, W], [W, A], [A, L], [W, L],
-		[W, W, W, W, W], [W, W, A, A, L], [W, A, A, L, L], [A, A, A, A, L],
-		[W, W, W, W, W, W, W], [W, W, W, A, A, L, L], [W, A, A, A, A, A, L], [A, A, A, L, L, L, L],
-	]
 	for area_size in AREAS:
-		for mix: Array in mixes:
-			var weights: Array[float] = []
-			weights.assign(mix)
-			_one(Rect2(Vector2.ZERO, area_size), weights)
+		var area := Rect2(Vector2.ZERO, area_size)
+		var g := PartyScreen.best_grid(area_size)
+		var rects := PartyScreen.panel_rects(area)
+		print("  %s: a %dx%d grid of %s panels" % [area_size, g.x, g.y, rects[0].size])
+		_panels(area, rects)
+		for n in range(1, PartyScreen.PANELS + 1):
+			for i in n:
+				for cols in range(4, 7):
+					for rows in range(2, 7):
+						for nat in SHIPS:
+							for lost in [false, true]:
+								_card(rects[i].size, cols, rows, lost, nat,
+									"%d partners in %s, card %d, hold %dx%d" % [n, area_size, i, cols, rows])
+		var other := Vector2i(2, 3) if g == Vector2i(3, 2) else Vector2i(3, 2)
+		var mine := _cell_6x6(PartyScreen.grid_rects(area, g.x, g.y)[0].size)
+		var theirs := _cell_6x6(PartyScreen.grid_rects(area, other.x, other.y)[0].size)
+		h._ok("the %dx%d grid gives a 6x6 hold %.0f px cells, the %dx%d %.0f" % [g.x, g.y, mine, other.x, other.y, theirs],
+			mine >= theirs)
 	print("  %d cards box-tested; the smallest hold cell was %.0f px" % [_boxes, _worst_cell])
 	h._ok("no hold cell under %.0f px at any party size" % MIN_CELL, _worst_cell >= MIN_CELL)
-	# A lost ship never gets the big card
-	var two: Array[float] = [W, L]
-	var r := PartyScreen.card_rects(Rect2(Vector2.ZERO, AREAS[0]), two)
-	h._ok("with one here and one lost, the lost card is the smaller (%s vs %s)" % [r[1].size, r[0].size],
-		r[1].get_area() < r[0].get_area())
-	var one: Array[float] = [W]
-	h._ok("one partner fills the whole area", PartyScreen.card_rects(Rect2(Vector2.ZERO, AREAS[0]), one)[0].size == AREAS[0])
 	h.verdict("partylayouttest")
 	get_tree().quit(h.code())
 
 
-func _one(area: Rect2, weights: Array[float]) -> void:
-	var rects := PartyScreen.card_rects(area, weights)
-	var tag := "%s in %s" % [weights, area.size]
-	if not h._ok("%d cards for %d partners (%s)" % [rects.size(), weights.size(), tag], rects.size() == weights.size()):
-		return
+## Six panels, all one size, inside the area, none overlapping, covering most of it.
+func _panels(area: Rect2, rects: Array[Rect2]) -> void:
+	h._ok("%d panels in %s" % [rects.size(), area.size], rects.size() == PartyScreen.PANELS)
 	var used := 0.0
 	for i in rects.size():
 		var a := rects[i]
 		used += a.get_area()
-		if not area.grow(0.5).encloses(a) or a.size.x <= 0.0 or a.size.y <= 0.0:
-			h._fail("card %d %s outside %s (%s)" % [i, a, area, tag])
+		if a.size != rects[0].size:
+			h._fail("panel %d is %s, not %s" % [i, a.size, rects[0].size])
+		if not area.grow(0.5).encloses(a):
+			h._fail("panel %d %s outside %s" % [i, a, area])
 		for j in range(i + 1, rects.size()):
 			if a.grow(-0.5).intersects(rects[j].grow(-0.5)):
-				h._fail("cards %d and %d overlap (%s)" % [i, j, tag])
-	# Filled: the gaps between cards are all that is not a card.
+				h._fail("panels %d and %d overlap in %s" % [i, j, area.size])
 	if used < area.get_area() * 0.93:
-		h._fail("cards cover only %.0f%% of the area (%s)" % [100.0 * used / area.get_area(), tag])
-	for i in rects.size():
-		var lost := weights[i] <= L
-		for cols in range(4, 7):
-			for rows in range(2, 7):
-				for nat in SHIPS:
-					_card(rects[i].size, cols, rows, lost, nat, "%s card %d hold %dx%d" % [tag, i, cols, rows])
+		h._fail("panels cover only %.0f%% of %s" % [100.0 * used / area.get_area(), area.size])
+
+
+func _cell_6x6(sz: Vector2) -> float:
+	var p := PartyCard.plan(sz, 6, 6, false, PartyScreen.WIDEST_SHIP)
+	return p["cell"].size.x if p.has("cell") else 0.0
 
 
 func _card(sz: Vector2, cols: int, rows: int, lost: bool, nat: Vector2, tag: String) -> void:

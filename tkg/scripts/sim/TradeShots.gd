@@ -1,6 +1,6 @@
 extends Node
 
-## The PARTY screen's cards, photographed at 2x (Jon, Dec 2, "1A + HOLD"): 1, 2, 5 and 7 partners,
+## The PARTY screen's six panels, photographed at 2x (Jon, Dec 2): 1, 2, 5 and 6 partners,
 ## a part held over a partner who can take it and one who cannot, the picker, a full hold's flash,
 ## and holds from 4 x 2 to 6 x 6. Windowed: `render.sh --path tkg -- sheet=TradeShots out=<dir>`.
 ## Why: docs/why/TradeTest.md#trade-shots
@@ -17,7 +17,7 @@ const CREW: Array = [
 	["DIALLO", &"solari", HullData.Weight.LIGHT, &"away", 0.5, 0.6, Vector2i(4, 2)],
 	["BRENNAN", &"probate", HullData.Weight.HEAVY, &"here", 0.95, 0.3, Vector2i(6, 6)],
 ]
-const SETS := {1: [0], 2: [0, 1], 5: [0, 1, 2, 3, 4], 7: [0, 1, 2, 3, 4, 5, 6]}
+const SETS := {1: [0], 2: [0, 1], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 6]}
 
 
 func _ready() -> void:
@@ -35,7 +35,7 @@ func _run() -> void:
 	Rng.forced = 4242
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	_own_hold(Vector2i(5, 3))
-	for n in [1, 2, 5, 7]:
+	for n in [1, 2, 5, 6]:
 		await _show(n)
 		_shot("party_%d" % n)
 		if n == 5:
@@ -51,11 +51,11 @@ func _run() -> void:
 			_screen._on_give_done(2, PartyGive.FULL)
 			await _flash_on(2)
 			_shot("party_5_full_hold_flash")
-	# Your own hold at its largest, a Probate 6 x 6, with seven partners
+	# Your own hold at its largest, a Probate 6 x 6, with six partners
 	Run.start_new_run(&"probate", int(HullData.Weight.HEAVY))
 	_own_hold(Vector2i(6, 6))
-	await _show(7)
-	_shot("party_7_own_probate_6x6")
+	await _show(6)
+	_shot("party_6_own_probate_6x6")
 	# and at its smallest, 4 x 2
 	Run.start_new_run(&"korvan", int(HullData.Weight.LIGHT))
 	_own_hold(Vector2i(4, 2))

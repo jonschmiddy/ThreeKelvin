@@ -1,21 +1,19 @@
 class_name PartyScreen
 extends Control
 
-## The whole party at once: your ship and hold down the left, one card per partner filling
-## the rest, sized by what matters now (Jon, Dec 2, "1A + HOLD"). Nothing scrolls.
+## The whole party at once: your ship and hold down the left, six equal panels for the others,
+## each partner's state on its own card, not in its size (Jon, Dec 2). Nothing scrolls.
 ## Why: docs/why/PartyScreen.md#party-page
 
 ## Remembers where it came from, so LEAVE goes back there, not to a fixed screen.
 var _back: Callable = Callable()
 
-## Card size follows what you can do with them: here or fighting big, away smaller, lost least.
-## Why: docs/why/PartyScreen.md#card-weights
-const WEIGHT_HERE := 3.0
-const WEIGHT_AWAY := 1.5
-const WEIGHT_LOST := 0.6
+## Six equal panels, whichever grid gives a 6 x 6 hold the bigger cells at this size.
+## Why: docs/why/PartyScreen.md#six-panels
+const PANELS := 6
+## The widest heavy hull's drawn size at 1x, which the grid is judged with.
+const WIDEST_SHIP := Vector2(290, 118)
 const GAP := 6.0
-## The strip lost ships share along the bottom: a name and a small ship.
-const LOST_H := 64.0
 ## Your column: a 6 x 6 hold at 40 px a cell, and its frame.
 const COLUMN_W := 256
 
@@ -33,7 +31,8 @@ var _me_box: Control
 var _me_art: ShipView
 var _me_nat := Vector2.ZERO
 var _me_facts: Control
-var _fitted: HFlowContainer
+## The dim panels standing in for partners not there, so the grid never has a hole.
+var _empty: Array[Control] = []
 var _picker: GivePicker
 var _pick_to := 0
 var _pick_kind := 0
@@ -99,12 +98,6 @@ func _build_mine() -> Control:
 	purses.add_child(_scrap)
 	col.add_child(purses)
 	col.add_child(UITheme.body("Drag onto a ship to give.", UITheme.QUOTE, UITheme.FS_SMALL))
-	# What you fly, small: it fills the column a small hold leaves, as the cards fill theirs.
-	_fitted = HFlowContainer.new()
-	_fitted.add_theme_constant_override("h_separation", 4)
-	_fitted.add_theme_constant_override("v_separation", 4)
-	_fitted.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_fitted)
 	# Your ship takes whatever height the hold leaves, so a small hold leaves no gap.
 	_me_box = Control.new()
 	_me_box.clip_contents = true
@@ -191,101 +184,73 @@ func _refresh() -> void:
 	_refresh_hold()
 
 
-## Partners in the order they are laid out: the ones you can give to first, the lost last.
+## Partners in arrival order, one panel each, wherever they are.
+## TODO(7th partner): MAX_PLAYERS is 8, so a 7th partner has no panel; Jon is deciding. Not drawn yet.
 func _order() -> Array[int]:
-	var keyed: Array = []
-	var i := 0
+	var out: Array[int] = []
 	for s: Dictionary in Net.partners():
 		var id := int(s.id)
-		if _cards.has(id):
-			keyed.append([-weight_of(PartyCard.state_of(id)), i, id])
-			i += 1
-	keyed.sort()
-	var out: Array[int] = []
-	for k: Array in keyed:
-		out.append(int(k[2]))
+		if _cards.has(id) and out.size() < PANELS:
+			out.append(id)
 	return out
-
-
-static func weight_of(st: StringName) -> float:
-	match st:
-		&"here", &"fight":
-			return WEIGHT_HERE
-		&"away":
-			return WEIGHT_AWAY
-	return WEIGHT_LOST
 
 
 func _layout_cards() -> void:
 	var ids := _order()
-	var weights: Array[float] = []
-	for id in ids:
-		weights.append(weight_of(PartyCard.state_of(id)))
-	var rects := card_rects(Rect2(Vector2.ZERO, _area.size), weights)
+	var rects := panel_rects(Rect2(Vector2.ZERO, _area.size))
+	for id: int in _cards:
+		(_cards[id] as Control).visible = ids.has(id)
 	for i in ids.size():
 		var c: PartyCard = _cards[ids[i]]
 		c.position = rects[i].position
 		c.size = rects[i].size
+	while _empty.size() < PANELS:
+		var e := Control.new()
+		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		e.draw.connect(_draw_empty.bind(e))
+		_area.add_child(e)
+		_empty.append(e)
+	for i in PANELS:
+		var e := _empty[i]
+		e.visible = i >= ids.size() and not ids.is_empty()
+		e.position = rects[i].position
+		e.size = rects[i].size
+		e.queue_redraw()
 
 
-## Lost ships share a strip along the bottom, the rest split what is left by weight.
-## `weights` in layout order, lost last. Public and static for `-- sheet=PartyLayoutTest`.
-static func card_rects(area: Rect2, weights: Array[float]) -> Array[Rect2]:
-	var live: Array[float] = []
-	var lost := 0
-	for w in weights:
-		if w <= WEIGHT_LOST:
-			lost += 1
-		else:
-			live.append(w)
-	if lost == 0 or live.is_empty():
-		return tiles(area, weights)
-	var top := Rect2(area.position, Vector2(area.size.x, area.size.y - LOST_H - GAP))
-	var out := tiles(top, live)
-	var w := (area.size.x - GAP * (lost - 1)) / lost
-	for i in lost:
-		out.append(Rect2(Vector2(area.position.x + i * (w + GAP), area.end.y - LOST_H), Vector2(w, LOST_H)))
-	return out
+## A seat nobody is in: the panel's own frame, dimmed, and nothing in it to press.
+func _draw_empty(e: Control) -> void:
+	e.draw_rect(Rect2(Vector2.ZERO, e.size), Color(UITheme.PANEL, UITheme.PANEL_A * 0.45), true)
+	e.draw_rect(Rect2(Vector2.ONE, e.size - Vector2(2, 2)), Color(UITheme.LINE, 0.6), false, 1.0)
 
 
-## The area split among cards by weight, each split along the longer side, so they fill it.
+## The six panels' rects, 3 x 2 or 2 x 3, whichever gives a 6 x 6 hold the bigger cells here.
 ## Public and static for `-- sheet=PartyLayoutTest`.
-## Why: docs/why/PartyScreen.md#card-weights
-static func tiles(area: Rect2, weights: Array[float]) -> Array[Rect2]:
+static func panel_rects(area: Rect2) -> Array[Rect2]:
+	var g := best_grid(area.size)
+	return grid_rects(area, g.x, g.y)
+
+
+static func best_grid(sz: Vector2) -> Vector2i:
+	var best := Vector2i(3, 2)
+	var best_cell := -1.0
+	for g: Vector2i in [Vector2i(3, 2), Vector2i(2, 3)]:
+		var r := grid_rects(Rect2(Vector2.ZERO, sz), g.x, g.y)[0]
+		var p := PartyCard.plan(r.size, 6, 6, false, WIDEST_SHIP)
+		var cell: float = p["cell"].size.x if p.has("cell") else 0.0
+		if cell > best_cell:
+			best_cell = cell
+			best = g
+	return best
+
+
+static func grid_rects(area: Rect2, cols: int, rows: int) -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	if weights.is_empty():
-		return out
-	if weights.size() == 1:
-		out.append(area)
-		return out
-	var total := 0.0
-	for w in weights:
-		total += w
-	var acc := 0.0
-	var cut := 1
-	for i in weights.size() - 1:
-		acc += weights[i]
-		cut = i + 1
-		if acc >= total * 0.5:
-			break
-	var first: Array[float] = weights.slice(0, cut)
-	var rest: Array[float] = weights.slice(cut)
-	var f := 0.0
-	for w in first:
-		f += w
-	f /= total
-	var a: Rect2
-	var b: Rect2
-	if area.size.x >= area.size.y:
-		var m := roundf(area.size.x * f)
-		a = Rect2(area.position, Vector2(m - GAP * 0.5, area.size.y))
-		b = Rect2(area.position + Vector2(m + GAP * 0.5, 0), Vector2(area.size.x - m - GAP * 0.5, area.size.y))
-	else:
-		var m := roundf(area.size.y * f)
-		a = Rect2(area.position, Vector2(area.size.x, m - GAP * 0.5))
-		b = Rect2(area.position + Vector2(0, m + GAP * 0.5), Vector2(area.size.x, area.size.y - m - GAP * 0.5))
-	out.append_array(tiles(a.abs(), first))
-	out.append_array(tiles(b.abs(), rest))
+	var w := floorf((area.size.x - GAP * (cols - 1)) / cols)
+	var h := floorf((area.size.y - GAP * (rows - 1)) / rows)
+	for r in rows:
+		for c in cols:
+			out.append(Rect2(area.position + Vector2(c * (w + GAP), r * (h + GAP)), Vector2(w, h)))
 	return out
 
 
@@ -302,21 +267,7 @@ func _refresh_hold() -> void:
 	_me_line.text = "%s · %s · %s" % [DB.short_name(DB.manufacturer_name(Run.hull.manufacturer)).to_upper(),
 		Run.hull.name.to_upper(), Run.hull.tier_letter()]
 	_me_facts.queue_redraw()
-	_fill_fitted()
 	_fit_me()
-
-
-func _fill_fitted() -> void:
-	Widgets.clear(_fitted)
-	for m in Run.installed:
-		var tex := DB.module_sprite(m.id)
-		if tex == null:
-			continue
-		var t := TextureRect.new()
-		t.texture = tex
-		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_fitted.add_child(t)
 
 
 func _fit_me() -> void:

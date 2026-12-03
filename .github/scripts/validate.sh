@@ -2234,7 +2234,7 @@ fi
 }
 
 unit_partylayouttest() {
-step "The PARTY screen's cards fill the space and nothing on them overlaps, 1 to 7 partners, holds 4x2 to 6x6"
+step "The PARTY screen's six panels tile and nothing on a card overlaps, 1 to 6 partners, holds 4x2 to 6x6"
 # Jon, Dec 2: "I don't want a lot of EMPTY space"; hold sizes are not settled.
 # Why: docs/why/validate.md#unit_partylayouttest
 gate_sheet partylayouttest 120 	"every card tiles and every card's parts stay apart" 	"the PARTY cards overlap or leave the card" 	--headless --path "$PROJECT" -- sheet=PartyLayoutTest

@@ -95,3 +95,21 @@ The rows' DROP TARGET became the card: `PartyCard` takes the drop and asks this 
 which still owns every rule (`_refusal`, `Net.give_rule`). The lit edge, the red
 refusal, the flash and the 10 / 50 / ALL picker are as before; the card also outlines,
 in mint, the gap in their hold where the part in your hand would land.
+
+## Six panels
+
+Dec 2, later (Jon): "Six equal panels for the other players, a fixed grid." The weighted
+split above is gone: every partner gets the same size card wherever they are, and where
+they are is said on the card (the edge: green here, red in a fight, plain away, dim red
+lost; and the words under the name), not by its size. A seat nobody is in is a plain dim
+panel of the same size with nothing in it to press, so the grid never has a hole.
+
+THE GRID is whichever of 3 x 2 and 2 x 3 gives a 6 x 6 hold the bigger cells
+(`best_grid`, judged with the widest heavy hull). At the game's 960 x 540 that is 3 x 2,
+panels about 222 x 239, a 6 x 6 hold at 10 px cells.
+
+SEVEN PARTNERS: MAX_PLAYERS is 8, so a seventh partner has no panel. Jon is deciding;
+until then the first six by arrival are drawn and the seventh is not (TODO in `_order`).
+
+YOUR COLUMN no longer lists your fitted parts (Jon): the freed height goes to your ship,
+which takes whatever the hold leaves.

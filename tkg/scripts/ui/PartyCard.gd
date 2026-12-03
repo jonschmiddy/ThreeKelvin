@@ -309,6 +309,11 @@ func _draw() -> void:
 		width = 2.0
 	elif _state == &"fight":
 		edge = UITheme.BAD
+	elif _state == &"here":
+		# every panel is one size, so where they are is said by the edge and the words
+		edge = UITheme.HULL_GREEN
+	elif _state == &"lost":
+		edge = Color(UITheme.LEAVE, 0.5)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(UITheme.PANEL, UITheme.PANEL_A), true)
 	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), edge, false, width)
 	if _plan.is_empty():
