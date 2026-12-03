@@ -264,7 +264,7 @@ say so and ask rather than quietly working around it. The reasons are in `docs/r
 - **The sector strip draws who is HERE; the star chart draws everybody**
 - **Materials are prerequisites, not a second currency** — and ALLOY failed that test and is gone
 - **Heat capacity comes off a thermal module and nowhere else**
-- **An AI crewmate is a PLAYER, not a service** — it joins by lobby code, takes a seat out of eight, and holds its own `Run`
+- **An AI crewmate is a PLAYER, not a service** — it joins by lobby code, takes a seat out of seven, and holds its own `Run`
 - **The bot's brain is behind a file mailbox, and the shot clock is not optional**
 - **One pilot model, two callers** — `Policy` is the simulator's competent player, and the bot flies it
 - **A wingman follows the seats that arrived before it, and holding is a move**
@@ -323,6 +323,6 @@ it was cut on Oct 22.)
 
 Open, in rough order: the `Run` singleton is still the largest single obstacle to
 anything the host has to hold four of (`docs/netcode.md` §5); `PartyScale` is linear
-with no ceiling and was measured at two to four, so an eight-player custodian is allowed
+with no ceiling and was measured at two to four, so a seven-player custodian is allowed
 and untuned; and `_push_roster_to` sends the whole roster to everyone on every presence
 change, which is O(n²) and invisible at four.

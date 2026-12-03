@@ -1,11 +1,11 @@
 # THREE KELVIN — Co-op Design
 > **Read this first (Oct 20).** The currency this doc calls *scrap* was renamed
 > **credits** and is the only currency. Materials are items in the hold
-> (`MaterialData`), not a `RunState.materials` dictionary. The party cap is eight
+> (`MaterialData`), not a `RunState.materials` dictionary. The party cap is seven (Jon, Dec 2)
 > (`NetTransport.MAX_PLAYERS`); the design is still tuned at four. Extraction and
 > the hangar are not built.
 
-*An extraction deckbuilder for one to eight ships, tuned at four. Draft v0.3 — living document. Companion to `design-doc.md`. v0.1 assumed roguelite resets; v0.2 replaced that with persistent collections and extraction stakes; v0.3 adds the heat-death frame, the two-doors rule, and §0 — which is measured rather than argued.*
+*An extraction deckbuilder for one to seven ships, tuned at four. Draft v0.3 — living document. Companion to `design-doc.md`. v0.1 assumed roguelite resets; v0.2 replaced that with persistent collections and extraction stakes; v0.3 adds the heat-death frame, the two-doors rule, and §0 — which is measured rather than argued.*
 
 ---
 
