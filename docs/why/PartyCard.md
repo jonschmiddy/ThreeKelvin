@@ -42,3 +42,14 @@ the pixel font's 8 px that fits the panel with a margin, so it stays crisp and r
 a stamp; it has a one-pixel dark shadow at its own scale. The wreck under it is grey and
 faded (a small greyscale canvas shader, `grey()`, and alpha 0.45), so the red word is the
 loudest thing in the panel.
+
+## Guns on the ship
+
+Jon, Dec 2: the party screen draws every ship's weapons, yours and each partner's,
+with the same passive `MountPoints` the cutaway, the yard and the ship select use since
+guns went on the ship (Probate's mounts included). A partner's fitted parts were already
+on the wire in their build (`ShipBuild.parts`: slot, mount, manufacturer, id), so this
+needed no new message: `fitted_of` turns them into copies of the catalogue's parts with
+the sender's mount, never writing onto the shared entry. The mounts are rebuilt only
+when the build is a new object (`build_of` hands back the same one while it is
+unchanged). On a destroyed ship the guns take the wreck's grey material and its fade.

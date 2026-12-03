@@ -185,6 +185,11 @@ This is cheap to raise and very expensive to have forgotten.
    tank, credits and the hold's shape, as `PartyKit.local()` packs it, a fifth
    argument to `_report_presence_at_host`. A 21 build sends a presence one
    argument short and its card would show no fuel, credits or hold.
+23: SEVEN PLAYERS, NOT EIGHT (Jon, Dec 2: six partners, one PARTY panel each;
+   `NetTransport.MAX_PLAYERS`). No message changed, but the meaning of a count
+   did: a fight's `party` and `paid` are clamped to the cap on read, so an
+   eight-seat build's fight of eight reads as seven here and its hull and pay
+   disagree. Bumped so the two builds refuse each other at the door.
 ```
 
 ## Take timeout

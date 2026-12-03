@@ -109,8 +109,8 @@ THE GRID is whichever of 3 x 2 and 2 x 3 gives a 6 x 6 hold the bigger cells
 (`best_grid`, judged with the widest heavy hull). At the game's 960 x 540 that is 3 x 2,
 panels about 222 x 239, a 6 x 6 hold at 10 px cells.
 
-SEVEN PARTNERS: MAX_PLAYERS is 8, so a seventh partner has no panel. Jon is deciding;
-until then the first six by arrival are drawn and the seventh is not (TODO in `_order`).
+SIX PARTNERS AT MOST: the game holds seven players (Jon, Dec 2, `NetTransport.MAX_PLAYERS`),
+so the six panels always hold every partner.
 
 YOUR COLUMN no longer lists your fitted parts (Jon): the freed height goes to your ship,
 which takes whatever the hold leaves.

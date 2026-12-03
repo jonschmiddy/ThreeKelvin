@@ -7,7 +7,7 @@ extends Node
 ## Bump on any change to the messages or the meaning of their fields.
 ## Cheap to raise, very expensive to forget: a mismatch is refused at the door.
 ## Why: docs/why/NetSession.md#protocol-versions
-const PROTOCOL: int = 22
+const PROTOCOL: int = 23
 
 ## Generous: giving up early costs a wreck, assuming costs the party's economy.
 ## Why: docs/why/NetSession.md#take-timeout
@@ -153,7 +153,7 @@ const FLIGHT_SHAPE_MAX := 3
 ## Claims one system may hold: its own things and sixteen wrecks full to the stride.
 ## Why: docs/why/NetSession.md#claim-caps
 const CLAIMS_PER_NODE := MapGen.JETSAM_STRIDE * 16
-## Claims the whole party may hold: about twice a galaxy stripped bare by eight ships.
+## Claims the whole party may hold: about twice a galaxy stripped bare by seven ships.
 const CLAIMS_MAX := 16384
 ## The longest text a fitted part may carry (its id, who built it): four times the catalogue's longest.
 ## Why: docs/why/NetSession.md#kept-builds

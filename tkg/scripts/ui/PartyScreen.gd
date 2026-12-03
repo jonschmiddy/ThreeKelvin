@@ -107,6 +107,11 @@ func _build_mine() -> Control:
 	_me_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_me_art.bob(1, 0.19)
 	_me_box.add_child(_me_art)
+	# Your weapons on your hull, as the cutaway draws them; nothing here can be lifted.
+	var guns := MountPoints.new()
+	_me_art.add_child(guns)
+	guns.attach(_me_art)
+	guns.passive()
 	_me_box.resized.connect(_fit_me)
 	col.add_child(_me_box)
 	_me_facts = Control.new()
@@ -182,8 +187,7 @@ func _refresh() -> void:
 	_refresh_hold()
 
 
-## Partners in arrival order, one panel each, wherever they are.
-## TODO(7th partner): MAX_PLAYERS is 8, so a 7th partner has no panel; Jon is deciding. Not drawn yet.
+## Partners in arrival order, one panel each, wherever they are. Six fit: MAX_PLAYERS is 7.
 func _order() -> Array[int]:
 	var out: Array[int] = []
 	for s: Dictionary in Net.partners():

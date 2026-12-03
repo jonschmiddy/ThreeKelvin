@@ -117,11 +117,11 @@ test("a frame the size of the game's buffer passes, one byte more does not", () 
 
 // --- the bucket ---------------------------------------------------------------
 
-test("the limits sit well above what a party of eight sends", () => {
+test("the limits sit well above what a party of seven sends", () => {
 	// NetSession.SPOT_EVERY_MS = 150: a ship on a map, frames a second.
 	const spot = 1000 / 150;
 	const guest = spot; // to the host alone
-	const host = 8 * spot * 7; // every ship's spot, one frame to each guest
+	const host = 7 * spot * 6; // every ship's spot, one frame to each guest
 	assert.ok(RATE.client.perSecond >= 10 * guest, "a guest's limit is under ten times what it sends");
 	assert.ok(RATE.host.perSecond >= 4 * host, "the host's limit is under four times what it sends");
 	for (const r of [RATE.host, RATE.client]) {
@@ -171,7 +171,7 @@ function passed(role, perSecond, seconds) {
 test("an hour of the busiest real party never empties a bucket", () => {
 	const spot = 1000 / 150;
 	// Twice the derived peak each, for the frames that are not spots.
-	const host = passed("host", 2 * 8 * spot * 7, 3600);
+	const host = passed("host", 2 * 7 * spot * 6, 3600);
 	assert.equal(host.ok, host.total, "the host was cut off");
 	const guest = passed("client", 2 * spot, 3600);
 	assert.equal(guest.ok, guest.total, "a guest was cut off");
@@ -180,7 +180,7 @@ test("an hour of the busiest real party never empties a bucket", () => {
 test("a stalled connection that then delivers ten seconds at once is not cut off", () => {
 	const spot = 1000 / 150;
 	const host = admitted(1, "host", 0);
-	const backlog = Math.ceil(10 * 8 * spot * 7);
+	const backlog = Math.ceil(10 * 7 * spot * 6);
 	for (let i = 0; i < backlog; i++) assert.equal(takeToken(host, 60000, RATE.host), true, `frame ${i}`);
 });
 
@@ -250,8 +250,8 @@ test("the game still says what the limits were built on", () => {
 	holds(session, "const HANDSHAKE_TIMEOUT: float = 10.0", "relay/src/limits.js SILENT_MS must stay longer than this: change it to match.");
 
 	const seats = "relay/src/limits.js RATE was worked out for a party of this size: work it out again.";
-	holds("tkg/scripts/net/NetTransport.gd", "const MAX_PLAYERS: int = 8", seats);
-	holds("relay/src/index.js", "const MAX_PLAYERS = 8;", seats);
+	holds("tkg/scripts/net/NetTransport.gd", "const MAX_PLAYERS: int = 7", seats);
+	holds("relay/src/index.js", "const MAX_PLAYERS = 7;", seats);
 });
 
 // --- the real relay, on stand-in sockets --------------------------------------
@@ -415,14 +415,14 @@ test("the door's answers are the ones it gave", async () => {
 		assert.deepEqual(frames(second), ["DENY That code is already hosting a party."]);
 
 		const guests = [];
-		for (let i = 0; i < 7; i++) {
+		for (let i = 0; i < 6; i++) {
 			const g = await join("client");
 			await room.webSocketMessage(g, dataFrame(30, 1));
 			guests.push(g);
 		}
-		const ninth = await join("client");
-		assert.deepEqual(frames(ninth), ["DENY The party is full."]);
-		assert.equal(ctx.sockets.filter((ws) => ws.attachment && !ws.attachment.gone).length, 8);
+		const eighth = await join("client");
+		assert.deepEqual(frames(eighth), ["DENY The party is full."]);
+		assert.equal(ctx.sockets.filter((ws) => ws.attachment && !ws.attachment.gone).length, 7);
 		assert.equal(host.closed, null);
 	});
 });
@@ -495,7 +495,7 @@ test("a guest that never speaks gives its seat back when the next ship arrives",
 		const { room, join } = party();
 		const host = await join("host");
 		const quiet = [];
-		for (let i = 0; i < 7; i++) quiet.push(await join("client"));
+		for (let i = 0; i < 6; i++) quiet.push(await join("client"));
 		const talker = quiet.pop();
 		await room.webSocketMessage(talker, dataFrame(30, 1));
 

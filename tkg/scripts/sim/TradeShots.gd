@@ -109,6 +109,9 @@ func _party(n: int) -> void:
 		var id := 2 + i
 		var b := ShipBuild.showroom(DB.hull_for(c[1], c[2]))
 		b.pilot = c[0]
+		# the weapons that chassis launches with, on their mounts
+		for m in YardMounts.kit_for(c[1], c[2], 0):
+			b.parts.append(ShipBuild.part_entry(m))
 		b.hp = int(b.max_hp * float(c[4]))
 		b.heat = int(b.heat_cap * float(c[5]))
 		b.dead = c[3] == &"lost"

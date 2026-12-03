@@ -53,6 +53,9 @@ var _lit := 0
 var _gift := Vector2i.ZERO
 var _flash_until := 0
 var _box: Control
+## Their fitted weapons, drawn on the hull as the cutaway draws them (passive, guns only).
+var _guns: MountPoints
+var _guns_of: ShipBuild = null
 var _stamp: Control
 var _art: ShipView
 ## The ship's drawn pixels at 1x on its full sheet, and where they sit in its canvas.
@@ -86,6 +89,12 @@ func setup(peer: int, on_can: Callable, on_drop: Callable) -> void:
 	_art.follow_peer(id)
 	_art.bob(1, 0.19)
 	_box.add_child(_art)
+	_guns = MountPoints.new()
+	_art.add_child(_guns)
+	_guns.attach(_art)
+	_guns.passive()
+	# (greyed with a destroyed wreck: the guns take the hull's material)
+	_guns.use_parent_material = true
 	resized.connect(_layout)
 	refresh()
 
@@ -94,9 +103,36 @@ func setup(peer: int, on_can: Callable, on_drop: Callable) -> void:
 func refresh() -> void:
 	_b = Net.build_of(id)
 	_kit = Net.kit_of(id)
+	_fit_guns()
 	_state = state_of(id)
 	_where = where_text(id, _state)
 	_layout()
+
+
+## The partner's weapons on the hull their build says, when the build is a new one.
+func _fit_guns() -> void:
+	if _guns == null or _b == _guns_of:
+		return
+	_guns_of = _b
+	_guns.ship = _b.hull if _b != null else null
+	_guns.fitted = fitted_of(_b)
+	_guns.refresh()
+
+
+## What a partner's build has bolted on, as parts the mounts can draw: each one a copy of
+## the catalogue's, so the sender's mount is never written onto the shared entry.
+static func fitted_of(b: ShipBuild) -> Array[ModuleData]:
+	var out: Array[ModuleData] = []
+	if b == null:
+		return out
+	for part in b.parts:
+		var base := ShipBuild.art_for(part)
+		if base == null:
+			continue
+		var m := base.duplicate() as ModuleData
+		m.mount = int(part.get("mount", 0))
+		out.append(m)
+	return out
 
 
 static func state_of(peer: int) -> StringName:
