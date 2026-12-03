@@ -313,28 +313,68 @@ func _lift(ci: CanvasItem) -> void:
 		pixel_line(ci, Vector2i(lift.x + 10, deck - 8), cut_now, LANCE)
 
 
-## The carrier pushing his tub (Jon, Dec 3: "swings his arms while he pushes the cart with his body"): each walk
-## frame's legs (rows PUSH_HIP down) under one still upper body, the frame whose hand reaches furthest forward
-## (PUSH_ARMS: its hand 14 right of the frame's left and 18 over his feet, where the tub's handle meets it),
-## leaned a pixel into the push.
-const PUSH_ARMS := 2
-const PUSH_HIP := 29
+## The carrier pushing his tub (Jon, Dec 3: "swings his arms while he pushes the cart with his body", then "he's
+## floating along as the cart is pushed"): each walk frame's legs under a standing frame's upper body (PUSH_BASE),
+## its hanging forearm painted out and drawn reaching forward to the handle, both hands on it; the body leaned a
+## pixel into the push and riding the stride (PUSH_BOB), the elbow bending on the passing frames (PUSH_ELBOW).
+## The hand ends 18-19 px right of the frame's left, 21 over his feet: the handle's top (`ShipRoomProbateCrew`).
+const PUSH_BASE := 0
+const PUSH_HIP := 28
+## Per walk frame: the upper body's drop (down on the contact frames 2 and 6, up on the passing frames 0 and 4)
+## and the forearm's reach (a pixel shorter as the elbow bends on the passing frames, out as he drives).
+const PUSH_BOB := [-1, 0, 1, 0, -1, 0, 1, 0]
+const PUSH_ELBOW := [-1, 0, 0, 0, -1, 0, 0, 0]
+const PUSH_SKIN := Color8(225, 177, 155)
+const PUSH_SKIN_LO := Color8(200, 145, 125)
+const FAR_HAND := Color8(170, 120, 100)
 static func push_strip(src: Texture2D, fw: int) -> Texture2D:
 	if src == null:
 		return null
 	var img := src.get_image()
 	img.convert(Image.FORMAT_RGBA8)
-	var out := img.duplicate() as Image
+	var out := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
 	var fh := img.get_height()
 	for fr in img.get_width() / fw:
-		out.fill_rect(Rect2i(fr * fw, 0, fw, PUSH_HIP), Color(0, 0, 0, 0))
-		for y in PUSH_HIP:
-			for x in fw - 1:
-				out.set_pixel(fr * fw + x + 1, y, img.get_pixel(PUSH_ARMS * fw + x, y))
-		for y in range(PUSH_HIP, fh):
+		var ox := fr * fw
+		var dy: int = PUSH_BOB[fr % 8]
+		var ex: int = PUSH_ELBOW[fr % 8]
+		# the legs, a row above the hip so a raised body leaves no gap, the walk's swinging hands painted out
+		for y in range(PUSH_HIP - 1, fh):
 			for x in fw:
-				out.set_pixel(fr * fw + x, y, img.get_pixel(fr * fw + x, y))
+				out.set_pixel(ox + x, y, _unhand(img, ox, x, y, y < 32))
+		# the standing body over them, its hanging forearm painted out, leaned and bobbing
+		for y in PUSH_HIP:
+			for x in fw:
+				var c := _unhand(img, PUSH_BASE * fw, x, y, y >= 22)
+				if c.a <= 0.0 or x + 1 >= fw or y + dy < 0:
+					continue
+				out.set_pixel(ox + x + 1, y + dy, c)
+		# the forearm from the elbow out to the handle, and both hands on it
+		var r := 23 + dy
+		for x in range(12, 18 + ex):
+			out.set_pixel(ox + x, r, PUSH_SKIN)
+			out.set_pixel(ox + x, r + 1, PUSH_SKIN_LO)
+		for y in range(r - 1, r + 2):
+			out.set_pixel(ox + 18 + ex, y, PUSH_SKIN)
+		out.set_pixel(ox + 19 + ex, r - 1, FAR_HAND)
+		out.set_pixel(ox + 19 + ex, r, FAR_HAND)
 	return ImageTexture.create_from_image(out)
+
+
+## A frame's pixel with a hand or forearm (skin, when `clear`) replaced by the nearest non-skin pixel left of it.
+static func _unhand(img: Image, ox: int, x: int, y: int, clear: bool) -> Color:
+	var c := img.get_pixel(ox + x, y)
+	if not clear or not _skin(c):
+		return c
+	for k in range(x - 1, -1, -1):
+		var l := img.get_pixel(ox + k, y)
+		if l.a > 0.0 and not _skin(l):
+			return l
+	return Color(0, 0, 0, 0)
+
+
+static func _skin(c: Color) -> bool:
+	return c.a > 0.0 and c.r > 0.7 and c.g > 0.43 and c.g < 0.75 and c.b < 0.63
 
 
 ## A walker of the Korvan and Solari rooms (yard.json's crew), its frame `fr` of 8, mirrored about x when left.

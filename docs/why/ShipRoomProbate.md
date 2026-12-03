@@ -60,14 +60,17 @@ them. The three rooms' light and shadow, at the same frame (switched off and dif
 | Light on the hulls | its berth's band (light7), graded down the hull (off: bellies 52 brighter), moving lights (off: 37 darker) | the furnace wall's key, hull lights, floor bounce, rim where it faces a light, brass catching fire | the room's map, even | the cones, whole where a hull stands in one, a halo between |
 | Pools on the floor | under the work lamps, the welder's pool | big warm fields (fields.png) | the welders' small pools | the cones' footprints, the welders' pools |
 | Shadows | crane load on the hulls (332 px, 14 darker: not the drama), posts side-lit | dark between the fields | the hook line on the wall, the welders' hull shadows on the floor | the same, plus every hull and post cutting the cones: shadows on the floor and wall (43,000 px, 15 darker) |
-| Darkness between | dark blue floor and wall between the cones | dark between the fields | none: 0.40 everywhere | the ambient 0.20 lower (`AMB_CUT`) |
-| Contrast over the hull band (p90 - p10) | 113 | 77 | 49 | 76 |
+| Darkness between | dark blue floor and wall between the cones | dark between the fields | none: 0.40 everywhere | the ambient 0.28 lower (`AMB_CUT`) |
+| Contrast over the hull band (p90 - p10) | 113 | 77 | 49 | 117 |
 
 What Probate gained (`ship_room_probate.gdshader` `cones`, `ShipRoomProbate.CONE_*`): each of the four roof lamps
-throws a stepped cone from its shade (0.34 px wide per row down each side, strength 1.3, gone by 420 px) with a soft
-halo out to 2.6 widths at 0.35, so the light hull, between two lamps, still takes some. On the hall the hulls
+throws a stepped cone from its shade (0.34 px wide per row down each side, strength 2.8, gone by 420 px) with a soft
+halo out to 2.6 widths at 0.28, so the light hull, between two lamps, still takes some. Jon, Dec 3 (1B): "bring it
+up to Korvan's drama": the cones went from 1.3 to 2.8 and the ambient cut from 0.20 to 0.28, so the contrast went
+from 76 to 117 (Korvan 113) while the room's mean rose (31.6 to 38.4): brighter cones, darker gaps, not a darker
+room. The light hull sits at 69 on average, the heavy at 64, the medium at 62. On the hall the hulls
 and posts block each cone along its ray (five points), so they throw their shadows on the floor and the wall;
-what stands in a cone (hulls, crew, parts) takes it whole. The baked ambient drops by 0.20, so the gaps go dark;
+what stands in a cone (hulls, crew, parts) takes it whole. The baked ambient drops by 0.28, so the gaps go dark;
 the torch reaches 210 px at 1.9 (it was 170 at 1.6). Probate's own look stays: rust and bronze, the hook line,
 the sparks. Korvan's ship-darkening that 65359746 turned off was only its crane load's column on its own hulls
 (332 px); it never touched Probate, and its drama is the berth light graded down each hull, which the cones now
@@ -94,10 +97,13 @@ signaller and the sorter are cut, with their baton, their pallet and their sound
   tub: a riding part past x 930 that got there while he was loading goes in (`ShipRoomProbateLife._taken`); one
   that arrives while he is away rides on off the frame. He pushes the tub down the right side, along the front
   and up to the junk heap painted by the left wall, tips it there (the offcuts slide off) and wheels it back
-  empty. Jon, Dec 3: he "swings his arms while he pushes the cart with his body", so while he pushes the loaded
-  tub his body is `carrier_push`: each walk frame's legs under one still upper body, the frame whose hand reaches
-  furthest forward, leaned a pixel into the push, the hand on the handle's top. With the tub empty he walks and
-  his arms swing. The heap is the hall's own, so the floor stays floor A.
+  empty. Jon, Dec 3: he "swings his arms while he pushes the cart with his body", then "doesn't move his upper
+  body when he pushes the cart... he's floating along". While he pushes the loaded tub his body is
+  `carrier_push` (`ShipRoomProbateLife.push_strip`): each walk frame's legs under a standing frame's upper body,
+  its hanging forearm painted out and drawn reaching forward, both hands on the tub's handle (which rises straight
+  from the tub to them); the body leaned a pixel into the push and riding the stride, down on the contact frames
+  and up on the passing ones (`PUSH_BOB`), the elbow bending a pixel on the passing frames (`PUSH_ELBOW`). With the
+  tub empty he walks and his arms swing. The heap is the hall's own, so the floor stays floor A.
 - The lamp tech (`look_rigger`) holds his beam on the light hull's belly gun 14 s at a time and logs at the post
   screen for 2.5 s: the beam is lit on 57 % of frames (`ShipRoomProbateTest` prints it).
 - The two cutters ride lift 612; three welders (`life_welder_strip`, Korvan's grinder tech) work the bellies from
@@ -120,6 +126,15 @@ stands, so theirs reads as a floor falling off into the dark (Korvan 73 to 14 in
 bottom). Probate's was as dark as the band already at row 360 (19 to 13), and Probate used the default blue-black
 band, so its tiles seemed to stop in a flat band. Now the floor takes the roof lamps' light (see Drama) and fades
 only 40 % into a warm black (`ShipRoomProbate.fall_top`, `band_colour`), so its tiles and seams reach the bottom.
+
+Jon, Dec 3 (2B): "The floor near the bottom is at the wrong angle compared to the rest of the floor." The mock's
+hall painted the floor in perspective down to its seam at row 406 and filled the rows under it with a copy of rows
+309-406: the copied slanted seams restarted at their own positions and slants (a kink at row 406, and a join at
+x 480), and the horizontal seams kept their 45-52 px spacing instead of widening (the painted ones widen about
+15 % a row: 262, 309, 354, 406). `tools/dev/probate_hangar/floor_extend.py` rebuilds rows 407-539 from the last
+painted tile row: every painted seam carried straight on along its own line (one more past each edge), new
+horizontal seams at 466 and 535, each new tile the painted tile above stretched between its own seams, the brick
+pile at the left not carried down. Korvan's floor is painted flat-on to the bottom, so it never needed this.
 
 ## Swappable
 

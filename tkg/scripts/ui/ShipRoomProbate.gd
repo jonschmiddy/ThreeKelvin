@@ -20,12 +20,12 @@ const ROOF := [60, 300, 540, 780]
 ## CONE_K strong, fading out by CONE_REACH px; AMB_CUT off the baked ambient. Why: docs/why/ShipRoomProbate.md#drama
 const CONE_Y := 62.0
 const CONE_W := 0.34
-const CONE_K := 1.3
+const CONE_K := 2.8
 const CONE_REACH := 420.0
-const AMB_CUT := 0.2
+const AMB_CUT := 0.28
 ## Each cone's soft halo (its share of the cone's strength, out to this many cone widths): the light hull, between
 ## two lamps, still takes some.
-const HALO := Vector2(0.35, 2.6)
+const HALO := Vector2(0.28, 2.6)
 const FALL_TOP := 0.4
 
 var line: ShipRoomProbateLine

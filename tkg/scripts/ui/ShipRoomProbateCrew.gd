@@ -243,7 +243,7 @@ func _draw_carrier(ci: CanvasItem) -> void:
 	var cy := fy
 	var tilt := 0.0
 	if walking and absf(r.dir.x) > 0.5:
-		cx = x + int(signf(r.dir.x)) * 20
+		cx = x + int(signf(r.dir.x)) * 21
 	elif walking:
 		cy = fy + (7 if r.dir.y > 0.0 else -7)
 	elif r.job == &"load":
@@ -256,11 +256,11 @@ func _draw_carrier(ci: CanvasItem) -> void:
 	walker_shadow(ci, body, x, fy, fr, left, 0.35)
 	var hs := signi(x - cx)
 	if cart_behind:
-		_cart(ci, cx, cy, r.load, tilt, hs)
+		_cart(ci, cx, cy, r.load, tilt, hs, body == &"carrier_push")
 	ShipRoomProbateLife.contact_shadow(ci, x - 7, x + 7, fy, 3, 0.5)
 	life.walker(ci, body, x, fy, fr, left)
 	if not cart_behind:
-		_cart(ci, cx, cy, r.load, tilt, hs)
+		_cart(ci, cx, cy, r.load, tilt, hs, body == &"carrier_push")
 	if r.job == &"tip" and r.u > 0.15 and r.u < 0.8:
 		# the offcuts sliding off the bed into the heap
 		for k in 5:
@@ -272,7 +272,7 @@ func _draw_carrier(ci: CanvasItem) -> void:
 ## The cart: a scrap tub on two wheels (27 px, rusted steel with a lit rim), its handle toward him (`hs`: -1 he is
 ## left of it, 1 right, 0 straight behind it), the offcuts poking over the rim, tipped toward the heap by `tilt`
 ## (0 level, 1 its left end 8 rows down).
-func _cart(ci: CanvasItem, cx: int, feet: int, load: int, tilt: float, hs: int) -> void:
+func _cart(ci: CanvasItem, cx: int, feet: int, load: int, tilt: float, hs: int, held: bool = false) -> void:
 	ShipRoomProbateLife.contact_shadow(ci, cx - 14, cx + 14, feet, 3, 0.6)
 	for wx: int in [-10, 6]:
 		var wy := feet - 5 + mini(_drop(tilt, wx + 2), 3)
@@ -282,9 +282,15 @@ func _cart(ci: CanvasItem, cx: int, feet: int, load: int, tilt: float, hs: int) 
 	# the handle: two pixels thick, from the tub's near end up to his hands
 	var hx := cx + hs * 14 if hs != 0 else cx
 	var hy := feet - 10 + _drop(tilt, hx - cx)
-	for i in 10:
-		var px := hx + hs * (i / 3)
-		ci.draw_rect(Rect2(px, hy - i, 2, 1), PLATE_INK if i == 9 else TRUCK)
+	if held:
+		# held: straight up from the tub's near end to his hands, 21 rows over his feet (`push_strip`)
+		hx = cx + hs * 13
+		for i in 12:
+			ci.draw_rect(Rect2(hx - (1 if hs > 0 else 0), hy - i, 2, 1), PLATE_INK if i == 11 else TRUCK)
+	else:
+		for i in 10:
+			var px := hx + hs * (i / 3)
+			ci.draw_rect(Rect2(px, hy - i, 2, 1), PLATE_INK if i == 9 else TRUCK)
 	for dx in range(-13, 14):
 		var top: int = feet - 15 + _drop(tilt, dx)
 		var bot: int = top + (7 if absi(dx) < 12 else 5)
