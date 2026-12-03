@@ -32,10 +32,11 @@ const FALL_TOP := 0.2
 ## The hulls' own light (Jon, Dec 3: "the korvan/solari ships are evenly lit all over, but the probate's ships are
 ## unevenly lit and all three are white with light at some parts"): an even key (rgb, strength) graded HULL_GRADE
 ## darker by the belly, the cones only HULL_CONE on a hull and the moving lights HULL_MOVING, short of white.
-const HULL_KEY := Vector4(1.0, 0.92, 0.78, 1.15)
-const HULL_GRADE := 0.45
+const HULL_KEY := Vector4(1.0, 0.92, 0.78, 1.35)
+const HULL_GRADE := 0.5
 const HULL_CONE := 0.12
 const HULL_MOVING := 0.5
+const HULL_CAP := 1.3
 
 var line: ShipRoomProbateLine
 var life: ShipRoomProbateLife
@@ -146,6 +147,7 @@ func _probate_mat(m: int) -> ShaderMaterial:
 	mat.set_shader_parameter(&"hull_grade", HULL_GRADE)
 	mat.set_shader_parameter(&"hull_cone", HULL_CONE)
 	mat.set_shader_parameter(&"hull_moving", HULL_MOVING)
+	mat.set_shader_parameter(&"hull_cap", HULL_CAP)
 	_mats.append(mat)
 	return mat
 

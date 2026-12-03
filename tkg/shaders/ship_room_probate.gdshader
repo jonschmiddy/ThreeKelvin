@@ -65,6 +65,8 @@ uniform vec4 hull_key = vec4(1.0, 0.92, 0.78, 1.0);
 uniform float hull_grade = 0.45;
 uniform float hull_cone = 0.12;
 uniform float hull_moving = 0.5;
+// the most a hull's light may reach (above 1 the paint is lifted, and the roll-off keeps it short of white)
+uniform float hull_cap = 0.95;
 instance uniform vec2 rows = vec2(0.0, 1.0);
 
 varying vec2 fp;
@@ -171,7 +173,7 @@ void fragment() {
 		vec3 K = hull_key.rgb * hull_key.a * g + cones(p, false) * hull_cone + M * hull_moving;
 		K *= lamp_k;
 		float km = max(K.r, max(K.g, K.b));
-		K *= min(1.0, 0.95 / max(km, 1e-6));
+		K *= min(1.0, hull_cap / max(km, 1e-6));
 		vec3 Ks = floor(K / 0.1 + b) * 0.1;
 		vec4 hc = COLOR;
 		vec3 h = hc.rgb * Ks;

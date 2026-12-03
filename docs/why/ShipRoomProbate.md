@@ -82,8 +82,10 @@ lit and all three are white with light at some parts." The cones stamped hot pat
 have their own mode (`ship_room_probate.gdshader` mode 2, `ShipRoomProbate.HULL_*`), as Korvan's hulls do: an even
 warm key over each whole hull, graded down to the belly (45 % darker by its bottom rows, a smoothstep from 30 % of
 its height, read off each hull's own rows), in steps of 0.1, the cones only 12 % on a hull and the moving lights
-(torch, welders) half; capped at 0.95 and rolled off above 0.82 as Korvan's pale plate is, so nothing goes white.
-Near-white pixels on the hulls went from 7.7 % (the heavy) to under 0.1 %. The cones still light the wall, the
+(torch, welders) half; the key at 1.35, up to 1.3 so the paint is lifted as Korvan's hulls are, and rolled off
+above 0.82 as Korvan's pale plate is, so nothing goes white. Measured inside each hull's box at the same frame:
+spread (p90 - p10) 151-194 (Korvan 135-188, Solari 145-201), mean 63-81 (Korvan 64-85), near-white under 0.1 %
+(it was 7.7 % on the heavy), the room's contrast 107 (Korvan 113). The cones still light the wall, the
 floor, the posts and the crew, and the hulls still throw their shadows on the floor and the wall.
 
 Jon, Dec 3: "make sure that the lights on the probate lighting the ships actually have a lamp or something
