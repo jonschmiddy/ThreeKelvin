@@ -9,6 +9,13 @@ extends Node
 var _out := ""
 const WRECK := 5
 const TOWER := 2
+## More partners for the PARTY shot: name, manufacturer, weight.
+const EXTRA: Array = [
+	["OKONKWO", &"korvan", HullData.Weight.LIGHT],
+	["NAKATA", &"korvan", HullData.Weight.HEAVY],
+	["DIALLO", &"solari", HullData.Weight.LIGHT],
+	["BRENNAN", &"probate", HullData.Weight.HEAVY],
+]
 
 
 func _ready() -> void:
@@ -28,10 +35,16 @@ func _run() -> void:
 	Net.dive_seed = Run.galaxy_seed
 	_party(Run.at)
 
-	# 1. PARTY: REYES is a wreck
+	# 1. PARTY: REYES is a wreck, among `crew=N` partners (2 to 6)
+	var crew := clampi(int(Harness.arg("crew", "2")), 2, EXTRA.size() + 2)
+	for i in crew - 2:
+		var e: Array = EXTRA[i]
+		_partner(10 + i, e[0], e[1], e[2], false, Run.at, 3 + i)
+	Sig.party_changed.emit()
 	Router.show_party()
 	await _secs(0.8)
 	_shot("1_party_disabled_partner")
+	_party(Run.at)
 
 	# 2. THE MAP: REYES's wreck beside you, and HITCH REYES on the row
 	Router.show_system()

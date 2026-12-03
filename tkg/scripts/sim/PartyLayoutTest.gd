@@ -24,9 +24,9 @@ func _run() -> void:
 	await get_tree().process_frame
 	for area_size in AREAS:
 		var area := Rect2(Vector2.ZERO, area_size)
-		var g := PartyScreen.best_grid(area_size)
 		var rects := PartyScreen.panel_rects(area)
-		print("  %s: a %dx%d grid of %s panels" % [area_size, g.x, g.y, rects[0].size])
+		print("  %s: a %dx%d grid of %s panels, a 6x6 hold at %.0f px cells" % [area_size,
+			PartyScreen.GRID.x, PartyScreen.GRID.y, rects[0].size, _cell_6x6(rects[0].size)])
 		_panels(area, rects)
 		for n in range(1, PartyScreen.PANELS + 1):
 			for i in n:
@@ -36,11 +36,6 @@ func _run() -> void:
 							for lost in [false, true]:
 								_card(rects[i].size, cols, rows, lost, nat,
 									"%d partners in %s, card %d, hold %dx%d" % [n, area_size, i, cols, rows])
-		var other := Vector2i(2, 3) if g == Vector2i(3, 2) else Vector2i(3, 2)
-		var mine := _cell_6x6(PartyScreen.grid_rects(area, g.x, g.y)[0].size)
-		var theirs := _cell_6x6(PartyScreen.grid_rects(area, other.x, other.y)[0].size)
-		h._ok("the %dx%d grid gives a 6x6 hold %.0f px cells, the %dx%d %.0f" % [g.x, g.y, mine, other.x, other.y, theirs],
-			mine >= theirs)
 	print("  %d cards box-tested; the smallest hold cell was %.0f px" % [_boxes, _worst_cell])
 	h._ok("no hold cell under %.0f px at any party size" % MIN_CELL, _worst_cell >= MIN_CELL)
 	h.verdict("partylayouttest")
@@ -66,7 +61,7 @@ func _panels(area: Rect2, rects: Array[Rect2]) -> void:
 
 
 func _cell_6x6(sz: Vector2) -> float:
-	var p := PartyCard.plan(sz, 6, 6, false, PartyScreen.WIDEST_SHIP)
+	var p := PartyCard.plan(sz, 6, 6, false, SHIPS[2])
 	return p["cell"].size.x if p.has("cell") else 0.0
 
 

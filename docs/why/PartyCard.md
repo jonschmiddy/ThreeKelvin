@@ -5,6 +5,8 @@ The reasoning behind `tkg/scripts/ui/PartyCard.gd`; each heading is referenced f
 Jon, Dec 2, on the PARTY screen page: idea 1 "cards split the space", with A's facts
 (hull, heat, fuel, credits, manufacturer · hull · grade, where they are) plus C's hold grid,
 its ROOM count and the mint landing gap while you hold a part over them: "1A + HOLD".
+Later the same day Jon dropped the ROOM label: the hold drawing and the landing gap
+say it, and the label's line went back to the hold.
 His rule for the round: no empty space. With one partner the card fills the right
 side; with seven it is a seventh of it, and everything on it shrinks to fit.
 
@@ -57,3 +59,11 @@ needed no new message: `fitted_of` turns them into copies of the catalogue's par
 the sender's mount, never writing onto the shared entry. The mounts are rebuilt only
 when the build is a new object (`build_of` hands back the same one while it is
 unchanged). On a destroyed ship the guns take the wreck's grey material and its fade.
+
+## Section gaps
+
+Jon, Dec 2, with the ROOM label gone: more space between the ship and the facts, and
+between the facts and the hold. In the stacked and banded arrangements the height the
+ship at its whole step does not use is shared evenly into the gaps between the sections
+(`_gap`), whole pixels and never under `GAP_MIN` (8 px), so a panel reads as ship /
+facts / hold with clear gaps instead of the ship's box taking all the slack.
