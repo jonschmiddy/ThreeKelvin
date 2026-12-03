@@ -4,7 +4,10 @@ render_mode unshaded;
 // PROBATE'S HOOK LINE, lit as the mock's compose() lights it: a light map at half resolution (one value a
 // 2 x 2 cell, at the cell's centre), stepped 0.2 a step with a 2 x 2 ordered dither; haze stepped 18.
 //   mode 0  the hall: albedo x (L - cast shadows) + the wall's haze + front haze, then the wall lamps' glass
-//   1  anything over the hall (wrecks, parts, belt, lift, crew, posts, hulls): its own colour x L + front haze
+//   1  anything over the hall (wrecks, parts, belt, lift, crew, posts): its own colour x L + front haze
+//   2  a hull: its own even key light, graded from its top to its belly (`rows`), the cones and the moving lights
+//      only faint on it, capped short of white and rolled off (Jon, Dec 3: "the korvan/solari ships are evenly lit
+//      all over, but the probate's ships are unevenly lit"). Why: docs/why/ShipRoomProbate.md#drama
 // The steady light is baked (light_hi/lo, haze_hi/lo: 16 bits over two pictures); the moving lights are added
 // here before the step. Why: docs/why/ShipRoomProbate.md#light
 
@@ -56,7 +59,12 @@ uniform float amb_cut = 0.0;
 uniform vec2 amb_rows = vec2(400.0, 470.0);
 // each cone's soft halo: this much of its strength, out to this many times its width
 uniform vec2 halo = vec2(0.0, 2.0);
-// set on hulls by YardStandSet; unused here (the map lights them)
+// a hull's key (rgb, strength), how far it grades down to the belly, how much of the cones and of the moving
+// lights reach a hull, and its top and bottom rows (set on each hull by YardStandSet)
+uniform vec4 hull_key = vec4(1.0, 0.92, 0.78, 1.0);
+uniform float hull_grade = 0.45;
+uniform float hull_cone = 0.12;
+uniform float hull_moving = 0.5;
 instance uniform vec2 rows = vec2(0.0, 1.0);
 
 varying vec2 fp;
@@ -142,26 +150,13 @@ void fragment() {
 	vec2 p = cell * 2.0 + 1.0;
 	int bi = (int(px.y) & 1) * 2 + (int(px.x) & 1);
 	float b = bi == 0 ? 0.0 : (bi == 1 ? 0.5 : (bi == 2 ? 0.75 : 0.25));
-	float cut = amb_cut * clamp((amb_rows.y - p.y) / (amb_rows.y - amb_rows.x), 0.0, 1.0);
-	vec3 L = max(dec(light_hi, light_lo, uv, l_scale) - vec3(cut), vec3(0.0)) + cones(p, mode == 0);
+	vec3 M = vec3(0.0);
 	for (int i = 0; i < n_pt; i++) {
 		float d = length(p - pt_a[i].xy) / pt_a[i].z;
 		if (d < 1.0) {
-			L += pt_c[i].rgb * pt_a[i].w * (1.0 - d) * (1.0 - d);
+			M += pt_c[i].rgb * pt_a[i].w * (1.0 - d) * (1.0 - d);
 		}
 	}
-	for (int i = 0; i < n_pool; i++) {
-		float d = length((p - pool_a[i].xy) / pool_a[i].zw);
-		if (d < 1.0) {
-			L += pool_c[i].rgb * pool_c[i].a * pow(1.0 - d, 1.3);
-		}
-	}
-	if (mode == 0) {
-		L -= shadows(p);
-	}
-	L *= lamp_k;
-	vec4 share = texture(lamp0, uv);
-	vec3 Ls = floor(L / 0.2 + b) * 0.2 * (1.0 - (1.0 - tired) * share.r);
 	vec3 F = vec3(0.0);
 	for (int i = 0; i < n_front; i++) {
 		float d = length(p - front_a[i].xy) / front_a[i].z;
@@ -170,16 +165,45 @@ void fragment() {
 		}
 	}
 	F = floor(F / 18.0 + b) * 18.0 / 255.0;
-	if (mode == 0) {
-		vec2 fuv = (px + 0.5) / vec2(960.0, 540.0);
-		vec3 a = texture(albedo, fuv).rgb;
-		vec3 H = floor(dec(haze_hi, haze_lo, uv, h_scale) / 18.0 + b) * 18.0 * (1.0 - (1.0 - tired) * share.g);
-		vec3 rgb = a * Ls + H / 255.0 + F;
-		vec4 e = texture(glass, fuv);
-		float f = e.a * (px.x < 110.0 ? tired : 1.0);
-		COLOR = vec4(mix(rgb, e.rgb, f), 1.0);
+	if (mode == 2) {
+		float u = clamp((px.y - rows.x) / max(1.0, rows.y - rows.x), 0.0, 1.0);
+		float g = 1.0 - hull_grade * smoothstep(0.3, 1.0, u);
+		vec3 K = hull_key.rgb * hull_key.a * g + cones(p, false) * hull_cone + M * hull_moving;
+		K *= lamp_k;
+		float km = max(K.r, max(K.g, K.b));
+		K *= min(1.0, 0.95 / max(km, 1e-6));
+		vec3 Ks = floor(K / 0.1 + b) * 0.1;
+		vec4 hc = COLOR;
+		vec3 h = hc.rgb * Ks;
+		vec3 kk = vec3(0.82);
+		h = mix(h, kk + (1.0 - kk) * (1.0 - exp(-(h - kk) / (1.0 - kk))), step(kk, h));
+		COLOR = vec4(h + F, hc.a);
 	} else {
-		vec4 c = COLOR;
-		COLOR = vec4(c.rgb * Ls + F, c.a);
+		float cut = amb_cut * clamp((amb_rows.y - p.y) / (amb_rows.y - amb_rows.x), 0.0, 1.0);
+		vec3 L = max(dec(light_hi, light_lo, uv, l_scale) - vec3(cut), vec3(0.0)) + cones(p, mode == 0) + M;
+		for (int i = 0; i < n_pool; i++) {
+			float d = length((p - pool_a[i].xy) / pool_a[i].zw);
+			if (d < 1.0) {
+				L += pool_c[i].rgb * pool_c[i].a * pow(1.0 - d, 1.3);
+			}
+		}
+		if (mode == 0) {
+			L -= shadows(p);
+		}
+		L *= lamp_k;
+		vec4 share = texture(lamp0, uv);
+		vec3 Ls = floor(L / 0.2 + b) * 0.2 * (1.0 - (1.0 - tired) * share.r);
+		if (mode == 0) {
+			vec2 fuv = (px + 0.5) / vec2(960.0, 540.0);
+			vec3 a = texture(albedo, fuv).rgb;
+			vec3 H = floor(dec(haze_hi, haze_lo, uv, h_scale) / 18.0 + b) * 18.0 * (1.0 - (1.0 - tired) * share.g);
+			vec3 rgb = a * Ls + H / 255.0 + F;
+			vec4 e = texture(glass, fuv);
+			float f = e.a * (px.x < 110.0 ? tired : 1.0);
+			COLOR = vec4(mix(rgb, e.rgb, f), 1.0);
+		} else {
+			vec4 c = COLOR;
+			COLOR = vec4(c.rgb * Ls + F, c.a);
+		}
 	}
 }

@@ -285,10 +285,12 @@ func _room() -> void:
 	h._ok("the flashlight's beam fades into the plating, never ends hard (%.3f at its end, under 0.08)" % hard, hard < 0.08)
 	h._ok("the walking crew never went through a hull or a post, nor stood in front of the cut (%s)" % ", ".join(crew_bad.slice(0, 6)), crew_bad.is_empty())
 	var hall := (room.under.get_child(0) as CanvasItem).material as ShaderMaterial
-	var lit := room.hull_material() as ShaderMaterial
-	h._ok("solid things: the hall takes the wall's haze (mode 0), the hulls, posts and life only the light (mode 1)",
+	var lit := room.thing_material() as ShaderMaterial
+	var hm := room.hull_material() as ShaderMaterial
+	h._ok("solid things: the hall takes the wall's haze (mode 0), posts and life only the light (mode 1), the hulls"
+		+ " their own key (mode 2)",
 		hall.get_shader_parameter(&"mode") == 0 and lit.get_shader_parameter(&"mode") == 1
-		and room.thing_material() == lit)
+		and hm.get_shader_parameter(&"mode") == 2)
 	h._ok("the roof lamps answer a launch's smoke (%d)" % room.ceiling_lamps().size(), room.ceiling_lamps().size() == 4)
 	_welders(room)
 	front.free()

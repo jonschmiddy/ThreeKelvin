@@ -77,6 +77,28 @@ the sparks. Korvan's ship-darkening that 65359746 turned off was only its crane 
 (332 px); it never touched Probate, and its drama is the berth light graded down each hull, which the cones now
 give Probate in their own way.
 
+Jon, Dec 3: "It's weird that the korvan/solari ships are evenly lit all over, but the probate's ships are unevenly
+lit and all three are white with light at some parts." The cones stamped hot patches on the hulls. Now the hulls
+have their own mode (`ship_room_probate.gdshader` mode 2, `ShipRoomProbate.HULL_*`), as Korvan's hulls do: an even
+warm key over each whole hull, graded down to the belly (45 % darker by its bottom rows, a smoothstep from 30 % of
+its height, read off each hull's own rows), in steps of 0.1, the cones only 12 % on a hull and the moving lights
+(torch, welders) half; capped at 0.95 and rolled off above 0.82 as Korvan's pale plate is, so nothing goes white.
+Near-white pixels on the hulls went from 7.7 % (the heavy) to under 0.1 %. The cones still light the wall, the
+floor, the posts and the crew, and the hulls still throw their shadows on the floor and the wall.
+
+Jon, Dec 3: "make sure that the lights on the probate lighting the ships actually have a lamp or something
+physical... the lights currently come from nothing." Every light now starts on a lamp you can see, hung in the
+banners' gaps so none covers a banner, a hull or anything clickable (`ShipRoomProbateLife.CAGED`, `FLOODS`):
+
+- Three caged industrial lamps on cords from the roof (x 62, 318, 540; a dark shade, a wire cage, a warm bulb):
+  three of the cones start at their bulbs (row 52), and the hook line's shadows on the wall are thrown from them.
+- The work lamp over the cut (x 764) is the fourth cone's source (it was a cone at x 780 from nothing).
+- A row of small floods under the rail (x 206, 428, 652, 903), each on a rod, its lens lit and its warm light
+  spilling down toward the ships: the hulls' even key comes from this row and the caged lamps, from above.
+- The four amber marks on the truss that stood for "roof lamps" are gone; they lit nothing.
+
+All of it is warm (tungsten: the bulbs and lenses `LAMP_GLOW`, the cones and the key `ROOF_LAMP` and `HULL_KEY`).
+
 ## Solid things
 
 Jon, Dec 1: falling and riding parts are solid; no light behind them shows through. The rule (build

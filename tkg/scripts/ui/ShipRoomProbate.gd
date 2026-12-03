@@ -14,11 +14,13 @@ const MAX_SHADES := 10
 const MASK_SHADER := preload("res://shaders/ship_room_probate_mask.gdshader")
 ## The rows the line's mask covers (the wall, with a row to spare).
 const MASK_H := 208
-const ROOF := [60, 300, 540, 780]
+## Where each cone starts: on a lamp you can see (Jon, Dec 3: "make sure that the lights... actually have a lamp or
+## something physical"): the three caged lamps hung in the banners' gaps (`ShipRoomProbateLife.CAGED`, their
+## bulbs) and the work lamp over the cut (its face).
+const ROOF := [Vector2(62, 52), Vector2(318, 52), Vector2(540, 52), Vector2(764, 42)]
 ## The roof lamps' cones (Jon, Dec 3: "the lighting isn't as good as the previous two rooms... what happened to the
-## dramatic lighting and shadows?"): from each lamp's shade (row CONE_Y), CONE_W px wide per row down each side,
+## dramatic lighting and shadows?"): from each lamp (`ROOF`), CONE_W px wide per row down each side,
 ## CONE_K strong, fading out by CONE_REACH px; AMB_CUT off the baked ambient. Why: docs/why/ShipRoomProbate.md#drama
-const CONE_Y := 62.0
 const CONE_W := 0.34
 const CONE_K := 2.8
 const CONE_REACH := 420.0
@@ -27,11 +29,20 @@ const AMB_CUT := 0.28
 ## two lamps, still takes some.
 const HALO := Vector2(0.28, 2.6)
 const FALL_TOP := 0.2
+## The hulls' own light (Jon, Dec 3: "the korvan/solari ships are evenly lit all over, but the probate's ships are
+## unevenly lit and all three are white with light at some parts"): an even key (rgb, strength) graded HULL_GRADE
+## darker by the belly, the cones only HULL_CONE on a hull and the moving lights HULL_MOVING, short of white.
+const HULL_KEY := Vector4(1.0, 0.92, 0.78, 1.15)
+const HULL_GRADE := 0.45
+const HULL_CONE := 0.12
+const HULL_MOVING := 0.5
 
 var line: ShipRoomProbateLine
 var life: ShipRoomProbateLife
 var _room_mat: ShaderMaterial
 var _lit_mat: ShaderMaterial
+## The hulls' own material (mode 2): their even key light (`HULL_*`).
+var _hull_mat: ShaderMaterial
 var _mats: Array[ShaderMaterial] = []
 var _layers: Array[Layer] = []
 var _shown := -1
@@ -73,7 +84,7 @@ func band_colour() -> Color:
 
 
 func hull_material() -> Material:
-	return _lit_mat
+	return _hull_mat
 
 
 func thing_material() -> Material:
@@ -83,8 +94,8 @@ func thing_material() -> Material:
 ## The four roof lamps over the line, as (x, reach), for a launch's smoke tops (`ShipLift.lamps`).
 func ceiling_lamps() -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	for x: int in ROOF:
-		out.append(Vector2(x, 40))
+	for r: Vector2 in ROOF:
+		out.append(Vector2(r.x, 40))
 	return out
 
 
@@ -93,6 +104,7 @@ func _build() -> void:
 	life = ShipRoomProbateLife.new(line)
 	_room_mat = _probate_mat(0)
 	_lit_mat = _probate_mat(1)
+	_hull_mat = _probate_mat(2)
 	(under.get_child(0) as CanvasItem).material = _room_mat
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -119,8 +131,8 @@ func _probate_mat(m: int) -> ShaderMaterial:
 	mat.set_shader_parameter(&"h_scale", float(lt.get("h_scale", 100.0)))
 	var ca := PackedVector4Array()
 	var cc := PackedVector4Array()
-	for x: int in ROOF:
-		ca.append(Vector4(x, CONE_Y, CONE_W, CONE_K))
+	for r: Vector2 in ROOF:
+		ca.append(Vector4(r.x, r.y, CONE_W, CONE_K))
 		cc.append(Vector4(ShipRoomProbateLife.ROOF_LAMP.r, ShipRoomProbateLife.ROOF_LAMP.g, ShipRoomProbateLife.ROOF_LAMP.b,
 			CONE_REACH))
 	ca.resize(6)
@@ -130,6 +142,10 @@ func _probate_mat(m: int) -> ShaderMaterial:
 	mat.set_shader_parameter(&"cone_c", cc)
 	mat.set_shader_parameter(&"amb_cut", AMB_CUT)
 	mat.set_shader_parameter(&"halo", HALO)
+	mat.set_shader_parameter(&"hull_key", HULL_KEY)
+	mat.set_shader_parameter(&"hull_grade", HULL_GRADE)
+	mat.set_shader_parameter(&"hull_cone", HULL_CONE)
+	mat.set_shader_parameter(&"hull_moving", HULL_MOVING)
 	_mats.append(mat)
 	return mat
 
