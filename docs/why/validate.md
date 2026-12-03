@@ -613,8 +613,8 @@ never doubles it. Then the ship side on the real Run. docs/why/TradeTest.md.
 ## unit_partylayouttest
 
 Dec 2, the PARTY screen's six equal panels (Jon): `-- sheet=PartyLayoutTest`. In the
-game's card area and a smaller one: six panels of one size tile it with no overlap, and
-the grid picked gives a 6 x 6 hold the bigger cells; then for 1 to 6 partners, here or
-lost, every hold from 4 x 2 to 6 x 6 and three ship sizes: name, facts, hold, ROOM and
+game's card area and a smaller one: six panels of one size, 3 x 2, tile it with no
+overlap; then for 1 to 6 partners, here or
+lost, every hold from 4 x 2 to 6 x 6 and three ship sizes: name, facts, hold and
 ship stay inside the card and apart, the hold is whole cells, and no cell is under 6 px.
 docs/why/PartyCard.md#card-plan.

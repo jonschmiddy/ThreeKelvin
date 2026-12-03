@@ -4,7 +4,7 @@ The reasoning behind `tkg/scripts/net/PartyKit.gd`; each heading is referenced f
 
 Jon, Dec 2, on the PARTY screen ("1A + HOLD"): each partner's card shows hull, heat,
 fuel, credits, manufacturer, hull name and grade, where they are, and their hold, with how
-much ROOM it has and where a part you hold over them would land.
+much room it has and where a part you hold over them would land.
 
 Hull and heat were already on the wire, in the build. Fuel, credits and the hold were
 not. They travel in this kit, beside the build in the same presence message, and not
@@ -20,7 +20,7 @@ rides the presence message, which is already sent only when its hash changes, so
 kit costs nothing while nothing changes.
 
 WHAT IS NOT SENT: what the things are. The card draws cells full or empty, which is
-all ROOM and the landing gap need, and a partner's cargo stays theirs to show.
+all the hold drawing and the landing gap need, and a partner's cargo stays theirs to show.
 
 A HINT, NOT A CHECK. The receiver's own hold decides a give (`PartyGive.accept`); the
 kit can be a moment stale, so a give the card said would fit can still come back

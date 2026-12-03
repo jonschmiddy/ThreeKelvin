@@ -105,9 +105,10 @@ lost; and the words under the name), not by its size. A seat nobody is in is dra
 nothing at all (Jon: "empty seats are just empty space"); the grid keeps its size, so
 the partners' panels never move or grow as others join or leave.
 
-THE GRID is whichever of 3 x 2 and 2 x 3 gives a 6 x 6 hold the bigger cells
-(`best_grid`, judged with the widest heavy hull). At the game's 960 x 540 that is 3 x 2,
-panels about 222 x 239, a 6 x 6 hold at 10 px cells.
+THE GRID is three across and two down (`GRID`), fixed: Jon approved it ("the grid stays
+3x2"). It was first picked by which of 3 x 2 and 2 x 3 gave a 6 x 6 hold bigger cells,
+but that choice flipped with a few pixels of area or a change to the card's spacing.
+At the game's 960 x 540 the panels are about 222 x 240.
 
 SIX PARTNERS AT MOST: the game holds seven players (Jon, Dec 2, `NetTransport.MAX_PLAYERS`),
 so the six panels always hold every partner.

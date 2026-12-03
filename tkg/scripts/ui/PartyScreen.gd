@@ -8,11 +8,10 @@ extends Control
 ## Remembers where it came from, so LEAVE goes back there, not to a fixed screen.
 var _back: Callable = Callable()
 
-## Six equal panels, whichever grid gives a 6 x 6 hold the bigger cells at this size.
+## Six equal panels, three across and two down.
 ## Why: docs/why/PartyScreen.md#six-panels
 const PANELS := 6
-## The widest heavy hull's drawn size at 1x, which the grid is judged with.
-const WIDEST_SHIP := Vector2(290, 118)
+const GRID := Vector2i(3, 2)
 const GAP := 6.0
 ## Your column: a 6 x 6 hold at 40 px a cell, and its frame.
 const COLUMN_W := 256
@@ -208,24 +207,10 @@ func _layout_cards() -> void:
 		c.size = rects[i].size
 
 
-## The six panels' rects, 3 x 2 or 2 x 3, whichever gives a 6 x 6 hold the bigger cells here.
+## The six panels' rects: three across, two down (Jon, Dec 2: "the grid stays 3x2").
 ## Public and static for `-- sheet=PartyLayoutTest`.
 static func panel_rects(area: Rect2) -> Array[Rect2]:
-	var g := best_grid(area.size)
-	return grid_rects(area, g.x, g.y)
-
-
-static func best_grid(sz: Vector2) -> Vector2i:
-	var best := Vector2i(3, 2)
-	var best_cell := -1.0
-	for g: Vector2i in [Vector2i(3, 2), Vector2i(2, 3)]:
-		var r := grid_rects(Rect2(Vector2.ZERO, sz), g.x, g.y)[0]
-		var p := PartyCard.plan(r.size, 6, 6, false, WIDEST_SHIP)
-		var cell: float = p["cell"].size.x if p.has("cell") else 0.0
-		if cell > best_cell:
-			best_cell = cell
-			best = g
-	return best
+	return grid_rects(area, GRID.x, GRID.y)
 
 
 static func grid_rects(area: Rect2, cols: int, rows: int) -> Array[Rect2]:

@@ -2,7 +2,7 @@ class_name PartyCard
 extends Control
 
 ## One partner on the PARTY screen (Jon, Dec 2, "1A + HOLD"): the ship as big as the card allows,
-## hull, heat, fuel and credits, manufacturer, hull and grade, where they are, and their hold with ROOM.
+## hull, heat, fuel and credits, manufacturer, hull and grade, where they are, and their hold.
 ## Drawn, not built from labels: the card is resized on every layout and must not rebuild.
 ## Why: docs/why/PartyCard.md#party-card
 
@@ -20,6 +20,8 @@ const BOXES := 10
 const CELLS: Array[float] = [32.0, 28.0, 24.0, 20.0, 16.0, 12.0, 10.0, 8.0, 6.0]
 ## The ship needs at least this much, or the hold shrinks first.
 const SHIP_MIN := Vector2(64.0, 24.0)
+## The least space between the ship, the facts and the hold.
+const GAP_MIN := 8.0
 const FLASH_MS := 700
 const FLASH_STEP_MS := 90
 const FLASH_TINT := Color(1.0, 0.42, 0.36)
@@ -227,7 +229,7 @@ static func plan(sz: Vector2, cols: int, rows: int, lost: bool, nat: Vector2) ->
 	for hh in [head_h, LINE_H * 2.0]:
 		for cell in CELLS:
 			for how in [&"band", &"side", &"stack"]:
-				var p := _arrange(inner, hh, cols, rows, cell, how)
+				var p := _arrange(inner, hh, cols, rows, cell, how, nat)
 				if p.is_empty():
 					continue
 				var ship: Rect2 = p["ship"]
@@ -249,53 +251,53 @@ static func plan(sz: Vector2, cols: int, rows: int, lost: bool, nat: Vector2) ->
 	return best
 
 
-## ROOM's line: as wide as its words, kept inside the card.
-static func _room(inner: Rect2, at: Vector2) -> Rect2:
-	var w := 44.0
-	return Rect2(Vector2(minf(at.x, inner.end.x - w), at.y), Vector2(w, LINE_H))
-
-
 ## Facts block height: hull, heat, fuel, and credits when shown.
 static func facts_h() -> float:
 	return LINE_H * (4.0 if SHOW_CREDITS else 3.0)
 
 
-static func _arrange(inner: Rect2, head_h: float, cols: int, rows: int, cell: float, how: StringName) -> Dictionary[String, Rect2]:
+static func _arrange(inner: Rect2, head_h: float, cols: int, rows: int, cell: float, how: StringName,
+		nat: Vector2 = Vector2.ZERO) -> Dictionary[String, Rect2]:
 	var out: Dictionary[String, Rect2] = {}
 	var grid := Vector2(cols, rows) * cell
-	var hold_h := grid.y + LINE_H + 2.0
+	var hold_h := grid.y
 	var fh := facts_h()
 	if how == &"stack":
-		# A narrow card: name, ship, then the facts, then the hold, one under the other.
-		var low := fh + 4.0 + hold_h
+		# A narrow card: name, ship, facts, hold, one under the other, the space left spread
+		# evenly into the three gaps between them (Jon, Dec 2: "more space between the sections").
 		if grid.x > inner.size.x:
 			return out
+		var body := inner.size.y - head_h - fh - hold_h
+		var gap := _gap(body, nat, inner.size.x, 3)
+		var ship_h := body - 3.0 * gap
+		var y := inner.position.y + head_h + gap
 		out["head"] = Rect2(inner.position, Vector2(inner.size.x, head_h))
-		out["facts"] = Rect2(Vector2(inner.position.x, inner.end.y - low), Vector2(minf(FACTS_W, inner.size.x), fh))
+		out["ship"] = Rect2(Vector2(inner.position.x, y), Vector2(inner.size.x, ship_h))
+		y += ship_h + gap
+		out["facts"] = Rect2(Vector2(inner.position.x, y), Vector2(minf(FACTS_W, inner.size.x), fh))
+		y += fh + gap
 		out["cell"] = Rect2(0, 0, cell, cell)
-		out["hold"] = Rect2(Vector2(inner.position.x, inner.end.y - hold_h), grid)
-		out["room"] = _room(inner, Vector2(inner.position.x + grid.x + 6.0, inner.end.y - LINE_H - 2.0))
-		out["ship"] = Rect2(Vector2(inner.position.x, inner.position.y + head_h),
-			Vector2(inner.size.x, inner.size.y - head_h - low - 4.0))
+		out["hold"] = Rect2(Vector2(inner.position.x, y), grid)
 	elif how == &"band":
 		# Name on top; facts and hold side by side along the bottom; the ship between.
 		var band := maxf(fh, hold_h)
 		if FACTS_W + 8.0 + grid.x > inner.size.x:
 			return out
-		var top := inner.end.y - band
+		var body := inner.size.y - head_h - band
+		var gap := _gap(body, nat, inner.size.x, 2)
+		var ship_h := body - 2.0 * gap
+		var top := inner.position.y + head_h + gap + ship_h + gap
 		out["head"] = Rect2(inner.position, Vector2(inner.size.x, head_h))
-		out["facts"] = Rect2(Vector2(inner.position.x, inner.end.y - fh), Vector2(FACTS_W, fh))
+		out["facts"] = Rect2(Vector2(inner.position.x, top), Vector2(FACTS_W, fh))
 		out["cell"] = Rect2(0, 0, cell, cell)
 		out["hold"] = Rect2(Vector2(inner.end.x - grid.x, top), grid)
-		out["room"] = _room(inner, Vector2(inner.end.x - grid.x, top + grid.y + 2.0))
-		out["ship"] = Rect2(Vector2(inner.position.x, inner.position.y + head_h),
-			Vector2(inner.size.x, top - 4.0 - inner.position.y - head_h))
+		out["ship"] = Rect2(Vector2(inner.position.x, inner.position.y + head_h + gap), Vector2(inner.size.x, ship_h))
 	else:
 		# Name and facts down the left; the hold down the right; the ship the full height between.
 		var left := FACTS_W
 		if head_h + fh > inner.size.y or hold_h > inner.size.y:
 			return out
-		var right := maxf(grid.x, 44.0)
+		var right := grid.x
 		var ship_w := inner.size.x - left - right - 16.0
 		if ship_w <= 0.0:
 			return out
@@ -303,9 +305,19 @@ static func _arrange(inner: Rect2, head_h: float, cols: int, rows: int, cell: fl
 		out["facts"] = Rect2(Vector2(inner.position.x, inner.end.y - fh), Vector2(left, fh))
 		out["cell"] = Rect2(0, 0, cell, cell)
 		out["hold"] = Rect2(Vector2(inner.end.x - grid.x, inner.position.y), grid)
-		out["room"] = _room(inner, Vector2(inner.end.x - grid.x, inner.position.y + grid.y + 2.0))
 		out["ship"] = Rect2(Vector2(inner.position.x + left + 8.0, inner.position.y), Vector2(ship_w, inner.size.y))
 	return out
+
+
+## The gap between sections when `body` px hold the ship and `n` gaps: what the ship at its
+## whole step leaves, shared evenly, whole pixels, never under GAP_MIN.
+## Why: docs/why/PartyCard.md#section-gaps
+static func _gap(body: float, nat: Vector2, w: float, n: int) -> float:
+	var sh := body - GAP_MIN * n
+	if nat != Vector2.ZERO:
+		var k := ship_scale(nat, Vector2(w, maxf(sh, 1.0)))
+		sh = minf(sh, nat.y * maxf(k, 0.5))
+	return maxf(GAP_MIN, floorf((body - sh) / n))
 
 
 # --- what the screen tells it ------------------------------------------------
@@ -416,7 +428,7 @@ func _draw() -> void:
 			_kit.fuel if _kit != null else -1, _kit.tank if _kit != null else 1,
 			_kit.credits if (_kit != null and SHOW_CREDITS) else -1)
 	if _plan.has("hold") and _kit != null:
-		_draw_hold(f, _plan["hold"], _plan["room"])
+		_draw_hold(_plan["hold"])
 
 
 func _draw_head(f: Font, r: Rect2) -> void:
@@ -461,7 +473,7 @@ static func draw_facts(ci: CanvasItem, f: Font, at: Vector2, w: float, hp: int, 
 		ci.draw_string(f, Vector2(at.x + 50.0, y + FS), str(credits), HORIZONTAL_ALIGNMENT_LEFT, -1, FS, UITheme.ICE)
 
 
-func _draw_hold(f: Font, r: Rect2, room_r: Rect2) -> void:
+func _draw_hold(r: Rect2) -> void:
 	var c := _cell
 	for y in _kit.rows:
 		for x in _kit.cols:
@@ -474,12 +486,10 @@ func _draw_hold(f: Font, r: Rect2, room_r: Rect2) -> void:
 		draw_line(r.position + Vector2(x * c, 0), r.position + Vector2(x * c, r.size.y), UITheme.LINE, 1.0)
 	for y in range(_kit.rows + 1):
 		draw_line(r.position + Vector2(0, y * c), r.position + Vector2(r.size.x, y * c), UITheme.LINE, 1.0)
-	var room := _kit.room()
 	if _lit != 0 and _gift != Vector2i.ZERO:
 		var at := _kit.landing(_gift)
 		if at.x >= 0:
 			draw_rect(Rect2(r.position + Vector2(at) * c, Vector2(_gift) * c), UITheme.MARK, false, 2.0)
-	_text(f, room_r.position + Vector2(0, FS), "ROOM %d" % room, UITheme.GOOD if room > 0 else UITheme.LEAVE, room_r.size.x)
 
 
 ## Text cut to `w` so it never runs into the hold or past the card.
