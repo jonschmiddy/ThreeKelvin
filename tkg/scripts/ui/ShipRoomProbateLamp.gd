@@ -104,12 +104,13 @@ func _blocked_col(c: int) -> bool:
 	return false
 
 
-## The route he walks: look at the spot with the lamp up, then log it at the post screen; no spot, no look.
+## The route he walks: the lamp up on the spot most of his loop (Jon, Dec 2: "give them real jobs"), then a short
+## beat logging it at the post screen; no spot, no look.
 func legs() -> Array[Array]:
 	var out: Array[Array] = []
 	if spot >= 0:
-		out.append([look_x, 6.0, &"look"])
-	out.append([log_x, 3.0, &"log"])
+		out.append([look_x, 14.0, &"look"])
+	out.append([log_x, 2.5, &"log"])
 	return out
 
 

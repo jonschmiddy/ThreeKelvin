@@ -2,7 +2,7 @@ class_name ShipRoomProbateCrew
 extends RefCounted
 
 ## The Hook line's floor crew (brief.js floorCrew, mock v28): the Korvan and Solari rooms' own people on job
-## loops, about nine as those rooms run: the sorter, the signaller, the carrier with his hand truck, the lamp
+## loops, about nine as those rooms run: the sorter, the signaller, the carrier with his cart, the lamp
 ## tech, and three welders on the yard's scissor lifts under the bellies, in bursts. Drawn nearest-last by the feet.
 ## Why: docs/why/ShipRoomProbate.md#crew
 
@@ -17,7 +17,28 @@ const SPARKS := [Color8(0xff, 0xf2, 0xc0), Color8(0xff, 0x9a, 0x40), Color8(0xa0
 const SCREEN_BG := Color(40 / 255.0, 110 / 255.0, 80 / 255.0)
 const SCREEN_INK := Color(120 / 255.0, 220 / 255.0, 160 / 255.0)
 const SHADOW_INK := Color(0, 0, 0, 0.32)
-const CARRIER := [[812, 3.0, &"load"], [74, 2.5, &"dump"], [500, 3.0, &"load"], [74, 2.5, &"dump"]]
+## The carrier's run (Jon, Dec 2: "Just give them real jobs instead of having them walk around"): he loads his
+## cart from the sorter's pallet at the belt's end, pushes it down the right side, along the front and up to the
+## junk heap by the left wall, tips it there and wheels it back empty. Its waypoints [x, feet], and its loop: five
+## line cycles, starting just after a part is set down, so the pallet holds five when he loads.
+const CART_PATH: Array[Vector2] = [Vector2(936, 296), Vector2(936, 386), Vector2(42, 386), Vector2(42, 230)]
+const CART_LOOP := 85.0
+const CART_LOAD := 9.5
+const CART_TIP := 4.0
+const CART_PUSH := 30.0
+const CART_T0 := 7.6
+const CART_MAX := 5
+## The pallet the sorter stacks at the belt's end (its left end, its row), and the offcuts' colours: white
+## plate, rust, bare steel (the line's hulls).
+const PALLET := Vector2i(930, 263)
+const PLATES := [Color8(0xc8, 0xbe, 0xac), Color8(0x8a, 0x4a, 0x28), Color8(0x6e, 0x72, 0x76), Color8(0xa8, 0x5a, 0x30)]
+const PLATE_INK := Color8(0x16, 0x12, 0x10)
+const WOOD := Color8(0x5a, 0x44, 0x2c)
+const TUB := Color8(0x7a, 0x62, 0x4a)
+const TUB_RIM := Color8(0xb4, 0xa0, 0x80)
+## The signaller's lit baton (Jon, Dec 2: everyone a job you can see): waved while the line moves, held up while
+## it stands.
+const BATON := Color8(0xff, 0x9a, 0x30)
 
 var life: ShipRoomProbateLife
 var welder: Texture2D
@@ -33,13 +54,15 @@ var screen_dx := 0
 ## the lamp tech's route, the welders on (x, y, floor, j) and the lamps' spots.
 var sorter := [232, 0, false, true]
 var signaller := [668, 0, false]
-var carrier := RouteAt.new()
+var carrier := CartAt.new()
 var tech := RouteAt.new()
 var welds: Array[Vector4i] = []
 var lifts: Array[ShipRoomProbateLift.WeldAt] = []
 var inspect := Vector2i.ZERO
 var head := Vector2i.ZERO
 var tap := false
+## The signaller's baton this frame (its top pixel; x < 0: put away).
+var baton := Vector2i(-1, -1)
 ## The lamp tech's flashlight (Korvan's, as Solari's tech carries it).
 var lamp := ShipRoomProbateLamp.new()
 
@@ -79,6 +102,67 @@ class RouteAt:
 		dist = dist_
 
 
+## The carrier this frame: where he stands (x, feet), his walking direction (zero at a job), the job (&"load",
+## &"push", &"tip", &"back"), how far through it, how far walked, the plates on the cart and on the pallet.
+class CartAt:
+	var at := Vector2.ZERO
+	var dir := Vector2.ZERO
+	var job: StringName = &"load"
+	var u := 0.0
+	var dist := 0.0
+	var load := 0
+	var pallet := 0
+
+
+## The carrier at t on the room clock, the line's cycle `period` (the sorter sets a part down 7.4 s into each).
+static func cart_at(t: float, period: float) -> CartAt:
+	var o := CartAt.new()
+	var length := 0.0
+	for i in CART_PATH.size() - 1:
+		length += CART_PATH[i].distance_to(CART_PATH[i + 1])
+	var push_s := length / CART_PUSH
+	var back_s := CART_LOOP - CART_LOAD - push_s - CART_TIP
+	var u := fposmod(t - CART_T0, CART_LOOP)
+	var start := t - u
+	var since := start - CART_LOOP + CART_LOAD if u < CART_LOAD else start + CART_LOAD
+	var waiting := mini(CART_MAX, _set_downs(t, period) - _set_downs(since, period))
+	if u < CART_LOAD:
+		o.job = &"load"
+		o.u = u / CART_LOAD
+		o.at = CART_PATH[0]
+		o.load = mini(CART_MAX, int(floorf(o.u * (CART_MAX + 1))))
+		o.pallet = maxi(0, waiting - o.load)
+		return o
+	o.pallet = waiting
+	u -= CART_LOAD
+	if u < push_s or u >= push_s + CART_TIP:
+		var back := u >= push_s
+		o.job = &"back" if back else &"push"
+		o.u = (u - push_s - CART_TIP) / back_s if back else u / push_s
+		o.dist = o.u * length
+		o.load = 0 if back else CART_MAX
+		var d := length - o.dist if back else o.dist
+		for i in CART_PATH.size() - 1:
+			var seg := CART_PATH[i].distance_to(CART_PATH[i + 1])
+			if d <= seg or i == CART_PATH.size() - 2:
+				var k := clampf(d / seg, 0.0, 1.0)
+				o.at = CART_PATH[i].lerp(CART_PATH[i + 1], k)
+				o.dir = (CART_PATH[i + 1] - CART_PATH[i]).normalized() * (-1.0 if back else 1.0)
+				break
+			d -= seg
+		return o
+	o.job = &"tip"
+	o.u = (u - push_s) / CART_TIP
+	o.at = CART_PATH[CART_PATH.size() - 1]
+	o.load = maxi(0, CART_MAX - int(floorf(o.u * 1.6 * (CART_MAX + 1))))
+	return o
+
+
+## How many parts the sorter has set down by t (one 7.4 s into each cycle), counted from the clock's start.
+static func _set_downs(t: float, period: float) -> int:
+	return int(floorf((t - 7.4) / period))
+
+
 ## A route: walk between jobs at a steady pace, stop, do the job, walk on. legs: [x, seconds there, job].
 static func route(legs: Array, v: float, t: float) -> RouteAt:
 	var segs: Array[Array] = []
@@ -106,15 +190,16 @@ static func route(legs: Array, v: float, t: float) -> RouteAt:
 func at(f: int, t: float) -> void:
 	var tt := fposmod(t, life.line.period)
 	_sorter(f, tt)
-	# the signaller waves the line on, holds a palm out, walks to the tool chest and back (5.4 to 10), holds again
-	var out := tt < 5.4 or tt >= 10.0
-	var dx := 0.0 if out else ((tt - 5.4) * 10.0 if tt < 6.4 else (10.0 if tt < 9.0 else 10.0 - (tt - 9.0) * 10.0))
-	var wk := not out and (tt < 6.4 or tt >= 9.0)
-	signaller = [ShipRoomProbateLine.jsround(668.0 + dx), (f >> 2) % 8 if wk else 0,
-		false if (not out and tt < 6.4) else (tt >= 9.0 and tt < 10.0)]
-	carrier = route(CARRIER, 26.0, t + 31.0)
-	head = Vector2i(ShipRoomProbateLine.jsround(carrier.x), 384 - 38)
-	tech = route(lamp.legs(), 12.0, t)
+	# the signaller waves the line on with his lit baton while it moves, and holds it up (stop) through the stand
+	# and the cut (Jon, Dec 2: "give them real jobs instead of having them walk around": no trip to the tool chest)
+	signaller = [668, 0, false]
+	if tt < ShipRoomProbateLine.MOVE:
+		baton = Vector2i(672, 191) if (f >> 3) % 2 else Vector2i(675, 196)
+	else:
+		baton = Vector2i(676, 198)
+	carrier = cart_at(t, life.line.period)
+	head = Vector2i(ShipRoomProbateLine.jsround(carrier.at.x), int(carrier.at.y) - 38)
+	tech = route(lamp.legs(), 16.0, t)
 	var tx := ShipRoomProbateLine.jsround(tech.x)
 	tap = not tech.walk and tech.job == &"log"
 	var look := not tech.walk and tech.job == &"look"
@@ -171,6 +256,10 @@ func _lights(f: int) -> void:
 	elif not tap:
 		life.add_light(inspect.x, inspect.y, 26.0, 0.8, Color(0.95, 1.0, 1.1))
 	life.add_light(head.x, head.y, 28.0, 0.8, Color(1.0, 0.95, 0.85))
+	if baton.x >= 0:
+		life.add_light(baton.x, baton.y + 2, 16.0, 0.9, Color(1.3, 0.75, 0.35))
+	# the sorter's headlamp, so he reads in the belt's dark corner
+	life.add_light(946 + (-3 if sorter[3] else 3), int(sorter[0]) - 14, 22.0, 0.8, Color(1.0, 0.95, 0.85))
 	if tap:
 		life.add_light(116 + screen_dx, 323, 24.0, 1.0, Color(0.6, 1.15, 0.85))
 	for w in welds:
@@ -192,7 +281,8 @@ func paint(ci: CanvasItem) -> void:
 	var q: Array[Array] = []
 	q.append([int(sorter[0]) * 16 + 0, _draw_sorter])
 	q.append([214 * 16 + 1, _draw_signaller])
-	q.append([384 * 16 + 2, _draw_carrier])
+	q.append([int(carrier.at.y) * 16 + 2, _draw_carrier])
+	q.append([PALLET.y * 16 + 1, _draw_pallet])
 	q.append([376 * 16 + 3, _draw_tech])
 	for w in lifts:
 		q.append([w.floor_y * 16 + 4 + w.j, _draw_welder.bind(w)])
@@ -208,54 +298,118 @@ func _draw_sorter(ci: CanvasItem) -> void:
 	var left: bool = sorter[3]
 	life.walker(ci, &"t_loader", 946, y, int(sorter[1]), left)
 	if sorter[2]:
-		ci.draw_rect(Rect2(939 if left else 947, y - 10, 4, 3), PART)
+		var px := 936 if left else 946
+		ci.draw_rect(Rect2(px, y - 12, 9, 4), PLATE_INK)
+		ci.draw_rect(Rect2(px, y - 12, 8, 3), PLATES[0])
+		ci.draw_rect(Rect2(px, y - 12, 8, 1), PLATES[0].lightened(0.2))
 
 
 func _draw_signaller(ci: CanvasItem) -> void:
 	var x := int(signaller[0])
 	life.walker(ci, &"t_rigger", x, 214, int(signaller[1]), bool(signaller[2]))
 	var tt := fposmod(life.t, life.line.period)
-	if tt < 5.4 or tt >= 10.0:
-		if tt < ShipRoomProbateLine.MOVE:
-			var up := (life.f >> 3) % 2
-			ci.draw_rect(Rect2(671, 214 - 15 - (3 if up else 1), 1, 4 if up else 3), ARM)
-		else:
-			ci.draw_rect(Rect2(671, 214 - 12, 4, 1), ARM)
+	if tt >= ShipRoomProbateLine.MOVE:
+		ci.draw_rect(Rect2(671, 202, 5, 2), ARM)
+	elif (life.f >> 3) % 2:
+		ci.draw_rect(Rect2(671, 196, 2, 4), ARM)
+	else:
+		ci.draw_rect(Rect2(671, 200, 4, 2), ARM)
 
 
-## The carrier and his hand truck: the load grows as he shovels and goes as he tips it on the junk pile.
+## The carrier and his cart: loading at the pallet with the cart in front of him, pushing it ahead of him, tipping
+## it into the junk heap, wheeling it back empty. The cart is drawn on the side nearer the eye than him when it is.
 func _draw_carrier(ci: CanvasItem) -> void:
 	var r := carrier
-	var x := ShipRoomProbateLine.jsround(r.x)
-	var fy := 384
-	var dir := int(r.dir) if r.walk else (-1 if r.job == &"dump" else 1)
-	var tx := x + dir * 12
-	var load := 0
-	if r.walk:
-		load = 4 if r.from == &"load" else 0
+	var x := ShipRoomProbateLine.jsround(r.at.x)
+	var fy := ShipRoomProbateLine.jsround(r.at.y)
+	var walking := r.dir != Vector2.ZERO
+	var left := r.dir.x < 0.0 if absf(r.dir.x) > 0.5 else (r.job == &"push" or r.job == &"tip")
+	var fr := int(floorf(r.dist / 2.5)) % 8 if walking else (int(floorf(r.u * 12.0)) % 2 if r.job == &"load" else 0)
+	# where the cart is: ahead of him along the way, or in front of him at the pallet, or by him at the heap
+	var cx := x
+	var cy := fy
+	var tilt := 0.0
+	if walking and absf(r.dir.x) > 0.5:
+		cx = x + int(signf(r.dir.x)) * 20
+	elif walking:
+		cy = fy + (7 if r.dir.y > 0.0 else -7)
 	elif r.job == &"load":
-		load = int(floorf(r.u * 5.0))
+		cy = fy + 7
 	else:
-		load = maxi(0, 4 - int(floorf(r.u * 6.0)))
-	var fr := int(floorf(r.dist / 2.5)) if r.walk else 0
-	walker_shadow(ci, &"look_loader", x, fy, fr, dir < 0, 0.35)
-	ShipRoomProbateLife.contact_shadow(ci, tx - 9, tx + 9, fy, 3, 0.5)
-	for i in 24:
-		ci.draw_rect(Rect2(tx + (i / 10) * -dir, fy - 1 - i, 1, 1), TRUCK)
-	ci.draw_rect(Rect2(tx - 6, fy - 2, 14, 2), TRUCK)
-	ci.draw_rect(Rect2(tx - 5, fy, 3, 1), WHEEL)
-	ci.draw_rect(Rect2(tx + 5, fy, 3, 1), WHEEL)
-	for i in load:
-		var lx := tx - 5 + (i * 5) % 11
-		var ly := fy - 4 - (i / 2) * 2
-		ci.draw_rect(Rect2(lx, ly, 5, 2), LUMPS[i % 4])
-		ci.draw_rect(Rect2(lx, ly - 1, 5, 1), WHEEL)
-	if r.job == &"dump" and not r.walk and r.u < 0.6:
-		for k in 4:
-			var s := fposmod(r.u * 3.0 + k * 0.25, 1.0)
-			ci.draw_rect(Rect2(tx - 8 - ShipRoomProbateLine.jsround(s * 6.0), fy - 5 + ShipRoomProbateLine.jsround(s * s * 6.0), 1, 1), LUMPS[0])
+		cx = x - 20
+		tilt = clampf(sin(PI * r.u) * 1.4, 0.0, 1.0)
+	var cart_behind := cy < fy
+	walker_shadow(ci, &"look_loader", x, fy, fr, left, 0.35)
+	var hs := signi(x - cx)
+	if cart_behind:
+		_cart(ci, cx, cy, r.load, tilt, hs)
 	ShipRoomProbateLife.contact_shadow(ci, x - 7, x + 7, fy, 3, 0.5)
-	life.walker(ci, &"look_loader", x, fy, fr, dir < 0)
+	life.walker(ci, &"look_loader", x, fy, fr, left)
+	if not cart_behind:
+		_cart(ci, cx, cy, r.load, tilt, hs)
+	if r.job == &"tip" and r.u > 0.15 and r.u < 0.8:
+		# the offcuts sliding off the bed into the heap
+		for k in 5:
+			var q := fposmod(r.u * 2.4 + k * 0.2, 1.0)
+			ci.draw_rect(Rect2(cx - 14 - ShipRoomProbateLine.jsround(q * 8.0), cy - 10 - ShipRoomProbateLine.jsround(q * 6.0 - q * q * 12.0),
+				4, 2), PLATES[k % PLATES.size()])
+
+
+## The cart: a scrap tub on two wheels (27 px, rusted steel with a lit rim), its handle toward him (`hs`: -1 he is
+## left of it, 1 right, 0 straight behind it), the offcuts poking over the rim, tipped toward the heap by `tilt`
+## (0 level, 1 its left end 8 rows down).
+func _cart(ci: CanvasItem, cx: int, feet: int, load: int, tilt: float, hs: int) -> void:
+	ShipRoomProbateLife.contact_shadow(ci, cx - 14, cx + 14, feet, 3, 0.6)
+	for wx: int in [-10, 6]:
+		var wy := feet - 5 + mini(_drop(tilt, wx + 2), 3)
+		ci.draw_rect(Rect2(cx + wx, wy, 5, 5), PLATE_INK)
+		ci.draw_rect(Rect2(cx + wx + 1, wy + 1, 3, 3), TRUCK)
+		ci.draw_rect(Rect2(cx + wx + 2, wy + 2, 1, 1), TUB_RIM)
+	# the handle: two pixels thick, from the tub's near end up to his hands
+	var hx := cx + hs * 14 if hs != 0 else cx
+	var hy := feet - 10 + _drop(tilt, hx - cx)
+	for i in 10:
+		var px := hx + hs * (i / 3)
+		ci.draw_rect(Rect2(px, hy - i, 2, 1), PLATE_INK if i == 9 else TRUCK)
+	for dx in range(-13, 14):
+		var top: int = feet - 15 + _drop(tilt, dx)
+		var bot: int = top + (7 if absi(dx) < 12 else 5)
+		var edge := absi(dx) >= 12
+		ci.draw_rect(Rect2(cx + dx, top, 1, bot - top + 1), PLATE_INK if edge else TUB)
+		if not edge:
+			ci.draw_rect(Rect2(cx + dx, top, 1, 1), TUB_RIM)
+			ci.draw_rect(Rect2(cx + dx, bot, 1, 1), PLATE_INK)
+			if posmod(dx, 6) == 0:
+				ci.draw_rect(Rect2(cx + dx, top + 2, 1, 4), TUB.darkened(0.35))
+	for i in load:
+		var px := cx - 11 + (i * 9) % 21
+		var w := 7 - i % 3
+		var h := 3 + (i * 2) % 3
+		var py: int = feet - 15 - h + 1 + _drop(tilt, px - cx + w / 2) - (i / 3)
+		ci.draw_rect(Rect2(px, py, w, h), PLATE_INK)
+		ci.draw_rect(Rect2(px + 1, py + 1, w - 1, h - 1), PLATES[i % PLATES.size()])
+		ci.draw_rect(Rect2(px + 1, py + 1, w - 2, 1), PLATES[i % PLATES.size()].lightened(0.25))
+
+
+## How far the cart's tub has dropped dx px from its middle when tipped by `tilt` (its left end 8 rows at 1).
+static func _drop(tilt: float, dx: int) -> int:
+	return ShipRoomProbateLine.jsround(tilt * 8.0 * (11 - dx) / 22.0)
+
+
+## The sorter's pallet at the belt's end: the parts he has set down since the carrier last loaded.
+func _draw_pallet(ci: CanvasItem) -> void:
+	var px := PALLET.x
+	var py := PALLET.y
+	ShipRoomProbateLife.contact_shadow(ci, px, px + 13, py, 2, 0.5)
+	ci.draw_rect(Rect2(px, py - 2, 14, 2), WOOD)
+	ci.draw_rect(Rect2(px + 1, py - 1, 2, 1), PLATE_INK)
+	ci.draw_rect(Rect2(px + 11, py - 1, 2, 1), PLATE_INK)
+	for i in carrier.pallet:
+		var y := py - 5 - i * 3
+		var o := (i % 2) * 2
+		ci.draw_rect(Rect2(px + 1 + o, y, 10, 3), PLATE_INK)
+		ci.draw_rect(Rect2(px + 1 + o, y, 9, 2), PLATES[i % PLATES.size()])
+		ci.draw_rect(Rect2(px + 1 + o, y, 9, 1), PLATES[i % PLATES.size()].lightened(0.2))
 
 
 func _draw_tech(ci: CanvasItem) -> void:
@@ -322,11 +476,15 @@ func walker_shadow(ci: CanvasItem, look: StringName, x: float, feet: int, fr: in
 
 
 # ------------------------------------------------------------------ over the lit room (unlit)
-## The lamps themselves: the tech's hand lamp and the carrier's headlamp, a pixel or two of white.
+## The lamps themselves: the tech's hand lamp, the carrier's headlamp and the signaller's baton.
 func paint_lamps(ci: CanvasItem) -> void:
 	if tech.walk:
 		ci.draw_rect(Rect2(inspect.x, inspect.y, 2, 2), LAMP_PX)
 	ci.draw_rect(Rect2(head.x + 2, head.y, 1, 1), HEAD_PX)
+	ci.draw_rect(Rect2(946 + (-2 if sorter[3] else 2), int(sorter[0]) - 14, 1, 1), HEAD_PX)
+	if baton.x >= 0:
+		ci.draw_rect(Rect2(baton.x, baton.y, 1, 4), BATON)
+		ci.draw_rect(Rect2(baton.x, baton.y, 1, 1), HEAD_PX)
 
 
 ## Added light: the welders' sparks falling to the floor, the lamps in the puddles, the post screen.

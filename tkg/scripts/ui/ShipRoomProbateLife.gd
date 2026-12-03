@@ -401,7 +401,7 @@ func crew_boxes() -> Array[Array]:
 	var out: Array[Array] = []
 	out.append(["sorter", _box(&"t_loader", 946, int(c.sorter[0])), int(c.sorter[0])])
 	out.append(["signaller", _box(&"t_rigger", int(c.signaller[0]), 214), 214])
-	out.append(["carrier", _box(&"look_loader", c.carrier.x, 384), 384])
+	out.append(["carrier", _box(&"look_loader", c.carrier.at.x, int(c.carrier.at.y)), int(c.carrier.at.y)])
 	out.append(["lamp tech", _box(&"look_rigger", c.tech.x, 376), 376])
 	return out
 

@@ -64,6 +64,20 @@ all three at once. Everyone has a contact shadow and the near walkers Solari's f
 they are drawn nearest last by the feet. Nobody stands behind a hull or a post on its pixels or in front of
 the cut, and nothing a player can click moves.
 
+Jon, Dec 2 (the review film): "what are these goobers doing... Just give them real jobs instead of having them
+walk around." Every floor worker now does a job you can see at 2x:
+
+- The carrier pushes a scrap tub (27 px, rusted steel with a lit rim, offcuts over the rim) on a five-cycle loop
+  (85 s): he loads it from the sorter's pallet at the belt's end, pushes it down the right side, along the
+  front and up to the junk heap painted by the left wall, tips it there (the offcuts slide off), and wheels
+  it back empty (`ShipRoomProbateCrew.cart_at`). The heap is the hall's own, so the floor stays floor A.
+- The sorter sets each part on a pallet at the belt's end, where it stacks until the carrier loads; the part he
+  carries is a plate you can see, and he wears a headlamp, as the carrier does, so he reads in that corner.
+- The signaller stands at his post with a lit baton: he waves the line on while it moves and holds the baton
+  up through the stand and the cut. His trip to the tool chest is gone.
+- The lamp tech holds his beam on the light hull's belly gun 14 s at a time and logs at the post screen for
+  2.5 s: the beam is lit on 57 % of frames (it was 30 %; `ShipRoomProbateTest` prints it).
+
 ## Floor
 
 Jon, Dec 2, floor A: the floor carries nothing loose, as Korvan's and Solari's floors (clean painted plate;
