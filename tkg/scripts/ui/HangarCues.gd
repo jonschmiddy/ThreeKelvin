@@ -723,7 +723,8 @@ static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
 				float(P_GAIN[&"torch"])))
 			c.cut = ShipRoomProbateLine.TC - ShipRoomProbateLine.TS + P_TORCH_TAIL
 		elif ev[0] == &"move" and posmod(int(roundf(at / ln.period)), P_SHOUT_EVERY) == 2:
-			var c := _cue(p, &"crew.shout", at, 668, 214, [&"p_shout_1"], float(P_GAIN[&"shout"]))
+			var c := _cue(p, &"crew.shout", at, ShipRoomProbateCrew.SIGNAL.x, ShipRoomProbateCrew.SIGNAL.y, [&"p_shout_1"],
+				float(P_GAIN[&"shout"]))
 			c.prio = 1
 			c.dark = 0.5
 	# the landings, and each light part's one rebound, off every cut's baked fall
@@ -755,11 +756,12 @@ static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
 			b.dark = 0.3
 
 
-## The sorter sets each part down on the rack: the first instant he stops carrying (`ShipRoomProbateCrew`).
+## The sorter sets each part down on his pallet: the first instant he stops carrying (`ShipRoomProbateCrew`).
 static func _probate_crew(p: Plan, ln: ShipRoomProbateLine) -> void:
 	var down := func(t: float) -> bool: return not ShipRoomProbateCrew.sorter_carries(fposmod(t, ln.period))
 	for e in edges(down, p.loop):
-		var c := _cue(p, &"crew.sort", e, 948, 232, [&"p_sort_1"], float(P_GAIN[&"sort"]))
+		var c := _cue(p, &"crew.sort", e, ShipRoomProbateCrew.PALLET.x + 7, ShipRoomProbateCrew.PALLET.y, [&"p_sort_1"],
+			float(P_GAIN[&"sort"]))
 		c.sync = Sync.HIT
 		c.prio = 5
 		c.dark = 0.3

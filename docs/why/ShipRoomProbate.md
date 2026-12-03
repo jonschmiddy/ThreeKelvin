@@ -72,9 +72,15 @@ walk around." Every floor worker now does a job you can see at 2x:
   front and up to the junk heap painted by the left wall, tips it there (the offcuts slide off), and wheels
   it back empty (`ShipRoomProbateCrew.cart_at`). The heap is the hall's own, so the floor stays floor A.
 - The sorter sets each part on a pallet at the belt's end, where it stacks until the carrier loads; the part he
-  carries is a plate you can see, and he wears a headlamp, as the carrier does, so he reads in that corner.
+  carries is a plate you can see, and he wears a headlamp, as the carrier does. Jon, Dec 2: he still "reads as a
+  smudge at the right edge", so he works inward of it (x 912-934, `SORT_BELT` / `SORT_SET`, pallet at 922) on
+  the clear floor right of the medium's nose, and the carrier loads from there (x 944).
 - The signaller stands at his post with a lit baton: he waves the line on while it moves and holds the baton
-  up through the stand and the cut. His trip to the tool chest is gone.
+  up through the stand and the cut. His trip to the tool chest is gone. Jon, Dec 2: at x 668 he was "still
+  behind the medium hull's wheel", so his post (`SIGNAL`) is the walkway in front of the belt at x 860, over the
+  medium's back and right of the cutters' lift, where he sees the line and nothing covers him.
+- The shout and the set-down sound where they now stand (`HangarCues` reads `SIGNAL` and `PALLET`; cues.json
+  rebaked, only those two positions changed).
 - The lamp tech holds his beam on the light hull's belly gun 14 s at a time and logs at the post screen for
   2.5 s: the beam is lit on 57 % of frames (it was 30 %; `ShipRoomProbateTest` prints it).
 
