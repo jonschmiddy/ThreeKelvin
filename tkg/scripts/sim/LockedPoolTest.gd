@@ -29,9 +29,10 @@ func _run() -> void:
 	RunHistory.path = HISTORY
 	SaveGame.path = SAVE
 
-	_profile("fresh", false, false)
-	_profile("a Korvan win", true, false)
-	_profile("developer mode", false, true)
+	_profile("fresh", 0, false)
+	_profile("a Korvan win", 1, false)
+	_profile("a Solari win", 2, false)
+	_profile("developer mode", 0, true)
 	_continue_keeps()
 	_party()
 
@@ -48,20 +49,30 @@ func _run() -> void:
 
 ## The record holds one Korvan win, or nothing.
 func _record(korvan_won: bool) -> void:
+	_record_wins(1 if korvan_won else 0)
+
+
+## The record holds a win with each of the chain's first `n` manufacturers.
+func _record_wins(n: int) -> void:
 	_drop(HISTORY)
-	if not korvan_won:
+	if n <= 0:
 		return
+	var runs: Array = []
+	for m: StringName in Unlocks.CHAIN.slice(0, n):
+		runs.append({outcome = int(RunHistory.Outcome.WON), chassis_manufacturer = String(m)})
 	var f := FileAccess.open(HISTORY, FileAccess.WRITE)
-	f.store_string(JSON.stringify({version = RunHistory.VERSION, runs = [
-		{outcome = int(RunHistory.Outcome.WON), chassis_manufacturer = "korvan"}]}))
+	f.store_string(JSON.stringify({version = RunHistory.VERSION, runs = runs}))
 	f.close()
 
 
-func _profile(label: String, korvan_won: bool, dev: bool) -> void:
+## `wins`: how many of the chain's rungs the record has won (a Solari win is 2, and opens Probate).
+func _profile(label: String, wins: int, dev: bool) -> void:
 	print("=== %s ===" % label.to_upper())
-	_record(korvan_won)
+	_record_wins(wins)
 	DevMode.enabled = dev
-	var want_solari := korvan_won or (dev and DevMode.enabled)
+	var want_solari := wins >= 1 or (dev and DevMode.enabled)
+	# Probate's parts drop once a Solari win opens it (Jon, Dec 3)
+	var want_probate := wins >= 2 or (dev and DevMode.enabled)
 	if dev and not DevMode.enabled:
 		h._fail("developer mode is not available in this binary, so it cannot be tested")
 		return
@@ -72,9 +83,7 @@ func _profile(label: String, korvan_won: bool, dev: bool) -> void:
 	for i in SEEDS:
 		h.seed_run(7100 + i)
 		Run.start_new_run(&"korvan", i % 3)
-		var expect: Array[StringName] = [&"korvan"]
-		if want_solari:
-			expect.append(&"solari")
+		var expect: Array[StringName] = Unlocks.CHAIN.slice(0, wins + 1)
 		if not dev:
 			read_ok = read_ok and Run.unlocked_manufacturers == expect
 		else:
@@ -116,10 +125,12 @@ func _profile(label: String, korvan_won: bool, dev: bool) -> void:
 				leaks.append("%s %d" % [src, int(row[&"solari"])])
 		h._ok("no Solari part, hull or name anywhere%s" % (
 			"" if leaks.is_empty() else ": " + ", ".join(leaks)), leaks.is_empty())
-	# Past the chain's second rung, or off the active list: never, on any profile.
+	if want_probate:
+		h._ok("Probate parts appear (%d)" % int(seen.get(&"probate", 0)), int(seen.get(&"probate", 0)) > 0)
+	# Past what is unlocked, or off the active list: never, on any profile.
 	var past: Array[String] = []
 	for m in seen:
-		if m == &"" or m == &"korvan" or m == &"solari":
+		if m == &"" or m == &"korvan" or m == &"solari" or (m == &"probate" and want_probate):
 			continue
 		past.append("%s %d" % [String(m), int(seen[m])])
 	h._ok("nothing from a manufacturer that is locked or switched off%s" % (
@@ -133,6 +144,8 @@ func _profile(label: String, korvan_won: bool, dev: bool) -> void:
 	var want_frames := [&"", &"korvan"]
 	if want_solari:
 		want_frames.append(&"solari")
+	if want_probate:
+		want_frames.append(&"probate")
 	h._ok("the yard and derelict frames are %s" % str(want_frames),
 		frames.size() == want_frames.size() and want_frames.all(func(m) -> bool: return frames.has(m)))
 	# No undrawn manufacturer's frame, in any mode, over many seeds (Jon, Dec 3: "1A")

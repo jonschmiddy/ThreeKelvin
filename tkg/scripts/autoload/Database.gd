@@ -6,7 +6,7 @@ extends Node
 ## Only these manufacturers can drop, empty means all. Narrowed for depth over breadth.
 ## A part also needs the profile to have unlocked its manufacturer (`LootGen.can_appear`).
 ## Why: docs/why/Database.md#loot-pool-gate
-const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari"]
+const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]
 
 var manufacturers: Dictionary = {}      ## StringName -> ManufacturerData
 var modules: Dictionary = {}            ## StringName -> ModuleData (templates)
@@ -41,8 +41,8 @@ const STARTER_WEAPON: Dictionary = {
 	&"calyx": &"barb",
 }
 
-## All seven stay flyable so the other six still pay for themselves at run start.
-## Their 3+ and 5+ set bonuses are unreachable while the loot pool is narrowed.
+## The order the yard shows, and the unlock chain's (`Unlocks.CHAIN`); only the drawn are flown.
+## The undrawn four's set bonuses wait for their parts to drop.
 ## Why: docs/why/Database.md#startable-manufacturers
 const STARTABLE: Array[StringName] = [
 	&"korvan", &"solari", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
