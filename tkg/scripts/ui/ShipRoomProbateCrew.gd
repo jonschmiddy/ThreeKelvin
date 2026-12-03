@@ -169,7 +169,9 @@ static func route(legs: Array, v: float, t: float) -> RouteAt:
 # ------------------------------------------------------------------ this frame
 func at(f: int, t: float) -> void:
 	carrier = cart_at(t)
-	head = Vector2i(ShipRoomProbateLine.jsround(carrier.at.x), int(carrier.at.y) - 38)
+	# his headlamp on the side he faces (`_draw_carrier`'s rule)
+	var c_left := carrier.dir.x < 0.0 if absf(carrier.dir.x) > 0.5 else (carrier.job == &"push" or carrier.job == &"tip")
+	head = Vector2i(ShipRoomProbateLine.jsround(carrier.at.x) + (-3 if c_left else 2), int(carrier.at.y) - 38)
 	tech = route(lamp.legs(), 16.0, t)
 	var tx := ShipRoomProbateLine.jsround(tech.x)
 	tap = not tech.walk and tech.job == &"log"
@@ -384,7 +386,7 @@ func walker_shadow(ci: CanvasItem, look: StringName, x: float, feet: int, fr: in
 func paint_lamps(ci: CanvasItem) -> void:
 	if tech.walk:
 		ci.draw_rect(Rect2(inspect.x, inspect.y, 2, 2), LAMP_PX)
-	ci.draw_rect(Rect2(head.x + 2, head.y, 1, 1), HEAD_PX)
+	ci.draw_rect(Rect2(head.x, head.y, 1, 1), HEAD_PX)
 
 
 ## Added light: the welders' sparks falling to the floor, the lamps in the puddles, the post screen.
