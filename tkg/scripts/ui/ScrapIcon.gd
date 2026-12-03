@@ -13,7 +13,9 @@ const BIG_STAGES: Array[int] = [20, 35, 50]
 ## Where the stencil was, in the art's pixels, and its paint, sampled off the art.
 const SMALL_AT := Vector2(20.5, 26.5)
 const BIG_AT := Vector2(27.0, 57.0)
-const SMALL_INK := Color("#472012")
+## The small tote's paint is a shade darker and its digits 2 px thick (Jon, Dec 2: "bolder small
+## number"): at 5 px tall the art's own paint and a 1 px stroke were hard to read.
+const SMALL_INK := Color("#33140a")
 const BIG_INK := Color("#40291f")
 ## The count's font size per tote: Silkscreen's digits are 5 of 8, so 5 px and 10 px tall.
 const SMALL_FS := 8
@@ -123,5 +125,10 @@ func _draw() -> void:
 	var at := (BIG_AT if pile.is_big() else SMALL_AT) * k
 	var tall := float(fs) * 5.0 / 8.0
 	var base := Vector2(round(at.x - w * 0.5), round(at.y + tall * 0.5))
-	draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-		UITheme.LEAVE if flashing() else (BIG_INK if pile.is_big() else SMALL_INK))
+	var ink := UITheme.LEAVE if flashing() else (BIG_INK if pile.is_big() else SMALL_INK)
+	# the small count bold: drawn twice, 1 px apart, and centred on both
+	var passes := 1 if pile.is_big() else 2
+	base.x -= float(passes - 1) * 0.5
+	base.x = round(base.x)
+	for i in passes:
+		draw_string(f, base + Vector2(i, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)

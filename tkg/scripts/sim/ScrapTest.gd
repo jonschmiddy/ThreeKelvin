@@ -398,8 +398,8 @@ func _totes() -> void:
 	icon.size = Vector2(16, 16)
 	h._ok("at a 16 px preview cell only the tote", not icon.shows_count())
 	var f := UITheme.pixel_font()
-	h._ok("\"10\" fits the small tote's panel (%d px)" % int(f.get_string_size("10", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.SMALL_FS).x),
-		f.get_string_size("10", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.SMALL_FS).x <= 24.0)
+	h._ok("a bold \"10\" (1 px wider) fits the small tote's panel (%d px)" % int(f.get_string_size("10", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.SMALL_FS).x + 1.0),
+		f.get_string_size("10", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.SMALL_FS).x + 1.0 <= 24.0)
 	h._ok("\"50\" fits the big tote's panel left of the stripes (%d px)" % int(f.get_string_size("50", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.BIG_FS).x),
 		ScrapIcon.BIG_AT.x + f.get_string_size("50", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.BIG_FS).x * 0.5 <= 43.0)
 	icon.queue_free()
