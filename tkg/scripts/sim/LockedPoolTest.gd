@@ -7,6 +7,8 @@ extends Node
 var h := Harness.new()
 
 const SEEDS := 6
+## Hull rolls per profile for the undrawn-frame check: cheap, and every danger.
+const HULL_ROLLS := 2000
 const HISTORY := "user://lockedpool_history.json"
 const SAVE := "user://lockedpool_run.save"
 
@@ -133,6 +135,23 @@ func _profile(label: String, korvan_won: bool, dev: bool) -> void:
 		want_frames.append(&"solari")
 	h._ok("the yard and derelict frames are %s" % str(want_frames),
 		frames.size() == want_frames.size() and want_frames.all(func(m) -> bool: return frames.has(m)))
+	# No undrawn manufacturer's frame, in any mode, over many seeds (Jon, Dec 3: "1A")
+	var undrawn: Dictionary = {}
+	for i in HULL_ROLLS:
+		var x := LootGen.roll_hull(1 + i % 5, Rng.derive(&"lockedhulls", i))
+		if x.manufacturer != &"" and not DB.has_own_hulls(x.manufacturer):
+			undrawn[x.manufacturer] = int(undrawn.get(x.manufacturer, 0)) + 1
+	h._ok("%d hull rolls, none from a manufacturer with no ships drawn%s" % [HULL_ROLLS,
+		"" if undrawn.is_empty() else ": " + str(undrawn)], undrawn.is_empty())
+	# and the art gate on its own, should the active list ever open them: the frames wait for it
+	var gate_odd: Array[String] = []
+	for f in DB.hull_frames:
+		if LootGen.frame_drawn(f) != (f.manufacturer == &"" or DB.has_own_hulls(f.manufacturer)):
+			gate_odd.append("%s/%d" % [f.manufacturer, int(f.weight)])
+	h._ok("the hull pool's art gate shuts every undrawn frame (%d of them)%s" % [
+		DB.hull_frames.filter(func(f: HullData) -> bool: return not LootGen.frame_drawn(f)).size(),
+		"" if gate_odd.is_empty() else ": " + ", ".join(gate_odd)], gate_odd.is_empty()
+		and DB.hull_frames.any(func(f: HullData) -> bool: return not LootGen.frame_drawn(f)))
 
 
 ## Every source, rolled as the game rolls it, into `seen` and `by_source`.
