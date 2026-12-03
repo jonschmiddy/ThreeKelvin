@@ -1098,6 +1098,11 @@ const HULL_ART := {
 	&"probate": {"light": "zero", "medium": "zero", "heavy": "zero"},
 }
 
+## A manufacturer is finished when its own hulls are drawn: a key in HULL_ART. Developer mode's yard
+## keeps the rest under tarps (Jon, Dec 3), so adding a manufacturer's art above opens it there too.
+func has_own_hulls(manufacturer: StringName) -> bool:
+	return HULL_ART.has(manufacturer)
+
 ## What the manufacturers without art (and the unbranded frames) wear: Korvan's old three, kept
 ## when Korvan got its new set (Jon, Nov 16), so only Korvan's own hulls changed.
 const BORROWED_ART := {"light": "c", "medium": "a", "heavy": "a"}

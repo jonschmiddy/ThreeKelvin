@@ -79,6 +79,15 @@ func _profile(label: String, korvan_won: bool, dev: bool) -> void:
 			read_ok = read_ok and Run.unlocked_manufacturers.size() == Unlocks.CHAIN.size()
 		_roll_everything(seen, by_source, empty)
 	h._ok("the run read %s off the record at its start" % label, read_ok)
+	# the yard's pick: developer mode opens only the drawn (Jon, Dec 3); otherwise it is the unlock
+	var odd: Array[String] = []
+	for m: StringName in Unlocks.CHAIN:
+		var want := DB.has_own_hulls(m) if dev else Unlocks.unlocked(m)
+		if Unlocks.flyable(m) != want:
+			odd.append(String(m))
+	h._ok("the yard can pick %s%s" % ["the drawn manufacturers alone" if dev else "what is unlocked",
+		"" if odd.is_empty() else ", not " + ", ".join(odd)], odd.is_empty()
+		and (not dev or not Unlocks.flyable(&"calyx")))
 
 	var names := PackedStringArray()
 	for m in seen:

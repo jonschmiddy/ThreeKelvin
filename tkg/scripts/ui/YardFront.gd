@@ -73,7 +73,7 @@ func setup() -> void:
 	add_child(_fall)
 	for i in DB.STARTABLE.size():
 		var b := YardBanner.new()
-		b.setup(i, DB.STARTABLE[i], Unlocks.unlocked(DB.STARTABLE[i]), int(BANNER_X[i % BANNER_X.size()]))
+		b.setup(i, DB.STARTABLE[i], Unlocks.flyable(DB.STARTABLE[i]), int(BANNER_X[i % BANNER_X.size()]))
 		b.pressed.connect(func() -> void: banner_pressed.emit(i))
 		banners.append(b)
 		add_child(b)

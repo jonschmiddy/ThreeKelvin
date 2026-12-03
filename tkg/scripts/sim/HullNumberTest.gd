@@ -8,6 +8,7 @@ var _tree: SceneTree
 var h := Harness.new()
 ## The flight record's path before `_unlock_all` pointed it at a scratch file.
 var _history_was := ""
+var _dev_was := false
 
 
 func _ok(what: String, c: bool) -> bool:
@@ -23,7 +24,10 @@ func _run() -> void:
 	await Harness.frames(_tree, 2)
 	_tooltip_text()
 
-	# (before the screen is built, so it is built as a player with all seven sees it)
+	# (before the screen is built, so it is built as a player with all seven sees it: not developer
+	# mode, whose yard tarps the undrawn manufacturers)
+	_dev_was = DevMode.enabled
+	DevMode.enabled = false
 	_unlock_all()
 	Router.new_run(4242)
 	await Harness.frames(_tree, 4)
@@ -216,6 +220,7 @@ func _unlock_all() -> void:
 
 
 func _finish() -> void:
+	DevMode.enabled = _dev_was
 	if _history_was != "":
 		RunHistory.clear()
 		RunHistory.path = _history_was

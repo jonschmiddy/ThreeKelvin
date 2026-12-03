@@ -105,3 +105,17 @@ is ???, so the chain reveals itself one rung at a time rather than laying the
 whole ladder out on the first run — which would make six locked rows into a
 checklist instead of a horizon.
 ```
+
+## Unfinished in developer mode
+
+Jon, Dec 3: "in the ship selection screen, in developer mode, let's not use placeholder
+ships for the unfinished manufacturers. They should still be the tarps and unclickable
+(they don't exist yet)." Developer mode still opens every manufacturer's parts to the
+world (`open_now`), since a build you cannot find Calyx parts in cannot test them. Only
+the yard narrows: `flyable` is `unlocked` less, in developer mode, any manufacturer with
+no hulls of its own (`DB.has_own_hulls`, a key in `DB.HULL_ART`). Those banners read ???,
+their sets stand under their tarps in the Old hangar, and `lock_line` says "Not built
+yet." instead of naming a win the developer does not need. Finished means the art is
+in: adding a manufacturer's three to `HULL_ART`, which its hulls need anyway, opens it
+in the yard with no other change. Outside developer mode nothing changed; a manufacturer
+opened by a win still flies Korvan's borrowed hulls until its own are drawn.

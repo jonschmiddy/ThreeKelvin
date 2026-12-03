@@ -53,6 +53,14 @@ static func unlocked(manufacturer: StringName) -> bool:
 		return true
 	return won_with().has(need)
 
+## Can this manufacturer's ships be picked in the yard? Developer mode opens all but the
+## unfinished, whose ships do not exist yet: tarps, as if locked (Jon, Dec 3).
+## Why: docs/why/Unlocks.md#unfinished-in-developer-mode
+static func flyable(manufacturer: StringName) -> bool:
+	if DevMode.enabled and not DB.has_own_hulls(manufacturer):
+		return false
+	return unlocked(manufacturer)
+
 ## Locked manufacturers' parts appear nowhere (Jon, Oct 20); the record is read once at run start.
 ## Why: docs/why/Unlocks.md#new-run-world
 static func open_now() -> Array[StringName]:
@@ -75,6 +83,8 @@ static func for_new_run() -> Array[StringName]:
 ## The prerequisite is named only once unlocked, so the chain reads as a horizon, not a checklist.
 ## Why: docs/why/Unlocks.md#lock-line
 static func lock_line(manufacturer: StringName) -> String:
+	if DevMode.enabled and not DB.has_own_hulls(manufacturer):
+		return "Not built yet."
 	var need := prereq(manufacturer)
 	if need == &"":
 		return ""

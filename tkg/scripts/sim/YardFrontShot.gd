@@ -1,7 +1,7 @@
 extends Node
 
 ## Stills of the banner shipyard as a player sees it: rest, picked, pointed at,
-## the tarps, a tarp pointed at and clicked (nothing answers), and with `dev` every other set's heavy picked.
+## the tarps, a tarp pointed at and clicked (nothing answers), and with `dev` every other set's heavy picked (or its tarps, unfinished).
 ## `-- sheet=YardFrontShot out=<dir> [dev|nodev]`; needs a window.
 ## `nodev` shows a fresh profile's banners from the editor binary.
 
@@ -60,7 +60,8 @@ func _run() -> void:
 				continue
 			cs._select(i)
 			cs._pick_weight(HullData.Weight.HEAVY)
-			await _secs(0.6)
+			# an unfinished manufacturer's tarps (Jon, Dec 3) are shot settled, not mid-drop
+			await _secs(0.6 if cs.open() else 2.5)
 			_shot("8_%s" % DB.STARTABLE[i])
 	print("yardfrontshot: done, %s" % _out)
 	get_tree().quit()

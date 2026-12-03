@@ -242,7 +242,7 @@ func _launch(cs: ChassisSelect) -> void:
 		and Run.hull.manufacturer == &"korvan")
 
 
-## Developer mode opens every banner (the editor side only: a release has no switch).
+## Developer mode opens every finished banner (the editor side only: a release has no switch).
 func _dev() -> void:
 	if not DevMode.available:
 		print("  (no developer mode in this binary: the all-open case is skipped)")
@@ -253,18 +253,46 @@ func _dev() -> void:
 	var cs := Router.current as ChassisSelect
 	if not _ok("developer mode: a new run opens the hull pick", cs != null):
 		return
-	_ok("every banner is open", cs._yard.banners.all(func(b: YardBanner) -> bool: return b.open))
+	# open exactly where the hulls are drawn (Jon, Dec 3): the rest have no ships yet
+	_ok("every finished banner is open and every unfinished one ??? (%s)" % ", ".join(DB.HULL_ART.keys()),
+		cs._yard.banners.all(func(b: YardBanner) -> bool: return b.open == DB.has_own_hulls(b.manufacturer))
+		and cs._yard.banners.any(func(b: YardBanner) -> bool: return not b.open))
 	_ok("the grade chips wait for a pick, as LAUNCH does", cs._band._tiers.size() == 4
 		and cs._band._tiers.all(func(b: Button) -> bool: return not b.visible))
-	cs._select(DB.STARTABLE.find(&"calyx"))
-	_ok("the last manufacturer's ships stand uncovered", cs.open() and cs.manufacturer() == &"calyx"
+	var calyx: YardBanner = cs._yard.banners[DB.STARTABLE.find(&"calyx")]
+	await _click(cs, calyx.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	_ok("an unfinished manufacturer (Calyx) is tarped in the Old hangar", cs.manufacturer() == &"calyx"
+		and not cs.open() and cs._yard.room.id == &"old"
+		and cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return s.tarped))
+	_ok("its band says it is not built yet, LAUNCH hidden", _band_says(cs, "NOT BUILT YET.")
+		and _band_says(cs, "LOCKED MANUFACTURER") and not cs._band.key.visible)
+	var tarp: YardStandSet = cs._yard.set_of(HullData.Weight.HEAVY)
+	_ok("its tarps show the arrow", tarp.mouse_default_cursor_shape == Control.CURSOR_ARROW)
+	await _enter(tarp)
+	_ok("and hover nothing", not tarp.hover and cs._yard.hover_w < 0)
+	await _enter(null)
+	await _click(cs, _spot(tarp, true))
+	cs._pick_weight(HullData.Weight.HEAVY)
+	await Harness.frames(_tree, 3)
+	_ok("a click or a pick on its tarp takes nothing", cs._picked < 0 and not cs.launchable()
+		and not cs._band.key.visible)
+	var was := Router.current
+	cs._launch()
+	_ok("and nothing launches", Router.current == was)
+	_fit(cs, "developer mode, Calyx under tarps")
+	var probate: YardBanner = cs._yard.banners[DB.STARTABLE.find(&"probate")]
+	await _click(cs, probate.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	_ok("a finished manufacturer (Probate) stands its own hulls", cs.open() and cs.manufacturer() == &"probate"
 		and cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return not s.tarped))
 	cs._pick_weight(HullData.Weight.HEAVY)
 	await Harness.frames(_tree, 3)
-	_ok("and its heavy can be picked and launched", cs.launchable() and Run.hull.manufacturer == &"calyx")
+	_ok("and its heavy can be picked and launched", cs.launchable() and Run.hull.manufacturer == &"probate")
 	_ok("the grade chips appear with LAUNCH", cs._band.key.visible
 		and cs._band._tiers.all(func(b: Button) -> bool: return b.visible))
-	_fit(cs, "developer mode, a Calyx heavy")
+	_fit(cs, "developer mode, a Probate heavy")
+	await _click(cs, calyx.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	_ok("a Probate pick carried to Calyx's tarps cannot launch", cs._picked >= 0 and not cs.launchable()
+		and cs._band.key.disabled and Run.hull.manufacturer == &"probate")
 	Run.hull = null
 
 

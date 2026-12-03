@@ -1,0 +1,1 @@
+- **Changed** — In developer mode, the ship select keeps the manufacturers whose ships are not drawn yet under their tarps: ???, no hover, no pick, no LAUNCH. Korvan, Solari and Probate stay open.
