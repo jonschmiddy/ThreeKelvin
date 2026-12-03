@@ -140,7 +140,7 @@ func _show_exits() -> void:
 		return
 	var fighting := Router.in_combat()
 	var save := DrawerPlate.plate(&"save", "SAVE & EXIT TO TITLE",
-		"THE FIGHT STARTS OVER" if fighting else "PICK UP HERE LATER",
+		"ENDS YOUR RUN" if Run.disabled else ("THE FIGHT STARTS OVER" if fighting else "PICK UP HERE LATER"),
 		func() -> void: confirm(false))
 	save.tone = DrawerPlate.Tone.GOOD
 	_exits.add_child(save)
