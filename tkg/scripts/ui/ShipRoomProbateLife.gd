@@ -40,6 +40,12 @@ const CAGED := [62, 318, 540]
 const FLOODS := [206, 428, 652, 903]
 const CAGE := Color8(0x3a, 0x38, 0x32)
 const FLOOD_Y := 42
+## The flood fixture's art hook (Jon, Dec 3: the floods to be made in PixelLab): a sprite at FLOOD_ART % x, or the
+## shared FLOOD_ART_ALL, drawn with its bottom-centre pixel (floor(w / 2), h - 1) on the flood's lens centre
+## (x, FLOOD_Y + 5), where its beam starts; with neither, the fixture is drawn in code.
+const FLOOD_ART := "flood_%d.png"
+const FLOOD_ART_ALL := "flood.png"
+var flood_tex: Dictionary[int, Texture2D] = {}
 const TORCH := Color(1.3, 0.75, 0.4)
 const TORCH_HAZE := Vector3(255, 200, 120)
 const GLOW := Color(1.3, 0.6, 0.28)
@@ -103,6 +109,11 @@ func _init(l: ShipRoomProbateLine) -> void:
 		tex[StringName("drone_%d" % (k + 1))] = load(YARD + str(dm.get("picture", "life_drone_%d.png" % (k + 1)))) as Texture2D
 	drones = line.meta.get("ydrones", [])
 	roof = CAGED.duplicate()
+	for x: int in FLOODS:
+		for path: String in [DIR + FLOOD_ART % x, DIR + FLOOD_ART_ALL]:
+			if ResourceLoader.exists(path):
+				flood_tex[x] = load(path) as Texture2D
+				break
 	lift_meta = line.meta.get("lift", {})
 	puddles = line.meta.get("puddles", [])
 	crew_life = ShipRoomProbateCrew.new(self)
@@ -601,17 +612,12 @@ func paint_lamps(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(x - 2, 48, 5, 3), ROOF_GLOW)
 		ci.draw_rect(Rect2(x - 1, 49, 3, 2), LAMP_GLOW)
 	for x: int in FLOODS:
-		ci.draw_rect(Rect2(x - 3, FLOOD_Y + 5, 7, 1), LAMP_GLOW)
-		# its light spilling down toward the ships, widening and fading, on the pair dither
-		for r in 4:
-			var hw := 4 + r * 2
-			for dx in range(-hw, hw + 1):
-				if (dx + r) % 2 == 0:
-					ci.draw_rect(Rect2(x + dx, FLOOD_Y + 6 + r, 1, 1), Color(ROOF_GLOW, 0.4 - r * 0.09))
+		if not flood_tex.has(x):
+			ci.draw_rect(Rect2(x - 3, FLOOD_Y + 5, 7, 1), LAMP_GLOW)
 
 
 ## The lamps' bodies (lit by the room as everything else is): each caged lamp's cord from the roof, its shade
-## and the wire cage round its bulb; each flood's bracket on the rail and its housing.
+## and the wire cage round its bulb; each flood's bracket on the rail and its housing (or its sprite, FLOOD_ART).
 func _lamp_bodies(ci: CanvasItem) -> void:
 	for x: int in CAGED:
 		ci.draw_rect(Rect2(x, 0, 1, 43), LAMP_CORD)
@@ -623,6 +629,10 @@ func _lamp_bodies(ci: CanvasItem) -> void:
 			ci.draw_rect(Rect2(x + bx, 48, 1, 4), CAGE)
 		ci.draw_rect(Rect2(x - 4, 51, 9, 1), CAGE)
 	for x: int in FLOODS:
+		var art: Texture2D = flood_tex.get(x)
+		if art != null:
+			ci.draw_texture(art, Vector2(x - art.get_width() / 2, FLOOD_Y + 5 - (art.get_height() - 1)))
+			continue
 		ci.draw_rect(Rect2(x, FLOOD_Y - 8, 1, 10), LAMP_CORD)
 		ci.draw_rect(Rect2(x - 4, FLOOD_Y + 2, 9, 3), LAMP_SHADE.lightened(0.25))
 		ci.draw_rect(Rect2(x - 4, FLOOD_Y + 2, 9, 1), LAMP_SHADE.lightened(0.6))

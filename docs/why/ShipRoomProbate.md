@@ -95,8 +95,13 @@ banners' gaps so none covers a banner, a hull or anything clickable (`ShipRoomPr
 - Three caged industrial lamps on cords from the roof (x 62, 318, 540; a dark shade, a wire cage, a warm bulb):
   three of the cones start at their bulbs (row 52), and the hook line's shadows on the wall are thrown from them.
 - The work lamp over the cut (x 764) is the fourth cone's source (it was a cone at x 780 from nothing).
-- A row of small floods under the rail (x 206, 428, 652, 903), each on a rod, its lens lit and its warm light
-  spilling down toward the ships: the hulls' even key comes from this row and the caged lamps, from above.
+- A row of small floods under the rail (x 206, 428, 652, 903), each on a rod, its lens lit: the hulls' even key
+  comes from this row and the caged lamps, from above. Jon, Dec 3 ("yes a beam is good"): each throws a faint beam
+  of its own from its lens (the cones' lists, after the lamps: `ShipRoomProbate.BEAM_*`, 0.22 px wide per row,
+  strength 0.5 against the cones' 2.8, no halo), fading out at the top of the ship below it, on the wall, posts and
+  crew only: never on a hull, whose even key is already the floods' light. The fixture is drawn in code until its
+  PixelLab sprite lands: `ShipRoomProbateLife.FLOOD_ART` (`probate/flood_<x>.png`, else `probate/flood.png`), any
+  size, its bottom-centre pixel (floor(w / 2), h - 1) on the lens centre (x, 47), where the beam starts.
 - The four amber marks on the truss that stood for "roof lamps" are gone; they lit nothing.
 
 All of it is warm (tungsten: the bulbs and lenses `LAMP_GLOW`, the cones and the key `ROOF_LAMP` and `HULL_KEY`).

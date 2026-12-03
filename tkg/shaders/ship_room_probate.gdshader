@@ -51,8 +51,11 @@ uniform int sh_m[10];
 // is lit from above, dark under its belly, and throws its shadow on the floor and the wall. amb_cut takes that
 // much off the baked ambient, so the room between the cones goes dark. Why: docs/why/ShipRoomProbate.md#drama
 uniform int n_cone = 0;
-uniform vec4 cone_a[6];
-uniform vec4 cone_c[6];
+uniform vec4 cone_a[8];
+uniform vec4 cone_c[8];
+// the floods' faint beams, after the lamps' cones in the same lists (Jon, Dec 3: "yes a beam is good"): no halo,
+// and never on a hull, whose even key is the floods' light already
+uniform int n_beam = 0;
 uniform float amb_cut = 0.0;
 // the rows over which the cut fades out toward the viewer: the near floor keeps the baked ambient, so its tiles
 // read down to the frame's bottom
@@ -93,9 +96,9 @@ float covered(int m, vec2 o) {
 
 // a roof lamp's cone at p; on the hall, blocked by the hulls and posts between p and the lamp (five points up the
 // ray), so they throw their shadows; what stands in it (mode 1) takes it whole
-vec3 cones(vec2 p, bool blocked) {
+vec3 cones(vec2 p, bool blocked, int count) {
 	vec3 L = vec3(0.0);
-	for (int i = 0; i < n_cone; i++) {
+	for (int i = 0; i < count; i++) {
 		vec4 a = cone_a[i];
 		vec2 v = p - a.xy;
 		if (v.y < 4.0) {
@@ -103,10 +106,11 @@ vec3 cones(vec2 p, bool blocked) {
 		}
 		float r = abs(v.x) / (v.y * a.z);
 		float d = length(v) / cone_c[i].a;
-		if (r >= halo.y || d >= 1.0) {
+		float hy = i < n_cone ? halo.y : 1.0;
+		if (r >= hy || d >= 1.0) {
 			continue;
 		}
-		float k = (r < 1.0 ? a.w * pow(1.0 - r, 0.6) : 0.0) + a.w * halo.x * (1.0 - r / halo.y);
+		float k = (r < 1.0 ? a.w * pow(1.0 - r, 0.6) : 0.0) + (i < n_cone ? a.w * halo.x * (1.0 - r / halo.y) : 0.0);
 		k *= 1.0 - d * d;
 		vec2 u = -normalize(v);
 		float n = 0.0;
@@ -170,7 +174,7 @@ void fragment() {
 	if (mode == 2) {
 		float u = clamp((px.y - rows.x) / max(1.0, rows.y - rows.x), 0.0, 1.0);
 		float g = 1.0 - hull_grade * smoothstep(0.3, 1.0, u);
-		vec3 K = hull_key.rgb * hull_key.a * g + cones(p, false) * hull_cone + M * hull_moving;
+		vec3 K = hull_key.rgb * hull_key.a * g + cones(p, false, n_cone) * hull_cone + M * hull_moving;
 		K *= lamp_k;
 		float km = max(K.r, max(K.g, K.b));
 		K *= min(1.0, hull_cap / max(km, 1e-6));
@@ -182,7 +186,7 @@ void fragment() {
 		COLOR = vec4(h + F, hc.a);
 	} else {
 		float cut = amb_cut * clamp((amb_rows.y - p.y) / (amb_rows.y - amb_rows.x), 0.0, 1.0);
-		vec3 L = max(dec(light_hi, light_lo, uv, l_scale) - vec3(cut), vec3(0.0)) + cones(p, mode == 0) + M;
+		vec3 L = max(dec(light_hi, light_lo, uv, l_scale) - vec3(cut), vec3(0.0)) + cones(p, mode == 0, n_cone + n_beam) + M;
 		for (int i = 0; i < n_pool; i++) {
 			float d = length((p - pool_a[i].xy) / pool_a[i].zw);
 			if (d < 1.0) {

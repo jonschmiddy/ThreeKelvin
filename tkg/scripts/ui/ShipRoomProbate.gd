@@ -37,6 +37,12 @@ const HULL_GRADE := 0.5
 const HULL_CONE := 0.12
 const HULL_MOVING := 0.5
 const HULL_CAP := 1.3
+## The floods' faint beams (Jon, Dec 3: "yes a beam is good"): from each flood's lens down toward the ship it
+## lights, BEAM_W px wide per row each side, BEAM_K strong (the cones are CONE_K), fading out by each one's reach,
+## which ends at its ship's top; the hall's and the crew's light only, never a hull's.
+const BEAM_W := 0.22
+const BEAM_K := 0.5
+const BEAM_REACH := [175.0, 110.0, 115.0, 170.0]
 
 var line: ShipRoomProbateLine
 var life: ShipRoomProbateLife
@@ -136,9 +142,15 @@ func _probate_mat(m: int) -> ShaderMaterial:
 		ca.append(Vector4(r.x, r.y, CONE_W, CONE_K))
 		cc.append(Vector4(ShipRoomProbateLife.ROOF_LAMP.r, ShipRoomProbateLife.ROOF_LAMP.g, ShipRoomProbateLife.ROOF_LAMP.b,
 			CONE_REACH))
-	ca.resize(6)
-	cc.resize(6)
+	var fl: Array = ShipRoomProbateLife.FLOODS
+	for i in fl.size():
+		ca.append(Vector4(float(fl[i]), ShipRoomProbateLife.FLOOD_Y + 5.5, BEAM_W, BEAM_K))
+		cc.append(Vector4(ShipRoomProbateLife.ROOF_LAMP.r, ShipRoomProbateLife.ROOF_LAMP.g, ShipRoomProbateLife.ROOF_LAMP.b,
+			float(BEAM_REACH[i])))
+	ca.resize(8)
+	cc.resize(8)
 	mat.set_shader_parameter(&"n_cone", ROOF.size())
+	mat.set_shader_parameter(&"n_beam", fl.size())
 	mat.set_shader_parameter(&"cone_a", ca)
 	mat.set_shader_parameter(&"cone_c", cc)
 	mat.set_shader_parameter(&"amb_cut", AMB_CUT)
