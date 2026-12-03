@@ -13,9 +13,13 @@ halves up), and the room's `t` is GameClock time, so films run true. The rules a
 ported line for line from `brief.js` (`lineState`, the lift's aim, the belt, the floor crew) and
 `strip.js` (`stripState`, `stopPart`, `fallSim`):
 
-- Six hooks 228 px apart; a 10 s cycle: the line moves one pitch in 5 s (smoothstep), then stands 5 s.
-- Hook i stops at the cut spot (x 732) in the cycles k ≡ (3 − i) mod 6. The torch runs 0.2-1.5 s into
-  the stop; the part comes free at 1.5 s (6.5 s into the cycle). Each stop takes the next part; the last
+- Six hooks 228 px apart. The mock's cycle was 17 s; the game's is 12 s (Jon, Dec 3, 3B), every beat scaled by
+  12/17 (`ShipRoomProbateLine.K`): the line moves one pitch in 3.5 s (smoothstep), then stands; the hulls swing
+  (their periods times K, damped 0.54 a second) and are at rest by 4.75 s into the stand; the torch lights at
+  4.94 and the part comes free at 5.86. The cutters still hold raised at their last cut and glide once, 0.5 s
+  into the step, in 4 s (`GO`, `GLIDE`).
+- Hook i stops at the cut spot (x 732) in the cycles k ≡ (3 − i) mod 6. The torch runs 4.94-5.86 s into
+  the stand; the part comes free at its end. Each stop takes the next part; the last
   stop of a round is bare, and a hook that has wrapped shows its hull whole again.
 - A part falls, rebounds at most 2 px once, tips onto a stable side, then locks to the belt and moves
   exactly 1 px a frame (the belt runs 30 px/s).
@@ -36,11 +40,38 @@ bits) and `haze_hi/lo.png` (haze × 100). The shader adds the moving lights befo
 the cooling cut edges, the lamp tech's hand lamp, a launch's plume), so a band edge sits where the mock's
 did.
 
-The tired lamp (x 79) dips on whole frames every 201 (0.45, 0.45, 0.8, then 0.6 on the sixth). The mock
+The tired lamp (x 79) dips on whole frames every 601, about 20 s (Jon, Dec 3, 7B; the mock's was every 201):
+0.45, 0.45, 0.8, then 0.6 on the sixth. The mock
 scales its light before stepping; the game multiplies the stepped light by its share instead (`lamp0.png`,
 baked from the mock at a dipped frame), so the band edges never creep (light-a-painted-scene).
 
 `lamp_k` (a launch's stutter) scales the light, never the glass.
+
+## Drama
+
+Jon, Dec 3: "The lighting isn't as good as the previous two rooms (Korvan and Solari)... what happened to the
+dramatic lighting and shadows?" The baked map lit Probate evenly: an ambient 0.40 everywhere, the lamps adding
+little over it, and the hulls taking the same map as the wall, so they sat at 0.4-0.6 with nothing graded down
+them. The three rooms' light and shadow, at the same frame (switched off and diffed where the room has a switch):
+
+| | Korvan | Solari | Probate before | Probate now |
+|---|---|---|---|---|
+| Light on the wall | stepped tube cones (light0-6), beacons, haze cones | the furnaces' fire, breathing | baked map: wall lamps, roof lamps weak over 0.40 ambient | the same, plus the roof lamps' stepped cones |
+| Light on the hulls | its berth's band (light7), graded down the hull (off: bellies 52 brighter), moving lights (off: 37 darker) | the furnace wall's key, hull lights, floor bounce, rim where it faces a light, brass catching fire | the room's map, even | the cones, whole where a hull stands in one, a halo between |
+| Pools on the floor | under the work lamps, the welder's pool | big warm fields (fields.png) | the welders' small pools | the cones' footprints, the welders' pools |
+| Shadows | crane load on the hulls (332 px, 14 darker: not the drama), posts side-lit | dark between the fields | the hook line on the wall, the welders' hull shadows on the floor | the same, plus every hull and post cutting the cones: shadows on the floor and wall (43,000 px, 15 darker) |
+| Darkness between | dark blue floor and wall between the cones | dark between the fields | none: 0.40 everywhere | the ambient 0.20 lower (`AMB_CUT`) |
+| Contrast over the hull band (p90 - p10) | 113 | 77 | 49 | 76 |
+
+What Probate gained (`ship_room_probate.gdshader` `cones`, `ShipRoomProbate.CONE_*`): each of the four roof lamps
+throws a stepped cone from its shade (0.34 px wide per row down each side, strength 1.3, gone by 420 px) with a soft
+halo out to 2.6 widths at 0.35, so the light hull, between two lamps, still takes some. On the hall the hulls
+and posts block each cone along its ray (five points), so they throw their shadows on the floor and the wall;
+what stands in a cone (hulls, crew, parts) takes it whole. The baked ambient drops by 0.20, so the gaps go dark;
+the torch reaches 210 px at 1.9 (it was 170 at 1.6). Probate's own look stays: rust and bronze, the hook line,
+the sparks. Korvan's ship-darkening that 65359746 turned off was only its crane load's column on its own hulls
+(332 px); it never touched Probate, and its drama is the berth light graded down each hull, which the cones now
+give Probate in their own way.
 
 ## Solid things
 
@@ -54,35 +85,27 @@ front of a lamp hides its glass, as it hides its haze.
 ## Crew
 
 Jon, Dec 1: the floor crew and the cutters are the Korvan and Solari rooms' own people, as drawn there,
-with no recolour, about nine as those rooms run, each on a loop of real jobs (`ShipRoomProbateCrew`, the
-mock's `floorCrew`): the sorter (`t_loader`) pulls each part at the belt's end and shelves it on the rack;
-the signaller (`t_rigger`) waves the line on and holds it, then steps back to the tool chest; the two
-cutters ride lift 612; the carrier (`look_loader`) hauls scrap on a hand truck to the junk pile, with a
-headlamp; the lamp tech (`look_rigger`) checks the light's belly with a hand lamp and logs it at the post
-screen; three welders (`life_welder_strip`) work the bellies from the yard's scissor lifts in bursts, never
-all three at once. Everyone has a contact shadow and the near walkers Solari's flattened walker shadow;
-they are drawn nearest last by the feet. Nobody stands behind a hull or a post on its pixels or in front of
-the cut, and nothing a player can click moves.
+with no recolour, each on a loop of real jobs (`ShipRoomProbateCrew`). Jon, Dec 2 (the review film): "what are
+these goobers doing... Just give them real jobs instead of having them walk around." Jon, Dec 3 (6A): the
+signaller and the sorter are cut, with their baton, their pallet and their sounds. Who is on the floor now:
 
-Jon, Dec 2 (the review film): "what are these goobers doing... Just give them real jobs instead of having them
-walk around." Every floor worker now does a job you can see at 2x:
+- The carrier (`look_loader`, with a headlamp) works a seven-cycle loop (84 s, `cart_at`). He stands at the
+  belt's end with his scrap tub (27 px, rusted steel with a lit rim) and takes the part that reaches it into the
+  tub: a riding part past x 930 that got there while he was loading goes in (`ShipRoomProbateLife._taken`); one
+  that arrives while he is away rides on off the frame. He pushes the tub down the right side, along the front
+  and up to the junk heap painted by the left wall, tips it there (the offcuts slide off) and wheels it back
+  empty. Jon, Dec 3: he "swings his arms while he pushes the cart with his body", so while he pushes the loaded
+  tub his body is `carrier_push`: each walk frame's legs under one still upper body, the frame whose hand reaches
+  furthest forward, leaned a pixel into the push, the hand on the handle's top. With the tub empty he walks and
+  his arms swing. The heap is the hall's own, so the floor stays floor A.
+- The lamp tech (`look_rigger`) holds his beam on the light hull's belly gun 14 s at a time and logs at the post
+  screen for 2.5 s: the beam is lit on 57 % of frames (`ShipRoomProbateTest` prints it).
+- The two cutters ride lift 612; three welders (`life_welder_strip`, Korvan's grinder tech) work the bellies from
+  the yard's scissor lifts in bursts, never all three at once.
 
-- The carrier pushes a scrap tub (27 px, rusted steel with a lit rim, offcuts over the rim) on a five-cycle loop
-  (85 s): he loads it from the sorter's pallet at the belt's end, pushes it down the right side, along the
-  front and up to the junk heap painted by the left wall, tips it there (the offcuts slide off), and wheels
-  it back empty (`ShipRoomProbateCrew.cart_at`). The heap is the hall's own, so the floor stays floor A.
-- The sorter sets each part on a pallet at the belt's end, where it stacks until the carrier loads; the part he
-  carries is a plate you can see, and he wears a headlamp, as the carrier does. Jon, Dec 2: he still "reads as a
-  smudge at the right edge", so he works inward of it (x 912-934, `SORT_BELT` / `SORT_SET`, pallet at 922) on
-  the clear floor right of the medium's nose, and the carrier loads from there (x 944).
-- The signaller stands at his post with a lit baton: he waves the line on while it moves and holds the baton
-  up through the stand and the cut. His trip to the tool chest is gone. Jon, Dec 2: at x 668 he was "still
-  behind the medium hull's wheel", so his post (`SIGNAL`) is the walkway in front of the belt at x 860, over the
-  medium's back and right of the cutters' lift, where he sees the line and nothing covers him.
-- The shout and the set-down sound where they now stand (`HangarCues` reads `SIGNAL` and `PALLET`; cues.json
-  rebaked, only those two positions changed).
-- The lamp tech holds his beam on the light hull's belly gun 14 s at a time and logs at the post screen for
-  2.5 s: the beam is lit on 57 % of frames (it was 30 %; `ShipRoomProbateTest` prints it).
+Everyone has a contact shadow and the near walkers Solari's flattened walker shadow; they are drawn nearest last
+by the feet. Nobody stands behind a hull or a post on its pixels or in front of the cut, and nothing a player can
+click moves.
 
 ## Floor
 
@@ -90,6 +113,13 @@ Jon, Dec 2, floor A: the floor carries nothing loose, as Korvan's and Solari's f
 the only things on them are in use: crates on trucks and stacks, carried plates). The mock's props layer
 (bucket, jug, wheel, wrench, pipe, lantern) and the two other options (cut parts at rest by the posts; one
 heap where the carrier tips) were shown side by side and dropped. The floor's grime is in the hall itself.
+
+Jon, Dec 3: "The floors should continue all the way down." Every room's floor fades into the band colour from
+row 372 (`YardFront.fall_texture`), fully at the frame's bottom. Korvan's and Solari's floors are lit near the
+stands, so theirs reads as a floor falling off into the dark (Korvan 73 to 14 in mean brightness, row 360 to the
+bottom). Probate's was as dark as the band already at row 360 (19 to 13), and Probate used the default blue-black
+band, so its tiles seemed to stop in a flat band. Now the floor takes the roof lamps' light (see Drama) and fades
+only 40 % into a warm black (`ShipRoomProbate.fall_top`, `band_colour`), so its tiles and seams reach the bottom.
 
 ## Swappable
 

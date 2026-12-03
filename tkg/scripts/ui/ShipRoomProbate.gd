@@ -15,6 +15,18 @@ const MASK_SHADER := preload("res://shaders/ship_room_probate_mask.gdshader")
 ## The rows the line's mask covers (the wall, with a row to spare).
 const MASK_H := 208
 const ROOF := [60, 300, 540, 780]
+## The roof lamps' cones (Jon, Dec 3: "the lighting isn't as good as the previous two rooms... what happened to the
+## dramatic lighting and shadows?"): from each lamp's shade (row CONE_Y), CONE_W px wide per row down each side,
+## CONE_K strong, fading out by CONE_REACH px; AMB_CUT off the baked ambient. Why: docs/why/ShipRoomProbate.md#drama
+const CONE_Y := 62.0
+const CONE_W := 0.34
+const CONE_K := 1.3
+const CONE_REACH := 420.0
+const AMB_CUT := 0.2
+## Each cone's soft halo (its share of the cone's strength, out to this many cone widths): the light hull, between
+## two lamps, still takes some.
+const HALO := Vector2(0.35, 2.6)
+const FALL_TOP := 0.4
 
 var line: ShipRoomProbateLine
 var life: ShipRoomProbateLife
@@ -48,6 +60,16 @@ class Layer extends Control:
 
 func hull_amb() -> float:
 	return 0.55
+
+
+## The floor runs on under the band (Jon, Dec 3: "the floors should continue all the way down"): it fades only
+## part way, into a warm black, so its tiles and seams reach the frame's bottom.
+func fall_top() -> float:
+	return FALL_TOP
+
+
+func band_colour() -> Color:
+	return Color8(14, 11, 9)
 
 
 func hull_material() -> Material:
@@ -95,6 +117,19 @@ func _probate_mat(m: int) -> ShaderMaterial:
 	var lt: Dictionary = line.meta.get("light", {})
 	mat.set_shader_parameter(&"l_scale", float(lt.get("l_scale", 10000.0)))
 	mat.set_shader_parameter(&"h_scale", float(lt.get("h_scale", 100.0)))
+	var ca := PackedVector4Array()
+	var cc := PackedVector4Array()
+	for x: int in ROOF:
+		ca.append(Vector4(x, CONE_Y, CONE_W, CONE_K))
+		cc.append(Vector4(ShipRoomProbateLife.ROOF_LAMP.r, ShipRoomProbateLife.ROOF_LAMP.g, ShipRoomProbateLife.ROOF_LAMP.b,
+			CONE_REACH))
+	ca.resize(6)
+	cc.resize(6)
+	mat.set_shader_parameter(&"n_cone", ROOF.size())
+	mat.set_shader_parameter(&"cone_a", ca)
+	mat.set_shader_parameter(&"cone_c", cc)
+	mat.set_shader_parameter(&"amb_cut", AMB_CUT)
+	mat.set_shader_parameter(&"halo", HALO)
 	_mats.append(mat)
 	return mat
 

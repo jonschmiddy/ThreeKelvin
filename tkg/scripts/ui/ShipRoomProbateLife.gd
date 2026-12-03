@@ -39,8 +39,6 @@ const ROOF_LAMP := Color(1.0, 0.9, 0.72)
 const WORK_LAMP := Color(1.25, 1.0, 0.72)
 ## The floor carries nothing loose (Jon, Dec 2: pick A, as Korvan's and Solari's floors: clean plate, and only
 ## things in use on it). Why: docs/why/ShipRoomProbate.md#floor
-## The sorter takes a riding part off the belt past this column.
-const SORTED_X := 938
 
 var line: ShipRoomProbateLine
 var tex: Dictionary[StringName, Texture2D] = {}
@@ -56,7 +54,6 @@ var parts: Array[ShipRoomProbateLine.PartAt] = []
 var lift := Vector2i.ZERO
 var deck := 0
 var cut_now := Vector2i(-1, -1)
-var riders: PackedInt32Array = PackedInt32Array()
 ## The moving lights this frame: each (x, y, radius, intensity) and its colour; pools ((x, y, rx, ry) and
 ## colour with intensity); front haze ((x, y, radius, intensity), colour 0-255); and the lights that throw a
 ## mask (`add_shade`).
@@ -90,6 +87,8 @@ func _init(l: ShipRoomProbateLine) -> void:
 	tex[&"tech_raised"] = ShipRoomSolariCrew.cool_strip(tex[&"look_rigger"], false)
 	tex[&"klift"] = ShipRoomProbateLift.picture()
 	crew["tech_raised"] = crew["look_rigger"]
+	tex[&"carrier_push"] = push_strip(tex[&"look_loader"], int(crew["look_loader"].frame_w))
+	crew["carrier_push"] = crew["look_loader"]
 	var life: Dictionary = art.get("life", {})
 	for k in 3:
 		var dm: Dictionary = life.get("drone_%d" % (k + 1), {})
@@ -114,10 +113,6 @@ func at(fr: int) -> void:
 	parts = line.parts_at(fr)
 	lift = line.lift_at(t)
 	deck = lift.y
-	riders = PackedInt32Array()
-	for q in parts:
-		if q.locked:
-			riders.append(q.x)
 	for arr: Array in [lights, light_cols, pools, pool_cols, fronts, front_cols, shades, shade_cols, shade_ps]:
 		arr.clear()
 	shade_ms = PackedInt32Array()
@@ -129,7 +124,7 @@ func at(fr: int) -> void:
 	_steady_shades()
 	if cut_now.x >= 0:
 		var fl := 0.6 + 0.4 * sin(t * 37.0) * sin(t * 23.0)
-		add_light(cut_now.x, cut_now.y, 170.0, 1.6 * fl, TORCH)
+		add_light(cut_now.x, cut_now.y, 210.0, 1.9 * fl, TORCH)
 		add_shade(Vector4(cut_now.x, cut_now.y, 170.0, 1.6 * fl), Color(TORCH, 1.0), Vector4(0.7, 9.0, 0.0, 206.0), 0)
 		add_front(Vector4(cut_now.x, cut_now.y, 14.0, 1.6 * fl), TORCH_HAZE)
 	crew_life.at(fr, t)
@@ -154,14 +149,20 @@ func _steady_shades() -> void:
 	add_shade(Vector4(WORK_X, 96.0, 150.0, 1.5), Color(WORK_LAMP, 1.0), Vector4(0.6, 5.0, 0.0, 206.0), 0)
 
 
-## Is a part drawn this frame: on the frame, and not yet taken off the belt's end by the sorter?
+## Is a part drawn this frame: on the frame, and not taken into the carrier's tub at the belt's end?
 func _shown(q: ShipRoomProbateLine.PartAt) -> bool:
 	var p := line.hooks[q.i].parts[q.j]
 	return q.x - p.d / 2 < W and not _taken(q)
 
 
+## A riding part past TAKE_X that got there while the carrier was loading went into his tub; any other rides on
+## off the frame (Jon, Dec 3, 6A: "the carrier loads straight off the end of the belt").
 func _taken(q: ShipRoomProbateLine.PartAt) -> bool:
-	return q.locked and q.x > SORTED_X
+	if not q.locked or q.x <= ShipRoomProbateCrew.TAKE_X:
+		return false
+	var p := line.hooks[q.i].parts[q.j]
+	var at := line.free_frame(q.k) + p.frames.size() - 1 + (ShipRoomProbateCrew.TAKE_X - p.lock.x)
+	return ShipRoomProbateCrew.cart_at(float(at) / ShipRoomProbateLine.FPS).job == &"load"
 
 
 func add_light(x: float, y: float, r: float, k: float, c: Color) -> void:
@@ -192,9 +193,13 @@ func add_shade(at_: Vector4, c: Color, qs: Vector4, m: int) -> void:
 		shade_ms.append(m)
 
 
-## The tired wall lamp's beat this frame: 0.45 for two frames, 0.8, then 0.6 on the sixth, every 201.
+## How often the tired lamp dips, in frames (Jon, Dec 3, 7B: about every 20 s; the mock's was 201, 6.7 s).
+const TIRED_EVERY := 601
+
+
+## The tired wall lamp's beat this frame: 0.45 for two frames, 0.8, then 0.6 on the sixth, every TIRED_EVERY.
 static func tired_k(fr: int) -> float:
-	var q := posmod(fr, 201)
+	var q := posmod(fr, TIRED_EVERY)
 	if q < 2:
 		return 0.45
 	if q == 2:
@@ -308,6 +313,30 @@ func _lift(ci: CanvasItem) -> void:
 		pixel_line(ci, Vector2i(lift.x + 10, deck - 8), cut_now, LANCE)
 
 
+## The carrier pushing his tub (Jon, Dec 3: "swings his arms while he pushes the cart with his body"): each walk
+## frame's legs (rows PUSH_HIP down) under one still upper body, the frame whose hand reaches furthest forward
+## (PUSH_ARMS: its hand 14 right of the frame's left and 18 over his feet, where the tub's handle meets it),
+## leaned a pixel into the push.
+const PUSH_ARMS := 2
+const PUSH_HIP := 29
+static func push_strip(src: Texture2D, fw: int) -> Texture2D:
+	if src == null:
+		return null
+	var img := src.get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	var out := img.duplicate() as Image
+	var fh := img.get_height()
+	for fr in img.get_width() / fw:
+		out.fill_rect(Rect2i(fr * fw, 0, fw, PUSH_HIP), Color(0, 0, 0, 0))
+		for y in PUSH_HIP:
+			for x in fw - 1:
+				out.set_pixel(fr * fw + x + 1, y, img.get_pixel(PUSH_ARMS * fw + x, y))
+		for y in range(PUSH_HIP, fh):
+			for x in fw:
+				out.set_pixel(fr * fw + x, y, img.get_pixel(fr * fw + x, y))
+	return ImageTexture.create_from_image(out)
+
+
 ## A walker of the Korvan and Solari rooms (yard.json's crew), its frame `fr` of 8, mirrored about x when left.
 func walker(ci: CanvasItem, look: StringName, x: float, feet: int, fr: int, left: bool) -> void:
 	var m: Dictionary = crew[String(look)]
@@ -399,8 +428,6 @@ func paint_front(ci: CanvasItem) -> void:
 func crew_boxes() -> Array[Array]:
 	var c := crew_life
 	var out: Array[Array] = []
-	out.append(["sorter", _box(&"t_loader", c.sorter_x, int(c.sorter[0])), int(c.sorter[0])])
-	out.append(["signaller", _box(&"t_rigger", int(c.signaller[0]), ShipRoomProbateCrew.SIGNAL.y), ShipRoomProbateCrew.SIGNAL.y])
 	out.append(["carrier", _box(&"look_loader", c.carrier.at.x, int(c.carrier.at.y)), int(c.carrier.at.y)])
 	out.append(["lamp tech", _box(&"look_rigger", c.tech.x, 376), 376])
 	return out

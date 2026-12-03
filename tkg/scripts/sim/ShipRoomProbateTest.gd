@@ -233,13 +233,14 @@ static func _lcm(a: int, b: int) -> int:
 	return a / x * b
 
 
-## The tired wall lamp dips on whole frames: four of every 201.
+## The tired wall lamp dips on whole frames: four of every TIRED_EVERY (about 20 s).
 func _lamp() -> void:
 	var dips := 0
-	for f in 201 * 3:
+	for f in ShipRoomProbateLife.TIRED_EVERY * 3:
 		if ShipRoomProbateLife.tired_k(f) < 1.0:
 			dips += 1
-	h._ok("the tired lamp dips on 4 whole frames in every 201 (%d in 603)" % dips, dips == 12)
+	h._ok("the tired lamp dips on 4 whole frames in every %d (%d in %d)" % [ShipRoomProbateLife.TIRED_EVERY, dips,
+		ShipRoomProbateLife.TIRED_EVERY * 3], dips == 12)
 
 
 ## The room on the real front door: nothing a player can click moves while the room lives, its layers take no

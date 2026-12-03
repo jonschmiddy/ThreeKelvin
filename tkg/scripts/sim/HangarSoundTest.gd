@@ -261,8 +261,8 @@ static func _still_before(j: int, ue: float) -> bool:
 
 
 ## Probate's Hook line (mix B, welders W1), read off its life: the line standing, a hull torched, each part's
-## landing and light parts' rebound (its baked fall, frame by frame), the sorter setting down, the signaller's call
-## every fourth wave, each welder's arc, and the tired lamp dropping and coming back.
+## landing and light parts' rebound (its baked fall, frame by frame), each welder's arc, and the tired lamp dropping
+## and coming back (Jon, Dec 3, 6A: the sorter and the signaller are gone, and their sounds).
 func _probate_watch(r: ShipRoomProbate) -> Array[Array]:
 	var ln := r.line
 	var parts := func(t: float, want: StringName) -> PackedByteArray:
@@ -281,10 +281,6 @@ func _probate_watch(r: ShipRoomProbate) -> Array[Array]:
 		[&"line.stop", func(t: float) -> PackedByteArray: return _one(not ln.line_at(t)[0].moving)],
 		[&"torch.cut", func(t: float) -> PackedByteArray:
 			return _one(ln.line_at(t).any(func(hk: ShipRoomProbateLine.HookAt) -> bool: return hk.cut >= 0))],
-		[&"crew.sort", func(t: float) -> PackedByteArray:
-			return _one(not ShipRoomProbateCrew.sorter_carries(fposmod(t, ln.period)))],
-		[&"crew.shout", func(t: float) -> PackedByteArray:
-			return _one(ln.line_at(t)[0].moving and posmod(int(floorf(t / ln.period)), HangarCues.P_SHOUT_EVERY) == 2)],
 		[&"lamp.dip", func(t: float) -> PackedByteArray: return _lamp_step(t, -1)],
 		[&"lamp.back", func(t: float) -> PackedByteArray: return _lamp_step(t, 1)],
 	]

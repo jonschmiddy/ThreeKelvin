@@ -600,19 +600,17 @@ static func _old_layers(p: Plan, r: ShipRoomOld) -> void:
 
 # ------------------------------------------------------------------ Probate's Hook line (Jon, Dec 2: mix B, welders W1)
 ## Mix B, "The breakers": the torch and the heavy drops lead; the line runs and bangs to a stop under them; the belt
-## hums; the sorter and the signaller are the crew; the three belly welders crackle on their own arcs (W1: Korvan's
-## crackle, each welder his own pitch, at Korvan's welder's -6 dB). Gains are dB vs the bed, as the page mixed them.
+## hums; the three belly welders crackle on their own arcs (W1: Korvan's crackle, each welder his own pitch, at
+## Korvan's welder's -6 dB). Gains are dB vs the bed. No sorter or signaller now (Jon, Dec 3), so no call.
 ## Why: docs/why/HangarSound.md#probate
 const P_GAIN := {&"travel": -12.0, &"stop": -6.0, &"torch": 0.0, &"heavy": 0.0, &"mid": -4.0, &"small": -8.0,
-	&"rebound": -18.0, &"belt": -10.0, &"dip": -16.0, &"back": -22.0, &"buzz": -22.0, &"sort": -10.0,
-	&"shout": -6.0, &"weld": -6.0, &"grind": -9.0}
+	&"rebound": -18.0, &"belt": -10.0, &"dip": -16.0, &"back": -22.0, &"buzz": -22.0, &"weld": -6.0,
+	&"grind": -9.0}
 ## The workers on the lifts (light, heavy, medium): the cue's name, its files and its pitch, so each is told apart.
 ## The light and the heavy weld (Korvan's crackle); the medium grinds (Korvan's ladder grinder: its files, its -9 dB,
 ## its crew priority and darkness), by `ShipRoomProbateLift.kind`.
 const P_WELDERS := [[&"weld.light", [&"weld_1"], 1.10], [&"weld.heavy", [&"weld_2"], 0.88],
 	[&"grind.medium", [&"grind_1", &"grind_2"], 1.0]]
-## The signaller calls on one cycle in this many (about once a minute), as his wave sets the line off.
-const P_SHOUT_EVERY := 4
 ## The torch's sound runs this long past its burn before its 0.6 s fade (the page's 0.35 s tail).
 const P_TORCH_TAIL := 0.2
 ## How dark the welders' crackle is (Jon, Dec 2, on the first in-game film: "PERFECT, but it needs to be way less
@@ -700,7 +698,6 @@ static func _probate(p: Plan, r: ShipRoomProbate, cues: bool) -> void:
 	p.layers.append(buzz)
 	if cues:
 		_probate_line(p, ln)
-		_probate_crew(p, ln)
 		_probate_welds(p)
 		_probate_lamp(p, lamp)
 	for c in p.cues:
@@ -722,12 +719,8 @@ static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
 			var c := _hero(p, _cue(p, &"torch.cut", at, float(ev[2]), float(ev[3]), [&"p_torch_1", &"p_torch_2"],
 				float(P_GAIN[&"torch"])))
 			c.cut = ShipRoomProbateLine.TC - ShipRoomProbateLine.TS + P_TORCH_TAIL
-		elif ev[0] == &"move" and posmod(int(roundf(at / ln.period)), P_SHOUT_EVERY) == 2:
-			var c := _cue(p, &"crew.shout", at, ShipRoomProbateCrew.SIGNAL.x, ShipRoomProbateCrew.SIGNAL.y, [&"p_shout_1"],
-				float(P_GAIN[&"shout"]))
-			c.prio = 1
-			c.dark = 0.5
-	# the landings, and each light part's one rebound, off every cut's baked fall
+	# the landings, and each light part's one rebound, off every cut's baked fall, each at the instant its frame first
+	# shows (`ShipRoomProbateLine.frame_of` rounds, so frame n is on from n - 0.5)
 	var top := float(ln.belt.get("top", 186))
 	for k in int(roundf(p.loop / ln.period)):
 		var sp := ln.stop_part(k)
@@ -742,7 +735,7 @@ static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
 		if heavy:
 			files = [&"p_heavy_1", &"p_heavy_2"]
 		var g := float(P_GAIN[&"heavy" if heavy else (&"mid" if pt.heft == 1 else &"small")])
-		var c := _cue(p, &"drop.heavy" if heavy else &"drop.light", (fr + pt.impact) / fps, pt.frames[pt.impact].x, top,
+		var c := _cue(p, &"drop.heavy" if heavy else &"drop.light", (fr + pt.impact - 0.5) / fps, pt.frames[pt.impact].x, top,
 			files, g)
 		if heavy:
 			_hero(p, c)
@@ -750,21 +743,10 @@ static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
 		c.dark = 0.2
 		var rb := rebound_of(pt)
 		if not heavy and rb >= 0:
-			var b := _cue(p, &"drop.rebound", (fr + rb) / fps, pt.frames[rb].x + 2, top, [&"p_light_1", &"p_light_2"],
+			var b := _cue(p, &"drop.rebound", (fr + rb - 0.5) / fps, pt.frames[rb].x + 2, top, [&"p_light_1", &"p_light_2"],
 				float(P_GAIN[&"rebound"]))
 			b.sync = Sync.HIT
 			b.dark = 0.3
-
-
-## The sorter sets each part down on his pallet: the first instant he stops carrying (`ShipRoomProbateCrew`).
-static func _probate_crew(p: Plan, ln: ShipRoomProbateLine) -> void:
-	var down := func(t: float) -> bool: return not ShipRoomProbateCrew.sorter_carries(fposmod(t, ln.period))
-	for e in edges(down, p.loop):
-		var c := _cue(p, &"crew.sort", e, ShipRoomProbateCrew.PALLET.x + 7, ShipRoomProbateCrew.PALLET.y, [&"p_sort_1"],
-			float(P_GAIN[&"sort"]))
-		c.sync = Sync.HIT
-		c.prio = 5
-		c.dark = 0.3
 
 
 ## Each worker under a belly, one span a run on his own loop, at his tool tip (`ShipRoomProbateLift.welder_at`): a

@@ -12,14 +12,18 @@ const FPS := 30
 const HOOKS := 6
 ## The belt's speed: one pixel a frame.
 const BELT_V := 1
-## The 17 s cycle (Jon, Dec 1: "They should swing more... the ships should also come to a rest before the cutting
-## begins"): the line moves 5 s, then stands; the torch lights 7.0 s into the stand and the part drops at 8.3.
-const MOVE := 5.0
-const TS := 7.0
-const TC := 8.3
-## The swing after the stop's bang: 6.5 px, damped 0.38 a second, so every hull is under 0.5 px by 6.75 s.
+## The cycle (Jon, Dec 1: "They should swing more... the ships should also come to a rest before the cutting
+## begins"), 17 s as the mock ran it, 12 s in the game (Jon, Dec 3, 3B): every beat scaled by K. The line moves 5 s
+## x K, then stands; the torch lights 7.0 s x K into the stand and the part drops at 8.3 x K.
+const PERIOD := 12.0
+const K := PERIOD / 17.0
+const MOVE := 5.0 * K
+const TS := 7.0 * K
+const TC := 8.3 * K
+## The swing after the stop's bang: 6.5 px, its period by the hull's height times K, damped 0.54 a second, so every
+## hull is under 0.5 px by 4.75 s (the torch at 4.94).
 const SWING_A := 6.5
-const SWING_Z := 0.38
+const SWING_Z := 0.54
 
 ## A hull stage: what is left on the hook after so many cuts.
 class Stage:
@@ -112,7 +116,7 @@ func _init() -> void:
 	step = int(ln.get("step", step))
 	stx = int(ln.get("stx", stx))
 	hf = int(ln.get("hf", hf))
-	period = float(ln.get("period", period))
+	period = PERIOD
 	ang = int(ln.get("ang", ang))
 	cool_s = float(ln.get("cool_s", cool_s))
 	rail_top = int(ln.get("rail_top", rail_top))
@@ -230,7 +234,7 @@ func line_at(t: float) -> Array[HookAt]:
 ## A hull's swing ts seconds into the stand, unrounded: its period by its height (a big one swings slower).
 func swing(i: int, ts: float) -> float:
 	var hh := hooks[i].h if i < hooks.size() else 60
-	var period_s := clampf(1.9 + hh * 0.012, 2.2, 3.6)
+	var period_s := clampf(1.9 + hh * 0.012, 2.2, 3.6) * K
 	return SWING_A * exp(-ts * SWING_Z) * sin(ts * TAU / period_s)
 
 
@@ -341,20 +345,22 @@ func parts_at(f: int) -> Array[PartAt]:
 	return out
 
 
-## When in the line's step (s) the cutters' lift sets off for its next cut: it arrives by 4.8, before the torch.
-const GO := 0.8
+## When in the line's step (s) the cutters' lift sets off for its next cut, and how long it takes: it arrives
+## 4.5 s in, just after the line stands, well before the torch at 8.5 (Jon, Dec 3, 3B: the 12 s cycle).
+const GO := 0.5
+const GLIDE := 4.0
 
 
 ## The cutters' lift: x and its deck's row (Jon, Dec 2: "cutters stay", as the welders do). It holds still up at
-## its last cut, the torch off, until the line steps the next part in, then goes straight to that cut in one 4 s
-## ease (GO into the step): no folding down, no slide along the floor. The cuts lie up to 106 px and 56 rows
+## its last cut, the torch off, until the line steps the next part in, then goes straight to that cut in one
+## GLIDE s ease (GO into the step): no folding down, no slide along the floor. The cuts lie up to 106 px and 56 rows
 ## apart, so it cannot hold one spot for good. A stop with no part to cut leaves it where it is.
 func lift_at(t: float) -> Vector2i:
 	var big_k := int(floorf(t / period))
 	var tt := t - big_k * period
 	var a := _held(big_k - 1)
 	var b := _held(big_k)
-	var u := smooth((tt - GO) / 4.0)
+	var u := smooth((tt - GO) / GLIDE)
 	return Vector2i(jsround(a.x + (b.x - a.x) * u), jsround(a.y + (b.y - a.y) * u))
 
 

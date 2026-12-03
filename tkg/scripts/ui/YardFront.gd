@@ -106,8 +106,9 @@ func setup() -> void:
 	ready_hall = true
 
 
-## The fade into the band: two columns (the pair dither's checkerboard), tiled across.
-static func fall_texture(band: Color) -> ImageTexture:
+## The fade into the band: two columns (the pair dither's checkerboard), tiled across, up to `top` opaque at the
+## bottom (a room whose floor runs on under the band fades less, `ShipRoom.fall_top`).
+static func fall_texture(band: Color, top: float = 1.0) -> ImageTexture:
 	var h := H - FALL_FROM
 	var img := Image.create(2, h, false, Image.FORMAT_RGBA8)
 	var step := float(h) / float(FALL_STEPS)
@@ -118,7 +119,7 @@ static func fall_texture(band: Color) -> ImageTexture:
 			var w := float(i) / float(FALL_STEPS)
 			if (y == b or y == b + 1) and (x + y + FALL_FROM) % 2 != 0:
 				w = float(i - 1) / float(FALL_STEPS)
-			img.set_pixel(x, y, Color(band.r, band.g, band.b, w))
+			img.set_pixel(x, y, Color(band.r, band.g, band.b, w * top))
 	return ImageTexture.create_from_image(img)
 
 
@@ -167,7 +168,7 @@ func _set_room(rid: StringName) -> void:
 		after = maxi(after, s.get_index())
 	add_child(room.above)
 	move_child(room.above, after + 1)
-	_fall.texture = fall_texture(room.band_colour())
+	_fall.texture = fall_texture(room.band_colour(), room.fall_top())
 	# the room's sound starts from its own life (Jon's Nov 25 picks)
 	HangarSound.shared().show_room(room, self)
 

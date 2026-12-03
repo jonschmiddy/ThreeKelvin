@@ -186,6 +186,11 @@ func band_colour() -> Color:
 	return Color8(14, 16, 22)
 
 
+## How far the floor fades into the band at the frame's bottom: 1 all the way (Korvan, Solari, Old).
+func fall_top() -> float:
+	return 1.0
+
+
 ## The room's ceiling lamps as (x, reach), for a launch's smoke tops (`ShipLift.lamps`).
 func ceiling_lamps() -> Array[Vector2]:
 	return []

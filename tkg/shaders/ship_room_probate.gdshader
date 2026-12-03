@@ -43,6 +43,16 @@ uniform vec4 sh_a[10];
 uniform vec4 sh_c[10];
 uniform vec4 sh_p[10];
 uniform int sh_m[10];
+// the roof lamps' cones (Jon, Dec 3: "what happened to the dramatic lighting and shadows?"): each (x, y of the
+// lamp, half-width per row down, intensity), colour and reach (px); the hulls and posts block them, so each hull
+// is lit from above, dark under its belly, and throws its shadow on the floor and the wall. amb_cut takes that
+// much off the baked ambient, so the room between the cones goes dark. Why: docs/why/ShipRoomProbate.md#drama
+uniform int n_cone = 0;
+uniform vec4 cone_a[6];
+uniform vec4 cone_c[6];
+uniform float amb_cut = 0.0;
+// each cone's soft halo: this much of its strength, out to this many times its width
+uniform vec2 halo = vec2(0.0, 2.0);
 // set on hulls by YardStandSet; unused here (the map lights them)
 instance uniform vec2 rows = vec2(0.0, 1.0);
 
@@ -66,6 +76,36 @@ float covered(int m, vec2 o) {
 		return o.y < 208.0 ? step(0.5, texture(line_mask, (o + 0.5) / vec2(960.0, 208.0)).a) : 0.0;
 	}
 	return o.y < 540.0 ? step(0.5, texture(hull_mask, (o + 0.5) / vec2(960.0, 540.0)).a) : 0.0;
+}
+
+// a roof lamp's cone at p; on the hall, blocked by the hulls and posts between p and the lamp (five points up the
+// ray), so they throw their shadows; what stands in it (mode 1) takes it whole
+vec3 cones(vec2 p, bool blocked) {
+	vec3 L = vec3(0.0);
+	for (int i = 0; i < n_cone; i++) {
+		vec4 a = cone_a[i];
+		vec2 v = p - a.xy;
+		if (v.y < 4.0) {
+			continue;
+		}
+		float r = abs(v.x) / (v.y * a.z);
+		float d = length(v) / cone_c[i].a;
+		if (r >= halo.y || d >= 1.0) {
+			continue;
+		}
+		float k = (r < 1.0 ? a.w * pow(1.0 - r, 0.6) : 0.0) + a.w * halo.x * (1.0 - r / halo.y);
+		k *= 1.0 - d * d;
+		vec2 u = -normalize(v);
+		float n = 0.0;
+		for (int s = 0; s < 5; s++) {
+			float t = s == 0 ? 7.0 : (s == 1 ? 16.0 : (s == 2 ? 30.0 : (s == 3 ? 50.0 : 80.0)));
+			if (blocked && t < length(v) - 8.0) {
+				n += covered(1, floor(p + u * t + 0.5));
+			}
+		}
+		L += cone_c[i].rgb * k * (1.0 - n / 5.0);
+	}
+	return L;
 }
 
 // the light the masks take off this cell (the mock's shade buffer S): five points across each light
@@ -99,7 +139,7 @@ void fragment() {
 	vec2 p = cell * 2.0 + 1.0;
 	int bi = (int(px.y) & 1) * 2 + (int(px.x) & 1);
 	float b = bi == 0 ? 0.0 : (bi == 1 ? 0.5 : (bi == 2 ? 0.75 : 0.25));
-	vec3 L = dec(light_hi, light_lo, uv, l_scale);
+	vec3 L = max(dec(light_hi, light_lo, uv, l_scale) - vec3(amb_cut), vec3(0.0)) + cones(p, mode == 0);
 	for (int i = 0; i < n_pt; i++) {
 		float d = length(p - pt_a[i].xy) / pt_a[i].z;
 		if (d < 1.0) {
