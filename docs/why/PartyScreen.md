@@ -101,8 +101,9 @@ in mint, the gap in their hold where the part in your hand would land.
 Dec 2, later (Jon): "Six equal panels for the other players, a fixed grid." The weighted
 split above is gone: every partner gets the same size card wherever they are, and where
 they are is said on the card (the edge: green here, red in a fight, plain away, dim red
-lost; and the words under the name), not by its size. A seat nobody is in is a plain dim
-panel of the same size with nothing in it to press, so the grid never has a hole.
+lost; and the words under the name), not by its size. A seat nobody is in is drawn as
+nothing at all (Jon: "empty seats are just empty space"); the grid keeps its size, so
+the partners' panels never move or grow as others join or leave.
 
 THE GRID is whichever of 3 x 2 and 2 x 3 gives a 6 x 6 hold the bigger cells
 (`best_grid`, judged with the widest heavy hull). At the game's 960 x 540 that is 3 x 2,

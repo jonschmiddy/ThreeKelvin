@@ -31,8 +31,6 @@ var _me_box: Control
 var _me_art: ShipView
 var _me_nat := Vector2.ZERO
 var _me_facts: Control
-## The dim panels standing in for partners not there, so the grid never has a hole.
-var _empty: Array[Control] = []
 var _picker: GivePicker
 var _pick_to := 0
 var _pick_kind := 0
@@ -204,24 +202,6 @@ func _layout_cards() -> void:
 		var c: PartyCard = _cards[ids[i]]
 		c.position = rects[i].position
 		c.size = rects[i].size
-	while _empty.size() < PANELS:
-		var e := Control.new()
-		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		e.draw.connect(_draw_empty.bind(e))
-		_area.add_child(e)
-		_empty.append(e)
-	for i in PANELS:
-		var e := _empty[i]
-		e.visible = i >= ids.size() and not ids.is_empty()
-		e.position = rects[i].position
-		e.size = rects[i].size
-		e.queue_redraw()
-
-
-## A seat nobody is in: the panel's own frame, dimmed, and nothing in it to press.
-func _draw_empty(e: Control) -> void:
-	e.draw_rect(Rect2(Vector2.ZERO, e.size), Color(UITheme.PANEL, UITheme.PANEL_A * 0.45), true)
-	e.draw_rect(Rect2(Vector2.ONE, e.size - Vector2(2, 2)), Color(UITheme.LINE, 0.6), false, 1.0)
 
 
 ## The six panels' rects, 3 x 2 or 2 x 3, whichever gives a 6 x 6 hold the bigger cells here.

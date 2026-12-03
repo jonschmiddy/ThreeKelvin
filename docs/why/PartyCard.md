@@ -33,3 +33,12 @@ the blank either side of a 1x ship on a wide, short card.
 `-- sheet=PartyLayoutTest` box-tests it: 1, 2, 5 and 7 partners in every mix of here,
 away, fighting and lost, every hold from 4 x 2 to 6 x 6: no two parts overlap, all stay
 inside the card, the cards tile the space, and no hold cell is under 6 px.
+
+## Destroyed
+
+Jon, Dec 2: a lost partner's panel shows DESTROYED in big red letters over their ship,
+and the same word under the name in place of LOST. The size is the largest multiple of
+the pixel font's 8 px that fits the panel with a margin, so it stays crisp and reads like
+a stamp; it has a one-pixel dark shadow at its own scale. The wreck under it is grey and
+faded (a small greyscale canvas shader, `grey()`, and alpha 0.45), so the red word is the
+loudest thing in the panel.

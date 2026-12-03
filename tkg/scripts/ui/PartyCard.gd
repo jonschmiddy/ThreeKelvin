@@ -23,7 +23,12 @@ const SHIP_MIN := Vector2(64.0, 24.0)
 const FLASH_MS := 700
 const FLASH_STEP_MS := 90
 const FLASH_TINT := Color(1.0, 0.42, 0.36)
-const LOST_TINT := Color(0.45, 0.45, 0.52)
+## A destroyed ship: grey and faded under the red DESTROYED, so the word is the loudest thing.
+const LOST_TINT := Color(1.0, 1.0, 1.0, 0.45)
+const STAMP := "DESTROYED"
+## The stamp's sizes, whole multiples of the pixel font's 8 so it stays crisp, largest first.
+const STAMP_SIZES: Array[int] = [48, 40, 32, 24, 16, 8]
+static var _grey: ShaderMaterial = null
 const AWAY_TINT := Color(0.62, 0.62, 0.68)
 const CELL_ITEM := Color(0.27, 0.34, 0.42)
 const CELL_ITEM_TOP := Color(0.40, 0.49, 0.58)
@@ -48,6 +53,7 @@ var _lit := 0
 var _gift := Vector2i.ZERO
 var _flash_until := 0
 var _box: Control
+var _stamp: Control
 var _art: ShipView
 ## The ship's drawn pixels at 1x on its full sheet, and where they sit in its canvas.
 var _nat := Vector2.ZERO
@@ -62,6 +68,11 @@ func _init() -> void:
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.clip_contents = true
 	add_child(_box)
+	# Over the ship, not under it: the card's own drawing is behind its children.
+	_stamp = Control.new()
+	_stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stamp.draw.connect(_draw_stamp)
+	add_child(_stamp)
 	set_process(false)
 
 
@@ -104,7 +115,7 @@ static func state_of(peer: int) -> StringName:
 static func where_text(peer: int, st: StringName) -> String:
 	match st:
 		&"lost":
-			return "LOST"
+			return STAMP
 		&"fight":
 			return "IN A FIGHT HERE"
 		&"here":
@@ -140,6 +151,10 @@ func _layout() -> void:
 	_art.size = ship.size
 	_art.position = (ship.size * 0.5 - _art.size * 0.5 - _ink_off * maxf(k, 0.5)).round()
 	_art.modulate = LOST_TINT if _state == &"lost" else (AWAY_TINT if _state == &"away" else Color.WHITE)
+	_art.material = grey() if _state == &"lost" else null
+	_stamp.position = ship.position
+	_stamp.size = ship.size
+	_stamp.queue_redraw()
 	queue_redraw()
 
 
@@ -298,6 +313,44 @@ func _notification(what: int) -> void:
 
 # --- drawing -----------------------------------------------------------------
 
+## The wreck's material: every colour to its grey, alpha kept. Made once.
+static func grey() -> ShaderMaterial:
+	if _grey == null:
+		var sh := Shader.new()
+		sh.code = """shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	float g = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+	COLOR = vec4(vec3(g), c.a);
+}"""
+		_grey = ShaderMaterial.new()
+		_grey.shader = sh
+	return _grey
+
+
+## DESTROYED across a lost ship, as big as the panel allows, in the danger red.
+## Why: docs/why/PartyCard.md#destroyed
+func _draw_stamp() -> void:
+	if _state != &"lost":
+		return
+	var f := UITheme.pixel_font()
+	var room := size.x - 2.0 * PAD - 16.0
+	var fs := stamp_size(f, room)
+	var w := f.get_string_size(STAMP, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := ((_stamp.size - Vector2(w, fs)) * 0.5).round() + Vector2(0, fs)
+	# One pixel of the font's own scale to the lower right, so it reads on any wreck.
+	var px := float(fs) / 8.0
+	_stamp.draw_string(f, at + Vector2(px, px), STAMP, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.VOID)
+	_stamp.draw_string(f, at, STAMP, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.BAD)
+
+
+## The largest crisp size the word fits in `room` px at.
+static func stamp_size(f: Font, room: float) -> int:
+	for fs in STAMP_SIZES:
+		if f.get_string_size(STAMP, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= room:
+			return fs
+	return STAMP_SIZES[-1]
+
 func _draw() -> void:
 	var edge := UITheme.LINE
 	var width := 1.0
@@ -344,6 +397,8 @@ func _draw_head(f: Font, r: Rect2) -> void:
 	var wc := UITheme.GOOD
 	if _state == &"fight":
 		wc = UITheme.LEAVE
+	elif _state == &"lost":
+		wc = UITheme.BAD
 	elif dim:
 		wc = UITheme.COLD
 	_text(f, r.position + Vector2(0, place_y), _where, wc, r.size.x)
