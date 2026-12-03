@@ -359,9 +359,50 @@ func _hud() -> void:
 	await Harness.frames(_tree, 2)
 	h._ok("the bar has no SCRAP readout", hud.stat_nodes("scrap").is_empty() and not _has_label(hud, "SCRAP"))
 	var icon := ItemIcon.make(Run.piles()[0], &"cargo")
-	h._ok("a pile's icon is a ScrapIcon and its tip says its count", icon is ScrapIcon
-		and icon.tooltip_text.begins_with("6 SCRAP"))
+	h._ok("a pile's icon is a ScrapIcon and its tip says its count and cap first", icon is ScrapIcon
+		and icon.tooltip_text.begins_with("SCRAP 6 / %d" % ScrapPile.SMALL_CAP))
+	var want_small := "SCRAP 7 / %d
+A small bin of scrap.
+Probate ships patch their hull with scrap. The max stack size is %d." % [ScrapPile.SMALL_CAP, ScrapPile.SMALL_CAP]
+	var want_big := "SCRAP 35 / %d
+A large bin of scrap.
+Probate ships patch their hull with scrap. The max stack size is %d." % [ScrapPile.BIG_CAP, ScrapPile.BIG_CAP]
+	h._ok("Jon's words, small and big (Dec 2)", ScrapIcon.tip_text(ScrapPile.of(7)) == Widgets.tip(want_small)
+		and ScrapIcon.tip_text(ScrapPile.of(35, true)) == Widgets.tip(want_big))
+	var card := MaterialIcon.tip_for(ScrapPile.of(7)) as Label
+	h._ok("the cutaway's card says the same", card != null and card.text == ScrapIcon.tip_text(ScrapPile.of(7)))
+	card.free()
 	icon.free()
+	_totes()
+
+
+## The tote's fill stage by count, every picture on disk, and no count on a preview's small cells.
+func _totes() -> void:
+	print("the totes")
+	var got: Array[String] = []
+	for row in [[1, false, 5], [5, false, 5], [6, false, 10], [10, false, 10],
+			[11, true, 20], [20, true, 20], [34, true, 20], [35, true, 35], [49, true, 35], [50, true, 50]]:
+		got.append("%d%s>%d" % [row[0], "B" if row[1] else "s", ScrapIcon.stage(row[0], row[1])])
+		h._ok("%d in a %s tote shows the %d picture" % [row[0], "big" if row[1] else "small", row[2]],
+			ScrapIcon.stage(row[0], row[1]) == row[2])
+	for n in [5, 10]:
+		var t := ScrapIcon.tote(n, false)
+		h._ok("small %d is on disk, 40x40" % n, t != null and t.get_size() == Vector2(40, 40))
+	for n in [20, 35, 50]:
+		var t := ScrapIcon.tote(n, true)
+		h._ok("big %d is on disk, 80x80" % n, t != null and t.get_size() == Vector2(80, 80))
+	var icon := ItemIcon.make(ScrapPile.of(10), &"cargo") as ScrapIcon
+	add_child(icon)
+	icon.size = Vector2(40, 40)
+	h._ok("at a 40 px cell the count is drawn", icon.shows_count())
+	icon.size = Vector2(16, 16)
+	h._ok("at a 16 px preview cell only the tote", not icon.shows_count())
+	var f := UITheme.pixel_font()
+	h._ok("\"10\" fits the small tote's panel (%d px)" % int(f.get_string_size("10", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.SMALL_FS).x),
+		f.get_string_size("10", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.SMALL_FS).x <= 24.0)
+	h._ok("\"50\" fits the big tote's panel left of the stripes (%d px)" % int(f.get_string_size("50", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.BIG_FS).x),
+		ScrapIcon.BIG_AT.x + f.get_string_size("50", HORIZONTAL_ALIGNMENT_LEFT, -1, ScrapIcon.BIG_FS).x * 0.5 <= 43.0)
+	icon.queue_free()
 
 
 func _has_label(n: Node, text: String) -> bool:

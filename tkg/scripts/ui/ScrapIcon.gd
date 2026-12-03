@@ -1,25 +1,29 @@
 class_name ScrapIcon
 extends ItemIcon
 
-## A scrap pile in the hold: a heap of rust and torn plate with its count on it. PLACEHOLDER art,
-## drawn in code (Jon, Dec 2: no generated art yet). Why: docs/why/ScrapPile.md#scrap-piles
+## A scrap pile in the hold: a rust tote (Jon's pick C, Dec 2) that fills by stages, with its live
+## count stencilled on its front panel. Why: docs/why/ScrapPile.md#scrap-piles
 
 var pile: ScrapPile = null
-## A cell is 20 art pixels drawn at 2x, as a part's hold picture is.
-const ART_CELL := 20
-## The Probate plates' rust and greys (`PatchArt`), dark to light.
-const RUST: Array[Color] = [Color8(46, 28, 20), Color8(84, 46, 28), Color8(120, 64, 34),
-	Color8(158, 86, 44), Color8(198, 120, 70)]
-const STEEL: Array[Color] = [Color8(76, 80, 84), Color8(114, 112, 104), Color8(150, 152, 150)]
-const RIM := Color8(18, 16, 16)
-const RIVET := Color8(232, 222, 196)
-## The count's plate.
-const TAG_BG := Color(0.03, 0.047, 0.07, 0.86)
-## A patch refused for want of scrap: the piles blink red this long (as the old HUD figure did).
+## The tote's fill stages (Jon, Dec 2): the small tote shows 5 up to 5 and 10 above; the big one the
+## highest stage at or under its count, 20 below 20. The baked digits are painted out
+## (tk-scratch/scrap-hold/clean_totes.py).
+const SMALL_STAGES: Array[int] = [5, 10]
+const BIG_STAGES: Array[int] = [20, 35, 50]
+## Where the stencil was, in the art's pixels, and its paint, sampled off the art.
+const SMALL_AT := Vector2(20.5, 26.5)
+const BIG_AT := Vector2(27.0, 57.0)
+const SMALL_INK := Color("#472012")
+const BIG_INK := Color("#40291f")
+## The count's font size per tote: Silkscreen's digits are 5 of 8, so 5 px and 10 px tall.
+const SMALL_FS := 8
+const BIG_FS := 16
+## Below this a cell (the party and exchange previews) shows the tote alone: no digits fit.
+const MIN_CELL_FOR_COUNT := 20.0
+## A patch refused for want of scrap: the totes blink red this long (as the old HUD figure did).
 const FLASH_S := 0.7
 
-## One heap picture per size, built once.
-static var _art: Dictionary = {}
+static var _tex: Dictionary = {}
 var _flash := 0.0
 
 
@@ -34,10 +38,10 @@ func setup(p: ScrapPile, from: StringName) -> void:
 	queue_redraw()
 
 
-## The tooltip's words; also the cutaway's card for it (`MaterialIcon.tip_for`).
+## Jon's words (Dec 2), count and cap first; also the cutaway's card (`MaterialIcon.tip_for`).
 static func tip_text(p: ScrapPile) -> String:
-	return Widgets.tip("%d SCRAP\n%s, holds %d.\n\nProbate ships patch their hull with it. Drop a pile on a pile to join them."
-		% [p.amount, "Big pile" if p.is_big() else "Small pile", p.cap()])
+	return Widgets.tip("SCRAP %d / %d\nA %s bin of scrap.\nProbate ships patch their hull with scrap. The max stack size is %d."
+		% [p.amount, p.cap(), "large" if p.is_big() else "small", p.cap()])
 
 
 func held_item() -> HoldItem:
@@ -74,86 +78,50 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## The fill stage a count shows (5, 10; or 20, 35, 50).
+static func stage(amount: int, big: bool) -> int:
+	if not big:
+		return SMALL_STAGES[0] if amount <= SMALL_STAGES[0] else SMALL_STAGES[1]
+	var stages := BIG_STAGES
+	var out := stages[0]
+	for s in stages:
+		if amount >= s:
+			out = s
+	return out
+
+
+## The tote's picture for a count. Loaded once per stage.
+static func tote(amount: int, big: bool) -> Texture2D:
+	var key := "tote_%s_%d" % ["big" if big else "small", stage(amount, big)]
+	if not _tex.has(key):
+		_tex[key] = load("res://art/sprites/scrap/%s.png" % key)
+	return _tex[key]
+
+
+## Whether the count is drawn at this size: not on a preview's tiny cells.
+func shows_count() -> bool:
+	return pile != null and size.x / float(pile.footprint().x) >= MIN_CELL_FOR_COUNT
+
+
 func _draw() -> void:
 	if pile == null:
 		return
-	var tex := heap(pile.is_big())
+	var tex := tote(pile.amount, pile.is_big())
+	if tex == null:
+		return
+	# Unscaled in the hold (40 and 80 px); a preview's grid draws it at its own cell.
 	draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 	if flashing():
-		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color(UITheme.LEAVE, 0.28), true)
 		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), UITheme.LEAVE, false, 2.0)
-	# The count, bottom right on a dark plate, read at a glance.
+	if not shows_count():
+		return
+	var k := size.x / float(tex.get_width())
+	var fs := (BIG_FS if pile.is_big() else SMALL_FS) * maxi(1, int(round(k)))
 	var f := UITheme.pixel_font()
 	var text := str(pile.amount)
-	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
-	var box := Rect2(Vector2(size.x - w - 6.0, size.y - 13.0).floor(), Vector2(w + 4.0, 11.0))
-	draw_rect(box, TAG_BG, true)
-	draw_string(f, box.position + Vector2(2, 1 + f.get_ascent(UITheme.FS_SMALL)), text,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL,
-		UITheme.LEAVE if flashing() else UITheme.ICE)
-
-
-## The heap for a size, in art pixels: a mound of rust with torn grey plate in it, lit from the
-## upper left, a dark rim. Fixed seed, so every pile of a size is the same picture.
-static func heap(big: bool) -> ImageTexture:
-	if _art.has(big):
-		return _art[big]
-	var n := ART_CELL * (2 if big else 1)
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	var seed_v := [1103 if big else 271]
-	var rnd := func() -> float:
-		seed_v[0] = (seed_v[0] * 1103515245 + 12345) & 0x7fffffff
-		return float(seed_v[0] % 10000) / 10000.0
-	var base := n - 3
-	var cx := n * 0.5
-	var rx := n * 0.46
-	var top := n * (0.66 if big else 0.6)
-	var height := PackedFloat32Array()
-	for x in n:
-		var u := (float(x) + 0.5 - cx) / rx
-		var h := 0.0 if absf(u) >= 1.0 else top * pow(1.0 - u * u, 0.8)
-		height.append(maxf(0.0, h + (rnd.call() - 0.5) * 2.0) if h > 0.0 else 0.0)
-	for x in n:
-		for y in n:
-			var up := float(base - y)
-			if up < 0.0 or up >= height[x]:
-				continue
-			# Lit from the upper left: the top and the left face catch it.
-			var lit := 1.0 - up / maxf(1.0, height[x])
-			var side := (cx - float(x)) / rx
-			var k := clampi(int(round(1.4 + lit * 1.6 + side * 1.2 + (rnd.call() - 0.5) * 1.6)), 0, RUST.size() - 1)
-			img.set_pixel(x, y, RUST[k])
-	# Torn plate in the heap: grey shards, a lit top edge, the odd rivet.
-	var shards := 9 if big else 4
-	for i in shards:
-		var w := 2 + int(rnd.call() * (5 if big else 3))
-		var hh := 1 + int(rnd.call() * 2)
-		var sx := int(cx - rx * 0.7 + rnd.call() * rx * 1.4)
-		var sy := base - int(rnd.call() * top * 0.8)
-		var g := STEEL[int(rnd.call() * STEEL.size())]
-		for dx in w:
-			for dy in hh:
-				var px := sx + dx
-				var py := sy - dy
-				if px < 0 or px >= n or py < 0 or py >= n or img.get_pixel(px, py).a == 0.0:
-					continue
-				img.set_pixel(px, py, g.lightened(0.18) if dy == hh - 1 else g)
-		if rnd.call() < 0.5 and sx >= 0 and sx < n and sy - hh >= 0 and img.get_pixel(sx, sy - hh + 1).a > 0.0:
-			img.set_pixel(sx, sy - hh + 1, RIVET)
-	# A one-pixel dark rim round the heap, and its shadow on the floor.
-	var rim := img.duplicate() as Image
-	for x in n:
-		for y in n:
-			if img.get_pixel(x, y).a > 0.0:
-				continue
-			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var q: Vector2i = Vector2i(x, y) + d
-				if q.x >= 0 and q.x < n and q.y >= 0 and q.y < n and img.get_pixelv(q).a > 0.0:
-					rim.set_pixel(x, y, RIM)
-					break
-	for x in range(int(cx - rx), int(cx + rx) + 1):
-		if x >= 0 and x < n and base + 1 < n and rim.get_pixel(x, base + 1).a == 0.0:
-			rim.set_pixel(x, base + 1, Color(0, 0, 0, 0.45))
-	var tex := ImageTexture.create_from_image(rim)
-	_art[big] = tex
-	return tex
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := (BIG_AT if pile.is_big() else SMALL_AT) * k
+	var tall := float(fs) * 5.0 / 8.0
+	var base := Vector2(round(at.x - w * 0.5), round(at.y + tall * 0.5))
+	draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+		UITheme.LEAVE if flashing() else (BIG_INK if pile.is_big() else SMALL_INK))

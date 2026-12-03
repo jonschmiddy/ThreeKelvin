@@ -236,6 +236,15 @@ func _run() -> void:
 	# 4. a module in the hold pointed at: the same card
 	var in_hold: ModuleData = null
 	for c in cut._hold.get_children():
+		# `hoverscrap`: a scrap tote pointed at instead, for its card
+		if "hoverscrap" in _args and c is ScrapIcon:
+			for t in cut._hold.get_children():
+				if t is ScrapIcon:
+					print("cutawayshot: tote %d at %s" % [(t as ScrapIcon).pile.amount, (t as Control).get_global_rect()])
+			cut._point((c as Control).get_global_rect().get_center())
+			break
+		if "hoverscrap" in _args:
+			continue
 		if c is ModuleIcon and (c as ModuleIcon).held_item() is ModuleData:
 			in_hold = (c as ModuleIcon).held_item()
 			cut._point((c as Control).get_global_rect().get_center())

@@ -34,4 +34,14 @@ room, so carrying it is a choice against carrying parts.
 
 Per player and never synced, as the purse was. Given and received like any
 other hold item.
+
+THE TOTE (Jon's pick C, Dec 2). A pile is drawn as a rust tote that fills by
+stages: the small one shows its 5 picture up to 5 and its 10 picture above;
+the big one its 20, 35 or 50 picture, the highest at or under its count (20
+below 20). The art came with "12" and "50" stencilled on the front; those are
+painted out with the panel's own pixels (tk-scratch/scrap-hold/clean_totes.py)
+and `ScrapIcon` stencils the live count there in the art's own dark paint,
+Silkscreen at 8 (small) and 16 (big), crisp at 1x. A preview's cells under 20
+px show the tote alone. The tooltip is Jon's words, count and cap first:
+"SCRAP 7 / 10", "A small bin of scrap.", then what it is for and the stack cap.
 ```
