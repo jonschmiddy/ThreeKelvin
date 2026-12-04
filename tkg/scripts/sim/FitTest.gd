@@ -334,14 +334,20 @@ func _mount_local(mounts: MountPoints, m: ModuleData) -> Vector2:
 ## A check that cannot fail is worse than none, as it reads as coverage.
 ## Why: docs/why/FitTest.md#hold-ladder
 func _hold_ladder() -> void:
-	var want := {HullData.Weight.LIGHT: 12, HullData.Weight.MEDIUM: 20,
-		HullData.Weight.HEAVY: 30}
-	for w in want:
-		Run.start_new_run(&"korvan", int(w))
-		var g := Run.hold_grid()
-		_ok("%s hold is %dx%d = %d cells, wanted %d"
-			% [HullData.weight_name(w), g.x, g.y, g.x * g.y, want[w]],
-			g.x * g.y == want[w])
+	# The weight's hold plus the manufacturer's row delta, read off the tables (Korvan and Solari
+	# one row fewer since Dec 2), so the sizes are written once, in Database.
+	for mk: StringName in [&"korvan", &"probate"]:
+		var rows := int((DB.MANUFACTURER_HULLS[mk].d as Dictionary).get(&"hold_rows", 0))
+		var prev := 0
+		for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
+			var base: Vector2i = DB.WEIGHT_BASE[w].hold_grid
+			var want := base.x * (base.y + rows)
+			Run.start_new_run(mk, int(w))
+			var g := Run.hold_grid()
+			_ok("%s %s hold is %dx%d = %d cells, wanted %d"
+				% [mk, HullData.weight_name(w), g.x, g.y, g.x * g.y, want],
+				g.x * g.y == want and want > prev)
+			prev = want
 
 
 ## Every module the hardpoints currently believe is bolted on.

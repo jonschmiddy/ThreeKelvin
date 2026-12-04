@@ -89,6 +89,9 @@ func _purse(commons: int, credits: int = 1000, epics: int = 0) -> void:
 	for i in epics:
 		Run.stow(MaterialData.of(MaterialTable.by_id(&"wrong_mass")))
 	Run.credits = credits
+	# A purse the hold cannot carry is a wrong test, not a wrong Lab: say so plainly.
+	if Science.hold_materials().size() != commons + epics:
+		_ok("the hold carries the purse (%d of %d crates aboard)" % [Science.hold_materials().size(), commons + epics], false)
 
 
 ## `n` of the hold's commons, to pay with exactly.
@@ -386,8 +389,10 @@ func _board() -> void:
 		_ok("  FRAME step %d: %s for %d points ('%s', logged once)" % [k + 1, DB.routines[want].name, cost - _pts(), line],
 			line != "" and _lines.count(line) == 1 and Run.has_routine(want) and Run.board_owned[0] == k + 1)
 	_ok("FRAME bought in order at %s, the hold empty, no credits" % [paid], paid == [4, 10, 15] and _pts() == 0 and Run.credits == 0)
-	_purse(20)
-	_ok("a finished branch sells nothing", not Science.can_buy(0) and Science.buy(0) == "" and _pts() == 20)
+	# (10 crates, not 20: Korvan's medium hold is 5x3 since Dec 2 and carried only 15)
+	_purse(10)
+	var had := _pts()
+	_ok("a finished branch sells nothing", had > 0 and not Science.can_buy(0) and Science.buy(0) == "" and _pts() == had)
 	st = Science.board_state()
 	_ok("the board reads FRAME owned x3, CORE next",
 		st[0].all(func(c: Dictionary) -> bool: return c.state == &"owned") and st[1][0].state == &"next")
