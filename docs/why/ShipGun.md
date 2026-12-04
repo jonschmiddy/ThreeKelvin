@@ -100,7 +100,7 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
   are x 25-47 and 92-108 on the drawing's row 50; `SEAT` gives (69, 52), which the shrink puts at
   (52, 39) on the 125x39 top picture, x in the gap between the shrunk feet (19-35, 70-82), and the
   belly's (52, 0). The y is the row past the picture's last row, as the manifest's was: the disc's
-  lowest teeth are a row below the feet, and a seat on the feet' row (52, 38) put them past the
+  lowest teeth are a row below the feet, and a seat on the row under the feet (52, 38) put them past the
   contact row, so the placer's tint read them over air wherever the hull dips under the disc and a
   hull-edge mount was only valid sunk into the hull (Jon, Dec 4: "way closer to the ship"). The feet
   stand a pixel off the hull, as before. The foot check looks at the anchor column, the gap, so it
