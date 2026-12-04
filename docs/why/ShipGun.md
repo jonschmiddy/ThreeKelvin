@@ -81,7 +81,8 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
   column, side, row) and the seat, mounts and stands tests run after.
 - The five guns of Dec 4 (Breaker Torch, Pry Jaws, Bailiff Driver, Hopper Gun, Keel Saw) are each
   drawn facing the nose and standing on their base, so the drawing is the top picture and the belly
-  its flip, as the rig. Their anchor is the manifest's mount, which is their seat on any mount. They
+  its flip, as the rig. Their anchor is the manifest's mount, which is their seat on any mount, but
+  the Keel Saw's (below). They
   stand on Jon's Dec 1 mounts, placed for the cannon and the rig, until he places Probate's mounts
   again with all seven in the Mount Placer: TEMPORARY. Each alone on every mount of the three hulls
   (`GunClipTest manufacturer=probate ids=<one>`) found two older faults, fixed beside them: the
@@ -93,6 +94,14 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
   the disc is as tall as its spine, from the deck line up, so no flip puts it on the far side of the
   spine the way the cannon's blade is: over the hull, its lowest teeth reach the deck line, past the
   bow they are clear. Where it stands is the Mount Placer's, Jon's.
+- The Keel Saw stands on two legs, and its seat is the middle of the gap between them (Jon, Dec 4, in
+  the Mount Placer: "center the center of the mounting point for keel haul on the space between the
+  two legs"). The manifest's mount was right of it, by the right leg, under the disc's hub. Its feet
+  are x 25-47 and 92-108 on the drawing's row 50; `SEAT` gives (69, 50), which the shrink puts at
+  (52, 38) on the 125x39 top picture: x in the gap between the shrunk feet (19-35, 70-82), y the row
+  past them, so the feet stand on the hull and the disc's lowest teeth (one row) lie on its first row;
+  the belly's (52, 1). The foot check (GunOverlapTest's, the Mount Placer's tint) looks at the anchor
+  column, which is the gap, so it judges the teeth over air and not the feet.
 - The 20 px sprite runs to its box's edge, but the Scrap Chute's pipe end fills the top-right corner
   the AUGMENTED wedge is drawn on (AttrTest: 5.2% of its art hidden at 1x, against 5%), so that one
   keeps a clear pixel round it (`SPRITE_MARGIN`).

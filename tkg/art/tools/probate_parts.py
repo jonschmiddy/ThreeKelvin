@@ -53,6 +53,10 @@ BLADE_OUT = {"cannon"}
 # The 20 px sprite runs to its box's edge, but the chute's pipe end fills the top-right corner the
 # AUGMENTED wedge is drawn on: over AttrTest's 5% of the art at 1x (5.2%), so it keeps a pixel clear.
 SPRITE_MARGIN = {"chute": 1}
+# A gun on two legs is seated between them, its feet on the hull (Jon, Dec 4, in the Mount Placer, of the
+# Keel Saw: "center the center of the mounting point ... on the space between the two legs"). In the drawing
+# its feet are x 25-47 and 92-108 on row 50: (69, 50), which the shrink puts at (52, 38), the row past them.
+SEAT = {"keel": (69, 50)}
 HOLD_CELL = 40
 SPRITE_CELL = 20
 # A gun stands as long as a Korvan gun of the same cells: Korvan's 0.6 of 52 px a cell.
@@ -113,6 +117,8 @@ def install(src_dir):
         mx, my = e["mount"]
         # ship_guns' anchor is the row past a top gun's foot; the manifest's is the foot's own row
         ay = my + 1 if my >= drawn.height - 1 else my
+        if key in SEAT:
+            mx, ay = SEAT[key]
         side = "top"
         if key in BLADE_OUT:
             # the drawing as it is stands under the hull, its top row on it; the top copy is its flip
