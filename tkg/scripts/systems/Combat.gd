@@ -1337,6 +1337,8 @@ func _finish(res: StringName, text: String) -> void:
 		release()
 	result = res
 	summary = text
+	# Scrap won here counted up during the fight; it lands in the hold now (Jon, Dec 2).
+	Run.land_scrap()
 	Sig.combat_ended.emit(res, text)
 
 ## Cygnet 5 (Hive Mind): last fight's kept drones go back out, not fresh (Swarm Logic

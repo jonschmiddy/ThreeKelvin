@@ -368,6 +368,17 @@ how many spots the hull has opened (a new spot's place is drawn from it).
 Written settled to the hull points. A 46 save or older has none and loads
 with none; the next settle opens spots for its missing hull, so an old
 damaged Probate run shows its holes and has no plates (`_gauges_from`).
+48: scrap is piles in the hold (Jon, Dec 2): a `kind` "scrap" item row with
+`amount`, `big`, `hold_at` and `turned`, in the cargo, the pad or a
+container. `scrap` and `scrap_seen` are no longer written. A 46 or 47 save's
+`scrap` (a 45 or older one's start pile for its hull: 10 on Probate, else 0)
+is made into piles after the hold is read: big piles while a 2x2 is free,
+then small, the rest on the pad as small piles, so nothing is lost
+(`_purse_from`, `RunState.pile_purse`). The pad holds the ship until it is
+emptied, and a resume opens the move to empty it. Korvan's and Solari's holds
+lost a row in the same change; the hold's shape is the frame's, not saved,
+so an old save's parts past the new last row are repacked and what will not
+fit goes on the pad the same way. OLDEST_READ stays at 29.
 OLDEST_READ stays at 29.
 ```
 

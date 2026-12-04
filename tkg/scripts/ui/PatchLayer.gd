@@ -192,7 +192,8 @@ func point(s: PatchSpot) -> bool:
 	return s != null and Run.patch_refusal(s) == &""
 
 
-## A click on a spot: it patches, or says why not (the denied thud and the HUD's blink). True: handled.
+## A click on a spot: it patches, or says why not (the denied thud, the hull bar's or the piles' blink).
+## True: handled.
 func press(s: PatchSpot) -> bool:
 	if s == null or not live:
 		return false
@@ -201,8 +202,9 @@ func press(s: PatchSpot) -> bool:
 		Audio.denied()
 		if Router.hud != null and why == &"station":
 			Router.hud.flash_station()
-		elif Router.hud != null and why == &"scrap":
-			Router.hud.flash_scrap()
+		elif why == &"scrap":
+			# no SCRAP figure on the HUD now: the piles in the hold blink (Jon, Dec 2)
+			Sig.scrap_short.emit()
 		queue_redraw()
 		return true
 	if not Run.patch(s):
@@ -260,19 +262,16 @@ func _step_job(delta: float) -> void:
 		_job = null
 
 
-## HULL and SCRAP count with the bead; real once the last weld is done.
+## HULL counts with the bead; real once the last weld is done. The piles show their own count.
 func _show_counts() -> void:
 	var hull := -1
-	var scrap := -1
 	if busy():
 		var left := float(_queue.size())
 		if _job != null:
 			left += 1.0 - clampf((_job_t - DROP_S) / WELD_S, 0.0, 1.0)
 		hull = Run.hp - int(round(left * Run.PATCH))
-		scrap = Run.scrap + int(round(left * Run.PATCH))
-	if hull != SectorScreen.shown_hull or scrap != HudBar.shown_scrap:
+	if hull != SectorScreen.shown_hull:
 		SectorScreen.shown_hull = hull
-		HudBar.shown_scrap = scrap
 		if Router.hud != null:
 			Router.hud.refresh()
 

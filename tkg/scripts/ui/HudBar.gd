@@ -13,13 +13,6 @@ const ECON_GAP := 8
 const MID_GAP := 24
 ## The fuel bar's empty well.
 const FUEL_WELL := Color("#10161f")
-## SCRAP as a patch shows it, counting down with the weld; -1 shows `Run.scrap` (as `SectorScreen.shown_hull`).
-static var shown_scrap := -1
-## Seconds left of SCRAP's red blink after a patch refused for want of scrap.
-var _scrap_flash := 0.0
-const FLASH_S := 0.7
-## The words step may reword it; one sentence, as every readout's tip.
-const SCRAP_NOTE := "Scrap from wrecks. Probate ships patch their hull with it."
 
 var _row: HBoxContainer
 var _built: bool = false
@@ -45,8 +38,6 @@ var _heat_label: Label
 var _heat: BoxGauge
 var _heat_text: Label
 var _credits: HBoxContainer
-## Probate's pile, after CREDITS (Jon, Dec 1, 2B): hidden on another hull until scrap is first gained.
-var _scrap: HBoxContainer
 var _fuel: HBoxContainer
 ## The tank as a bar between FUEL and "23/45" (Jon: "warn:A"). Drawn, flat and
 ## not a control anyone presses; see `FuelBar`.
@@ -177,11 +168,6 @@ func _build() -> void:
 	# Held at four figures: QUESTS and COMMS sit just left of it and must not move as credits do.
 	_reserve(_credits.get_node("Value") as Label, "0000")
 	econ.add_child(_hintable(_credits))
-	# Its figure in CREDITS' colour (Jon, Dec 1: "the same color as credits"): `stat`'s default.
-	_scrap = Widgets.stat("scrap", "")
-	_scrap.add_theme_constant_override("separation", STAT_GAP)
-	_reserve(_scrap.get_node("Value") as Label, "00")
-	econ.add_child(_hintable(_scrap))
 	# No cargo here, and fuel sits inside `econ`, or readouts bind to the wrong pair.
 	# Why: docs/why/HudBar.md#economy-readouts
 	_fuel = Widgets.stat("fuel", "")
@@ -290,9 +276,6 @@ func refresh() -> void:
 	_value(_credits, str(Run.credits))
 	# One sentence, in one place (`CreditChit`).
 	_hint(_credits, CreditChit.WHAT_MONEY_IS)
-	_scrap.visible = Run.scrap_shown()
-	_value(_scrap, str(Run.scrap if shown_scrap < 0 else shown_scrap))
-	_hint(_scrap, SCRAP_NOTE)
 	# Amber at a third of the tank (where the hint fires); red if the dearest jumps would empty it.
 	var state := fuel_state()
 	var shown := Run.fuel
@@ -394,7 +377,7 @@ func tab_rect(which: StringName) -> Rect2:
 
 
 ## THE READOUT A STAT LIVES IN, for an event's result to fly its change to
-## (a harness reads them): "hp" "heat" "credits" "scrap" "fuel". Not one of them
+## (a harness reads them): "hp" "heat" "credits" "fuel". Not one of them
 ## takes a click, and the result only flickers them.
 func stat_nodes(key: String) -> Array:
 	match key:
@@ -404,8 +387,6 @@ func stat_nodes(key: String) -> Array:
 			return [_heat_label, _heat, _heat_text]
 		"credits":
 			return [_credits]
-		"scrap":
-			return [_scrap]
 		"fuel":
 			return [_fuel]
 	return []
@@ -542,8 +523,6 @@ static func sync_seen() -> void:
 
 
 func _process(dt: float) -> void:
-	if _scrap_flash > 0.0:
-		_blink_scrap(dt)
 	_poll -= dt
 	if _poll > 0.0 or not _built or Run.hull == null:
 		return
@@ -557,23 +536,9 @@ func _set_hull(hp: int) -> void:
 	_hull.set_hull(hp, Run.max_hp())
 
 
-## A patch refused for want of scrap: SCRAP blinks red.
-func flash_scrap() -> void:
-	_scrap_flash = FLASH_S
-
-
 ## A patch refused at 3/4: the hull bar's station part blinks.
 func flash_station() -> void:
 	_hull.flash_station()
-
-
-func _blink_scrap(dt: float) -> void:
-	_scrap_flash = maxf(0.0, _scrap_flash - dt)
-	var on := _scrap_flash > 0.0 and int((FLASH_S - _scrap_flash) * 6.0) % 2 == 0
-	var label := _scrap.get_child(0) as Label
-	var v := _scrap.get_node("Value") as Label
-	label.add_theme_color_override("font_color", UITheme.LEAVE if on else UITheme.COLD)
-	v.add_theme_color_override("font_color", UITheme.LEAVE if on else UITheme.ICE)
 
 
 func _check_new() -> void:
