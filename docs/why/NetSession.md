@@ -190,6 +190,11 @@ This is cheap to raise and very expensive to have forgotten.
    did: a fight's `party` and `paid` are clamped to the cap on read, so an
    eight-seat build's fight of eight reads as seven here and its hull and pay
    disagree. Bumped so the two builds refuse each other at the door.
+24: SCRAP IS A TOTE, NOT A PURSE (Jon, Dec 2; save VERSION 48): there is no
+   scrap give by amount any more (`PartyGive.Kind.SCRAP` is gone), and a part
+   give may carry a scrap tote's row (`kind` "scrap", `amount`, `big`). A 23
+   build would send the old scrap give, which this one refuses, and would
+   refuse a tote, which this one sends.
 ```
 
 ## Take timeout

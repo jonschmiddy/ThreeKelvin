@@ -1,7 +1,7 @@
 class_name GivePicker
 extends Control
 
-## How much: 10, 50 or all, after a CREDITS or SCRAP figure is dropped on a partner's ship
+## How much: 10, 50 or all, after the CREDITS figure is dropped on a partner's ship
 ## (Jon, Dec 1). The drop chose who; a click here is the give. A click off it, or Esc, gives nothing.
 ## Built once per drop and never rebuilt while open, so a click always lands.
 ## Why: docs/why/PartyScreen.md#giving

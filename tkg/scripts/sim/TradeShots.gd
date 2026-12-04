@@ -93,7 +93,7 @@ func _own_hold(g: Vector2i) -> void:
 	Run.place_in_hold(MaterialData.by_id(&"coil_stock"))
 	Run.place_in_hold(MaterialData.by_id(&"deck_plate"))
 	Run.credits = 340
-	if Run.scrap == 0:
+	if Run.scrap_total() == 0:
 		Run.add_scrap(12)
 
 
