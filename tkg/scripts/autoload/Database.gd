@@ -1492,13 +1492,13 @@ const HULL_MOUNTS := {
 	# Probate's Nov 29 set: written by art/tools/probate_hulls.py from its columns (a weapon's row read
 	# off the art, as Korvan's zero set), in the order grades open them; re-run it after a new picture.
 	"probate/hull_light_zero": {
-		weapon = [Vector2(150, 89), Vector2(130, 8), Vector2(-7, -48)],
-		guns = [&"belly", &"top", &"belly"],
+		weapon = [Vector2(126, 86), Vector2(223, 35), Vector2(-7, -48)],
+		guns = [&"belly", &"belly", &"belly"],
 		system = [Vector2(101, 67), Vector2(126, 67), Vector2(160, 67)],
 		utility = [Vector2(171, 12), Vector2(156, 36), Vector2(194, 28)],
 	},
 	"probate/hull_medium_zero": {
-		weapon = [Vector2(229, 92), Vector2(139, 17), Vector2(135, 101), Vector2(-13, -65)],
+		weapon = [Vector2(220, 91), Vector2(138, 24), Vector2(138, 100), Vector2(-13, -65)],
 		guns = [&"belly", &"top", &"belly", &"belly"],
 		system = [Vector2(135, 39), Vector2(135, 75), Vector2(220, 61)],
 		utility = [Vector2(294, 47), Vector2(265, 23), Vector2(247, 21)],

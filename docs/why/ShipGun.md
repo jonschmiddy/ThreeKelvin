@@ -83,8 +83,9 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
   drawn facing the nose and standing on their base, so the drawing is the top picture and the belly
   its flip, as the rig. Their anchor is the manifest's mount, which is their seat on any mount, but
   the Keel Saw's (below). They
-  stand on Jon's Dec 1 mounts, placed for the cannon and the rig, until he places Probate's mounts
-  again with all seven in the Mount Placer: TEMPORARY. Each alone on every mount of the three hulls
+  stood on Jon's Dec 1 mounts, placed for the cannon and the rig, until he placed Probate's mounts
+  again with all seven in the Mount Placer (Dec 4): both of the light's guns hang under it now, the
+  medium's three moved a few pixels, the heavy kept its four. Each alone on every mount of the three hulls
   (`GunClipTest manufacturer=probate ids=<one>`) found two older faults, fixed beside them: the
   refit page's window left no room for the ship's bob (ShipScreen.md, Bob room), and the ship-loss
   picture ran through the Wrecker's nose, its canvas's last column (ShipLoss.md, A clear edge).
