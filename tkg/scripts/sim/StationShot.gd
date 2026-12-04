@@ -796,11 +796,15 @@ func run(tree: SceneTree) -> void:
 		var scr8 := Router.current as StationScreen
 		var icon8: Control = null
 		var part8: HoldItem = null
+		# `sellwhat=scrap`: a scrap tote, which the Exchange buys too (Jon, Dec 3: 3B).
+		var tote8 := Harness.arg("sellwhat") == "scrap"
 		if scr8 != null and scr8._hold_grid != null:
 			for c9 in scr8._hold_grid.get_children():
 				if not c9.has_method("held_item"):
 					continue
 				var m9: HoldItem = c9.held_item()
+				if tote8 and not (m9 is ScrapPile):
+					continue
 				if m9 != null and TradeCounter.refusal(TradeCounter.Side.PAYS, m9) == "":
 					icon8 = c9 as Control
 					part8 = m9
@@ -835,6 +839,21 @@ func run(tree: SceneTree) -> void:
 			var data8: Variant = target8.gui_get_drag_data()
 			var live8 := target8.gui_is_dragging() and typeof(data8) == TYPE_DICTIONARY
 			var took8 := false
+			# `sellshot=<png>`: held over the counter with its quote up, before it is let go.
+			var shot8 := Harness.arg("sellshot")
+			if live8 and shot8 != "":
+				var over8 := scr8._sell_desk.get_global_rect().get_center()
+				var mv10 := InputEventMouseMotion.new()
+				mv10.position = over8
+				mv10.global_position = over8
+				mv10.relative = over8 - mv9.position
+				mv10.button_mask = MOUSE_BUTTON_MASK_LEFT
+				target8.push_input(mv10)
+				for i10 in 10:
+					await RenderingServer.frame_post_draw
+				DirAccess.make_dir_recursive_absolute(shot8.get_base_dir())
+				tree.root.get_texture().get_image().save_png(shot8)
+				print("sell: held over the counter, quoting %d CR -> %s" % [TradeCounter.offer(part8), shot8])
 			if live8:
 				var local8 := scr8._sell_desk.size * 0.5
 				if scr8._sell_desk._can_drop_data(local8, data8):

@@ -1,7 +1,9 @@
 extends Node
 
 ## Films a won fight through the real router; the enemy hull is cut to one so the clip is short.
-## Why: docs/why/WinShot.md#win-shot
+## `manufacturer=` flies another hull; `cuts=N` plays N Cut cards at the whole hull first (the HAUL
+## counting and its pops, Dec 3); `open=wreck|loot` photographs the kill's wreck opened, or SECTOR
+## LOOT with what it left. Why: docs/why/WinShot.md#win-shot
 
 
 func _ready() -> void:
@@ -12,7 +14,7 @@ func _run() -> void:
 	var tree := get_tree()
 	await tree.process_frame
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(StringName(Harness.arg("manufacturer", "korvan")), int(HullData.Weight.MEDIUM))
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM and not n.cleared:
@@ -44,14 +46,31 @@ func _run() -> void:
 		print("winshot: no fight opened")
 		tree.quit()
 		return
-	# THE KILL: the enemy's hull cut to one, then the first playable card at it
+	var cuts := int(Harness.arg("cuts", "0"))
+	for c in cuts:
+		var at := _cut_card(cb)
+		cb.energy = maxi(cb.energy, cb.hand[at].energy)
+		cb.play(at, 0)
+		for f in 45:
+			await RenderingServer.frame_post_draw
+			k = _save(dir, k) if f % every == 0 else k
+	if cuts > 0:
+		print("winshot: %d Cut plays, the haul %d" % [cuts, cb.haul])
+	# THE KILL: the enemy's hull cut to one, then the first playable card at it (a Cut one with `cuts=`)
 	for e in cb.enemies:
 		e.hp = mini(e.hp, 1)
 	var tries := 0
 	while not cb.finished and tries < 12:
 		tries += 1
 		var played := false
+		if cuts > 0:
+			var ci := _cut_card(cb)
+			cb.energy = maxi(cb.energy, cb.hand[ci].energy)
+			cb.play(ci, 0)
+			played = true
 		for i in cb.hand.size():
+			if played or cb.finished:
+				break
 			if cb.can_play(cb.hand[i]):
 				cb.play(i, 0)
 				played = true
@@ -61,7 +80,7 @@ func _run() -> void:
 		for f in 6:
 			await RenderingServer.frame_post_draw
 			k = _save(dir, k) if f % every == 0 else k
-	print("winshot: fight %s after %d tries" % [cb.result, tries])
+	print("winshot: fight %s after %d tries, the haul %d" % [cb.result, tries, cb.haul])
 	var after := int(Harness.arg("after", "240"))
 	for i in after:
 		await RenderingServer.frame_post_draw
@@ -73,10 +92,45 @@ func _run() -> void:
 		if (raw as MapGen.Jetsam).is_wreck():
 			wrecks += 1
 	print("winshot: on %s, %d wreck(s) in the system" % [sc.get_script().get_global_name() if sc != null else "nothing", wrecks])
+	if Harness.arg("open") != "":
+		await _open(dir, Harness.arg("open"))
 	var outp := Harness.arg("out")
 	if outp != "":
 		tree.root.get_texture().get_image().save_png(outp)
 	tree.quit()
+
+
+## A Cut card in the hand, or the Breaker Cannon's Break Down put there: its index.
+func _cut_card(cb: Combat) -> int:
+	for i in cb.hand.size():
+		if cb.hand[i].cut:
+			return i
+	cb.hand.insert(0, (DB.modules[&"breaker"] as ModuleData).resolved_cards()[0])
+	return 0
+
+
+## `open=wreck`: the kill's wreck opened, its tote inside. `open=loot`: that wreck looked in (so what
+## it holds counts as the system's), then SECTOR LOOT opened. Each saved into the clip folder.
+func _open(dir: String, what: String) -> void:
+	var sc := Router.current as SectorScreen
+	var n: MapGen.MapNode = Run.node_at()
+	var wreck: MapGen.Jetsam = null
+	for raw in n.jetsam:
+		if (raw as MapGen.Jetsam).is_wreck():
+			wreck = raw
+	if sc == null or wreck == null:
+		print("winshot: no wreck to open")
+		return
+	var box: MapGen.Jetsam = wreck
+	if what == "loot":
+		wreck.opened = true
+		box = Run.sector_loot(n)
+	sc.open_jetsam(box, "", Callable())
+	for f in 40:
+		await RenderingServer.frame_post_draw
+	var path := "%s/open_%s.png" % [dir, what]
+	get_tree().root.get_texture().get_image().save_png(path)
+	print("winshot: opened %s (%d things) -> %s" % [what, box.items.size(), path])
 
 
 func _save(dir: String, k: int) -> int:
