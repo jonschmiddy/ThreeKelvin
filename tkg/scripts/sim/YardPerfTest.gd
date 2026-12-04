@@ -60,7 +60,7 @@ func _ahead(cs: ChassisSelect) -> void:
 	print("  yardperf: %d hulls baked ahead in %.1f s" % [DB.STARTABLE.size() * 3, (Time.get_ticks_msec() - t0) / 1000.0])
 	var missing: Array[String] = []
 	for m: StringName in DB.STARTABLE:
-		if not Unlocks.unlocked(m):
+		if not Unlocks.flyable(m):
 			continue
 		for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
 			var x := DB.at_tier(DB.hull_for(m, w), cs._tier)
@@ -92,7 +92,7 @@ func _maps(cs: ChassisSelect) -> void:
 		DevMode.enabled = pass_dev and DevMode.available
 		for i in DB.STARTABLE.size():
 			var m: StringName = DB.STARTABLE[i]
-			var open := Unlocks.unlocked(m)
+			var open := Unlocks.flyable(m)
 			y.show_set(m, open, 0)
 			if ShipRoom.id_for(m, open) != last:
 				changes += 1

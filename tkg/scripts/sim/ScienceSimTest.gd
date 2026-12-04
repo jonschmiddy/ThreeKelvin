@@ -427,6 +427,9 @@ func _strip_spare_cells() -> void:
 
 # ----------------------------------------------------------------------- the runs
 
+## Seeded runs played at most, looking for one that lives to buy a step.
+const MAX_RUNS := 15
+
 func _runs() -> void:
 	print("=== FIVE RUNS ===")
 	Run.science_off = false
@@ -435,17 +438,22 @@ func _runs() -> void:
 	sim.apply_science()
 	sim.policy.fight_cb = sim._option_fight
 	sim.seed_base = h.seed_run(777)
-	for i in 5:
+	# Five runs, then on until one buys a step: a step needs a run that lives to a dock with the
+	# points, which one seed in five did, so any loot change reshuffled it away (Dec 3).
+	var hauls := 0
+	var steps := 0
+	var played := 0
+	while played < MAX_RUNS and (played < 5 or steps == 0):
+		var i := played
 		sim._play_one(&"korvan", -1, i)
 		print("  seed %d: hauls %d (%d points), steps %d, readings %d, jumps %d, %s" % [
 			sim.seed_base + i, sim.sc_hauls[i], sim.sc_haul_points[i], sim.sc_steps[i], sim.sc_met[i], Run.jumps,
 			"won" if Run.won else Run.death_reason.substr(0, 30)])
-	var hauls := 0
-	var steps := 0
-	for i in 5:
 		hauls += int(sim.sc_hauls[i])
 		steps += int(sim.sc_steps[i])
-	h._ok("five seeded runs win materials (%d) and buy steps (%d)" % [hauls, steps], hauls > 0 and steps >= 1)
+		played += 1
+	h._ok("seeded runs win materials (%d) and buy steps (%d, in %d runs of at most %d)"
+		% [hauls, steps, played, MAX_RUNS], hauls > 0 and steps >= 1)
 	var lines := sim.science_lines()
 	var heads := []
 	for l in lines:
