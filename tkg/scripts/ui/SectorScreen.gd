@@ -3380,17 +3380,53 @@ func _pay_haul() -> void:
 	var n := Router.take_paid_haul()
 	if n <= 0:
 		return
-	# (laid out first: the pop is placed off your hull's ink)
+	# (laid out first, then the labels on your ship up, or a beat with none: the pop keeps off them)
 	for i in 3:
 		await get_tree().process_frame
+	var waited := 0.0
+	while waited < HAUL_WAIT_S and _labels_on_ship().is_empty():
+		await get_tree().process_frame
+		waited += get_process_delta_time()
 	if not is_inside_tree() or fighting() or _view == null or _view.fx == null:
 		return
-	_view.fx.pop(_pop_at(true, -1), "+%d SCRAP" % n, HitText.colour(&"scrap"), true)
+	var text := "+%d SCRAP" % n
+	_view.fx.pop(_off_labels(_pop_at(true, -1), text), text, HitText.colour(&"scrap"), true)
 	paid_shown = n
 
 
 ## The last payout this screen popped, for the harnesses.
 var paid_shown := 0
+## How long the payout waits for the labels on your ship (SCAN SECTOR fades in once it stops).
+const HAUL_WAIT_S := 0.75
+
+
+## What the event layer draws on LOCAL now (BRIDGE: SCAN SECTOR and any choice), global px.
+func _labels_on_ship() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _events != null and is_instance_valid(_events):
+		out = _events.drawn_rects()
+	return out
+
+
+## A pop's spot lifted over any label on your ship its letters would meet, risen or not (BRIDGE:
+## SCAN SECTOR covered the first payout's P). Why: docs/why/SectorScreen.md#haul
+func _off_labels(at: Vector2, text: String) -> Vector2:
+	var inv := _view.fx.get_global_transform().affine_inverse()
+	var w := HitText.ink_width(text) + 2.0
+	var reach := _pop_reach(1)
+	var labels: Array[Rect2] = []
+	for g in _labels_on_ship():
+		labels.append(Rect2(inv * g.position, g.size).grow(1.0))
+	for _i in labels.size():
+		var box := Rect2(at.x - w * 0.5, at.y - reach, w, reach + 2.0)
+		var lift := at.y
+		for r in labels:
+			if r.intersects(box):
+				lift = minf(lift, r.position.y - 2.0)
+		if lift >= at.y:
+			break
+		at.y = lift
+	return at
 
 
 # ------------------------------------------------------- the fight, played out

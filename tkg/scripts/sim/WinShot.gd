@@ -112,6 +112,13 @@ func _cut_card(cb: Combat) -> int:
 ## `open=wreck`: the kill's wreck opened, its tote inside. `open=loot`: that wreck looked in (so what
 ## it holds counts as the system's), then SECTOR LOOT opened. Each saved into the clip folder.
 func _open(dir: String, what: String) -> void:
+	# (on the LOCAL the win leaves you on: the fight's screen hands over a beat after the kill, and
+	# the first stills opened the wreck on the fight's screen, which then went)
+	for f in 900:
+		var on := Router.current as SectorScreen
+		if on != null and on.combat == null:
+			break
+		await RenderingServer.frame_post_draw
 	var sc := Router.current as SectorScreen
 	var n: MapGen.MapNode = Run.node_at()
 	var wreck: MapGen.Jetsam = null
@@ -126,7 +133,12 @@ func _open(dir: String, what: String) -> void:
 		wreck.opened = true
 		box = Run.sector_loot(n)
 	sc.open_jetsam(box, "", Callable())
-	for f in 40:
+	# (a wreck's things come in one a second, `SalvageGrid.scan`: the first still caught one mid-reveal)
+	for f in 600:
+		await RenderingServer.frame_post_draw
+		if f >= 40 and (not is_instance_valid(sc) or sc._transfer == null or not sc._transfer._loose.revealing()):
+			break
+	for f in 20:
 		await RenderingServer.frame_post_draw
 	var path := "%s/open_%s.png" % [dir, what]
 	get_tree().root.get_texture().get_image().save_png(path)

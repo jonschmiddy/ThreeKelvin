@@ -2141,7 +2141,10 @@ calls, Dec 3). Three places, all in the fight's own pictures:
   the wrecks. So the win pays on that LOCAL (`_pay_haul`): the fight's whole
   haul pops once over your ship, "+N SCRAP", as it goes into the hold
   (`Router.paid_haul`). A flee or a hail, which the fight keeps (Jon, Dec 3:
-  2A), says it in its own panel's cost line instead.
+  2A), says it in its own panel's cost line instead. The pop waits for the
+  labels on your ship (BRIDGE: SCAN SECTOR fades in once the ship stops; at
+  most `HAUL_WAIT_S`) and rises over any it would meet (`_off_labels`): the
+  first render had that label drawn across its P.
 
 A fight with nothing cut shows none of it.
 ```

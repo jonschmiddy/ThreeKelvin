@@ -842,7 +842,9 @@ func run(tree: SceneTree) -> void:
 			# `sellshot=<png>`: held over the counter with its quote up, before it is let go.
 			var shot8 := Harness.arg("sellshot")
 			if live8 and shot8 != "":
-				var over8 := scr8._sell_desk.get_global_rect().get_center()
+				# held above the quote, which stands at 55% of the counter: at its middle the tote hid it
+				var desk8 := scr8._sell_desk.get_global_rect()
+				var over8 := (desk8.position + desk8.size * Vector2(0.5, 0.3)).round()
 				var mv10 := InputEventMouseMotion.new()
 				mv10.position = over8
 				mv10.global_position = over8
@@ -851,9 +853,19 @@ func run(tree: SceneTree) -> void:
 				target8.push_input(mv10)
 				for i10 in 10:
 					await RenderingServer.frame_post_draw
+				# The ghost follows the OS pointer (`ItemIcon.Ghost`) and that pointer's absence cleared the
+				# quote: the first still had neither. Both are put where the pushed pointer is.
+				var plate8 := ItemIcon.carried
+				if plate8 != null and plate8.get_parent() != null:
+					plate8.get_parent().set_process(false)
+					plate8.global_position = (over8 - plate8.size * 0.5).round()
+				var lit8 := scr8._sell_desk._can_drop_data(scr8._sell_desk.size * 0.5, data8)
+				for i11 in 3:
+					await RenderingServer.frame_post_draw
 				DirAccess.make_dir_recursive_absolute(shot8.get_base_dir())
 				tree.root.get_texture().get_image().save_png(shot8)
-				print("sell: held over the counter, quoting %d CR -> %s" % [TradeCounter.offer(part8), shot8])
+				print("sell: held over the counter, quoting %d CR (%s) -> %s" % [TradeCounter.offer(part8),
+					"lit" if lit8 else "refused", shot8])
 			if live8:
 				var local8 := scr8._sell_desk.size * 0.5
 				if scr8._sell_desk._can_drop_data(local8, data8):

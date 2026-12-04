@@ -131,5 +131,11 @@ static func _ink(l: Label) -> Rect2:
 	var w := f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	if l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.custom_minimum_size.x > 0.0:
 		var n := YardInfo.lines(l.text, int(l.custom_minimum_size.x))
+		# A label set to its own pitch (the perk, at the parts' 11 px: `YardInfo.PERK_SPACING`) is
+		# measured at it: at LINE, Hoard's three lines read 3 px past their ink. Why: docs/why/YardInfoFit.md#pitch
+		if l.has_theme_constant_override(&"line_spacing"):
+			var lh := float(l.get_line_height())
+			var pitch := lh + float(l.get_theme_constant(&"line_spacing"))
+			return Rect2(l.global_position, Vector2(minf(w, l.custom_minimum_size.x), (n - 1) * pitch + lh))
 		return Rect2(l.global_position, Vector2(minf(w, l.custom_minimum_size.x), n * YardInfo.LINE - 3))
 	return Rect2(l.global_position, Vector2(w, float(px) + 2.0))
