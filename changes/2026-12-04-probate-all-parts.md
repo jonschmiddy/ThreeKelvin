@@ -1,0 +1,2 @@
+- **Added** — Probate's other 18 parts, so the Combine has all 25 and 44 cards of its own: five new guns (Breaker Torch, Pry Jaws, Bailiff Driver, Hopper Gun, Keel Saw), six systems and seven utilities, each with its own pictures in the hold, on the shelf and on your ship.
+- **Added** — Every Probate card has its picture.

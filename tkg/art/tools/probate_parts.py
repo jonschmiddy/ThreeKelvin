@@ -1,11 +1,10 @@
-"""Install Probate's parts from Jon's picked module drawings (Nov 30).
+"""Install Probate's parts from Jon's picked module drawings (Nov 30) and its cards' pictures.
 
-    uv run --with pillow --with numpy python tkg/art/tools/probate_parts.py SRC_DIR
+    uv run --with pillow --with numpy python tkg/art/tools/probate_parts.py SRC_DIR [CARDS_DIR]
 
 SRC_DIR is the export of the picks (tk-scratch/makers/probate/art/modules_final): <key>.png at
 full drawn size and manifest.json (key, kind, cells, size, facing, mount in drawn pixels).
-Only parts the game has are installed (`PARTS`, drawing key to module id); the rest wait for
-their rules. Writes, for each:
+Every part in `PARTS` (drawing key to module id) is installed. Writes, for each:
     art/sprites/modules/hold/<id>.png   the hold's picture, cells x 40, ink clear of the edge
     art/sprites/modules/<id>.png        the 20 px a cell sprite (shelf, cutaway, ship loss)
 and for a gun, through `ship_guns.install(..., keep_others=True)`, its on-ship top and belly
@@ -14,6 +13,9 @@ Every picture is SHRUNK from the big drawing, never redrawn (Jon, Nov 19: hold i
 big drawings): an area shrink on premultiplied colour, hard alpha, each pixel the drawing's
 own nearest colour so the weld glow and the green LEDs survive, a light pixel on the
 silhouette darkened to the outline unless the part is one pixel thin there, orphans dropped.
+CARDS_DIR is the locked card pictures (art/cards_final): <slug>.png at 92x60 and manifest.json
+(name, module_key). Each card of a part in `PARTS` is copied as it is, made RGBA, to
+art/sprites/cards/<art key>.png, the key `CardData.art_key` makes of the card's name.
 Why: docs/why/ShipGun.md#probate-parts
 """
 import io
@@ -32,13 +34,25 @@ from relight import luma
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULES = os.path.join(HERE, "..", "sprites", "modules")
+CARDS = os.path.join(HERE, "..", "sprites", "cards")
+CARD_SIZE = (92, 60)
 
-# drawing key -> module id, for the parts the game has today
+# drawing key -> module id, all 25 (Dec 4). Three keys are other parts' ids (`torch` the yard's
+# Cutting Torch, `keel` the Precursor Keel, `bulkhead` Korvan's Bulkhead Array), so those three
+# install under ids of their own. Why: docs/why/Database.md#probate-parts
 PARTS = {"cannon": "breaker", "rig": "ripper", "claw": "claw", "slag": "slag",
-         "refinery": "refinery", "reclaim": "reclaim", "trunk": "trunkline"}
+         "refinery": "refinery", "reclaim": "reclaim", "trunk": "trunkline",
+         "torch": "breakertorch", "pry": "pry", "bailiff": "bailiff", "hopper": "hopper",
+         "keel": "keelsaw", "cage": "cage", "radiator": "radiator", "nameplate": "nameplate",
+         "bulkhead": "donorbulkhead", "press": "press", "grave": "grave", "chute": "chute",
+         "seam": "seam", "winch": "winch", "loom": "loom", "scanner": "scanner",
+         "transponder": "transponder", "seal": "seal"}
 # Guns whose blade points away from the ship on every mount (Jon, Dec 1: "The blade should sit
 # away from the ships"): drawn blade down, so the drawing is the belly picture and the top its flip.
 BLADE_OUT = {"cannon"}
+# The 20 px sprite runs to its box's edge, but the chute's pipe end fills the top-right corner the
+# AUGMENTED wedge is drawn on: over AttrTest's 5% of the art at 1x (5.2%), so it keeps a pixel clear.
+SPRITE_MARGIN = {"chute": 1}
 HOLD_CELL = 40
 SPRITE_CELL = 20
 # A gun stands as long as a Korvan gun of the same cells: Korvan's 0.6 of 52 px a cell.
@@ -90,7 +104,8 @@ def install(src_dir):
         drawn = Image.open(os.path.join(src_dir, e["file"])).convert("RGBA")
         cx, cy = e["cells"]
         shrink(drawn, cx * HOLD_CELL, cy * HOLD_CELL, 1).save(os.path.join(MODULES, "hold", mid + ".png"))
-        shrink(drawn, cx * SPRITE_CELL, cy * SPRITE_CELL, 0).save(os.path.join(MODULES, mid + ".png"))
+        shrink(drawn, cx * SPRITE_CELL, cy * SPRITE_CELL, SPRITE_MARGIN.get(key, 0)).save(
+            os.path.join(MODULES, mid + ".png"))
         print("  %-9s %-9s %dx%d cells, drawn %dx%d" % (key, mid, cx, cy, drawn.width, drawn.height))
         if e["kind"] != "gun":
             continue
@@ -110,7 +125,35 @@ def install(src_dir):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def art_key(name):
+    """`CardData.art_key`: lower case, each run of anything but a-z and 0-9 one "_", none at the ends."""
+    out, gap = "", False
+    for ch in name.lower():
+        if "a" <= ch <= "z" or "0" <= ch <= "9":
+            out, gap = out + ch, False
+        elif not gap and out:
+            out, gap = out + "_", True
+    return out.rstrip("_")
+
+
+def install_cards(cards_dir):
+    """Each locked card picture of a part in PARTS, as it is, at its card's art key."""
+    manifest = json.load(io.open(os.path.join(cards_dir, "manifest.json"), encoding="utf-8"))
+    n = 0
+    for e in manifest:
+        if e["module_key"] not in PARTS:
+            continue
+        im = Image.open(os.path.join(cards_dir, e["file"])).convert("RGBA")
+        if im.size != CARD_SIZE:
+            sys.exit("%s is %dx%d, a card picture is %dx%d" % ((e["file"], im.width, im.height) + CARD_SIZE))
+        im.save(os.path.join(CARDS, art_key(e["name"]) + ".png"))
+        n += 1
+    print("  %d card pictures to %s" % (n, os.path.normpath(CARDS)))
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     install(sys.argv[1])
+    if len(sys.argv) > 2:
+        install_cards(sys.argv[2])

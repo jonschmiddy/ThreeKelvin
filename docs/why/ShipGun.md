@@ -44,10 +44,11 @@ changes.
 
 Probate's pictures (Nov 30) come from Jon's picked module drawings, exported with a manifest
 (the picks export in tk-scratch, `art/modules_final`: key, cells, facing, mount point in drawn pixels).
-`art/tools/probate_parts.py SRC` installs the parts the game has: Breaker Cannon, Tear-Down Rig,
-Salvage Claw, Slag Armor Kit, Field Refinery, Hull Reclamation Rig and Salvaged Trunk Line. The
-other eighteen drawings wait for the parts' rules; `PARTS` maps a drawing's key to a module id
-(some keys, `torch` and `keel`, are other parts' ids today, so nothing is installed by key).
+`art/tools/probate_parts.py SRC [CARDS]` installs all 25 parts (Dec 4, plan step 5; the first seven
+Nov 30), and with CARDS (`art/cards_final`, the locked card pictures and their manifest) the 44 card
+pictures, each copied as it is to its card's art key. `PARTS` maps a drawing's key to a module id:
+three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts are `breakertorch`,
+`keelsaw` and `donorbulkhead` and nothing is installed by key.
 
 - Every picture is shrunk from the big drawing, never redrawn (Jon, Nov 19, the hold icons). Each
   pixel takes the drawing's own nearest colour (`ship_guns.shrink_own`), so the weld glow and the
@@ -78,3 +79,20 @@ other eighteen drawings wait for the parts' rules; `PARTS` maps a drawing's key 
   `art/tools/apply_mounts.py SAVED --check`, not `read_rig.py --apply`: Probate's mounts live in
   probate_hulls.py's MOUNTS, which re-splices HULL_MOUNTS, so they are written there (weapons as
   column, side, row) and the seat, mounts and stands tests run after.
+- The five guns of Dec 4 (Breaker Torch, Pry Jaws, Bailiff Driver, Hopper Gun, Keel Saw) are each
+  drawn facing the nose and standing on their base, so the drawing is the top picture and the belly
+  its flip, as the rig. Their anchor is the manifest's mount, which is their seat on any mount. They
+  stand on Jon's Dec 1 mounts, placed for the cannon and the rig, until he places Probate's mounts
+  again with all seven in the Mount Placer: TEMPORARY. Each alone on every mount of the three hulls
+  (`GunClipTest manufacturer=probate ids=<one>`) found two older faults, fixed beside them: the
+  refit page's window left no room for the ship's bob (ShipScreen.md, Bob room), and the ship-loss
+  picture ran through the Wrecker's nose, its canvas's last column (ShipLoss.md, A clear edge).
+  `GunSheet ids=breakertorch,pry,bailiff,hopper,keelsaw every` draws each on every mount.
+- The Pry Jaws' boom ends in the round pivot hub of the r6 inpaint, which the shrink keeps (Nov 30:
+  the chopped end looked bad). The Keel Saw's disc is at its nose end, so it cuts ahead of the ship;
+  the disc is as tall as its spine, from the deck line up, so no flip puts it on the far side of the
+  spine the way the cannon's blade is: over the hull, its lowest teeth reach the deck line, past the
+  bow they are clear. Where it stands is the Mount Placer's, Jon's.
+- The 20 px sprite runs to its box's edge, but the Scrap Chute's pipe end fills the top-right corner
+  the AUGMENTED wedge is drawn on (AttrTest: 5.2% of its art hidden at 1x, against 5%), so that one
+  keeps a clear pixel round it (`SPRITE_MARGIN`).

@@ -317,6 +317,55 @@ Glowshot is weak cold and fair at eight heat; Kindle is free and exists to
 start the gauge climbing.
 ```
 
+## Probate parts
+
+Above `func _seed_probate_kit() -> void:` and `func _seed_probate_guns() -> void:`, and in
+`PASSIVE_AXIS` (built Dec 4, plan step 5, from the Nov 30 parts page and Jon's Dec 3 picks):
+
+```text
+PROBATE'S 25 PARTS. Seven came in with the fight side (Dec 3); the other
+eighteen are the parts page's, at its grades and cells, with its 44 cards
+(25 parts x 2, less 3 pairs and 3 shared halves: Bolt On, Patch, Sort).
+Every Probate attack Cuts, reads the pile or spends scrap, none both spends
+and Cuts, and flat scrap comes only with Decommission (HoldTest
+`_probate_line`).
+
+Two functions and not a block in `_seed_modules`: that function is past
+code_check's 100 lines and may not grow. They are called last, after the
+yard's Scuttle Chute: `-- content` (and the manifest) counts a shared card
+for the first maker in the table that grants it, and seeded where the old
+block was, the Scrap Chute took Sort from the yard's count (unbranded 19 of
+20, Probate 45). The five Probate parts that were in `_seed_modules` keep
+their order among themselves (claw, slag, refinery, ripper, breaker);
+Reclaim stays with the repairs and the Trunk Line with the couplings.
+
+IDS. Three drawings' keys are other parts' ids: `torch` (the yard's Cutting
+Torch), `keel` (the Precursor Keel) and `bulkhead` (Korvan's Bulkhead Array).
+Those parts are `breakertorch`, `keelsaw` and `donorbulkhead`; the PARTS map
+in art/tools/probate_parts.py says which drawing is which.
+
+CARD ORDER. On a 1-2 cell part `ModuleData.card_rarities` gives the first
+card the part's grade and the second the grade below, so the card the page
+graded at the part's grade is written first (Pry Open before Clamp On, Dibs
+before Odds and Ends). On 3-4 cells both are at grade.
+
+SIZES, from the page: the Bailiff Driver is a barrel (3x1), the Keel Saw a
+spine (4x1, the fifth), the Hopper Gun and the four heavy plates and presses
+are bulky (2x2), the Cargo Winch and the Claim Transponder are equipment
+(2x1). The rest take their slot's default.
+
+GAUGES. Plate cut from dead ships climbs HULL at rare, epic and legendary
+(Name-Plate Armor, Donor Bulkhead, Grave Hull); the Donor Radiator is
+THERMAL; the Wreck Scanner and the Claim Transponder look (SENSORS). The
+pips are the grade's (`ATTR_BUMP`). Probate leaves maneuver and stealth to
+Redline and Cygnet: a hull of welded wrecks is neither quick nor quiet.
+
+FLAVOUR follows the Nov 20 rule (Widgets.md, Module readout): one plain
+sentence of about four to eight words, what the part is or where it comes
+from, no word of its own name, no joke. The page's own lines were quips
+("Cuts a ship in half. Slowly.") and were rewritten to it.
+```
+
 ## Verity cards
 
 Inside `_seed_modules()`, above `[{name = "Foresight", energy = 0, draw = 3, discard = 1, copies = 2}])`:
@@ -585,7 +634,7 @@ weight bite in the HOLD, where until now it only bit in the mount count.
 
 Four parts carry it: the three guns whose names already said so (a siege
 driver, a drumfire and a rail are things a frame is built around) and
-Solari's Heliostat.
+Solari's Heliostat. (Five since Dec 4: Probate's Keel Saw, a saw on a spine.)
 ```
 
 ## Attribute ladder
