@@ -1,4 +1,4 @@
-- **Added** — Probate's scrap in a fight. Probate's guns Cut: each hit that reaches the enemy's hull earns scrap. It pops up as the shot lands and counts up in a HAUL chip under the enemy's hull bar, then goes into your hold when the fight ends. A flee keeps it. Some Probate cards spend scrap, and some hit or guard harder the more you hold.
+- **Added** — Probate's scrap in a fight. Probate's guns Cut: each hit that reaches the enemy's hull earns scrap. It pops up as the shot lands and goes into your hold right then. A flee keeps it. Some Probate cards spend scrap, and some hit or guard harder the more you hold.
 - **Added** — Every ship you kill leaves a tote of scrap in its wreck, for any ship to take.
 - **Added** — The Exchange buys scrap totes at 3 scrap for 1 credit.
 - **Changed** — Probate's hulls start each fight with 1 Block for every 5 scrap you hold, up to 8 (Hoard). Probate's sets are now Deep Cuts (Cuts pay 1 more scrap) and Lien (kills pay 1 more scrap for every 10 you hold).

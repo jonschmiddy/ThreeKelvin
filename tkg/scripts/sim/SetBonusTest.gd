@@ -277,10 +277,11 @@ func _solari_5() -> void:
 func _probate_3() -> void:
 	for on in [false, true]:
 		_used(&"probate", 3 if on else 2)
+		var held0 := Run.scrap_total()
 		var cb := _fight()
 		_play(cb, _card(&"probate", {damage = 4, hits = 2, cut = true}))
-		_ok("two Cut hits, %s: the haul %d, owed %d" % ["set" if on else "no set", cb.haul, Run.scrap_owed],
-			cb.haul == (4 if on else 2) and Run.scrap_owed == cb.haul)
+		_ok("two Cut hits, %s: the haul %d, in the hold %d" % ["set" if on else "no set", cb.haul,
+			Run.scrap_total() - held0], cb.haul == (4 if on else 2) and Run.scrap_total() - held0 == cb.haul)
 		_soak(cb)
 		cb.enemies[0].block = 99
 		var h0 := cb.haul
@@ -300,6 +301,23 @@ func _probate_5() -> void:
 		var want := [5, 3] if on else [5]
 		_ok("a ship killed with 34 aboard, %s, leaves totes %s" % ["set" if on else "no set", str(totes)],
 			totes == want)
+	# The hold is the pile (Jon, Dec 4): a full hold of 40 and a Cut that will not fit. Lien reads the
+	# 40; the Cut's 6 (Deep Cuts on) lie on the floor after the fight, as their own tote.
+	_used(&"probate", 5)
+	Run.store_scrap(34)
+	while Run.place_in_hold(MaterialData.of(MaterialTable.by_id(&"coil_stock"))):
+		pass
+	Run.stow_scrap(Run.scrap_room())
+	var cb := _fight()
+	cb.energy = 9
+	cb.hand.insert(0, _card(&"probate", {damage = 4, hits = 3, cut = true}))
+	cb.play(0)
+	var aboard := Run.scrap_total()
+	var lien := Combat.lien_now()
+	var over := cb.overflow
+	var got := _totes_won(cb)
+	_ok("a full hold of %d and a Cut with %d over: Lien %d off the hold, totes %s (kill, Lien, the over)"
+		% [aboard, over, lien, str(got)], aboard == 40 and over == 6 and lien == 4 and got == [5, 4, 6])
 
 
 ## HOARD, Probate's hull perk (Jon, Dec 3): on every Probate hull, weight and grade, with no Probate

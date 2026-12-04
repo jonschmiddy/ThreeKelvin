@@ -2121,30 +2121,25 @@ mouth is the way in (`DockMouth`, Jon, Nov 15), offered under the same rule
 
 ## Haul
 
-Above `func _enemy_chips(i: int) -> void:`:
+Above `# Some of it would not fit: it waits in SECTOR LOOT (Jon, Dec 4). Why: docs/why/SectorScreen.md#haul`:
 
 ```text
-THE HAUL, SHOWN (Jon's F1A, Nov 29: "+1 pops and a HAUL tally"; the lead's
-calls, Dec 3). Three places, all in the fight's own pictures:
+THE HAUL, SHOWN (Jon's F1A, Nov 29: "+1 pops"; Dec 4: no chip, the scrap
+goes into the hold as the Cut lands). One place, in the fight's own picture:
+a volley that Cuts carries its pay (`Combat.cut_landed`, read in `_on_hit` as
+`resolving` is), and when it lands "+N SCRAP" rises in rust over the hull it
+came off, stacked with the "-6" it rode in on. A three-hit Cut is one volley
+and one pop, as its damage is one number.
 
-- THE POP. A volley that Cuts carries its pay (`Combat.cut_landed`, read in
-  `_on_hit` as `resolving` is), and when it lands "+N SCRAP" rises in rust
-  over the hull it came off, stacked with the "-6" it rode in on. A
-  three-hit Cut is one volley and one pop, as its damage is one number.
-- THE TALLY. The HAUL chip in the enemy's chip row, under its hull bar (the
-  row the block chip uses, so its height was already reserved and nothing
-  moves): the scrap your Cuts have taken off that ship. It counts with the
-  shots, as the hull bar does: what is still in the air is held back
-  (`_haul_in_air`), and it goes when the ship's last volley lands, with its
-  bar.
-- THE PAYOUT. A won fight has no panel: the hand lowers and LOCAL comes up by
-  the wrecks. So the win pays on that LOCAL (`_pay_haul`): the fight's whole
-  haul pops once over your ship, "+N SCRAP", as it goes into the hold
-  (`Router.paid_haul`). A flee or a hail, which the fight keeps (Jon, Dec 3:
-  2A), says it in its own panel's cost line instead. The pop waits for the
-  labels on your ship (BRIDGE: SCAN SECTOR fades in once the ship stops; at
-  most `HAUL_WAIT_S`) and rises over any it would meet (`_off_labels`): the
-  first render had that label drawn across its P.
+When some of it would not fit (`Combat.cut_over`), HOLD FULL rises stacked over it,
+in the miss colour: it did not reach the hold, and it waits in SECTOR LOOT
+after the fight. The pop stack was the natural spot: no new HUD figure, and
+nothing in the fight shows the hold.
+
+Gone on Dec 4: the HAUL chip under the enemy's hull bar (Jon: "I don't need
+the tote chip"), the win's "+N SCRAP" over your ship on LOCAL and the flee
+panel's "+N SCRAP" (both said the scrap was landing after the fight, and it
+no longer does).
 
 A fight with nothing cut shows none of it.
 ```

@@ -803,16 +803,34 @@ Probate's 3-set (Jon, Dec 3: "Cuts pay 1 more scrap.", `DEEP_CUTS`). Deep
 Cuts about doubles a Probate deck's Cut income; Jon chose it knowing that,
 and the balance step measures it.
 
-The scrap is OWED, not stowed (`RunState.owe_scrap`): it counts up through
-the fight and lands in the hold's totes when the fight ends, however it ends
-(`_finish` calls `land_scrap`): a flee keeps it (Jon, Dec 3: 2A). Nothing
-moves in the hold mid-fight. A Spend in the fight takes the owed scrap first.
+THE SCRAP GOES INTO THE HOLD AS THE CUT LANDS (Jon, Dec 4: "the scrap
+IMMEDIATELY goes into the hold once the cut lands"; until then it was owed
+and landed when the fight ended, with a HAUL chip under the enemy's hull bar
+that he did not want). `stow_scrap` puts it in at once, by Jon's pick A for
+a full hold: top up the totes that are not full (big first, then small, as
+`RunState.stow_scrap` always has), then new small totes in free cells; what
+still will not fit is `overflow`, which `_finish` leaves in this system's
+SECTOR LOOT as small totes, however the fight ended (a flee keeps what was
+cut, 2A, and its overflow waits all the same). Once, even if `_finish` runs
+twice. A card's +scrap goes the same way.
 
-`haul` is the fight's total, for the payout over your ship on LOCAL after a
-win (`Router.paid_haul`); each enemy's own `haul` is its chip under its hull
-bar. `cut_landed` hands a volley's pay to the screen with the hit, as
-`resolving` hands it the card: the screen pops "+N SCRAP" when the shot
-lands, not when the card resolves.
+So the pile is the hold, at every moment of the fight. A pile card, Hoard
+and Lien read `Run.scrap_total()`, which counts the totes in the hold and
+nothing else: scrap that did not fit is not "scrap you hold" until the player
+makes room and takes it. A Spend takes from the totes (small before big), so
+it can empty a tote and free its cell for a later Cut. A card pays its Spend
+before its hits, so a card that spends and Cuts frees the room first. Deep
+Cuts, Dibs and Mark the Seams are in `cut_pay`, before the hold sees the
+number.
+
+Not saved: combat is outside the save, and a mid-fight SAVE & EXIT keeps the
+save from before the fight and restarts it, hold and all. So no VERSION.
+
+`haul` is the fight's total, read by the sim and the harnesses.
+`cut_landed` and `cut_over` hand a volley's pay, and what of it the full hold
+turned away, to the screen with the hit, as `resolving` hands it the card:
+the screen pops "+N SCRAP", and HOLD FULL over it, when the shot lands, not
+when the card resolves.
 
 In a party the hit is applied locally first (`Shared hits` above), so this
 machine counts its own Cuts against its own copy of the hull; scrap is per

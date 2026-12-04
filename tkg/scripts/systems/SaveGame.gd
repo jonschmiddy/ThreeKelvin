@@ -221,7 +221,6 @@ static func _gauges_from(d: Dictionary) -> void:
 ## small; the rest onto the pad, never lost. Read after the hull and the hold.
 static func _purse_from(d: Dictionary) -> void:
 	Run.credits = int(d.get("credits", 0))
-	Run.scrap_owed = 0
 	var v := int(d.get("version", VERSION))
 	if v >= 48:
 		return

@@ -24,8 +24,6 @@ class EnemyState extends RefCounted:
 	## Which of its kind's pictures this one is (`DB.enemy_sprite`). Set once,
 	## from where the fight is (`Combat.look_for`), and handed to its wreck.
 	var look: int = 0
-	## The scrap your Cuts have taken off this ship this fight: its HAUL chip.
-	var haul: int = 0
 
 	func pick_intent() -> void:
 		# A miniboss escape is checked when the next move is chosen, so burst damage mid-turn
@@ -150,14 +148,17 @@ var salvo_boost_until: int = 0
 const PAYDAY := 2
 var new_dross: int = 0
 
-## THE HAUL (Nov 29, F1A): the scrap this fight's Cuts have paid, owed to the hold until it ends
-## (`RunState.land_scrap`). Why: docs/why/Combat.md#cut
+## THE HAUL: the scrap this fight's Cuts have paid. It goes into the hold as each Cut lands (Jon,
+## Dec 4); what will not fit is `overflow`, left in SECTOR LOOT when the fight ends. Why: docs/why/Combat.md#cut
 var haul: int = 0
+var overflow: int = 0
 ## "Your Cuts pay N more": this turn's, cleared in `begin_turn`, and the rest of the fight's.
 var cut_more_turn: int = 0
 var cut_more_fight: int = 0
-## What the volley being emitted cut, read by the screen as it hears the hit (as `resolving`).
+## What the volley being emitted cut, and how much of that the full hold turned away, read by the
+## screen as it hears the hit (as `resolving`).
 var cut_landed: int = 0
+var cut_over: int = 0
 ## Probate's numbers, the sim's to tune (Dec 3): Deep Cuts (3), Lien (5), Hoard (the hull's perk),
 ## and a kill's tote by kind. Why: docs/why/Combat.md#kill-scrap
 const DEEP_CUTS := 1
@@ -475,6 +476,16 @@ func _hoard() -> void:
 	if b > 0:
 		block += b
 		log_line("Hoard: +%d block." % b, &"good")
+
+
+## Scrap won in this fight (a Cut, a card's +scrap) goes into the hold now: tops up the totes,
+## then new ones in free cells (Jon, Dec 4: pick A). What will not fit is held for SECTOR LOOT
+## (`_finish`) and is not aboard, so nothing that reads the pile counts it. Returns that part.
+## Why: docs/why/Combat.md#cut
+func stow_scrap(n: int) -> int:
+	var over := Run.stow_scrap(n)
+	overflow += over
+	return over
 
 
 ## What one Cut hit pays now: 1, the turn's and the fight's "Cuts pay more", and Deep Cuts.
@@ -867,13 +878,15 @@ func damage_enemy(amount: int, hits: int, label: String,
 		e.hp -= d
 		total += d
 	var which := enemies.find(e)
+	var over := 0
 	if paid > 0:
 		haul += paid
-		e.haul += paid
-		Run.owe_scrap(paid)
+		over = stow_scrap(paid)
 	cut_landed = paid
+	cut_over = over
 	Sig.combat_hit.emit(false, which, total, absorbed, 0, maxi(1, hits))
 	cut_landed = 0
+	cut_over = 0
 	var who := "" if enemies.size() < 2 else " → %s" % e.template.name
 	log_line("%s%s → %d%s" % [label, who, total, "" if hits <= 1 else " (%d hits)" % hits], &"you")
 	if paid > 0:
@@ -1416,6 +1429,7 @@ func _patch_crew() -> void:
 			log_line("Patch crew. %d hull mended." % got, &"good")
 
 func _finish(res: StringName, text: String) -> void:
+	var again := finished
 	finished = true
 	waiting = false
 	_hive_in(res)
@@ -1426,8 +1440,10 @@ func _finish(res: StringName, text: String) -> void:
 		release()
 	result = res
 	summary = text
-	# Scrap won here counted up during the fight; it lands in the hold now (Jon, Dec 2).
-	Run.land_scrap()
+	# What the hold turned away waits in SECTOR LOOT, however the fight ended (a flee too).
+	# Why: docs/why/Combat.md#cut
+	if not again:
+		Run.scrap_overboard(overflow)
 	Sig.combat_ended.emit(res, text)
 
 ## Cygnet 5 (Hive Mind): last fight's kept drones go back out, not fresh (Swarm Logic

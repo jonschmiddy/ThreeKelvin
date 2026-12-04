@@ -163,7 +163,7 @@ static func _after(c: CardData, cb: Combat, from_charge: bool) -> void:
 		cb.cut_more_fight += c.cut_more_fight
 		cb.log_line("Cuts pay %d more this fight." % cb.cut_more_fight, &"you")
 	if c.scrap_gain > 0:
-		Run.owe_scrap(c.scrap_gain)
+		cb.stow_scrap(c.scrap_gain)
 		cb.log_line("+%d scrap." % c.scrap_gain, &"good")
 
 	if c.draw > 0:

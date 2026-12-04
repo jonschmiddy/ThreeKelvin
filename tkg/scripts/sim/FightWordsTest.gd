@@ -199,8 +199,9 @@ static func _chip_number(row: Control, head: String) -> String:
 	return ""
 
 
-## 6. THE HAUL (Jon's F1A; the lead's calls, Dec 3): a Cut that lands pops "+N SCRAP" in rust over
-## the hull and the enemy's HAUL chip counts it; the win pops the whole haul over your ship on LOCAL.
+## 6. THE HAUL (Jon's F1A; Dec 4): a Cut that lands pops "+N SCRAP" in rust over the hull, with no
+## chip under its hull bar, and is in the hold at once; into a full hold it pops HOLD FULL over that,
+## and what did not fit lies in SECTOR LOOT on the LOCAL the win leaves you on, with no payout pop.
 func _haul(sc: SectorScreen, cb: Combat) -> void:
 	if not _ok("the fight is still on for the haul's words", not cb.finished):
 		return
@@ -215,17 +216,37 @@ func _haul(sc: SectorScreen, cb: Combat) -> void:
 	cut.damage = 2
 	cut.hits = 2
 	cut.cut = true
+	var held0 := Run.scrap_total()
+	var heads0 := _chip_heads(sc._view.chips_for(0))
 	cb.energy = 9
 	cb.hand.insert(0, cut)
 	cb.play(0, 0)
+	_ok("the Cut's 2 are in the hold as it resolves (%d to %d)" % [held0, Run.scrap_total()],
+		Run.scrap_total() == held0 + 2 and cb.overflow == 0)
 	await Harness.frames(_tree, 30)
 	var row := sc._view.chips_for(0)
-	_ok("a Cut that lands puts HAUL under the enemy's hull, counting %s (%s)" % [_chip_number(row, "HAUL"),
-		", ".join(_chip_heads(row))], _chip_heads(row).has("HAUL") and _chip_number(row, "HAUL") == "2")
-	var popped := sc._view.fx._pops.filter(func(p: CombatFx.Pop) -> bool: return p.text.ends_with("SCRAP"))
-	_ok("and pops %s in rust over it" % str(popped.map(func(p: CombatFx.Pop) -> String: return p.text)),
-		popped.size() == 1 and popped[0].text == "+2 SCRAP" and popped[0].col == UITheme.RUST)
-	# The kill: the first hit lands on a live hull and pays, the second falls on the wreck.
+	_ok("no chip under the enemy's hull for it (%s, before: %s)" % [", ".join(_chip_heads(row)), ", ".join(heads0)],
+		not _chip_heads(row).has("HAUL") and _chip_heads(row) == heads0)
+	var popped := _pops_now(sc)
+	_ok("it pops %s in rust over the hull, and no HOLD FULL" % str(_texts(popped)),
+		_popped(popped, "+2 SCRAP", UITheme.RUST) and not _texts(popped).has(SectorScreen.HOLD_FULL))
+	# A used hold with no room: every cell taken, every tote topped up.
+	while Run.place_in_hold(MaterialData.of(MaterialTable.by_id(&"coil_stock"))):
+		pass
+	Run.stow_scrap(Run.scrap_room())
+	var full := Run.scrap_total()
+	var n: MapGen.MapNode = Run.node_at()
+	var floor0 := _floor_scrap(n)
+	cb.energy = 9
+	cb.hand.insert(0, cut)
+	cb.play(0, 0)
+	_ok("a Cut into the full hold: nothing more held (%d), 2 over" % Run.scrap_total(),
+		Run.scrap_total() == full and cb.overflow == 2 and _floor_scrap(n) == floor0)
+	await Harness.frames(_tree, 30)
+	popped = _pops_now(sc)
+	_ok("and pops +2 SCRAP with HOLD FULL stacked over it (%s)" % str(_texts(popped)),
+		_popped(popped, "+2 SCRAP", UITheme.RUST) and _popped(popped, SectorScreen.HOLD_FULL, HitText.colour(&"miss")))
+	# The kill: the first hit lands on a live hull and pays (1 more over), the second falls on the wreck.
 	e.hp = 1
 	cb.energy = 9
 	cb.hand.insert(0, cut)
@@ -234,12 +255,47 @@ func _haul(sc: SectorScreen, cb: Combat) -> void:
 	for i in 900:
 		await _tree.process_frame
 		var now := Router.current as SectorScreen
-		if now != null and now != sc and not now.fighting() and now.paid_shown > 0:
+		if now != null and now != sc and not now.fighting():
 			won = now
 			break
-	_ok("the win pays it out on LOCAL: +%d SCRAP over your ship (the fight cut %d)"
-		% [won.paid_shown if won != null else 0, cb.haul], won != null and won.paid_shown == cb.haul
-		and cb.haul == 3)
+	_ok("the win leaves the 3 that did not fit in SECTOR LOOT (+%d), the hold as it was (%d)"
+		% [_floor_scrap(n) - floor0, Run.scrap_total()], won != null and _floor_scrap(n) - floor0 == 3
+		and Run.scrap_total() == full and Run.sector_loot(n) != null)
+	await Harness.frames(_tree, 90)
+	var late := _texts(_pops_now(won))
+	_ok("and LOCAL pops no payout over your ship (%s)" % str(late),
+		won != null and not " ".join(late).contains("SCRAP"))
+
+
+static func _texts(pops: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for p: CombatFx.Pop in pops:
+		out.append(p.text)
+	return out
+
+
+static func _popped(pops: Array, text: String, col: Color) -> bool:
+	for p: CombatFx.Pop in pops:
+		if p.text == text and p.col == col:
+			return true
+	return false
+
+
+static func _pops_now(sc: SectorScreen) -> Array:
+	if sc == null or not is_instance_valid(sc) or sc._view == null or sc._view.fx == null:
+		return []
+	return sc._view.fx._pops.duplicate()
+
+
+## The scrap lying on system `n`'s own floor (SECTOR LOOT, not a wreck).
+static func _floor_scrap(n: MapGen.MapNode) -> int:
+	var pile := Run.sector_jetsam(n, false)
+	var got := 0
+	if pile != null:
+		for it in pile.items:
+			if it is ScrapPile:
+				got += (it as ScrapPile).amount
+	return got
 
 
 func _end() -> void:

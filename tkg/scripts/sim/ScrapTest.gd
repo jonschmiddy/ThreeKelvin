@@ -1,10 +1,10 @@
 extends Node
 
 ## Scrap as piles in the hold (Jon, Dec 2): the start, top-up order, merges, overflow to SECTOR
-## LOOT, fight scrap landing after the fight, spend order, the hold rows, the save (VERSION 48)
-## with old purses made into piles, and no SCRAP on the HUD. Then the fight side (Dec 3): Cut, the
-## haul, Spend, the pile, kill totes, Deep Cuts, foreign heat and the Exchange. Used runs, never
-## empty ones. Why: docs/why/ScrapPile.md#scrap-piles
+## LOOT, fight scrap going into the hold as it is won (Dec 4), spend order, the hold rows, the save
+## (VERSION 48) with old purses made into piles, and no SCRAP on the HUD. Then the fight side (Dec 3):
+## Cut, the haul, Spend, the pile, a full hold (Dec 4), kill totes, Deep Cuts, foreign heat and the
+## Exchange. Used runs, never empty ones. Why: docs/why/ScrapPile.md#scrap-piles
 
 var h := Harness.new()
 var _tree: SceneTree
@@ -40,6 +40,7 @@ func _run() -> void:
 	_spending()
 	_spend_up_to()
 	_pile_cards()
+	_full_hold()
 	await _kill_totes()
 	_foreign_heat()
 	_exchange()
@@ -97,7 +98,7 @@ func _starts() -> void:
 		and not ps[0].is_big() and ps[0].amount == Run.START_SCRAP and ps[0].hold_at.x >= 0)
 	Run.add_scrap(40)
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
-	h._ok("a new run after a used one starts clean", Run.piles().is_empty() and Run.scrap_owed == 0)
+	h._ok("a new run after a used one starts clean", Run.piles().is_empty() and Run.scrap_total() == 0)
 
 
 ## Korvan and Solari one row fewer (Jon, Dec 2); Probate and the rest as before.
@@ -164,21 +165,23 @@ func _overflow() -> void:
 
 
 func _fight() -> void:
-	print("fight scrap lands after the fight")
+	print("fight scrap goes into the hold as it is won (Dec 4)")
 	_used(&"probate")
 	Run.place_in_hold(ScrapPile.of(5))
 	var c := Combat.new()
 	Router.combat = c
-	Run.add_scrap(3)
-	Run.add_scrap(8)
-	h._ok("in a fight it counts up and stays out of the hold (owed %d)" % Run.scrap_owed,
-		Run.scrap_owed == 11 and _amounts() == str(["s5"]) and Run.scrap_total() == 16)
+	var floor0 := _floor_scrap()
+	c.stow_scrap(3)
+	h._ok("in a fight it goes straight in: the pile tops up (%s)" % _amounts(),
+		_amounts() == str(["s8"]) and Run.scrap_total() == 8)
+	c.stow_scrap(8)
+	h._ok("then a new pile in a free cell (%s)" % _amounts(), _amounts() == str(["s10", "s6"]))
 	Run.add_scrap(-2)
-	h._ok("a spend in the fight takes the fight's winnings first", Run.scrap_owed == 9
-		and _amounts() == str(["s5"]))
+	h._ok("a spend in the fight takes it back out of the piles (%s)" % _amounts(),
+		_amounts() == str(["s8", "s6"]) and Run.scrap_total() == 14)
 	c._finish(&"fled", "")
-	h._ok("it lands when the fight ends: tops up, then a new pile (%s)" % _amounts(),
-		Run.scrap_owed == 0 and _amounts() == str(["s10", "s4"]))
+	h._ok("the fight's end moves nothing more (%s, floor +%d)" % [_amounts(), _floor_scrap() - floor0],
+		_amounts() == str(["s8", "s6"]) and _floor_scrap() == floor0 and c.overflow == 0)
 	Router.combat = null
 
 
@@ -438,7 +441,7 @@ func _write(d: Dictionary) -> void:
 # ------------------------------------------------------------ the fight side (Dec 3)
 
 ## A fight on a used run with 27 scrap aboard (a small 7 and a big 20), against a cutter that
-## soaks everything; Router's fight, so scrap won here is owed until it ends.
+## soaks everything; Router's fight.
 func _war(manufacturer: StringName = &"probate", extra: Array = []) -> Combat:
 	_used(manufacturer)
 	Run.place_in_hold(ScrapPile.of(7))
@@ -480,21 +483,20 @@ func _hit(cb: Combat, card: CardData, at: int = 0) -> Array:
 
 
 func _cuts() -> void:
-	print("cut: per hit that reaches a live hull, owed until the fight ends")
+	print("cut: per hit that reaches a live hull, into the hold as it lands")
 	var cb := _war()
-	var piles0 := _amounts()
 	var got := _hit(cb, _card({damage = 4, cut = true}))
 	h._ok("a Cut hit pays 1 (dealt %d, cut %d)" % [got[0], got[1]], got == [4, 1])
-	h._ok("owed, not in the hold mid-fight (owed %d, piles %s)" % [Run.scrap_owed, _amounts()],
-		Run.scrap_owed == 1 and _amounts() == piles0 and Run.scrap_total() == 28)
+	h._ok("in the hold at once: the big tote tops up (piles %s)" % _amounts(),
+		_amounts() == str(["s7", "B21"]) and Run.scrap_total() == 28)
 	h._ok("three hits pay 3", _hit(cb, _card({damage = 6, hits = 3, cut = true}))[1] == 3)
 	cb.enemies[0].block = 10
 	h._ok("block eats two hits whole and part of the third: the third alone pays",
 		_hit(cb, _card({damage = 4, hits = 3, cut = true}))[1] == 1)
 	cb.enemies[0].brace = 8
 	h._ok("brace the same", _hit(cb, _card({damage = 4, hits = 3, cut = true}))[1] == 1)
-	h._ok("the ship's own HAUL is the fight's (%d, %d)" % [cb.enemies[0].haul, cb.haul],
-		cb.enemies[0].haul == cb.haul and cb.haul == 6 and Run.scrap_owed == 6)
+	h._ok("the fight's haul is every Cut, all of it aboard (%d, %d held)" % [cb.haul, Run.scrap_total()],
+		cb.haul == 6 and Run.scrap_total() == 33 and cb.overflow == 0)
 	h._ok("a gun with no Cut pays nothing", _hit(cb, _card({damage = 5}))[1] == 0)
 	# Two ships, so the kill does not end the fight: the hits after the killing one fall on a wreck.
 	var two := _war(&"probate", [DB.enemies[&"cutter"]])
@@ -503,8 +505,8 @@ func _cuts() -> void:
 	h._ok("three hits on a hull at 3: the killing one pays, the two on the wreck do not (%d)" % after[1],
 		after[1] == 1 and two.enemies[0].hp <= 0 and not two.finished)
 	two._finish(&"fled", "")
-	h._ok("fled, the fight's haul lands in the hold (%s, %d)" % [_amounts(), Run.scrap_total()],
-		Run.scrap_owed == 0 and Run.scrap_total() == 28)
+	h._ok("fled, what was cut stays in the hold (%s, %d)" % [_amounts(), Run.scrap_total()],
+		Run.scrap_total() == 28)
 
 
 ## Drones, Feedback, Evoke and Heat Blast hit without a Cut card: none of them pays.
@@ -567,7 +569,7 @@ func _deep_cuts() -> void:
 
 
 ## Spend N: refused whole when short (the card and its energy kept, no +energy), then paid from the
-## fight's winnings before the piles.
+## piles, the fight's winnings among them.
 func _spending() -> void:
 	print("Spend N scrap")
 	var cb := _war()
@@ -583,10 +585,10 @@ func _spending() -> void:
 	CardResolver.resolve(line, cb, false)
 	h._ok("resolved anyway, nothing: no +energy, no draw, no scrap spent (%d energy, %d scrap)"
 		% [cb.energy, Run.scrap_total()], cb.energy == 3 and cb.hand.size() == hand0 and Run.scrap_total() == 1)
-	Run.owe_scrap(1)
+	cb.stow_scrap(1)
 	cb.play(0)
-	h._ok("with 2, it pays the fight's 1 first, then the pile's (owed %d, %d left), and +1 energy (%d)"
-		% [Run.scrap_owed, Run.scrap_total(), cb.energy], Run.scrap_owed == 0 and Run.scrap_total() == 0
+	h._ok("with 2 (1 of it won in the fight), it pays, the piles empty (%d left), and +1 energy (%d)"
+		% [Run.scrap_total(), cb.energy], Run.scrap_total() == 0
 		and Run.piles().is_empty() and cb.energy == 4)
 
 
@@ -605,7 +607,7 @@ func _spend_up_to() -> void:
 	got = _hit(cb, hopper)
 	h._ok("at 7 it spends 7 for 14 (%d)" % got[0], got[0] == 14 and Run.scrap_total() == 0)
 	h._ok("at 0 it cannot be played (it would only cost energy)", not cb.can_play(hopper))
-	Run.owe_scrap(5)
+	cb.stow_scrap(5)
 	var b0 := cb.brace
 	_hit(cb, _card({scrap_spend = 8, spend_brace = 2}))
 	h._ok("Pile It On at 5: brace 2 for each, 10 (%d)" % (cb.brace - b0),
@@ -622,7 +624,7 @@ func _pile_cards() -> void:
 		and load.describe() == "Deal 1 per 3 scrap you hold, up to 15.")
 	h._ok("at 27 it shows 9 and deals 9, spending nothing", cb.card_output(load) == 9
 		and _hit(cb, load)[0] == 9 and Run.scrap_total() == 27)
-	Run.owe_scrap(33)
+	cb.stow_scrap(33)
 	h._ok("at 60, its cap: 15", _hit(cb, load)[0] == 15)
 	var goes := _card({pile_damage = 2, pile_cap = 30, cut = true})
 	var got := _hit(cb, goes)
@@ -643,6 +645,69 @@ func _pile_cards() -> void:
 		var gave: int = (cb.block - block0) if row[2] == &"block" else (cb.brace - brace0)
 		h._ok("\"%s\" at %d gives %d %s (want %d), spending nothing" % [c.describe(), held, gave, row[2], row[3]],
 			c.describe() == row[1] and gave == row[3] and Run.scrap_total() == held + (1 if c.cut else 0))
+
+
+## THE FULL HOLD (Jon, Dec 4, pick A), on a used hold with every cell taken: a Cut tops up the totes,
+## then takes free cells, and what still will not fit waits for SECTOR LOOT, out of everything that
+## reads the pile, until the player takes it. Spend and Cut on one card, a Spend that frees a cell,
+## Deep Cuts before the placing, a card's +scrap, and a flee.
+func _full_hold() -> void:
+	print("a nearly full hold, a full one, a Spend that frees room, a flee")
+	var cb := _war()
+	var n: MapGen.MapNode = Run.node_at()
+	var floor0 := _floor_scrap()
+	_fill(0)
+	Run.stow_scrap(30)
+	h._ok("every cell taken, the big tote full, the small at 7 (%s, room %d)" % [_amounts(), Run.scrap_room()],
+		Run.cargo_used() == Run.cargo_slots() and _amounts() == str(["s7", "B50"]) and Run.scrap_room() == 3)
+	var load := _card({pile_damage = 3, pile_cap = 30})
+	var got := _hit(cb, _card({damage = 4, hits = 2, cut = true}))
+	h._ok("nearly full: a two-hit Cut tops the small tote up to 9, nothing over (%s, over %d)"
+		% [_amounts(), cb.overflow], got[1] == 2 and _amounts() == str(["s9", "B50"]) and cb.overflow == 0)
+	h._ok("and the pile cards read it at once: Full Load %d (want 19)" % cb.card_output(load),
+		cb.card_output(load) == 19)
+	got = _hit(cb, _card({damage = 4, hits = 3, cut = true}))
+	h._ok("full: 3 cut, 1 fits, 2 wait (%s, over %d, %d held)" % [_amounts(), cb.overflow, Run.scrap_total()],
+		got[1] == 3 and _amounts() == str(["s10", "B50"]) and cb.overflow == 2 and Run.scrap_total() == 60)
+	h._ok("what did not fit is not held: Full Load %d, Hoard %d, Lien's pile %d (all of 60)"
+		% [cb.card_output(load), mini(Combat.HOARD_MAX, Run.scrap_total() / Combat.HOARD_PER),
+		Run.scrap_total() / Combat.LIEN_PER], cb.card_output(load) == 20 and Run.scrap_total() == 60)
+	h._ok("and is not in SECTOR LOOT yet, mid-fight", _floor_scrap() == floor0)
+	# Spend and Cut on one card: the Spend is paid first, so its own Cut has the room.
+	got = _hit(cb, _card({scrap_cost = 3, damage = 4, cut = true}))
+	h._ok("Spend 3 and Cut on one card: 3 out of the small tote, 1 back in, none over (%s, over %d)"
+		% [_amounts(), cb.overflow], got[1] == 1 and _amounts() == str(["s8", "B50"]) and cb.overflow == 2)
+	# A Spend that empties the small tote frees its cell for the next Cut.
+	_hit(cb, _card({scrap_spend = 8, spend_damage = 1}))
+	h._ok("a Spend of 8 empties the small tote and frees its cell (%s, %d free)"
+		% [_amounts(), Run.cargo_slots() - Run.cargo_used()],
+		_amounts() == str(["B50"]) and Run.cargo_slots() - Run.cargo_used() == 1)
+	# Deep Cuts (Probate 3) pays before the hold places it.
+	Run.installed.append((DB.modules[&"claw"] as ModuleData).duplicate(true))
+	got = _hit(cb, _card({damage = 4, hits = 3, cut = true}))
+	h._ok("with Deep Cuts a three-hit Cut pays 6 into the freed cell as a new tote (%s, over %d)"
+		% [_amounts(), cb.overflow], Run.has_set(&"probate", 3) and got[1] == 6
+		and _amounts() == str(["s6", "B50"]) and cb.overflow == 2)
+	cb.cut_more_turn = 3
+	got = _hit(cb, _card({damage = 4, cut = true}))
+	h._ok("Mark the Seams' +3 and Deep Cuts: one hit pays 5, 4 fit, 1 over (%s, over %d)"
+		% [_amounts(), cb.overflow], got[1] == 5 and _amounts() == str(["s10", "B50"]) and cb.overflow == 3)
+	_hit(cb, _card({scrap_gain = 4}))
+	h._ok("a card's +4 scrap into the full hold waits too (over %d, %d held)" % [cb.overflow, Run.scrap_total()],
+		cb.overflow == 7 and Run.scrap_total() == 60)
+	cb._finish(&"fled", "")
+	var lying := Run.sector_jetsam(n, false).items.filter(func(it: HoldItem) -> bool: return it is ScrapPile)
+	h._ok("fled: the hold keeps its 60 and the 7 over wait in SECTOR LOOT (+%d, %d tote(s))"
+		% [_floor_scrap() - floor0, lying.size()], Run.scrap_total() == 60 and _floor_scrap() - floor0 == 7
+		and Run.sector_loot(n) != null)
+	cb._finish(&"fled", "")
+	h._ok("left once, however often the fight is finished (+%d)" % (_floor_scrap() - floor0),
+		_floor_scrap() - floor0 == 7)
+	Run.spend_scrap(10)
+	var tote: ScrapPile = lying.back()
+	var total0 := Run.scrap_total()
+	h._ok("made room, the tote is taken and only then held (%d to %d)" % [total0, total0 + tote.amount],
+		Run.stow(tote) and Run.scrap_total() == total0 + 7)
 
 
 ## Every kill's tote lies in its wreck (Jon, Dec 3: 1C), in SECTOR LOOT once the wreck is opened,

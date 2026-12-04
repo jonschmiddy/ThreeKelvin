@@ -51,9 +51,8 @@ var old_hull: HullData = null
 ## Why: docs/why/RunState.md#moving-ships
 var _undo_move: Dictionary = {}
 var credits: int = 40
-## Scrap won in a fight: it counts up there and lands in the hold's piles when the fight ends.
-## Scrap itself is piles in the hold (`ScrapPile`, Jon, Dec 2). Why: docs/why/RunState.md#scrap
-var scrap_owed: int = 0
+## Scrap is piles in the hold (`ScrapPile`, Jon, Dec 2), and a fight's goes in as it is won (Dec 4).
+## Why: docs/why/RunState.md#scrap
 ## What a Probate pilot starts with, as one small pile; any other hull starts with none.
 const START_SCRAP := 10
 ## THE RUN'S DEALT BOARD (pick 2B): nine routine ids, branch-major, FRAME 0-2,
@@ -286,7 +285,6 @@ func start_new_run(manufacturer: StringName = &"", w: int = -1) -> void:
 	old_hull = null
 	_undo_move.clear()
 	credits = 40
-	scrap_owed = 0
 	# After `cargo.clear()`, into the empty hold: one small pile on a Probate hull.
 	store_scrap(start_scrap())
 	patch_spots.clear()
@@ -1435,30 +1433,18 @@ func add_credits(n: int) -> void:
 	credits = maxi(0, credits + n)
 	Sig.resources_changed.emit()
 
-## A gain tops up the hold's piles (in a fight it is owed until the fight ends); a loss spends.
-## Why: docs/why/ScrapPile.md#scrap-piles
+## A gain tops up the hold's piles; a loss spends. Why: docs/why/ScrapPile.md#scrap-piles
 func add_scrap(n: int) -> void:
 	if n < 0:
 		spend_scrap(mini(-n, scrap_total()))
 		return
 	if n == 0:
 		return
-	if Router.in_combat():
-		owe_scrap(n)
-		return
 	store_scrap(n)
 
-## Scrap won in a fight (a Cut, a card's +scrap): owed until it ends, so nothing moves in the hold
-## mid-fight; `land_scrap` stows it. The fight's own door, as it need not be Router's fight.
-func owe_scrap(n: int) -> void:
-	if n <= 0:
-		return
-	scrap_owed += n
-	Sig.resources_changed.emit()
-
-## The scrap aboard: every pile in the hold, plus what this fight has won so far.
+## The scrap aboard: every pile in the hold, and nothing else (not the pad, not SECTOR LOOT).
 func scrap_total() -> int:
-	var n := scrap_owed
+	var n := 0
 	for p in piles():
 		n += p.amount
 	return n
@@ -1474,7 +1460,7 @@ func piles() -> Array[ScrapPile]:
 	small.append_array(big)
 	return small
 
-## Take `n` scrap: this fight's winnings first, then small piles, then big; an empty pile goes.
+## Take `n` scrap: small piles, then big; an empty pile goes, and its cell is free again.
 ## False, and nothing taken, when there is not that much aboard.
 func spend_scrap(n: int) -> bool:
 	if n <= 0:
@@ -1482,9 +1468,6 @@ func spend_scrap(n: int) -> bool:
 	if scrap_total() < n:
 		return false
 	var left := n
-	var owed := mini(scrap_owed, left)
-	scrap_owed -= owed
-	left -= owed
 	var emptied := false
 	for p in piles():
 		if left <= 0:
@@ -1503,16 +1486,29 @@ func spend_scrap(n: int) -> bool:
 ## Into the hold: top up the piles there (big first), then new small piles. Returns what did not
 ## fit, which goes to this system's SECTOR LOOT as small piles. Why: docs/why/ScrapPile.md#scrap-piles
 func store_scrap(n: int) -> int:
+	var left := stow_scrap(n)
+	if left > 0:
+		left = scrap_overboard(left)
+	Sig.ship_changed.emit()
+	return left
+
+## Into the hold and nowhere else: top up the piles (big first), then new small piles in free cells.
+## Returns what did not fit, which the caller leaves somewhere (a fight, at its end: `Combat`'s Cut).
+## Why: docs/why/RunState.md#scrap
+func stow_scrap(n: int) -> int:
+	if n <= 0:
+		return 0
 	var left := _top_up(n)
+	var placed := false
 	while left > 0:
 		var p := ScrapPile.of(left)
 		if not place_in_hold(p):
 			break
 		left -= p.amount
-	if left > 0:
-		left = _scrap_overboard(left)
+		placed = true
+	if placed:
+		Sig.ship_changed.emit()
 	Sig.resources_changed.emit()
-	Sig.ship_changed.emit()
 	return left
 
 ## Pour up to `n` into the piles already in the hold, big ones first, then small in hold order;
@@ -1541,7 +1537,9 @@ func scrap_room() -> int:
 
 ## No room aboard: small piles onto this system's floor, as a part you cannot carry stays.
 ## Returns what could not be left anywhere (no system: a new run's hold before its map).
-func _scrap_overboard(n: int) -> int:
+func scrap_overboard(n: int) -> int:
+	if n <= 0:
+		return 0
 	if at < 0 or at >= map.size():
 		return n
 	var floor_pile := sector_jetsam(map[at])
@@ -1574,14 +1572,6 @@ func pile_purse(n: int) -> int:
 		pad.append(p)
 		left -= p.amount
 	return padded
-
-## Land what this fight won, once it is over. Called by `Combat._finish`.
-func land_scrap() -> void:
-	var n := scrap_owed
-	scrap_owed = 0
-	if n > 0:
-		log_line("%d scrap from the fight goes into the hold." % n, &"good")
-		store_scrap(n)
 
 ## Why dropping pile `from` on pile `onto` would do nothing: &"" when it pours, else &"same",
 ## &"full" (nothing would move). Why: docs/why/ScrapPile.md#scrap-piles

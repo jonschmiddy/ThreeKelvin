@@ -1420,7 +1420,7 @@ here", and the cell it fits at is information a mount has no use for.
 
 ## Scrap
 
-Above `var scrap_owed: int = 0`:
+Above `func stow_scrap(n: int) -> int:`:
 
 ```text
 SCRAP IS PILES IN THE HOLD (Jon, Dec 2), which replaced the Dec 1 purse
@@ -1428,14 +1428,15 @@ SCRAP IS PILES IN THE HOLD (Jon, Dec 2), which replaced the Dec 1 purse
 are `ScrapPile`'s (docs/why/ScrapPile.md): small piles 1x1 up to 10, big
 piles 2x2 up to 50, new scrap tops up the piles aboard, what will not fit goes
 to SECTOR LOOT, spending empties small piles before big. `scrap_total()` is
-every pile in the hold plus `scrap_owed`.
+every pile in the hold and nothing else.
 
-`scrap_owed` is scrap won in a fight: it counts up there and lands in the
-hold when the fight ends (`Combat._finish` calls `land_scrap`, which says so
-in the log), so nothing moves in the hold mid-fight. A spend in the fight
-takes it first. Not saved: combat is outside the save. The fight's own door
-is `owe_scrap` (a Cut, a card's +scrap, Dec 3): it owes whether or not
-Router's fight is the one running, as a harness's need not be.
+`stow_scrap` is the hold half of `store_scrap`: it puts in what fits and
+returns the rest, leaving it nowhere. A fight uses it (`Combat.stow_scrap`,
+Jon, Dec 4): a Cut's scrap goes in as it lands, and what will not fit waits
+for the fight's end, when `scrap_overboard` leaves it in SECTOR LOOT as one
+lot. `store_scrap` (everything outside a fight) does both at once. It used
+to be owed (`scrap_owed`, landing after the fight); Jon wanted it in the hold
+at once, so the owed count is gone.
 
 Two words share the name: `scrap_module`, `scrap_value` and the found hull's
 button still mean selling a part for credits. Since Dec 3 the button says SELL
