@@ -333,7 +333,7 @@ and Cuts, and flat scrap comes only with Decommission (HoldTest
 Two functions and not a block in `_seed_modules`: that function is past
 code_check's 100 lines and may not grow. They are called last, after the
 yard's Scuttle Chute: `-- content` (and the manifest) counts a shared card
-for the first maker in the table that grants it, and seeded where the old
+for the first manufacturer in the table that grants it, and seeded where the old
 block was, the Scrap Chute took Sort from the yard's count (unbranded 19 of
 20, Probate 45). The five Probate parts that were in `_seed_modules` keep
 their order among themselves (claw, slag, refinery, ripper, breaker);

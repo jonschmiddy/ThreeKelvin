@@ -12,7 +12,7 @@ func run() -> void:
 		% ["frame", "cls", "power", "cap", "energy", "gauge", "mods", "deck", "hand"])
 	var thin: Array[String] = []
 	var over: Array[String] = []
-	# Every maker that drops launches its own kit (Probate's: the cannon, on frames a gun short).
+	# Every manufacturer that drops launches its own kit (Probate's: the cannon, on frames a gun short).
 	# Why: docs/why/ReactorSheet.md#reactor-gate
 	for mf: StringName in DB.ACTIVE_MANUFACTURERS:
 		print("  %s" % DB.manufacturer_name(mf))
@@ -27,7 +27,7 @@ func run() -> void:
 	verdict("reactor")
 
 
-## One maker's three weights at every grade, launched the real way; a short deck goes on
+## One manufacturer's three weights at every grade, launched the real way; a short deck goes on
 ## `thin`, an overdrawn reactor on `over`.
 func _frames(mf: StringName, thin: Array[String], over: Array[String]) -> void:
 	for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:

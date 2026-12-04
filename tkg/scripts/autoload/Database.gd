@@ -746,7 +746,7 @@ func _seed_modules() -> void:
 			{name = "Standing Load", energy = 2, brace = 12}])
 
 	# --- Probate, 23 of its 25 parts (Reclaim and the Trunk Line are above), last: a shared card counts
-	# for the first maker in the table (`-- content`), so the Scuttle Chute keeps Sort for the yard.
+	# for the first manufacturer in the table (`-- content`), so the Scuttle Chute keeps Sort for the yard.
 	_seed_probate_kit()
 	_seed_probate_guns()
 

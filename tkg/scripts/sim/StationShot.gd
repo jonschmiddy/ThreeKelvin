@@ -217,7 +217,7 @@ func run(tree: SceneTree) -> void:
 			var keep := maxi(0, int((a4 as String).substr(6)))
 			while here.shop.size() > keep:
 				here.shop.pop_back()
-	# `holdparts=` / `shelfparts=` (module ids): those parts and nothing else, a maker's parts in place
+	# `holdparts=` / `shelfparts=` (module ids): those parts and nothing else, a manufacturer's parts in place
 	_review_parts(here)
 
 	# `ship=` flies a named ship, catching `hull.name` printed for `Run.display_name()`.
@@ -1659,7 +1659,7 @@ static func fill_hold(points: int) -> void:
 
 ## `holdparts=a,b` empties the hold but its scrap totes and stows those parts in order; `shelfparts=a,b`
 ## stocks the shelf with them, each that fits its 16 cells and stands on its two boards (`_stock_up`'s
-## rule). What did not fit is printed, so a maker's parts can be shot in batches (Probate's 25, Dec 4).
+## rule). What did not fit is printed, so a manufacturer's parts can be shot in batches (Probate's 25, Dec 4).
 func _review_parts(here: MapGen.MapNode) -> void:
 	var hold := Harness.arg("holdparts")
 	if hold != "":
