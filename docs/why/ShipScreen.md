@@ -309,6 +309,27 @@ off by a piece of empty panel. Expanding instead means the viewable area
 IS the panel, which is what was asked for.
 ```
 
+## Bob room
+
+Above `const BOB := 2`, above `func _ship_box() -> Rect2:` and inside `_fit_half()` (Dec 4):
+
+```text
+THE WINDOW HOLDS THE SHIP THROUGH ITS WHOLE BOB. The ship bobs BOB sprite
+pixels up and down on this page. `_ship_box` read the hull and its guns as
+they stood on the frame `_sync_clip` ran, so the ship was centred on one
+moment of the bob and then swung up to twice BOB away from it; and
+`_fit_half` let a ship and its guns that filled the 150-row window to the
+row stay full size, so the swing carried a gun past the window's edge.
+
+Found by GunClipTest with Probate's new guns (Dec 4): the Pry Jaws on both of
+the light's mounts stand 149 rows tall, the Bailiff Driver on the medium's
+148, and the gun on the top or the belly mount stood half a pixel to two
+past the window, depending on the frame. Now the box is read with the bob
+at rest, so the ship is centred on the middle of its swing, and a ship that
+fits only standing still (its box and the swing, 2 x BOB, past the window)
+is drawn from the half sheet, as a ship too wide for it already was.
+```
+
 ## Hold beside text column
 
 Inside `_build()`, above `var midrow := HBoxContainer.new()`:
