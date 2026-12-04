@@ -818,12 +818,12 @@ func _seed_probate_kit() -> void:
 		"A dish that reads what a derelict holds.",
 		[{name = "Survey the Wreck", energy = 0, draw = 2, cut_more = 1},
 			{name = "Sound the Hull", energy = 0, damage = 3, cut = true, draw = 1}])
-	_module(&"transponder", "Claim Transponder", &"probate", U, C3,
-		"A beacon that marks a wreck as taken.",
+	_module(&"transponder", "Salvage Beacon", &"probate", U, C3,
+		"Tells every hauler this wreck is taken.",
 		[{name = "Dibs", energy = 1, damage = 6, cut = true, cut_more_fight = 1, self_decommission = true},
 			{name = "Odds and Ends", energy = 1, draw = 2, scrap_gain = 2, self_decommission = true}])
-	_module(&"seal", "Executor's Seal", &"probate", U, C4,
-		"The stamp the Combine puts on its claims.",
+	_module(&"seal", "Cash-Out Seal", &"probate", U, C4,
+		"The stamp that turns a haul into pay.",
 		[{name = "Cash Out", energy = 0, scrap_cost = 10, energy_gain = 3, draw = 3, self_decommission = true},
 			{name = "Easy Pickings", energy = 0, draw = 2, cut_more = 2}])
 
@@ -837,7 +837,7 @@ func _seed_probate_guns() -> void:
 	const C2 := ModuleData.Rarity.RARE
 	const C3 := ModuleData.Rarity.EPIC
 	const C4 := ModuleData.Rarity.LEGENDARY
-	_module(&"ripper", "Probate Tear-Down Rig", &"probate", W, C2,
+	_module(&"ripper", "Tear-Down Rig", &"probate", W, C2,
 		"Breaker yard tools mounted for combat.",
 		[{name = "Tear Down", energy = 2, damage = 6, hits = 3, cut = true, copies = 2}])
 	## Issued weapon. See STARTER_WEAPON for why these three exist.
@@ -852,8 +852,8 @@ func _seed_probate_guns() -> void:
 		"Hydraulic grips taken off a salvage tug.",
 		[{name = "Pry Open", energy = 1, damage = 5, hits = 2, cut = true},
 			{name = "Clamp On", energy = 1, damage = 4, cut = true, block = 4}])
-	_module(&"bailiff", "Bailiff Driver", &"probate", W, C2,
-		"A freight launcher refitted as a gun.",
+	_module(&"bailiff", "Scrap Driver", &"probate", W, C2,
+		"A freight launcher refitted to throw wreckage.",
 		[{name = "Full Load", energy = 1, pile_damage = 3, pile_cap = 15},
 			{name = "Ballast Shot", energy = 1, damage = 5, cut = true, pile_block = 4}])
 	_module(&"hopper", "Hopper Gun", &"probate", W, C3,

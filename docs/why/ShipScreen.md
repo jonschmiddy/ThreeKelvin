@@ -322,7 +322,7 @@ moment of the bob and then swung up to twice BOB away from it; and
 row stay full size, so the swing carried a gun past the window's edge.
 
 Found by GunClipTest with Probate's new guns (Dec 4): the Pry Jaws on both of
-the light's mounts stand 149 rows tall, the Bailiff Driver on the medium's
+the light's mounts stand 149 rows tall, the Scrap Driver on the medium's
 148, and the gun on the top or the belly mount stood half a pixel to two
 past the window, depending on the frame. Now the box is read with the bob
 at rest, so the ship is centred on the middle of its swing, and a ship that

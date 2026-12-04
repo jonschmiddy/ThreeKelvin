@@ -79,7 +79,7 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
   `art/tools/apply_mounts.py SAVED --check`, not `read_rig.py --apply`: Probate's mounts live in
   probate_hulls.py's MOUNTS, which re-splices HULL_MOUNTS, so they are written there (weapons as
   column, side, row) and the seat, mounts and stands tests run after.
-- The five guns of Dec 4 (Breaker Torch, Pry Jaws, Bailiff Driver, Hopper Gun, Keel Saw) are each
+- The five guns of Dec 4 (Breaker Torch, Pry Jaws, Scrap Driver, Hopper Gun, Keel Saw) are each
   drawn facing the nose and standing on their base, so the drawing is the top picture and the belly
   its flip, as the rig. Their anchor is the manifest's mount, which is their seat on any mount, but
   the Keel Saw's (below). They

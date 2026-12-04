@@ -913,7 +913,7 @@ by not finding the part.
 | HULL | Brace Frame, Name-Plate Armor | Bulkhead Array, Standfast Rig, Donor Bulkhead | Reactive Plating, Grave Hull | Precursor Keel |
 | THERMAL | Thermal Purge, Blowout Panel, Donor Radiator | Standfast Rig | Cryogenic Battery | Cold Sepulchre |
 | MANEUVER | — | — | — | Singing Core |
-| SENSORS | Cold Sights, Evoke Node, Wreck Scanner | Gunnery Table, Claim Transponder | Fire Director | Oracle Shard |
+| SENSORS | Cold Sights, Evoke Node, Wreck Scanner | Gunnery Table, Salvage Beacon | Fire Director | Oracle Shard |
 | STEALTH | Ghost Drive | — | — | Precursor Lattice |
 
 **Maneuver +1/+2/+3 and stealth +2/+3 are open on purpose.** Korvan is heavy,

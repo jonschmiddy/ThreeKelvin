@@ -349,14 +349,14 @@ card the part's grade and the second the grade below, so the card the page
 graded at the part's grade is written first (Pry Open before Clamp On, Dibs
 before Odds and Ends). On 3-4 cells both are at grade.
 
-SIZES, from the page: the Bailiff Driver is a barrel (3x1), the Keel Saw a
+SIZES, from the page: the Scrap Driver is a barrel (3x1), the Keel Saw a
 spine (4x1, the fifth), the Hopper Gun and the four heavy plates and presses
-are bulky (2x2), the Cargo Winch and the Claim Transponder are equipment
+are bulky (2x2), the Cargo Winch and the Salvage Beacon are equipment
 (2x1). The rest take their slot's default.
 
 GAUGES. Plate cut from dead ships climbs HULL at rare, epic and legendary
 (Name-Plate Armor, Donor Bulkhead, Grave Hull); the Donor Radiator is
-THERMAL; the Wreck Scanner and the Claim Transponder look (SENSORS). The
+THERMAL; the Wreck Scanner and the Salvage Beacon look (SENSORS). The
 pips are the grade's (`ATTR_BUMP`). Probate leaves maneuver and stealth to
 Redline and Cygnet: a hull of welded wrecks is neither quick nor quiet.
 
@@ -364,6 +364,12 @@ FLAVOUR follows the Nov 20 rule (Widgets.md, Module readout): one plain
 sentence of about four to eight words, what the part is or where it comes
 from, no word of its own name, no joke. The page's own lines were quips
 ("Cuts a ship in half. Slowly.") and were rewritten to it.
+
+NAMES. Jon renamed four on Dec 4 ("names ok · lines ok"), each with its
+line: the Bailiff Driver is the Scrap Driver, the Claim Transponder the
+Salvage Beacon, the Executor's Seal the Cash-Out Seal, and the Probate
+Tear-Down Rig the Tear-Down Rig (its line kept). The ids are the old ones,
+so saves and the art's file names are as they were.
 ```
 
 ## Verity cards
