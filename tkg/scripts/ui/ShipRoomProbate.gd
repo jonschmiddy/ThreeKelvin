@@ -18,6 +18,11 @@ const MASK_H := 208
 ## something physical"): the three caged lamps hung in the banners' gaps (`ShipRoomProbateLife.CAGED`, their
 ## bulbs) and the work lamp over the cut (its face).
 const ROOF := [Vector2(62, 52), Vector2(318, 52), Vector2(540, 52), Vector2(764, 42)]
+## Each cone's half-width where it leaves its lamp: the big pendant's glowing opening (probate/pendant_glow.png,
+## rows 24-27: x -16 to +17 about its centre), the work lamp's face (12 px); the floods' beams start as wide as the
+## small pendant's rim (flood_glow.png: -11 to +8).
+const ROOF_RIM := [16.0, 16.0, 16.0, 6.0]
+const BEAM_RIM := 9.0
 ## The roof lamps' cones (Jon, Dec 3: "the lighting isn't as good as the previous two rooms... what happened to the
 ## dramatic lighting and shadows?"): from each lamp (`ROOF`), CONE_W px wide per row down each side,
 ## CONE_K strong, fading out by CONE_REACH px; AMB_CUT off the baked ambient. Why: docs/why/ShipRoomProbate.md#drama
@@ -149,6 +154,11 @@ func _probate_mat(m: int) -> ShaderMaterial:
 			float(BEAM_REACH[i])))
 	ca.resize(8)
 	cc.resize(8)
+	var rims := PackedFloat32Array(ROOF_RIM)
+	for i in fl.size():
+		rims.append(BEAM_RIM)
+	rims.resize(8)
+	mat.set_shader_parameter(&"cone_r", rims)
 	mat.set_shader_parameter(&"n_cone", ROOF.size())
 	mat.set_shader_parameter(&"n_beam", fl.size())
 	mat.set_shader_parameter(&"cone_a", ca)

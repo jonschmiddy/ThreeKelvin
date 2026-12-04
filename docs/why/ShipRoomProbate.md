@@ -105,6 +105,12 @@ left out) with their glowing rims (its emissive; the small one's rim is painted 
   (row 47; `ShipRoomProbate.BEAM_*`, 0.22 px wide per row, strength 0.5 against the cones' 2.8, no halo), fading
   out at the top of the ship below it, on the wall, posts and crew only, never on a hull.
 
+Jon, Dec 3: "Why is the beam of light SO SMALL compared to the lamp?" A cone started at a point, so under the 45 px
+pendant it was a sliver for its first 60 rows. Each cone and beam is now a trapezoid as wide as its lamp where
+the light leaves it (`cone_r`, `ShipRoomProbate.ROOF_RIM` and `BEAM_RIM`: the big rim ±16, the work lamp's face
+±6, the small rim ±9), spreading at the same rate below; the hulls' share of the cones keeps the point, so their
+approved key is unchanged (58 of 47,104 hull pixels moved, all where the welders stand in front).
+
 Each picture's bottom-centre pixel is its rim's bottom centre (`ShipRoomProbateLife._lamp`), its top row (the cord
 alone) is stretched up to the frame's top so the cord runs to the ceiling in its own colour and width, it is drawn
 in the lit layer so the room lights it, and its rim (`*_glow.png`) is added over it so the rim stays bright. The
