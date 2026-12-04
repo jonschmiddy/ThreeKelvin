@@ -97,11 +97,14 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
 - The Keel Saw stands on two legs, and its seat is the middle of the gap between them (Jon, Dec 4, in
   the Mount Placer: "center the center of the mounting point for keel haul on the space between the
   two legs"). The manifest's mount was right of it, by the right leg, under the disc's hub. Its feet
-  are x 25-47 and 92-108 on the drawing's row 50; `SEAT` gives (69, 50), which the shrink puts at
-  (52, 38) on the 125x39 top picture: x in the gap between the shrunk feet (19-35, 70-82), y the row
-  past them, so the feet stand on the hull and the disc's lowest teeth (one row) lie on its first row;
-  the belly's (52, 1). The foot check (GunOverlapTest's, the Mount Placer's tint) looks at the anchor
-  column, which is the gap, so it judges the teeth over air and not the feet.
+  are x 25-47 and 92-108 on the drawing's row 50; `SEAT` gives (69, 52), which the shrink puts at
+  (52, 39) on the 125x39 top picture, x in the gap between the shrunk feet (19-35, 70-82), and the
+  belly's (52, 0). The y is the row past the picture's last row, as the manifest's was: the disc's
+  lowest teeth are a row below the feet, and a seat on the feet' row (52, 38) put them past the
+  contact row, so the placer's tint read them over air wherever the hull dips under the disc and a
+  hull-edge mount was only valid sunk into the hull (Jon, Dec 4: "way closer to the ship"). The feet
+  stand a pixel off the hull, as before. The foot check looks at the anchor column, the gap, so it
+  reads no foot there: the Keel Saw seated on the hull's edge (the placer's E) is valid at every mount.
 - The 20 px sprite runs to its box's edge, but the Scrap Chute's pipe end fills the top-right corner
   the AUGMENTED wedge is drawn on (AttrTest: 5.2% of its art hidden at 1x, against 5%), so that one
   keeps a clear pixel round it (`SPRITE_MARGIN`).

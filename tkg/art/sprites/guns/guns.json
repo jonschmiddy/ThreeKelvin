@@ -115,14 +115,14 @@
   "belly": {
    "anchor": [
     52,
-    1
+    0
    ],
    "file": "keelsaw_belly.png"
   },
   "top": {
    "anchor": [
     52,
-    38
+    39
    ],
    "file": "keelsaw_top.png"
   }
