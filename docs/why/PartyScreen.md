@@ -60,8 +60,9 @@ it is theirs. DRAGGING IS THE CONFIRMATION, the sell counter's rule
 (docs/why/TradeCounter.md#counter-design): nobody gives away a rare by twitching,
 because the thing has to be carried there. So there is no GIVE button.
 
-MONEY IS A FIGURE YOU CARRY. CREDITS and SCRAP sit beside the hold (SCRAP only once
-the HUD shows it, `Run.scrap_shown`). Drag one onto a ship and a small picker asks how
+MONEY IS A FIGURE YOU CARRY. CREDITS sits beside the hold (SCRAP sat there too, until
+scrap became totes in the hold on Dec 2: a tote is now carried like a part, see
+docs/why/PartyGive.md#scrap-totes). Drag it onto a ship and a small picker asks how
 much: 10, 50 or ALL (`GivePicker`). That click is the give. A step you cannot afford is
 greyed; a click off the picker or Esc gives nothing. The picker is its own layer and is
 built once per drop, so the rows rebuilding under it (every presence) cannot eat the
@@ -81,7 +82,7 @@ docs/why/PartyGive.md.
 Dec 2 (Jon, "1A + HOLD", after "it feels like a lot of wasted space" and "I don't
 want a lot of EMPTY space"): the scrolling list of rows became cards that split the
 space, and the screen no longer scrolls. Your own ship is no longer a row: it is the
-column on the left, with your hold, CREDITS and SCRAP, your gauges and LEAVE, and your
+column on the left, with your hold (its scrap totes in it), CREDITS, your gauges and LEAVE, and your
 ship takes whatever height the hold leaves (a 4 x 2 hold gives it most of the column, a
 6 x 6 hold still leaves it about a hundred pixels).
 
@@ -115,3 +116,12 @@ so the six panels always hold every partner.
 
 YOUR COLUMN no longer lists your fitted parts (Jon): the freed height goes to your ship,
 which takes whatever the hold leaves.
+
+## See-through panels
+
+Jon, Dec 3: the partner panels and your column let the stars through at the same
+strength as the star chart's plates. Both use `NavField.PLATE_A` (0.80) for the panel's
+fill, the star chart's own constant, instead of `UITheme.PANEL_A` (0.88); your column
+takes `NavField.plate_style()` itself. The PARTY screen already sits over the game's
+starfield (`SpaceLayer`, behind every screen), so the change shows. The hold cells, the
+purse boxes and the text stay solid: only the panels' backs are see-through.

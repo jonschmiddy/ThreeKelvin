@@ -1,7 +1,7 @@
 class_name PartyTow
 extends RefCounted
 
-## One ship's end of a tow (`NetSession.hitch`, PROTOCOL 24): what the host's word does to this
+## One ship's end of a tow (`NetSession.hitch`, PROTOCOL 25): what the host's word does to this
 ## ship. The session never touches the ship; `-- sheet=ReviveTest` swaps this for a record per
 ## peer, as its sessions share one Run. Why: docs/why/PartyTow.md#ship-side
 

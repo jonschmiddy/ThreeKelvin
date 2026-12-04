@@ -299,7 +299,11 @@ func _in_bounds(name: String, g: Vector2i) -> void:
 
 ## A part that fits the light's hold in neither turn can never be picked up and is silently left behind.
 func _shapes() -> void:
-	var worst := DB.hull_for(&"korvan", HullData.Weight.LIGHT).hold_grid
+	# The smallest hold any hull has, read off the table: Korvan's and Solari's light are 4x2 (Dec 2).
+	var worst := Vector2i(99, 99)
+	for hf in DB.hull_frames:
+		worst = Vector2i(mini(worst.x, hf.hold_grid.x), mini(worst.y, hf.hold_grid.y))
+	print("  the smallest hold: %dx%d" % [worst.x, worst.y])
 	var bad: Array[String] = []
 	for id in DB.modules:
 		var m: ModuleData = DB.modules[id]

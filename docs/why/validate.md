@@ -622,7 +622,7 @@ docs/why/PartyCard.md#card-plan.
 
 ## unit_revivetest
 
-Dec 2, the co-op revive (PROTOCOL 24, Jon): `-- sheet=ReviveTest`. Three ships on loopback:
+Dec 2, the co-op revive (PROTOCOL 25, Jon): `-- sheet=ReviveTest`. Three ships on loopback:
 a lost ship is a DISABLED wreck, a partner in the same system hitches it, it moves with its
 tower, UNHITCH leaves it where it is, a station's system repairs it, a tower lost or leaving
 lets go, and when every ship is a wreck the run is over for all of them. Then the real Run:

@@ -1,6 +1,6 @@
 extends Node
 
-## The co-op tow (PROTOCOL 24, Jon, Dec 2): a lost ship is a DISABLED wreck, a partner hitches it,
+## The co-op tow (PROTOCOL 25, Jon, Dec 2): a lost ship is a DISABLED wreck, a partner hitches it,
 ## tows it at 2x fuel, lets go, and a station repairs it to 1/4 free; every ship a wreck ends the run;
 ## solo is unchanged. Loopback sessions for the host's rules, then the ship side on the real Run.
 ## Why: docs/why/ReviveTest.md#revive-test
@@ -320,6 +320,9 @@ func _wreck_tests() -> void:
 	var on_end := func(won: bool, why: String) -> void: ended.append([won, why])
 	Sig.run_ended.connect(on_end)
 	Run.place_in_hold(MaterialData.by_id(&"coil_stock"))
+	# (scrap is totes in the hold since Dec 2: they ride along too)
+	Run.add_scrap(7)
+	var scrap := Run.scrap_total()
 	var hold := Run.cargo.size()
 	var fuel := Run.fuel
 	var jumps := Run.jumps
@@ -337,7 +340,8 @@ func _wreck_tests() -> void:
 	var quarter := maxi(1, int(Run.max_hp() * Run.TOW_REPAIR))
 	_ok("towed into the station: back in the run at 1/4 hull (%d/%d), free" % [Run.hp, Run.max_hp()],
 		not Run.dead and not Run.disabled and Run.at == _st and Run.hp == quarter and Run.credits == credits)
-	_ok("and the hold rode along (%d)" % hold, hold > 0 and Run.cargo.size() == hold)
+	_ok("and the hold rode along (%d things, %d scrap in totes)" % [hold, scrap],
+		hold > 0 and Run.cargo.size() == hold and scrap == 7 and Run.scrap_total() == scrap)
 	Run.disable("Shot to pieces again.")
 	Run.give_up()
 	_ok("given up: the run ends as a death", ended.size() == 1 and not bool(ended[0][0])

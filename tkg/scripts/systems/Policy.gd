@@ -67,6 +67,9 @@ static func _worth(m: HoldItem) -> int:
 		return 1 << 30
 	if m is MaterialData:
 		return (m as MaterialData).value
+	# Scrap patches a Probate hull and nothing buys it: kept over most crates, not over parts.
+	if m is ScrapPile:
+		return (m as ScrapPile).amount * 3
 	return Market.base_value(m as ModuleData)
 
 
@@ -243,6 +246,19 @@ func manage_cargo() -> void:
 			if _worth(it2) < _worth(cheapest):
 				cheapest = it2
 		_shed(cheapest)
+	patch_hull()
+
+
+## A Probate pilot patches every spot the rule allows (Dec 1), through the one rule the cutaway asks.
+## Called out of a fight, beside the hold; the rule refuses in one anyway. Returns how many.
+func patch_hull() -> int:
+	var n := 0
+	var s := Run.patchable()
+	while s != null and n < 40:
+		Run.patch(s)
+		n += 1
+		s = Run.patchable()
+	return n
 
 
 ## The fitted part in `slot` a better find would replace: the cheapest.
@@ -358,7 +374,8 @@ func sell_hold(n: MapGen.MapNode) -> void:
 		guard += 1
 		var item: HoldItem = Run.cargo[i]
 		var mat := item as MaterialData
-		if mat != null and keep.has(mat):
+		# Scrap is not sold: no market buys it.
+		if item is ScrapPile or (mat != null and keep.has(mat)):
 			i += 1
 			continue
 		if mat != null:

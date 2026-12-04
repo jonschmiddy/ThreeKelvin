@@ -7,7 +7,7 @@ extends Node
 ## Bump on any change to the messages or the meaning of their fields.
 ## Cheap to raise, very expensive to forget: a mismatch is refused at the door.
 ## Why: docs/why/NetSession.md#protocol-versions
-const PROTOCOL: int = 24
+const PROTOCOL: int = 25
 
 ## Generous: giving up early costs a wreck, assuming costs the party's economy.
 ## Why: docs/why/NetSession.md#take-timeout
@@ -1850,16 +1850,26 @@ func _forget_gives() -> void:
 
 ## A given row as the receiver reads it: one amount, or a part written the way a save writes one.
 static func give_row_ok(kind: int, row: Dictionary) -> bool:
-	if kind == PartyGive.Kind.CREDITS or kind == PartyGive.Kind.SCRAP:
+	if kind == PartyGive.Kind.CREDITS:
 		var n: Variant = row.get("amount")
 		return row.size() == 1 and typeof(n) == TYPE_INT and int(n) > 0 and int(n) <= GIVE_AMOUNT_MAX
-	if kind != PartyGive.Kind.PART or typeof(row.get("id")) != TYPE_STRING:
+	if kind != PartyGive.Kind.PART:
 		return false
 	if _give_models.is_empty():
 		_give_models.append(SaveGame.item_wire(ModuleData.new()))
 		_give_models.append(SaveGame.item_wire(MaterialData.new()))
-	var crate := str(row.get("kind", "")) == "material"
-	if not _like(row, _give_models[1] if crate else _give_models[0], WORD_MAX):
+		_give_models.append(SaveGame.item_wire(ScrapPile.of(1)))
+	var what := str(row.get("kind", ""))
+	# A scrap tote (PROTOCOL 24): its amount, its size and its cell, as a save writes one.
+	if what == "scrap":
+		var amt: Variant = row.get("amount")
+		var top := ScrapPile.BIG_CAP if bool(row.get("big", false)) else ScrapPile.SMALL_CAP
+		if typeof(amt) != TYPE_INT or int(amt) < 1 or int(amt) > top:
+			return false
+	elif typeof(row.get("id")) != TYPE_STRING:
+		return false
+	var model: Dictionary = _give_models[2] if what == "scrap" else (_give_models[1] if what == "material" else _give_models[0])
+	if not _like(row, model, WORD_MAX):
 		return false
 	var cell: Variant = row.get("hold_at", [])
 	for v: Variant in cell:
@@ -1874,7 +1884,7 @@ static func give_row_ok(kind: int, row: Dictionary) -> bool:
 	return true
 
 
-# --- the tow (PROTOCOL 24, Jon, Dec 2) --------------------------------------
+# --- the tow (PROTOCOL 25, Jon, Dec 2) --------------------------------------
 # Why: docs/why/NetSession.md#tows
 
 ## Who tows which wreck, as the host says: {wreck id: tower id}. Pushed whole on every change.

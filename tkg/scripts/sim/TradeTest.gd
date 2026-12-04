@@ -1,6 +1,6 @@
 extends Node
 
-## Co-op gives (PROTOCOL 21, Jon, Dec 1): a part, credits and scrap across a real loopback party,
+## Co-op gives (PROTOCOL 21, Jon, Dec 1): a part, a scrap tote and credits across a real loopback party,
 ## every refusal, and a ship leaving with a give in the air. Then the ship side on the real Run.
 ## Why: docs/why/TradeTest.md#trade-test
 
@@ -17,7 +17,6 @@ var _done: Array = []
 ## One ship's purse: the sessions here share one Run, so a give between them needs its own ledger.
 class Purse extends PartyGive:
 	var credits := 100
-	var scrap := 20
 	var parts: Array[HoldItem] = []
 	## Parts the hold has room for in all.
 	var cap := 3
@@ -35,8 +34,9 @@ class Purse extends PartyGive:
 			return IN_FIGHT
 		if kind == Kind.PART:
 			return "" if parts.has(item) else CANT
-		var have := credits if kind == Kind.CREDITS else scrap
-		return "" if amount > 0 and have >= amount else NOT_ENOUGH
+		if kind != Kind.CREDITS:
+			return CANT
+		return "" if amount > 0 and credits >= amount else NOT_ENOUGH
 
 	func take_out(serial: int, kind: int, item: HoldItem, amount: int) -> Dictionary[String, Variant]:
 		var row: Dictionary[String, Variant] = {}
@@ -112,11 +112,16 @@ class Purse extends PartyGive:
 	func held() -> int:
 		return _kept.size()
 
-	func _add(kind: int, n: int) -> void:
-		if kind == Kind.CREDITS:
-			credits += n
-		else:
-			scrap += n
+	func _add(_kind: int, n: int) -> void:
+		credits += n
+
+	## Scrap in this purse's hold: what its totes hold.
+	func scrap() -> int:
+		var n := 0
+		for m in parts:
+			if m is ScrapPile:
+				n += (m as ScrapPile).amount
+		return n
 
 
 func _ok(what: String, c: bool) -> bool:
@@ -155,10 +160,28 @@ func _row_tests() -> void:
 	var crate := MaterialData.by_id(&"coil_stock")
 	_ok("a part as a save writes it is a row the host reads", NetSession.give_row_ok(PartyGive.Kind.PART, SaveGame.item_wire(m)))
 	_ok("so is a crate", NetSession.give_row_ok(PartyGive.Kind.PART, SaveGame.item_wire(crate)))
+	# SCRAP TOTES (PROTOCOL 24): a tote is a part give, its row a save's
+	_ok("so is a small scrap tote, and a big one",
+		NetSession.give_row_ok(PartyGive.Kind.PART, SaveGame.item_wire(ScrapPile.of(7)))
+		and NetSession.give_row_ok(PartyGive.Kind.PART, SaveGame.item_wire(ScrapPile.of(40, true))))
+	var empty := SaveGame.item_wire(ScrapPile.of(5))
+	empty["amount"] = 0
+	var over := SaveGame.item_wire(ScrapPile.of(10))
+	over["amount"] = ScrapPile.SMALL_CAP + 1
+	var big_over := SaveGame.item_wire(ScrapPile.of(50, true))
+	big_over["amount"] = ScrapPile.BIG_CAP + 1
+	var junk := SaveGame.item_wire(ScrapPile.of(5))
+	junk["price"] = 1
+	_ok("not an empty tote, one past its cap, or one with a field a save never writes",
+		not NetSession.give_row_ok(PartyGive.Kind.PART, empty)
+		and not NetSession.give_row_ok(PartyGive.Kind.PART, over)
+		and not NetSession.give_row_ok(PartyGive.Kind.PART, big_over)
+		and not NetSession.give_row_ok(PartyGive.Kind.PART, junk))
+	_ok("and scrap by amount is no give now (it was kind 2)", not NetSession.give_row_ok(2, {"amount": 5}))
 	_ok("an amount is a row", NetSession.give_row_ok(PartyGive.Kind.CREDITS, {"amount": 50}))
 	_ok("nothing, less than nothing, or too much is not",
 		not NetSession.give_row_ok(PartyGive.Kind.CREDITS, {"amount": 0})
-		and not NetSession.give_row_ok(PartyGive.Kind.SCRAP, {"amount": -5})
+		and not NetSession.give_row_ok(PartyGive.Kind.CREDITS, {"amount": -5})
 		and not NetSession.give_row_ok(PartyGive.Kind.CREDITS, {"amount": NetSession.GIVE_AMOUNT_MAX + 1})
 		and not NetSession.give_row_ok(PartyGive.Kind.CREDITS, {"amount": "50"})
 		and not NetSession.give_row_ok(PartyGive.Kind.CREDITS, {"amount": 5, "extra": 1}))
@@ -253,10 +276,12 @@ func _party_tests() -> void:
 	_ok("both runs saved (A %d, B %d)" % [pa.saves, pb.saves], pa.saves == 1 and pb.saves == 1)
 	_ok("A heard it landed", _done.size() == 1 and _done[0] == [bid, ""])
 
-	# SCRAP, host to guest: the host's own give takes the same path
-	_ok("the host gives A 5 scrap", host.give(aid, PartyGive.Kind.SCRAP, null, 5) == "")
-	_ok("and it lands: host %d, A %d" % [ph.scrap, pa.scrap],
-		await _wait_until(func() -> bool: return pa.scrap == 25 and ph.scrap == 15, 3.0))
+	# A SCRAP TOTE, host to guest, given as a part is (Dec 2): the host's own give takes the same path
+	var tote := ScrapPile.of(5)
+	ph.parts.append(tote)
+	_ok("the host gives A a tote of 5 scrap", host.give(aid, PartyGive.Kind.PART, tote) == "" and ph.scrap() == 0)
+	_ok("and it lands: host %d, A %d" % [ph.scrap(), pa.scrap()],
+		await _wait_until(func() -> bool: return pa.scrap() == 5 and ph.scrap() == 0, 3.0))
 
 	# A PART, guest to host
 	var m := _part()
@@ -303,13 +328,13 @@ func _party_tests() -> void:
 
 	# NOT ENOUGH, LOST, and yourself
 	_ok("not more than you have: NOT ENOUGH", a.give(bid, PartyGive.Kind.CREDITS, null, 51) == PartyGive.NOT_ENOUGH)
-	_ok("nor scrap", a.give(bid, PartyGive.Kind.SCRAP, null, 999) == PartyGive.NOT_ENOUGH)
+	_ok("nor scrap by amount: there is no such give", a.give(bid, 2, null, 5) == PartyGive.CANT)
 	_ok("nor a part not in your hold", a.give(bid, PartyGive.Kind.PART, _part()) == PartyGive.CANT)
 	_ok("nor to yourself", a.give(aid, PartyGive.Kind.CREDITS, null, 5) == PartyGive.GONE)
 	await _place(host, {1: 3, aid: 3, bid: 3}, bid)
 	_ok("nor to a lost ship: LOST", a.give(bid, PartyGive.Kind.CREDITS, null, 5) == PartyGive.LOST)
 	await _place(host, {1: 3, aid: 3, bid: 3})
-	_ok("and nothing moved through any of it", pa.credits == 50 and pb.credits == 150 and pa.scrap == 25)
+	_ok("and nothing moved through any of it", pa.credits == 50 and pb.credits == 150 and pa.scrap() == 5)
 
 	# THE HOST CHECKS TOO: a guest that skips its own checks is held to them
 	var serial := a._give_serial
@@ -325,10 +350,11 @@ func _party_tests() -> void:
 	host._give_at_host(5000, bid, PartyGive.Kind.CREDITS, {"amount": 10})
 	_ok("a give from a peer not on the roster is dropped", host._gives_open.is_empty())
 	print("  credits %d/%d/%d, scrap %d/%d/%d after every case" % [ph.credits, pa.credits, pb.credits,
-		ph.scrap, pa.scrap, pb.scrap])
+		ph.scrap(), pa.scrap(), pb.scrap()])
 	_ok("credits are neither made nor lost: %d" % (ph.credits + pa.credits + pb.credits),
 		ph.credits + pa.credits + pb.credits == 300)
-	_ok("nor scrap: %d" % (ph.scrap + pa.scrap + pb.scrap), ph.scrap + pa.scrap + pb.scrap == 60)
+	_ok("nor scrap: the tote is in one hold only (%d)" % (ph.scrap() + pa.scrap() + pb.scrap()),
+		ph.scrap() + pa.scrap() + pb.scrap() == 5)
 	await _wrong_answer(host, a, b)
 	await _teardown()
 
@@ -474,7 +500,6 @@ func _ship_tests() -> void:
 	var keep_cargo := Run.cargo.duplicate()
 	var keep_pad := Run.pad.duplicate()
 	var keep_credits := Run.credits
-	var keep_scrap := Run.scrap
 	var keep_at := Run.at
 	Run.cargo.clear()
 	Run.pad.clear()
@@ -520,19 +545,56 @@ func _ship_tests() -> void:
 	side.forget_out()
 	side.put_back(9)
 	_ok("a give in the air when the link goes counts as given", Run.credits == 60)
-	Run.scrap = 0
-	Run.scrap_seen = false
-	side.accept(10, 2, PartyGive.Kind.SCRAP, {"amount": 7}, Run.at)
-	side.take_in(10)
-	_ok("scrap given lands, and shows the pile (2B)", Run.scrap == 7 and Run.scrap_shown())
+	_tote_tests(side)
 
 	Run.cargo.clear()
 	Run.cargo.append_array(keep_cargo)
 	Run.pad.clear()
 	Run.pad.append_array(keep_pad)
 	Run.credits = keep_credits
-	Run.scrap = keep_scrap
 	Run.at = keep_at
+
+
+## Scrap totes on the real Run (Dec 2): poured into a pile with room, placed whole, refused on a
+## full hold, and two in flight that the piles can hold only one of.
+func _tote_tests(side: PartyGive) -> void:
+	Run.cargo.clear()
+	Run.pad.clear()
+	Run.place_in_hold(ScrapPile.of(3))
+	_ok("a hold with one small pile of 3", Run.scrap_total() == 3 and Run.piles().size() == 1)
+	_ok("a small tote of 6 is taken", side.accept(20, 2, PartyGive.Kind.PART, SaveGame.item_wire(ScrapPile.of(6)), Run.at) == "")
+	side.take_in(20)
+	_ok("and pours into the pile: one pile of 9 (%d piles, %d scrap)" % [Run.piles().size(), Run.scrap_total()],
+		Run.piles().size() == 1 and Run.scrap_total() == 9)
+	_ok("a big tote of 40 is taken", side.accept(21, 2, PartyGive.Kind.PART, SaveGame.item_wire(ScrapPile.of(40, true)), Run.at) == "")
+	side.take_in(21)
+	var big := 0
+	for p in Run.piles():
+		if p.is_big() and p.amount == 40:
+			big += 1
+	_ok("and goes into the hold whole: a big tote of 40 beside the 9 (%d scrap)" % Run.scrap_total(),
+		big == 1 and Run.scrap_total() == 49)
+	# two in flight: the piles have room for 11 more (1 small, 10 big); a tote of 10 is promised
+	# that room, so a tote of 2 after it needs a cell of its own, and the hold has none
+	_ok("a tote of 10 is said yes to, pouring", side.accept(22, 2, PartyGive.Kind.PART, SaveGame.item_wire(ScrapPile.of(10)), Run.at) == "")
+	var g := Run.hold_grid()
+	while Run.place_in_hold(MaterialData.by_id(&"coil_stock")):
+		pass
+	_ok("the hold now packed with crates (%dx%d)" % [g.x, g.y], Run.hold_full())
+	_ok("a tote of 2 behind it, the piles' room promised: HOLD FULL",
+		side.accept(23, 2, PartyGive.Kind.PART, SaveGame.item_wire(ScrapPile.of(2)), Run.at) == PartyGive.FULL)
+	side.take_in(22)
+	_ok("the first lands in the piles: 59 (%d)" % Run.scrap_total(), Run.scrap_total() == 59)
+	_ok("a tote onto a full hold with full piles: HOLD FULL, nothing moves",
+		side.accept(24, 2, PartyGive.Kind.PART, SaveGame.item_wire(ScrapPile.of(10)), Run.at) == PartyGive.FULL
+		and Run.scrap_total() == 59)
+	var give := Run.piles()[0]
+	var was := give.hold_at
+	var had := give.amount
+	side.take_out(25, PartyGive.Kind.PART, give, 0)
+	_ok("a tote given leaves the hold at once", Run.scrap_total() == 59 - had)
+	side.put_back(25)
+	_ok("refused, it is back in its own cell", Run.scrap_total() == 59 and give.hold_at == was)
 
 
 # --- plumbing ---------------------------------------------------------------

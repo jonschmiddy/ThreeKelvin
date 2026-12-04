@@ -24,6 +24,15 @@ const CELL_LO_WARM := Color("#964214")
 const CELL_BG_OVER := Color("#d64a3a")
 const CELL_LO_OVER := Color("#5c280c")
 const CELL_LO_HULL := Color("#25402f")
+## A Probate hull's patch line (the mock Jon approved, Dec 1): empty cells past 3/4 are hatched,
+## the part only a station repairs; a refused patch blinks them amber.
+const HATCH := Color("#3a4658")
+const HATCH_LIT := Color("#e3b04a")
+const FLASH_S := 0.7
+
+## Where 3/4 of the hull sits, as a share of the bar, on a Probate hull; -1 draws no line.
+var station_mark := -1.0
+var _flash := -1.0
 
 var mode: Mode = Mode.HEAT
 var cap: int = 12
@@ -72,6 +81,8 @@ func _draw() -> void:
 	for i in _slots():
 		_cell(Vector2(x, y), _fill_for(i))
 		x += CELL.x + GAP
+	if mode == Mode.HULL and station_mark >= 0.0:
+		_station_line(y)
 
 	var over := maxi(0, value - cap)
 	if over <= 0:
@@ -86,6 +97,35 @@ func _draw() -> void:
 	if over > OVER_MAX:
 		draw_rect(Rect2(Vector2(x + 1, y + 1), Vector2(2, CELL.y - 2)),
 			UITheme.FLARE, true)
+
+## The 3/4 line: a tick above and below the bar, and the empty cells past it hatched.
+func _station_line(y: float) -> void:
+	var lit := _flash > 0.0 and int((FLASH_S - _flash) * 6.0) % 2 == 0
+	var ink := HATCH_LIT if lit else HATCH
+	var cap_x := roundf(station_mark * CELLS * (CELL.x + GAP)) - 1.0
+	for i in range(_cells, CELLS):
+		var x0 := i * (CELL.x + GAP)
+		for yy in range(1, int(CELL.y) - 1):
+			for xx in range(1, int(CELL.x) - 1):
+				if x0 + xx >= cap_x and (int(x0) + xx + yy) % 3 == 0:
+					draw_rect(Rect2(x0 + xx, y + yy, 1, 1), ink, true)
+	var tick := HATCH_LIT if lit else UITheme.CHILL
+	draw_rect(Rect2(cap_x, y - 3, 1, 2), tick, true)
+	draw_rect(Rect2(cap_x, y + CELL.y + 1, 1, 2), tick, true)
+
+func _ready() -> void:
+	set_process(false)
+
+## A patch refused at 3/4: the station's part of the bar blinks.
+func flash_station() -> void:
+	_flash = FLASH_S
+	set_process(true)
+
+func _process(delta: float) -> void:
+	_flash -= delta
+	queue_redraw()
+	if _flash <= 0.0:
+		set_process(false)
 
 ## Hull rounds down with a floor of one cell, so full means full and empty means destroyed.
 ## Why: docs/why/BoxGauge.md#rounding

@@ -6,6 +6,7 @@ signal run_started()
 signal run_ended(won: bool, reason: String)
 signal resources_changed()          ## credits, fuel, exotic, hull, heat
 signal ship_changed()               ## modules installed/removed, hull swapped
+signal scrap_short()                ## a patch refused for want of scrap: the hold's piles blink red
 signal log_line(text: String, kind: StringName)
 
 # Map

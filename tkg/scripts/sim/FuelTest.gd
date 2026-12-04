@@ -777,16 +777,14 @@ func _no_data(hud: HudBar, tag: String, fuel: Rect2) -> void:
 
 
 ## THE WORST CASE THE BAR CAN BE ASKED TO HOLD: in a party (the PARTY tab
-## shows), over the heat cap (the long "41 — 19 HULL" form), 9999 credits and 99 scrap shown. In player mode the row must fit its 932 clip; in developer mode
+## shows), over the heat cap (the long "41 — 19 HULL" form) and 9999 credits. In player mode the row must fit its 932 clip; in developer mode
 ## (CARDS, MODULES and the gap before them) it may clip, and the figure prints
 ## so the next thing added here can be weighed against it.
 func _worst(hud: HudBar) -> void:
 	var was_state = Net.state
-	var was := [Run.credits, Run.heat, Run.scrap, Run.scrap_seen]
+	var was := [Run.credits, Run.heat]
 	Net.state = Net.State.HOSTING
 	Run.credits = 9999
-	Run.scrap = 99
-	Run.scrap_seen = true
 	Run.heat = Run.heat_cap() + 19
 	for dev in [false, true]:
 		DevMode.enabled = dev
@@ -804,19 +802,15 @@ func _worst(hud: HudBar) -> void:
 			continue
 		var heat_v := hud._heat_text.text
 		var credits_v := (hud._credits.get_node("Value") as Label).text
-		var scrap_v := (hud._scrap.get_node("Value") as Label).text
-		_ok("%s: PARTY shows, heat reads over the cap (\"%s\"), credits \"%s\", scrap \"%s\""
-			% [tag, heat_v, credits_v, scrap_v],
-			hud._tab_party.is_visible_in_tree() and heat_v.ends_with("19 HULL") and credits_v == "9999"
-			and hud._scrap.is_visible_in_tree() and scrap_v == "99")
+		_ok("%s: PARTY shows, heat reads over the cap (\"%s\"), credits \"%s\""
+			% [tag, heat_v, credits_v],
+			hud._tab_party.is_visible_in_tree() and heat_v.ends_with("19 HULL") and credits_v == "9999")
 		_ok("%s: the row fits its %d px clip (wants %d)" % [tag, int(clip.size.x), need],
 			need <= int(clip.size.x))
 		_no_data(hud, tag, hud.fuel_rect())
 	Net.state = was_state
 	Run.credits = was[0]
 	Run.heat = was[1]
-	Run.scrap = was[2]
-	Run.scrap_seen = was[3]
 	DevMode.enabled = false
 	Sig.dev_mode_changed.emit()
 	await Harness.frames(_tree, 4)

@@ -16,14 +16,12 @@ const GAP := 6.0
 ## Your column: a 6 x 6 hold at 40 px a cell, and its frame.
 const COLUMN_W := 256
 
-## Your hold, CREDITS and SCRAP: what you can give (Jon, Dec 1).
+## Your hold (its scrap totes too) and CREDITS: what you can give (Jon, Dec 1; totes Dec 2).
 ## Why: docs/why/PartyScreen.md#giving
 var _area: Control
 var _alone: Label
 var _hold: HoldGrid
 var _credits: Label
-var _scrap: Control
-var _scrap_value: Label
 var _me_name: Label
 var _me_line: Label
 var _me_box: Control
@@ -90,9 +88,6 @@ func _build_mine() -> Control:
 	var credits := _figure("CREDITS", PartyGive.Kind.CREDITS)
 	_credits = credits.get_child(0).get_node("Value") as Label
 	purses.add_child(credits)
-	_scrap = _figure("SCRAP", PartyGive.Kind.SCRAP)
-	_scrap_value = _scrap.get_child(0).get_node("Value") as Label
-	purses.add_child(_scrap)
 	col.add_child(purses)
 	col.add_child(UITheme.body("Drag onto a ship to give.", UITheme.QUOTE, UITheme.FS_SMALL))
 	# Your ship takes whatever height the hold leaves, so a small hold leaves no gap.
@@ -127,6 +122,8 @@ func _build_mine() -> Control:
 		else:
 			Router.show_sector()))
 	var panel := Widgets.panel_with(Widgets.pad(col, 8, 8))
+	# The star chart's plate (`NavField.PLATE_A`): the stars show through, as on the chart (Jon, Dec 3).
+	panel.add_theme_stylebox_override("panel", NavField.plate_style())
 	panel.custom_minimum_size = Vector2(COLUMN_W, 0)
 	return panel
 
@@ -156,7 +153,8 @@ func _lift_money(box: Control, key: String, kind: int) -> Dictionary[String, int
 
 
 func _purse(kind: int) -> int:
-	return Run.credits if kind == PartyGive.Kind.CREDITS else Run.scrap
+	# (scrap is totes in the hold since Dec 2, given as a part is: only credits are a purse)
+	return Run.credits if kind == PartyGive.Kind.CREDITS else 0
 
 
 # --- the party ---------------------------------------------------------------
@@ -230,8 +228,6 @@ func _refresh_hold() -> void:
 		return
 	_hold.refresh()
 	_credits.text = str(Run.credits)
-	_scrap.visible = Run.scrap_shown()
-	_scrap_value.text = str(Run.scrap)
 	_me_name.text = "YOU"
 	_me_line.text = "%s · %s · %s" % [DB.short_name(DB.manufacturer_name(Run.hull.manufacturer)).to_upper(),
 		Run.hull.name.to_upper(), Run.hull.tier_letter()]
@@ -293,7 +289,7 @@ func _drop(at: Vector2, data: Variant, id: int) -> void:
 		_pick_to = id
 		_pick_kind = int(d.money)
 		var spot := at + (c.global_position - _picker.global_position if c != null else Vector2.ZERO)
-		_picker.open(spot, "CREDITS" if _pick_kind == PartyGive.Kind.CREDITS else "SCRAP",
+		_picker.open(spot, "CREDITS",
 			_purse(_pick_kind), Net.name_of(id))
 		return
 	var why := Net.give(id, PartyGive.Kind.PART, d.module as HoldItem)

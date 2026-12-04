@@ -44,10 +44,28 @@ var _rows: int = 5
 ## Lit cells during a drag: where the thing being carried would actually fit.
 var _beam: Dictionary = {}
 var _beam_phase: float = 0.0
+## Seconds left of the red edge's blink (`_on_scrap_short`).
+var _edge_flash := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_process(false)
+	Sig.scrap_short.connect(_on_scrap_short)
+
+
+## A patch refused for want of scrap: the piles blink themselves (`ScrapIcon.flash`); with none
+## aboard the hold's edge blinks red instead, so the eye still goes to where scrap is kept.
+func _on_scrap_short() -> void:
+	for c in get_children():
+		if c is ScrapIcon:
+			return
+	_edge_flash = ScrapIcon.FLASH_S
+	set_process(true)
+
+
+## Whether the empty hold's red edge is lit now (a harness reads it).
+func edge_flashing() -> bool:
+	return _edge_flash > 0.0 and int((ScrapIcon.FLASH_S - _edge_flash) * 6.0) % 2 == 0
 
 func refresh() -> void:
 	var g := Run.hold_grid()
@@ -88,6 +106,9 @@ func item_at(p: Vector2) -> ItemIcon:
 
 func _process(delta: float) -> void:
 	_beam_phase = fmod(_beam_phase + delta * 2.4, TAU)
+	_edge_flash = maxf(0.0, _edge_flash - delta)
+	if _beam.is_empty() and _edge_flash <= 0.0:
+		set_process(false)
 	queue_redraw()
 
 func _draw() -> void:
@@ -105,7 +126,7 @@ func _draw() -> void:
 	for y in range(1, _rows):
 		var py := float(y * CELL)
 		draw_line(Vector2(0.0, py), Vector2(extent.x, py), UITheme.LINE, 1.0)
-	draw_rect(Rect2(Vector2.ZERO, extent), UITheme.LINE, false, EDGE)
+	draw_rect(Rect2(Vector2.ZERO, extent), UITheme.LEAVE if edge_flashing() else UITheme.LINE, false, EDGE)
 	if _beam.is_empty():
 		return
 	# The same pulse as the hardpoints: two idioms for where does this go read as two answers.
@@ -171,6 +192,15 @@ func _can_drop_data(at: Vector2, data: Variant) -> bool:
 	if m is CreditChit:
 		_light_all()
 		return true
+	# A pile over a pile merges, or is refused there; never nudged to a cell beside it.
+	var onto := pile_under(m, at)
+	if onto != null:
+		var ok := Run.merge_refusal(m as ScrapPile, onto) == &""
+		if ok:
+			_light_merge(m as ScrapPile, onto)
+		else:
+			_clear_beam()
+		return ok
 	var target := target_for(m, at)
 	_light(m, target)
 	return target != -Vector2i.ONE
@@ -196,11 +226,19 @@ func _light(m: HoldItem, target: Vector2i) -> void:
 		for dy in f.y:
 			for dx in f.x:
 				_beam[target + Vector2i(dx, dy)] = true
-	set_process(not _beam.is_empty())
+	set_process(not _beam.is_empty() or _edge_flash > 0.0)
 	queue_redraw()
 
 func _drop_data(at: Vector2, data: Variant) -> void:
 	var m: HoldItem = (data as Dictionary).module
+	# A merge is reported as the target pile dropped where it lies, so each screen refreshes
+	# through its own drop path; a stow in place moves nothing. Why: docs/why/ScrapPile.md#scrap-piles
+	var onto := pile_under(m, at)
+	if onto != null:
+		_clear_beam()
+		if Run.merge_piles(m as ScrapPile, onto):
+			dropped.emit({module = onto, origin = &"cargo"}, onto.hold_at)
+		return
 	var target := target_for(m, at)
 	_clear_beam()
 	# Money takes no cell, so a full hold still takes the drop it lit.
@@ -209,9 +247,39 @@ func _drop_data(at: Vector2, data: Variant) -> void:
 	if target != -Vector2i.ONE:
 		dropped.emit(data as Dictionary, target)
 
+## The pile in the hold under point `p` when a pile in the hold or on the pad is carried, else null.
+## A pile from a container comes aboard through the take, which tops up the piles anyway.
+func pile_under(m: HoldItem, p: Vector2) -> ScrapPile:
+	if pick_mode or not m is ScrapPile or not (Run.cargo.has(m) or Run.pad.has(m)):
+		return null
+	var cell := Vector2i(int(floor(p.x / float(CELL + GAP))), int(floor(p.y / float(CELL + GAP))))
+	for it in Run.cargo:
+		var q := it as ScrapPile
+		if q == null or q == m or q.hold_at.x < 0:
+			continue
+		if HoldPacking.cells_of(q, q.hold_at).has(cell):
+			return q
+	return null
+
+
+## The cells a merge would leave the pile on: the target's, or the 2x2 a big pile would take.
+func _light_merge(m: ScrapPile, onto: ScrapPile) -> void:
+	var box := Run.merge_box(m, onto)
+	var big := ScrapPile.of(0, true)
+	var cells := HoldPacking.cells_of(big, box) if box != -Vector2i.ONE else HoldPacking.cells_of(onto, onto.hold_at)
+	var want: Dictionary = {}
+	for c in cells:
+		want[c] = true
+	if want.keys() == _beam.keys():
+		return
+	_beam = want
+	set_process(true)
+	queue_redraw()
+
+
 func _clear_beam() -> void:
 	_beam.clear()
-	set_process(false)
+	set_process(_edge_flash > 0.0)
 	queue_redraw()
 
 func _notification(what: int) -> void:

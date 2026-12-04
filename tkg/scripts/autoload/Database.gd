@@ -6,7 +6,7 @@ extends Node
 ## Only these manufacturers can drop, empty means all. Narrowed for depth over breadth.
 ## A part also needs the profile to have unlocked its manufacturer (`LootGen.can_appear`).
 ## Why: docs/why/Database.md#loot-pool-gate
-const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari"]
+const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]
 
 var manufacturers: Dictionary = {}      ## StringName -> ManufacturerData
 var modules: Dictionary = {}            ## StringName -> ModuleData (templates)
@@ -41,8 +41,8 @@ const STARTER_WEAPON: Dictionary = {
 	&"calyx": &"barb",
 }
 
-## All seven stay flyable so the other six still pay for themselves at run start.
-## Their 3+ and 5+ set bonuses are unreachable while the loot pool is narrowed.
+## The order the yard shows, and the unlock chain's (`Unlocks.CHAIN`); only the drawn are flown.
+## The undrawn four's set bonuses wait for their parts to drop.
 ## Why: docs/why/Database.md#startable-manufacturers
 const STARTABLE: Array[StringName] = [
 	&"korvan", &"solari", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
@@ -975,12 +975,13 @@ const MANUFACTURER_HULLS := {
 		# One name per weight across grades C to S (Jon, Oct 15): a grade is graded in code.
 		# Why: docs/why/Database.md#hull-names
 		perk_id = &"baffled_vents",
-		d = {max_hull = 5, heat_cap = 2, dodge = -0.02, initiative = -1}},
+		# One hold row fewer at every weight (Jon, Dec 2): 4x2, 5x3, 6x4.
+		d = {max_hull = 5, heat_cap = 2, dodge = -0.02, initiative = -1, hold_rows = -1}},
 	&"solari": {
 		# Jon's pick, Oct 15 (the name page, group O "Flare, Prominence, Nova")
 		names = ["Flare", "Prominence", "Nova"],
 		perk_id = &"overspec_reactor",
-		d = {heat_cap = 8, dissipation = -1, stealth = -2, fuel_factor = 0.1}},
+		d = {heat_cap = 8, dissipation = -1, stealth = -2, fuel_factor = 0.1, hold_rows = -1}},
 	&"probate": {
 		# Jon's pick, Oct 15 (the name page, group S "The salvage crew")
 		names = ["Picker", "Wrecker", "Breaker"],
@@ -1059,6 +1060,11 @@ func _manufacturer_hull(manufacturer: StringName, w: HullData.Weight, spec: Dict
 		h.set(k, base[k])
 	var d: Dictionary = spec.d
 	for k in d.keys():
+		# Rows off the weight's hold, never under one (not a HullData field, so not `set`).
+		if k == &"hold_rows":
+			h.hold_grid = Vector2i(h.hold_grid.x, maxi(1, h.hold_grid.y + int(d[k])))
+			h.cargo_slots = h.hold_grid.x * h.hold_grid.y
+			continue
 		h.set(k, h.get(k) + d[k])
 	# Floors, as a delta table cannot see collisions: Verity or Calyx would build a gunless light.
 	h.weapon_slots = maxi(1, h.weapon_slots)
@@ -1097,6 +1103,11 @@ const HULL_ART := {
 	&"solari": {"light": "zero", "medium": "zero", "heavy": "zero"},
 	&"probate": {"light": "zero", "medium": "zero", "heavy": "zero"},
 }
+
+## A manufacturer is finished when its own hulls are drawn: a key in HULL_ART. The yard keeps the
+## rest under tarps (Jon, Dec 3), so adding a manufacturer's art above opens it there too.
+func has_own_hulls(manufacturer: StringName) -> bool:
+	return HULL_ART.has(manufacturer)
 
 ## What the manufacturers without art (and the unbranded frames) wear: Korvan's old three, kept
 ## when Korvan got its new set (Jon, Nov 16), so only Korvan's own hulls changed.

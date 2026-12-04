@@ -102,7 +102,7 @@ static func _roll_affixes(n: int, danger: int, r: RandomNumberGenerator) -> Arra
 static func hull_pool() -> Array[HullData]:
 	var out: Array[HullData] = []
 	for h in DB.hull_frames:
-		if can_appear(h.manufacturer):
+		if can_appear(h.manufacturer) and frame_drawn(h):
 			out.append(h)
 	return out
 
@@ -116,6 +116,11 @@ const GRADES_AT := {
 	4: [1, 2, 2, 3],
 	5: [2, 3, 3],
 }
+
+## A manufacturer's frames wait for its own art in every mode (Jon, Dec 3: "1A"); its parts do not.
+## Why: docs/why/LootGen.md#hull-pool
+static func frame_drawn(h: HullData) -> bool:
+	return h.manufacturer == &"" or DB.has_own_hulls(h.manufacturer)
 
 static func roll_hull(danger_in: int, r: RandomNumberGenerator = Rng.loot) -> HullData:
 	var danger := MapGen.tier(danger_in)

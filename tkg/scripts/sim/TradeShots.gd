@@ -61,6 +61,11 @@ func _run() -> void:
 	_own_hold(Vector2i(4, 2))
 	await _show(2)
 	_shot("party_2_own_4x2")
+	# the star chart, for its plates' see-through beside the party's (Jon, Dec 3)
+	Net.state = NetSession.State.OFFLINE
+	Router.show_starchart()
+	await _secs(1.0)
+	_shot("starchart")
 	print("tradeshots: done, %s" % ProjectSettings.globalize_path(_out))
 	tree.quit(0)
 
@@ -88,7 +93,7 @@ func _own_hold(g: Vector2i) -> void:
 	Run.place_in_hold(MaterialData.by_id(&"coil_stock"))
 	Run.place_in_hold(MaterialData.by_id(&"deck_plate"))
 	Run.credits = 340
-	if Run.scrap == 0:
+	if Run.scrap_total() == 0:
 		Run.add_scrap(12)
 
 

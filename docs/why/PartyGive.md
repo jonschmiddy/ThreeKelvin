@@ -3,7 +3,8 @@ The reasoning behind `tkg/scripts/systems/PartyGive.gd`; each heading is referen
 ## Ship side
 
 Co-op trading (Jon, Dec 1, before the alpha): on the PARTY screen you drag a part from
-your hold, or your CREDITS or SCRAP figure, onto a partner's ship, and it is theirs.
+your hold (a scrap tote among them, since Dec 2), or your CREDITS figure, onto a partner's
+ship, and it is theirs.
 Same system only, never in a fight.
 
 Every machine owns its own `Run`, so a give touches two runs on two machines and the
@@ -59,3 +60,22 @@ give rather than making two of it:
   give is lost. Never duplicated.
 
 Biased this way so nobody can pull a cable to keep a thing and give it too.
+
+## Scrap totes
+
+Jon, Dec 2: scrap is no purse but totes in the hold, a small one of one cell holding up to
+10 and a big one of 2 x 2 up to 50 (`ScrapPile`, save VERSION 48), with no total on the HUD.
+So the PARTY screen's SCRAP figure and its 10 / 50 / ALL picker went (CREDITS keeps its
+own), and a tote is given exactly as a part is: carried from your hold onto their ship,
+off your ship the moment you let go, a part give on the wire whose row is the tote's own
+save row (PROTOCOL 24: `kind` "scrap", `amount`, `big`, held by the host to 1..10 or
+1..50).
+
+The receiver takes a tote the way scrap is stored there (`Run.store_scrap`): when the
+piles already aboard have room for all of it, it pours into them and needs no cell;
+otherwise it goes into the hold whole, in a gap its size, and with no gap it is HOLD FULL
+and their ship flashes, as for a part. The room promised to the piles is held like a
+part's cells (`_held_merges`), so two totes in flight cannot both be poured into the last
+of it. If the piles filled in the moment between the yes and the final, `store_scrap`
+does what it always does with scrap it cannot pour: new totes, then this system's SECTOR
+LOOT, never lost.

@@ -190,10 +190,15 @@ This is cheap to raise and very expensive to have forgotten.
    did: a fight's `party` and `paid` are clamped to the cap on read, so an
    eight-seat build's fight of eight reads as seven here and its hull and pay
    disagree. Bumped so the two builds refuse each other at the door.
-24: THE TOW (Jon, Dec 2: a lost ship in co-op is a DISABLED wreck a partner
+24: SCRAP IS A TOTE, NOT A PURSE (Jon, Dec 2; save VERSION 48): there is no
+   scrap give by amount any more (`PartyGive.Kind.SCRAP` is gone), and a part
+   give may carry a scrap tote's row (`kind` "scrap", `amount`, `big`). A 23
+   build would send the old scrap give, which this one refuses, and would
+   refuse a tote, which this one sends.
+25: THE TOW (Jon, Dec 2: a lost ship in co-op is a DISABLED wreck a partner
    can tow to a station). Six new messages: `_hitch_at_host`,
    `_unhitch_at_host`, `_push_tows_to`, `_tow_moved_to`, `_tow_repaired_to`
-   and `_party_lost_to`. A 23 build answers none of them: its wreck would
+   and `_party_lost_to`. A 24 build answers none of them: its wreck would
    never move or be repaired, and its last ship flying would never end the
    run for the wrecks.
 ```

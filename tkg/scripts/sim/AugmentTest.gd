@@ -89,6 +89,9 @@ func _purse(commons: int, credits: int = 1000, epics: int = 0) -> void:
 	for i in epics:
 		Run.stow(MaterialData.of(MaterialTable.by_id(&"wrong_mass")))
 	Run.credits = credits
+	# A purse the hold cannot carry is a wrong test, not a wrong Lab: say so plainly.
+	if Science.hold_materials().size() != commons + epics:
+		_ok("the hold carries the purse (%d of %d crates aboard)" % [Science.hold_materials().size(), commons + epics], false)
 
 
 ## `n` of the hold's commons, to pay with exactly.
@@ -386,8 +389,10 @@ func _board() -> void:
 		_ok("  FRAME step %d: %s for %d points ('%s', logged once)" % [k + 1, DB.routines[want].name, cost - _pts(), line],
 			line != "" and _lines.count(line) == 1 and Run.has_routine(want) and Run.board_owned[0] == k + 1)
 	_ok("FRAME bought in order at %s, the hold empty, no credits" % [paid], paid == [4, 10, 15] and _pts() == 0 and Run.credits == 0)
-	_purse(20)
-	_ok("a finished branch sells nothing", not Science.can_buy(0) and Science.buy(0) == "" and _pts() == 20)
+	# (10 crates, not 20: Korvan's medium hold is 5x3 since Dec 2 and carried only 15)
+	_purse(10)
+	var had := _pts()
+	_ok("a finished branch sells nothing", had > 0 and not Science.can_buy(0) and Science.buy(0) == "" and _pts() == had)
 	st = Science.board_state()
 	_ok("the board reads FRAME owned x3, CORE next",
 		st[0].all(func(c: Dictionary) -> bool: return c.state == &"owned") and st[1][0].state == &"next")
@@ -440,7 +445,7 @@ func _grade() -> void:
 		Science.paid([MaterialData.of(MaterialTable.by_id(&"relic"))], 99) == 20
 		and Science.paid([MaterialData.of(MaterialTable.by_id(&"relic"))], 99, true) == 99)
 	Run.hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM), 3)
-	_purse(20, 1000, 0)
+	_purse(12, 1000, 0)
 	_ok("S grade: no step above it", Science.next_grade(Run.hull) == null and Science.grade_cost() == 0
 		and not Science.can_grade_up(lab) and Science.grade_up(lab) == "")
 	_ok("not at a Lab: no step", not Science.can_grade_up(Run.map[0]) or Science.lab_here(Run.map[0]))
@@ -461,8 +466,11 @@ func _science_off() -> void:
 	var n: MapGen.MapNode = _stations()[0]
 	var m := (DB.modules[&"kh20"] as ModuleData).duplicate(true) as ModuleData
 	m.affixes = [_affix("Gyro-Trimmed")] as Array[AffixData]
-	Run.stow(m)
-	_purse(12, 1000, 2)
+	# The crates out first, or a full hold refuses the part (it passed by that accident on the old
+	# 20-cell hold); then a purse that fits beside it in Korvan's 15 cells.
+	_purse(0, 1000)
+	_ok("science off: the part is in the hold", Run.stow(m) and Run.cargo.has(m))
+	_purse(6, 1000, 2)
 	Run.board_owned = PackedInt32Array([0, 0, 0])
 	Run.science_off = true
 	var offer := Science.augment_offer(m, n)
@@ -473,5 +481,5 @@ func _science_off() -> void:
 		and Science.strip(m, m.affixes[0], n) == "")
 	_ok("science off: no grade step", not Science.can_grade_up(n) and Science.grade_up(n) == "")
 	_ok("science off: nothing spent (%d points, 1000 credits, %d affix)" % [_pts(), m.affixes.size()],
-		_pts() == 26 and Run.credits == 1000 and m.affixes.size() == 1 and Run.board_owned[0] == 0)
+		_pts() == 20 and Run.credits == 1000 and m.affixes.size() == 1 and Run.board_owned[0] == 0)
 	Run.science_off = false

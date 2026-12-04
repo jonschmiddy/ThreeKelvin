@@ -13,8 +13,6 @@ const ECON_GAP := 8
 const MID_GAP := 24
 ## The fuel bar's empty well.
 const FUEL_WELL := Color("#10161f")
-## The words step may reword it; one sentence, as every readout's tip.
-const SCRAP_NOTE := "Scrap from wrecks. Probate ships patch their hull with it."
 
 var _row: HBoxContainer
 var _built: bool = false
@@ -40,8 +38,6 @@ var _heat_label: Label
 var _heat: BoxGauge
 var _heat_text: Label
 var _credits: HBoxContainer
-## Probate's pile, after CREDITS (Jon, Dec 1, 2B): hidden on another hull until scrap is first gained.
-var _scrap: HBoxContainer
 var _fuel: HBoxContainer
 ## TOWING, beside the tank while a wreck is in tow (Jon, Dec 2). Why: docs/why/TowBar.md#tow-bar
 var _tow: Label
@@ -174,11 +170,6 @@ func _build() -> void:
 	# Held at four figures: QUESTS and COMMS sit just left of it and must not move as credits do.
 	_reserve(_credits.get_node("Value") as Label, "0000")
 	econ.add_child(_hintable(_credits))
-	# Its figure in CREDITS' colour (Jon, Dec 1: "the same color as credits"): `stat`'s default.
-	_scrap = Widgets.stat("scrap", "")
-	_scrap.add_theme_constant_override("separation", STAT_GAP)
-	_reserve(_scrap.get_node("Value") as Label, "00")
-	econ.add_child(_hintable(_scrap))
 	# No cargo here, and fuel sits inside `econ`, or readouts bind to the wrong pair.
 	# Why: docs/why/HudBar.md#economy-readouts
 	_fuel = Widgets.stat("fuel", "")
@@ -259,7 +250,7 @@ func refresh() -> void:
 	# hull drops as each shot lands rather than on the click (combat polish).
 	var hp := Run.hp if SectorScreen.shown_hull < 0 else SectorScreen.shown_hull
 	var heat := Run.heat if SectorScreen.shown_heat < 0 else SectorScreen.shown_heat
-	_hull.set_hull(hp, Run.max_hp())
+	_set_hull(hp)
 	_hint(_hull_label, hull_note)
 	_hull.tooltip_text = Widgets.tip(hull_note)
 	# Colour carries it without the word: the label was a third copy of a working signal.
@@ -287,9 +278,6 @@ func refresh() -> void:
 	_value(_credits, str(Run.credits))
 	# One sentence, in one place (`CreditChit`).
 	_hint(_credits, CreditChit.WHAT_MONEY_IS)
-	_scrap.visible = Run.scrap_shown()
-	_value(_scrap, str(Run.scrap))
-	_hint(_scrap, SCRAP_NOTE)
 	# Amber at a third of the tank (where the hint fires); red if the dearest jumps would empty it.
 	var state := fuel_state()
 	var shown := Run.fuel
@@ -409,7 +397,7 @@ func tab_rect(which: StringName) -> Rect2:
 
 
 ## THE READOUT A STAT LIVES IN, for an event's result to fly its change to
-## (a harness reads them): "hp" "heat" "credits" "scrap" "fuel". Not one of them
+## (a harness reads them): "hp" "heat" "credits" "fuel". Not one of them
 ## takes a click, and the result only flickers them.
 func stat_nodes(key: String) -> Array:
 	match key:
@@ -419,8 +407,6 @@ func stat_nodes(key: String) -> Array:
 			return [_heat_label, _heat, _heat_text]
 		"credits":
 			return [_credits]
-		"scrap":
-			return [_scrap]
 		"fuel":
 			return [_fuel]
 	return []
@@ -562,6 +548,17 @@ func _process(dt: float) -> void:
 		return
 	_poll = 0.25
 	_check_new()
+
+
+## The hull cells, with a Probate hull's 3/4 line: past it is station work (Jon's 3B).
+func _set_hull(hp: int) -> void:
+	_hull.station_mark = float(Run.patch_cap()) / float(maxi(1, Run.max_hp())) if Run.is_probate() else -1.0
+	_hull.set_hull(hp, Run.max_hp())
+
+
+## A patch refused at 3/4: the hull bar's station part blinks.
+func flash_station() -> void:
+	_hull.flash_station()
 
 
 func _check_new() -> void:

@@ -7,6 +7,8 @@ extends Node
 var h := Harness.new()
 
 const SEEDS := 6
+## Hull rolls per profile for the undrawn-frame check: cheap, and every danger.
+const HULL_ROLLS := 2000
 const HISTORY := "user://lockedpool_history.json"
 const SAVE := "user://lockedpool_run.save"
 
@@ -27,9 +29,10 @@ func _run() -> void:
 	RunHistory.path = HISTORY
 	SaveGame.path = SAVE
 
-	_profile("fresh", false, false)
-	_profile("a Korvan win", true, false)
-	_profile("developer mode", false, true)
+	_profile("fresh", 0, false)
+	_profile("a Korvan win", 1, false)
+	_profile("a Solari win", 2, false)
+	_profile("developer mode", 0, true)
 	_continue_keeps()
 	_party()
 
@@ -46,20 +49,30 @@ func _run() -> void:
 
 ## The record holds one Korvan win, or nothing.
 func _record(korvan_won: bool) -> void:
+	_record_wins(1 if korvan_won else 0)
+
+
+## The record holds a win with each of the chain's first `n` manufacturers.
+func _record_wins(n: int) -> void:
 	_drop(HISTORY)
-	if not korvan_won:
+	if n <= 0:
 		return
+	var runs: Array = []
+	for m: StringName in Unlocks.CHAIN.slice(0, n):
+		runs.append({outcome = int(RunHistory.Outcome.WON), chassis_manufacturer = String(m)})
 	var f := FileAccess.open(HISTORY, FileAccess.WRITE)
-	f.store_string(JSON.stringify({version = RunHistory.VERSION, runs = [
-		{outcome = int(RunHistory.Outcome.WON), chassis_manufacturer = "korvan"}]}))
+	f.store_string(JSON.stringify({version = RunHistory.VERSION, runs = runs}))
 	f.close()
 
 
-func _profile(label: String, korvan_won: bool, dev: bool) -> void:
+## `wins`: how many of the chain's rungs the record has won (a Solari win is 2, and opens Probate).
+func _profile(label: String, wins: int, dev: bool) -> void:
 	print("=== %s ===" % label.to_upper())
-	_record(korvan_won)
+	_record_wins(wins)
 	DevMode.enabled = dev
-	var want_solari := korvan_won or (dev and DevMode.enabled)
+	var want_solari := wins >= 1 or (dev and DevMode.enabled)
+	# Probate's parts drop once a Solari win opens it (Jon, Dec 3)
+	var want_probate := wins >= 2 or (dev and DevMode.enabled)
 	if dev and not DevMode.enabled:
 		h._fail("developer mode is not available in this binary, so it cannot be tested")
 		return
@@ -70,15 +83,25 @@ func _profile(label: String, korvan_won: bool, dev: bool) -> void:
 	for i in SEEDS:
 		h.seed_run(7100 + i)
 		Run.start_new_run(&"korvan", i % 3)
-		var expect: Array[StringName] = [&"korvan"]
-		if want_solari:
-			expect.append(&"solari")
+		var expect: Array[StringName] = Unlocks.CHAIN.slice(0, wins + 1)
 		if not dev:
 			read_ok = read_ok and Run.unlocked_manufacturers == expect
 		else:
 			read_ok = read_ok and Run.unlocked_manufacturers.size() == Unlocks.CHAIN.size()
 		_roll_everything(seen, by_source, empty)
 	h._ok("the run read %s off the record at its start" % label, read_ok)
+	# the yard's pick is the unlock AND the art, in every mode (Jon, Dec 3); the banner is named
+	# where it can be picked, and in developer mode everywhere
+	var odd: Array[String] = []
+	for m: StringName in Unlocks.CHAIN:
+		var fly := Unlocks.unlocked(m) and DB.has_own_hulls(m)
+		if Unlocks.flyable(m) != fly or Unlocks.named(m) != (fly or dev):
+			odd.append(String(m))
+		if not DB.has_own_hulls(m) and Unlocks.lock_line(m) != "Coming soon":
+			odd.append("%s's lock line" % m)
+	h._ok("the yard can pick what is unlocked and drawn%s" % (
+		"" if odd.is_empty() else ", not " + ", ".join(odd)), odd.is_empty()
+		and not Unlocks.flyable(&"calyx"))
 
 	var names := PackedStringArray()
 	for m in seen:
@@ -102,10 +125,12 @@ func _profile(label: String, korvan_won: bool, dev: bool) -> void:
 				leaks.append("%s %d" % [src, int(row[&"solari"])])
 		h._ok("no Solari part, hull or name anywhere%s" % (
 			"" if leaks.is_empty() else ": " + ", ".join(leaks)), leaks.is_empty())
-	# Past the chain's second rung, or off the active list: never, on any profile.
+	if want_probate:
+		h._ok("Probate parts appear (%d)" % int(seen.get(&"probate", 0)), int(seen.get(&"probate", 0)) > 0)
+	# Past what is unlocked, or off the active list: never, on any profile.
 	var past: Array[String] = []
 	for m in seen:
-		if m == &"" or m == &"korvan" or m == &"solari":
+		if m == &"" or m == &"korvan" or m == &"solari" or (m == &"probate" and want_probate):
 			continue
 		past.append("%s %d" % [String(m), int(seen[m])])
 	h._ok("nothing from a manufacturer that is locked or switched off%s" % (
@@ -119,8 +144,27 @@ func _profile(label: String, korvan_won: bool, dev: bool) -> void:
 	var want_frames := [&"", &"korvan"]
 	if want_solari:
 		want_frames.append(&"solari")
+	if want_probate:
+		want_frames.append(&"probate")
 	h._ok("the yard and derelict frames are %s" % str(want_frames),
 		frames.size() == want_frames.size() and want_frames.all(func(m) -> bool: return frames.has(m)))
+	# No undrawn manufacturer's frame, in any mode, over many seeds (Jon, Dec 3: "1A")
+	var undrawn: Dictionary = {}
+	for i in HULL_ROLLS:
+		var x := LootGen.roll_hull(1 + i % 5, Rng.derive(&"lockedhulls", i))
+		if x.manufacturer != &"" and not DB.has_own_hulls(x.manufacturer):
+			undrawn[x.manufacturer] = int(undrawn.get(x.manufacturer, 0)) + 1
+	h._ok("%d hull rolls, none from a manufacturer with no ships drawn%s" % [HULL_ROLLS,
+		"" if undrawn.is_empty() else ": " + str(undrawn)], undrawn.is_empty())
+	# and the art gate on its own, should the active list ever open them: the frames wait for it
+	var gate_odd: Array[String] = []
+	for f in DB.hull_frames:
+		if LootGen.frame_drawn(f) != (f.manufacturer == &"" or DB.has_own_hulls(f.manufacturer)):
+			gate_odd.append("%s/%d" % [f.manufacturer, int(f.weight)])
+	h._ok("the hull pool's art gate shuts every undrawn frame (%d of them)%s" % [
+		DB.hull_frames.filter(func(f: HullData) -> bool: return not LootGen.frame_drawn(f)).size(),
+		"" if gate_odd.is_empty() else ": " + ", ".join(gate_odd)], gate_odd.is_empty()
+		and DB.hull_frames.any(func(f: HullData) -> bool: return not LootGen.frame_drawn(f)))
 
 
 ## Every source, rolled as the game rolls it, into `seen` and `by_source`.

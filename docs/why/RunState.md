@@ -1420,23 +1420,57 @@ here", and the cell it fits at is information a mount has no use for.
 
 ## Scrap
 
-Above `var scrap: int = 0`:
+Above `var scrap_owed: int = 0`:
 
 ```text
-SCRAP IS PROBATE'S MONEY, BESIDE CREDITS (Nov 29 1A; built Dec 1). Two words
-share the name: `scrap_module`, `scrap_value` and the found hull's SCRAP below
-still mean selling a part for credits (the words step renames the buttons to
-SELL); `Run.scrap` is the pile.
+SCRAP IS PILES IN THE HOLD (Jon, Dec 2), which replaced the Dec 1 purse
+(`Run.scrap`, `scrap_seen` and the HUD's SCRAP figure, VERSION 46). The rules
+are `ScrapPile`'s (docs/why/ScrapPile.md): small piles 1x1 up to 10, big
+piles 2x2 up to 50, new scrap tops up the piles aboard, what will not fit goes
+to SECTOR LOOT, spending empties small piles before big. `scrap_total()` is
+every pile in the hold plus `scrap_owed`.
 
-Jon's Dec 1 picks: every ship has a pile (2B), and on a non-Probate hull the
-HUD's SCRAP stays hidden until the player first gains some (`scrap_seen`, set by
-`add_scrap`), then stays for the run. A Probate hull always shows it and starts
-with 10; any other hull starts at 0, or "first gain" would never happen. Fight
-scrap reaches the pile at once (1A). Only a Probate hull patches with scrap
-outside a station, up to 3/4 (3B), and it may still pay credits for repairs.
+`scrap_owed` is scrap won in a fight: it counts up there and lands in the
+hold when the fight ends (`Combat._finish` calls `land_scrap`), so nothing
+moves in the hold mid-fight. A spend in the fight takes it first. Not saved:
+combat is outside the save.
 
-Per player like credits, never on the wire: no PROTOCOL change. Not on the
-flight record (`RunHistory`). In the save from VERSION 46 (SaveGame.md).
+Two words share the name: `scrap_module`, `scrap_value` and the found hull's
+SCRAP below still mean selling a part for credits (the words step renames the
+buttons to SELL).
+
+A Probate hull starts with one small pile of 10; any other hull starts with
+none. Only a Probate hull patches with scrap outside a station, up to 3/4
+(3B), and it may still pay credits for repairs. Per player like credits,
+never on the wire: no PROTOCOL change. Not on the flight record (`RunHistory`).
+```
+
+## Patching
+
+Above `const PATCH := 5`:
+
+```text
+PROBATE PATCHES ITS OWN HULL WITH SCRAP (Jon, Dec 1; the mock he approved,
+"patching is great"). Damage shows on a Probate hull as spots: one for every
+5 hull missing, rounded down, on solid plate (never glass, the edge or a
+mount: `PatchSpots`). Spots stay where they land and save with the run. A
+plate welded over one stays for good, a station repair included; a new hull
+starts clean.
+
+The rule is one place, `patch_refusal` and `patch`, which the cutaway's click,
+Policy and BotPilot all call: Probate only, never in a fight ("You cannot
+repair your ship during combat"), a clean +5 hull for 5 scrap, no patch under
+5 scrap, and only while hull + 5 stays at or under 3/4 of max hull (Jon's 3B:
+the rest is station work). Patching is in the cutaway only ("Should only be in
+the cutaway"); LOCAL shows the spots and cannot click them.
+
+`settle_spots` keeps the open spots equal to floor(missing / 5) both ways: new
+damage opens a spot at a free place (`Rng.derive(&"patch", serial)`, so a
+replay lands the same), and a repair by any other means (a station, a card,
+an event) closes the newest open spots first. Plates never close.
+
+Drawn only on your own screen (no PROTOCOL change); a partner sees the hull's
+wear as before.
 ```
 
 ## Scrapping
