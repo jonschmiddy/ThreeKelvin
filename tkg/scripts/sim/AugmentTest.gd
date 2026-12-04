@@ -445,7 +445,7 @@ func _grade() -> void:
 		Science.paid([MaterialData.of(MaterialTable.by_id(&"relic"))], 99) == 20
 		and Science.paid([MaterialData.of(MaterialTable.by_id(&"relic"))], 99, true) == 99)
 	Run.hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM), 3)
-	_purse(20, 1000, 0)
+	_purse(12, 1000, 0)
 	_ok("S grade: no step above it", Science.next_grade(Run.hull) == null and Science.grade_cost() == 0
 		and not Science.can_grade_up(lab) and Science.grade_up(lab) == "")
 	_ok("not at a Lab: no step", not Science.can_grade_up(Run.map[0]) or Science.lab_here(Run.map[0]))
@@ -466,8 +466,11 @@ func _science_off() -> void:
 	var n: MapGen.MapNode = _stations()[0]
 	var m := (DB.modules[&"kh20"] as ModuleData).duplicate(true) as ModuleData
 	m.affixes = [_affix("Gyro-Trimmed")] as Array[AffixData]
-	Run.stow(m)
-	_purse(12, 1000, 2)
+	# The crates out first, or a full hold refuses the part (it passed by that accident on the old
+	# 20-cell hold); then a purse that fits beside it in Korvan's 15 cells.
+	_purse(0, 1000)
+	_ok("science off: the part is in the hold", Run.stow(m) and Run.cargo.has(m))
+	_purse(6, 1000, 2)
 	Run.board_owned = PackedInt32Array([0, 0, 0])
 	Run.science_off = true
 	var offer := Science.augment_offer(m, n)
@@ -478,5 +481,5 @@ func _science_off() -> void:
 		and Science.strip(m, m.affixes[0], n) == "")
 	_ok("science off: no grade step", not Science.can_grade_up(n) and Science.grade_up(n) == "")
 	_ok("science off: nothing spent (%d points, 1000 credits, %d affix)" % [_pts(), m.affixes.size()],
-		_pts() == 26 and Run.credits == 1000 and m.affixes.size() == 1 and Run.board_owned[0] == 0)
+		_pts() == 20 and Run.credits == 1000 and m.affixes.size() == 1 and Run.board_owned[0] == 0)
 	Run.science_off = false
