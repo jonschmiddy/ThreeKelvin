@@ -8,26 +8,41 @@ const DECK_MARGIN := 1
 
 
 func run() -> void:
-	print("\n%-8s %-3s %5s %5s %6s %6s %5s %5s  %s"
+	print("\n%-14s %-3s %5s %5s %6s %6s %5s %5s  %s"
 		% ["frame", "cls", "power", "cap", "energy", "gauge", "mods", "deck", "hand"])
 	var thin: Array[String] = []
 	var over: Array[String] = []
+	# Every maker that drops launches its own kit (Probate's: the cannon, on frames a gun short).
+	# Why: docs/why/ReactorSheet.md#reactor-gate
+	for mf: StringName in DB.ACTIVE_MANUFACTURERS:
+		print("  %s" % DB.manufacturer_name(mf))
+		_frames(mf, thin, over)
+	_ok("every frame launches with a deck bigger than its hand", thin.is_empty())
+	for x in thin:
+		_fail(x)
+	_ok("no frame launches drawing more than its reactor carries", over.is_empty())
+	for x in over:
+		_fail(x)
+	_hardware()
+	verdict("reactor")
+
+
+## One maker's three weights at every grade, launched the real way; a short deck goes on
+## `thin`, an overdrawn reactor on `over`.
+func _frames(mf: StringName, thin: Array[String], over: Array[String]) -> void:
 	for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
 		for t in HullData.TIER_NAMES.size():
 			seed_run(4242)
 			# start_new_run then fit_chassis, because the grade is a fitting
 			# concern and not a world one — the same split the chassis screen uses.
-			Run.start_new_run(&"korvan", int(w))
-			Run.fit_chassis(&"korvan", w, t)
-			var name := HullData.weight_name(w)
+			Run.start_new_run(mf, int(w))
+			Run.fit_chassis(mf, w, t)
+			var name := "%s %s" % [DB.short_name(DB.manufacturer_name(mf)), HullData.weight_name(w)]
 			var draw := Run.power_draw()
 			var cap := Run.power_cap()
-			var mounts := Run.slots_for(ModuleData.Slot.WEAPON) \
-				+ Run.slots_for(ModuleData.Slot.SYSTEM) \
-				+ Run.slots_for(ModuleData.Slot.UTILITY)
 			var deck := Run.deck_size()
 			var hand := Run.hand_size()
-			print("  %-8s %-3s %5d %5d %6d %6d %5d %5d  %d%s"
+			print("  %-14s %-3s %5d %5d %6d %6d %5d %5d  %d%s"
 				% [name, HullData.TIER_NAMES[t], draw, cap, Run.reactor(),
 					Run.attr_reactor(), Run.installed.size(), deck, hand,
 					"   THIN" if deck < hand + DECK_MARGIN else ""])
@@ -37,15 +52,6 @@ func run() -> void:
 			if draw > cap:
 				over.append("%s %s: draws %d of %d"
 					% [name, HullData.TIER_NAMES[t], draw, cap])
-
-	_ok("every frame launches with a deck bigger than its hand", thin.is_empty())
-	for x in thin:
-		_fail(x)
-	_ok("no frame launches drawing more than its reactor carries", over.is_empty())
-	for x in over:
-		_fail(x)
-	_hardware()
-	verdict("reactor")
 
 
 ## Checks the PIP, not the cell count or the net, which was a guess made before the gauge.

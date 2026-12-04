@@ -217,6 +217,8 @@ func run(tree: SceneTree) -> void:
 			var keep := maxi(0, int((a4 as String).substr(6)))
 			while here.shop.size() > keep:
 				here.shop.pop_back()
+	# `holdparts=` / `shelfparts=` (module ids): those parts and nothing else, a maker's parts in place
+	_review_parts(here)
 
 	# `ship=` flies a named ship, catching `hull.name` printed for `Run.display_name()`.
 	# Parsed before the screen is built, or the deck draws off the old value.
@@ -1653,6 +1655,41 @@ static func fill_hold(points: int) -> void:
 		if not Run.stow(c):
 			break
 		left -= 1
+
+
+## `holdparts=a,b` empties the hold but its scrap totes and stows those parts in order; `shelfparts=a,b`
+## stocks the shelf with them, each that fits its 16 cells and stands on its two boards (`_stock_up`'s
+## rule). What did not fit is printed, so a maker's parts can be shot in batches (Probate's 25, Dec 4).
+func _review_parts(here: MapGen.MapNode) -> void:
+	var hold := Harness.arg("holdparts")
+	if hold != "":
+		for c: HoldItem in Run.cargo.duplicate():
+			if not c is ScrapPile:
+				Run.take_from_hold(c)
+		var left: Array[String] = []
+		for id in hold.split(",", false):
+			var m := DB.modules.get(StringName(id)) as ModuleData
+			if m == null or not Run.place_in_hold(m.duplicate(true) as ModuleData):
+				left.append(id)
+		print("  holdparts: %d in the hold, left out: %s" % [Run.cargo.size(), ", ".join(left)])
+	var shelf := Harness.arg("shelfparts")
+	if shelf == "":
+		return
+	here.shop.clear()
+	here.stocked = true
+	var cells := StationScreen.SHOP_CELLS
+	var out: Array[String] = []
+	for id in shelf.split(",", false):
+		var m := DB.modules.get(StringName(id)) as ModuleData
+		var trial: Array = here.shop.duplicate()
+		if m != null:
+			trial.append(m.duplicate(true))
+		if m == null or m.cells() > cells or not ShelfDisplay.stands_on(trial, 2):
+			out.append(id)
+			continue
+		cells -= m.cells()
+		here.shop.append(trial.back())
+	print("  shelfparts: %d on the shelf, left out: %s" % [here.shop.size(), ", ".join(out)])
 
 
 ## The modules in the hold (not its crates).

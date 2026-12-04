@@ -24,6 +24,11 @@ number from putting it straight back.
 Deliberately measured through `start_new_run`, the real path, rather than by
 arithmetic on the tables. The kit is filtered by mounts AND by capacity, and
 the interaction between those two filters is the thing worth checking.
+
+EVERY MAKER THAT DROPS, not Korvan alone (Dec 4, with Probate's 25 parts):
+each launches its own issued gun on frames of its own, and Probate's are a
+gun mount short at every weight, so its start deck is the one the Korvan
+frames could not speak for.
 ```
 
 ## Capacity grants
