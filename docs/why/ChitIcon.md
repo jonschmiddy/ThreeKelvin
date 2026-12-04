@@ -13,6 +13,7 @@ player who reads it as cargo will leave it behind when the hold is full,
 which is the exact decision this item exists not to make you take.
 
 Same flat rectangles as everything else, and the same stacked-notes idiom
-`CardView` already uses for its `scrip` glyph: "the human economy, which is
-the only kind a card ever pays out in".
+`CardView`'s `scrip` glyph used for a card that paid credits: "the human
+economy, which is the only kind a card ever pays out in" (retired Dec 3 with
+`credit_gain`: no card pays credits now; Probate's cards pay scrap).
 ```

@@ -185,8 +185,61 @@ func _run() -> void:
 		_ok("with no ship it is the card's own %d (%s)" % [vc.vent, vc.describe()],
 			vc.vent_total() == vc.vent and vc.describe().contains("Vent %d" % vc.vent))
 		Run.hull = ship
+	await _haul(sc, cb)
 	Run.hp = Run.max_hp()
 	_end()
+
+
+## The number on one chip in a row, by its tooltip's heading, or "".
+static func _chip_number(row: Control, head: String) -> String:
+	for c in row.get_children():
+		if c is StatusChip and (c as Control).tooltip_text.split("\n")[0] == head:
+			for l in (c as Node).find_children("*", "Label", true, false):
+				return (l as Label).text
+	return ""
+
+
+## 6. THE HAUL (Jon's F1A; the lead's calls, Dec 3): a Cut that lands pops "+N SCRAP" in rust over
+## the hull and the enemy's HAUL chip counts it; the win pops the whole haul over your ship on LOCAL.
+func _haul(sc: SectorScreen, cb: Combat) -> void:
+	if not _ok("the fight is still on for the haul's words", not cb.finished):
+		return
+	var e: Combat.EnemyState = cb.enemies[0]
+	e.max_hp = 9999
+	e.hp = 9999
+	e.block = 0
+	e.brace = 0
+	var cut := CardData.new()
+	cut.name = "Test Cut"
+	cut.energy = 0
+	cut.damage = 2
+	cut.hits = 2
+	cut.cut = true
+	cb.energy = 9
+	cb.hand.insert(0, cut)
+	cb.play(0, 0)
+	await Harness.frames(_tree, 30)
+	var row := sc._view.chips_for(0)
+	_ok("a Cut that lands puts HAUL under the enemy's hull, counting %s (%s)" % [_chip_number(row, "HAUL"),
+		", ".join(_chip_heads(row))], _chip_heads(row).has("HAUL") and _chip_number(row, "HAUL") == "2")
+	var popped := sc._view.fx._pops.filter(func(p: CombatFx.Pop) -> bool: return p.text.ends_with("SCRAP"))
+	_ok("and pops %s in rust over it" % str(popped.map(func(p: CombatFx.Pop) -> String: return p.text)),
+		popped.size() == 1 and popped[0].text == "+2 SCRAP" and popped[0].col == UITheme.RUST)
+	# The kill: the first hit lands on a live hull and pays, the second falls on the wreck.
+	e.hp = 1
+	cb.energy = 9
+	cb.hand.insert(0, cut)
+	cb.play(0, 0)
+	var won: SectorScreen = null
+	for i in 900:
+		await _tree.process_frame
+		var now := Router.current as SectorScreen
+		if now != null and now != sc and not now.fighting() and now.paid_shown > 0:
+			won = now
+			break
+	_ok("the win pays it out on LOCAL: +%d SCRAP over your ship (the fight cut %d)"
+		% [won.paid_shown if won != null else 0, cb.haul], won != null and won.paid_shown == cb.haul
+		and cb.haul == 3)
 
 
 func _end() -> void:

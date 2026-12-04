@@ -1,6 +1,6 @@
 extends Node
 
-## Two edges of Combat: a card costing credits, and a turn that starts after a drone wins.
+## Two edges of Combat: a card costing scrap, and a turn that starts after a drone wins.
 ## Run as `-- sheet=CombatEdgeTest`.
 
 var h := Harness.new()
@@ -12,7 +12,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	await get_tree().process_frame
-	_credit_card()
+	_scrap_card()
 	_drone_ends_it()
 	_feedback_hits_the_attacker()
 	_feedback_shared()
@@ -28,23 +28,25 @@ func _fresh() -> Combat:
 	return cb
 
 
-## A card the player cannot pay for is not playable, so it is greyed and never spent.
-func _credit_card() -> void:
+## A card the player cannot pay for is not playable, so it is greyed and never spent; a Spend
+## card's price is scrap since Dec 3 (it was credits, which only Probate's cards ever cost).
+func _scrap_card() -> void:
 	var cb := _fresh()
 	var smelt := CardData.new()
 	smelt.name = "Smelt"
 	smelt.energy = 1
-	smelt.credit_cost = 5
+	smelt.scrap_cost = 5
 	smelt.brace = 10
 	cb.hand.assign([smelt])
 	cb.energy = 3
-	Run.credits = 0
-	h._ok("with no credits, a 5 credit card cannot be played", not cb.can_play(smelt))
+	Run.credits = 500
+	h._ok("with no scrap aboard (and credits to spare), a Spend 5 scrap card cannot be played",
+		Run.scrap_total() == 0 and not cb.can_play(smelt))
 	cb.play(0)
 	h._ok("and playing it anyway keeps the card and the energy (%d cards, %d energy)"
 		% [cb.hand.size(), cb.energy], cb.hand.size() == 1 and cb.energy == 3)
-	Run.credits = 5
-	h._ok("with the credits it can be played", cb.can_play(smelt))
+	Run.store_scrap(5)
+	h._ok("with 5 scrap in the hold it can be played", cb.can_play(smelt))
 
 
 ## FEEDBACK HITS THE ATTACKER (Jon, Nov 29, Thorns): the ship that swung at you takes it, not

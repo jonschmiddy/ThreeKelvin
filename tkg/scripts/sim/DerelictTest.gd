@@ -1,6 +1,6 @@
 extends Node
 
-## Claiming must never cost the strip (Jeremy's alpha): the frame is named first and SCRAP pays.
+## Claiming must never cost the strip (Jeremy's alpha): the frame is named first and SELL pays.
 ## Why: docs/why/DerelictTest.md#derelict-test
 
 const ID := &"derelict_hauler"
@@ -40,7 +40,7 @@ func _run() -> void:
 	if h._ok("two systems with a derelict", at.size() >= 2):
 		await _second_claim(_live(at.values()[0]), _live(at.values()[1]))
 		await _yard_hull(_live(at.values()[0]))
-	print("-- SCRAP at three digits fits")
+	print("-- SELL at three digits fits")
 	await _three_digits()
 	print("-- a 0.4.2-alpha.1 save's frame keeps LEAVE IT")
 	if not at.is_empty():
@@ -293,17 +293,17 @@ func _pays_the_strip(n: MapGen.MapNode) -> void:
 	h._ok("the strip pays credits (%d) and a crate (%s)" % [pay, ",".join(crate)],
 		pay > 0 and crate.size() == 1)
 
-	# A wreck's hull keeps LEAVE IT and has no SCRAP; its rail's width is the yardstick.
+	# A wreck's hull keeps LEAVE IT and has no SELL; its rail's width is the yardstick.
 	_fresh(n)
 	Run.find_hull(LootGen.roll_hull(n.danger))
 	var sc := await _rail()
 	var wrap: Control = sc.get("_salvage_wrap") if sc != null else null
 	var leave := Harness.button_with_text(wrap, "LEAVE IT", true) if wrap != null else null
-	h._ok("a wreck's hull: LEAVE IT, and no SCRAP",
-		leave != null and Harness.button_with_text(wrap, "SCRAP", true) == null)
+	h._ok("a wreck's hull: LEAVE IT, and no SELL",
+		leave != null and Harness.button_with_text(wrap, "SELL", true) == null)
 	var leave_w := wrap.size.x if wrap != null else 0.0
 
-	# The claim, then SCRAP where LEAVE IT was.
+	# The claim, then SELL where LEAVE IT was.
 	var d: LocalEventDrawer = await _open(n)
 	if not h._ok("the derelict's page is up", d != null):
 		return
@@ -311,20 +311,20 @@ func _pays_the_strip(n: MapGen.MapNode) -> void:
 	var found := Run.found_hull
 	d.continue_on()
 	sc = await _rail()
-	var scrap := _rail_button(sc, "SCRAP")
-	if not h._ok("the claimed frame has SCRAP on the rail: %s" % (scrap.text if scrap != null else "none"),
+	var scrap := _rail_button(sc, "SELL")
+	if not h._ok("the claimed frame has SELL on the rail: %s" % (scrap.text if scrap != null else "none"),
 			scrap != null):
 		return
-	h._ok("SCRAP says the strip's credits (+%d)" % pay, scrap.text.ends_with("+%d" % pay))
+	h._ok("SELL says the strip's credits (+%d)" % pay, scrap.text.ends_with("+%d" % pay))
 	h._ok("and stands where LEAVE IT was", _rail_button(sc, "LEAVE IT") == null)
 	wrap = sc.get("_salvage_wrap")
 	var faults := _button_faults(scrap, wrap)
-	h._ok("SCRAP fits the rail, off TRANSFER%s" % ("" if faults.is_empty() else ": " + "; ".join(faults)),
+	h._ok("SELL fits the rail, off TRANSFER%s" % ("" if faults.is_empty() else ": " + "; ".join(faults)),
 		faults.is_empty())
 	h._ok("and the rail is no wider than LEAVE IT left it (%d, %d)" % [wrap.size.x, leave_w],
 		wrap.size.x <= leave_w + 0.5)
 
-	# Backed out of TRANSFER, the frame comes back with its SCRAP.
+	# Backed out of TRANSFER, the frame comes back with its SELL.
 	sc._on_salvage("take_hull", found)
 	await Harness.frames(_tree, 4)
 	var t := Harness.first(_tree.root, func(x: Node) -> bool:
@@ -333,8 +333,8 @@ func _pays_the_strip(n: MapGen.MapNode) -> void:
 		t._back_out()
 		await Harness.frames(_tree, 6)
 		sc = await _rail()
-		scrap = _rail_button(sc, "SCRAP")
-		h._ok("BACK OUT puts it back with SCRAP +%d" % pay, Run.found_hull == found
+		scrap = _rail_button(sc, "SELL")
+		h._ok("BACK OUT puts it back with SELL +%d" % pay, Run.found_hull == found
 			and scrap != null and scrap.text.ends_with("+%d" % pay))
 
 	# Saved and loaded, it is still there.
@@ -343,8 +343,8 @@ func _pays_the_strip(n: MapGen.MapNode) -> void:
 	if h._ok("the run loads", SaveGame.load_into_run()):
 		n = Run.node_at()
 		sc = await _rail()
-		scrap = _rail_button(sc, "SCRAP")
-		h._ok("after a save and load, SCRAP +%d is still there" % pay,
+		scrap = _rail_button(sc, "SELL")
+		h._ok("after a save and load, SELL +%d is still there" % pay,
 			Run.found_hull != null and scrap != null and scrap.text.ends_with("+%d" % pay))
 	if scrap == null:
 		return
@@ -357,7 +357,7 @@ func _pays_the_strip(n: MapGen.MapNode) -> void:
 	var got := _pile_ids(n)
 	for id in pile_was:
 		got.erase(id)
-	h._ok("SCRAP pays the strip's credits (%d of %d)" % [Run.credits - before, pay],
+	h._ok("SELL pays the strip's credits (%d of %d)" % [Run.credits - before, pay],
 		Run.credits - before == pay)
 	h._ok("and the strip's crate (%s, the strip gave %s)" % [",".join(got), ",".join(crate)],
 		got == crate)
@@ -366,8 +366,8 @@ func _pays_the_strip(n: MapGen.MapNode) -> void:
 	before = Run.credits
 	sc._on_salvage("scrap_hull", found)
 	await Harness.frames(_tree, 2)
-	h._ok("once: no SCRAP after, and pressing it again pays nothing",
-		_rail_button(sc, "SCRAP") == null and Run.credits == before)
+	h._ok("once: no SELL after, and pressing it again pays nothing",
+		_rail_button(sc, "SELL") == null and Run.credits == before)
 
 	# The system map's hull row, the other door to the same offer.
 	var d2: LocalEventDrawer = await _open(n)
@@ -383,10 +383,10 @@ func _pays_the_strip(n: MapGen.MapNode) -> void:
 		await _tree.process_frame
 		map = Router.current as SystemMapScreen
 		if map != null and not ZoomLadder.busy() and map.get("panel") != null \
-				and Harness.button_with_text(map.get("panel"), "SCRAP", true) != null:
+				and Harness.button_with_text(map.get("panel"), "SELL", true) != null:
 			break
-	var ms := Harness.button_with_text(map.get("panel"), "SCRAP", true) if map != null and map.get("panel") != null else null
-	if not h._ok("the system map's hull row has SCRAP: %s" % (ms.text if ms != null else "none"), ms != null):
+	var ms := Harness.button_with_text(map.get("panel"), "SELL", true) if map != null and map.get("panel") != null else null
+	if not h._ok("the system map's hull row has SELL: %s" % (ms.text if ms != null else "none"), ms != null):
 		return
 	var panel: Control = map.get("panel")
 	var pf := _button_faults(ms, panel)
@@ -395,7 +395,7 @@ func _pays_the_strip(n: MapGen.MapNode) -> void:
 	before = Run.credits
 	ms.pressed.emit()
 	await Harness.frames(_tree, 3)
-	h._ok("SCRAP on the map pays the strip's credits too (%d of %d)" % [Run.credits - before, pay],
+	h._ok("SELL on the map pays the strip's credits too (%d of %d)" % [Run.credits - before, pay],
 		Run.credits - before == pay and Run.found_hull == null)
 
 
@@ -420,9 +420,9 @@ func _crate_name(crate: Array) -> String:
 func _says_scrapped(what: String, x: HullData, pay: int, crate: Array) -> void:
 	var line := ""
 	for s in _said:
-		if s.begins_with("Scrapped"):
+		if s.begins_with("Sold the"):
 			line = s
-	var want := "Scrapped the %s for %d credits. A crate of %s is in SECTOR LOOT." % [
+	var want := "Sold the %s for %d credits. A crate of %s is in SECTOR LOOT." % [
 		x.display_name() if x != null else "?", pay, _crate_name(crate)]
 	h._ok("%s: the log says \"%s\"" % [what, line if line != "" else "nothing"], line == want)
 
@@ -544,7 +544,7 @@ func _yard_hull(a: MapGen.MapNode) -> void:
 	h._ok("and the ship undocks", not Router.docked)
 
 
-# --------------------------------------------- 5. SCRAP at three digits fits
+# --------------------------------------------- 5. SELL at three digits fits
 
 ## A button's words at its font and size, plus its box's side margins, inside it.
 func _text_faults(b: Button) -> Array:
@@ -590,15 +590,15 @@ func _three_digits() -> void:
 	await d.choose(0)
 	d.continue_on()
 	var sc := await _rail()
-	var scrap := _rail_button(sc, "SCRAP")
+	var scrap := _rail_button(sc, "SELL")
 	var cut := int(scrap.text.get_slice("+", 1)) if scrap != null else 0
-	if not h._ok("danger %d: the rail's SCRAP has three digits: %s" % [n.danger,
+	if not h._ok("danger %d: the rail's SELL has three digits: %s" % [n.danger,
 			scrap.text if scrap != null else "none"], scrap != null and cut >= 100):
 		return
 	var said := scrap.text
 	var wrap: Control = sc.get("_salvage_wrap")
 	var faults := _button_faults(scrap, wrap) + _text_faults(scrap) + _hud_faults(wrap)
-	h._ok("SCRAP +%d fits the rail: inside it, off TRANSFER, its words inside it, the rail on screen and off the HUD%s" % [
+	h._ok("SELL +%d fits the rail: inside it, off TRANSFER, its words inside it, the rail on screen and off the HUD%s" % [
 		cut, "" if faults.is_empty() else ": " + "; ".join(faults)], faults.is_empty())
 
 	# The system map's row, the other door to the same offer.
@@ -608,22 +608,22 @@ func _three_digits() -> void:
 		await _tree.process_frame
 		map = Router.current as SystemMapScreen
 		if map != null and not ZoomLadder.busy() and map.get("panel") != null \
-				and Harness.button_with_text(map.get("panel"), "SCRAP", true) != null:
+				and Harness.button_with_text(map.get("panel"), "SELL", true) != null:
 			break
 	var panel: Control = map.get("panel") if map != null else null
-	var ms := Harness.button_with_text(panel, "SCRAP", true) if panel != null else null
+	var ms := Harness.button_with_text(panel, "SELL", true) if panel != null else null
 	if not h._ok("the system map's row has it too: %s" % (ms.text if ms != null else "none"),
 			ms != null and ms.text == said):
 		return
 	var pf := _button_faults(ms, panel) + _text_faults(ms) + _hud_faults(panel)
-	h._ok("SCRAP +%d fits the map's panel: inside it, off TRANSFER, its words inside it, the panel on screen and off the HUD%s" % [
+	h._ok("SELL +%d fits the map's panel: inside it, off TRANSFER, its words inside it, the panel on screen and off the HUD%s" % [
 		cut, "" if pf.is_empty() else ": " + "; ".join(pf)], pf.is_empty())
 
 
 # ----------------------------------------- 6. a 0.4.2-alpha.1 save's frame
 
 ## A VERSION 36 file has no `found_scrap`. Its hull on offer loads with LEAVE
-## IT, as the build that wrote it showed, and no SCRAP it never had.
+## IT, as the build that wrote it showed, and no SELL it never had.
 func _old_save(n: MapGen.MapNode) -> void:
 	var d: LocalEventDrawer = await _open(n)
 	if not h._ok("the derelict's page is up", d != null):
@@ -649,5 +649,5 @@ func _old_save(n: MapGen.MapNode) -> void:
 		return
 	var sc := await _rail()
 	h._ok("the hull on offer is the one saved (%s)" % _sig(Run.found_hull), _sig(Run.found_hull) == claimed)
-	h._ok("with LEAVE IT on the rail and no SCRAP",
-		_rail_button(sc, "LEAVE IT") != null and _rail_button(sc, "SCRAP") == null)
+	h._ok("with LEAVE IT on the rail and no SELL",
+		_rail_button(sc, "LEAVE IT") != null and _rail_button(sc, "SELL") == null)

@@ -1393,8 +1393,8 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet closesavetest 300 \
 }
 
 unit_scraptest() {
-step "Scrap as hold piles: start, top-up, merges, overflow, fight landing, spend order, hold rows, the save (VERSION 48)"
-ALLOW_EXTRA="$GATE_LEAKS" gate_sheet scraptest 300 	"piles top up, merge, overflow to SECTOR LOOT, land after a fight, spend small first, round-trip, old purses become piles" 	"the scrap piles are wrong" 	--headless --path "$PROJECT" -- sheet=ScrapTest
+step "Scrap as hold piles (start, top-up, merges, overflow, landing, spend order, the save) and in the fight (Cut, Spend, the pile, kill totes, foreign heat, the Exchange)"
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet scraptest 300 	"piles top up, merge, overflow, land after a fight, round-trip; Cuts pay per hit, Spend refuses whole, piles read, kills leave totes, totes sell" 	"scrap is wrong" 	--headless --path "$PROJECT" -- sheet=ScrapTest
 }
 
 unit_patchtest() {

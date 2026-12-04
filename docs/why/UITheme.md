@@ -270,3 +270,17 @@ content margins unchanged, so a hovered button is the size it was at rest.
 The warm hover text (FLARE) went with it: colour says what kind of thing it
 is, the outline says it is the one under the pointer.
 ```
+
+## Rust
+
+Above `const RUST := Color("#c77734")`:
+
+```text
+SCRAP'S COLOUR (Jon's F1A pick, Nov 29: the haul shown as "rust +1 pops" and
+a HAUL tally). Sampled off the small tote's own body paint
+(`art/sprites/scrap/tote_small_10.png`, its commonest colour), so a pop, the
+HAUL chip and the tote in the hold are one colour. It is the one warm colour
+that is not heat: darker and browner than FLARE (damage) and EMBER (an
+enemy's own moves), and it always comes with the word SCRAP or the tote's
+picture beside it, never alone.
+```

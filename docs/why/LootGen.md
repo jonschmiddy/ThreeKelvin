@@ -95,6 +95,13 @@ legible -- C through the outer half, S only in the inner.
   tier 5  A S S        the core, where a bad ship would be a story
 ```
 
+A rerolled perk never comes from a manufacturer's OWN perks (`DB.loose_perks`,
+the `own` mark in `_seed_perks`): Hoard (Probate's hulls, Dec 3) is the one.
+The lead's call, Dec 3: it is Probate's hull identity, and putting it in the
+pool would have reshuffled the perk of every seeded derelict, since a pick is
+an index into the list. The pool is the same six, in the same order, as
+before Hoard existed.
+
 ## C-tier oddity
 
 Inside `roll_hull()`, above `if t == 0:`:

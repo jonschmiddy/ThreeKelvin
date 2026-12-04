@@ -97,6 +97,12 @@ STATIC AND PUBLIC so a screen can quote the same number in its own readouts
 without forming a second opinion about what a counter is worth. It reads
 `Run.node_at()` rather than taking a node, because a price is a property of
 the PLACE and there is only ever one place you are standing in.
+
+A scrap tote is the one thing whose price is not the place's: 3 scrap a
+credit everywhere, on the paying side only (`Market.scrap_bid`, Jon, Dec 3:
+3B). The shop's side never sells scrap, so it quotes 0 and says NOT FOR SALE.
+`saturates` says whether a sale here counts as a trade against this market's
+bids: a tote does not.
 ```
 
 ## Refusal

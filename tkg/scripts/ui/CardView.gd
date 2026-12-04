@@ -549,12 +549,6 @@ func _type_glyph() -> void:
 			_r(c + Vector2(-9, -14) * s, Vector2(18, 28) * s, ink)
 			_r(c + Vector2(-3, -12) * s, Vector2(7, 12) * s, UITheme.FLARE)
 			_r(c + Vector2(-3, 1) * s, Vector2(7, 11) * s, UITheme.HOT)
-		&"scrip":
-			# Stacked notes. The human economy, which is the only kind a card
-			# ever pays out in. See docs/lore.md §1.
-			for i in 3:
-				_r(c + Vector2(-16 + i * 3, -12 + i * 9) * s, Vector2(30, 7) * s,
-					ink if i == 2 else dark)
 		&"malfunction":
 			# Broken used to draw a vent, the most misleading picture of the old set.
 			_r(c + Vector2(-16, -4) * s, Vector2(13, 5) * s, dark)

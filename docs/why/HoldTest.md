@@ -266,3 +266,20 @@ viewport on each says `picked` with that part; a shift-click, a
 double-click and a right-click handed to an icon do nothing; no icon gives
 up drag data; the grid takes no drop; and every part is in the cell it was.
 ```
+
+## Probate line
+
+Above `func _probate_line() -> void:`:
+
+```text
+PROBATE'S LINE, CHECKED (the Nov 30 parts page, which replaced "no Probate
+card deals more than 6 without the hold"): every Probate attack card Cuts,
+reads your pile or spends scrap, so every gun is part of the scrap loop; no
+card both spends scrap and Cuts, so a card cannot pay for itself; flat
+`scrap_gain` only on a card that also Decommissions, so free scrap costs the
+card. And scrap is Probate's: no other manufacturer's card, unbranded or
+shared, reads or pays it, the same neutrality the catalogue keeps for drones
+and heat (catalogue §16). Shared cards on Probate parts are exempt: a Patch
+is a Patch. Like Korvan's cold ballistics, the manufacturer's line written
+as a rule a list can break (building-a-manufacturer §1).
+```

@@ -36,6 +36,8 @@ static func colour(kind: StringName) -> Color:
 			return UITheme.COLD
 		&"act":
 			return UITheme.EMBER
+		&"scrap":
+			return UITheme.RUST
 	return UITheme.FLARE
 
 

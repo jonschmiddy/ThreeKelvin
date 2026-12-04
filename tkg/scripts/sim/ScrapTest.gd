@@ -2,8 +2,9 @@ extends Node
 
 ## Scrap as piles in the hold (Jon, Dec 2): the start, top-up order, merges, overflow to SECTOR
 ## LOOT, fight scrap landing after the fight, spend order, the hold rows, the save (VERSION 48)
-## with old purses made into piles, and no SCRAP on the HUD. Used runs, not empty ones.
-## Why: docs/why/ScrapPile.md#scrap-piles
+## with old purses made into piles, and no SCRAP on the HUD. Then the fight side (Dec 3): Cut, the
+## haul, Spend, the pile, kill totes, Deep Cuts, foreign heat and the Exchange. Used runs, never
+## empty ones. Why: docs/why/ScrapPile.md#scrap-piles
 
 var h := Harness.new()
 var _tree: SceneTree
@@ -31,6 +32,19 @@ func _run() -> void:
 	_shrunk_hold()
 	_damaged()
 	await _hud()
+	print("\n=== the fight side (Dec 3) ===")
+	_cuts()
+	_not_cuts()
+	_cut_more()
+	_deep_cuts()
+	_spending()
+	_spend_up_to()
+	_pile_cards()
+	await _kill_totes()
+	_foreign_heat()
+	_exchange()
+	_seven_parts()
+	Router.combat = null
 	SaveGame.clear()
 	h.verdict("scraptest")
 	_tree.quit(h.code())
@@ -419,3 +433,311 @@ func _write(d: Dictionary) -> void:
 	if w != null:
 		w.store_string(JSON.stringify(d, "", true, true))
 		w.close()
+
+
+# ------------------------------------------------------------ the fight side (Dec 3)
+
+## A fight on a used run with 27 scrap aboard (a small 7 and a big 20), against a cutter that
+## soaks everything; Router's fight, so scrap won here is owed until it ends.
+func _war(manufacturer: StringName = &"probate", extra: Array = []) -> Combat:
+	_used(manufacturer)
+	Run.place_in_hold(ScrapPile.of(7))
+	Run.place_in_hold(ScrapPile.of(20, true))
+	var c := Combat.new()
+	c.plan(DB.enemies[&"cutter"], 1, extra)
+	c.begin(null)
+	_soak(c)
+	Router.combat = c
+	return c
+
+
+func _soak(c: Combat) -> void:
+	for e in c.enemies:
+		e.max_hp = 9999
+		e.hp = 9999
+		e.brace = 0
+		e.block = 0
+
+
+func _card(fields: Dictionary, who: StringName = &"probate") -> CardData:
+	var c := CardData.new()
+	c.name = "Test card"
+	c.manufacturer = who
+	c.energy = 0
+	for k in fields:
+		c.set(k, fields[k])
+	return c
+
+
+## Plays `card` at enemy `at`: [the damage that enemy took, what the fight's haul gained].
+func _hit(cb: Combat, card: CardData, at: int = 0) -> Array:
+	cb.energy = 9
+	cb.hand.insert(0, card)
+	var hp0 := cb.enemies[at].hp
+	var haul0 := cb.haul
+	cb.play(0, at)
+	return [hp0 - cb.enemies[at].hp, cb.haul - haul0]
+
+
+func _cuts() -> void:
+	print("cut: per hit that reaches a live hull, owed until the fight ends")
+	var cb := _war()
+	var piles0 := _amounts()
+	var got := _hit(cb, _card({damage = 4, cut = true}))
+	h._ok("a Cut hit pays 1 (dealt %d, cut %d)" % [got[0], got[1]], got == [4, 1])
+	h._ok("owed, not in the hold mid-fight (owed %d, piles %s)" % [Run.scrap_owed, _amounts()],
+		Run.scrap_owed == 1 and _amounts() == piles0 and Run.scrap_total() == 28)
+	h._ok("three hits pay 3", _hit(cb, _card({damage = 6, hits = 3, cut = true}))[1] == 3)
+	cb.enemies[0].block = 10
+	h._ok("block eats two hits whole and part of the third: the third alone pays",
+		_hit(cb, _card({damage = 4, hits = 3, cut = true}))[1] == 1)
+	cb.enemies[0].brace = 8
+	h._ok("brace the same", _hit(cb, _card({damage = 4, hits = 3, cut = true}))[1] == 1)
+	h._ok("the ship's own HAUL is the fight's (%d, %d)" % [cb.enemies[0].haul, cb.haul],
+		cb.enemies[0].haul == cb.haul and cb.haul == 6 and Run.scrap_owed == 6)
+	h._ok("a gun with no Cut pays nothing", _hit(cb, _card({damage = 5}))[1] == 0)
+	# Two ships, so the kill does not end the fight: the hits after the killing one fall on a wreck.
+	var two := _war(&"probate", [DB.enemies[&"cutter"]])
+	two.enemies[0].hp = 3
+	var after := _hit(two, _card({damage = 6, hits = 3, cut = true}), 0)
+	h._ok("three hits on a hull at 3: the killing one pays, the two on the wreck do not (%d)" % after[1],
+		after[1] == 1 and two.enemies[0].hp <= 0 and not two.finished)
+	two._finish(&"fled", "")
+	h._ok("fled, the fight's haul lands in the hold (%s, %d)" % [_amounts(), Run.scrap_total()],
+		Run.scrap_owed == 0 and Run.scrap_total() == 28)
+
+
+## Drones, Feedback, Evoke and Heat Blast hit without a Cut card: none of them pays.
+func _not_cuts() -> void:
+	print("what never cuts")
+	var cb := _war()
+	var d := Combat.Drone.new()
+	d.damage = 5
+	cb.drones.append(d)
+	cb.begin_turn()
+	h._ok("a drone's hit pays nothing", cb.haul == 0 and cb.enemies[0].hp < 9999)
+	cb.feedback = 3
+	var swing := IntentData.new()
+	swing.name = "TEST"
+	swing.damage = 2
+	cb.enemies[0].intent = swing
+	var hp0 := cb.enemies[0].hp
+	cb._act_one(cb.enemies[0])
+	h._ok("Feedback's hit back pays nothing", cb.haul == 0 and cb.enemies[0].hp == hp0 - 3)
+	h._ok("Evoke pays nothing", _hit(cb, _card({evoke = 4}))[1] == 0 and cb.drones.is_empty())
+	Run.hull.manufacturer = &"solari"
+	for i in 2:
+		Run.installed[i].manufacturer = &"solari"
+	hp0 = cb.enemies[0].hp
+	CardResolver.heat_blast(8, cb)
+	h._ok("Heat Blast pays nothing", cb.haul == 0 and cb.enemies[0].hp == hp0 - 4)
+
+
+func _cut_more() -> void:
+	print("Cuts pay more: this turn, and this fight")
+	var cb := _war()
+	_hit(cb, _card({cut_more = 1, draw = 1}))
+	h._ok("Mark the Seams: two Cut hits pay 4 this turn",
+		_hit(cb, _card({damage = 4, hits = 2, cut = true}))[1] == 4)
+	cb.begin_turn()
+	h._ok("and 2 the next", _hit(cb, _card({damage = 4, hits = 2, cut = true}))[1] == 2)
+	h._ok("Dibs: its own Cut misses its bonus",
+		_hit(cb, _card({damage = 6, cut = true, cut_more_fight = 1}))[1] == 1)
+	cb.begin_turn()
+	h._ok("and every Cut after it pays 1 more, the next turn too",
+		_hit(cb, _card({damage = 4, hits = 2, cut = true}))[1] == 4)
+
+
+## DEEP CUTS (Probate 3, Jon, Dec 3): 2 a Cut with the set and 1 without, on top of Mark the Seams,
+## and nothing for a hit block eats either way.
+func _deep_cuts() -> void:
+	print("Deep Cuts")
+	for on in [false, true]:
+		var cb := _war()
+		if on:
+			Run.installed.append((DB.modules[&"claw"] as ModuleData).duplicate(true))
+		var said := "set" if on else "no set"
+		h._ok("%s (%d Probate): a Cut pays %d" % [said, Run.manufacturer_count(&"probate"), 2 if on else 1],
+			Run.has_set(&"probate", 3) == on and _hit(cb, _card({damage = 4, cut = true}))[1] == (2 if on else 1))
+		_hit(cb, _card({cut_more = 1}))
+		h._ok("%s, after Mark the Seams: %d" % [said, 3 if on else 2],
+			_hit(cb, _card({damage = 4, cut = true}))[1] == (3 if on else 2))
+		cb.enemies[0].block = 50
+		h._ok("%s, a hit block eats: 0" % said, _hit(cb, _card({damage = 4, cut = true}))[1] == 0)
+
+
+## Spend N: refused whole when short (the card and its energy kept, no +energy), then paid from the
+## fight's winnings before the piles.
+func _spending() -> void:
+	print("Spend N scrap")
+	var cb := _war()
+	var line := _card({scrap_cost = 2, energy_gain = 1, draw = 1})
+	Run.spend_scrap(26)
+	h._ok("1 aboard: Spend 2 is not playable", Run.scrap_total() == 1 and not cb.can_play(line))
+	cb.energy = 3
+	cb.hand.insert(0, line)
+	var hand0 := cb.hand.size()
+	cb.play(0)
+	h._ok("played anyway, the card and the energy stay (%d cards, %d energy)" % [cb.hand.size(), cb.energy],
+		cb.hand.size() == hand0 and cb.energy == 3)
+	CardResolver.resolve(line, cb, false)
+	h._ok("resolved anyway, nothing: no +energy, no draw, no scrap spent (%d energy, %d scrap)"
+		% [cb.energy, Run.scrap_total()], cb.energy == 3 and cb.hand.size() == hand0 and Run.scrap_total() == 1)
+	Run.owe_scrap(1)
+	cb.play(0)
+	h._ok("with 2, it pays the fight's 1 first, then the pile's (owed %d, %d left), and +1 energy (%d)"
+		% [Run.scrap_owed, Run.scrap_total(), cb.energy], Run.scrap_owed == 0 and Run.scrap_total() == 0
+		and Run.piles().is_empty() and cb.energy == 4)
+
+
+func _spend_up_to() -> void:
+	print("Spend up to N")
+	var cb := _war()
+	var hopper := _card({scrap_spend = 12, spend_damage = 2})
+	h._ok("Empty the Hopper reads as an Attack, aims at a ship, \"%s\"" % hopper.describe(),
+		hopper.type_name() == "Attack" and hopper.aims_at_enemy() and hopper.glyph_kind() == &"slug"
+		and hopper.describe() == "Spend up to 12 scrap. Deal 2 for each.")
+	h._ok("at 27 it shows 24 as one hit", cb.card_output(hopper) == 24 and cb.preview_damage(hopper) == 24)
+	var got := _hit(cb, hopper)
+	h._ok("and deals 24 in one hit, 12 spent (%d dealt, %d left)" % [got[0], Run.scrap_total()],
+		got[0] == 24 and Run.scrap_total() == 15)
+	Run.spend_scrap(8)
+	got = _hit(cb, hopper)
+	h._ok("at 7 it spends 7 for 14 (%d)" % got[0], got[0] == 14 and Run.scrap_total() == 0)
+	h._ok("at 0 it cannot be played (it would only cost energy)", not cb.can_play(hopper))
+	Run.owe_scrap(5)
+	var b0 := cb.brace
+	_hit(cb, _card({scrap_spend = 8, spend_brace = 2}))
+	h._ok("Pile It On at 5: brace 2 for each, 10 (%d)" % (cb.brace - b0),
+		cb.brace - b0 == 10 and Run.scrap_total() == 0)
+
+
+## The pile read at play, its caps kept, nothing spent; Full Load and Everything Goes are Attacks.
+func _pile_cards() -> void:
+	print("cards that read the pile")
+	var cb := _war()
+	var load := _card({pile_damage = 3, pile_cap = 15})
+	h._ok("Full Load: an Attack that aims at a ship, a slug, \"%s\"" % load.describe(),
+		load.type_name() == "Attack" and load.aims_at_enemy() and load.glyph_kind() == &"slug"
+		and load.describe() == "Deal 1 per 3 scrap you hold, up to 15.")
+	h._ok("at 27 it shows 9 and deals 9, spending nothing", cb.card_output(load) == 9
+		and _hit(cb, load)[0] == 9 and Run.scrap_total() == 27)
+	Run.owe_scrap(33)
+	h._ok("at 60, its cap: 15", _hit(cb, load)[0] == 15)
+	var goes := _card({pile_damage = 2, pile_cap = 30, cut = true})
+	var got := _hit(cb, goes)
+	h._ok("Everything Goes at 60: 30 in one hit, and it Cuts (%s)" % str(got), got == [30, 1]
+		and goes.describe() == "Deal 1 per 2 scrap you hold, up to 30. Cut.")
+	var rows := [
+		[_card({damage = 5, cut = true, pile_block = 4}), "Deal 5. Cut. Block 1 per 4 scrap you hold.", &"block", 15],
+		[_card({block = 4, pile_block = 5}), "Block 4, +1 per 5 scrap you hold.", &"block", 16],
+		[_card({brace = 5, pile_brace = 6}), "Brace 5, +1 per 6 scrap you hold.", &"brace", 15],
+		[_card({pile_brace = 2, pile_cap = 25}), "Brace 1 per 2 scrap you hold, up to 25.", &"brace", 25],
+	]
+	for row in rows:
+		var c: CardData = row[0]
+		var block0 := cb.block
+		var brace0 := cb.brace
+		var held := Run.scrap_total()
+		_hit(cb, c)
+		var gave: int = (cb.block - block0) if row[2] == &"block" else (cb.brace - brace0)
+		h._ok("\"%s\" at %d gives %d %s (want %d), spending nothing" % [c.describe(), held, gave, row[2], row[3]],
+			c.describe() == row[1] and gave == row[3] and Run.scrap_total() == held + (1 if c.cut else 0))
+
+
+## Every kill's tote lies in its wreck (Jon, Dec 3: 1C), in SECTOR LOOT once the wreck is opened,
+## and any ship takes it into its own totes. The tables are WreckLootTest's.
+func _kill_totes() -> void:
+	print("kill totes")
+	var cb := _war(&"korvan")
+	var n: MapGen.MapNode = Run.node_at()
+	var before := n.jetsam.size()
+	for e in cb.enemies:
+		e.hp = 1
+	cb.damage_enemy(5, 1, "test")
+	var wreck: MapGen.Jetsam = n.jetsam[n.jetsam.size() - 1] if n.jetsam.size() > before else null
+	var last: HoldItem = wreck.items.back() if wreck != null and not wreck.items.is_empty() else null
+	h._ok("a ship killed leaves a tote of %d last in its wreck (%s)" % [Combat.KILL_SCRAP, last.name if last else "none"],
+		cb.result == &"victory" and last is ScrapPile and (last as ScrapPile).amount == Combat.KILL_SCRAP)
+	if wreck == null or last == null:
+		return
+	var shown := Run.sector_loot(n)
+	h._ok("not in SECTOR LOOT while its wreck is unopened", shown == null or not shown.items.has(last))
+	wreck.opened = true
+	shown = Run.sector_loot(n)
+	h._ok("and in it once the wreck is opened", shown != null and shown.items.has(last))
+	var total0 := Run.scrap_total()
+	var took: bool = await Run.take_from_jetsam(n, wreck, wreck.items.size() - 1)
+	h._ok("a Korvan ship takes it into its own totes (%d to %d)" % [total0, Run.scrap_total()],
+		took and Run.scrap_total() == total0 + Combat.KILL_SCRAP)
+	var body := Combat.core_body(n, DB.enemies[&"custodian"])
+	var tail: Array = body.items.slice(body.items.size() - 2)
+	h._ok("the Custodian's body ends in its 20, as two totes of 10",
+		tail.all(func(p: HoldItem) -> bool: return p is ScrapPile and (p as ScrapPile).amount == 10))
+
+
+## ANOTHER MANUFACTURER'S CARD COSTS A HEAT ON A PROBATE HULL (Nov 29, 4A), shown and charged alike.
+func _foreign_heat() -> void:
+	print("foreign heat")
+	_used(&"probate")
+	var kh: Array[CardData] = (DB.modules[&"kh20"] as ModuleData).resolved_cards()
+	var own: CardData = kh[1] if kh[0].shared else kh[0]
+	var shared: CardData = kh[0] if kh[0].shared else kh[1]
+	h._ok("a Korvan card, heat %d, is %d on a Probate hull" % [own.heat, own.heat_now()],
+		own.foreign() and own.heat_now() == own.heat + 1)
+	h._ok("its corner and its net say so", own.shown_heat() == own.heat_now() - own.vent_total()
+		and own.net_heat() == own.heat_now() - own.vent)
+	h._ok("a shared card off a Korvan part is the part's: +1 too", shared.shared and shared.foreign()
+		and shared.heat_now() == shared.heat + 1)
+	var beam: CardData = (DB.modules[&"beam"] as ModuleData).resolved_cards()[0]
+	var breaker: CardData = (DB.modules[&"breaker"] as ModuleData).resolved_cards()[0]
+	h._ok("an unbranded yard card and a Probate card are not foreign", not beam.foreign()
+		and beam.heat_now() == beam.heat and not breaker.foreign() and breaker.heat_now() == breaker.heat)
+	h._ok("nor is a malfunction", not DB.malfunction(&"slag").foreign())
+	var cb := _war()
+	Run.heat = 0
+	cb.energy = 9
+	cb.hand.insert(0, own)
+	cb.play(0)
+	h._ok("played on a Probate hull, the Korvan card makes %d heat" % Run.heat, Run.heat == own.heat + 1)
+	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	h._ok("on a Korvan hull it is not foreign", not own.foreign() and own.heat_now() == own.heat)
+
+
+## Totes sell at the Exchange like a part, 3 scrap a credit, 1 at least (Jon, Dec 3: 3B); the shop
+## never sells scrap; and a tote sale is not a trade (the lead's call).
+func _exchange() -> void:
+	print("the Exchange")
+	_used(&"korvan")
+	for row in [[10, false, 3], [7, false, 2], [2, false, 1], [50, true, 16], [35, true, 11]]:
+		var p := ScrapPile.of(row[0], row[1])
+		h._ok("a tote of %d sells for %d" % [row[0], row[2]],
+			TradeCounter.offer(p) == row[2] and Market.scrap_bid(p) == row[2])
+	var tote := ScrapPile.of(10)
+	h._ok("the paying counter takes it; the shop's never sells it",
+		TradeCounter.refusal(TradeCounter.Side.PAYS, tote) == ""
+		and TradeCounter.offer(tote, TradeCounter.Side.CHARGES) == 0
+		and TradeCounter.refusal(TradeCounter.Side.CHARGES, tote) == "NOT FOR SALE")
+	var part: ModuleData = (DB.modules[&"plating"] as ModuleData).duplicate(true)
+	h._ok("a tote sale is not a trade; a part's is", not TradeCounter.saturates(tote) and TradeCounter.saturates(part))
+
+
+## The seven Probate parts in the game take their new cards (the parts page, Nov 30): name, energy,
+## heat on a Probate hull, face.
+func _seven_parts() -> void:
+	print("the seven parts' cards")
+	_used(&"probate")
+	var want := {
+		&"breaker": ["Break Down|1|0|Deal 5. Cut.", "Shear|1|0|Deal 2 × 3. Cut."],
+		&"ripper": ["Tear Down|2|0|Deal 6 × 3. Cut.", "Tear Down|2|0|Deal 6 × 3. Cut."],
+		&"claw": ["Strip Mine|1|0|Deal 4. Cut. Draw 1.", "Strip Mine|1|0|Deal 4. Cut. Draw 1."],
+		&"slag": ["Slag Plate|1|0|Brace 5, +1 per 6 scrap you hold.", "Slag Plate|1|0|Brace 5, +1 per 6 scrap you hold."],
+		&"refinery": ["Smelt|1|0|Spend 4 scrap. Brace 12.", "Pour Slag|1|0|Spend 3 scrap. Deal 4 × 3."],
+		&"reclaim": ["Reclaim|1|0|Spend 4 scrap. Emergency repair 6.", "Patch|1|0|Emergency repair 1."],
+		&"trunkline": ["Cannibalise|1|0|Brace 6. Decommission 1.", "Scrap Line|0|0|Spend 2 scrap. Draw 1. +1 energy."],
+	}
+	for id: StringName in want:
+		var got: Array = []
+		for c in (DB.modules[id] as ModuleData).resolved_cards():
+			got.append("%s|%d|%d|%s" % [c.name, c.energy, c.heat_now(), c.describe()])
+		h._ok("%s: %s" % [id, " / ".join(got)], got == want[id])

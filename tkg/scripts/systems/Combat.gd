@@ -24,6 +24,8 @@ class EnemyState extends RefCounted:
 	## Which of its kind's pictures this one is (`DB.enemy_sprite`). Set once,
 	## from where the fight is (`Combat.look_for`), and handed to its wreck.
 	var look: int = 0
+	## The scrap your Cuts have taken off this ship this fight: its HAUL chip.
+	var haul: int = 0
 
 	func pick_intent() -> void:
 		# A miniboss escape is checked when the next move is chosen, so burst damage mid-turn
@@ -147,6 +149,24 @@ var salvo_boost_until: int = 0
 ## Energy Korvan 5 (Payday) pays for each Korvan charge that lands.
 const PAYDAY := 2
 var new_dross: int = 0
+
+## THE HAUL (Nov 29, F1A): the scrap this fight's Cuts have paid, owed to the hold until it ends
+## (`RunState.land_scrap`). Why: docs/why/Combat.md#cut
+var haul: int = 0
+## "Your Cuts pay N more": this turn's, cleared in `begin_turn`, and the rest of the fight's.
+var cut_more_turn: int = 0
+var cut_more_fight: int = 0
+## What the volley being emitted cut, read by the screen as it hears the hit (as `resolving`).
+var cut_landed: int = 0
+## Probate's numbers, the sim's to tune (Dec 3): Deep Cuts (3), Lien (5), Hoard (the hull's perk),
+## and a kill's tote by kind. Why: docs/why/Combat.md#kill-scrap
+const DEEP_CUTS := 1
+const LIEN_PER := 10
+const HOARD_PER := 5
+const HOARD_MAX := 8
+const KILL_SCRAP := 5
+const KILL_SCRAP_MINIBOSS := 10
+const KILL_SCRAP_BOSS := 20
 
 ## Kept because what an enemy lodges in you is rolled against danger.
 var danger: int = 1
@@ -386,6 +406,7 @@ func begin_turn() -> void:
 	energy = Run.reactor()
 	attacks_this_turn = 0
 	lock_on = 0
+	cut_more_turn = 0
 	# CLEARED HERE, before anything can return: a charge that ends the fight
 	# below leaves no first turn behind it either.
 	var opening := _opening
@@ -393,6 +414,8 @@ func begin_turn() -> void:
 	# WARM START (science): one more energy on this ship's first turn only.
 	if opening and Run.has_routine(&"warm_start"):
 		energy += 1
+	if opening:
+		_hoard()
 	# Korvan 3 (Stockpile): a turn you fired nothing pays 1 energy now. A landed charge is a shot.
 	if not opening and peaceful_turns > 0 and Run.has_set(&"korvan", 3):
 		energy += 1
@@ -442,6 +465,22 @@ func begin_turn() -> void:
 	Sig.turn_started.emit(turn)
 	Sig.hand_changed.emit()
 	Sig.player_combat_state_changed.emit()
+
+## HOARD (Probate's hull perk, Jon, Dec 3): this ship's first turn opens with a block for every
+## HOARD_PER scrap aboard, up to HOARD_MAX. Why: docs/why/Combat.md#hoard
+func _hoard() -> void:
+	if Run.hull == null or not Run.hull.has_perk(&"hoard"):
+		return
+	var b := mini(HOARD_MAX, Run.scrap_total() / HOARD_PER)
+	if b > 0:
+		block += b
+		log_line("Hoard: +%d block." % b, &"good")
+
+
+## What one Cut hit pays now: 1, the turn's and the fight's "Cuts pay more", and Deep Cuts.
+func cut_pay() -> int:
+	return 1 + cut_more_turn + cut_more_fight + (DEEP_CUTS if Run.has_set(&"probate", 3) else 0)
+
 
 func end_turn() -> void:
 	if finished or asking_at >= 0 or stunned:
@@ -643,7 +682,7 @@ func draw_cards(n: int, allow_reshuffle: bool) -> void:
 func can_play(c: CardData) -> bool:
 	# Nothing is playable mid-choice, or two cards would resolve in an order neither stated.
 	return not finished and asking_at < 0 and not stunned and choosing <= 0 \
-		and energy >= c.energy and Run.credits >= c.credit_cost
+		and energy >= c.energy and Run.scrap_total() >= c.scrap_need()
 
 ## Choice takes a hand index so the sim and bot pick like the screen. Junk first, never
 ## random.
@@ -730,8 +769,8 @@ func card_output(c: CardData) -> int:
 	var per := 0
 	if c.damage_equals_heat:
 		per = maxi(1, Run.heat + 2)
-	elif c.damage > 0:
-		per = c.damage
+	elif c.deals_damage():
+		per = c.base_damage(c.spend_now())
 		if c.heat_scale > 0:
 			per += int(Run.heat / c.heat_scale)
 		if CardResolver.flashpoint_live(c):
@@ -750,7 +789,7 @@ func card_output(c: CardData) -> int:
 ## Why: docs/why/Combat.md#card-hot-clauses
 func card_hot(c: CardData) -> PackedStringArray:
 	var out := PackedStringArray()
-	if c.damage <= 0:
+	if not c.deals_damage():
 		return out
 	if c.heat_scale > 0 and int(Run.heat / c.heat_scale) > 0:
 		out.append("Heat scaling")
@@ -791,8 +830,9 @@ func preview_damage(c: CardData, target_index: int = -1) -> int:
 		total += maxi(0, d)
 	return total
 
+## `cut`: what each hit that reaches a live hull pays (`cut_pay`), 0 for anything that does not Cut.
 func damage_enemy(amount: int, hits: int, label: String,
-		target: EnemyState = null) -> int:
+		target: EnemyState = null, cut: int = 0) -> int:
 	if finished:
 		return 0
 	var e := target
@@ -807,6 +847,7 @@ func damage_enemy(amount: int, hits: int, label: String,
 
 	var total := 0
 	var absorbed := 0
+	var paid := 0
 	for i in maxi(1, hits):
 		var d := amount
 		if e.block > 0:
@@ -819,12 +860,24 @@ func damage_enemy(amount: int, hits: int, label: String,
 			e.brace -= a2
 			d -= a2
 			absorbed += a2
+		# A Cut pays for a hit that reaches a live hull, never one eaten whole or one on a wreck.
+		# Why: docs/why/Combat.md#cut
+		if cut > 0 and d > 0 and e.hp > 0:
+			paid += cut
 		e.hp -= d
 		total += d
 	var which := enemies.find(e)
+	if paid > 0:
+		haul += paid
+		e.haul += paid
+		Run.owe_scrap(paid)
+	cut_landed = paid
 	Sig.combat_hit.emit(false, which, total, absorbed, 0, maxi(1, hits))
+	cut_landed = 0
 	var who := "" if enemies.size() < 2 else " → %s" % e.template.name
 	log_line("%s%s → %d%s" % [label, who, total, "" if hits <= 1 else " (%d hits)" % hits], &"you")
+	if paid > 0:
+		log_line("  +%d scrap cut." % paid, &"good")
 	Sig.damage_dealt.emit(total, false, which)
 	Sig.enemy_changed.emit()
 
@@ -1107,6 +1160,8 @@ static func core_body(node: MapGen.MapNode, t: EnemyTemplate) -> MapGen.Jetsam:
 	var row := MaterialTable.by_id(&"custodian_shadow")
 	if not row.is_empty():
 		h.items.append(MaterialData.of(row))
+	# The boss's scrap, last, as every kill's (Jon, Dec 3: 1C). Why: docs/why/Combat.md#kill-scrap
+	h.items.append_array(kill_scrap(t))
 	return h
 
 ## Each wreck is rolled on its own (Jon, Oct 13), positionally by place. In a party its purse,
@@ -1139,11 +1194,11 @@ const FAUNA_EXOTIC := 2
 const WRECK_FIGHT_MATERIALS := 0.5
 
 ## A ship's purse before the chance and the spread: its reward at this danger.
-static func wreck_purse(t: EnemyTemplate, danger: int, probate: bool = false) -> float:
+static func wreck_purse(t: EnemyTemplate, danger: int) -> float:
 	var base := t.credit_reward * (1.0 + (danger - 1) * 0.2)
 	if not (t.boss or t.miniboss):
 		base *= WRECK_CREDIT_SCALE
-	return base * 1.5 if probate else base
+	return base
 
 ## The chance a wreck of this kind holds money at all.
 static func wreck_credit_chance(t: EnemyTemplate) -> float:
@@ -1162,8 +1217,9 @@ static func wreck_parts(t: EnemyTemplate, region: MapGen.Region) -> float:
 
 ## Pure: the same node, kind, index and hands give the same items on every machine.
 ## `loot` is the party's pay multiplier (`PartyScale.loot`); 1 alone, the roll it always was.
+## `lien` and `calyx` are this machine's set bonuses: Lien's own tote, one more exotic.
 static func roll_wreck(node: MapGen.MapNode, t: EnemyTemplate, index: int,
-		loot: float = 1.0, probate: bool = false, calyx: bool = false) -> Array[HoldItem]:
+		loot: float = 1.0, lien: int = 0, calyx: bool = false) -> Array[HoldItem]:
 	var r := Rng.derive(&"wreck", node.index * 64 + index)
 	var out: Array[HoldItem] = []
 	# Both drawn every time, so the parts below sit at the same place in the
@@ -1171,7 +1227,7 @@ static func roll_wreck(node: MapGen.MapNode, t: EnemyTemplate, index: int,
 	var pays := r.randf() < wreck_credit_chance(t)
 	var swing := r.randf_range(-WRECK_CREDIT_SPREAD, WRECK_CREDIT_SPREAD)
 	if pays:
-		var purse := wreck_purse(t, node.danger, probate)
+		var purse := wreck_purse(t, node.danger)
 		if not (t.boss or t.miniboss):
 			purse *= 1.0 + swing
 		out.append(CreditChit.of(maxi(1, int(round(purse * maxf(1.0, loot))))))
@@ -1199,7 +1255,36 @@ static func roll_wreck(node: MapGen.MapNode, t: EnemyTemplate, index: int,
 		if not row.is_empty():
 			for i in int(round((FAUNA_EXOTIC + (1 if calyx else 0)) * maxf(1.0, loot))):
 				out.append(MaterialData.of(row))
+	# The kill's scrap, last and drawing nothing, so every item before it keeps its place.
+	# Why: docs/why/Combat.md#kill-scrap
+	out.append_array(kill_scrap(t, loot))
+	out.append_array(totes(lien if not t.fauna else 0))
 	return out
+
+
+## A kill's scrap as totes: 5 a ship, the miniboss 10, a boss 20, times the party's pay; a creature
+## leaves none (Jon, Dec 3: 1C; the lead's call on creatures). Why: docs/why/Combat.md#kill-scrap
+static func kill_scrap(t: EnemyTemplate, loot: float = 1.0) -> Array[HoldItem]:
+	if t.fauna:
+		return []
+	var base := KILL_SCRAP_BOSS if t.boss else (KILL_SCRAP_MINIBOSS if t.miniboss else KILL_SCRAP)
+	return totes(int(round(base * maxf(1.0, loot))))
+
+
+## `n` scrap as small totes of up to 10, the way scrap lies outside a hold.
+static func totes(n: int) -> Array[HoldItem]:
+	var out: Array[HoldItem] = []
+	var left := n
+	while left > 0:
+		var p := ScrapPile.of(left)
+		out.append(p)
+		left -= p.amount
+	return out
+
+
+## LIEN (Probate's 5-set): what each kill pays this player on top, 1 for every 10 scrap aboard.
+static func lien_now() -> int:
+	return Run.scrap_total() / LIEN_PER if Run.has_set(&"probate", 5) else 0
 
 ## How many players the last won fight paid its wrecks for (`party`). Read by
 ## the co-op harness, which cannot see `shared` once the fight has let go of it.
@@ -1208,7 +1293,7 @@ var wreck_hands: int = 1
 func _victory() -> void:
 	Run.kills += 1
 	var node: MapGen.MapNode = Run.node_at()
-	var probate := Run.has_set(&"probate", 3)
+	var lien := lien_now()
 	for i in new_dross:
 		var which: StringName = named_dross[i] if i < named_dross.size() else &""
 		Run.add_dross(danger, which)
@@ -1232,11 +1317,11 @@ func _victory() -> void:
 	if boss != null:
 		# Credits go straight to the ledger: a chit left in the body would be money the summary
 		# never saw.
-		Run.add_credits(int(round(wreck_purse(boss.template, node.danger, probate))))
+		Run.add_credits(int(round(wreck_purse(boss.template, node.danger))))
 		# The boss body is looted before the run ends (Jon, Oct 12). The win is recorded at the
 		# kill.
 		# Why: docs/why/Combat.md#custodian-win
-		Combat.core_body(node, boss.template)
+		Combat.core_body(node, boss.template).items.append_array(totes(lien))
 		Run.win()
 		_finish(&"won", "The core opens.")
 		return
@@ -1260,11 +1345,12 @@ func _victory() -> void:
 	var credits := 0
 	var parts := 0
 	var mats := 0
+	var scrap := 0
 	var empty := 0
 	for i in enemies.size():
 		var e: EnemyState = enemies[i]
 		var h := Run.new_wreck(node, e.template, e.look)
-		var got := roll_wreck(node, e.template, wrecks_before + i, PartyScale.loot(hands), probate, calyx)
+		var got := roll_wreck(node, e.template, wrecks_before + i, PartyScale.loot(hands), lien, calyx)
 		h.items.append_array(got)
 		if got.is_empty():
 			empty += 1
@@ -1275,14 +1361,17 @@ func _victory() -> void:
 				parts += 1
 			elif m is MaterialData:
 				mats += 1
-	var bits: PackedStringArray = [wreck_line(credits, parts, mats, enemies.size(), empty)]
+			elif m is ScrapPile:
+				scrap += (m as ScrapPile).amount
+	var bits: PackedStringArray = [wreck_line(credits, parts, mats, enemies.size(), empty, scrap)]
 	if new_dross > 0:
 		bits.append("%d Dross" % new_dross)
 	_finish(&"victory", " · ".join(bits))
 
 ## The money is in the wrecks, not yet in your account, so the line says where it is.
 ## `mats` counts every material: a creature's EXOTIC TISSUE and, since Nov 19, a ship's fight materials.
-static func wreck_line(credits: int, parts: int, mats: int, wrecks: int, empty: int) -> String:
+static func wreck_line(credits: int, parts: int, mats: int, wrecks: int, empty: int,
+		scrap: int = 0) -> String:
 	var held := PackedStringArray()
 	if credits > 0:
 		held.append("%d credits" % credits)
@@ -1290,13 +1379,13 @@ static func wreck_line(credits: int, parts: int, mats: int, wrecks: int, empty: 
 		held.append("%d part%s" % [parts, "" if parts == 1 else "s"])
 	if mats > 0:
 		held.append("%d material%s" % [mats, "" if mats == 1 else "s"])
+	if scrap > 0:
+		held.append("%d scrap" % scrap)
 	if held.is_empty():
 		return "The wreck is empty" if wrecks <= 1 else "The wrecks are empty"
-	var listed := held[0]
-	if held.size() == 2:
-		listed = "%s and %s" % [held[0], held[1]]
-	elif held.size() > 2:
-		listed = "%s, %s and %s" % [held[0], held[1], held[2]]
+	var listed := held[held.size() - 1]
+	if held.size() > 1:
+		listed = "%s and %s" % [", ".join(held.slice(0, held.size() - 1)), listed]
 	var line := "%s in the wreck%s" % [listed, "" if wrecks <= 1 else "s"]
 	if wrecks > 1 and empty > 0:
 		line += " · %d wreck%s empty" % [empty, " is" if empty == 1 else "s are"]

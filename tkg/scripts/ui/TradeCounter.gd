@@ -63,10 +63,19 @@ static func offer(m: HoldItem, at: int = Side.PAYS) -> int:
 	var mat := m as MaterialData
 	if mat != null:
 		return Market.material_price(n, mat.id)
+	# A tote sells at a flat rate and is never sold to you (Jon, Dec 3: 3B).
+	if m is ScrapPile:
+		return Market.scrap_bid(m as ScrapPile) if at == Side.PAYS else 0
 	var mod := m as ModuleData
 	if mod == null:
 		return 0
 	return Market.ask(n, mod) if at == Side.CHARGES else Market.bid(n, mod)
+
+
+## Whether a sale here fills the market (`Market._saturation`): not a tote, whose rate is flat.
+## Why: docs/why/Market.md#scrap
+static func saturates(m: HoldItem) -> bool:
+	return not (m is ScrapPile)
 
 
 ## Refusals are spoken: a silent till looks broken, and each case is something the player can fix.

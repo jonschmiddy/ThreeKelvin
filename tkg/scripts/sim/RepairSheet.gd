@@ -44,8 +44,8 @@ func run() -> void:
 			# Copies matter: two cards healing seven differ from one healing fourteen.
 			if card.copies > 1:
 				row += "  x%d" % card.copies
-			if card.credit_cost > 0:
-				row += "  %dcr" % card.credit_cost
+			if card.scrap_cost > 0:
+				row += "  %dscrap" % card.scrap_cost
 			if card.heat > 0:
 				row += "  +%dheat" % card.heat
 			print(row)

@@ -2118,3 +2118,30 @@ The DOCK the bar offered at a station (dock:A, above) is gone: the station's
 mouth is the way in (`DockMouth`, Jon, Nov 15), offered under the same rule
 (only AT the station). `here_line` carries its first-timer hint
 (`DockMouth.hint_line`).
+
+## Haul
+
+Above `func _enemy_chips(i: int) -> void:`:
+
+```text
+THE HAUL, SHOWN (Jon's F1A, Nov 29: "+1 pops and a HAUL tally"; the lead's
+calls, Dec 3). Three places, all in the fight's own pictures:
+
+- THE POP. A volley that Cuts carries its pay (`Combat.cut_landed`, read in
+  `_on_hit` as `resolving` is), and when it lands "+N SCRAP" rises in rust
+  over the hull it came off, stacked with the "-6" it rode in on. A
+  three-hit Cut is one volley and one pop, as its damage is one number.
+- THE TALLY. The HAUL chip in the enemy's chip row, under its hull bar (the
+  row the block chip uses, so its height was already reserved and nothing
+  moves): the scrap your Cuts have taken off that ship. It counts with the
+  shots, as the hull bar does: what is still in the air is held back
+  (`_haul_in_air`), and it goes when the ship's last volley lands, with its
+  bar.
+- THE PAYOUT. A won fight has no panel: the hand lowers and LOCAL comes up by
+  the wrecks. So the win pays on that LOCAL (`_pay_haul`): the fight's whole
+  haul pops once over your ship, "+N SCRAP", as it goes into the hold
+  (`Router.paid_haul`). A flee or a hail, which the fight keeps (Jon, Dec 3:
+  2A), says it in its own panel's cost line instead.
+
+A fight with nothing cut shows none of it.
+```

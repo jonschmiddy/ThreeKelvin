@@ -379,7 +379,16 @@ emptied, and a resume opens the move to empty it. Korvan's and Solari's holds
 lost a row in the same change; the hold's shape is the frame's, not saved,
 so an old save's parts past the new last row are repacked and what will not
 fit goes on the pad the same way. OLDEST_READ stays at 29.
-OLDEST_READ stays at 29.
+49: a Probate hull's own perk is Hoard (Jon, Dec 3), where it was Salvage
+Rack. The shape did not change; the number says which perk a Probate hull's
+`perk_id` meant. A 48 save or older loads the hull you fly, and the one you
+are moving out of, with Hoard when they are Probate's and say Salvage Rack
+(`_flown_from`); Salvage Rack stays Probate's grade-A tier perk, so a grade-A
+hull keeps it there. A found hull or a shelf's is left alone: its perk was
+rolled, not authored. The one case this reads wrong: a ship flown out of a
+Probate derelict whose reroll was Salvage Rack, saved by a main build between
+select-tarps (Dec 3, Probate hulls in the loot) and this one. OLDEST_READ
+stays at 29.
 ```
 
 ## Saving

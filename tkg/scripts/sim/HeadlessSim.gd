@@ -96,6 +96,10 @@ var modules_taken := 0
 ## Why: docs/why/HeadlessSim.md#depth-payout
 var loot_mix: Dictionary = {}
 var looted_scrap := 0
+## Scrap (Dec 3): what Cuts earned in fights, what the pilot took out of wrecks, what was aboard at the end.
+var scrap_cut := 0
+var scrap_taken := 0
+var scrap_end := 0
 var looted_mat_value := 0
 var credits_in := 0
 var _credits_seen := 0
@@ -392,6 +396,9 @@ func _reset() -> void:
 	loot_mix = {}
 	looted_scrap = 0
 	looted_mat_value = 0
+	scrap_cut = 0
+	scrap_taken = 0
+	scrap_end = 0
 	credits_in = 0
 	core_fights = 0
 	core_wins = 0
@@ -673,6 +680,7 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 	if started_as != &"" and Run.manufacturer_count(started_as) >= 3:
 		mrow.set3 += 1
 	by_manufacturer[started_as] = mrow
+	scrap_end += Run.scrap_total()
 	for raw in Run.installed:
 		var im: ModuleData = raw
 		if im != null and im.manufacturer != &"":
@@ -755,6 +763,7 @@ func _play_out(cb: Combat) -> int:
 	if not cb.finished:
 		errors += 1
 		print("  a fight was cut off at %d turns" % turns)
+	scrap_cut += cb.haul
 	return turns
 
 
@@ -771,7 +780,9 @@ func _loot() -> void:
 			for i in h.items.size():
 				if not n.taken.has(h.option(i)):
 					offered[h.option(i)] = h.items[i]
+	var scrap0 := Run.scrap_total()
 	looted += Policy.loot(n)
+	scrap_taken += maxi(0, Run.scrap_total() - scrap0)
 	modules_taken += mods0 - _modules_left(n)
 	credits_taken += Run.credits - cr1
 	for key in offered:
@@ -1353,6 +1364,8 @@ func _report_deep() -> void:
 	print("---")
 	print("deep loot per run: %.0f credits gained (all sources) · looted parts melt for %.0f · looted materials list at %.0f"
 		% [float(credits_in) / r, float(looted_scrap) / r, float(looted_mat_value) / r])
+	print("scrap per run: %.1f cut in fights · %.1f taken from wrecks · %.1f aboard at the end"
+		% [float(scrap_cut) / r, float(scrap_taken) / r, float(scrap_end) / r])
 	print("  custodian: reached %d · beaten %d (%.0f%% of those reached)"
 		% [core_fights, core_wins, 100.0 * core_wins / maxi(1, core_fights)])
 	var mods := ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Exotic", "Artifact", "Contraband"]

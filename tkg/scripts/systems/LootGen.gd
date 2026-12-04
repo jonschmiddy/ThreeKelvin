@@ -132,12 +132,14 @@ static func roll_hull(danger_in: int, r: RandomNumberGenerator = Rng.loot) -> Hu
 	var spread := 1 + t
 	h.max_hull = maxi(1, h.max_hull + r.randi_range(-spread, spread))
 	h.heat_cap = maxi(1, h.heat_cap + r.randi_range(-1, 1))
-	# Only the manufacturer perk is rerolled; the grade's perks must not be discarded.
-	h.perk_id = Rng.pick(r, DB.hull_perks.keys())
+	# Only the manufacturer perk is rerolled; the grade's perks must not be discarded. Never a
+	# manufacturer's own (Hoard): the pool, and every seed's roll, stays as it was. Why: docs/why/LootGen.md#hull-grades
+	var loose := DB.loose_perks()
+	h.perk_id = Rng.pick(r, loose)
 	# A C carries one extra perk, the only argument for buying one; on the hull, not the ladder.
 	# Why: docs/why/LootGen.md#c-tier-oddity
 	if t == 0:
-		var spare: Array = DB.hull_perks.keys().filter(
+		var spare: Array = loose.filter(
 			func(k: StringName) -> bool: return k != h.perk_id)
 		if not spare.is_empty():
 			h.tier_perks = [Rng.pick(r, spare)] as Array[StringName]

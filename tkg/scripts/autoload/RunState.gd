@@ -1444,10 +1444,17 @@ func add_scrap(n: int) -> void:
 	if n == 0:
 		return
 	if Router.in_combat():
-		scrap_owed += n
-		Sig.resources_changed.emit()
+		owe_scrap(n)
 		return
 	store_scrap(n)
+
+## Scrap won in a fight (a Cut, a card's +scrap): owed until it ends, so nothing moves in the hold
+## mid-fight; `land_scrap` stows it. The fight's own door, as it need not be Router's fight.
+func owe_scrap(n: int) -> void:
+	if n <= 0:
+		return
+	scrap_owed += n
+	Sig.resources_changed.emit()
 
 ## The scrap aboard: every pile in the hold, plus what this fight has won so far.
 func scrap_total() -> int:
@@ -1573,6 +1580,7 @@ func land_scrap() -> void:
 	var n := scrap_owed
 	scrap_owed = 0
 	if n > 0:
+		log_line("%d scrap from the fight goes into the hold." % n, &"good")
 		store_scrap(n)
 
 ## Why dropping pile `from` on pile `onto` would do nothing: &"" when it pours, else &"same",
@@ -1850,7 +1858,7 @@ func scrap_found_hull() -> bool:
 	var what := found_hull.display_name()
 	found_hull = null
 	add_credits(int(pay.get("credits", 0)))
-	var said := "Scrapped the %s for %d credits." % [what, int(pay.get("credits", 0))]
+	var said := "Sold the %s for %d credits." % [what, int(pay.get("credits", 0))]
 	var mat := StringName(pay.get("material", &""))
 	if mat != &"":
 		var made := add_material(mat, 1)
@@ -2065,7 +2073,7 @@ func scrap_module(m: ModuleData) -> void:
 	var v := scrap_value_of(m)
 	take_from_hold(m)
 	add_credits(v)
-	log_line("Scrapped %s for %d credits." % [m.name, v], &"good")
+	log_line("Sold %s for %d credits." % [m.name, v], &"good")
 	Sig.ship_changed.emit()
 
 ## Everything comes off and you re-rig it, because only you know which parts you want.

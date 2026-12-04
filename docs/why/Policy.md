@@ -129,6 +129,18 @@ can never once exercise the thing this economy is built around, and would
 report a win rate for a game with no market in it.
 ```
 
+SCRAP (Dec 3). Every kill now leaves a tote in its wreck, any ship may take
+it, and any ship with a Probate part that Cuts earns scrap. A Probate pilot
+values a tote at three times its scrap, kept over most crates and under
+parts, and keeps it to patch with (`patch_hull`). Any other pilot values it
+at what the Exchange pays (`Market.scrap_bid`), so it is the first thing shed,
+and sells it at the next station (`sell_hold`, not counted as a trade). Left
+as Probate's rule for everyone, a Korvan pilot would carry totes it can never
+use, filling its four-thing hold in place of parts, and every non-Probate
+number the sim reports would have moved for a reason no player has. When to
+spend scrap on cards and when to keep it for patches is the balance step's
+work (plan step 6).
+
 ## Human pilot
 
 Above `var human: bool = false`:

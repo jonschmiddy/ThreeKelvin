@@ -191,6 +191,8 @@ func setup(c: Combat = null) -> void:
 	_events.changed.connect(_refresh)
 	_refresh()
 	_attach_station_face()
+	if not fighting():
+		_pay_haul.call_deferred()
 
 	# The fly-in plays once per arrival, never in a fight, and an ambush screen must discard it.
 	# Why: docs/why/SectorScreen.md#arrival
@@ -1583,6 +1585,38 @@ func _refresh_hail() -> void:
 		}, UITheme.CHILL)
 
 
+## What the HAUL chip says it is, in one place.
+const HAUL_TIP := "HAUL\n\nScrap your Cuts took off this ship. It goes in your hold when the fight ends."
+
+
+## One enemy's chips under its hull: its block, and its HAUL, the scrap your Cuts have taken off it
+## so far, counting as the shots land (F1A). Why: docs/why/SectorScreen.md#haul
+func _enemy_chips(i: int) -> void:
+	var row := _view.chips_for(i)
+	if row == null or combat == null or i >= combat.enemies.size():
+		return
+	Widgets.clear(row)
+	var e: Combat.EnemyState = combat.enemies[i]
+	# The enemy uses the same icon chip; no brace chip, as the hull bar pips already show it.
+	# Why: docs/why/SectorScreen.md#status-chips
+	if e.hp > 0 and e.block > 0:
+		row.add_child(StatusChip.make(&"block", str(e.block), Color("#3a4a6e"),
+			"BLOCK\n\nStops damage you deal it. Wears off when it acts again."))
+	var haul := e.haul - _haul_in_air(i)
+	if haul > 0 and int(_slot_shown.get(i, e.hp)) > 0:
+		row.add_child(StatusChip.make(&"haul", str(haul), UITheme.RUST, HAUL_TIP))
+
+
+## The scrap riding shots at enemy `who` that have not landed yet: its chip counts it when it lands.
+func _haul_in_air(who: int) -> int:
+	var n := 0
+	for q in _volleys.values() + _queue:
+		var d := q as Dictionary
+		if d.get("k") == &"hit" and not bool(d.get("to_player", true)) and int(d.get("who", -1)) == who:
+			n += int(d.get("cut", 0))
+	return n
+
+
 func _refresh_enemy() -> void:
 	if not fighting():
 		return
@@ -1607,18 +1641,7 @@ func _refresh_enemy() -> void:
 		combat.enemy.template.tag, Run.node_at().danger]
 	# Chips sit under their own enemy, so no ship-name prefix is needed.
 	for i in combat.enemies.size():
-		var row := _view.chips_for(i)
-		if row == null:
-			continue
-		Widgets.clear(row)
-		var e = combat.enemies[i]
-		if e.hp <= 0:
-			continue
-		# The enemy uses the same icon chip; no brace chip, as the hull bar pips already show it.
-		# Why: docs/why/SectorScreen.md#status-chips
-		if e.block > 0:
-			row.add_child(StatusChip.make(&"block", str(e.block), Color("#3a4a6e"),
-				"BLOCK\n\nStops damage you deal it. Wears off when it acts again."))
+		_enemy_chips(i)
 
 	_view.show_enemies(combat.enemies, _on_card_dropped, _on_slot_hovered)
 	# Each ship's wreck cut ahead of its death, at the size its pack draws it
@@ -1805,7 +1828,7 @@ func _on_card_hovered(view: CardView, entered: bool) -> void:
 		_preview.text = ""
 		return
 	var c := view.card
-	var aimable: bool = c.damage > 0 or c.damage_equals_heat or c.evoke > 0
+	var aimable: bool = c.aims_at_enemy()
 	_preview.text = "HOLD AND AIM AT A TARGET" if aimable else "HOLD AND AIM AT YOUR HULL"
 
 func _on_slot_hovered(_index: int, _entered: bool) -> void:
@@ -3327,8 +3350,11 @@ func _on_combat_ended(result: StringName, text: String) -> void:
 	if (result == &"fled" or result == &"hailed") and _exit_ask != null:
 		var titles := {&"fled": "DISENGAGED", &"hailed": "STOOD DOWN"}
 		var said := text
-		# The fuel is already in the summary's own words; the heat is not.
+		# The fuel is already in the summary's own words; the heat is not. Nor what was cut, which
+		# a flee keeps (Jon, Dec 3: 2A). Why: docs/why/SectorScreen.md#haul
 		var cost := _cost_line(_exit_heat0, Run.fuel)
+		if combat.haul > 0:
+			cost = (cost + " +%d SCRAP." % combat.haul).strip_edges()
 		if cost != "":
 			said += "\n" + cost
 		_exit_ask_result(String(titles[result]), _exit_ink, said, func() -> void:
@@ -3346,6 +3372,25 @@ func _on_continue() -> void:
 ## from under a running signal frees the object still walking its connections.
 func _leave_combat() -> void:
 	Router.after_combat(combat)
+
+
+## THE WIN PAYS IT OUT (F1A): the fight's Cut scrap pops over your ship on the LOCAL a win leaves
+## you on, rust, as it goes into the hold, once. Why: docs/why/SectorScreen.md#haul
+func _pay_haul() -> void:
+	var n := Router.take_paid_haul()
+	if n <= 0:
+		return
+	# (laid out first: the pop is placed off your hull's ink)
+	for i in 3:
+		await get_tree().process_frame
+	if not is_inside_tree() or fighting() or _view == null or _view.fx == null:
+		return
+	_view.fx.pop(_pop_at(true, -1), "+%d SCRAP" % n, HitText.colour(&"scrap"), true)
+	paid_shown = n
+
+
+## The last payout this screen popped, for the harnesses.
+var paid_shown := 0
 
 
 # ------------------------------------------------------- the fight, played out
@@ -3791,8 +3836,10 @@ func _on_hit(to_player: bool, who: int, dealt: int, absorbed: int, missed: int, 
 			kind = CombatFx.Kind.ENERGY
 		if who >= 0 and who < combat.enemies.size():
 			pre = combat.enemies[who].hp + dealt
+	# (and what its Cuts paid, popped as it lands: `Combat.cut_landed`)
 	var q := {k = &"hit", to_player = to_player, who = who, dealt = dealt,
-		absorbed = absorbed, missed = missed, hits = maxi(1, hits), pre = pre, kind = kind}
+		absorbed = absorbed, missed = missed, hits = maxi(1, hits), pre = pre, kind = kind,
+		cut = 0 if to_player else combat.cut_landed}
 	if _hold:
 		_queue.append(q)
 		return
@@ -3871,6 +3918,8 @@ func _on_volley_landed(id: int) -> void:
 		if n <= 0 and _dying.has(who):
 			_start_death(who)
 		_show_slot(who)
+		if int(q.get("cut", 0)) > 0:
+			_enemy_chips(who)
 	Sig.hit_landed.emit(int(q.dealt), q.to_player, who, int(q.absorbed))
 	if int(q.dealt) >= 10:
 		_hitstop()
@@ -3986,9 +4035,10 @@ func _hull_ink(to_player: bool, who: int) -> Rect2:
 	return Rect2(inv * (tl + Vector2(u.position)), Vector2(u.size))
 
 
-## What a volley did, popped where it landed: damage, then what was taken, or a miss.
+## What a volley did, popped where it landed: damage, the scrap it cut, then what was taken, or a miss.
 func _pop_lines(q: Dictionary) -> int:
-	return int(int(q.dealt) > 0) + int(int(q.absorbed) > 0) + int(int(q.missed) > 0)
+	return int(int(q.dealt) > 0) + int(int(q.get("cut", 0)) > 0) + int(int(q.absorbed) > 0) \
+		+ int(int(q.missed) > 0)
 
 
 func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false) -> void:
@@ -3999,6 +4049,10 @@ func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false)
 	if int(q.dealt) > 0:
 		fx.pop(at + Vector2(0, y), ("-%d KILL" if killed else "-%d") % int(q.dealt),
 			HitText.colour(&"hurt" if to_player else (&"kill" if killed else &"damage")), true)
+		y -= HitText.LINE
+	# What its Cuts paid, in the totes' rust, over the hull it came off (F1A).
+	if int(q.get("cut", 0)) > 0:
+		fx.pop(at + Vector2(0, y), "+%d SCRAP" % int(q.cut), HitText.colour(&"scrap"), true, 0.04)
 		y -= HitText.LINE
 	if int(q.absorbed) > 0:
 		fx.pop(at + Vector2(0, y), "BLOCKED %d" % int(q.absorbed), HitText.colour(&"block"), true, 0.05)

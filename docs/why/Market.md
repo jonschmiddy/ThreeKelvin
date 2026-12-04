@@ -232,3 +232,26 @@ which is set once at the drop, so an augmented part sells for what the plain
 one does (`-- market` checks it). A part whose price rose with its affixes
 would turn DATA into credits, the one thing DATA must never be.
 ```
+
+## Scrap
+
+Above `const SCRAP_RATE := 3`:
+
+```text
+SCRAP IS SOLD, NEVER SPENT AS MONEY (Jon, Dec 3: 3B). A tote goes on the
+Exchange's counter like a part and pays a credit for every 3 scrap in it,
+floored, and 1 at least, as every sale here pays something. Prices stay in
+credits: no BUY tops up from scrap, and stations take credits only (5A).
+
+A flat rate, the same at every station: not `ask` times an index, because
+scrap has no manufacturer, no demand and nothing to arbitrage between two places,
+and a number that moved from dock to dock would only teach that it moves.
+For the same reason a tote sale is not a trade (`TradeCounter.saturates`,
+the lead's call, Dec 3): selling scrap does not lower what this market
+pays for your parts.
+
+No Probate markup is built (Jon, Dec 3: 6C, it starts at 0 and the sim
+decides). When one comes, note that `bid` is derived from `ask`: a markup
+inside `ask` would raise what a station pays a Probate pilot too, and
+selling is meant to pay the same.
+```

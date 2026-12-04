@@ -19,4 +19,11 @@ Five claims, each one a way the per-wreck roll could quietly be wrong:
   - two machines in a party, on different seats with their streams at
     different places, roll every wreck identically, sized for the crew;
   - a save keeps every wreck's contents, and what was taken out of it.
+
+Dec 3: every ship's wreck ends in its kill tote (5 a ship, 10 the
+Hellbender, times the party's pay, none from a creature), and Lien's tote
+comes after it with the rest of the wreck slot for slot the same, so a party
+claims the same things by the same numbers. Company Rates' half again on the
+purse is gone, and a set no longer moves a chit. The victory line counts the
+scrap in the wrecks.
 ```

@@ -41,8 +41,20 @@ extends Resource
 @export var draw: int = 0
 @export var lock_on: int = 0
 @export var energy_gain: int = 0
-@export var credit_gain: int = 0
-@export var credit_cost: int = 0
+## SCRAP, Probate's (Nov 29 picks, built Dec 3): read from and paid into the totes in the hold.
+## Why: docs/why/CardData.md#scrap-fields
+@export var cut: bool = false           ## each hit that reaches the hull earns scrap
+@export var cut_more: int = 0           ## your Cuts pay this much more this turn
+@export var cut_more_fight: int = 0     ## and this much more for the rest of the fight
+@export var scrap_cost: int = 0         ## Spend N scrap: short of it, nothing resolves
+@export var scrap_spend: int = 0        ## Spend up to N scrap
+@export var spend_damage: int = 0       ## damage for each scrap spent, as one hit
+@export var spend_brace: int = 0        ## brace for each scrap spent
+@export var pile_damage: int = 0        ## 1 damage per N scrap you hold
+@export var pile_block: int = 0         ## 1 block per N scrap you hold
+@export var pile_brace: int = 0         ## 1 brace per N scrap you hold
+@export var pile_cap: int = 0           ## the pile clause's "up to", 0 for none
+@export var scrap_gain: int = 0         ## +N scrap
 @export var drone_damage: int = 0
 @export var drone_brace: int = 0
 @export var evoke: int = 0
@@ -70,7 +82,7 @@ extends Resource
 func type_name() -> String:
 	if unplayable:
 		return "Malfunction"
-	if damage > 0 or damage_equals_heat or heat_scale > 0 or drone_damage > 0:
+	if deals_damage() or damage_equals_heat or heat_scale > 0 or drone_damage > 0:
 		return "Attack"
 	return "Skill"
 
@@ -95,7 +107,7 @@ func glyph_kind() -> StringName:
 		return &"pyre"
 	# THE SPLIT THAT DOES THE MOST WORK. "Deal 2 x 5" and "Deal 40" are the same
 	# picture under the old scheme and are not remotely the same card.
-	if damage > 0:
+	if deals_damage():
 		return &"burst" if hits > 1 else &"slug"
 	# Defence, finest first: Brace, Block and Feedback are three plans, not one plate.
 	if feedback > 0:
@@ -105,8 +117,11 @@ func glyph_kind() -> StringName:
 	# The bigger number wins when a card does both, or Dig In would draw its smaller half.
 	if brace_from_heat:
 		return &"brace"
-	if brace > 0 or block > 0:
-		return &"brace" if brace >= block else &"block"
+	# (a scrap clause counts as one, so Packed Hold, brace from the pile alone, is a brace)
+	var br := brace + (1 if pile_brace > 0 or spend_brace > 0 else 0)
+	var bl := block + (1 if pile_block > 0 else 0)
+	if br > 0 or bl > 0:
+		return &"brace" if br >= bl else &"block"
 	# Utility, in the order a player would name the card by.
 	if vent > 0 or vent_all:
 		return &"vent"
@@ -118,13 +133,25 @@ func glyph_kind() -> StringName:
 		return &"draw"
 	if energy_gain > 0:
 		return &"power"
-	if credit_gain > 0:
-		return &"scrip"
 	return &"utility"
 
 ## The heat pip prints the net, so a vent card is the same corner running backwards.
 func net_heat() -> int:
-	return heat - vent
+	return heat_now() - vent
+
+## Another manufacturer's card on a Probate hull runs a heat hotter (Nov 29, 4A); an unbranded or yard
+## part's does not. Every heat read asks here. Why: docs/why/CardData.md#foreign-heat
+const FOREIGN_HEAT := 1
+
+func heat_now() -> int:
+	return heat + (FOREIGN_HEAT if foreign() else 0)
+
+## A card off another manufacturer's part (a shared one too: it is the part's), on a Probate hull.
+func foreign() -> bool:
+	if manufacturer == &"" or manufacturer == &"probate":
+		return false
+	var run := _run()
+	return run != null and bool(run.is_probate())
 
 ## What a vent really sheds: its own number plus the ship's dissipation, as CardResolver
 ## takes it. The card's own number when there is no ship. For what the player reads.
@@ -136,7 +163,7 @@ func vent_total() -> int:
 
 ## The heat corner's number: `net_heat` with the vent at its true size (Jon, Nov 16, 2A).
 func shown_heat() -> int:
-	return heat - vent_total()
+	return heat_now() - vent_total()
 
 ## The run, found at call time: naming the `Run` autoload here tied RunState's scripts into a
 ## cycle that leaked four of them at exit (parseall). Null outside the game.
@@ -153,9 +180,45 @@ static func _heat() -> int:
 func charge_turns_now() -> int:
 	return charge_turns
 
-## The block this card gives at the current heat; the card's own heat lands after.
+## The block this card gives at the current heat and pile; the card's own heat lands after.
 func block_now() -> int:
-	return block + (_heat() / block_heat_scale if block_heat_scale > 0 else 0)
+	return block + (_heat() / block_heat_scale if block_heat_scale > 0 else 0) + pile_now(pile_block)
+
+## The brace this card gives now, before what a spend adds.
+func brace_now() -> int:
+	return brace + pile_now(pile_brace)
+
+## The scrap aboard as a card reads it: the hold's totes plus what this fight has cut. 0 outside.
+static func _scrap() -> int:
+	var run := _run()
+	return int(run.scrap_total()) if run != null else 0
+
+## A pile clause now: 1 per `per` scrap held, up to `pile_cap` when it has one. Spends nothing.
+func pile_now(per: int) -> int:
+	if per <= 0:
+		return 0
+	var n := _scrap() / per
+	return mini(n, pile_cap) if pile_cap > 0 else n
+
+## What Spend up to N takes now: all it may, of what there is.
+func spend_now() -> int:
+	return mini(scrap_spend, _scrap()) if scrap_spend > 0 else 0
+
+## The scrap a play needs: the Spend cost, or 1 for Spend up to N (one that spends nothing is dead).
+func scrap_need() -> int:
+	return maxi(scrap_cost, 1 if scrap_spend > 0 else 0)
+
+## Damage of any kind on the face: printed, from the pile, or per scrap spent.
+func deals_damage() -> bool:
+	return damage > 0 or pile_damage > 0 or spend_damage > 0
+
+## Aimed at a ship rather than your own hull: the one rule the slots and the hand ask.
+func aims_at_enemy() -> bool:
+	return deals_damage() or damage_equals_heat or evoke > 0
+
+## One hit before the ship's bonuses: printed, plus the pile's, plus `spent` scrap's.
+func base_damage(spent: int) -> int:
+	return damage + pile_now(pile_damage) + spend_damage * spent
 
 ## The flat repair at the current heat, before any missing-hull part (`heal_scale`).
 func heal_now() -> int:
@@ -248,7 +311,9 @@ const DEFS := {
 	"Smoulder": "Gives you heat if it's in your hand when your turn ends.",
 	"Discard": "Moves cards from your hand to your discard pile.",
 	"Decommission": "Removes cards from this fight.",
-	"Credit cost": "Costs credits to play.",
+	# Lower case, as the faces print it ("Spend 4 scrap"): a hover target wraps its own word.
+	"Cut": "Each hit that reaches the hull earns scrap.",
+	"scrap": "Salvage you keep in totes in your hold.",
 }
 
 
@@ -263,6 +328,8 @@ func keywords() -> Array:
 func keyword_terms() -> PackedStringArray:
 	var out := PackedStringArray()
 	var has := [
+		["scrap", scrap_cost > 0 or scrap_spend > 0 or pile_damage > 0 or pile_block > 0 or pile_brace > 0
+			or scrap_gain > 0], ["Cut", cut or cut_more > 0 or cut_more_fight > 0],
 		["Block", block > 0], ["Brace", brace > 0 or brace_from_heat], ["Brace from heat", brace_from_heat],
 		["Feedback", feedback > 0], [KW_NEGATE, negate_next], ["Salvo", salvo > 0],
 		["Charge", charge_turns > 0], [KW_GROWS, adapt > 0], ["Heat scaling", heat_scale > 0],
@@ -272,7 +339,7 @@ func keyword_terms() -> PackedStringArray:
 		["Corrode", hand_damage > 0], ["Smoulder", hand_heat > 0],
 		# a malfunction played is out of the fight as a decommissioned card is (it was "Purge")
 		["Decommission", decommission > 0 or self_decommission or unplayable],
-		["Discard", discard_hand or discard > 0], ["Evoke", evoke > 0], ["Credit cost", credit_cost > 0]]
+		["Discard", discard_hand or discard > 0], ["Evoke", evoke > 0]]
 	for pair: Array in has:
 		if bool(pair[1]):
 			out.append(String(pair[0]))
@@ -327,9 +394,7 @@ static func keyword_markup(t: String, hot: bool, lit: bool) -> String:
 ## Why: docs/why/CardData.md#describe
 func describe(live: int = -1) -> String:
 	var bits: PackedStringArray = []
-	if damage > 0:
-		var n := live if live >= 0 else damage
-		bits.append("Deal %d%s" % [n, "" if hits <= 1 else " × %d" % hits])
+	_attack_bits(bits, live)
 	if damage_equals_heat:
 		bits.append("Damage from heat")
 	if heat_scale > 0:
@@ -345,11 +410,18 @@ func describe(live: int = -1) -> String:
 	if adapt > 0:
 		bits.append("Grows +%d" % adapt)
 	if brace > 0:
-		bits.append("Brace %d" % brace)
+		bits.append("Brace %d%s" % [brace, _plus_scrap(pile_brace)])
+	elif pile_brace > 0:
+		bits.append("Brace 1" + _per_scrap(pile_brace))
+	if spend_brace > 0:
+		bits.append("Brace %d for each" % spend_brace)
 	if brace_from_heat:
 		bits.append("Brace from heat")
 	if block > 0:
-		bits.append("Block %d%s" % [block, ", +1 per %d heat" % block_heat_scale if block_heat_scale > 0 else ""])
+		bits.append("Block %d%s%s" % [block, ", +1 per %d heat" % block_heat_scale if block_heat_scale > 0 else "",
+			_plus_scrap(pile_block)])
+	elif pile_block > 0:
+		bits.append("Block 1" + _per_scrap(pile_block))
 	if feedback > 0:
 		bits.append("Feedback %d" % feedback)
 	if negate_next:
@@ -384,16 +456,16 @@ func describe(live: int = -1) -> String:
 		bits.append("Corrode %d" % hand_damage)
 	if hand_heat > 0:
 		bits.append("Smoulder %d" % hand_heat)
+	if cut_more > 0:
+		bits.append("Your Cuts pay %d more this turn" % cut_more)
 	if draw > 0:
 		bits.append("Draw %d" % draw)
 	if lock_on > 0:
 		bits.append("Lock on +%d" % lock_on)
 	if energy_gain > 0:
 		bits.append("+%d energy" % energy_gain)
-	if credit_gain > 0:
-		bits.append("+%d credits" % credit_gain)
-	if credit_cost > 0:
-		bits.append("Spend %d credits" % credit_cost)
+	if scrap_gain > 0:
+		bits.append("+%d scrap" % scrap_gain)
 	# 'Attack drone' and 'Screen drone': keywords stay manufacturer-neutral.
 	# 'Wasp screen' was Cygnet's.
 	if drone_damage > 0:
@@ -406,3 +478,33 @@ func describe(live: int = -1) -> String:
 		# Just the verb: the cost gem and type line already say the rest, so the word is the news.
 		bits.append("Decommission")
 	return ". ".join(bits) + "."
+
+
+## The face's opening: a Spend first (a price is read before what it buys), the hit, its Cut and
+## the fight's Cut bonus. Why: docs/why/CardData.md#scrap-fields
+func _attack_bits(bits: PackedStringArray, live: int) -> void:
+	if scrap_cost > 0:
+		bits.append("Spend %d scrap" % scrap_cost)
+	if scrap_spend > 0:
+		bits.append("Spend up to %d scrap" % scrap_spend)
+	if damage > 0:
+		var n := live if live >= 0 else damage
+		bits.append("Deal %d%s" % [n, "" if hits <= 1 else " × %d" % hits])
+	elif pile_damage > 0:
+		bits.append("Deal 1" + _per_scrap(pile_damage))
+	if spend_damage > 0:
+		bits.append("Deal %d for each" % spend_damage)
+	if cut:
+		bits.append("Cut")
+	if cut_more_fight > 0:
+		bits.append("This fight, your Cuts pay %d more" % cut_more_fight)
+
+
+## " per 3 scrap you hold, up to 15": a pile clause that is the whole number.
+func _per_scrap(per: int) -> String:
+	return " per %d scrap you hold%s" % [per, ", up to %d" % pile_cap if pile_cap > 0 else ""]
+
+
+## ", +1 per 6 scrap you hold": a pile clause on a printed number; nothing when there is none.
+func _plus_scrap(per: int) -> String:
+	return ", +1" + _per_scrap(per) if per > 0 else ""

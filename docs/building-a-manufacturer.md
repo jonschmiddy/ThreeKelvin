@@ -161,7 +161,7 @@ Six questions. All of them are answerable with a script over
 mechanically where you can. Korvan: which attacks cost heat, and do they charge?
 
 **Are the unbranded cards general enough for any frame?** No drones (Cygnet), no
-credits (Probate), no heat-scaling or brace-from-heat (Solari). Yard stock has
+scrap (Probate), no heat-scaling or brace-from-heat (Solari). Yard stock has
 to work on anything.
 
 **Is every gauge covered, at every rung the manufacturer can honestly reach?**

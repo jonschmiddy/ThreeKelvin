@@ -917,7 +917,7 @@ func _get_tooltip(at: Vector2) -> String:
 func aimable(c: CardData) -> bool:
 	if c == null:
 		return false
-	return (c.damage > 0 or c.damage_equals_heat or c.evoke > 0) and not _dead
+	return c.aims_at_enemy() and not _dead
 
 
 ## No `_drop_data`: its body emits `card_dropped`, still wired to `SectorScreen`, and would

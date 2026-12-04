@@ -42,7 +42,7 @@ func run() -> void:
 	print("")
 	for k in ["slug", "burst", "pyre", "charge", "drone", "brace", "block",
 			"feedback", "slip", "vent", "repair", "lock", "draw", "power",
-			"scrip", "malfunction", "utility"]:
+			"malfunction", "utility"]:
 		if not by.has(StringName(k)):
 			print("  unused  %s — nothing in the catalogue draws it" % k)
 

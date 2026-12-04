@@ -493,6 +493,11 @@ the hardpoints are on your ship (click it in the Shipyard), and this is where th
 And the hold is the REAL grid, not a list of its contents. It is the thing
 you pack, it already drags, and every part on it already answers a hover with
 its own readout and cards.
+
+Scrap totes sell here too, carried to the same counter (Jon, Dec 3: 3B: "like
+a part"), at the flat 3 a credit. A tote sale is not counted as a trade
+(`TradeCounter.saturates`, the lead's call): a flat rate moves no market, so
+selling scrap never lowers what this Exchange pays for your parts.
 ```
 
 ## Exchange room

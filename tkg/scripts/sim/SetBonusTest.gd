@@ -14,8 +14,8 @@ const TEXTS: Array = [
 	[&"korvan", 5, "+2 energy when a charge shot fires."],
 	[&"solari", 3, "Venting heat deals half of it to the enemy."],
 	[&"solari", 5, "Overheat damage halved."],
-	[&"probate", 3, "+50% credits from wrecks."],
-	[&"probate", 5, "Brace cards give +2."],
+	[&"probate", 3, "Cuts pay 1 more scrap."],
+	[&"probate", 5, "Kills pay 1 more scrap for every 10 you hold."],
 	[&"redline", 3, "+1 card a turn."],
 	[&"redline", 5, "First enemy attack each combat is negated."],
 	[&"verity", 3, "Verity cards cost 1 less energy."],
@@ -53,6 +53,7 @@ func _run() -> void:
 	print("-- probate")
 	_probate_3()
 	_probate_5()
+	_hoard()
 	print("-- redline")
 	_redline_3()
 	_redline_5()
@@ -129,6 +130,19 @@ func _exotic_in(items: Array) -> int:
 		if m is MaterialData and (m as MaterialData).id == &"exotic":
 			n += 1
 	return n
+
+
+## The scrap totes a won fight left in its new wrecks, in order.
+func _totes_won(cb: Combat) -> Array:
+	var node: MapGen.MapNode = Run.node_at()
+	var before := node.jetsam.size()
+	cb._victory()
+	var out: Array = []
+	for i in range(before, node.jetsam.size()):
+		for m in (node.jetsam[i] as MapGen.Jetsam).items:
+			if m is ScrapPile:
+				out.append((m as ScrapPile).amount)
+	return out
 
 
 func _credits_in(items: Array) -> int:
@@ -259,27 +273,67 @@ func _solari_5() -> void:
 			hp0 - Run.hp == (3 if on else 6))
 
 
+## DEEP CUTS (Jon, Dec 3): a Cut hit pays 2 with the set, 1 without; one eaten by block pays nothing.
 func _probate_3() -> void:
-	var paid := [0, 0]
-	# A wreck pays by chance, so find a seed whose wreck holds money.
-	for s in 12:
-		for on in [false, true]:
-			_used(&"probate", 3 if on else 2, SEED + s)
-			var got := _won(_fight())
-			paid[1 if on else 0] = got[0]
-		if paid[0] > 0:
-			break
-	_ok("a wreck's credits, no set %d, set %d (half again, to a credit)" % [paid[0], paid[1]],
-		paid[0] > 0 and absf(paid[1] - paid[0] * 1.5) <= 1.0)
+	for on in [false, true]:
+		_used(&"probate", 3 if on else 2)
+		var cb := _fight()
+		_play(cb, _card(&"probate", {damage = 4, hits = 2, cut = true}))
+		_ok("two Cut hits, %s: the haul %d, owed %d" % ["set" if on else "no set", cb.haul, Run.scrap_owed],
+			cb.haul == (4 if on else 2) and Run.scrap_owed == cb.haul)
+		_soak(cb)
+		cb.enemies[0].block = 99
+		var h0 := cb.haul
+		cb.energy = 9
+		cb.hand.insert(0, _card(&"probate", {damage = 4, hits = 2, cut = true}))
+		cb.play(0)
+		_ok("hits eaten whole by block pay nothing, %s (%d)" % ["set" if on else "no set", cb.haul - h0],
+			cb.haul == h0)
 
 
+## LIEN (Jon, Dec 3): each kill leaves its 5, and with the set a tote of 1 for every 10 aboard.
 func _probate_5() -> void:
 	for on in [false, true]:
 		_used(&"probate", 5 if on else 4)
+		Run.store_scrap(34)
+		var totes := _totes_won(_fight())
+		var want := [5, 3] if on else [5]
+		_ok("a ship killed with 34 aboard, %s, leaves totes %s" % ["set" if on else "no set", str(totes)],
+			totes == want)
+
+
+## HOARD, Probate's hull perk (Jon, Dec 3): on every Probate hull, weight and grade, with no Probate
+## part fitted; the first turn's block is a fifth of the scrap aboard, up to 8, and the first only.
+func _hoard() -> void:
+	var p: Dictionary = DB.hull_perks[&"hoard"]
+	_ok("Hoard's text is its numbers (%d, %d): \"%s\"" % [Combat.HOARD_PER, Combat.HOARD_MAX, p.text],
+		p.text == "Start each fight with 1 Block for every %d scrap you hold, up to %d." % [Combat.HOARD_PER, Combat.HOARD_MAX])
+	var bad: PackedStringArray = []
+	for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
+		for grade in 4:
+			Rng.forced = SEED
+			Run.start_new_run(&"probate", int(w))
+			Run.fit_chassis(&"probate", w, grade)
+			Run.installed = Run.installed.filter(func(m: ModuleData) -> bool: return m.manufacturer != &"probate")
+			Sig.ship_changed.emit()
+			var alone := Run.manufacturer_count(&"probate") == 1
+			var ok := alone and Run.hull.has_perk(&"hoard") and Run.hull.has_perk(&"salvage_rack") == (grade >= 2)
+			if not ok:
+				bad.append("%s grade %d: %s %s" % [Run.hull.name, grade, Run.hull.perk_id, str(Run.hull.tier_perks)])
+	_ok("every Probate hull has Hoard with no Probate part fitted, and Salvage Rack from grade A %s" % str(bad),
+		bad.is_empty())
+	for row in [[23, &"probate", 4], [60, &"probate", 8], [4, &"probate", 0], [60, &"korvan", 0]]:
+		Rng.forced = SEED
+		Run.start_new_run(row[1], int(HullData.Weight.MEDIUM))
+		for pile in Run.piles():
+			Run.take_from_hold(pile)
+		Run.store_scrap(row[0])
 		var cb := _fight()
-		var b0 := cb.brace
-		_play(cb, _card(&"probate", {brace = 3}))
-		_ok("Brace 3, %s: +%d" % ["set" if on else "no set", cb.brace - b0], cb.brace - b0 == (5 if on else 3))
+		var first := cb.block
+		cb.block = 0
+		cb.begin_turn()
+		_ok("%s with %d scrap: the first turn's block %d (want %d), the second's %d" % [row[1], row[0], first,
+			row[2], cb.block], first == row[2] and cb.block == 0)
 
 
 func _redline_3() -> void:

@@ -69,3 +69,15 @@ glyph is the absence of a shape: two rules, flat, with air
 between them. Thin horizontals are the one thing nothing else
 in the kit is made of; `block` is a solid mass.
 ```
+
+Above `_p(3, 1, 2, 2, lit)`:
+
+```text
+THE HAUL (Jon's F1A, Nov 29: a HAUL tally under the enemy's hull bar): the
+scrap your Cuts have taken off this ship, in the rust of the totes that
+carry it. The picture is the hold's own tote, full: bits of plate over the
+rim and a dark band round the bin, the stencil's place on the real one. A
+tote rather than a coin or a stack of notes, because scrap is never money
+here (Dec 3: it is sold, not spent), and the chip should look like the thing
+that lands in the hold.
+```

@@ -372,3 +372,60 @@ Never the number it happens to be worth right now. A printed value that
 changes as you take damage is a card you cannot plan around before you
 take it.
 ```
+
+## Scrap fields
+
+Above `@export var cut: bool = false`:
+
+```text
+PROBATE'S SCRAP ON A CARD (Nov 29 picks, the Nov 30 parts page; built Dec 3).
+Scrap is totes in the hold (Jon, Dec 2), so every field here reads or pays
+the totes, through `RunState.scrap_total` and `spend_scrap`: in a fight what
+the fight has cut so far counts too, and a spend takes it first.
+
+- Cut: each hit of the card that gets through block and brace to a live hull
+  earns scrap (Nov 29, 1A: per hit). `Combat.damage_enemy` counts it, as the
+  only place that knows what reached the hull; drones, Feedback, Heat Blast
+  and Evoke pass no cut, so they never earn. A hit on a hull already at 0
+  earns nothing (the lead's call, Dec 3: no overkill farming).
+- Cuts pay more: `cut_more` for the rest of this turn, `cut_more_fight` for
+  the fight. Both apply after the card's own hits, so Dibs's own Cut misses
+  its bonus (the lead's call, Dec 3).
+- Spend N scrap (`scrap_cost`): all or nothing, and checked before anything
+  resolves (`CardResolver.resolve`).
+- Spend up to N (`scrap_spend`): takes what there is, up to N, and buys
+  `spend_damage` a scrap as ONE hit (per-hit bonuses would multiply by the
+  scrap) or `spend_brace` a scrap. Unplayable at 0 scrap (`scrap_need`), so a
+  card that would only cost energy looks dead (the lead's call, Dec 3).
+- Pile clauses (`pile_damage`, `pile_block`, `pile_brace`): 1 per N scrap you
+  hold, up to `pile_cap`, read at play, spending nothing. On their own they
+  are the whole number ("Deal 1 per 3 scrap you hold, up to 15"); beside a
+  printed number they add to it ("Brace 5, +1 per 6 scrap you hold").
+- `scrap_gain`: flat scrap, only on a card that also Decommissions
+  (HoldTest's Probate line).
+
+`deals_damage` is what makes a pile or spend card an Attack: the typing, the
+glyph, `Combat.card_output`, `preview_damage`, `card_hot`, the aim and the
+pilots all asked `damage > 0`, and Full Load (damage 0, all pile) would have
+read as a Skill with a 0 preview. `credit_gain` and `credit_cost` retired with
+this: only Probate used them.
+```
+
+## Foreign heat
+
+Above `const FOREIGN_HEAT := 1`:
+
+```text
+ANOTHER MANUFACTURER'S CARD COSTS A HEAT ON A PROBATE HULL (Jon, Nov 29, 4A). The
+card belongs to its part's manufacturer (`ModuleData.resolved_cards` stamps
+it, a shared card included: a Patch off a Korvan part is Korvan's). An
+unbranded or yard part's card carries no manufacturer and is never foreign;
+nor is a malfunction or the chassis's Snap Shot.
+
+One door, `heat_now`, read by everything that charges or shows a card's heat:
+the resolver's heat and Flashpoint test, `net_heat` and `shown_heat` (the
+corner), the pilots (`Policy`, `BotBoard`). The fight's copies are not
+mutated, so a face outside a fight (the ship screen, a shelf) shows the same
+number the fight charges. The tracer's look (`SectorScreen._on_hit`) keeps
+the card's own heat: it says what kind of gun fired, not what it cost.
+```

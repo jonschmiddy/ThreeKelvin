@@ -296,7 +296,7 @@ was the manufacturer's best combo and its only one; there are now four rungs of 
 mark goes into Walking Fire or Drumfire instead.)
 
 What Korvan does NOT get, however well it would fit: heat_scale and
-damage_equals_heat (Solari IS weaponised heat), credit_gain (Probate),
+damage_equals_heat (Solari IS weaponised heat), Cut and scrap (Probate),
 drones and evoke (Cygnet), negate_next (Redline), adapt and heal (Calyx).
 A manufacturer that borrows another's verb at a higher rarity does not read as
 stronger, it reads as the other manufacturer.
@@ -370,7 +370,7 @@ So all seven can repair now, and NOT ONE OF THEM DOES IT THE SAME WAY. A
 heal card handed identically to seven manufacturers is seven manufacturers minus their
 differences, and the differences are the class system. Each of these pays
 for its hull points in the currency its manufacturer already trades in: Korvan in
-tempo, Solari in heat, Probate in credits, Redline in nothing much and not
+tempo, Solari in heat, Probate in scrap (credits until Dec 3), Redline in nothing much and not
 much back, Verity in energy, Cygnet in time.
 
 THEY ARE ALL LIFELINES, AND THAT IS THE SECOND REWRITE OF THIS BLOCK.

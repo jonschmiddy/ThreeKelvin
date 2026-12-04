@@ -35,6 +35,13 @@ room, so carrying it is a choice against carrying parts.
 Per player and never synced, as the purse was. Given and received like any
 other hold item.
 
+WHERE IT COMES FROM AND GOES (Dec 3). Cuts in a fight (owed, landing after
+it, `Combat`'s Cut); every kill's tote in its wreck, for any ship to take
+(`Combat`'s Kill scrap); a card's +scrap. It goes to patches (Probate, in
+space, to 3/4), to the cards that spend it, and to the Exchange's counter,
+which buys a tote like a part at 3 scrap a credit (`Market.scrap_bid`); no
+station sells scrap and no price is paid in it (Jon, Dec 3: 3B, 5A).
+
 THE TOTE (Jon's pick C, Dec 2). A pile is drawn as a rust tote that fills by
 stages: the small one shows its 5 picture up to 5 and its 10 picture above;
 the big one its 20, 35 or 50 picture, the highest at or under its count (20

@@ -568,7 +568,7 @@ fight pays about what its ships would have paid one at a time.
 
 CREDITS: a `WRECK_CREDIT_CHANCE` chance of a chit for the ship's own
 `credit_reward`, scaled as the single payout always was (+20% a danger level
-above 1, half as much again with the probate set), give or take
+above 1; the probate set's half as much again went with Company Rates, Dec 3), give or take
 `WRECK_CREDIT_SPREAD`. The Hellbender always pays, and pays its number
 exactly: a set piece is tuned by hand. Fauna have no money aboard
 (`credit_reward` 0) and pay exotic instead. The custodian is not rolled
@@ -597,9 +597,11 @@ POSITIONAL, as every wreck has been: `Rng.derive(&"wreck", node.index * 64 +
 index)`, where `index` is this wreck's place among the system's wrecks. So
 every machine in a party rolls the same wreck the same way without a byte on
 the wire, and one wreck's roll never moves another's. `core_body` is keyed
-the same way. `probate` and `calyx` are this machine's set bonuses and are
-the one input that is not the place's: a party member with the set sees a
-bigger chit or one more exotic, as the old single payout did.
+the same way. `lien` and `calyx` are this machine's set bonuses and are the
+one input that is not the place's: a party member with the set sees one more
+tote, or one more exotic, last in the wreck, so every slot before it is the
+same on every machine. (It was `probate`, Company Rates' bigger chit, until
+Dec 3.) A ship's wreck ends in its kill tote: see Kill scrap below.
 ```
 
 ## Wreck credit scale
@@ -781,4 +783,84 @@ the swing it is sent by the attacker's index (`_on_swing`), and the hit goes
 to the host by that same index (`Net.hurt_foe`), so every machine names the
 same ship. An attacker it kills dies as any ship does; the rest of the enemy
 turn goes on, and the last one ends the fight.
+```
+
+## Cut
+
+Above `var haul: int = 0`:
+
+```text
+THE HAUL (Nov 29, F1A; where it lands, Dec 2 and 3). A Cut card earns scrap
+for each of its hits that gets through the target's block and brace to a
+live hull (1A: per hit). `damage_enemy` is where that is known, so a card
+passes the pay (`cut_pay`) and the hit loop counts it; a hit on a hull
+already at 0 pays nothing (the lead's call, Dec 3: no overkill farming), and
+drones, Feedback, Heat Blast and Evoke pass none.
+
+What a Cut pays: 1, plus "Your Cuts pay N more" this turn (`cut_more_turn`,
+cleared in `begin_turn`), plus the fight's (`cut_more_fight`), plus Deep Cuts,
+Probate's 3-set (Jon, Dec 3: "Cuts pay 1 more scrap.", `DEEP_CUTS`). Deep
+Cuts about doubles a Probate deck's Cut income; Jon chose it knowing that,
+and the balance step measures it.
+
+The scrap is OWED, not stowed (`RunState.owe_scrap`): it counts up through
+the fight and lands in the hold's totes when the fight ends, however it ends
+(`_finish` calls `land_scrap`): a flee keeps it (Jon, Dec 3: 2A). Nothing
+moves in the hold mid-fight. A Spend in the fight takes the owed scrap first.
+
+`haul` is the fight's total, for the payout over your ship on LOCAL after a
+win (`Router.paid_haul`); each enemy's own `haul` is its chip under its hull
+bar. `cut_landed` hands a volley's pay to the screen with the hit, as
+`resolving` hands it the card: the screen pops "+N SCRAP" when the shot
+lands, not when the card resolves.
+
+In a party the hit is applied locally first (`Shared hits` above), so this
+machine counts its own Cuts against its own copy of the hull; scrap is per
+player, so a race only moves a point between two ships' holds.
+```
+
+## Kill scrap
+
+Above `const DEEP_CUTS := 1`:
+
+```text
+EVERY KILL LEAVES ITS SCRAP AS A TOTE (Jon, Dec 3: 1C), for any ship to take:
+5 a ship (`KILL_SCRAP`), the miniboss 10, a boss 20. It goes in the kill's
+own wreck, last, after what `roll_wreck` rolls, as small totes of up to 10;
+once the wreck is opened what is left in it is in SECTOR LOOT, as everything
+left in a wreck is (Jon, Oct 15). Creatures leave none (the lead's call,
+Dec 3): an animal is not salvage.
+
+A PARTY TAKES IT EXACTLY AS IT TAKES THE REST OF THE WRECK. Every machine in
+the fight rolls the wreck by its place (`roll_wreck`), so every machine holds
+the same totes at the same slots, sized by the party's pay
+(`PartyScale.loot`, as the purse and parts are), and they are claimed first
+come, first served (`RunState.take_from_jetsam`). That is also why they go in
+the wreck and not on the system's floor: the floor pile is each machine's own
+and is made at whatever slot it happens to be, so a claim on it would name
+different things on different machines.
+
+LIEN (Probate's 5-set, "Kills pay 1 more scrap for every 10 you hold") is a
+tote of its own, after the kill's, and only on the machine of the player who
+holds the set (`lien_now`): the way Calyx's extra exotic was always paid, so
+the shared totes keep their slots on every machine. Company Rates, the old
+3-set (+50% credits from wrecks), is gone, which also made a wreck's chit the
+same on every machine.
+
+The numbers are starting values (Jon, Dec 3); the sim tunes them.
+```
+
+## Hoard
+
+Above `func _hoard() -> void:`:
+
+```text
+PROBATE'S HULL PERK (Jon, Dec 3): "Start each fight with 1 Block for every 5
+scrap you hold, up to 8." On this ship's first turn of the fight (`_opening`,
+so a ship joining a party's fight late gets it on its own first turn), from
+the totes in the hold. Block is gone at the end of the enemy's turn, so it is
+an opening shield, not armour. Keyed on the hull's perk, so it needs no
+Probate part: any Probate hull has it. It was the plan's 3-set until Jon's
+reshuffle the same night put Deep Cuts there. Not a perk a derelict can roll
+(`DB.loose_perks`, the lead's call): it is Probate's hulls' own.
 ```

@@ -115,7 +115,7 @@ A manufacturer's cards should be recognisable as that manufacturer *without the 
 | --- | --- |
 | Korvan Heavy Works | Guns that run cold, charged shots and plate that cost heat. |
 | Solari Forge | Heat as a resource. Pays in temperature for everything. |
-| The Probate Combine | Salvage, credits, taking things apart. |
+| The Probate Combine | Scrap: Cuts earn it a hit, cards read your pile or spend it. |
 | Redline Shipyards | Cheap, improvised, hot. Draw attached to everything. |
 | Cygnet Dynamics | Drones. Things that keep fighting after the card is gone. |
 | Verity Ateliers | One card, better. Precision and filtering. |
@@ -857,7 +857,8 @@ half. Measured at seed 4242 over 200 runs: 41 wins to 48.
 ### Manufacturer neutrality
 
 **0 of 26 unbranded cards lean on a manufacturer mechanic** — no drones (Cygnet), no
-credits (Probate), no heat-scaling or brace-from-heat (Solari). Unbranded stock
+scrap (Probate; `-- holdtest`'s Probate line fails any non-Probate card that uses it),
+no heat-scaling or brace-from-heat (Solari). Unbranded stock
 has to work on any frame, and it does.
 
 ### Gauge coverage by manufacturer
@@ -878,24 +879,24 @@ yard's.
 the result — do not hand-edit the block below, and do not restate its numbers
 anywhere else in this file.*
 
-    korvan          25 parts   40 cards   want 40   done
-    (unbranded)     18         20         want 20   done
-    solari          25         40         want 40   done
-    probate          7          8         want 40   short 32
-    redline          7          7         want 40   short 33
-    cygnet           4          4         want 40   short 36
-    verity           5          5         want 40   short 35
-    calyx            4          4         want 40   short 36
-    malfunctions     -         16         want 15   done
-
-    128 unique cards across 95 modules; 172 still to write
+                               parts   cards    want   short
+      korvan                      25      40      40       -
+      (unbranded)                 18      20      20       -
+      solari                      25      40      40       -
+      probate                      7      10      40      30
+      redline                      7       7      40      33
+      cygnet                       4       4      40      36
+      verity                       5       5      40      35
+      calyx                        4       4      40      36
+      malfunctions                 -      16      15       -
+      130 unique cards across 95 modules; 170 still to write
 
 A card counts toward the first manufacturer that uses it, so the eleven shared cards are
 counted once. Both `-- content` and the manifest do it that way; two answers to
 one question is how a number stops being believed.
 
 **Korvan, Solari and the unbranded stock are finished.** The five manufacturers left are the
-work: 172 cards, and their parts are still 97% pairs against a one-in-four
+work: 170 cards, and their parts are still mostly pairs against a one-in-four
 target.
 
 ### The gauge ladder, and what is still missing

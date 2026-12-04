@@ -13,9 +13,9 @@ static var path: String = TestRun.scratch("run", "save") if TestRun.active() els
 ## tell CONTINUE from a new run (A.S.H.'s introduction is a new run's only).
 static var restoring := false
 ## Bumped whenever the shape changes; an old file is discarded, never guessed at.
-## 48: scrap is piles in the hold (`kind` "scrap" rows), `scrap` + `scrap_seen` gone; 47: `patch_spots`
-## + `patch_serial`; 46: `scrap` + `scrap_seen`; 45: no `data`. Why: docs/why/SaveGame.md#version-history
-const VERSION := 48
+## 49: a Probate hull's own perk is Hoard; 48: scrap is piles in the hold (`kind` "scrap" rows); 47:
+## `patch_spots` + `patch_serial`; 46: `scrap` + `scrap_seen`. Why: docs/why/SaveGame.md#version-history
+const VERSION := 49
 ## The oldest file this build reads. Everything from here to VERSION must load
 ## as what it meant; see 30.
 const OLDEST_READ := 29
@@ -302,7 +302,7 @@ static func load_into_run() -> bool:
 
 	# The hull before the map: ring_radius() reads Run.galaxy, and half the
 	# screens read Run.hull the moment a signal reaches them.
-	Run.hull = _hull_from(d.get("hull", {}))
+	Run.hull = _flown_from(d.get("hull", {}), d)
 	var installed: Array[ModuleData] = []
 	for e in d.get("installed", []):
 		var m := _module_from(e)
@@ -346,7 +346,7 @@ static func load_into_run() -> bool:
 			material = StringName(String(fs.get("material", "")))}
 	# The undo is cleared, not kept: it names objects this load just replaced.
 	var oh: Variant = d.get("old_hull", null)
-	Run.old_hull = _hull_from(oh) if typeof(oh) == TYPE_DICTIONARY else null
+	Run.old_hull = _flown_from(oh, d) if typeof(oh) == TYPE_DICTIONARY else null
 	Run._undo_move = {}
 
 	# A save written before ships could be named restores as unnamed, which is
@@ -618,6 +618,17 @@ static func _hull_from(e: Variant) -> HullData:
 		if not d.has(f):
 			continue
 		h.set(f, float(d[f]) if typeof(h.get(f)) == TYPE_FLOAT else int(d[f]))
+	return h
+
+
+## A hull you flew (the ship, the one you are moving out of). Before VERSION 49 Probate's own perk
+## was Salvage Rack: such a hull loads with Hoard, its perk now (Jon, Dec 3). A found or shelf hull's
+## perk was rerolled, so it is left as rolled. Why: docs/why/SaveGame.md#version-history
+static func _flown_from(e: Variant, save: Dictionary) -> HullData:
+	var h := _hull_from(e)
+	if int(save.get("version", VERSION)) < 49 and h.manufacturer == &"probate" \
+			and h.perk_id == &"salvage_rack":
+		h.perk_id = &"hoard"
 	return h
 
 # ----------------------------------------------------------------- map nodes

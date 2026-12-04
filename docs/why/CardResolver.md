@@ -33,3 +33,20 @@ asked nothing new. Now every vent hits: the enemy takes half the heat you shed.
 - **One hit, no lock-on, not an attack.** It goes through the foe's block and brace
   like any hit, but it does not spend lock-on or count toward Salvo.
 - Card previews do not show it: it is a second hit, not the card's own number.
+
+## Scrap first
+
+Inside `resolve()`, above `var spent := _pay_scrap(c, cb)`:
+
+```text
+A SPEND IS PAID BEFORE ANYTHING ELSE RESOLVES, and refused whole (Dec 3).
+The credit cost this replaced was checked AFTER `energy_gain` was paid and
+then returned early: a card the player could not pay for still gave its
++energy, and skipped `Sig.resources_changed` on the way out. `Combat.can_play`
+refuses such a card first, so this is the second line, for a play that
+reaches here anyway (a charge that fires turns later, a pilot that skips the
+check): it resolves nothing, pays no energy, and says so.
+
+Spend up to N then takes what there is, up to N, after any fixed Spend, and
+its count is what the card's damage or brace is bought with (`spent`).
+```

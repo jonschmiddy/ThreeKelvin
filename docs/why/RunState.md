@@ -1431,13 +1431,15 @@ to SECTOR LOOT, spending empties small piles before big. `scrap_total()` is
 every pile in the hold plus `scrap_owed`.
 
 `scrap_owed` is scrap won in a fight: it counts up there and lands in the
-hold when the fight ends (`Combat._finish` calls `land_scrap`), so nothing
-moves in the hold mid-fight. A spend in the fight takes it first. Not saved:
-combat is outside the save.
+hold when the fight ends (`Combat._finish` calls `land_scrap`, which says so
+in the log), so nothing moves in the hold mid-fight. A spend in the fight
+takes it first. Not saved: combat is outside the save. The fight's own door
+is `owe_scrap` (a Cut, a card's +scrap, Dec 3): it owes whether or not
+Router's fight is the one running, as a harness's need not be.
 
 Two words share the name: `scrap_module`, `scrap_value` and the found hull's
-SCRAP below still mean selling a part for credits (the words step renames the
-buttons to SELL).
+button still mean selling a part for credits. Since Dec 3 the button says SELL
+and the log says "Sold"; the code names stay (a 50-file rename buys nothing).
 
 A Probate hull starts with one small pile of 10; any other hull starts with
 none. Only a Probate hull patches with scrap outside a station, up to 3/4
