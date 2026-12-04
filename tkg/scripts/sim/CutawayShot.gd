@@ -61,6 +61,8 @@ func _run() -> void:
 	Run.start_new_run(mk, int(wt))
 	if Harness.arg("grade", "") != "":
 		Run.fit_chassis(mk, wt as HullData.Weight, int(Harness.arg("grade", "0")))
+	# `hold=CxR`: the hold resized for a render (`DevFlags.apply_hold`)
+	DevFlags.apply_hold()
 	if Harness.arg("fit", "") == "full":
 		_fit_full()
 	# `carry=<slot>` wants an empty mount of that slot to show: a hull that
@@ -128,6 +130,11 @@ func _run() -> void:
 		var pile := Run.sector_jetsam(n, true)
 		pile.items.append(LootGen.roll_module(3))
 		pile.items.append(MaterialData.of(MaterialTable.all()[5]))
+	# `scrapover=N`: the hold filled with scrap and N more it cannot take, which goes to SECTOR
+	# LOOT by the overflow's own path (`RunState.store_scrap`)
+	if Harness.arg("scrapover") != "":
+		var free := Run.cargo_slots() - Run.cargo_used()
+		Run.store_scrap(Run.scrap_room() + free * ScrapPile.SMALL_CAP + int(Harness.arg("scrapover")))
 	# `orbit`: parked in orbit of the system's first world, as the sector map
 	# leaves you, so LOCAL draws it near (the layer that zooms with the ship)
 	if "orbit" in _args:
@@ -229,6 +236,15 @@ func _run() -> void:
 	# 4. a module in the hold pointed at: the same card
 	var in_hold: ModuleData = null
 	for c in cut._hold.get_children():
+		# `hoverscrap`: a scrap tote pointed at instead, for its card
+		if "hoverscrap" in _args and c is ScrapIcon:
+			for t in cut._hold.get_children():
+				if t is ScrapIcon:
+					print("cutawayshot: tote %d at %s" % [(t as ScrapIcon).pile.amount, (t as Control).get_global_rect()])
+			cut._point((c as Control).get_global_rect().get_center())
+			break
+		if "hoverscrap" in _args:
+			continue
 		if c is ModuleIcon and (c as ModuleIcon).held_item() is ModuleData:
 			in_hold = (c as ModuleIcon).held_item()
 			cut._point((c as Control).get_global_rect().get_center())

@@ -24,6 +24,11 @@ func fingerprint() -> Dictionary:
 			if mat != null:
 				out.append("%s|h%d,%d" % [mat.id, mat.hold_at.x, mat.hold_at.y])
 				continue
+			# A scrap pile (VERSION 48): its amount, its size and its cell.
+			var pile := raw as ScrapPile
+			if pile != null:
+				out.append("scrap%d|b%d|h%d,%d" % [pile.amount, int(pile.is_big()), pile.hold_at.x, pile.hold_at.y])
+				continue
 			var m := raw as ModuleData
 			var af: Array = []
 			for a in m.affixes:
@@ -98,7 +103,7 @@ func fingerprint() -> Dictionary:
 		# Why: docs/why/SaveTest.md#old-hull
 		old_hull = "%s|%d|%d|%s" % [Run.old_hull.name, Run.old_hull.tier,
 			Run.old_hull.max_hull, Run.old_hull.perk_id] if Run.old_hull != null else "",
-		econ = [Run.hp, Run.heat, Run.heat_cap_bonus, Run.credits, Run.scrap, Run.scrap_seen,
+		econ = [Run.hp, Run.heat, Run.heat_cap_bonus, Run.credits, Run.scrap_total(),
 			Run.fuel, Run.dross_count(), Run.whale_boon],
 		# SCIENCE (VERSION 42): the board as dealt, the steps bought on it and the
 		# black box. Fixtured below with a board the seed would NOT deal, so a
@@ -302,8 +307,9 @@ func run() -> void:
 	# Ids are read with no `has` guard, so a rename fails here instead of seeding nothing.
 	assert(Run.pad.size() == 2)
 	Run.credits += 37
-	# A pile gained, so `scrap_seen` is set and has to come back (VERSION 46).
-	Run.add_scrap(23)
+	# Scrap piles in the hold (VERSION 48): a small one and a big one, so size and amount come back.
+	Run.add_scrap(7)
+	Run.place_in_hold(ScrapPile.of(23, true))
 	# All three materials, kept aboard not in the sector: String keys after JSON compare wrong.
 	# Why: docs/why/SaveTest.md#material-fixtures
 	for seeded in [&"exotic", &"exotic", &"exotic", &"relic", &"relic"]:
@@ -508,8 +514,6 @@ func run() -> void:
 	Run.heat = 99
 	Run.heat_cap_bonus = 0
 	Run.credits = 0
-	Run.scrap = 0
-	Run.scrap_seen = false
 	Run.fuel = 0
 	Run.dross = [] as Array[StringName]
 	Run.whale_boon = false
@@ -704,7 +708,7 @@ func run_version_test() -> void:
 	check("a new run clears the lead ship's jumps and the badge's seen count", "0 0",
 		"%d %d" % [Run.party_jumps, Run.custodian_seen])
 
-	# THE ASCENSION LEVEL (VERSION 41, Jon, Nov 8; this build writes 46). The
+	# THE ASCENSION LEVEL (VERSION 41, Jon, Nov 8; this build writes 47). The
 	# Hellbender flies only at 7 and up, so the level is saved and comes back;
 	# a 40 save has none and loads at 0, the game a 40 build played, and keeps
 	# a live Hellbender it already had (pulling one mid-chase is worse).
@@ -946,13 +950,14 @@ func _hive_versions() -> void:
 	check("a new run keeps no drones", 0, Run.hive_drones.size())
 
 
-## SCIENCE (VERSION 42, Phase 12): this build writes 46 (DATA left at 45, Nov 28). A 44 save with
+## SCIENCE (VERSION 42, Phase 12): this build writes 47 (DATA left at 45, Nov 28). A 44 save with
 ## DATA in it loads and drops it; a 41 save (the Hellbender's build, its `ascension` key unread
 ## here) and a 40 one load with nothing bought, the black box unspent, no part augmented, and
 ## the board its seed and seat deal; a malformed one is mended, not refused; and a new run after
 ## a used one starts clean.
 func _science_versions() -> void:
-	check("this build writes VERSION 46 (42's science, 43's mooring, 44's drones, 45 no DATA, 46 scrap)", 46, SaveGame.VERSION)
+	check("this build writes VERSION 48 (42's science, 43's mooring, 44's drones, 45 no DATA, 46 scrap, 47 patches, 48 scrap piles)",
+		48, SaveGame.VERSION)
 	Run.start_new_run(&"korvan", 1)
 	var dealt := Run.board.duplicate()
 	check("a new run is dealt a whole board", 9, dealt.size())

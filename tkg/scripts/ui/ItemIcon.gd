@@ -183,6 +183,10 @@ static func make(m: HoldItem, from: StringName) -> ItemIcon:
 		var ci := ChitIcon.new()
 		ci.setup(m as CreditChit, from)
 		return ci
+	if m is ScrapPile:
+		var si := ScrapIcon.new()
+		si.setup(m as ScrapPile, from)
+		return si
 	if m is MaterialData:
 		var mi := MaterialIcon.new()
 		mi.setup(m as MaterialData, from)

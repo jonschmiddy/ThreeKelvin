@@ -37,6 +37,8 @@ var _src_hidden := false
 var _stand_layer: StandLayer
 var _stage: Control
 var _ship: ShipView
+## A Probate hull's damage, patched here and only here (Jon, Dec 1). Why: docs/why/PatchLayer.md#the-layer
+var _patches: PatchLayer
 var _mounts: MountPoints
 var _panel: PanelContainer
 var _panel_box: VBoxContainer
@@ -150,6 +152,7 @@ func _build() -> void:
 	_stage.add_child(_stand_layer)
 	_stage.add_child(_ship)
 	_ship.zoom(1)
+	_patches = PatchLayer.attach(_ship, true)
 	_mounts = MountPoints.new()
 	_mounts.attach(_ship)
 	_mounts.tooltips = false
@@ -159,6 +162,8 @@ func _build() -> void:
 	_mounts.lifted.connect(_on_lift)
 	_mounts.released.connect(_on_release)
 	_mounts.gui_input.connect(_on_hull_input)
+	_mounts.mouse_exited.connect(func() -> void: _patches.point(null))
+	_mounts.extra_cursor = func(p: Vector2) -> bool: return _patches.point(_spot_at(p))
 
 	_build_left()
 	_build_panel()
@@ -802,7 +807,7 @@ func _show(m: Variant, at: Rect2 = Rect2()) -> void:
 			else get_theme_stylebox(&"panel", &"TooltipPanel"))
 		if m is ModuleData:
 			_panel_box.add_child(ModuleIcon.tip_for(m as ModuleData))
-		elif m is MaterialData or m is CreditChit:
+		elif m is MaterialData or m is CreditChit or m is ScrapPile:
 			# A material's tooltip too (Jon, Oct 22): `_quiet` strips Godot's own.
 			_panel_box.add_child(MaterialIcon.tip_for(m as HoldItem))
 		elif typeof(m) == TYPE_STRING_NAME and m == &"dross":
@@ -1193,16 +1198,18 @@ func _on_hold_drop(payload: Dictionary, at: Vector2i) -> void:
 		return
 	if String(payload.get("origin", &"")) == "bag":
 		_busy = true
+		# (named now: scrap poured into the piles aboard leaves its pile at 0)
+		var said := m.name.to_upper()
 		var got: bool = await Run.take_item(m)
 		_busy = false
 		if not got:
-			_toast("NO ROOM IN THE HOLD FOR %s" % m.name.to_upper(), true)
+			_toast("NO ROOM IN THE HOLD FOR %s" % said, true)
 			return
 		# where it was dropped, if it fits there (it is in the hold already); money was cashed, not held
 		if not m is CreditChit:
 			Run.stow_at(m, at)
 		TransferView.take_fx()
-		_toast("TAKEN %s" % m.name.to_upper())
+		_toast("TAKEN %s" % said)
 		_refresh()
 		return
 	if not Run.stow_at(m, at, m == _lifted):
@@ -1312,7 +1319,7 @@ func _point(gp: Vector2) -> void:
 				if s.held == part:
 					var r := _mounts.part_rect(part, s.slot, _mounts.part_drawn_at(s), _mounts.part_mag())
 					at = Rect2(_mounts.get_global_transform() * r.position, r.size * _mounts.get_global_transform().get_scale())
-	if not (m is ModuleData or m is MaterialData or m is CreditChit):
+	if not (m is ModuleData or m is MaterialData or m is CreditChit or m is ScrapPile):
 		m = null
 	if m == null and _dross.is_visible_in_tree() and UiRect.of(_dross).has_point(gp):
 		_show(&"dross", UiRect.of(_dross))
@@ -1323,13 +1330,34 @@ func _point(gp: Vector2) -> void:
 ## A click on the hull: on a part, the part's (a lift); on the hull's own
 ## pixels, nothing; on the clear canvas round it, the sky's.
 func _on_hull_input(e: InputEvent) -> void:
+	var mm := e as InputEventMouseMotion
+	if mm != null:
+		_patches.point(_spot_at(mm.position))
+		return
 	var mb := e as InputEventMouseButton
 	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if _mounts.part_under(mb.position) != null or on_hull(_ship, mb.position) or _mounts.hit_drawn(mb.position):
+	# a part first (it lifts), then a damage spot (it patches), then the rest of the hull (nothing)
+	if _mounts.part_under(mb.position) != null or _mounts.hit_drawn(mb.position):
+		return
+	var spot := _spot_at(mb.position)
+	if spot != null:
+		_mounts.accept_event()
+		_patches.press(spot)
+		return
+	if on_hull(_ship, mb.position):
 		return
 	_mounts.accept_event()
 	_sky_click(mb.global_position)
+
+
+## The damage spot under a point in the parts' pixels, or null: never under a drawn part, never
+## while a part is carried (the module covers the hole, Dec 1).
+func _spot_at(p: Vector2) -> PatchSpot:
+	if _patches == null or _carrying() or _mounts.part_under(p) != null or _mounts.hit_drawn(p):
+		return null
+	var q := _patches.get_global_transform().affine_inverse() * (_mounts.get_global_transform() * p)
+	return _patches.spot_at(q)
 
 
 func _gui_input(e: InputEvent) -> void:

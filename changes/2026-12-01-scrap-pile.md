@@ -1,1 +1,0 @@
-- **Added** — Scrap, Probate's second money. A Probate ship starts with 10 and shows SCRAP after CREDITS. Other ships show it only once they gain some. Nothing earns or spends it yet.

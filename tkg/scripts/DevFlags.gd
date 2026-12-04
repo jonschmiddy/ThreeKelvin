@@ -402,6 +402,41 @@ func _party() -> bool:
 	return false
 
 
+## `hold=CxR` gives the ship that hold for a render (`chassis=<manufacturer>` `weight=` fit that first,
+## `holdmix` stows one crate of each shape, `scrap=` piles). Called once the run exists, before the hold is filled.
+static func apply_hold() -> void:
+	var mk := Harness.arg("chassis")
+	if mk != "":
+		var weights := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM,
+			"heavy": HullData.Weight.HEAVY}
+		Run.fit_chassis(StringName(mk), int(weights.get(Harness.arg("weight", "medium"), 1)) as HullData.Weight)
+	var wh := Harness.arg("hold").split("x")
+	if wh.size() == 2:
+		Run.hull.hold_grid = Vector2i(int(wh[0]), int(wh[1]))
+		Run.repack_hold()
+	if "holdmix" in OS.get_cmdline_user_args():
+		for shape in ["2x2", "4x1", "3x1", "2x1", "1x1", "1x1"]:
+			for row in MaterialTable.all():
+				if String(row.get("cells", "")) == shape:
+					Run.stow(MaterialData.of(row))
+					break
+	# `scrap=10,30`: one scrap pile each, big past a small pile's cap (renders of the piles)
+	var piles := Harness.arg("scrap")
+	if piles != "":
+		for p in Run.piles():
+			Run.take_from_hold(p)
+		for a in piles.split(","):
+			Run.place_in_hold(ScrapPile.of(int(a), int(a) > ScrapPile.SMALL_CAP))
+	# `holdbox=<file.json>`: each hold grid's fit, box by box (`HoldBoxDump`)
+	if Harness.arg("holdbox") != "":
+		var dump: Node = load("res://scripts/sim/HoldBoxDump.gd").new()
+		dump.set("out", Harness.arg("holdbox"))
+		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(dump)
+	if mk != "" or wh.size() == 2:
+		print("[hold] %s, hold %dx%d, %d aboard, %d on the pad" % [Run.hull.name,
+			Run.hold_grid().x, Run.hold_grid().y, Run.cargo.size(), Run.pad.size()])
+
+
 func _cards() -> bool:
 	Router.show_cards()
 	return false
@@ -419,6 +454,7 @@ func _ship() -> bool:
 		if "light" in flags:
 			w = HullData.Weight.LIGHT
 		Run.fit_chassis(&"korvan", w, 0)
+	apply_hold()
 	# Refit is the screen most worth looking at and was the most tedious to reach.
 	# The hold is seeded because the screen is a workbench and an empty hold tests half.
 	# Why: docs/why/DevFlags.md#ship-shot
@@ -502,6 +538,7 @@ func _station() -> bool:
 	here.berths = berths
 	here.manufacturer = berths[0] if not berths.is_empty() else &""
 	here.danger = 5
+	apply_hold()
 	# `full` packs the hold until `hold_full()` says no cell is free, to exercise busy decks.
 	# Why: docs/why/DevFlags.md#station-shot
 	var deep := "full" in OS.get_cmdline_user_args()
@@ -561,6 +598,7 @@ func _salvage() -> bool:
 	for a in OS.get_cmdline_user_args():
 		if a.is_valid_int():
 			many = clampi(int(a), 1, 24)
+	apply_hold()
 	for i in many:
 		Run.stow(LootGen.roll_module(2 + (i % 5), &"", true))
 	for a in OS.get_cmdline_user_args():

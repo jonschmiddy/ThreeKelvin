@@ -367,7 +367,7 @@ func _station() -> void:
 			continue
 		if move.begins_with("sell "):
 			var si := int(move.substr(5))
-			if si >= 0 and si < Run.cargo.size():
+			if si >= 0 and si < Run.cargo.size() and Run.cargo[si] is ModuleData:
 				var m: ModuleData = Run.cargo[si]
 				Run.take_from_hold(m)
 				Run.add_credits(Market.bid(n, m))

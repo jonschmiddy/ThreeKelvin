@@ -83,6 +83,8 @@ func run(tree: SceneTree) -> void:
 		if (a4 as String).begins_with("runseed="):
 			Rng.forced = int((a4 as String).substr(8))
 	Run.start_new_run(&"korvan" if berths.is_empty() else berths[0], 1)
+	# `hold=CxR` (`chassis=` `weight=`): before `full` packs it, so a bigger hold is packed too.
+	DevFlags.apply_hold()
 
 	# Builds the same state as `-- station`, so the two flags photograph one screen.
 	var here: MapGen.MapNode = Run.node_at()
@@ -226,17 +228,6 @@ func run(tree: SceneTree) -> void:
 		print("  flying the %s (a %s)" % [Run.display_name(), Run.hull.name])
 		break
 
-	# A different hold size shows other frames; the test ship's 5x4 only showed the medium one.
-	for a in OS.get_cmdline_user_args():
-		if not (a as String).begins_with("hold="):
-			continue
-		var wh := (a as String).substr(5).split("x")
-		Run.hull.hold_grid = Vector2i(int(wh[0]), int(wh[1]))
-		Run.repack_hold()
-		print("  hold: %dx%d, %d aboard, %d on the pad" % [Run.hold_grid().x,
-			Run.hold_grid().y, Run.cargo.size(), Run.pad.size()])
-		break
-
 	# `nofaults` reaches the NO FAULTS label, which `full` always rolls past.
 	if "nofaults" in OS.get_cmdline_user_args():
 		Run.dross = []
@@ -257,6 +248,10 @@ func run(tree: SceneTree) -> void:
 		if offer == null:
 			offer = LootGen.roll_hull(7)
 		Run.transfer_to_hull(offer)
+		# `hold=CxR`: the new ship's hold the same size as the old, for the fit renders
+		if Harness.arg("hold") != "":
+			Run.hull.hold_grid = Run.old_hull.hold_grid
+			Run.repack_hold()
 		print("  moving: %d stowed, %d still aboard the %s" % [Run.cargo.size(),
 			Run.pad.size(), Run.old_hull.name if Run.old_hull != null else "?"])
 		# the dock opens over the station, as it does in play
