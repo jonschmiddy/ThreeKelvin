@@ -140,7 +140,8 @@ fade up, was the other.
 
 Jon, Nov 29, on Probate's hulls in the depot: "the lighting on the ships isn't really good or even.
 some black spots." Each light and shadow source on a hull was switched off in turn
-(`-- sheet=ShipRoomShot hulldbg=N`: the row light, the moving lights, the crane's shadow) and diffed:
+(`-- sheet=ShipRoomShot hulldbg=N`: the row light, the moving lights, the crane's shadow, which hulls no longer
+take: the-crane-hangs-behind) and diffed:
 the black was none of them. The berth lamps' ship light (light7) is baked as three bands of columns,
 one per berth, each as wide as Korvan's hulls stood in the film, and nothing outside them. A hull
 wider than Korvan's, or one standing where the berths make room (`ShipRoom.berths`), ran past its band
@@ -157,3 +158,13 @@ its medium's pale grey plates (a C's swapped "new plate" most of all) went to bl
 hull's lit colour now rolls off above 0.82 into the white (`1 - exp`) instead of clipping. Korvan's
 hulls barely reach it and are within a few pixels of before. `dbg=4` draws the old rule, both
 changes off, for a before-and-after sheet.
+
+## the-crane-hangs-behind
+
+Jon, Dec 5: "the crane still casts shadows on the three ships." The film's rule kept the hall's berth light off
+every hull column under the crane's load and the cargo drones' load (`crane_cm`, at 0.78 and half that for the
+drones), on every row, so a dark vertical patch rode across the light's middle, the heavy's left half and the
+medium's middle as the crane passed. Found by switching it off (`hulldbg=3`, which now draws the old rule) and
+diffing the frames. The crane and the drones hang near the back wall, behind the ships, so their shadow falls only
+on what is behind them: the wall under the load (`l_static`, rows above the wall's foot) and the deck by the wall
+(the room's air, `RoomAtmos`). A hull, a stand and anything in front of them take none of it (RoomAtmosTest).

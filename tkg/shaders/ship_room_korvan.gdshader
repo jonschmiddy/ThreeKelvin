@@ -32,7 +32,7 @@ uniform sampler2D dy3 : filter_nearest, repeat_disable;
 uniform float tw[24];
 uniform float lk = 1.0;
 uniform float door_lamp = 1.0;
-// the crane's load keeps the lamps off what is under it: its columns (a, b), its foot row, and the
+// the crane's load keeps the lamps off the wall under it: its columns (a, b), its foot row, and the
 // cargo drones' load (centre, half width; half strength); x < -9000 is none
 uniform vec4 crane = vec4(-9999.0, -9999.0, 999.0, 0.0);
 uniform vec2 drone_load = vec2(-9999.0, 0.0);
@@ -64,7 +64,7 @@ uniform vec3 cb2 = vec3(0.0);
 uniform vec2 survey = vec2(0.0);
 // the posts: up to six (x, top, w, h), for the side-lit rule
 uniform vec4 posts[6];
-// a sheet's switch, 0 in play: 1 no row light, 2 no moving light, 3 no crane shadow, 4 the berth's light
+// a sheet's switch, 0 in play: 1 no row light, 2 no moving light, 3 the old crane shadow on hulls, 4 the berth's light
 // cut at its band and no roll-off, the rule before Nov 30. Why: docs/why/ShipRoomKorvan.md#a-hull-takes-its-berths-light
 uniform int dbg = 0;
 uniform float hull_amb = 0.6;
@@ -310,7 +310,9 @@ void fragment() {
 		}
 		vec4 s = texelFetch(lt7, qs, 0) * 255.0 / 96.0;
 		vec3 ls = s.x * 0.72 * lk * WORK + (s.y + s.z) * 0.92 * lk * TUBE;
-		if (dbg != 3) {
+		// the crane and the cargo drones hang behind the ships: their shadow never lands on a hull (Jon, Dec 5)
+		// Why: docs/why/ShipRoomKorvan.md#the-crane-hangs-behind
+		if (dbg == 3) {
 			ls *= 1.0 - 0.78 * crane_cm(float(q.x));
 		}
 		vec2 rows = li.yz;
