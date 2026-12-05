@@ -280,7 +280,7 @@ func _order(id: StringName, r: ShipRoom) -> void:
 	for c in r.under.get_children():
 		if c is ColorRect and (c as ColorRect).material == a._light:
 			light = c.get_index()
-		elif not c is BackBufferCopy and not a.nodes.has(c):
+		elif not c is BackBufferCopy and not (c is CanvasItem and a.nodes.has(c as CanvasItem)):
 			last_room = c.get_index()
 	h._ok("%s: the light pass (%d) after every layer of the room's own (%d)" % [id, light, last_room], light > last_room)
 	if a._early != null:
