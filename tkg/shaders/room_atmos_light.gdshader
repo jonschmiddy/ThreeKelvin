@@ -83,12 +83,13 @@ float walker_shadow(vec2 g, float h, vec2 p) {
 		vec2 u = d / dl;
 		vec2 q = vec2(p.x - f.x, (p.y - f.y) / KD);
 		float along = dot(q, u);
-		float len = clamp(36.0 * dl / max(h - 36.0, 10.0), 5.0, 70.0);
+		// longer than a high lamp would truly throw, so it reads at the game's scale
+		float len = clamp(10.0 + 0.5 * dl + 36.0 * dl / max(h - 36.0, 10.0), 10.0, 70.0);
 		if (along < -1.0 || along > len) {
 			continue;
 		}
 		float across = abs(q.x * u.y - q.y * u.x);
-		if (across < 2.4 - 1.2 * along / len) {
+		if (across < 3.0 - 1.5 * along / len) {
 			s = max(s, 0.75 - 0.35 * along / len);
 		}
 	}
