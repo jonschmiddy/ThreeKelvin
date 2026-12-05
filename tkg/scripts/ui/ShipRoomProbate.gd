@@ -203,6 +203,17 @@ func frame() -> int:
 	return ShipRoomProbateLine.frame_of(t)
 
 
+## The work burning at room time `at` (`RoomAtmos`): each lift's welder or grinder on its own beat
+## (`ShipRoomProbateLift.welder_at`, the rule its picture, light, sparks and sound all read).
+func atmos_work(at: float) -> Array[Array]:
+	var out: Array[Array] = []
+	for j in ShipRoomProbateLift.WSPOTS.size():
+		var w := ShipRoomProbateLift.welder_at(j, at)
+		if w.on:
+			out.append([Vector2(w.tip), 1 if w.kind == &"grind" else 0, float(w.floor_y)])
+	return out
+
+
 func _tick(_dt: float) -> void:
 	var f := frame()
 	if f != _shown:
