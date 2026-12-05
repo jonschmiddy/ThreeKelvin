@@ -221,7 +221,9 @@ lamp, whose outages and flickers were already its soul, gets a brownout once a l
 The ship pointed at (or picked) gets a soft light from above: its own colours lit, strongest at its top and gone by
 its belly, stepped in thirds, at the hover's own level. The others take a flat step darker. Both are drawn from the
 sets' casters first in `above` (under the front crew), and the light again straight after the hover's sharp copy,
-which is drawn over the blur. Nothing moves: no stand, no hull, no click box (RoomAtmosTest).
+which is drawn over the blur. That sharp copy (`YardFront.Ghost`) is lit as the hull on its posts is: it takes the
+hull's own per-hull light values (Korvan's berth band and rows, the other rooms' rows). Before Dec 5 it fell back to
+the shader's defaults, so a pointed-at Korvan hull lost its top light and read as shaded (Jon's screenshot). Nothing moves: no stand, no hull, no click box (RoomAtmosTest).
 
 ## round-2
 
@@ -236,10 +238,13 @@ be clicked; every one comes from a thing the room already draws.
   walker's feet away from the lamp's spot on the deck, as long as he is tall against the lamp's height, so it swings
   round him as he passes under it. The Old hangar has no crew.
 - **Arc flash** (`flash`): each burning weld is a point of blue-white light on the deck round its welder and on
-  the hull pixels within 40 px, flickering a level each frame (off, low, full, bright); the crew's shadows are cut
+  the hull pixels within 60 px, flickering a level each frame (off, low, full, bright); the crew's shadows are cut
   from it too, so they jump with it.
-- **Crane shadow** (`crane`, Korvan): under the crane's load a band of the deck by the wall
-  and the hulls' top rows go a step darker, moving with it.
+- **Crane shadow** (`crane`, Korvan): the crane hangs in the background, behind the ships (Jon, Dec 5: its shadow
+  must never land on a hull, a stand or anything in front of it). So it is only in the light pass, which is drawn in
+  `under` before every stand and hull: a band of the back wall just under its load (lit by the lamps over and in
+  front of it) and of the deck by the wall, moving with it. A first try darkened the hulls' tops under it; that was
+  wrong and is gone (RoomAtmosTest checks no layer over the hulls carries it).
 - **Heavy things shake dust** (`shake`): Korvan's crane checking over the heavy (7.2 s and 22.2 s) and Probate's
   cutters' lift coming to rest each throw a second of dust sifting off the rafters over it.
 - **Screens are live** (`screens`): Korvan's console gets a scan line rolling down it and a refresh flicker every

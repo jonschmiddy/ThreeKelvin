@@ -181,8 +181,32 @@ func _round2(id: StringName, r: ShipRoom) -> void:
 			odd += 1 if a._arcs.size() > welds else 0
 		h._ok("%s: an arc flashes only while its weld burns (%d frames otherwise)" % [id, odd], odd == 0)
 	if id == &"korvan":
+		_crane_behind(r)
 		h._ok("korvan: the crane checking shakes dust off the rafters (%d motes in 12 s)" %
 			a.births.by_kind.get(RoomAtmos.Kind.SIFT, 0), a.births.by_kind.get(RoomAtmos.Kind.SIFT, 0) > 0)
+
+
+## Korvan's crane hangs behind the ships (Jon, Dec 5): its shadow is only in the light pass, which is drawn in
+## `under` before every stand and hull, and nothing the air draws over the hulls carries it.
+func _crane_behind(r: ShipRoom) -> void:
+	var a := r.atmos
+	r.t = 7.0
+	a.tick()
+	var on := (a._light.get_shader_parameter(&"crane") as Vector4).z > 0.0
+	var over := 0
+	for n in a.nodes:
+		var m := n.material as ShaderMaterial
+		if n.get_parent() == r.above and m != null and m.shader != null and "uniform vec4 crane" in m.shader.code:
+			over += 1
+	h._ok("korvan: the crane's shadow falls in the light pass behind the stands (%s) and on no hull or stand pixel (%d layers over them carry it)" % [on, over],
+		on and over == 0 and a._light.get_shader_parameter(&"crane") != null and _in_under(r, a._light))
+
+
+func _in_under(r: ShipRoom, m: ShaderMaterial) -> bool:
+	for c in r.under.get_children():
+		if c is CanvasItem and (c as CanvasItem).material == m:
+			return true
+	return false
 
 
 func _sparks(a: RoomAtmos) -> int:

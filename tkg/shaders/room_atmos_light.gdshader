@@ -33,8 +33,9 @@ uniform float flash = 0.0;
 // each arc: x, y, its deck row, its level this frame
 uniform vec4 arcs[4];
 uniform int n_arcs = 0;
-// the crane's load: left, right, strength, foot row
+// the crane's load: left, right, strength, foot row; and its top row
 uniform vec4 crane = vec4(-99.0, -99.0, 0.0, 0.0);
+uniform float crane_top = 0.0;
 
 varying vec2 fp;
 
@@ -142,6 +143,7 @@ void fragment() {
 	vec3 pool = vec3(0.0);
 	vec3 air = vec3(0.0);
 	bool deck = p.y > foot;
+	float walk_sh = 0.0;
 	for (int i = 0; i < MAX_LAMPS; i++) {
 		if (i >= n_lamps) {
 			break;
@@ -152,8 +154,12 @@ void fragment() {
 		vec3 c = lc[i].rgb * lc[i].a;
 		if (deck && pools > 0.0) {
 			float pl = pool_of(i, p, march > 0);
+			// a walker's shadow where this lamp's cone meets the deck: its own pool gone, and the room's baked
+			// light there a step darker
 			if (pl > 0.0 && shadows > 0.0) {
-				pl *= 1.0 - step6(walker_shadow(vec2(la[i].x, lb[i].z), lb[i].y, p), p);
+				float ws = walker_shadow(vec2(la[i].x, lb[i].z), lb[i].y, p);
+				pl *= 1.0 - ws;
+				walk_sh = max(walk_sh, ws);
 			}
 			pool += c * pl;
 		}
@@ -170,19 +176,29 @@ void fragment() {
 			}
 			vec4 a = arcs[i];
 			vec2 q = vec2(p.x - a.x, (p.y - a.z) / KD);
-			float e = a.w * pow(clamp(1.0 - length(q) / 110.0, 0.0, 1.0), 2.0);
+			float e = a.w * pow(clamp(1.0 - length(q) / 120.0, 0.0, 1.0), 1.6);
 			if (e > 0.0) {
-				e *= 1.0 - walker_shadow(a.xz, a.z - a.y, p);
-				arc += vec3(0.7, 0.85, 1.0) * step6(e, p) * 0.8;
+				float ws = walker_shadow(a.xz, a.z - a.y, p);
+				e *= 1.0 - ws;
+				walk_sh = max(walk_sh, ws * a.w);
+				arc += vec3(0.7, 0.85, 1.0) * step6(e, p) * 1.3;
 			}
 		}
 	}
-	// the crane's shadow on the deck by the wall, under its load
-	if (deck && crane.z > 0.0) {
+	// the crane's shadow: it hangs behind the ships, so it falls only on the back wall behind its load (a little
+	// below it, from the lamps over and in front of it) and the deck by the wall; this pass is drawn before every
+	// stand and hull, so it never lands on one
+	if (crane.z > 0.0) {
 		float across = smoothstep(crane.x - 12.0, crane.x + 6.0, p.x) * (1.0 - smoothstep(crane.y - 6.0, crane.y + 12.0, p.x));
-		float band = 1.0 - smoothstep(foot + 6.0, foot + 34.0, p.y);
+		float band = 0.0;
+		if (deck) {
+			band = 1.0 - smoothstep(foot + 6.0, foot + 34.0, p.y);
+		} else if (p.y > crane_top + 6.0 && !(p.y < crane.w && p.x >= crane.x && p.x <= crane.y)) {
+			band = (1.0 - smoothstep(crane.w + 4.0, crane.w + 22.0, p.y)) * 0.8;
+		}
 		sh = max(sh, step6(across * band * crane.z * 0.4, p));
 	}
+	sh = max(sh, step6(walk_sh * 0.42, p));
 	vec3 o = dst * (1.0 - sh) * (1.0 + pool * pools + arc) + air * haze;
 	if (mist > 0.0) {
 		float m = step6(mist_at(p), p) * mist;

@@ -65,7 +65,6 @@ var _pick_k := 0.0
 var _pick_nodes: Array[RoomAtmosFx.PickLit] = []
 var _pick_t0 := -1.0
 var _hull_add: Array[RoomAtmosFx.PickLit] = []
-var _hull_mul: Array[RoomAtmosFx.PickLit] = []
 var _door_mat: ShaderMaterial
 var _arcs := PackedVector4Array()
 var _ws_at := -1.0
@@ -343,21 +342,17 @@ func _build_pick() -> void:
 	nodes.append(ghost_lit)
 
 
-## Round 2 on the hulls: an arc's flash and the crane's shadow (a caster each, lit or darkened), your pick waking.
+## Round 2 on the hulls: an arc's flash (a caster each, lit), your pick waking. (The crane hangs behind the ships:
+## its shadow is in the light pass, under every stand, so it never lands on one.)
 func _build_hulls() -> void:
-	if amount(&"flash") > 0.0 or amount(&"crane") > 0.0:
+	if amount(&"flash") > 0.0:
 		for i in 3:
 			var a := ShaderMaterial.new()
 			a.shader = preload("res://shaders/room_atmos_hullfx.gdshader")
 			a.set_shader_parameter(&"mode", 0)
-			var m := ShaderMaterial.new()
-			m.shader = preload("res://shaders/room_atmos_hullfx_mul.gdshader")
 			var na := RoomAtmosFx.PickLit.new(a)
-			var nm := RoomAtmosFx.PickLit.new(m)
-			_add(room.above, nm, 0)
-			_add(room.above, na, 1)
+			_add(room.above, na, 0)
 			_hull_add.append(na)
-			_hull_mul.append(nm)
 	if amount(&"wake") > 0.0:
 		wake = RoomAtmosFx.WakeLit.new()
 		_add(room.above, wake, 0)
@@ -452,10 +447,9 @@ func _set_casters(ss: Array[YardStandSet]) -> void:
 	for i in _pick_nodes.size():
 		var j := i / 2
 		_pick_nodes[i].show_set(ss[j] if j < ss.size() else null, texs[j] if j < texs.size() else null)
-	for arr: Array[RoomAtmosFx.PickLit] in [_hull_add, _hull_mul]:
-		for j in arr.size():
-			arr[j].show_set(ss[j] if j < ss.size() else null, texs[j] if j < texs.size() else null)
-			arr[j].set_k(1.0)
+	for j in _hull_add.size():
+		_hull_add[j].show_set(ss[j] if j < ss.size() else null, texs[j] if j < texs.size() else null)
+		_hull_add[j].set_k(1.0)
 
 
 func _place_mirrors() -> void:
@@ -865,14 +859,12 @@ func _tick_round2(t: float) -> void:
 		var c: Rect2 = room.atmos_crane(t)
 		if c.size.x > 0.0:
 			crane = Vector4(c.position.x, c.end.x, minf(1.0, amount(&"crane") * 1.6), c.end.y)
+			_light.set_shader_parameter(&"crane_top", c.position.y)
 	_light.set_shader_parameter(&"crane", crane)
 	for na in _hull_add:
 		(na.material as ShaderMaterial).set_shader_parameter(&"arcs", arcs)
 		(na.material as ShaderMaterial).set_shader_parameter(&"n_arcs", n)
 		na.queue_redraw()
-	for nm in _hull_mul:
-		(nm.material as ShaderMaterial).set_shader_parameter(&"crane", crane)
-		nm.queue_redraw()
 	if wake != null:
 		var k := _pick_k * minf(1.0, amount(&"wake") * 1.6)
 		var since := t - _pick_t0 if _pick_t0 >= 0.0 else 0.0
