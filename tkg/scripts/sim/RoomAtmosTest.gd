@@ -6,10 +6,10 @@ extends Node
 ## `atmos=off` and GRAPHICS LOW building what they say; Jon's Dec 5 picks. Counts work, never times it.
 ## Why: docs/why/RoomAtmos.md#one-kit
 
-## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (Korvan's metal swapped for the wet deck and its
+## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (and Solari's levels page) (Korvan's metal swapped for the wet deck and its
 ## steam moved to the crane, Solari's dust cut, Probate's metal kept on, the Old hangar's steam to its pipe).
 const JON := {
-	&"korvan": [50, 0, 100, 50], &"solari": [35, 50, 0, 100], &"probate": [20, 50, 100, 100], &"old": [35, 0, 100, 50],
+	&"korvan": [50, 0, 100, 50], &"solari": [50, 100, 0, 100], &"probate": [20, 50, 100, 100], &"old": [35, 0, 100, 50],
 }
 ## Dec 5's cuts: these dials at 0.
 const CUT := {&"korvan": [&"embers", &"sparks"], &"solari": [&"dust"], &"old": [&"metal", &"sparks", &"embers"],
@@ -140,8 +140,13 @@ func _room_alone(id: StringName) -> void:
 			a.births.by_kind.get(RoomAtmos.Kind.DRIP, 0)], a.births.by_kind.get(RoomAtmos.Kind.FLAKE, 0) > 0
 			and a.births.by_kind.get(RoomAtmos.Kind.DRIP, 0) > 0)
 	else:
+		# (a room whose spark, bounce, cool and weld-ember dials are all 0 leaves its sparks to its own drawing)
+		var throws := 0.0
+		for k: StringName in [&"sparks", &"bounce", &"cool"]:
+			throws += a.amount(k)
+		throws += a.amount(&"embers") if a.scene.get("embers", &"") == &"weld" else 0.0
 		h._ok("%s: the work burns on %d of 360 frames and throws %d sparks or embers" % [id, lit_frames, born],
-			lit_frames > 0 and born > 0)
+			lit_frames > 0 and (born > 0) == (throws > 0.0))
 		h._ok("%s: nothing thrown on a frame the work is idle (%d)" % [id, odd], odd == 0)
 	_free(r)
 

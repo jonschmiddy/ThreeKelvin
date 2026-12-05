@@ -8,15 +8,15 @@ extends RefCounted
 
 ## Jon's values (Dec 4 evening) for haze, metal, dust and steam, his Dec 5 cuts and swaps (Korvan's embers and
 ## the kit's sparks, Solari's dust, the Old hangar's metal and sparks; Probate's and Old's embers become slag and
-## rust), and the new layers at a first value near 50 for him to set on the levels page.
+## rust), the new layers near 50 for the levels page, and Solari at the levels he picked there.
 ## Why: docs/why/RoomAtmos.md#dec-5-picks
 const DIALS := {
 	&"korvan": {haze = 50, metal = 0, dust = 100, steam = 50, embers = 0, sparks = 0, shimmer = 20, shade = 30, mist = 15,
 		plate = 50, wet = 50, drips = 50, tired = 50, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 0, rust = 0,
 		wake = 50, shadows = 50, flash = 50, crane = 50, shake = 50, screens = 50, door = 50},
-	&"solari": {haze = 35, metal = 50, dust = 0, steam = 100, embers = 35, sparks = 40, shimmer = 20, shade = 30, mist = 15,
-		plate = 50, wet = 0, drips = 0, tired = 0, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 0, rust = 0,
-		wake = 50, shadows = 50, flash = 50, crane = 0, shake = 0, screens = 0, door = 50},
+	&"solari": {haze = 50, metal = 100, dust = 0, steam = 100, embers = 35, sparks = 0, shimmer = 100, shade = 100,
+		mist = 100, plate = 0, wet = 0, drips = 0, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 50, slag = 0,
+		rust = 0, wake = 50, shadows = 0, flash = 0, crane = 0, shake = 0, screens = 0, door = 0},
 	&"probate": {haze = 20, metal = 50, dust = 100, steam = 100, embers = 0, sparks = 40, shimmer = 20, shade = 30, mist = 15,
 		plate = 50, wet = 0, drips = 50, tired = 0, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 50, rust = 0,
 		wake = 50, shadows = 50, flash = 50, crane = 0, shake = 50, screens = 50, door = 50},
