@@ -14,6 +14,7 @@ render_mode unshaded, blend_add;
 //   7 a rust flake: fluttering down from the roof, lit by the lamps, lying a moment on the deck
 //   8 slag: a glowing drop off a torch cut, cooling as it falls, a dot on the deck after
 //   9 dust a walker kicks up: a few px up, slowing, settling, lit by the lamps
+//  10 dust shaken off the rafters by something heavy landing: sifting down as a flake does
 // A thing on the deck behind a stand (its floor row above the stand's feet) is hidden where the stand is.
 // Why: docs/why/RoomAtmos.md#work
 
@@ -33,6 +34,7 @@ uniform float drips = 0.0;
 uniform float rust = 0.0;
 uniform float slag = 0.0;
 uniform float stir = 0.0;
+uniform float shake = 0.0;
 
 const float G = 320.0;
 const float HALF = 8.0;
@@ -96,7 +98,7 @@ vec2 pos(float age) {
 	if (k == 3) {
 		return floor(vec2(a.x, min(b.w, a.y + 0.5 * G * age * age)));
 	}
-	if (k == 7) {
+	if (k == 7 || k == 10) {
 		// a steady fall, swinging a pixel or two sideways as it tumbles, flat on the deck at the end
 		float y = min(b.w, a.y + a.w * age);
 		float ta = min(age, (b.w - a.y) / a.w);
@@ -265,6 +267,13 @@ void fragment() {
 		float down = (b.w - a.y) / a.w;
 		float on = age > down ? lv3(1.0 - (age - down) / max(0.1, b.y - down)) : 1.0;
 		c = rust_col * lit_at(q, 0.14) * on * rust;
+	} else if (k == 10) {
+		if (pos(age) != q || behind(q, b.w)) {
+			discard;
+		}
+		float down = (b.w - a.y) / a.w;
+		float on = age > down ? lv3(1.0 - (age - down) / max(0.1, b.y - down)) : 1.0;
+		c = dust_col * lit_at(q, 0.3) * on * shake;
 	} else if (k == 9) {
 		if (pos(age) != q) {
 			discard;

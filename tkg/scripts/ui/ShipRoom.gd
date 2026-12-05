@@ -285,6 +285,22 @@ func atmos_cuts(_at: float) -> Array[Array]:
 	return []
 
 
+## The room's own back door at room time `at`, when it draws its opening itself, or null.
+func atmos_door(_at: float) -> RoomAtmos.Door:
+	return null
+
+
+## The crane's load at room time `at` (its shadow), or an empty rect.
+func atmos_crane(_at: float) -> Rect2:
+	return Rect2()
+
+
+## Something heavy landing on the frame of room time `at` (dust shaken off the rafters): each (x, the rafters'
+## row, strength).
+func atmos_thumps(_at: float) -> Array[Vector3]:
+	return []
+
+
 ## The room's own drip sources, when its puddles are its own: each (x, the drop's first row, the puddle's row).
 func atmos_drips() -> Array[Vector3]:
 	return []

@@ -544,6 +544,11 @@ func _notification(what: int) -> void:
 		hovered.emit(false)
 
 
+## The hull's view on its posts, or null for a tarp (the room's air wakes its lights).
+func view() -> ShipView:
+	return _view
+
+
 ## The lit material the sharp copy over the blur draws with.
 func sharp_material() -> Material:
 	return room.hull_material() if room != null else null

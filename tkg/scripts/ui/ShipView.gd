@@ -578,6 +578,16 @@ func setup_preview(h: HullData, view_height: int = 0, k: int = 1) -> void:
 		_sized = true
 	refresh()
 
+## The hull this view shows (the ship-select room's pick light wakes its lights and engines).
+func shown_hull() -> HullData:
+	return _hull()
+
+
+## The view's pixel scale.
+func px_scale() -> int:
+	return _k
+
+
 func _hull() -> HullData:
 	return _b().hull
 

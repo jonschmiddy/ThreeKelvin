@@ -130,6 +130,7 @@ func _room_alone(id: StringName) -> void:
 			dark_frames += 1 if lv <= 0.0 else 0
 			dark_ok = dark_ok and (lv > 0.0 or a._lc[0].w <= 0.0)
 	_steam_sources(id, r)
+	_round2(id, r)
 	if id == &"solari":
 		_solari_tip(r as ShipRoomSolari)
 	if id == &"old":
@@ -143,6 +144,45 @@ func _room_alone(id: StringName) -> void:
 			lit_frames > 0 and born > 0)
 		h._ok("%s: nothing thrown on a frame the work is idle (%d)" % [id, odd], odd == 0)
 	_free(r)
+
+
+## Round 2 (Jon, Dec 5): each room's back door belongs to its wall and opens and shuts, its light only while
+## open; an arc flashes only while a weld burns; Korvan's crane shakes dust down when it checks.
+func _round2(id: StringName, r: ShipRoom) -> void:
+	var a := r.atmos
+	var d: Dictionary = a.scene.get("door", {})
+	if a.amount(&"door") > 0.0 and not d.is_empty():
+		var own := bool(d.get("own", false))
+		var rect: Rect2i = r.atmos_door(0.0).rect if own else d["rect"]
+		var opens := false
+		var shuts := false
+		var dark_ok := true
+		for f in 30 * 30:
+			var st := r.atmos_door(f / 30.0) if own else RoomAtmos.door_cycle(d, f / 30.0)
+			opens = opens or st.open >= 1.0
+			shuts = shuts or (opens and st.open <= 0.0)
+		r.t = 0.0
+		for f in 60:
+			r.t = f / 30.0 + 100.0
+			a.tick()
+			var st := r.atmos_door(r.t) if own else RoomAtmos.door_cycle(d, r.t)
+			dark_ok = dark_ok and (st.open > 0.0 or a._lc[a.door_lamp].w <= 0.0)
+		h._ok("%s: its back door %s stands on its wall, opens, shuts, and lights the deck only while open" % [id, rect],
+			rect.end.y <= ShipRoom.WALL_FOOT + 6 and rect.position.y > 0 and a.door_lamp >= 0 and opens and shuts
+			and dark_ok)
+	if a.amount(&"flash") > 0.0:
+		var odd := 0
+		for f in 120:
+			r.t = f / 30.0
+			a.tick()
+			var welds := 0
+			for w: Array in r.atmos_work(r.t):
+				welds += 1 if int(w[1]) == 0 else 0
+			odd += 1 if a._arcs.size() > welds else 0
+		h._ok("%s: an arc flashes only while its weld burns (%d frames otherwise)" % [id, odd], odd == 0)
+	if id == &"korvan":
+		h._ok("korvan: the crane checking shakes dust off the rafters (%d motes in 12 s)" %
+			a.births.by_kind.get(RoomAtmos.Kind.SIFT, 0), a.births.by_kind.get(RoomAtmos.Kind.SIFT, 0) > 0)
 
 
 func _sparks(a: RoomAtmos) -> int:
@@ -308,5 +348,7 @@ func _pick_light(y: YardFront) -> void:
 		still = still and s.position == at[i]
 		i += 1
 	h._ok("the pick light moves no stand", still)
+	h._ok("your pick wakes up: its idle engines found (%d nozzles), lit over the sharp copy" % a.wake.nozzles.size(),
+		a.wake == null or (a.wake.k > 0.0 and a.ghost_wake.get_index() == y._ghost.get_index() + 2))
 	y._on_hover(HullData.Weight.HEAVY, false)
 	await Harness.frames(get_tree(), 20)

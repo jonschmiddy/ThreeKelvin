@@ -219,3 +219,113 @@ class PickLit extends Control:
 		if k <= 0.0 or tex == null or set_node == null or not is_instance_valid(set_node):
 			return
 		draw_texture(tex, set_node.position)
+
+
+## Your pick wakes up (`RoomAtmos`): the pointed-at ship's running lights blink on in a short stutter and then
+## run as the hull's own; its engines idle with a faint glow at each nozzle, flickering 10 times a second.
+## Why: docs/why/RoomAtmos.md#round-2
+class WakeLit extends Control:
+	var set_node: YardStandSet = null
+	var k := 0.0
+	var t := 0.0
+	var since := 0.0
+	## Each nozzle in the frame (x, y, the flame's side: -1 left, 1 right), for the heat behind it.
+	var nozzles: Array[Vector3] = []
+	var _hull: HullData = null
+
+	func _init() -> void:
+		RoomAtmosFx.ignore(self)
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = m
+
+	func show_wake(s: YardStandSet, level: float, at: float, from: float) -> void:
+		if s != set_node:
+			set_node = s
+			_find()
+		k = level if set_node != null and is_instance_valid(set_node) and set_node.view() != null else 0.0
+		t = at
+		since = from
+		queue_redraw()
+
+	func _origin() -> Vector2:
+		return set_node.position + set_node.view().position
+
+	func _find() -> void:
+		nozzles.clear()
+		_hull = null
+		if set_node == null or not is_instance_valid(set_node) or set_node.view() == null:
+			return
+		var v: ShipView = set_node.view()
+		_hull = v.shown_hull()
+		var fx := ThrusterFx.for_view(_hull, false) if _hull != null and _hull.has_exhaust() else null
+		if fx == null:
+			return
+		for nz: Dictionary in fx.nozzles:
+			for q: Vector2 in (nz.pts as PackedVector2Array):
+				var at := _origin() + v.canvas_to_local(q)
+				nozzles.append(Vector3(at.x, at.y, float(nz.get("dir", -1))))
+
+	func _draw() -> void:
+		if k <= 0.0 or _hull == null or set_node == null or not is_instance_valid(set_node):
+			return
+		# the lights come on in a stutter: off, on, off, on and staying
+		var on := since > 0.15 and not (since > 0.3 and since < 0.42) and not (since > 0.55 and since < 0.6)
+		var v: ShipView = set_node.view()
+		if on and HullGrade.key_for(_hull) != "":
+			draw_set_transform(_origin() + v.canvas_to_local(Vector2.ZERO), 0.0, Vector2.ONE * float(v.px_scale()))
+			HullGrade.draw_lights(self, _hull, t, 1.0)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# the idle glow, a little after the lights
+		var g := clampf((since - 0.4) / 0.6, 0.0, 1.0) * k
+		if g <= 0.0:
+			return
+		var f := int(floorf(t * 10.0))
+		for i in nozzles.size():
+			var n := nozzles[i]
+			var fl := 0.75 + 0.25 * RoomAtmosFx.hash1(f * 3.0 + i)
+			var e := 0.55 * g * fl
+			var c := Color(1.0 * e, 0.62 * e, 0.3 * e)
+			var x := int(n.x + n.z)
+			var y := int(n.y)
+			draw_rect(Rect2(x, y, 1, 1), Color(c.r * 1.4, c.g * 1.4, c.b * 1.4))
+			for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				draw_rect(Rect2(x + o.x, y + o.y, 1, 1), Color(c.r * 0.6, c.g * 0.6, c.b * 0.6))
+			draw_rect(Rect2(x + int(n.z) * 2, y, 1, 1), Color(c.r * 0.35, c.g * 0.35, c.b * 0.35))
+
+
+## A back door's strobes (`RoomAtmos`): two amber lamps over its corners turning in turn while it moves and
+## stands open, each a pixel pair and a stepped glow on the wall round it.
+class DoorFx extends Control:
+	var rect := Rect2i()
+	var on := false
+	var t := 0.0
+	var k := 1.0
+
+	func _init() -> void:
+		RoomAtmosFx.ignore(self)
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = m
+
+	func show_door(r: Rect2i, strobing: bool, at: float, level: float) -> void:
+		rect = r
+		on = strobing
+		t = at
+		k = level
+		queue_redraw()
+
+	func _draw() -> void:
+		if not on or rect.size.x <= 0:
+			return
+		var f := int(floorf(t * 6.0))
+		for side in 2:
+			if (f + side) % 2 == 1:
+				continue
+			var x := rect.position.x - 3 if side == 0 else rect.end.x + 1
+			var y := rect.position.y - 4
+			draw_rect(Rect2(x, y, 2, 2), Color(1.0 * k, 0.62 * k, 0.18 * k))
+			for r: int in [2, 4]:
+				var a := (0.22 if r == 2 else 0.1) * k
+				draw_rect(Rect2(x - r, y - r / 2, 2 + 2 * r, 2 + r), Color(1.0 * a, 0.62 * a, 0.18 * a))
