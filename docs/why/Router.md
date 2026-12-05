@@ -1072,3 +1072,12 @@ bed (`yard_bed`, `YardSound`) under every level. So the hull pick asks for
 screen announcing departures read wrong. LAUNCH lands on LOCAL, whose star
 room and run cue take over; the title's own `&"menu"` brings the title cue
 back.
+
+## Disabled
+
+Jon, Dec 2: a DISABLED ship's pilot "stays in the session and watches the map". Every
+death path already ends in `show_game_over`; a wreck turns it into `show_disabled`, the star
+chart (it draws every ship, the wreck in red) with the TowBar saying DISABLED. The HUD's
+STARCHART and PARTY work; LOCAL, SECTOR, the ship and the station send it back to the chart.
+No jump is offered, as `Run.can_jump_to` asks `not dead`. `wreck_moved` redraws the chart
+where the tow put it; `towed_in` shows the station's map once the station has repaired it.

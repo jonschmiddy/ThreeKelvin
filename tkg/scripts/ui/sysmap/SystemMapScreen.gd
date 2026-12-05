@@ -166,6 +166,8 @@ func _init() -> void:
 	strip_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_strip.add_child(strip_gap)
 	# ONE VIEW BUTTON holds the switches and the key (Jon, Nov 28, 5B). Why: docs/why/ViewMenu.md#one-view-button
+	# HITCH a partner's wreck here, one press (Jon, Dec 2). Why: docs/why/TowBar.md#tow-bar
+	_strip.add_child(TowBar.make(true))
 	view_menu = ViewMenu.new()
 	_strip.add_child(view_menu)
 	_names_btn = view_menu.add_switch(Widgets.button("", _on_names))

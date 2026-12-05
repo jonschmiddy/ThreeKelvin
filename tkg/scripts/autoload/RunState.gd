@@ -142,6 +142,15 @@ var started_at: float = 0.0
 var won: bool = false
 var dead: bool = false
 var death_reason: String = ""
+## CO-OP ONLY: lost, but a partner can tow the wreck to a station (Jon, Dec 2). `dead` is set
+## too, so every door a lost ship shuts stays shut. Never saved. Why: docs/why/RunState.md#disabled
+var disabled: bool = false
+## CO-OP ONLY: the partner whose wreck this ship tows, or 0. Set by `Net`; never saved.
+var towing: int = 0
+## Each jump with a wreck in tow burns this many times the fuel (Jon, Dec 2).
+const TOW_FUEL := 2
+## A wreck towed into a station is repaired to this share of its hull, free (Jon, Dec 2).
+const TOW_REPAIR := 0.25
 
 ## Counts arrivals from outside only, so unbolting a part never re-offers it as salvage. Not saved.
 ## Why: docs/why/RunState.md#salvage-rail-dismissal
@@ -313,6 +322,8 @@ func start_new_run(manufacturer: StringName = &"", w: int = -1) -> void:
 	started_at = Time.get_unix_time_from_system()
 	won = false
 	dead = false
+	disabled = false
+	towing = 0
 	death_reason = ""
 	found_hull = null
 	hulls_bought = 0
@@ -1862,9 +1873,59 @@ func scrap_found_hull() -> bool:
 
 
 func die(reason: String) -> void:
+	# (a wreck has nothing more to lose: only `give_up` ends it)
+	if disabled:
+		return
+	# In a party with a partner still flying, a loss is a wreck to tow. Why: docs/why/RunState.md#disabled
+	if not dead and Net.revive_open():
+		disable(reason)
+		return
 	dead = true
 	death_reason = reason
 	Sig.run_ended.emit(false, reason)
+
+
+## Lost in a party: a wreck where it stopped. The suspend save goes now, as a death's does.
+func disable(reason: String) -> void:
+	dead = true
+	disabled = true
+	towing = 0
+	death_reason = reason
+	SaveGame.clear()
+	log_line("Disabled. A partner can tow you to a station.", &"big")
+	Sig.ship_changed.emit()
+
+
+## A disabled ship's run ends as a death's does: the party is gone, or its pilot left.
+func give_up() -> void:
+	if not disabled:
+		return
+	disabled = false
+	Sig.run_ended.emit(false, death_reason)
+
+
+## The tow moved the wreck. Only where it is: no jump, no fuel, no arrival.
+func towed_to(index: int) -> void:
+	if not disabled or index < 0 or index >= map.size():
+		return
+	at = index
+	Sig.ship_changed.emit()
+
+
+## Towed into a station: back in the run there at `TOW_REPAIR` of the hull, free.
+func tow_repaired(index: int) -> void:
+	if not disabled or index < 0 or index >= map.size():
+		return
+	towed_to(index)
+	disabled = false
+	dead = false
+	death_reason = ""
+	hp = maxi(1, int(max_hp() * TOW_REPAIR))
+	map[index].visited = true
+	chart_from(map[index])
+	log_line("Towed in. The station repaired the hull to %d/%d, free." % [hp, max_hp()], &"good")
+	Sig.ship_changed.emit()
+	Sig.resources_changed.emit()
 
 func win() -> void:
 	won = true
@@ -2516,8 +2577,10 @@ func buy_refuel(n: MapGen.MapNode) -> bool:
 	fuel += int(o.units)
 	return true
 
-func fuel_cost_to(n: MapGen.MapNode) -> int:
-	return _hop_cost(node_at(), n)
+## Doubled with a wreck in tow (`TOW_FUEL`); `towed` false asks what it costs alone.
+func fuel_cost_to(n: MapGen.MapNode, towed: bool = true) -> int:
+	var c := _hop_cost(node_at(), n)
+	return c * TOW_FUEL if towed and towing != 0 else c
 
 ## Nothing reads or writes this any more; it stays only so the sims that still `.clear()` it parse.
 var _range_cache: Dictionary = {}
@@ -2685,13 +2748,13 @@ func jump_range() -> float:
 
 ## See it, afford it, reach it; the base radius guarantees some jump is always legal.
 ## Why: docs/why/RunState.md#can-jump-to
-func can_jump_to(n: MapGen.MapNode) -> bool:
-	return n.sensed and reachable(n) and fuel >= fuel_cost_to(n)
+func can_jump_to(n: MapGen.MapNode, towed: bool = true) -> bool:
+	return not dead and n.sensed and reachable(n) and fuel >= fuel_cost_to(n, towed)
 
 ## True while at least one link out of the current node is affordable.
-func has_legal_jump() -> bool:
+func has_legal_jump(towed: bool = true) -> bool:
 	for n in map:
-		if can_jump_to(n):
+		if can_jump_to(n, towed):
 			return true
 	return false
 
@@ -2700,7 +2763,8 @@ func has_legal_jump() -> bool:
 func check_stranded() -> void:
 	if dead or won:
 		return
-	if not has_legal_jump():
+	# (a tow too dear is not adrift: unhitching leaves the jumps the tank can pay for)
+	if not has_legal_jump(false):
 		die("Adrift. The tank ran dry between stars.")
 
 func jump_to(index: int) -> void:

@@ -46,7 +46,7 @@ import {
 
 // Must match NetTransport.MAX_PLAYERS — see the note there. Both ends police
 // the door, so a mismatch is a player this lets in that the host turns away.
-const MAX_PLAYERS = 8;
+const MAX_PLAYERS = 7;
 const HOST_ID = 1;
 
 // Frame types. Byte 0 of every message.
