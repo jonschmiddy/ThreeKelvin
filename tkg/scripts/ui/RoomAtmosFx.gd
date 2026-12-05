@@ -295,7 +295,7 @@ class WakeLit extends Control:
 			draw_rect(Rect2(x + int(n.z) * 2, y, 1, 1), Color(c.r * 0.35, c.g * 0.35, c.b * 0.35))
 
 
-## A back door's strobes (`RoomAtmos`): two amber lamps over its corners turning in turn while it moves and
+## A back door's strobes (`RoomAtmos`): two amber lamps at its jambs turning in turn while it moves and
 ## stands open, each a pixel pair and a stepped glow on the wall round it.
 class DoorFx extends Control:
 	var rect := Rect2i()
@@ -323,8 +323,9 @@ class DoorFx extends Control:
 		for side in 2:
 			if (f + side) % 2 == 1:
 				continue
+			# at the jambs a third of the way down (over the head a banner can hang in front)
 			var x := rect.position.x - 3 if side == 0 else rect.end.x + 1
-			var y := rect.position.y - 4
+			var y := rect.position.y + rect.size.y / 3
 			draw_rect(Rect2(x, y, 2, 2), Color(1.0 * k, 0.62 * k, 0.18 * k))
 			for r: int in [2, 4]:
 				var a := (0.22 if r == 2 else 0.1) * k
