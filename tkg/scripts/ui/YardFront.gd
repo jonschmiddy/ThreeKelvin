@@ -308,7 +308,24 @@ class Ghost extends Control:
 		source = s
 		material = s.sharp_material() if s != null else null
 		YardMounts.ghost_mounts(self, s)
+		_lit_as(s)
 		queue_redraw()
+
+	## The sharp copy is lit as the hull on its posts is: the per-hull values its room's hull light reads (Korvan's
+	## berth band and rows, the others' rows), on the copy and its mounts. Without them the copy fell back to the
+	## shader's defaults and lost its top light (Jon's Dec 5 screenshot of the heavy in focus).
+	func _lit_as(s: YardStandSet) -> void:
+		var v := s.view() if s != null else null
+		if v == null:
+			return
+		for n: StringName in [&"li", &"rows"]:
+			var val: Variant = v.get_instance_shader_parameter(n)
+			if val == null:
+				continue
+			set_instance_shader_parameter(n, val)
+			for c in get_children():
+				if c is CanvasItem:
+					(c as CanvasItem).set_instance_shader_parameter(n, val)
 
 	func _draw() -> void:
 		if source != null and is_instance_valid(source):

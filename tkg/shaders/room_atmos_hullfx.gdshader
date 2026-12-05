@@ -2,7 +2,7 @@ shader_type canvas_item;
 render_mode unshaded, blend_add;
 
 // THE ROOMS' AIR, an arc's flash on the hulls (RoomAtmos): round each burning weld, the hull's own colours lit
-// blue-white, falling off over 40 px, at the arc's flicker this frame, stepped in thirds. Drawn from the set's
+// blue-white, falling off over 60 px, at the arc's flicker this frame, stepped in thirds. Drawn from the set's
 // caster where it stands.
 // Why: docs/why/RoomAtmos.md#round-2
 
@@ -32,7 +32,7 @@ void fragment() {
 			break;
 		}
 		float d = length(p - arcs[i].xy);
-		l = max(l, arcs[i].w * pow(clamp(1.0 - d / 40.0, 0.0, 1.0), 1.5));
+		l = max(l, arcs[i].w * pow(clamp(1.0 - d / 60.0, 0.0, 1.0), 1.2));
 	}
 	ivec2 b = ivec2(mod(floor(p), 4.0));
 	float s = clamp(l, 0.0, 1.0) * 3.0;
@@ -42,5 +42,5 @@ void fragment() {
 	if (l <= 0.0) {
 		discard;
 	}
-	COLOR = vec4(c.rgb * vec3(0.75, 0.88, 1.15) * l * 0.55, 1.0);
+	COLOR = vec4(c.rgb * vec3(0.75, 0.88, 1.15) * l * 0.9, 1.0);
 }
