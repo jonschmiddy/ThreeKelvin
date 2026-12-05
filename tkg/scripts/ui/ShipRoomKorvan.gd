@@ -41,6 +41,7 @@ func _build() -> void:
 	(under.get_child(0) as CanvasItem).material = _room_mat
 	life = ShipRoomKorvanLife.new(_life_mat)
 	back = ShipRoomKorvanBack.new(life)
+	back.screens = float(RoomAtmosDials.dials(id).get(&"screens", 0.0)) / 100.0 if RoomAtmosDials.on() else 0.0
 	life.on(under)
 	back.build_edits()
 	air = ShipRoomKorvanAir.new(life)
@@ -214,6 +215,28 @@ static func crane_stops() -> Array[int]:
 		if _stops.is_empty():
 			_stops.append(-1)
 	return _stops
+
+
+## The loading door the film opens (DOOR_AT), for the air's strobes and the light it spills (round 2).
+func atmos_door(at: float) -> RoomAtmos.Door:
+	var tC := ShipRoomKorvanFilm.win(fposmod(at, ShipRoomKorvanFilm.T), ShipRoomKorvanFilm.DOOR_AT)
+	var r := Rect2i(ShipRoomKorvanBack.DX0, ShipRoomKorvanBack.DY0, ShipRoomKorvanBack.DX1 - ShipRoomKorvanBack.DX0 + 1,
+		ShipRoomKorvanBack.DY1 - ShipRoomKorvanBack.DY0 + 1)
+	return RoomAtmos.Door.new(r, ShipRoomKorvanFilm.opening(tC), tC > 0.6 and tC < 9.4)
+
+
+## The crane's load (its shadow on the deck and the hulls' tops).
+func atmos_crane(at: float) -> Rect2:
+	var cr := ShipRoomKorvanFilm.crane(at)
+	return Rect2(cr.lx, cr.ly, cr.lw, cr.lh)
+
+
+## The crane checking hard over the heavy shakes the rafters above it.
+func atmos_thumps(at: float) -> Array[Vector3]:
+	var f := ShipRoomKorvanFilm.pyround(at * 30.0) % ShipRoomKorvanFilm.NF
+	if f in crane_stops() and not (posmod(f - 1, ShipRoomKorvanFilm.NF) in crane_stops()):
+		return [Vector3(ShipRoomKorvanFilm.crane(at).x, 4.0, 1.0)]
+	return []
 
 
 ## The crew on the deck and the wall's walkway (`ShipRoomKorvanBack`'s walkers, the courier, the forklift).

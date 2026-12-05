@@ -27,6 +27,14 @@ uniform float mist_two = 0.0;
 uniform vec4 wakes[8];
 uniform int n_wakes = 0;
 uniform float stir = 0.0;
+// round 2: the crew's shadows under each lamp and each arc, the arcs' flash on the deck, the crane's shadow
+uniform float shadows = 0.0;
+uniform float flash = 0.0;
+// each arc: x, y, its deck row, its level this frame
+uniform vec4 arcs[4];
+uniform int n_arcs = 0;
+// the crane's load: left, right, strength, foot row
+uniform vec4 crane = vec4(-99.0, -99.0, 0.0, 0.0);
 
 varying vec2 fp;
 
@@ -43,6 +51,38 @@ float vnoise(vec2 q) {
 	vec2 f = fract(q);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// a walker's shadow on the deck at p from a light whose ground point is g, h px over it: a stroke from his feet
+// away from the light, as long as he is tall over the light's height, narrowing, swinging as he passes it
+float walker_shadow(vec2 g, float h, vec2 p) {
+	float s = 0.0;
+	for (int i = 0; i < 8; i++) {
+		if (i >= n_wakes) {
+			break;
+		}
+		vec2 f = wakes[i].xy;
+		if (p.y < f.y - 1.0) {
+			continue;
+		}
+		vec2 d = vec2(f.x - g.x, (f.y - g.y) / KD);
+		float dl = length(d);
+		if (dl < 2.0) {
+			continue;
+		}
+		vec2 u = d / dl;
+		vec2 q = vec2(p.x - f.x, (p.y - f.y) / KD);
+		float along = dot(q, u);
+		float len = clamp(36.0 * dl / max(h - 36.0, 10.0), 5.0, 70.0);
+		if (along < -1.0 || along > len) {
+			continue;
+		}
+		float across = abs(q.x * u.y - q.y * u.x);
+		if (across < 2.4 - 1.2 * along / len) {
+			s = max(s, 0.75 - 0.35 * along / len);
+		}
+	}
+	return s * clamp(shadows * 1.6, 0.0, 1.0);
 }
 
 // a walker parts the mist round his legs and leaves a wake behind him that closes over a second
@@ -111,13 +151,39 @@ void fragment() {
 		}
 		vec3 c = lc[i].rgb * lc[i].a;
 		if (deck && pools > 0.0) {
-			pool += c * pool_of(i, p, march > 0);
+			float pl = pool_of(i, p, march > 0);
+			if (pl > 0.0 && shadows > 0.0) {
+				pl *= 1.0 - step6(walker_shadow(vec2(la[i].x, lb[i].z), lb[i].y, p), p);
+			}
+			pool += c * pl;
 		}
 		if (haze > 0.0) {
 			air += c * air_of(i, p, march);
 		}
 	}
-	vec3 o = dst * (1.0 - sh) * (1.0 + pool * pools) + air * haze;
+	// an arc's flash on the deck round its welder: blue-white, flickering, the crew's shadows jumping away from it
+	vec3 arc = vec3(0.0);
+	if (deck && flash > 0.0) {
+		for (int i = 0; i < 4; i++) {
+			if (i >= n_arcs) {
+				break;
+			}
+			vec4 a = arcs[i];
+			vec2 q = vec2(p.x - a.x, (p.y - a.z) / KD);
+			float e = a.w * pow(clamp(1.0 - length(q) / 110.0, 0.0, 1.0), 2.0);
+			if (e > 0.0) {
+				e *= 1.0 - walker_shadow(a.xz, a.z - a.y, p);
+				arc += vec3(0.7, 0.85, 1.0) * step6(e, p) * 0.8;
+			}
+		}
+	}
+	// the crane's shadow on the deck by the wall, under its load
+	if (deck && crane.z > 0.0) {
+		float across = smoothstep(crane.x - 12.0, crane.x + 6.0, p.x) * (1.0 - smoothstep(crane.y - 6.0, crane.y + 12.0, p.x));
+		float band = 1.0 - smoothstep(foot + 6.0, foot + 34.0, p.y);
+		sh = max(sh, step6(across * band * crane.z * 0.4, p));
+	}
+	vec3 o = dst * (1.0 - sh) * (1.0 + pool * pools + arc) + air * haze;
 	if (mist > 0.0) {
 		float m = step6(mist_at(p), p) * mist;
 		o = o * (1.0 - 0.4 * m) + m * mist_col * (1.0 + 2.0 * pool);

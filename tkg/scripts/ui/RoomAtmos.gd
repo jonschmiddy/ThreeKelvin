@@ -15,7 +15,7 @@ const EMBER_N := 900
 const BIRTH_N := 1024
 const STEAM_N := 64
 ## A birth's kind (room_atmos_births.gdshader).
-enum Kind { SPARK, EMBER, SEAM, DRIP, RING, BOUNCE, HOP, FLAKE, SLAG, KICK }
+enum Kind { SPARK, EMBER, SEAM, DRIP, RING, BOUNCE, HOP, FLAKE, SLAG, KICK, SIFT }
 const G := 320.0
 
 var room: ShipRoom
@@ -31,6 +31,12 @@ var births: RoomAtmosFx.Births = null
 var steam: RoomAtmosFx.Births = null
 ## The light on the ship pointed at, drawn again over the hover's sharp copy (`YardFront` holds it there).
 var ghost_lit: RoomAtmosFx.PickLit = null
+## Your pick wakes up: its running lights and idle engines, and their twin over the hover's sharp copy.
+var wake: RoomAtmosFx.WakeLit = null
+var ghost_wake: RoomAtmosFx.WakeLit = null
+## The back door's light: its lamp in `lamps` (-1 none), its opening and strobes.
+var door_lamp := -1
+var door_fx: RoomAtmosFx.DoorFx = null
 ## What the last `tick` cost the CPU, in microseconds (`ShipRoomShot perf=1` prints it).
 var last_us := 0
 ## Where each steam puff was born this run (for the tests): Vector2s.
@@ -57,6 +63,13 @@ var _ring_i := 0
 var _pick_set: YardStandSet = null
 var _pick_k := 0.0
 var _pick_nodes: Array[RoomAtmosFx.PickLit] = []
+var _pick_t0 := -1.0
+var _hull_add: Array[RoomAtmosFx.PickLit] = []
+var _hull_mul: Array[RoomAtmosFx.PickLit] = []
+var _door_mat: ShaderMaterial
+var _arcs := PackedVector4Array()
+var _ws_at := -1.0
+var _ws: Array[Vector4] = []
 ## Where the posts' mirrors go in `under`: after the early pass, before the contact shadows.
 var _mirror_at := 1
 
@@ -79,8 +92,27 @@ func _init(r: ShipRoom) -> void:
 		_heat_static.append(h)
 	for c: Vector4 in scene.get("heat_cols", []):
 		_cols.append(c)
+	_add_door_lamp()
 	for i in 8:
 		_rings.append(Vector4(-99, -99, -99, 0))
+
+
+## The back door's light on the deck: a lamp at the door's foot aimed out along the floor, warm, at the door's
+## opening times its dial (`_tick_door`). Why: docs/why/RoomAtmos.md#round-2
+func _add_door_lamp() -> void:
+	var d: Dictionary = scene.get("door", {})
+	if amount(&"door") <= 0.0 or d.is_empty() or lamps.size() >= MAX_LAMPS:
+		return
+	var r: Rect2i = d.get("rect", Rect2i())
+	if bool(d.get("own", false)):
+		var od := room.atmos_door(0.0)
+		r = od.rect if od != null else Rect2i()
+	if r.size.x <= 0:
+		return
+	door_lamp = lamps.size()
+	lamps.append({"p": Vector2(r.get_center().x, r.end.y - 2), "d": 2.0, "half": 34.0, "soft": 10.0, "tilt": 78.0,
+		"w0": r.size.x * 0.5, "col": Color(1.0, 0.76, 0.46), "k": 1.0, "air": 0.2, "pool": 0.45, "hot": 0.4,
+		"fall": 1.3, "face": r.size.x * 0.4, "door": true})
 
 
 ## A dial in its layer's units: Jon's 0-100 (dust to 200) times what 100 means.
@@ -138,14 +170,39 @@ func build() -> void:
 	if scene.has("pipe"):
 		_add(room.under, RoomAtmosFx.Pipe.new(scene["pipe"] as Rect2i, room.thing_material()), at)
 		at += 1
+	at = _build_door(at)
 	_mirror_at = at
 	_build_wet()
 	_build_light()
 	_build_motes()
 	_build_front()
 	_build_pick()
+	_build_hulls()
 	_pack_lamps()
 	tick()
+
+
+## The back door opening: one pass reading the bare wall (its leaf slides up or apart and the lit room behind
+## shows), then its strobes; drawn before the room's own life so a walker passes in front of it.
+func _build_door(at: int) -> int:
+	var d: Dictionary = scene.get("door", {})
+	if amount(&"door") <= 0.0 or d.is_empty():
+		return at
+	if not bool(d.get("own", false)):
+		var bb := BackBufferCopy.new()
+		bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+		room.under.add_child(bb)
+		room.under.move_child(bb, at)
+		at += 1
+		_door_mat = _mat(preload("res://shaders/room_atmos_door.gdshader"), false)
+		var r: Rect2i = d["rect"]
+		_door_mat.set_shader_parameter(&"rect", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+		_door_mat.set_shader_parameter(&"split", 1.0 if d.get("kind", &"roll") == &"split" else 0.0)
+		_add(room.under, _rect(_door_mat), at)
+		at += 1
+	door_fx = RoomAtmosFx.DoorFx.new()
+	_add(room.under, door_fx, at)
+	return at + 1
 
 
 ## The puddles: one pass reading the screen, after the room's own life, before the light pass.
@@ -182,6 +239,8 @@ func _build_light() -> void:
 	_light.set_shader_parameter(&"mist_col", _v3(scene.get("mist", Color.GRAY)))
 	_light.set_shader_parameter(&"mist_two", 1.0 if bool(scene.get("mist_two", false)) else 0.0)
 	_light.set_shader_parameter(&"stir", amount(&"stir"))
+	_light.set_shader_parameter(&"shadows", amount(&"shadows"))
+	_light.set_shader_parameter(&"flash", amount(&"flash"))
 	_light.set_shader_parameter(&"march", 3 if low else 8)
 	_add(room.under, _rect(_light))
 
@@ -240,14 +299,14 @@ func _build_motes() -> void:
 ## under the banners.
 func _build_front() -> void:
 	var any := false
-	for k: StringName in [&"sparks", &"bounce", &"cool", &"drips", &"rust", &"slag", &"stir"]:
+	for k: StringName in [&"sparks", &"bounce", &"cool", &"drips", &"rust", &"slag", &"stir", &"shake"]:
 		any = any or amount(k) > 0.0
 	if any or (amount(&"embers") > 0.0 and scene.get("embers", &"") == &"weld"):
 		var m := _mat(preload("res://shaders/room_atmos_births.gdshader"), true)
 		m.set_shader_parameter(&"spark", _v3(scene.get("spark", Color.WHITE)))
 		m.set_shader_parameter(&"ember", _v3(scene.get("ember", Color.WHITE)))
 		m.set_shader_parameter(&"dust_col", _v3(scene.get("mist", Color.GRAY)) * 1.6)
-		for k: StringName in [&"bounce", &"cool", &"drips", &"rust", &"slag", &"stir"]:
+		for k: StringName in [&"bounce", &"cool", &"drips", &"rust", &"slag", &"stir", &"shake"]:
 			m.set_shader_parameter(k, minf(1.0, amount(k) * 1.6))
 		births = RoomAtmosFx.Births.new(BIRTH_N, m)
 		_add(room.above, births)
@@ -282,6 +341,28 @@ func _build_pick() -> void:
 	g.set_shader_parameter(&"tint", tint)
 	ghost_lit = RoomAtmosFx.PickLit.new(g)
 	nodes.append(ghost_lit)
+
+
+## Round 2 on the hulls: an arc's flash and the crane's shadow (a caster each, lit or darkened), your pick waking.
+func _build_hulls() -> void:
+	if amount(&"flash") > 0.0 or amount(&"crane") > 0.0:
+		for i in 3:
+			var a := ShaderMaterial.new()
+			a.shader = preload("res://shaders/room_atmos_hullfx.gdshader")
+			a.set_shader_parameter(&"mode", 0)
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://shaders/room_atmos_hullfx_mul.gdshader")
+			var na := RoomAtmosFx.PickLit.new(a)
+			var nm := RoomAtmosFx.PickLit.new(m)
+			_add(room.above, nm, 0)
+			_add(room.above, na, 1)
+			_hull_add.append(na)
+			_hull_mul.append(nm)
+	if amount(&"wake") > 0.0:
+		wake = RoomAtmosFx.WakeLit.new()
+		_add(room.above, wake, 0)
+		ghost_wake = RoomAtmosFx.WakeLit.new()
+		nodes.append(ghost_wake)
 
 
 static func _v3(c: Color) -> Vector3:
@@ -371,6 +452,10 @@ func _set_casters(ss: Array[YardStandSet]) -> void:
 	for i in _pick_nodes.size():
 		var j := i / 2
 		_pick_nodes[i].show_set(ss[j] if j < ss.size() else null, texs[j] if j < texs.size() else null)
+	for arr: Array[RoomAtmosFx.PickLit] in [_hull_add, _hull_mul]:
+		for j in arr.size():
+			arr[j].show_set(ss[j] if j < ss.size() else null, texs[j] if j < texs.size() else null)
+			arr[j].set_k(1.0)
 
 
 func _place_mirrors() -> void:
@@ -407,6 +492,8 @@ func _focus() -> void:
 ## The ship pointed at (or picked) and the hover's level (`YardFront`, its blur's own 0 to 1): the pick light
 ## follows it, never the stands themselves.
 func pick(s: YardStandSet, k: float) -> void:
+	if k > 0.0 and (_pick_k <= 0.0 or s != _pick_set):
+		_pick_t0 = room.t
 	_pick_set = s
 	_pick_k = k
 
@@ -424,6 +511,8 @@ func tick() -> void:
 			q.w *= _sputter(t, i)
 			if _fixtures != null:
 				_fixtures.set_glass(i, q.w)
+		if i == door_lamp:
+			q.w = _tick_door(t) * minf(1.0, amount(&"door") * 1.6) * room.lamp_k
 		lc[i] = q
 	if lc != _lc:
 		_lc = lc
@@ -437,6 +526,7 @@ func tick() -> void:
 	_frames(t)
 	_walkers(t)
 	_tick_pick()
+	_tick_round2(t)
 	if births != null:
 		births.flush()
 	if steam != null:
@@ -487,6 +577,11 @@ func _send_heat(t: float) -> void:
 	for w: Array in room.atmos_work(t):
 		var tip: Vector2 = w[0]
 		hs.append(Vector4(tip.x - 8.0, tip.y - 30.0, 16.0, 30.0))
+	# a woken ship's idle engines: the air wavers just behind each nozzle
+	if wake != null and wake.k > 0.5:
+		for i in range(0, wake.nozzles.size(), 6):
+			var n := wake.nozzles[i]
+			hs.append(Vector4(n.x + n.z * 9.0 - 7.0, n.y - 12.0, 14.0, 14.0))
 	var n := mini(hs.size(), 12)
 	while hs.size() < 12:
 		hs.append(Vector4.ZERO)
@@ -618,7 +713,7 @@ func _flakes(ff: int, at: float) -> void:
 func _kicks(ff: int, at: float) -> void:
 	if amount(&"stir") <= 0.0:
 		return
-	var ws := room.atmos_walkers(at)
+	var ws := _walkers_at(at)
 	for j in ws.size():
 		var w: Vector4 = ws[j]
 		if absf(w.z) < 2.0:
@@ -632,11 +727,19 @@ func _kicks(ff: int, at: float) -> void:
 			births.spawn(Vector2(w.x + rng.randi_range(-3, 3), w.y - 1.0), v, at, rng.randf_range(0.7, 1.2), Kind.KICK, w.y)
 
 
+## The room's walkers at `at`, asked once a frame (Solari's are worked out from its whole casting cycle).
+func _walkers_at(at: float) -> Array[Vector4]:
+	if at != _ws_at:
+		_ws_at = at
+		_ws = room.atmos_walkers(at)
+	return _ws
+
+
 ## The walkers this frame for the mist's wake and the puddles' legs.
 func _walkers(t: float) -> void:
-	if _wet == null and amount(&"stir") <= 0.0:
+	if _wet == null and amount(&"stir") <= 0.0 and amount(&"shadows") <= 0.0:
 		return
-	var ws := room.atmos_walkers(t)
+	var ws := _walkers_at(float(int(floorf(t * 30.0))) / 30.0)
 	var pv := PackedVector4Array()
 	for w in ws:
 		if pv.size() < 8:
@@ -692,3 +795,110 @@ func _tick_pick() -> void:
 				tex = n.tex
 		ghost_lit.show_set(_pick_set, tex)
 		ghost_lit.set_k(k)
+
+
+
+## Round 2: the back door's opening this frame (0 shut, 1 open), its strobes; fed to its pass and its lamp.
+## Why: docs/why/RoomAtmos.md#round-2
+func _tick_door(t: float) -> float:
+	var d: Dictionary = scene.get("door", {})
+	var st: Door = room.atmos_door(t) if bool(d.get("own", false)) else RoomAtmos.door_cycle(d, t)
+	if st == null:
+		return 0.0
+	if _door_mat != null:
+		_door_mat.set_shader_parameter(&"open", st.open)
+	if door_fx != null:
+		door_fx.show_door(st.rect, st.strobe, t, minf(1.0, amount(&"door") * 1.6))
+	return st.open
+
+
+## A back door this frame: where it is, how open (0 shut, 1 open), and whether its strobes turn.
+class Door:
+	var rect := Rect2i()
+	var open := 0.0
+	var strobe := false
+
+	func _init(r: Rect2i, o: float, s: bool) -> void:
+		rect = r
+		open = o
+		strobe = s
+
+
+## A door's beat (`every` s, from `at`): strobes 0.6 s before it moves, opens over 1.5 s, stands open 4 s, shuts
+## over 1.5 s, strobes until shut.
+static func door_cycle(d: Dictionary, t: float) -> Door:
+	var u := fposmod(t - float(d.get("at", 0.0)), float(d.get("every", 24.0)))
+	var open := 0.0
+	if u >= 0.6 and u < 2.1:
+		open = smoothstep(0.0, 1.0, (u - 0.6) / 1.5)
+	elif u >= 2.1 and u < 6.1:
+		open = 1.0
+	elif u >= 6.1 and u < 7.6:
+		open = 1.0 - smoothstep(0.0, 1.0, (u - 6.1) / 1.5)
+	return Door.new(d.get("rect", Rect2i()), floorf(open * 24.0) / 24.0, u < 7.6)
+
+
+## Round 2 each frame: the arcs' flash (a flicker on the deck and the hulls round each burning weld), the crane's
+## shadow, your pick's waking.
+func _tick_round2(t: float) -> void:
+	_arcs = PackedVector4Array()
+	if amount(&"flash") > 0.0:
+		var f := int(floorf(t * 30.0))
+		var work := room.atmos_work(t)
+		for j in work.size():
+			var w: Array = work[j]
+			if int(w[1]) != 0 or _arcs.size() >= 4:
+				continue
+			# a flicker on each frame: off, low, full, bright
+			var h := RoomAtmosFx.hash1(f * 7.0 + j * 3.1)
+			var lv := 0.0 if h < 0.2 else (0.5 if h < 0.55 else (0.8 if h < 0.85 else 1.0))
+			var tip: Vector2 = w[0]
+			_arcs.append(Vector4(tip.x, tip.y, float(w[2]), lv * minf(1.0, amount(&"flash") * 1.6)))
+	var n := _arcs.size()
+	var arcs := _arcs.duplicate()
+	while arcs.size() < 4:
+		arcs.append(Vector4(-99, -99, 0, 0))
+	_light.set_shader_parameter(&"arcs", arcs)
+	_light.set_shader_parameter(&"n_arcs", n)
+	var crane := Vector4(-99, -99, 0, 0)
+	if amount(&"crane") > 0.0:
+		var c: Rect2 = room.atmos_crane(t)
+		if c.size.x > 0.0:
+			crane = Vector4(c.position.x, c.end.x, minf(1.0, amount(&"crane") * 1.6), c.end.y)
+	_light.set_shader_parameter(&"crane", crane)
+	for na in _hull_add:
+		(na.material as ShaderMaterial).set_shader_parameter(&"arcs", arcs)
+		(na.material as ShaderMaterial).set_shader_parameter(&"n_arcs", n)
+		na.queue_redraw()
+	for nm in _hull_mul:
+		(nm.material as ShaderMaterial).set_shader_parameter(&"crane", crane)
+		nm.queue_redraw()
+	if wake != null:
+		var k := _pick_k * minf(1.0, amount(&"wake") * 1.6)
+		var since := t - _pick_t0 if _pick_t0 >= 0.0 else 0.0
+		wake.show_wake(_pick_set, k, t, since)
+		ghost_wake.show_wake(_pick_set, k, t, since)
+	_shake(t)
+
+
+## Heavy things shake dust down: when the room says something heavy has landed (`atmos_thumps`), dust sifts from
+## the rafters over it for about a second, each frame's motes from its own seed.
+func _shake(t: float) -> void:
+	if births == null or amount(&"shake") <= 0.0:
+		return
+	var f := int(floorf(t * 30.0))
+	for k in range(0, 30):
+		var at := float(f - k) / 30.0
+		var ths := room.atmos_thumps(at)
+		for j in ths.size():
+			var th := ths[j]
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash(Vector3i(f, j, 113))
+			if rng.randf() > 0.35 + 0.6 * minf(1.0, amount(&"shake")):
+				continue
+			for q in rng.randi_range(1, 3):
+				var x := th.x + rng.randf_range(-60.0, 60.0)
+				var floor_y := rng.randf_range(foot + 10.0, foot + 150.0)
+				var v := Vector2(rng.randf_range(4.0, 8.0), rng.randf_range(14.0, 24.0))
+				births.spawn(Vector2(x, th.y + rng.randf_range(0.0, 12.0)), v, t, (floor_y - th.y) / v.y + 0.8,
+					Kind.SIFT, floor_y)

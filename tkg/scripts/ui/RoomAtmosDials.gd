@@ -12,22 +12,28 @@ extends RefCounted
 ## Why: docs/why/RoomAtmos.md#dec-5-picks
 const DIALS := {
 	&"korvan": {haze = 50, metal = 0, dust = 100, steam = 50, embers = 0, sparks = 0, shimmer = 20, shade = 30, mist = 15,
-		plate = 50, wet = 50, drips = 50, tired = 50, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 0, rust = 0},
+		plate = 50, wet = 50, drips = 50, tired = 50, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 0, rust = 0,
+		wake = 50, shadows = 50, flash = 50, crane = 50, shake = 50, screens = 50, door = 50},
 	&"solari": {haze = 35, metal = 50, dust = 0, steam = 100, embers = 35, sparks = 40, shimmer = 20, shade = 30, mist = 15,
-		plate = 50, wet = 0, drips = 0, tired = 0, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 0, rust = 0},
+		plate = 50, wet = 0, drips = 0, tired = 0, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 0, rust = 0,
+		wake = 50, shadows = 50, flash = 50, crane = 0, shake = 0, screens = 0, door = 50},
 	&"probate": {haze = 20, metal = 50, dust = 100, steam = 100, embers = 0, sparks = 40, shimmer = 20, shade = 30, mist = 15,
-		plate = 50, wet = 0, drips = 50, tired = 0, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 50, rust = 0},
+		plate = 50, wet = 0, drips = 50, tired = 0, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 50, rust = 0,
+		wake = 50, shadows = 50, flash = 50, crane = 0, shake = 50, screens = 50, door = 50},
 	&"old": {haze = 35, metal = 0, dust = 100, steam = 50, embers = 0, sparks = 0, shimmer = 20, shade = 30, mist = 15,
-		plate = 0, wet = 50, drips = 50, tired = 50, stir = 0, bounce = 0, cool = 0, pick = 50, slag = 0, rust = 50},
+		plate = 0, wet = 50, drips = 50, tired = 50, stir = 0, bounce = 0, cool = 0, pick = 50, slag = 0, rust = 50,
+		wake = 0, shadows = 0, flash = 0, crane = 0, shake = 0, screens = 0, door = 50},
 }
 const KEYS: Array[StringName] = [&"haze", &"metal", &"dust", &"steam", &"embers", &"sparks", &"shimmer", &"shade", &"mist",
-	&"plate", &"wet", &"drips", &"tired", &"stir", &"bounce", &"cool", &"pick", &"slag", &"rust"]
+	&"plate", &"wet", &"drips", &"tired", &"stir", &"bounce", &"cool", &"pick", &"slag", &"rust",
+	&"wake", &"shadows", &"flash", &"crane", &"shake", &"screens", &"door"]
 
 ## What a dial's 100 is in each layer's own units (one table for every room, so the dials compare).
 const GAIN := {
 	&"haze": 1.0, &"metal": 0.28, &"dust": 1.0, &"steam": 0.55, &"embers": 1.0, &"sparks": 1.0,
 	&"shimmer": 1.0, &"shade": 0.5, &"mist": 0.22, &"plate": 1.0, &"wet": 1.0, &"drips": 1.0, &"tired": 1.0,
 	&"stir": 1.0, &"bounce": 1.0, &"cool": 1.0, &"pick": 1.0, &"slag": 1.0, &"rust": 1.0,
+	&"wake": 1.0, &"shadows": 1.0, &"flash": 1.0, &"crane": 1.0, &"shake": 1.0, &"screens": 1.0, &"door": 1.0,
 }
 
 ## The deck is seen at KD screen rows per world px of depth (the Cathedral look's measure).
@@ -52,7 +58,7 @@ const SCENES := {
 			{p = Vector2(903, 41), d = 380, half = 22.0, col = Color(0.84, 0.91, 1.0), k = 0.0, dead = true, sputter = true},
 		],
 		lamp = {w0 = 9.0, soft = 7.0, air = 0.5, pool = 0.10, hot = 0.7, fall = 2.4, face = 7.0},
-		heat = [], own_sparks = true,
+		heat = [], own_sparks = true, door = {own = true},
 		puddles = [Vector4(520, 342, 18, 3), Vector4(318, 374, 18, 3), Vector4(790, 380, 22, 4), Vector4(205, 453, 20, 4),
 			Vector4(640, 430, 18, 4)],
 		drips = [Vector3(322, -8, 374), Vector3(211, -8, 453), Vector3(636, -8, 430)],
@@ -69,6 +75,7 @@ const SCENES := {
 		heat_cols = [Vector4(35, 124, 30, 72), Vector4(205, 124, 30, 72), Vector4(382, 124, 30, 72),
 			Vector4(558, 124, 30, 72), Vector4(743, 124, 30, 72), Vector4(920, 124, 30, 72)],
 		mist_two = true,
+		door = {rect = Rect2i(903, 182, 35, 21), kind = &"roll", every = 24.0, at = 5.0},
 	},
 	&"probate": {
 		foot = 208, tint = Color(0.80, 0.70, 0.56), mist = Color(0.42, 0.37, 0.30), steam = Color(0.78, 0.74, 0.68),
@@ -83,6 +90,7 @@ const SCENES := {
 			{p = Vector2(903, 47), d = 300, half = 16.0, w0 = 8.0, col = Color(1.0, 0.88, 0.66), k = 0.7},
 		],
 		lamp = {soft = 8.0, air = 0.6, pool = 0.3, hot = 0.6, fall = 2.2, face = 5.0},
+		door = {rect = Rect2i(199, 165, 18, 32), kind = &"split", every = 22.0, at = 3.0},
 		heat = [],
 	},
 	&"old": {
@@ -94,6 +102,7 @@ const SCENES := {
 		puddles = [Vector4(482, 398, 26, 4), Vector4(300, 442, 18, 4), Vector4(690, 426, 20, 4)],
 		drips = [Vector3(478, -8, 398), Vector3(305, -8, 442), Vector3(686, -8, 426)],
 		pipe = Rect2i(557, 40, 4, 166),
+		door = {rect = Rect2i(704, 123, 129, 83), kind = &"roll", every = 26.0, at = 2.0},
 		rust_from = [Rect2(400, 8, 160, 1), Rect2(230, 8, 110, 1), Rect2(610, 8, 110, 1)],
 	},
 }

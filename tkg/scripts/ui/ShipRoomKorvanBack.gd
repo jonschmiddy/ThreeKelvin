@@ -22,6 +22,8 @@ var p: Dictionary[StringName, ShipRoomKorvanPaint] = {}
 var _office: Image
 var _albedo: Texture2D
 var _wall: Array = []
+## The console screen's life (the air's `screens` dial, 0 to 1): a refresh flicker now and then, a scan line.
+var screens := 0.0
 var _corridor: Array = []
 var _top_truck: ShipRoomKorvanLife.Walker
 ## The holo room's layer being drawn on: its unchanging walls, cone, table and crew are kept.
@@ -594,6 +596,7 @@ func _jobs(t: float) -> void:
 	k.px(837, 190 - bob, SKIN)
 	var ui := p[&"con_ui"]
 	ui.rect(840, 180, 8, 6, P.c8(8, 30, 20))
+	_screen_scan(ui, t)
 	var amp := 1.0 + 1.6 * run
 	for c in 8:
 		var ph := c * 0.9 - t * 5.0
@@ -601,8 +604,26 @@ func _jobs(t: float) -> void:
 		ui.px(840 + c, F.pyround(clampf(y, 180, 185)), P.c8(150, 255, 170) if run < 0.5 else P.c8(255, 220, 120))
 	if int(t * 2.0) % 2 == 0:
 		ui.px(838, 188, P.c8(255, 80, 60))
+	_screen_life(ui, t)
 	_gauge_hand(t)
 	_rigger(t)
+
+
+## Screens are live (Jon, Dec 5, round 2): the console's scan line rolls down its 6 rows, and every 3 to 5 s it
+## refreshes, a frame dark and a frame dim. Why: docs/why/RoomAtmos.md#round-2
+func _screen_scan(ui: ShipRoomKorvanPaint, t: float) -> void:
+	if screens > 0.0:
+		var row := 180 + posmod(int(floorf(t * 10.0)), 6)
+		ui.rect(840, row, 8, 1, P.c8(8 + 40 * screens, 30 + 80 * screens, 20 + 50 * screens))
+
+
+func _screen_life(ui: ShipRoomKorvanPaint, t: float) -> void:
+	if screens <= 0.0:
+		return
+	var n := floorf(t / 4.0)
+	var at := n * 4.0 + 1.5 * F.smooth(fposmod(n * 0.618, 1.0))
+	if t >= at and t < at + 2.0 / 30.0:
+		ui.rect(840, 180, 8, 6, P.c8(4, 12, 8) if t < at + 1.0 / 30.0 else P.c8(20, 60, 36))
 
 
 func _gauge_hand(t: float) -> void:

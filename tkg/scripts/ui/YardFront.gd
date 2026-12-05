@@ -158,16 +158,22 @@ func show_set(m: StringName, open: bool, tier: int = 0) -> void:
 ## The room behind the stands: its `under` first, its `above` straight after the stand sets.
 func _set_room(rid: StringName) -> void:
 	if room != null:
-		if room.atmos != null and is_instance_valid(room.atmos.ghost_lit):
-			room.atmos.ghost_lit.queue_free()
+		if room.atmos != null:
+			for n: CanvasItem in [room.atmos.ghost_lit, room.atmos.ghost_wake]:
+				if is_instance_valid(n):
+					n.queue_free()
 		room.under.queue_free()
 		room.above.queue_free()
 	room = ShipRoom.make(rid)
 	room.build()
 	# the pick light's twin is drawn straight after the hover's sharp copy (the copy's own children are its mounts)
-	if room.atmos != null and room.atmos.ghost_lit != null:
-		add_child(room.atmos.ghost_lit)
-		move_child(room.atmos.ghost_lit, _ghost.get_index() + 1)
+	if room.atmos != null:
+		var at := _ghost.get_index() + 1
+		for n: CanvasItem in [room.atmos.ghost_lit, room.atmos.ghost_wake]:
+			if n != null:
+				add_child(n)
+				move_child(n, at)
+				at += 1
 	add_child(room.under)
 	move_child(room.under, 0)
 	var after := 0

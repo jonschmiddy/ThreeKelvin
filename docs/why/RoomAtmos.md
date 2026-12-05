@@ -222,3 +222,32 @@ The ship pointed at (or picked) gets a soft light from above: its own colours li
 its belly, stepped in thirds, at the hover's own level. The others take a flat step darker. Both are drawn from the
 sets' casters first in `above` (under the front crew), and the light again straight after the hover's sharp copy,
 which is drawn over the blur. Nothing moves: no stand, no hull, no click box (RoomAtmosTest).
+
+## round-2
+
+Jon's second round (Dec 5, "Sweet let's rip"), seven more layers, each its own dial. Nothing here moves what can
+be clicked; every one comes from a thing the room already draws.
+
+- **Your pick wakes up** (`wake`): the ship pointed at gets its own running lights (`HullGrade.draw_lights`, the
+  lights a hull wears in flight, which a parked hull keeps off) after a short stutter, and a faint idle glow at
+  each nozzle (`ThrusterFx` nozzles), flickering 10 times a second, with the air wavering just behind them (a weld's
+  heat box). Drawn in `above` and again after the hover's sharp copy. The Old hangar's ships are under tarps: none.
+- **Crew cast shadows** (`shadows`): in the light pass, each lamp's pool loses its light in a stroke from a
+  walker's feet away from the lamp's spot on the deck, as long as he is tall against the lamp's height, so it swings
+  round him as he passes under it. The Old hangar has no crew.
+- **Arc flash** (`flash`): each burning weld is a point of blue-white light on the deck round its welder and on
+  the hull pixels within 40 px, flickering a level each frame (off, low, full, bright); the crew's shadows are cut
+  from it too, so they jump with it.
+- **Crane shadow** (`crane`, Korvan): under the crane's load a band of the deck by the wall
+  and the hulls' top rows go a step darker, moving with it.
+- **Heavy things shake dust** (`shake`): Korvan's crane checking over the heavy (7.2 s and 22.2 s) and Probate's
+  cutters' lift coming to rest each throw a second of dust sifting off the rafters over it.
+- **Screens are live** (`screens`): Korvan's console gets a scan line rolling down it and a refresh flicker every
+  few seconds; Probate's post screen scrolls its lines and flickers the same way. Solari's casting bed and the Old
+  hangar have no screen in their pictures: none there.
+- **A door cycles** (`door`): one back door a room, from its own picture: Korvan's loading door (the film already
+  opens it; the air adds its strobes and its light), Solari's doorway by the last furnace (a hatch rolling up),
+  Probate's double door by the cutters' corner (sliding apart), the Old hangar's right roller shutter (rolling up).
+  The leaf is the room's own pixels moved, the lit room behind it warm and brightest at the sill; two amber strobes
+  turn over it while it moves and stands open; and a lamp at its foot throws its light out over the deck at its
+  opening (`RoomAtmos.door_cycle`: strobes 0.6 s first, 1.5 s opening, 4 s open, 1.5 s shutting).
