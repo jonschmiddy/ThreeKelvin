@@ -32,7 +32,7 @@ That is the only thing this adds.
 
 ## Max players
 
-Above `const MAX_PLAYERS: int = 8`:
+Above `const MAX_PLAYERS: int = 7`:
 
 ```text
 How many ships one galaxy holds. The number lives here rather than in
@@ -65,6 +65,11 @@ it grows with the lead ship's jumps (`EnemyTemplate.hull_at`,
 `NetSession.galaxy_jumps`) and the party's size (`PartyScale.HULL_PER`). That
 is against eight hands of cards, and nobody has played it. The cap allows it;
 the tuning has not been done.
+
+SEVEN, DOWN FROM EIGHT (Jon, Dec 2): the PARTY screen has six equal panels for
+the others, so a party is you and six partners. Lowered in both places, with
+PROTOCOL 23 so a seven-seat build and an eight-seat one refuse each other at the
+door instead of disagreeing about a fight's `party` count past seven.
 ```
 
 ## Transport from code

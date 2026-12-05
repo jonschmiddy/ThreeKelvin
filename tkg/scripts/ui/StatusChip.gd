@@ -107,16 +107,6 @@ class Glyph extends Control:
 				# Why: docs/why/StatusChip.md#glyph-design
 				_p(1, 3, 10, 1, tint)
 				_p(1, 7, 10, 1, tint)
-			&"haul":
-				# The hold's tote, full: scrap over the rim, a band round the bin (the HAUL, F1A).
-				# Why: docs/why/StatusChip.md#glyph-design
-				_p(3, 1, 2, 2, lit)
-				_p(6, 0, 2, 3, dim)
-				_p(8, 2, 2, 1, lit)
-				_p(1, 3, 10, 1, lit)
-				_p(2, 4, 8, 7, tint)
-				_p(2, 6, 8, 1, dim)
-				_p(3, 11, 6, 1, dim)
 			_:
 				# An unnamed status shows a hollow box, a visible bug rather than a silent vanish.
 				_p(1, 1, 10, 1, tint)

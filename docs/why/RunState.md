@@ -1420,7 +1420,7 @@ here", and the cell it fits at is information a mount has no use for.
 
 ## Scrap
 
-Above `var scrap_owed: int = 0`:
+Above `func stow_scrap(n: int) -> int:`:
 
 ```text
 SCRAP IS PILES IN THE HOLD (Jon, Dec 2), which replaced the Dec 1 purse
@@ -1428,14 +1428,15 @@ SCRAP IS PILES IN THE HOLD (Jon, Dec 2), which replaced the Dec 1 purse
 are `ScrapPile`'s (docs/why/ScrapPile.md): small piles 1x1 up to 10, big
 piles 2x2 up to 50, new scrap tops up the piles aboard, what will not fit goes
 to SECTOR LOOT, spending empties small piles before big. `scrap_total()` is
-every pile in the hold plus `scrap_owed`.
+every pile in the hold and nothing else.
 
-`scrap_owed` is scrap won in a fight: it counts up there and lands in the
-hold when the fight ends (`Combat._finish` calls `land_scrap`, which says so
-in the log), so nothing moves in the hold mid-fight. A spend in the fight
-takes it first. Not saved: combat is outside the save. The fight's own door
-is `owe_scrap` (a Cut, a card's +scrap, Dec 3): it owes whether or not
-Router's fight is the one running, as a harness's need not be.
+`stow_scrap` is the hold half of `store_scrap`: it puts in what fits and
+returns the rest, leaving it nowhere. A fight uses it (`Combat.stow_scrap`,
+Jon, Dec 4): a Cut's scrap goes in as it lands, and what will not fit waits
+for the fight's end, when `scrap_overboard` leaves it in SECTOR LOOT as one
+lot. `store_scrap` (everything outside a fight) does both at once. It used
+to be owed (`scrap_owed`, landing after the fight); Jon wanted it in the hold
+at once, so the owed count is gone.
 
 Two words share the name: `scrap_module`, `scrap_value` and the found hull's
 button still mean selling a part for credits. Since Dec 3 the button says SELL
@@ -2185,3 +2186,29 @@ moves its second gun from the top deck aft (201, 42) to the nose's lower mount
 (271, 89); Solari's Prominence and Nova take their nose mount (292, 63) and
 (340, 80) first. The two-mount mediums of the manufacturers on Korvan's art already
 filled the forward mount first.
+
+## Disabled
+
+Jon, Dec 2 (the co-op revive brief): in co-op a ship lost is a DISABLED wreck where it
+stopped, not the end of its run, while a partner is still flying (`Net.revive_open`). A solo
+run, or a party with nobody else flying, dies as before.
+
+`dead` is set as well as `disabled`, so every door a lost ship shuts stays shut with no new
+check: no jump (`can_jump_to` asks `not dead`), no autosave, no fight, no give, and every
+screen that ends on `Router.show_game_over` lands on the wreck's chart instead.
+
+HELD IN MEMORY, NOT SAVED. The suspend save goes at the loss, as a death's does
+(`SaveGame.clear`): left on disk it would bring the ship back alive from before it died.
+The run stays in this process's `Run` with its hold untouched (nothing is dropped, Jon), and
+the first safe point after the repair writes a new save. Leaving while disabled (ABANDON,
+SAVE & EXIT, NEW RUN, closing the window, the session going) ends it as the death it was:
+`give_up` emits `run_ended`, which records DIED.
+
+TOWED, NOT FLOWN. `towed_to` moves only `at`: no jump, no fuel, no arrival, no visit.
+`tow_repaired` puts the hull at `TOW_REPAIR` (a quarter, floored, at least 1) of the max,
+free, marks the station visited and charts from it. Heat is left as it was.
+
+THE TOWER'S FUEL. `towing` is set by `Net` from the host's tow table. `fuel_cost_to` doubles
+while it is set (`TOW_FUEL`), so `can_jump_to` refuses what the tank cannot pay. Being
+stranded is judged on the cost alone (`has_legal_jump(false)`): a tow too dear is a reason
+to unhitch, not a death.

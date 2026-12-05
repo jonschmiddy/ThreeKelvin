@@ -176,6 +176,31 @@ This is cheap to raise and very expensive to have forgotten.
 20: a presence carries `docked`, so partners at a station take a docked ship
    off LOCAL and show it dock and undock (docs/why/SectorScreen.md#partners).
    A 19 build sends none, and its docked ship would stand out on LOCAL.
+21: GIVES BETWEEN SHIPS (Jon, Dec 1: co-op trading, before the alpha). Five
+   new messages: `_give_at_host`, `_give_offer_to`, `_give_answer_at_host`,
+   `_give_final_to` and `_give_done_to`, and `Sig.party_give_done`. A 20
+   build answers none of them, so a give to it would sit in the giver's
+   escrow until the party broke up, and count as given then.
+22: A PRESENCE CARRIES A KIT (Jon, Dec 2, the PARTY cards "1A + HOLD"): fuel,
+   tank, credits and the hold's shape, as `PartyKit.local()` packs it, a fifth
+   argument to `_report_presence_at_host`. A 21 build sends a presence one
+   argument short and its card would show no fuel, credits or hold.
+23: SEVEN PLAYERS, NOT EIGHT (Jon, Dec 2: six partners, one PARTY panel each;
+   `NetTransport.MAX_PLAYERS`). No message changed, but the meaning of a count
+   did: a fight's `party` and `paid` are clamped to the cap on read, so an
+   eight-seat build's fight of eight reads as seven here and its hull and pay
+   disagree. Bumped so the two builds refuse each other at the door.
+24: SCRAP IS A TOTE, NOT A PURSE (Jon, Dec 2; save VERSION 48): there is no
+   scrap give by amount any more (`PartyGive.Kind.SCRAP` is gone), and a part
+   give may carry a scrap tote's row (`kind` "scrap", `amount`, `big`). A 23
+   build would send the old scrap give, which this one refuses, and would
+   refuse a tote, which this one sends.
+25: THE TOW (Jon, Dec 2: a lost ship in co-op is a DISABLED wreck a partner
+   can tow to a station). Six new messages: `_hitch_at_host`,
+   `_unhitch_at_host`, `_push_tows_to`, `_tow_moved_to`, `_tow_repaired_to`
+   and `_party_lost_to`. A 24 build answers none of them: its wreck would
+   never move or be repaired, and its last ship flying would never end the
+   run for the wrecks.
 ```
 
 ## Take timeout
@@ -1078,3 +1103,84 @@ polled after that held the refusal and ENet's disconnect in one read; ENet's dis
 the peer's queues, the refusal was dropped, and the player was told "The host left." instead of
 why. nettest saw it once under load (sweep 2); `NetTest._refusal_read_late` makes it certain.
 A refused ship is not on the roster, so its messages are dropped meanwhile (`_member_sender`).
+
+## Gives
+
+Above `func give(to: int, kind: int, item: HoldItem = null, amount: int = 0) -> String:`:
+
+```text
+A part from the hold, or some credits or scrap, handed to a partner in the
+same system (Jon, Dec 1). The PARTY screen calls it when something is
+dropped on a partner's ship.
+
+ONE PATH, THE SHAPE OF A CLAIM. Like `_claim_at_host`, the giver asks and
+the host answers: nothing is decided peer to peer. Unlike a claim it takes
+two ships' say: the host checks what the roster can tell it (both on it,
+both alive, same system, neither in a fight, a row it can read), and only
+the receiver can tell whether a part fits its hold, so the host offers it
+and waits for a yes. Five messages:
+
+  giver   -> host      _give_at_host(serial, to, kind, row)
+  host    -> receiver  _give_offer_to(gid, from, kind, row, at)
+  receiver -> host     _give_answer_at_host(gid, why)
+  host    -> receiver  _give_final_to(gid)              on a yes
+  host    -> giver     _give_done_to(serial, to, why)    always
+
+The giver's thing is already off its ship when the first leaves
+(`PartyGive.take_out`, saved); the receiver takes it in only at the final,
+and saves. Who keeps what when a link dies in between is
+docs/why/PartyGive.md#link-loss: every case the host sees is exact, and the
+one it cannot see loses a give rather than making two.
+
+NO DUPES FROM REPEATS. Each giver numbers its gives, and the host drops a
+serial it has seen from that sender, or an older one. A give id is the
+host's, and the receiver answers only an id it was offered, from its own
+seat: a third ship cannot answer for it.
+
+WHAT THE HOST DOES NOT CHECK: whether the giver really had it. Every
+machine owns its run, as it owns the build its presence says, so the host
+holds the row to the shape a save writes (`give_row_ok`) and no more. A
+hacked client could mint a part; it could edit its own save just as well.
+
+BOTS NEVER GIVE. BotPilot has no call to `give`; a bot is a player and
+takes gives like any other ship.
+```
+
+## Tows
+
+Jon, Dec 2 (the co-op revive brief): when a ship dies in co-op it becomes a DISABLED wreck
+in the system where it died. A partner flies there, presses HITCH on the map, and tows it.
+Each jump with a wreck in tow costs the tower 2x the fuel, and a jump it cannot pay for is
+not offered. The tower can let go at any time and the wreck stays where it is. Towed into a
+station's system, the wreck is repaired to 1/4 hull, free, and its pilot is back in the run.
+If every ship in the dive is a wreck, the run is over for all of them, as a death is.
+
+THE HOST OWNS THE TOW, as it owns claims and fights. `tows` is `{wreck id: tower id}`,
+pushed whole (`_push_tows_to`) on every change. A hitch is an ask (`_hitch_at_host`), checked
+again on the host by `can_hitch`: both on the roster, the tower flying and the wreck dead in
+its build, both in the same system, the wreck not in tow and the tower towing nothing.
+
+THE WRECK MOVES WITH ITS TOWER'S PRESENCE. Every presence the host applies runs
+`_tows_after_presence`: a line whose wreck is flying again or whose tower is lost is let go;
+the tower's wreck takes the tower's `at` in the roster at once (pushed, so partners see it
+move with the tower) and is told (`_tow_moved_to`), so its own `Run.at` follows and its next
+presence agrees. A late presence from the wreck is overruled by the tow while it is in tow.
+A towed wreck's moves are not jumps: they never tick the Hellbender, and the wreck's own
+`Run.jumps` and fuel do not change.
+
+A STATION REPAIRS IT. When the wreck's new place is a station's system (by the host's map,
+the dive's galaxy), the line is let go and the wreck is told `_tow_repaired_to`; a hitch made
+at a station repairs at once. The wreck's machine does the repair on its own `Run`
+(`RunState.tow_repaired`): hull to `TOW_REPAIR` of the max, free; past that the station's
+repair is paid as usual.
+
+THE PARTY LOST. `_check_party_lost` runs after every presence and every peer leaving: when
+every ship in the dive (not away) is dead in its build, each is told `_party_lost_to`, once.
+A wreck ends its run as a death (`RunState.give_up`, the death letter); a ship that died
+plainly, as the last one flying does, ignores it.
+
+A PEER LEAVING takes its wreck with it, and a wreck it towed stays where it was. The session
+going (`leave_party`, `_drop`) ends this machine's wreck too: nobody is left to tow it.
+
+The ship side is `PartyTow`, an object so `-- sheet=ReviveTest` can give each of its
+sessions a record of its own (they share one `Run`).

@@ -1872,6 +1872,8 @@ func _label_clear(tag: String, at: Vector2, half: float, path: PackedVector2Arra
 
 
 # ---------------------------------------------------------------- the party
+## A disabled partner's wreck on the map.
+const WRECK_GREY := Color(0.42, 0.44, 0.48)
 ## Each partner's ship as last drawn: `[[peer id, screen point, pilot's name], ...]`.
 var partner_at: Array = []
 ## Where each partner is drawn on the plane, eased toward its last report so a
@@ -1939,6 +1941,10 @@ func _draw_partners(_t: float) -> void:
 		var ang: float = e[2]
 		var c := cos(ang)
 		var s := sin(ang)
+		# A DISABLED partner is a grey wreck under a red name (Jon, Dec 2).
+		var pb_build := Net.build_of(id)
+		var wreck := pb_build != null and pb_build.dead
+		var ink := WRECK_GREY if wreck else UITheme.GOOD
 		var in_hull := func(u: int, v: int) -> bool:
 			return u >= -3 and u <= 6 and absf(v) <= (6 - u) * 0.5
 		var shown := 0
@@ -1954,14 +1960,14 @@ func _draw_partners(_t: float) -> void:
 					continue
 				if in_hull.call(u, v):
 					shown += 1
-					_px(q2, UITheme.GOOD if u > 3 or absi(v) < 2 else UITheme.GOOD.darkened(0.3))
+					_px(q2, ink if u > 3 or absi(v) < 2 else ink.darkened(0.3))
 				elif in_hull.call(u - 1, v) or in_hull.call(u + 1, v) or in_hull.call(u, v - 1) or in_hull.call(u, v + 1):
 					_px(q2, Color("#05070b"))
 		# Partner names go under the ship at priority 0 so they yield to every other word;
 		# none for a ship off the picture, whose edge arrow names it.
 		# Why: docs/why/SystemOverlay.md#partners
 		if shown > 0 and _win_in(2.0).has_point(x):
-			_label(x + Vector2(-8, 17), String(e[3]), UITheme.GOOD, 0, true)
+			_label(x + Vector2(-8, 17), String(e[3]), UITheme.BAD if wreck else UITheme.GOOD, 0, true)
 
 
 # ---------------------------------------------------------------- the ship

@@ -16,8 +16,8 @@ The rules, all in `RunState` (Scrap piles there):
   then starts new small piles. Big first, because spending empties small piles
   first: scrap gathers into the big piles and the cells free up.
 - Scrap that will not fit goes to SECTOR LOOT, as small piles, like a part you
-  cannot carry. Scrap won in a fight counts up during it (`scrap_owed`) and
-  lands when it ends.
+  cannot carry. Scrap won in a fight goes in as it is won (Jon, Dec 4); what
+  will not fit then waits in SECTOR LOOT when the fight ends.
 - Spending takes from small piles before big ones; an empty pile is gone.
   Only piles in the hold count: a pile on the pad or in SECTOR LOOT is not
   aboard.
@@ -35,8 +35,8 @@ room, so carrying it is a choice against carrying parts.
 Per player and never synced, as the purse was. Given and received like any
 other hold item.
 
-WHERE IT COMES FROM AND GOES (Dec 3). Cuts in a fight (owed, landing after
-it, `Combat`'s Cut); every kill's tote in its wreck, for any ship to take
+WHERE IT COMES FROM AND GOES (Dec 3). Cuts in a fight (into the hold as each
+lands, Dec 4, `Combat`'s Cut); every kill's tote in its wreck, for any ship to take
 (`Combat`'s Kill scrap); a card's +scrap. It goes to patches (Probate, in
 space, to 3/4), to the cards that spend it, and to the Exchange's counter,
 which buys a tote like a part at 3 scrap a credit (`Market.scrap_bid`); no

@@ -415,6 +415,25 @@ func _refusal_tests() -> void:
 	await _one_refusal("a version 17 peer", PORT_BASE + 36, 17, 0,
 		"Different game version. Host is protocol %d, you are 17." % NetSession.PROTOCOL)
 	ok("PROTOCOL is past 17, when a late ship was dealt a hand at once and the worlds turned at the old pace", NetSession.PROTOCOL >= 18)
+	# GIVES BETWEEN SHIPS (PROTOCOL 21, Jon, Dec 1): a 20 peer answers none of the
+	# five give messages, so a give to it would wait in escrow: turned away
+	await _one_refusal("a version 20 peer", PORT_BASE + 38, 20, 0,
+		"Different game version. Host is protocol %d, you are 20." % NetSession.PROTOCOL)
+	ok("PROTOCOL is past 20, when partners could not give", NetSession.PROTOCOL >= 21)
+	# SEVEN PLAYERS (PROTOCOL 23, Jon, Dec 2): a 22 peer is an eight-seat build, and a
+	# fight's count past seven would read differently here: turned away
+	await _one_refusal("a version 22 peer", PORT_BASE + 39, 22, 0,
+		"Different game version. Host is protocol %d, you are 22." % NetSession.PROTOCOL)
+	ok("PROTOCOL is past 22, when a party held eight", NetSession.PROTOCOL >= 23)
+	# SCRAP TOTES (PROTOCOL 24, Jon, Dec 2): a 23 peer gives scrap by amount: turned away
+	await _one_refusal("a version 23 peer", PORT_BASE + 43, 23, 0,
+		"Different game version. Host is protocol %d, you are 23." % NetSession.PROTOCOL)
+	ok("PROTOCOL is past 23, when scrap was a purse", NetSession.PROTOCOL >= 24)
+	# THE TOW (PROTOCOL 25, Jon, Dec 2): a 24 peer answers none of the six tow messages,
+	# so its wreck would never move or be repaired: turned away
+	await _one_refusal("a version 24 peer", PORT_BASE + 44, 24, 0,
+		"Different game version. Host is protocol %d, you are 24." % NetSession.PROTOCOL)
+	ok("PROTOCOL is past 24, when a lost ship could not be towed", NetSession.PROTOCOL >= 25)
 	# THE REFUSAL READ LATE (sweep 2): a refused ship that polls after the host has
 	# already shut the socket got "The host left." The race, made certain.
 	# Why: docs/why/NetTest.md#refusal-read-late

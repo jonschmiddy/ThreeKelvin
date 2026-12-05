@@ -275,7 +275,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2(size.x, 0.0), 0.0, Vector2(-1.0, 1.0))
 	var f := UITheme.pixel_font()
 	var fs := UITheme.FS_SMALL
-	var text := "LOST · " + _label if _lost else _label
+	var text := "DISABLED · " + _label if _lost else _label
 	if _engaged and not _lost:
 		# Same arrow as the combat log's shot of yours: firing on your side is about the fight.
 		text = "▸ " + text

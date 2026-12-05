@@ -48,7 +48,6 @@ func _used(hp: int, scrap: int, manufacturer: StringName = &"probate") -> void:
 func _scrap(n: int) -> void:
 	for p in Run.piles():
 		Run.take_from_hold(p)
-	Run.scrap_owed = 0
 	Run.pile_purse(n)
 	Sig.ship_changed.emit()
 
