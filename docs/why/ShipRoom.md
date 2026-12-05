@@ -18,6 +18,10 @@ The base class draws the port package's static light (`tk-scratch/shipselect/fin
 `rgb x (amb + 0.5 L) x rows`. Each room's class (`ShipRoomKorvan`, `ShipRoomSolari`, `ShipRoomOld`) carries
 its film's own light model and life on top.
 
+Over every room's own light sits the rooms' air (Jon's dial page, Dec 4): the lamps' beams in haze, a brushed deck,
+dust, steam, embers, sparks, shimmer, shade and mist, one kit for all of them with a room's own numbers
+(`RoomAtmos`, `docs/why/RoomAtmos.md`).
+
 A locked manufacturer shows the Old hangar; Solari open shows the Casting bed; every other open manufacturer (Korvan, and the
 five whose rooms are not drawn yet, which only developer mode opens) shows Korvan's depot.
 

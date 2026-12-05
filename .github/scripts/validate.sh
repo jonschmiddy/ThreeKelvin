@@ -1748,6 +1748,15 @@ gate_sheet yardseattest 120 \
 	--headless --path "$PROJECT" -- sheet=YardSeatTest
 }
 
+unit_roomatmostest() {
+step "The ship-select rooms' air: Jon's dials, its draw order, the work's sparks, the casters"
+# Jon's dial page (Dec 4): his haze, metal, dust and steam held per room; each layer where the
+# draw order keeps it off the ships and none clickable; sparks only on frames the room's own
+# work burns; the Old hangar's beam out with its lamp; the stands cast, a launched hull's caster
+# follows it; atmos=off and GRAPHICS LOW build what they say. Counts, never times.
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet roomatmostest 180 	"the rooms' air holds Jon's dials and stays off the ships" 	"the rooms' air changed a dial, a layer's place, or when the work throws sparks" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=RoomAtmosTest
+}
+
 unit_yardinfofit() {
 step "What a picked ship comes with fits the band"
 # Jon's B2 (Nov 12): the maker, the fitted parts spelled out, the hand and the

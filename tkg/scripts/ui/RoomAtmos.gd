@@ -26,6 +26,8 @@ var low := false
 var nodes: Array[CanvasItem] = []
 var births: RoomAtmosFx.Births = null
 var steam: RoomAtmosFx.Births = null
+## What the last `tick` cost the CPU, in microseconds (`ShipRoomShot perf=1` prints it).
+var last_us := 0
 
 var _lit: Array[ShaderMaterial] = []
 var _clocked: Array[ShaderMaterial] = []
@@ -327,6 +329,7 @@ func _focus() -> void:
 
 ## This frame: the lamps' levels, the clock, a launched hull's caster, and what the work throws.
 func tick() -> void:
+	var us := Time.get_ticks_usec()
 	var t := room.t
 	var lv := room.atmos_levels()
 	var lc := _base_lc.duplicate()
@@ -352,6 +355,7 @@ func tick() -> void:
 		steam.flush()
 	if _early != null:
 		_send_heat(t)
+	last_us = Time.get_ticks_usec() - us
 
 
 func _follow_sets() -> void:
