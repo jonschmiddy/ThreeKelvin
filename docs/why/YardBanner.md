@@ -128,3 +128,16 @@ with its bent ends, swung up to 1.6 px, in its light) and the hover ring, where 
 `YardFront`. The shadow is a 960 x 208 mask (the wall to its foot: the page's strip cut it at row 160) of the
 cloth, rod and chains thrown onto the wall, multiplied into the room with a dithered penumbra as the last thing
 in the room's `under`, under everything that is not the wall.
+
+## old-lamp-behind
+
+Jon, Dec 5, on the Old hangar with the rooms' air: "The lamp is shown BEHIND the flag. Why is it casting a shadow
+of the flag on the back wall?" (his first Cathedral note, "Old hangar lights going behind", was the same). The
+banner page placed the sodium lamp 16 px in front of the banners (`SODIUM`'s z) and threw each banner's shadow
+from it onto the wall, but the room draws the lamp behind the middle banner: the banner covers it. A caster only
+shadows what is farther from its lamp, and with the lamp behind the banners their shadows would fall forward,
+over their tops and out into the hall, onto nothing the room shows. So the Old hangar's banners throw no wall
+shadow (`L.shadow` false; `fit` picks no shadow light). Their faces keep the lamp's light as before. Korvan's
+ceiling tubes hang above the banners' rods and Solari's taps glow in the wall behind them (Solari has the soft
+contact shadow only), so neither changes. The rooms' air (`RoomAtmos`) never casts a banner: its casters are the
+stand sets, each shadowing only what lies past it from its lamp.
