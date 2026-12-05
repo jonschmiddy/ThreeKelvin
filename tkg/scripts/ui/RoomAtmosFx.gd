@@ -1,0 +1,138 @@
+class_name RoomAtmosFx
+extends RefCounted
+
+## The pieces `RoomAtmos` draws with: a multimesh of 1 px quads (motes, sparks, steam), its births on the
+## CPU into a data texture the GPU flies them from, each post's mirror on the brushed deck, and Korvan's
+## bar lamps hung on their cables.
+## Why: docs/why/RoomAtmos.md#one-kit
+
+
+static func quad_mesh() -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return mesh
+
+
+## Nothing the air draws can be pointed at or clicked.
+static func ignore(c: Control) -> Control:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.size = Vector2(ShipRoom.W, ShipRoom.H)
+	return c
+
+
+## Many quads in one draw, each placed by its shader from its instance number.
+class Swarm extends Control:
+	var mm: MultiMesh
+
+	func _init(count: int, mat: Material) -> void:
+		RoomAtmosFx.ignore(self)
+		material = mat
+		mm = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_2D
+		mm.mesh = RoomAtmosFx.quad_mesh()
+		mm.instance_count = count
+		mm.custom_aabb = AABB(Vector3(-64, -64, 0), Vector3(ShipRoom.W + 128, ShipRoom.H + 128, 1))
+		for i in count:
+			mm.set_instance_transform_2d(i, Transform2D.IDENTITY)
+
+	func _draw() -> void:
+		draw_multimesh(mm, null)
+
+
+## A swarm whose members are born on the CPU (a spark when the weld burns, a puff when a base bleeds):
+## each birth is a row of the data texture, (x, y, vx, vy) and (birth, life, kind, floor), in a ring.
+class Births extends Swarm:
+	var img: Image
+	var tex: ImageTexture
+	var head := 0
+	var born := 0
+	var _dirty := false
+
+	func _init(count: int, mat: ShaderMaterial) -> void:
+		super(count, mat)
+		img = Image.create(2, count, false, Image.FORMAT_RGBAF)
+		img.fill(Color(-500.0, -500.0, 0.0, 0.0))
+		for i in count:
+			img.set_pixel(1, i, Color(-1000.0, 0.0, 0.0, 0.0))
+		tex = ImageTexture.create_from_image(img)
+		mat.set_shader_parameter(&"data", tex)
+
+	func spawn(at: Vector2, v: Vector2, birth: float, life: float, kind: float, floor_y: float) -> void:
+		img.set_pixel(0, head, Color(at.x, at.y, v.x, v.y))
+		img.set_pixel(1, head, Color(birth, life, kind, floor_y))
+		head = (head + 1) % mm.instance_count
+		born += 1
+		_dirty = true
+
+	func flush() -> void:
+		if _dirty:
+			_dirty = false
+			tex.update(img)
+
+
+## One stand set's posts mirrored in the brushed deck: each piece flipped about the set's feet row.
+class Mirror extends Control:
+	var set: YardStandSet
+	var _key := ""
+
+	func _init(s: YardStandSet, mat: Material) -> void:
+		RoomAtmosFx.ignore(self)
+		set = s
+		material = mat
+
+	## Redraw only when a piece moved (a launch sinks the columns).
+	func follow() -> void:
+		if not is_instance_valid(set):
+			return
+		var k := str(set.retract) + str(set.position)
+		if k != _key:
+			_key = k
+			queue_redraw()
+
+	func _draw() -> void:
+		if not is_instance_valid(set):
+			return
+		draw_set_transform(Vector2(0, 2 * set.feet), 0.0, Vector2(1, -1))
+		for pc: Array in set.post_pieces():
+			draw_texture_rect(pc[0] as Texture2D, pc[1] as Rect2, false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Korvan's bar lamps (the Cathedral look's fixtures): a chamfered housing lit from above, end caps, a
+## dark lip, the lens, and two steel cables up out of the frame. Drawn once; a dead lamp's glass is dull.
+class Fixtures extends Control:
+	var lamps: Array[Dictionary] = []
+
+	func _init(l: Array[Dictionary]) -> void:
+		RoomAtmosFx.ignore(self)
+		lamps = l
+
+	func _px(x: int, y: int, w: int, c: Color) -> void:
+		draw_rect(Rect2(x, y, w, 1), c)
+
+	func _draw() -> void:
+		for l in lamps:
+			var p: Vector2 = l["p"]
+			var x := int(p.x)
+			var y := int(p.y)
+			for side in [-8, 8]:
+				for yy in y - 7:
+					_px(x + side, yy, 1, Color8(104, 112, 128) if (yy / 2) % 2 == 0 else Color8(72, 78, 92))
+				_px(x + side, y - 7, 1, Color8(38, 42, 50))
+			_px(x - 10, y - 6, 21, Color8(150, 158, 172))
+			_px(x - 11, y - 5, 23, Color8(104, 112, 126))
+			_px(x - 12, y - 4, 25, Color8(92, 99, 113))
+			_px(x - 12, y - 3, 25, Color8(70, 76, 88))
+			for yy in [y - 4, y - 3]:
+				_px(x - 12, yy, 1, Color8(38, 42, 50))
+				_px(x + 12, yy, 1, Color8(38, 42, 50))
+			_px(x - 12, y - 2, 25, Color8(26, 29, 36))
+			var dead := bool(l.get("dead", false))
+			_px(x - 9, y - 1, 19, Color8(54, 62, 76) if dead else Color8(226, 236, 250))
+			if dead:
+				_px(x - 4, y - 1, 1, Color8(84, 94, 110))

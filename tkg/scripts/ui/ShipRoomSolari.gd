@@ -142,6 +142,20 @@ func _tick(dt: float) -> void:
 		l.queue_redraw()
 
 
+## The work burning at room time `at` (`RoomAtmos`): the welder's arc on his lift and the fettler's grinder,
+## each on its own 10 s beat (`ShipRoomSolariCrew.weld_state`, `grind_on`).
+func atmos_work(at: float) -> Array[Array]:
+	var out: Array[Array] = []
+	var tl := fposmod(at, C.LOOP)
+	var ws := ShipRoomSolariCrew.weld_state(tl)
+	if ws[1] == 1 and crew != null:
+		out.append([Vector2(crew.weld_tip(ws[0])), 0, float(crew.weld_feet())])
+	if ShipRoomSolariCrew.grind_on(tl):
+		out.append([Vector2(ShipRoomSolariCrew.GRIND_X + 4, ShipRoomSolariCrew.GRIND_FEET - 27), 1,
+			float(ShipRoomSolariCrew.LANE)])
+	return out
+
+
 # ------------------------------------------------------------------ this frame's light (show18.frame)
 func _pool(c: Vector4, b: Vector4, col: Color, steady: float, breath: float = 1.0, no_ring: bool = false) -> void:
 	if steady <= 0.001 or _pools.size() >= MAX_POOLS:

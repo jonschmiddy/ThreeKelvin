@@ -558,6 +558,37 @@ func draw_sharp(ci: CanvasItem, origin: Vector2) -> void:
 		_tarp.paint(ci, _tarp.global_position - origin)
 
 
+## The set as it stands, its hull (with its guns) or its settled tarp and its posts, as one picture the
+## size of the set (alpha is what is there): the room's air takes its shadows from it (`RoomAtmos`).
+func caster_image() -> Image:
+	var img := Image.create(maxi(1, int(size.x)), maxi(1, int(size.y)), false, Image.FORMAT_RGBA8)
+	if _view != null:
+		var pics: Array = mounts.gun_pictures_canvas() if mounts != null else []
+		var hull := _hull_with_guns(_view.canvas(), Vector2i.ZERO, pics)
+		img.blend_rect(hull, Rect2i(Vector2i.ZERO, hull.get_size()), Vector2i(_view.position))
+	elif _tarp != null and _tarp.image != null:
+		img.blend_rect(_tarp.image, Rect2i(Vector2i.ZERO, _tarp.image.get_size()),
+			Vector2i(_tarp.position) + Vector2i(4, TARP_LIFT))
+	var src := room.post_image() if room != null else null
+	if src != null and feet > post_top:
+		var post := post_rows(src, feet - post_top)
+		if post.get_format() != Image.FORMAT_RGBA8:
+			post.convert(Image.FORMAT_RGBA8)
+		for px in post_x:
+			img.blend_rect(post, Rect2i(Vector2i.ZERO, post.get_size()), Vector2i(px, post_top) - Vector2i(position))
+	return img
+
+
+## Each post's pieces as they are drawn now (a column sunk by a launch, its base), as (texture, frame rect):
+## what a room's brushed deck mirrors.
+func post_pieces() -> Array[Array]:
+	var out: Array[Array] = []
+	for tr: TextureRect in _posts + _bases:
+		if is_instance_valid(tr) and tr.visible:
+			out.append([tr.texture, Rect2(position + tr.position, tr.size)])
+	return out
+
+
 ## Start the tarps falling now (a locked set just came in).
 func drop_tarp() -> void:
 	if _tarp != null:

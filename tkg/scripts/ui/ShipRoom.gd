@@ -37,6 +37,9 @@ var extra: Array = []
 ## The stand sets, once the hulls are placed (`placed`).
 var sets: Array = []
 
+## The room's air (`RoomAtmos`), or null when it has none.
+var atmos: RoomAtmos = null
+
 ## How many rooms have been built: once a room change, never a pick (`YardPerfTest`).
 static var builds := 0
 
@@ -136,6 +139,9 @@ func build() -> void:
 	_shadows.material = mul
 	under.add_child(_shadows)
 	_build()
+	atmos = RoomAtmos.make(self)
+	if atmos != null:
+		atmos.build()
 
 
 static func _layer(n: String) -> Control:
@@ -220,6 +226,8 @@ func placed(s: Array) -> void:
 	sets = s
 	_shadows.texture = ImageTexture.create_from_image(contact_shadows(s))
 	_placed()
+	if atmos != null:
+		atmos.placed(s)
 
 
 func _placed() -> void:
@@ -231,10 +239,24 @@ func tick(dt: float) -> void:
 	for m in [_mat_room, _mat_thing, _mat_hull]:
 		(m as ShaderMaterial).set_shader_parameter(&"lamp_k", lamp_k)
 	_tick(dt)
+	if atmos != null:
+		atmos.tick()
 
 
 func _tick(_dt: float) -> void:
 	pass
+
+
+## Each lamp's level this frame for the room's air, one a lamp of its `RoomAtmosDials` scene; a lamp past
+## the end burns steady (1). The room's launch beat (`lamp_k`) multiplies it.
+func atmos_levels() -> PackedFloat32Array:
+	return PackedFloat32Array()
+
+
+## The work burning at room time `at`, for the air's sparks, embers and heat shimmer: each
+## [tip: Vector2, kind (0 a weld, 1 a grinder), the deck's row under it].
+func atmos_work(_at: float) -> Array[Array]:
+	return []
 
 
 ## The 4x4 ordered dither the films stepped light on, at a frame pixel: 0 to 15/16.

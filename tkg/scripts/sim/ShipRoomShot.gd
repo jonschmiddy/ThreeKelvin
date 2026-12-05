@@ -1,9 +1,9 @@
 extends Node
 
 ## The ship-select rooms as a player meets them, to lay beside the approved films:
-## `room=korvan|solari|old at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
-## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md.
-## Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
+## `room=korvan|solari|old|probate at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
+## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md. Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
+## The room's air: `atmos=off` or `atmos=haze:0,metal:100` (`RoomAtmosDials`); `frames=N [from=S]` a still a frame.
 ## `hulldbg=1..4`: Korvan's depot lights its hulls with one source switched off (ship_room_korvan.gdshader `dbg`).
 
 var _out := ""
@@ -49,10 +49,12 @@ func _run() -> void:
 			await get_tree().process_frame
 	# `set=calyx`: that manufacturer's banner instead (a locked one's tarps in the Old hangar)
 	var firm := Harness.arg("set", "")
+	if firm == "" and room == "probate":
+		firm = "probate"
 	cs._select(maxi(0, DB.STARTABLE.find(StringName(firm))) if firm != "" else (0 if room == "korvan" else 1))
-	# (should the record still not open it, its set stands in its room anyway)
-	if room == "solari" and cs._yard.room.id != &"solari":
-		cs._yard.show_set(&"solari", true, 0)
+	# (should the record still not open it, its set stands in its room anyway: Solari's, Probate's)
+	if room in ["solari", "probate"] and cs._yard.room.id != StringName(room):
+		cs._yard.show_set(StringName(room), true, 0)
 	var pick := Harness.arg("pick", "")
 	if pick != "":
 		cs._pick_weight({"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM,
@@ -67,6 +69,12 @@ func _run() -> void:
 		var s: YardStandSet = y.sets[w]
 		print("  %-6s thing %s posts %s top %d feet %d guns %s" % [HullData.weight_name(w), s.thing, s.post_x,
 			s.post_top, s.feet, s.guns])
+	# `frames=N [from=S]`: N stills named by the room's own frame (its clock x 30), for judging motion frame by
+	# frame (the room's air, `atmos=` to set its dials or turn it off)
+	if Harness.arg("frames") != "":
+		await _frame_shots(y, int(Harness.arg("frames")))
+		await _quit()
+		return
 	var film := float(Harness.arg("film", "0"))
 	# `hallprobe=1`: the hangar's hall measured instead of the room (`HangarSound.probe`)
 	if Harness.arg("hallprobe") == "1":
@@ -109,8 +117,19 @@ func _run() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		_shot("%s_%05.1f" % [room, a])
+		print("  at %.1f: the room's clock %.4f s" % [a, y.room.t])
 	print("shiproomshot: done, %s" % _out)
 	await _quit()
+
+
+func _frame_shots(y: YardFront, n: int) -> void:
+	var from := float(Harness.arg("from", "0"))
+	while y.room.t < from:
+		await get_tree().process_frame
+	for k in n:
+		await RenderingServer.frame_post_draw
+		_shot("f%05d" % roundi(y.room.t * 30.0))
+		await get_tree().process_frame
 
 
 ## The hangar's voices hushed and stopped before quitting, so none is still playing at exit (a playing voice's
@@ -188,20 +207,42 @@ func _perf(y: YardFront) -> void:
 	var vps := y.cloth.viewports()
 	for v in vps:
 		RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), true)
+	var root := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(root, true)
 	await Harness.frames(get_tree(), 30)
 	var cpu := PackedFloat64Array([0.0, 0.0, 0.0])
 	var gpu := PackedFloat64Array([0.0, 0.0, 0.0])
 	var proc := 0.0
 	var frames := 300
+	# the whole frame too: the screen's render, and every _process (the room's life is in YardFront's)
+	var all := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+	var gaps := PackedFloat64Array()
+	var last := Time.get_ticks_usec()
 	for f in frames:
 		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		gaps.append((now - last) / 1000.0)
+		last = now
 		for i in vps.size():
 			cpu[i] += RenderingServer.viewport_get_measured_render_time_cpu(vps[i].get_viewport_rid())
 			gpu[i] += RenderingServer.viewport_get_measured_render_time_gpu(vps[i].get_viewport_rid())
 		proc += y.cloth.last_us
+		all[0] += RenderingServer.viewport_get_measured_render_time_cpu(root)
+		all[1] += RenderingServer.viewport_get_measured_render_time_gpu(root)
+		var p := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		all[2] += p
+		all[3] = maxf(all[3], p)
 	for i in vps.size():
 		print("  perf %-5s cpu %.3f ms gpu %.3f ms" % [["sim", "lit", "wall"][i], cpu[i] / frames, gpu[i] / frames])
 	print("  perf YardCloth._process %.3f ms a frame, %d fps" % [proc / frames / 1000.0, Engine.get_frames_per_second()])
+	print("  perf %s room, whole frame: render cpu %.3f ms gpu %.3f ms, process %.3f ms (worst %.3f)" % [y.room.id,
+		all[0] / frames, all[1] / frames, all[2] / frames, all[3]])
+	gaps.sort()
+	var over := 0
+	for g in gaps:
+		over += 1 if g > 1000.0 / 60.0 + 1.0 else 0
+	print("  perf %s room, frame to frame: median %.2f ms, 95th %.2f ms, worst %.2f ms, %d of %d over a 60 Hz frame" % [
+		y.room.id, gaps[frames / 2], gaps[int(frames * 0.95)], gaps[frames - 1], over, frames])
 
 
 ## `launch=1` (with `pick=`): LAUNCH, and a still every `every=0.1` s of the lift's own clock until the hull
