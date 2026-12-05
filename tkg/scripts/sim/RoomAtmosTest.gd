@@ -200,6 +200,19 @@ func _crane_behind(r: ShipRoom) -> void:
 			over += 1
 	h._ok("korvan: the crane's shadow falls in the light pass behind the stands (%s) and on no hull or stand pixel (%d layers over them carry it)" % [on, over],
 		on and over == 0 and a._light.get_shader_parameter(&"crane") != null and _in_under(r, a._light))
+	# and the room's own hull light (the film's rule darkened every hull column under the crane's and the drones'
+	# loads): in its hull branch the crane's shadow is only the debug switch's old rule
+	var code: String = (preload("res://shaders/ship_room_korvan.gdshader") as Shader).code
+	var a0 := code.find("} else if (mode == 2) {")
+	var hull := code.substr(a0, code.find("} else {", a0) - a0)
+	var bare := 0
+	for line in hull.split("
+"):
+		if "crane_cm" in line:
+			var at := hull.find(line)
+			bare += 0 if "dbg == 3" in hull.substr(maxi(0, at - 60), 60) else 1
+	h._ok("korvan: no crane or drone shadow reaches a hull in the room's own hull light (%d unguarded)" % bare,
+		a0 >= 0 and bare == 0)
 
 
 func _in_under(r: ShipRoom, m: ShaderMaterial) -> bool:
