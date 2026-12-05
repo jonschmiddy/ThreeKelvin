@@ -28,7 +28,8 @@ at a moment, from the same functions its picture, light and sound read). A shipy
   or the game itself) and set in `DIALS`. `atmos=off` builds none of it, for a before.
 - **Cost**, measured Dec 5 on Jon's PC (`ShipRoomShot perf=1`, the yard's 960x540 view, 300 frames): the GPU's
   whole frame went 1.53 to 2.02 ms in Korvan's depot (eight lamps), 1.32 to 1.69 ms on Solari's bed, 0.39 to
-  0.47 ms in the Old hangar. `RoomAtmos.tick` is a few hundredths of a millisecond of GDScript.
+  0.47 ms in the Old hangar (a busy machine later read 2 to 4 times those, with and without it). `RoomAtmos.tick` is
+  about 0.1 ms of GDScript a frame in Korvan's depot.
 
 ## lamps
 
