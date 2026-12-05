@@ -97,7 +97,9 @@ static func room(id: StringName) -> Room:
 			r.amb = Vector3(0.09, 0.095, 0.12)
 			var L := _pt(SODIUM, Vector3(1.0, 0.66, 0.26), 1.4, 46, 0.05)
 			L.spec = true
-			L.shadow = true
+			# the lamp hangs behind the banners as the room draws it: no banner shadow on the wall behind them
+			# Why: docs/why/YardBanner.md#old-lamp-behind
+			L.shadow = false
 			r.lights.append(L)
 		_:
 			r.target = 0.9
