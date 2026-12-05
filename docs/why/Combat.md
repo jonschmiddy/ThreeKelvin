@@ -826,7 +826,9 @@ number.
 Not saved: combat is outside the save, and a mid-fight SAVE & EXIT keeps the
 save from before the fight and restarts it, hold and all. So no VERSION.
 
-`haul` is the fight's total, read by the sim and the harnesses.
+`haul` is the fight's total cut, read by the sim and the harnesses. `landed`
+is what of it (and of a card's +scrap) went into the hold: the win's and the
+flee's "+N SCRAP" recap (Jon, Dec 5), which never counts the overflow.
 `cut_landed` and `cut_over` hand a volley's pay, and what of it the full hold
 turned away, to the screen with the hit, as `resolving` hands it the card:
 the screen pops "+N SCRAP", and HOLD FULL over it, when the shot lands, not

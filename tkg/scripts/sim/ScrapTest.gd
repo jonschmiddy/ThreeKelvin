@@ -695,6 +695,8 @@ func _full_hold() -> void:
 	_hit(cb, _card({scrap_gain = 4}))
 	h._ok("a card's +4 scrap into the full hold waits too (over %d, %d held)" % [cb.overflow, Run.scrap_total()],
 		cb.overflow == 7 and Run.scrap_total() == 60)
+	h._ok("the recap is what went in: %d (cut %d, +4 from the card, %d over)" % [cb.landed, cb.haul, cb.overflow],
+		cb.landed == 14 and cb.haul == 17 and cb.landed + cb.overflow == cb.haul + 4)
 	cb._finish(&"fled", "")
 	var lying := Run.sector_jetsam(n, false).items.filter(func(it: HoldItem) -> bool: return it is ScrapPile)
 	h._ok("fled: the hold keeps its 60 and the 7 over wait in SECTOR LOOT (+%d, %d tote(s))"

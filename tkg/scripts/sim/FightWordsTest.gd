@@ -201,7 +201,8 @@ static func _chip_number(row: Control, head: String) -> String:
 
 ## 6. THE HAUL (Jon's F1A; Dec 4): a Cut that lands pops "+N SCRAP" in rust over the hull, with no
 ## chip under its hull bar, and is in the hold at once; into a full hold it pops HOLD FULL over that,
-## and what did not fit lies in SECTOR LOOT on the LOCAL the win leaves you on, with no payout pop.
+## and what did not fit lies in SECTOR LOOT on the LOCAL the win leaves you on, which recaps only
+## what went into the hold (Jon, Dec 5).
 func _haul(sc: SectorScreen, cb: Combat) -> void:
 	if not _ok("the fight is still on for the haul's words", not cb.finished):
 		return
@@ -255,16 +256,15 @@ func _haul(sc: SectorScreen, cb: Combat) -> void:
 	for i in 900:
 		await _tree.process_frame
 		var now := Router.current as SectorScreen
-		if now != null and now != sc and not now.fighting():
+		if now != null and now != sc and not now.fighting() and now.paid_shown > 0:
 			won = now
 			break
 	_ok("the win leaves the 3 that did not fit in SECTOR LOOT (+%d), the hold as it was (%d)"
 		% [_floor_scrap(n) - floor0, Run.scrap_total()], won != null and _floor_scrap(n) - floor0 == 3
 		and Run.scrap_total() == full and Run.sector_loot(n) != null)
-	await Harness.frames(_tree, 90)
-	var late := _texts(_pops_now(won))
-	_ok("and LOCAL pops no payout over your ship (%s)" % str(late),
-		won != null and not " ".join(late).contains("SCRAP"))
+	_ok("and LOCAL recaps what went into the hold, +%d SCRAP over your ship (in %d, cut %d, over %d)"
+		% [won.paid_shown if won != null else 0, cb.landed, cb.haul, cb.overflow], won != null
+		and won.paid_shown == cb.landed and cb.landed == 2 and cb.haul == 5 and cb.overflow == 3)
 
 
 static func _texts(pops: Array) -> PackedStringArray:

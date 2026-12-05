@@ -1403,9 +1403,23 @@ func in_combat() -> bool:
 func fight_up() -> bool:
 	return combat != null and current is SectorScreen and (current as SectorScreen).combat == combat
 
+## What a won fight put into the hold (`Combat.landed`), for the LOCAL it leaves you on to pop once
+## as a recap (`SectorScreen._pay_haul`).
+## Why: docs/why/SectorScreen.md#haul
+var paid_haul := 0
+
+## The haul to pay, once: read and cleared.
+func take_paid_haul() -> int:
+	var n := paid_haul
+	paid_haul = 0
+	return n
+
+
 func after_combat(_c: Combat) -> void:
 	# A win stays by the wrecks, where the pay is; other endings go back to the map.
 	var won_here := _c != null and _c.result == &"victory"
+	# (a flee or hail said its haul in its own panel)
+	paid_haul = _c.landed if _c != null and (won_here or _c.result == &"won") else 0
 	combat = null
 	current_fight = {}
 	# An ambush is spent however it ended, or it fires again on the next arrival.

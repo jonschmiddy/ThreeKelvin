@@ -152,6 +152,9 @@ var new_dross: int = 0
 ## Dec 4); what will not fit is `overflow`, left in SECTOR LOOT when the fight ends. Why: docs/why/Combat.md#cut
 var haul: int = 0
 var overflow: int = 0
+## What this fight put into the hold: Cuts and a card's +scrap, bonuses in, overflow out. The win's
+## and the flee's "+N SCRAP" recap (Jon, Dec 5).
+var landed: int = 0
 ## "Your Cuts pay N more": this turn's, cleared in `begin_turn`, and the rest of the fight's.
 var cut_more_turn: int = 0
 var cut_more_fight: int = 0
@@ -485,6 +488,7 @@ func _hoard() -> void:
 func stow_scrap(n: int) -> int:
 	var over := Run.stow_scrap(n)
 	overflow += over
+	landed += maxi(0, n) - over
 	return over
 
 
