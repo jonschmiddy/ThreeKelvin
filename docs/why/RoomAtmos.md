@@ -253,6 +253,6 @@ be clicked; every one comes from a thing the room already draws.
 - **A door cycles** (`door`): one back door a room, from its own picture: Korvan's loading door (the film already
   opens it; the air adds its strobes and its light), Solari's doorway by the last furnace (a hatch rolling up),
   Probate's double door by the cutters' corner (sliding apart), the Old hangar's right roller shutter (rolling up).
-  The leaf is the room's own pixels moved, the lit room behind it warm and brightest at the sill; two amber strobes
-  turn over it while it moves and stands open; and a lamp at its foot throws its light out over the deck at its
+  The leaf is the room's own pixels moved, the lit room behind it warm and brightest at the sill, its jambs in shadow; two amber strobes
+  turn at its jambs (a banner can hang over its head) while it moves and stands open; and a lamp at its foot throws its light out over the deck at its
   opening (`RoomAtmos.door_cycle`: strobes 0.6 s first, 1.5 s opening, 4 s open, 1.5 s shutting).

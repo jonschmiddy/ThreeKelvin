@@ -24,11 +24,17 @@ vec3 at(vec2 p) {
 	return texture(screen, clamp(p, vec2(0.5), vec2(959.5, 539.5)) / vec2(960.0, 540.0)).rgb;
 }
 
-// the room behind: dark at the top, warm light pooling toward the sill
+// the room behind: dark under its head, warm light pooling toward the sill, the jambs in shadow, and its floor
+// a lit strip at the sill
 vec3 inside(vec2 p) {
 	float u = clamp((p.y - rect.y) / rect.w, 0.0, 1.0);
-	float l = step6(0.25 + 0.75 * u * u, p);
-	return vec3(1.0, 0.74, 0.42) * l * 0.85;
+	float x = abs((p.x - rect.x) / rect.z - 0.5) * 2.0;
+	float side = 1.0 - 0.55 * smoothstep(0.55, 1.0, x);
+	float l = step6((0.12 + 0.6 * u * u) * side, p);
+	if (p.y >= rect.y + rect.w - 2.0) {
+		l = step6(0.8 * side, p);
+	}
+	return vec3(1.0, 0.72, 0.4) * l * 0.8;
 }
 
 void fragment() {
