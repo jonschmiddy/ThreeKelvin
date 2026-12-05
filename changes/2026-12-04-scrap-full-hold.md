@@ -1,0 +1,1 @@
+- **Changed** — A Cut's scrap goes into your hold the moment it lands: it tops up totes that aren't full, then fills empty cells with new totes. If the hold is full, HOLD FULL pops up and the rest waits in SECTOR LOOT after the fight, even if you flee. Scrap that didn't fit doesn't count as scrap you hold until you take it.

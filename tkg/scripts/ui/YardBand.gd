@@ -142,12 +142,14 @@ func show_ship(m: ManufacturerData, chosen: bool, at: Vector2, launchable: bool)
 	queue_redraw()
 
 
-## A locked manufacturer's set: ??? and the game's own lock line.
+## A set under tarps: ??? and the game's own lock line, or its name where it is named (`Unlocks.named`).
 func show_locked(m: StringName, at: Vector2) -> void:
 	_clear()
 	tie = at
-	word("???", UITheme.FS_HEAD, COL_L, ROW0, MINT)
-	word("LOCKED MANUFACTURER", UITheme.FS_SMALL, COL_L, ROW0 + 24, COLD)
+	var named := Unlocks.named(m)
+	var full := DB.manufacturer_name(m)
+	word(DB.short_name(full).to_upper() if named else "???", UITheme.FS_HEAD, COL_L, ROW0, MINT)
+	word(full.to_upper() if named else "LOCKED MANUFACTURER", UITheme.FS_SMALL, COL_L, ROW0 + 24, COLD)
 	word(Unlocks.lock_line(m).to_upper(), UITheme.FS_SMALL, COL_A, ROW0 + 8, LOCK_INK)
 	key.set_on(false)
 	queue_redraw()

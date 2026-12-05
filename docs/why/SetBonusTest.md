@@ -37,3 +37,15 @@ first commit, and nothing that tested a single bonus. What changed, and which wa
   TEXT to the code.
 
 The other seven matched their code and kept their text.
+
+Dec 3, Probate's scrap (Jon's reshuffle that night): Company Rates (+50%
+credits from wrecks) and Reclaimed Plate (Brace cards give +2) are gone. The
+3-set is **Deep Cuts**, "Cuts pay 1 more scrap.", proven by a Cut card's haul
+with the set and without, and by a hit block eats paying nothing either way.
+The 5-set is **Lien**, "Kills pay 1 more scrap for every 10 you hold.",
+proven by the totes a won fight leaves: the kill's 5, and with the set a tote
+of a tenth of the scrap aboard. **Hoard** is Probate's hull perk, not a set,
+and is checked here beside them: every Probate hull, every weight and grade,
+has it with no Probate part fitted (and Salvage Rack from grade A, its ladder);
+its text is its constants; the first turn's block is a fifth of the scrap
+aboard up to 8, the first turn only, and nothing on a Korvan hull.

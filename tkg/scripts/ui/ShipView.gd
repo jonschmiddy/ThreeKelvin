@@ -374,6 +374,14 @@ func canvas_to_local(p: Vector2) -> Vector2:
 	var q := p * 0.5 if _half else p
 	return origin + Vector2(q.x, q.y + float(_bob_amp + _bob_off)) * float(_k)
 
+## Your own live ship, not a partner's or a fixed build: the one Probate's spots draw on.
+func showing_own() -> bool:
+	return _fixed == null and _peer == 0
+
+## Where the hull's top row sits in the canvas now (the bob's room plus its offset), in canvas pixels.
+func sheet_dy() -> int:
+	return _bob_amp + _bob_off
+
 ## How far the idle bob is currently displaced, in sprite pixels. Anything
 ## following the ship has to repaint when this changes.
 func bob_offset() -> int:
@@ -1031,6 +1039,9 @@ func _blit_sprite() -> void:
 	var h := _hull()
 	var b := _b()
 	var band := HullWear.band_for(b.damage() if b != null else 0.0)
+	# Your own Probate hull shows its damage as patchable spots instead (`PatchLayer`); its grade's wear stays.
+	if showing_own() and h != null and h.manufacturer == &"probate":
+		band = 0
 	# Wear seeds from ship, pilot and run, which both screens agree on, so a peer's damage matches.
 	var wseed := HullWear.seed_for(h, b.pilot if b != null else "", Rng.master)
 	var src := hull_art(h, b.pilot if b != null else "", _half)

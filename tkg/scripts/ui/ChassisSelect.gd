@@ -79,7 +79,7 @@ func setup() -> void:
 ## Why: docs/why/ChassisSelect.md#hulls-baked-ahead
 func _bake_ahead() -> void:
 	for m: StringName in DB.STARTABLE:
-		if Unlocks.unlocked(m):
+		if Unlocks.flyable(m):
 			for w: HullData.Weight in [HullData.Weight.HEAVY, HullData.Weight.MEDIUM, HullData.Weight.LIGHT]:
 				_to_bake.append(DB.at_tier(DB.hull_for(m, w), _tier))
 	HullGrade.bake_ahead(_to_bake.slice(0, 3), _bake_seed)
@@ -104,7 +104,7 @@ func manufacturer() -> StringName:
 
 
 func open() -> bool:
-	return Unlocks.unlocked(manufacturer())
+	return Unlocks.flyable(manufacturer())
 
 
 ## A ship is picked and its manufacturer is open to fly.

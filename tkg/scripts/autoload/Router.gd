@@ -73,6 +73,8 @@ func _drain_flights() -> void:
 		load(_FLIGHT_GD).drain()
 
 func save_on_close() -> void:
+	# (a wreck closed is a run ended: nothing to come back to, `RunState.give_up`)
+	Run.give_up()
 	if in_combat():
 		if Run.hull != null and not Run.dead and not Run.won:
 			SaveGame.mark_fight(current_fight)
@@ -342,6 +344,8 @@ func drop_combat() -> void:
 ## A run abandoned here goes to the record as such, so restarts do not inflate the win rate.
 ## Why: docs/why/Router.md#new-run
 func new_run(seed_value: int = 0) -> void:
+	# (a wreck left goes on the record as the death it was)
+	Run.give_up()
 	if Run.hull != null and not Run.dead and not Run.won:
 		RunHistory.record(RunHistory.Outcome.ABANDONED, "Abandoned mid-run.")
 	SaveGame.clear()
@@ -471,6 +475,9 @@ func _show_starchart() -> void:
 ## The callers that mean back to the place come through here and land where the place is.
 ## Why: docs/why/Router.md#show-sector
 func show_sector() -> void:
+	if Run.disabled:
+		show_disabled()
+		return
 	# A Hellbender at anchor no longer shuts the map; docked, back to the place is the berth.
 	# Jon's Oct 22 and Oct 27 rulings.
 	# Why: docs/why/Router.md#show-sector
@@ -615,6 +622,9 @@ func park_at_station(n: MapGen.MapNode = null) -> void:
 ## Docked, only UNDOCK comes here (Jon, Oct 27).
 ## Why: docs/why/Router.md#show-local
 func show_local() -> void:
+	if Run.disabled:
+		show_disabled()
+		return
 	if fight_up():
 		return
 	# Write where the map left the ship before LOCAL is built from it, or its sky is stale.
@@ -684,6 +694,9 @@ func back_to(here: Control) -> Callable:
 	return show_sector
 
 func show_ship() -> void:
+	if Run.disabled:
+		show_disabled()
+		return
 	if in_combat():
 		return
 	Audio.music_state(&"ship")
@@ -777,6 +790,12 @@ func _close_dock() -> void:
 	autosave()
 
 func show_game_over() -> void:
+	# A wreck in a party watches the chart instead (Jon, Dec 2). Why: docs/why/Router.md#disabled
+	if Run.disabled:
+		death_still = null
+		death_look = &""
+		show_disabled()
+		return
 	Audio.music_state(&"gameover")
 	var s := GameOverScreen.new()
 	# RUN ENDED draws over the picture the run ended on, with no fade and no HUD.
@@ -788,6 +807,30 @@ func show_game_over() -> void:
 		seamless_next = true
 	_swap(s, still == null)
 	s.setup(still, look)
+
+## A wreck waits on the chart, which draws every ship; it can open PARTY, and jump nowhere.
+## Why: docs/why/Router.md#disabled
+func show_disabled() -> void:
+	docked = false
+	Audio.music_state(&"chart")
+	var s := StarchartScreen.new()
+	_swap(s)
+	s.setup()
+
+
+## The tow moved this wreck: the chart it watches is drawn again where it now is.
+func wreck_moved() -> void:
+	if Run.disabled and current is StarchartScreen:
+		show_disabled()
+
+
+## Towed into a station and repaired: back in the run, on the station's map.
+func towed_in() -> void:
+	if Run.dead or Run.map.is_empty():
+		return
+	docked = false
+	show_system()
+
 
 ## Set by the fight as your ship is lost, read once by `show_game_over`.
 var death_still: Texture2D = null
@@ -971,6 +1014,9 @@ func _roll_foes(n: MapGen.MapNode) -> Array[StringName]:
 
 ## Dock. Reached from the sector, not on arrival.
 func show_station() -> void:
+	if Run.disabled:
+		show_disabled()
+		return
 	# BACK FROM THE DOCK: it was open over this station, so the station is
 	# still here -- close it and stand in the same yard.
 	if dock != null and is_instance_valid(dock) and current is StationScreen:
@@ -1403,9 +1449,23 @@ func in_combat() -> bool:
 func fight_up() -> bool:
 	return combat != null and current is SectorScreen and (current as SectorScreen).combat == combat
 
+## What a won fight put into the hold (`Combat.landed`), for the LOCAL it leaves you on to pop once
+## as a recap (`SectorScreen._pay_haul`).
+## Why: docs/why/SectorScreen.md#haul
+var paid_haul := 0
+
+## The haul to pay, once: read and cleared.
+func take_paid_haul() -> int:
+	var n := paid_haul
+	paid_haul = 0
+	return n
+
+
 func after_combat(_c: Combat) -> void:
 	# A win stays by the wrecks, where the pay is; other endings go back to the map.
 	var won_here := _c != null and _c.result == &"victory"
+	# (a flee or hail said its haul in its own panel)
+	paid_haul = _c.landed if _c != null and (won_here or _c.result == &"won") else 0
 	combat = null
 	current_fight = {}
 	# An ambush is spent however it ended, or it fires again on the next arrival.

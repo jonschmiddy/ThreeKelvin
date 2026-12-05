@@ -2118,3 +2118,37 @@ The DOCK the bar offered at a station (dock:A, above) is gone: the station's
 mouth is the way in (`DockMouth`, Jon, Nov 15), offered under the same rule
 (only AT the station). `here_line` carries its first-timer hint
 (`DockMouth.hint_line`).
+
+## Haul
+
+Above `# Some of it would not fit: it waits in SECTOR LOOT (Jon, Dec 4). Why: docs/why/SectorScreen.md#haul`:
+
+```text
+THE HAUL, SHOWN (Jon's F1A, Nov 29: "+1 pops"; Dec 4: no chip, the scrap
+goes into the hold as the Cut lands; Dec 5: the recap stays). In the fight:
+a volley that Cuts carries its pay (`Combat.cut_landed`, read in `_on_hit` as
+`resolving` is), and when it lands "+N SCRAP" rises in rust over the hull it
+came off, stacked with the "-6" it rode in on. A three-hit Cut is one volley
+and one pop, as its damage is one number.
+
+When some of it would not fit (`Combat.cut_over`), HOLD FULL rises stacked over it,
+in the miss colour: it did not reach the hold, and it waits in SECTOR LOOT
+after the fight. The pop stack was the natural spot: no new HUD figure, and
+nothing in the fight shows the hold.
+
+THE RECAP (Jon, Dec 5: "yes" to keeping it). A won fight has no panel: the
+hand lowers and LOCAL comes up by the wrecks, and "+N SCRAP" pops once over
+your ship there (`_pay_haul`, `Router.paid_haul`); a flee or a hail says it
+in its own panel's cost line. N is what the fight put into the hold
+(`Combat.landed`: Cuts and a card's +scrap, bonuses in), never the overflow,
+which the HOLD FULL pops already said; 0 shows nothing. The scrap is already
+aboard, so it is a recap, not a payout. The pop waits for the labels on your
+ship (BRIDGE: SCAN SECTOR fades in once the ship stops; at most
+`HAUL_WAIT_S`) and rises over any it would meet (`_off_labels`): the first
+render had that label drawn across its P.
+
+Gone on Dec 4: the HAUL chip under the enemy's hull bar (Jon: "I don't need
+the tote chip").
+
+A fight with nothing cut shows none of it.
+```

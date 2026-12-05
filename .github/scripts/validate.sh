@@ -1393,8 +1393,13 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet closesavetest 300 \
 }
 
 unit_scraptest() {
-step "Probate's scrap: the pile, its start, the save (VERSION 46) and the HUD's SCRAP"
-ALLOW_EXTRA="$GATE_LEAKS" gate_sheet scraptest 300 	"the pile starts per hull, floors at 0, round-trips, an old save gets its hull's start, SCRAP shows per 2B" 	"the scrap pile is wrong" 	--headless --path "$PROJECT" -- sheet=ScrapTest
+step "Scrap as hold piles (start, top-up, merges, overflow, spend order, the save) and in the fight (Cut into the hold, a full hold, Spend, the pile, kill totes, foreign heat, the Exchange)"
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet scraptest 300 	"piles top up, merge, overflow, round-trip; Cuts pay per hit into the hold and a full hold spills to SECTOR LOOT, Spend refuses whole, piles read, kills leave totes, totes sell" 	"scrap is wrong" 	--headless --path "$PROJECT" -- sheet=ScrapTest
+}
+
+unit_patchtest() {
+step "Probate patching: the rule, the 3/4 cap, spots that follow hull, the save (VERSION 47), the clicks"
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet patchtest 300 	"a Probate hull patches +5 for 5 scrap to 3/4 in the cutaway only, spots and plates save" 	"patching is wrong" 	--headless --path "$PROJECT" -- sheet=PatchTest
 }
 
 unit_shipdrifttest() {
@@ -2239,6 +2244,27 @@ if ALLOW_EXTRA='resources still in use at exit|RID allocations of type .* were l
 			| sed 's/^/        /'
 	fi
 fi
+}
+
+unit_partylayouttest() {
+step "The PARTY screen's six panels tile and nothing on a card overlaps, 1 to 6 partners, holds 4x2 to 6x6"
+# Jon, Dec 2: "I don't want a lot of EMPTY space"; hold sizes are not settled.
+# Why: docs/why/validate.md#unit_partylayouttest
+gate_sheet partylayouttest 120 	"every card tiles and every card's parts stay apart" 	"the PARTY cards overlap or leave the card" 	--headless --path "$PROJECT" -- sheet=PartyLayoutTest
+}
+
+unit_tradetest() {
+step "Co-op gives: a part, credits and scrap to a partner, every refusal, and a ship leaving mid-give"
+# Jon, Dec 1: trading on the PARTY screen (PROTOCOL 21); nothing made, nothing doubled.
+# Why: docs/why/validate.md#unit_tradetest
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet tradetest 180 	"a give lands once, a refusal brings it back, and a ship leaving never doubles one" 	"co-op gives failed" 	--headless --path "$PROJECT" -- sheet=TradeTest
+}
+
+unit_revivetest() {
+step "Co-op revive: a lost ship is a wreck, a partner tows it at 2x fuel, a station repairs it to 1/4"
+# Jon, Dec 2: the tow (PROTOCOL 24); every ship a wreck ends the run; solo unchanged.
+# Why: docs/why/validate.md#unit_revivetest
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet revivetest 180 	"a wreck is towed, let go, repaired at a station, and a party of wrecks ends" 	"the co-op tow failed" 	--headless --path "$PROJECT" -- sheet=ReviveTest
 }
 
 unit_sciencesimtest() {

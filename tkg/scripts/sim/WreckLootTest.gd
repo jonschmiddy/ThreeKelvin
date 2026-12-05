@@ -48,6 +48,8 @@ static func _say(m: Variant) -> String:
 		return "cr:%d" % (m as CreditChit).amount
 	if m is MaterialData:
 		return "mat:%s" % (m as MaterialData).id
+	if m is ScrapPile:
+		return "scrap:%d" % (m as ScrapPile).amount
 	var mod := m as ModuleData
 	var affixes := PackedStringArray()
 	for a in mod.affixes:
@@ -76,6 +78,15 @@ static func _parts(items: Array) -> int:
 		if m is ModuleData:
 			c += 1
 	return c
+
+
+## The scrap totes in `items`, in order, by amount.
+static func _totes(items: Array) -> Array:
+	var out: Array = []
+	for m in items:
+		if m is ScrapPile:
+			out.append((m as ScrapPile).amount)
+	return out
 
 
 ## Win a fight at `n` against `lead` and `extras` through the real fight: every
@@ -197,16 +208,46 @@ func _bounds() -> void:
 					fauna_bad += 1
 		h._ok("%s: %d exotic in the body (one more with the calyx set), no money, no parts (%d wrong)"
 			% [id, Combat.FAUNA_EXOTIC, fauna_bad], fauna_bad == 0)
-	# Probate is half as much again on the same roll.
+	_kill_totes(plain)
+
+
+## EVERY KILL LEAVES ITS SCRAP (Jon, Dec 3: 1C): a tote last in the wreck, 5 a ship and 10 the
+## Hellbender, times the party's pay; none from a creature; Lien's own tote after it, only on the
+## set holder's machine, so every slot before it is the same for the whole party. Company Rates
+## (+50% credits) is gone: the purse is the same whoever rolls it.
+## Why: docs/why/Combat.md#kill-scrap
+func _kill_totes(plain: Array[MapGen.MapNode]) -> void:
+	var bad := PackedStringArray()
+	for id in SHIPS + [&"hellbender"]:
+		var t: EnemyTemplate = DB.enemies[id]
+		var base: int = Combat.KILL_SCRAP_MINIBOSS if t.miniboss else Combat.KILL_SCRAP
+		for n in plain.slice(0, 12):
+			for k in 4:
+				for players in [1, 2, 4]:
+					var loot := PartyScale.loot(players)
+					var got := Combat.roll_wreck(n, t, k, loot)
+					var want := Combat.totes(int(round(base * loot))).map(func(p: HoldItem) -> int: return (p as ScrapPile).amount)
+					var tail := _totes(got.slice(got.size() - want.size()))
+					if _totes(got) != want or tail != want:
+						bad.append("%s x%d at %d/%d: %s" % [id, players, n.index, k, str(_totes(got))])
+	h._ok("every ship's wreck ends in its tote, 5 a ship and 10 the Hellbender, times the party's pay (%s)"
+		% ", ".join(bad.slice(0, 3)), bad.is_empty())
+	var whale := Combat.roll_wreck(plain[0], DB.enemies[&"whale"], 0, 1.0, 7)
+	h._ok("a creature leaves no scrap, Lien or not (%s)" % str(_totes(whale)), _totes(whale).is_empty())
 	var cut: EnemyTemplate = DB.enemies[&"sentinel"]
-	var n0 := plain[0]
-	var plain_cr := 0
-	var probate_cr := 0
-	for k in 64:
-		plain_cr += _credits(Combat.roll_wreck(n0, cut, k))
-		probate_cr += _credits(Combat.roll_wreck(n0, cut, k, 1, true))
-	h._ok("the probate set pays half as much again on the same wrecks (%d -> %d)"
-		% [plain_cr, probate_cr], absf(float(probate_cr) / maxf(1.0, plain_cr) - 1.5) < 0.02)
+	var same := 0
+	var cr0 := 0
+	var cr1 := 0
+	for k in 32:
+		var plain_roll := Combat.roll_wreck(plain[0], cut, k)
+		var lien_roll := Combat.roll_wreck(plain[0], cut, k, 1.0, 12)
+		cr0 += _credits(plain_roll)
+		cr1 += _credits(lien_roll)
+		var head := _says(plain_roll)
+		if _says(lien_roll.slice(0, plain_roll.size())) == head and _totes(lien_roll) == _totes(plain_roll) + [10, 2]:
+			same += 1
+	h._ok("Lien 12: the same wreck, slot for slot, then its own totes of 10 and 2 (%d of 32)" % same, same == 32)
+	h._ok("and no set pays more credits now (%d, %d)" % [cr0, cr1], cr0 == cr1 and cr0 > 0)
 
 
 ## A real fight won: each wreck holds its own template's roll at its own place,
@@ -225,6 +266,7 @@ func _own_template() -> void:
 	var credits := 0
 	var parts := 0
 	var mats := 0
+	var scrap := 0
 	var empty := 0
 	for i in range(before, ws.size()):
 		var w := ws[i]
@@ -240,9 +282,11 @@ func _own_template() -> void:
 		credits += c
 		parts += _parts(w.items)
 		mats += w.items.filter(func(m: HoldItem) -> bool: return m is MaterialData).size()
+		for a in _totes(w.items):
+			scrap += int(a)
 		if w.items.is_empty():
 			empty += 1
-	var line := Combat.wreck_line(credits, parts, mats, 3, empty)
+	var line := Combat.wreck_line(credits, parts, mats, 3, empty, scrap)
 	print("  the line: %s" % cb.summary)
 	h._ok("the victory line says what the wrecks hold (%s)" % line,
 		cb.summary.begins_with(line))

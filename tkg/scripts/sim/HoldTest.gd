@@ -22,6 +22,7 @@ func run() -> void:
 	_korvan_runs_cold()
 	_solari_runs_hot()
 	_solari_heat_not_waste()
+	_probate_line()
 	_hold_art()
 	# (last, and in the tree: it waits on frames, so the run waits on it)
 	await _pick_mode()
@@ -299,7 +300,11 @@ func _in_bounds(name: String, g: Vector2i) -> void:
 
 ## A part that fits the light's hold in neither turn can never be picked up and is silently left behind.
 func _shapes() -> void:
-	var worst := DB.hull_for(&"korvan", HullData.Weight.LIGHT).hold_grid
+	# The smallest hold any hull has, read off the table: Korvan's and Solari's light are 4x2 (Dec 2).
+	var worst := Vector2i(99, 99)
+	for hf in DB.hull_frames:
+		worst = Vector2i(mini(worst.x, hf.hold_grid.x), mini(worst.y, hf.hold_grid.y))
+	print("  the smallest hold: %dx%d" % [worst.x, worst.y])
 	var bad: Array[String] = []
 	for id in DB.modules:
 		var m: ModuleData = DB.modules[id]
@@ -793,6 +798,37 @@ func _solari_runs_hot() -> void:
 				continue
 			bad.append("%s (%s) attacks cold" % [cd.name, m.name])
 	_ok("Solari attacks run hot", bad.is_empty())
+	for b in bad:
+		_fail(b)
+
+
+## Probate's line (the Nov 30 parts page): its attacks Cut, read the pile or spend scrap; none both
+## spends and Cuts; flat scrap comes only with Decommission; and scrap is Probate's alone.
+## Why: docs/why/HoldTest.md#probate-line
+func _probate_line() -> void:
+	var bad: Array[String] = []
+	var cards := 0
+	for id in DB.modules:
+		var m: ModuleData = DB.modules[id]
+		for cd: CardData in m.cards:
+			var spends := cd.scrap_cost > 0 or cd.scrap_spend > 0
+			var reads := cd.pile_damage > 0 or cd.pile_block > 0 or cd.pile_brace > 0
+			var scrap := spends or reads or cd.cut or cd.cut_more > 0 or cd.cut_more_fight > 0 or cd.scrap_gain > 0
+			if m.manufacturer != &"probate":
+				if scrap:
+					bad.append("%s (%s) uses scrap off a %s part" % [cd.name, m.name, DB.manufacturer_name(m.manufacturer)])
+				continue
+			if cd.shared:
+				continue
+			cards += 1
+			if cd.type_name() == "Attack" and not (cd.cut or reads or spends):
+				bad.append("%s (%s) attacks with no Cut, pile or spend" % [cd.name, m.name])
+			if spends and cd.cut:
+				bad.append("%s (%s) both spends scrap and Cuts" % [cd.name, m.name])
+			if cd.scrap_gain > 0 and cd.decommission <= 0 and not cd.self_decommission:
+				bad.append("%s (%s) makes scrap without Decommission" % [cd.name, m.name])
+	_ok("Probate's %d cards: attacks Cut, read the pile or spend it; none spends and Cuts; flat scrap decommissions; scrap is Probate's"
+		% cards, bad.is_empty() and cards > 0)
 	for b in bad:
 		_fail(b)
 

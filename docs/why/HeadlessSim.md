@@ -386,3 +386,17 @@ combat study's doubled enemy hull makes on main too (`runs=100 seed=777 enemyhp=
 on afa2c973, 7 on science-a, and 0 in the plain 200-run sim on both). The win rate is reported and
 never judged: unseeded it moves about 15 points at 40 runs, and a balance study's numbers are for
 reading, not for passing.
+
+## Revive lens
+
+Jon, Dec 2: after the co-op revive works, "run the balance sim and report how often parties
+revive and whether it makes runs much easier. Don't tune anything." The sim flies one ship
+and there is no party sim, so `revive` is a lens: at every loss, a partner beside you with
+your tank tows the wreck to the nearest station it can pay 2x the fuel for
+(`Run.nearest_dock`, `RunState.TOW_FUEL`), the station repairs it to 1/4 (`tow_repaired`),
+and the run flies on. It assumes the partner is always there and never dies, and it never
+spends the partner's fuel or time, so it is an upper bound on what the tow can do, never a
+balance number. Losses that end the run's loop by other doors (a strand, the Custodian) are
+not towed. To let a loss come back into the loop, its `break`s are `continue`s, which
+re-ask the loop's condition: with the lens off that condition is false on a loss, so the
+sim flies exactly as before.

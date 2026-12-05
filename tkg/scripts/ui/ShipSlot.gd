@@ -92,7 +92,7 @@ func pulse() -> JumpFx:
 func aimable(c: CardData) -> bool:
 	if c == null:
 		return false
-	return c.damage <= 0 and not c.damage_equals_heat and c.evoke <= 0
+	return not c.aims_at_enemy()
 
 
 ## NO `_can_drop_data`. See `AimTarget.aim` and `CardView`'s note: your hull is

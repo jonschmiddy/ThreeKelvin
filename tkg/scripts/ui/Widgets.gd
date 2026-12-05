@@ -158,7 +158,8 @@ static func hull_row(h: HullData, label: String, price: int,
 		# (`Run.found_scrap`), in place of LEAVE IT, which would pay nothing.
 		var cut := Run.found_scrap_credits() if h == Run.found_hull else 0
 		if cut > 0:
-			var scrap := _btn("SCRAP +%d" % cut, on_action.bind("scrap_hull", h))
+			# SELL, not SCRAP: scrap is Probate's totes now (Dec 3); the words step may say more.
+			var scrap := _btn("SELL +%d" % cut, on_action.bind("scrap_hull", h))
 			scrap.name = "ScrapHull"
 			scrap.tooltip_text = tip("Cuts it up for credits and one crate of scrap. The crate goes in SECTOR LOOT.")
 			buttons.add_child(scrap)

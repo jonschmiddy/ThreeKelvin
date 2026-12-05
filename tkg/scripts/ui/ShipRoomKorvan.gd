@@ -8,6 +8,8 @@ extends ShipRoom
 const SHADER := preload("res://shaders/ship_room_korvan.gdshader")
 const LIGHT_TEX := 8
 const DYN_TEX := 4
+## The deck's row under the lift's welder, where his sparks die (the lift's feet).
+const LIFT_FLOOR := 345.0
 
 var _mats: Array[ShaderMaterial] = []
 var _room_mat: ShaderMaterial
@@ -147,6 +149,30 @@ func _uniform(n: StringName, v: Variant) -> void:
 	_sent[n] = v
 	for m in _mats:
 		m.set_shader_parameter(n, v)
+
+
+## The work burning at room time `at` (`RoomAtmos`): the lift's arc, the ladder welder at the light and the
+## ladder grinder at the medium, each only while the film burns it (`weld_pose`, `weld_state`, `arc8`, `gfl`).
+func atmos_work(at: float) -> Array[Array]:
+	ShipRoomKorvanFilm.ensure()
+	var out: Array[Array] = []
+	var f := ShipRoomKorvanFilm.pyround(at * 30.0) % ShipRoomKorvanFilm.NF
+	var t := float(f) / 30.0
+	var fr: Dictionary = (ShipRoomKorvanFilm.D["frames"] as Array)[f]
+	var wp := ShipRoomKorvanFilm.weld_pose(fposmod(t, 10.0))
+	if wp.y == 1 and float(fr["arcA"]) > 0.0:
+		out.append([Vector2(ShipRoomKorvanFilm.arc_tip(wp.x)), 0, LIFT_FLOOR])
+	var w8: Array = ShipRoomKorvanFilm.K["weld8"]
+	for i in w8.size():
+		var sp: Dictionary = w8[i]
+		if ShipRoomKorvanFilm.weld_state(sp, t).y < 0.5:
+			continue
+		var grind: bool = sp["kind"] == "grind"
+		var on := float(fr["gfl"]) > 0.0 if grind else float((fr["arc8"] as Array)[i]) > 0.0
+		if on:
+			out.append([Vector2(float(sp["tip"][0]), float(sp["tip"][1])), 1 if grind else 0,
+				float(ShipRoomKorvanFront.WFLOOR)])
+	return out
 
 
 ## The film frame on show: the room's clock snapped to the film's 30 fps, wrapped at its 30 s.

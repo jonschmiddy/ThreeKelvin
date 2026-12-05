@@ -625,7 +625,7 @@ func _logs_say_what_was_made() -> void:
 	var mat_name := String(MaterialTable.by_id(&"deck_plate").get("name", "?"))
 	var line := ""
 	for t in said:
-		if t.begins_with("Scrapped"):
+		if t.begins_with("Sold the"):
 			line = t
 	_ok("(party) scrapping a found hull in a game of %d makes %d crates and the log says so: \"%s\"" % [PartyScale.players(), made, line],
 		k == 3 and made == 3 and line.ends_with(" %d crates of %s are in SECTOR LOOT." % [made, mat_name]))

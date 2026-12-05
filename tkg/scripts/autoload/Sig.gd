@@ -6,6 +6,7 @@ signal run_started()
 signal run_ended(won: bool, reason: String)
 signal resources_changed()          ## credits, fuel, exotic, hull, heat
 signal ship_changed()               ## modules installed/removed, hull swapped
+signal scrap_short()                ## a patch refused for want of scrap: the hold's piles blink red
 signal log_line(text: String, kind: StringName)
 
 # Map
@@ -64,3 +65,5 @@ signal party_map_changed()
 signal party_fight_changed(at: int)
 ## Sent to one machine only: dodge, block, brace and hull exist only there.
 signal party_fight_swing(at: int, which: int, kind: int, pick: int)
+## A give this ship sent came back (PROTOCOL 21): `why` empty when it landed, else the refusal.
+signal party_give_done(to: int, why: String)

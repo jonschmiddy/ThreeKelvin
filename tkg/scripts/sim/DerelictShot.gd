@@ -79,9 +79,9 @@ func _run() -> void:
 		return
 	await Harness.frames(_tree, 10)
 	_shot("3_rail_A", wrap.get_global_rect())
-	var scrap := Harness.button_with_text(wrap, "SCRAP", true)
+	var scrap := Harness.button_with_text(wrap, "SELL", true)
 	print("  derelictshot: the rail's buttons: %s" % ", ".join(_buttons(wrap)))
-	print("  derelictshot: SCRAP pays %d credits (the strip's own pay)" % Run.found_scrap_credits())
+	print("  derelictshot: SELL pays %d credits (the strip's own pay)" % Run.found_scrap_credits())
 	if scrap != null:
 		var leave := Widgets._btn("LEAVE IT", func() -> void: pass)
 		scrap.get_parent().add_child(leave)

@@ -551,7 +551,6 @@ file scripts/ui/sysmap/ShipFlight.gd 4150
 file scripts/ui/sysmap/SystemView.gd 3221
 length scripts/Main.gd::_ready 143
 length scripts/autoload/Database.gd::_seed_modules 453
-length scripts/systems/CardResolver.gd::resolve 138
 length scripts/systems/FlightSolve.gd::_arrival_cusps 103
 length scripts/systems/FlightSolve.gd::_build_in 120
 length scripts/systems/FlightSolve.gd::_integrate 381

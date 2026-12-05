@@ -43,6 +43,10 @@ const GOOD := Color("#7fb89a")
 ## Brace, wherever it is drawn. Steel, so it never reads as a second kind of hull.
 const BRACE := Color("#9fb0c4")
 
+## Scrap, wherever a number says it: the totes' own paint (Nov 29, F1A: "rust +1 pops").
+## Why: docs/why/UITheme.md#rust
+const RUST := Color("#c77734")
+
 ## Neither void-cold nor burning-warm, so it reads as machinery. Off Cygnet's accent to
 ## avoid saying Cygnet.
 ## Why: docs/why/UITheme.md#tractor-colour

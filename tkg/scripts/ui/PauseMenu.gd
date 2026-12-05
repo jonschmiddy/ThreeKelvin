@@ -140,7 +140,7 @@ func _show_exits() -> void:
 		return
 	var fighting := Router.in_combat()
 	var save := DrawerPlate.plate(&"save", "SAVE & EXIT TO TITLE",
-		"THE FIGHT STARTS OVER" if fighting else "PICK UP HERE LATER",
+		"ENDS YOUR RUN" if Run.disabled else ("THE FIGHT STARTS OVER" if fighting else "PICK UP HERE LATER"),
 		func() -> void: confirm(false))
 	save.tone = DrawerPlate.Tone.GOOD
 	_exits.add_child(save)
@@ -165,6 +165,9 @@ func confirm(destroys: bool) -> void:
 	if not destroys:
 		why = "CONTINUE FROM THE TITLE. THE FIGHT STARTS OVER." if fighting \
 			else "CONTINUE FROM THE TITLE."
+		# (a wreck has no save to come back to: leaving ends it, `RunState.give_up`)
+		if Run.disabled:
+			why = "LEAVING ENDS YOUR RUN. IT GOES ON THE RECORD."
 	var note := UITheme.body(why, UITheme.COLD, UITheme.FS_SMALL)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_exits.add_child(note)

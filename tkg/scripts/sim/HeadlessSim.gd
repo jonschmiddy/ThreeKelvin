@@ -27,6 +27,15 @@ var policy: Policy = Policy.new()
 var hot := false
 var wins := 0
 var deaths := 0
+## THE REVIVE LENS (`revive`, Jon, Dec 2): a partner always beside you, with your tank, tows each
+## loss to the nearest station it can pay 2x for, and the run flies on. An upper bound, never a
+## balance number. Why: docs/why/HeadlessSim.md#revive-lens
+var revive_lens := false
+var revive_losses := 0
+var revives := 0
+var runs_revived := 0
+var wins_revived := 0
+var _revived_run := false
 var errors := 0
 var total_jumps := 0
 var total_kills := 0
@@ -96,6 +105,10 @@ var modules_taken := 0
 ## Why: docs/why/HeadlessSim.md#depth-payout
 var loot_mix: Dictionary = {}
 var looted_scrap := 0
+## Scrap (Dec 3): what Cuts earned in fights, what the pilot took out of wrecks, what was aboard at the end.
+var scrap_cut := 0
+var scrap_taken := 0
+var scrap_end := 0
 var looted_mat_value := 0
 var credits_in := 0
 var _credits_seen := 0
@@ -258,6 +271,9 @@ func run_sim() -> void:
 	# `sturdy` restores hull and heat each arrival so fuel is measured; never a balance number.
 	# Why: docs/why/HeadlessSim.md#sturdy-lens
 	sturdy = "sturdy" in OS.get_cmdline_user_args()
+	revive_lens = "revive" in OS.get_cmdline_user_args()
+	if revive_lens:
+		print("REVIVE lens: a partner beside you tows each loss to a station at 2x fuel (an upper bound).")
 	if sturdy:
 		print("STURDY lens: hull and heat restored on every arrival.")
 	if policy.human:
@@ -392,6 +408,9 @@ func _reset() -> void:
 	loot_mix = {}
 	looted_scrap = 0
 	looted_mat_value = 0
+	scrap_cut = 0
+	scrap_taken = 0
+	scrap_end = 0
 	credits_in = 0
 	core_fights = 0
 	core_wins = 0
@@ -474,7 +493,9 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 	var jumped_hot := false
 	# The game rolls an ambush only on arrival by jump, so the start system is not rolled.
 	var arrived := false
-	while not Run.won and not Run.dead and guard < 600:
+	_revived_run = false
+	# (`continue` on a loss, not `break`: the lens may tow it in and fly on)
+	while (not Run.won and not Run.dead and guard < 600) or _revive():
 		guard += 1
 		var node: MapGen.MapNode = Run.node_at()
 		if sturdy:
@@ -497,7 +518,7 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 				jumped_hot = true
 				var pack := Router.ambush_pack(node)
 				if not pack.is_empty() and not _fight(pack[0], false, pack.slice(1)):
-					break
+					continue
 
 		# Same blockade as the game's; a break-off lifts it in place, so the flag is re-read.
 		var blockaded := Run.hellbender_alive() and Run.hellbender_at == Run.at
@@ -506,7 +527,7 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 			if policy.engage_hellbender():
 				hellbender_fights += 1
 				if not _fight_hellbender():
-					break
+					continue
 				blockaded = Run.hellbender_alive() and Run.hellbender_at == Run.at
 
 		# Resolve whatever is here.
@@ -541,7 +562,7 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 			_tr.pulsar_fuel += Run.fuel - pf
 			fuel_from_elsewhere += maxi(0, Run.fuel - pf)
 			if Run.dead:
-				break
+				continue
 		# Policy-taken options are the only way a system resolves since the collapse, fights too.
 		# Why: docs/why/HeadlessSim.md#option-resolution
 		if not node.cleared:
@@ -561,7 +582,7 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 			opts_forgone += int(got.forgone)
 			opts_fight += int(got.fights)
 			if Run.dead:
-				break
+				continue
 		policy.manage_cargo()
 
 		# The choice lives in `Policy`; here is only the accounting for the case of no choice.
@@ -643,6 +664,9 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 		_tr.sci = policy.sci.duplicate(true)
 		_trace_file.store_line(JSON.stringify(_tr))
 		_trace_file.flush()
+	if _revived_run:
+		runs_revived += 1
+		wins_revived += 1 if Run.won else 0
 	if Run.won:
 		wins += 1
 		st_won_credits.append(Run.credits)
@@ -673,6 +697,7 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 	if started_as != &"" and Run.manufacturer_count(started_as) >= 3:
 		mrow.set3 += 1
 	by_manufacturer[started_as] = mrow
+	scrap_end += Run.scrap_total()
 	for raw in Run.installed:
 		var im: ModuleData = raw
 		if im != null and im.manufacturer != &"":
@@ -755,6 +780,7 @@ func _play_out(cb: Combat) -> int:
 	if not cb.finished:
 		errors += 1
 		print("  a fight was cut off at %d turns" % turns)
+	scrap_cut += cb.haul
 	return turns
 
 
@@ -771,7 +797,9 @@ func _loot() -> void:
 			for i in h.items.size():
 				if not n.taken.has(h.option(i)):
 					offered[h.option(i)] = h.items[i]
+	var scrap0 := Run.scrap_total()
 	looted += Policy.loot(n)
+	scrap_taken += maxi(0, Run.scrap_total() - scrap0)
 	modules_taken += mods0 - _modules_left(n)
 	credits_taken += Run.credits - cr1
 	for key in offered:
@@ -886,8 +914,26 @@ func _fight_hellbender() -> bool:
 	return not Run.dead
 
 
+## The lens's tow: a loss a partner with this tank could bring to a station at 2x is repaired there.
+func _revive() -> bool:
+	if not revive_lens or not Run.dead or Run.won:
+		return false
+	revive_losses += 1
+	var d := Run.nearest_dock()
+	if d.is_empty() or int(d.fuel) * Run.TOW_FUEL > Run.fuel:
+		return false
+	revives += 1
+	_revived_run = true
+	Run.disabled = true
+	Run.tow_repaired((d.node as MapGen.MapNode).index)
+	return not Run.dead
+
+
 func _report() -> void:
 	print("---")
+	if revive_lens:
+		print("REVIVE lens: %d losses, %d towed in (%.0f%%) · %d runs revived at least once, %d of them won" % [
+			revive_losses, revives, 100.0 * revives / maxi(1, revive_losses), runs_revived, wins_revived])
 	# Zero means every wreck was walked past; it was zero by construction until containers landed.
 	print("looted %d items across %d runs (%.1f per run)"
 		% [looted, maxi(1, runs), float(looted) / float(maxi(1, runs))])
@@ -1353,6 +1399,8 @@ func _report_deep() -> void:
 	print("---")
 	print("deep loot per run: %.0f credits gained (all sources) · looted parts melt for %.0f · looted materials list at %.0f"
 		% [float(credits_in) / r, float(looted_scrap) / r, float(looted_mat_value) / r])
+	print("scrap per run: %.1f cut in fights · %.1f taken from wrecks · %.1f aboard at the end"
+		% [float(scrap_cut) / r, float(scrap_taken) / r, float(scrap_end) / r])
 	print("  custodian: reached %d · beaten %d (%.0f%% of those reached)"
 		% [core_fights, core_wins, 100.0 * core_wins / maxi(1, core_fights)])
 	var mods := ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Exotic", "Artifact", "Contraband"]

@@ -83,6 +83,8 @@ func run(tree: SceneTree) -> void:
 		if (a4 as String).begins_with("runseed="):
 			Rng.forced = int((a4 as String).substr(8))
 	Run.start_new_run(&"korvan" if berths.is_empty() else berths[0], 1)
+	# `hold=CxR` (`chassis=` `weight=`): before `full` packs it, so a bigger hold is packed too.
+	DevFlags.apply_hold()
 
 	# Builds the same state as `-- station`, so the two flags photograph one screen.
 	var here: MapGen.MapNode = Run.node_at()
@@ -226,17 +228,6 @@ func run(tree: SceneTree) -> void:
 		print("  flying the %s (a %s)" % [Run.display_name(), Run.hull.name])
 		break
 
-	# A different hold size shows other frames; the test ship's 5x4 only showed the medium one.
-	for a in OS.get_cmdline_user_args():
-		if not (a as String).begins_with("hold="):
-			continue
-		var wh := (a as String).substr(5).split("x")
-		Run.hull.hold_grid = Vector2i(int(wh[0]), int(wh[1]))
-		Run.repack_hold()
-		print("  hold: %dx%d, %d aboard, %d on the pad" % [Run.hold_grid().x,
-			Run.hold_grid().y, Run.cargo.size(), Run.pad.size()])
-		break
-
 	# `nofaults` reaches the NO FAULTS label, which `full` always rolls past.
 	if "nofaults" in OS.get_cmdline_user_args():
 		Run.dross = []
@@ -257,6 +248,10 @@ func run(tree: SceneTree) -> void:
 		if offer == null:
 			offer = LootGen.roll_hull(7)
 		Run.transfer_to_hull(offer)
+		# `hold=CxR`: the new ship's hold the same size as the old, for the fit renders
+		if Harness.arg("hold") != "":
+			Run.hull.hold_grid = Run.old_hull.hold_grid
+			Run.repack_hold()
 		print("  moving: %d stowed, %d still aboard the %s" % [Run.cargo.size(),
 			Run.pad.size(), Run.old_hull.name if Run.old_hull != null else "?"])
 		# the dock opens over the station, as it does in play
@@ -801,11 +796,15 @@ func run(tree: SceneTree) -> void:
 		var scr8 := Router.current as StationScreen
 		var icon8: Control = null
 		var part8: HoldItem = null
+		# `sellwhat=scrap`: a scrap tote, which the Exchange buys too (Jon, Dec 3: 3B).
+		var tote8 := Harness.arg("sellwhat") == "scrap"
 		if scr8 != null and scr8._hold_grid != null:
 			for c9 in scr8._hold_grid.get_children():
 				if not c9.has_method("held_item"):
 					continue
 				var m9: HoldItem = c9.held_item()
+				if tote8 and not (m9 is ScrapPile):
+					continue
 				if m9 != null and TradeCounter.refusal(TradeCounter.Side.PAYS, m9) == "":
 					icon8 = c9 as Control
 					part8 = m9
@@ -840,6 +839,33 @@ func run(tree: SceneTree) -> void:
 			var data8: Variant = target8.gui_get_drag_data()
 			var live8 := target8.gui_is_dragging() and typeof(data8) == TYPE_DICTIONARY
 			var took8 := false
+			# `sellshot=<png>`: held over the counter with its quote up, before it is let go.
+			var shot8 := Harness.arg("sellshot")
+			if live8 and shot8 != "":
+				# held above the quote, which stands at 55% of the counter: at its middle the tote hid it
+				var desk8 := scr8._sell_desk.get_global_rect()
+				var over8 := (desk8.position + desk8.size * Vector2(0.5, 0.3)).round()
+				var mv10 := InputEventMouseMotion.new()
+				mv10.position = over8
+				mv10.global_position = over8
+				mv10.relative = over8 - mv9.position
+				mv10.button_mask = MOUSE_BUTTON_MASK_LEFT
+				target8.push_input(mv10)
+				for i10 in 10:
+					await RenderingServer.frame_post_draw
+				# The ghost follows the OS pointer (`ItemIcon.Ghost`) and that pointer's absence cleared the
+				# quote: the first still had neither. Both are put where the pushed pointer is.
+				var plate8 := ItemIcon.carried
+				if plate8 != null and plate8.get_parent() != null:
+					plate8.get_parent().set_process(false)
+					plate8.global_position = (over8 - plate8.size * 0.5).round()
+				var lit8 := scr8._sell_desk._can_drop_data(scr8._sell_desk.size * 0.5, data8)
+				for i11 in 3:
+					await RenderingServer.frame_post_draw
+				DirAccess.make_dir_recursive_absolute(shot8.get_base_dir())
+				tree.root.get_texture().get_image().save_png(shot8)
+				print("sell: held over the counter, quoting %d CR (%s) -> %s" % [TradeCounter.offer(part8),
+					"lit" if lit8 else "refused", shot8])
 			if live8:
 				var local8 := scr8._sell_desk.size * 0.5
 				if scr8._sell_desk._can_drop_data(local8, data8):

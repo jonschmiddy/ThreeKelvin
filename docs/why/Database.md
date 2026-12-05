@@ -2,7 +2,7 @@ The reasoning behind `tkg/scripts/autoload/Database.gd`, moved out of the code v
 
 ## Content database
 
-Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari"]`:
+Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]`:
 
 ```text
 Content database.
@@ -16,7 +16,7 @@ codebase only ever sees ModuleData / HullData / EnemyTemplate.
 
 ## Loot pool gate
 
-Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari"]`:
+Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]`:
 
 ```text
 Loot-pool gate. While this is non-empty, only these manufacturers can drop;
@@ -56,6 +56,12 @@ earned, and a part or hull appears only where both agree
 a Korvan win adds Solari. Putting Probate on this list later works the same
 way: it appears once a Solari win has unlocked it.
 ```
+
+Probate joins (Jon, Dec 3: "I would want Probate parts to be in the loot when a
+player beats the game with Solari"). Its parts drop once a Solari win (or
+developer mode) has unlocked it. They pay in credits, brace and damage, so they
+work on any hull; only patching with scrap needs a Probate ship. The four
+undrawn manufacturers stay off the list.
 
 ## Starting kit
 
@@ -119,7 +125,7 @@ The manufacturers you can start as, in the order the chassis select shows them.
 Korvan first because it is the tutorial ship: no gimmick, all three slots
 filled, nothing that needs explaining before the first fight.
 
-ALL SEVEN, even though only Korvan and Solari parts drop — see ACTIVE_MANUFACTURERS. The focus
+ALL SEVEN, even though only Korvan, Solari and Probate parts drop — see ACTIVE_MANUFACTURERS. The focus
 is on what gets BUILT, not on what you may fly, and the run-start choice is
 the one place the other six manufacturers still pay for themselves: seven attribute
 signatures, seven hulls, seven palettes, all authored and all reachable.
@@ -129,6 +135,10 @@ Probate ship finds no second Probate part, so the 3+ and 5+ set bonuses of the
 other five are unreachable for as long as ACTIVE_MANUFACTURERS is narrowed. You
 can fly them; you cannot complete them.
 ```
+
+Dec 3: Probate's parts drop now (see Loot pool gate), so its sets can be
+completed. Since Dec 3 the yard flies only manufacturers with their own hulls
+(`Unlocks.flyable`), so the undrawn four are neither flown nor dropped.
 
 ## Manufacturer backstory
 
@@ -286,7 +296,7 @@ was the manufacturer's best combo and its only one; there are now four rungs of 
 mark goes into Walking Fire or Drumfire instead.)
 
 What Korvan does NOT get, however well it would fit: heat_scale and
-damage_equals_heat (Solari IS weaponised heat), credit_gain (Probate),
+damage_equals_heat (Solari IS weaponised heat), Cut and scrap (Probate),
 drones and evoke (Cygnet), negate_next (Redline), adapt and heal (Calyx).
 A manufacturer that borrows another's verb at a higher rarity does not read as
 stronger, it reads as the other manufacturer.
@@ -360,7 +370,7 @@ So all seven can repair now, and NOT ONE OF THEM DOES IT THE SAME WAY. A
 heal card handed identically to seven manufacturers is seven manufacturers minus their
 differences, and the differences are the class system. Each of these pays
 for its hull points in the currency its manufacturer already trades in: Korvan in
-tempo, Solari in heat, Probate in credits, Redline in nothing much and not
+tempo, Solari in heat, Probate in scrap (credits until Dec 3), Redline in nothing much and not
 much back, Verity in energy, Cygnet in time.
 
 THEY ARE ALL LIFELINES, AND THAT IS THE SECOND REWRITE OF THIS BLOCK.

@@ -144,6 +144,12 @@ static func lamp_step(u: float) -> float:
 	return f
 
 
+## The sodium lamp's level for the room's air (`RoomAtmos`): its beam and the dust in it go out with it.
+## (The air multiplies the launch's beat in itself, so this is the schedule alone.)
+func atmos_levels() -> PackedFloat32Array:
+	return PackedFloat32Array([lamp_at(fmod(t, LOOP))])
+
+
 ## The lamp as it is drawn this frame (its schedule times a launch's beat): what its hum follows.
 func level() -> float:
 	return _level

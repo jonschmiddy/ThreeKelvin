@@ -615,6 +615,30 @@ func _markup() -> void:
 		_ok("a paying Brace still finds its tag after the tokens: its 6 goes green",
 			paid.contains(CardData.keyword_markup("Brace", true, false) + " [color=#7fb89a]6[/color]")
 			and paid.count("[url=Brace]") == 1)
+	_scrap_words(cards)
+
+
+## CUT AND SCRAP (Dec 3): each is a hover target on the faces that print it, its one sentence with no
+## number (Jon, Nov 29), and the word inside "Cuts" lights too.
+func _scrap_words(cards: Array[CardData]) -> void:
+	for row in [["Tear Down", "Cut", 1], ["Strip Mine", "Cut", 1], ["Smelt", "scrap", 1],
+			["Slag Plate", "scrap", 1], ["Pour Slag", "scrap", 1]]:
+		var c := _card_named(cards, row[0])
+		if not _ok("%s is in the game" % row[0], c != null):
+			continue
+		var rich := c.describe_rich()
+		_ok("%s: \"%s\" carries %d [url=%s] and is whole (%s)" % [row[0], c.describe(), row[2], row[1],
+			_markup_fault(c, -1, PackedStringArray(), "")], rich.count("[url=%s]" % row[1]) == row[2]
+			and _markup_fault(c, -1, PackedStringArray(), "") == "")
+	var seams := CardData.new()
+	seams.name = "Mark the Seams"
+	seams.cut_more = 1
+	seams.draw = 1
+	var rich2 := seams.describe_rich()
+	_ok("\"Your Cuts pay 1 more\" lights Cut inside Cuts (%s)" % rich2, rich2.contains(
+		CardData.keyword_markup("Cut", false, false) + "s pay") and _markup_fault(seams, -1, PackedStringArray(), "") == "")
+	_ok("Cut and scrap: one sentence each, no number (\"%s\" / \"%s\")" % [CardData.DEFS["Cut"], CardData.DEFS["scrap"]],
+		not RegEx.create_from_string("[0-9]").search(String(CardData.DEFS["Cut"]) + String(CardData.DEFS["scrap"])))
 
 
 static func _card_named(cards: Array[CardData], nm: String) -> CardData:

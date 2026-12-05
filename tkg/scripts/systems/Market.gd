@@ -100,6 +100,18 @@ static func melt(m: ModuleData) -> int:
 		v *= MELT_PERK
 	return maxi(1, int(round(v)))
 
+# ------------------------------------------------------------------------ scrap
+
+## Totes sell at the Exchange like a part, 3 scrap a credit, anywhere (Jon, Dec 3: 3B). No station
+## sells scrap and no price takes it. Why: docs/why/Market.md#scrap
+const SCRAP_RATE := 3
+
+## What the Exchange pays for a tote: a credit per SCRAP_RATE scrap, and 1 at least, as every sale.
+static func scrap_bid(p: ScrapPile) -> int:
+	if p == null or p.amount <= 0:
+		return 0
+	return maxi(1, p.amount / SCRAP_RATE)
+
 # -------------------------------------------------------------------- materials
 
 ## Materials read off development, not the goods index:

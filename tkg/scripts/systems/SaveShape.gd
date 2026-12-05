@@ -7,12 +7,12 @@ extends RefCounted
 ## Keys a loader reads with int(), float(), str() or bool(): a list or a map there is damage.
 const _TOP_SCALARS: Array[String] = ["started_at", "galaxy_kind", "galaxy_seed", "ascension",
 	"galaxy_spin", "galaxy_name", "galaxy_title", "data", "black_box_spent", "ship_name",
-	"launched_as", "hp", "max_hp", "heat", "heat_cap_bonus", "credits", "scrap", "scrap_seen",
+	"launched_as", "hp", "max_hp", "heat", "heat_cap_bonus", "credits", "scrap", "scrap_seen", "patch_serial",
 	"fuel", "whale_boon", "next_contract_id", "at", "jumps", "party_jumps", "kills", "hellbender_at",
 	"hellbender_hp", "hellbender_max", "hellbender_moves", "hellbender_ticks", "core_won", "moored_right",
 	"danger", "system"]
 const _ITEM_SCALARS: Array[String] = ["id", "rarity", "scrap_value", "mount", "turned",
-	"augmented", "kind", "amount"]
+	"augmented", "kind", "amount", "big"]
 const _NODE_SCALARS: Array[String] = ["index", "layer", "row", "rows_in_layer", "region",
 	"development", "security", "manufacturer", "fauna", "danger", "star", "gas_giant",
 	"near_pulsar", "twin", "type", "visited", "sensed", "cleared", "eaten", "fled", "event_key",
@@ -98,6 +98,8 @@ static func _lists_bad(d: Dictionary) -> String:
 	var fixed: Array = [
 		["trail", not d.has("trail") or _flat(d["trail"])],
 		["hive_drones", not d.has("hive_drones") or _flat(d["hive_drones"])],
+		["patch_spots", not d.has("patch_spots") or (typeof(d["patch_spots"]) == TYPE_ARRAY
+			and (d["patch_spots"] as Array).all(_flat))],
 		["board_owned", typeof(d.get("board_owned")) != TYPE_ARRAY or _flat(d["board_owned"])],
 		["rng", not d.has("rng") or (typeof(d["rng"]) == TYPE_DICTIONARY
 			and _row_bad(d["rng"], _RNG_SCALARS, []) == "")],

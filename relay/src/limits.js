@@ -68,7 +68,7 @@ export function isDataFrame(message) {
 // holds, because every frame wakes the object. A socket with none left is
 // closed.
 //
-// What a real party of eight sends, from `tkg/scripts/net/NetSession.gd`:
+// What a real party of seven sends, from `tkg/scripts/net/NetSession.gd`:
 //
 //   A ship on a map says where it is at most once every 150 ms
 //   (SPOT_EVERY_MS): 6.7 frames a second. The rest is one frame for each
@@ -78,8 +78,8 @@ export function isDataFrame(message) {
 //   A GUEST talks only to the host: about 7 frames a second while it flies.
 //
 //   The HOST passes every ship's spot on to every guest, and the engine sends
-//   a broadcast as one frame to each receiver: 8 ships x 6.7 x 7 guests is
-//   373 frames a second with all eight flying at once.
+//   a broadcast as one frame to each receiver: 7 ships x 6.7 x 6 guests is
+//   282 frames a second with all seven flying at once.
 //
 // The limits are far above both, and `burst` is ten seconds of `perSecond`,
 // so a connection that stalls and then delivers what it queued is not taken

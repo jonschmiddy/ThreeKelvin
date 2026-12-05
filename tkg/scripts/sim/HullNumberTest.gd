@@ -8,6 +8,7 @@ var _tree: SceneTree
 var h := Harness.new()
 ## The flight record's path before `_unlock_all` pointed it at a scratch file.
 var _history_was := ""
+var _dev_was := false
 
 
 func _ok(what: String, c: bool) -> bool:
@@ -24,6 +25,8 @@ func _run() -> void:
 	_tooltip_text()
 
 	# (before the screen is built, so it is built as a player with all seven sees it)
+	_dev_was = DevMode.enabled
+	DevMode.enabled = false
 	_unlock_all()
 	Router.new_run(4242)
 	await Harness.frames(_tree, 4)
@@ -37,7 +40,10 @@ func _run() -> void:
 	var flown := 0
 	for i in DB.STARTABLE.size():
 		var manufacturer: StringName = DB.STARTABLE[i]
-		if not _ok("%s is open to fly" % manufacturer, Unlocks.unlocked(manufacturer)):
+		if not _ok("%s is unlocked" % manufacturer, Unlocks.unlocked(manufacturer)):
+			continue
+		# an undrawn manufacturer stands tarps and has no attribute block to read (Jon, Dec 3)
+		if not Unlocks.flyable(manufacturer):
 			continue
 		for w in ChassisSelect.WEIGHTS:
 			cs._select(i)
@@ -45,8 +51,8 @@ func _run() -> void:
 			await Harness.frames(_tree, 3)
 			_check(cs, manufacturer, w, screen)
 			flown += 1
-	var every := DB.STARTABLE.size() * ChassisSelect.WEIGHTS.size()
-	_ok("every startable manufacturer at every weight was checked (%d of %d frames)" % [flown, every],
+	var every := DB.STARTABLE.filter(func(m: StringName) -> bool: return DB.has_own_hulls(m)).size() 		* ChassisSelect.WEIGHTS.size()
+	_ok("every drawn manufacturer at every weight was checked (%d of %d frames)" % [flown, every],
 		flown == every)
 
 	await _plain_blocks()
@@ -216,6 +222,7 @@ func _unlock_all() -> void:
 
 
 func _finish() -> void:
+	DevMode.enabled = _dev_was
 	if _history_was != "":
 		RunHistory.clear()
 		RunHistory.path = _history_was

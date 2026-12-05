@@ -2,8 +2,8 @@ extends Node
 
 ## The ship-select rooms as a player meets them, to lay beside the approved films:
 ## `room=korvan|solari|old|probate at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
-## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md.
-## Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
+## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md. Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
+## The room's air: `atmos=off` or `atmos=haze:0,metal:100` (`RoomAtmosDials`); `frames=N [from=S]` a still a frame.
 ## `hulldbg=1..4`: Korvan's depot lights its hulls with one source switched off (ship_room_korvan.gdshader `dbg`).
 
 var _out := ""
@@ -69,6 +69,12 @@ func _run() -> void:
 		var s: YardStandSet = y.sets[w]
 		print("  %-6s thing %s posts %s top %d feet %d guns %s" % [HullData.weight_name(w), s.thing, s.post_x,
 			s.post_top, s.feet, s.guns])
+	# `frames=N [from=S]`: N stills named by the room's own frame (its clock x 30), for judging motion frame by
+	# frame (the room's air, `atmos=` to set its dials or turn it off)
+	if Harness.arg("frames") != "":
+		await _frame_shots(y, int(Harness.arg("frames")))
+		await _quit()
+		return
 	var film := float(Harness.arg("film", "0"))
 	# `hallprobe=1`: the hangar's hall measured instead of the room (`HangarSound.probe`)
 	if Harness.arg("hallprobe") == "1":
@@ -114,6 +120,16 @@ func _run() -> void:
 		print("  at %.1f: the room's clock %.4f s" % [a, y.room.t])
 	print("shiproomshot: done, %s" % _out)
 	await _quit()
+
+
+func _frame_shots(y: YardFront, n: int) -> void:
+	var from := float(Harness.arg("from", "0"))
+	while y.room.t < from:
+		await get_tree().process_frame
+	for k in n:
+		await RenderingServer.frame_post_draw
+		_shot("f%05d" % roundi(y.room.t * 30.0))
+		await get_tree().process_frame
 
 
 ## The hangar's voices hushed and stopped before quitting, so none is still playing at exit (a playing voice's

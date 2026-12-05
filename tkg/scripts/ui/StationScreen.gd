@@ -656,7 +656,8 @@ func _on_counter(item: HoldItem) -> void:
 		return
 	Run.take_from_hold(item)
 	Run.add_credits(paid)
-	Run.node_at().trades += 1
+	if TradeCounter.saturates(item):
+		Run.node_at().trades += 1
 	Audio.play(&"shop_sell", 0.06)
 	Run.log_line("Sold %s for %d credits." % [item.name, paid], &"good")
 	_refresh()

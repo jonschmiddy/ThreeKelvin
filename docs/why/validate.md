@@ -599,3 +599,32 @@ named by tag `v4`. Each is now the full commit that `v4` pointed at on Nov 14, f
 the tag kept after it in a comment. The versions in use are the same; a later `v4` fix reaches
 the workflow when someone raises the pin.
 ```
+
+
+## unit_tradetest
+
+Dec 1, co-op trading (PROTOCOL 21): `-- sheet=TradeTest`. Three ships on loopback
+give credits, scrap and a part; every refusal (HOLD FULL, NOT HERE, IN A FIGHT, NOT
+ENOUGH, LOST) leaves both purses as they were; the host drops repeats, strangers and a
+yes from the wrong ship; and a receiver, giver or host leaving with a give in the air
+never doubles it. Then the ship side on the real Run. docs/why/TradeTest.md.
+
+
+## unit_partylayouttest
+
+Dec 2, the PARTY screen's six equal panels (Jon): `-- sheet=PartyLayoutTest`. In the
+game's card area and a smaller one: six panels of one size, 3 x 2, tile it with no
+overlap; then for 1 to 6 partners, here or
+lost, every hold from 4 x 2 to 6 x 6 and three ship sizes: name, facts, hold and
+ship stay inside the card and apart, the hold is whole cells, and no cell is under 6 px.
+docs/why/PartyCard.md#card-plan.
+
+
+## unit_revivetest
+
+Dec 2, the co-op revive (PROTOCOL 25, Jon): `-- sheet=ReviveTest`. Three ships on loopback:
+a lost ship is a DISABLED wreck, a partner in the same system hitches it, it moves with its
+tower, UNHITCH leaves it where it is, a station's system repairs it, a tower lost or leaving
+lets go, and when every ship is a wreck the run is over for all of them. Then the real Run:
+2x fuel a towed jump, a jump the tank cannot pay not offered, 1/4 hull free with the hold
+kept, a wreck given up ending as a death, and solo dying as before. docs/why/ReviveTest.md.

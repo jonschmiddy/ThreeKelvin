@@ -60,8 +60,8 @@ func _init() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
-## Build the cloth once for this manufacturer, open or locked.
-func setup(i: int, m: StringName, is_open: bool, x: int) -> void:
+## Build the cloth once for this manufacturer, open or locked; `ships` false names a set under tarps.
+func setup(i: int, m: StringName, is_open: bool, x: int, ships: bool = true) -> void:
 	index = i
 	manufacturer = m
 	open = is_open
@@ -71,7 +71,7 @@ func setup(i: int, m: StringName, is_open: bool, x: int) -> void:
 	var md: ManufacturerData = DB.manufacturers.get(m)
 	tooltip_text = Widgets.tip("%s
 %s" % [md.name if open else "????", md.identity]) if md != null else ""
-	if not open:
+	if not open or not ships:
 		tooltip_text += Widgets.tip("
 
 %s" % Unlocks.lock_line(m))

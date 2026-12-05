@@ -1,11 +1,11 @@
 # THREE KELVIN — Co-op Design
 > **Read this first (Oct 20).** The currency this doc calls *scrap* was renamed
 > **credits** and is the only currency. Materials are items in the hold
-> (`MaterialData`), not a `RunState.materials` dictionary. The party cap is eight
+> (`MaterialData`), not a `RunState.materials` dictionary. The party cap is seven (Jon, Dec 2)
 > (`NetTransport.MAX_PLAYERS`); the design is still tuned at four. Extraction and
 > the hangar are not built.
 
-*An extraction deckbuilder for one to eight ships, tuned at four. Draft v0.3 — living document. Companion to `design-doc.md`. v0.1 assumed roguelite resets; v0.2 replaced that with persistent collections and extraction stakes; v0.3 adds the heat-death frame, the two-doors rule, and §0 — which is measured rather than argued.*
+*An extraction deckbuilder for one to seven ships, tuned at four. Draft v0.3 — living document. Companion to `design-doc.md`. v0.1 assumed roguelite resets; v0.2 replaced that with persistent collections and extraction stakes; v0.3 adds the heat-death frame, the two-doors rule, and §0 — which is measured rather than argued.*
 
 ---
 
@@ -363,6 +363,8 @@ A rendezvous is therefore a promise, not a waypoint. You agree a system and you 
 ## 10. Death, the wreck, and the cold approach
 
 Under extraction, death is not the end of a player's evening. It is the start of everybody else's real decision.
+
+> **Built, Dec 2 (Jon's brief), smaller than this section:** a lost ship is DISABLED, a wreck in its system with its hold; a partner hitches it on the map and tows it at 2x fuel, and a station repairs it to 1/4 hull, free. No WRECK node, no cold approach, no once-a-run cap yet. Every ship disabled ends the run. docs/why/NetSession.md#tows.
 
 When a ship dies it becomes a **WRECK** node at the system where it fell, holding the hull, the installed modules and the entire hold. `MapGen.NodeType` holds START, STATION, CORE, PULSAR and SYSTEM. This one is placed at runtime.
 

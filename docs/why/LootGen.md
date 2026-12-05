@@ -56,6 +56,14 @@ chassis on the blocks before it could fly any of them. Never empty: the
 salvage frames carry no manufacturer.
 ```
 
+Jon, Dec 3 ("1A"): a manufacturer's frames also wait for its own hull art
+(`frame_drawn`, `DB.has_own_hulls`), in every mode, developer mode included, so no
+derelict or yard offers a Redline hull in Korvan's borrowed paint. Its modules, guns
+and cards stay in the pool as `can_appear` says. When the active list
+(`DB.ACTIVE_MANUFACTURERS`, Korvan and Solari on Dec 3) already shuts a manufacturer
+out this changes nothing; it holds once that list widens. A manufacturer added to
+`DB.HULL_ART` rejoins the hull pool with no other change.
+
 ## Hull grades
 
 Above `const GRADES_AT := {`:
@@ -86,6 +94,13 @@ legible -- C through the outer half, S only in the inner.
   tier 4  B A A S      S becomes reachable
   tier 5  A S S        the core, where a bad ship would be a story
 ```
+
+A rerolled perk never comes from a manufacturer's OWN perks (`DB.loose_perks`,
+the `own` mark in `_seed_perks`): Hoard (Probate's hulls, Dec 3) is the one.
+The lead's call, Dec 3: it is Probate's hull identity, and putting it in the
+pool would have reshuffled the perk of every seeded derelict, since a pick is
+an index into the list. The pool is the same six, in the same order, as
+before Hoard existed.
 
 ## C-tier oddity
 

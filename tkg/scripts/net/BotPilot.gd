@@ -176,12 +176,15 @@ func _fly() -> void:
 	var guard := 0
 	# A holding bot would otherwise sell its hold to the same station on every loop pass.
 	var done := -1
-	while not Run.won and not Run.dead and guard < JUMP_CEILING:
-		guard += 1
+	while not Run.won and (not Run.dead or Run.disabled) and guard < JUMP_CEILING:
 		await _tree.process_frame
 		if Net.state == NetSession.State.OFFLINE:
 			print("[bot] the party ended. Standing down.")
 			return
+		# A wreck waits for a tow (Jon, Dec 2), and the wait is no jump.
+		if Run.disabled:
+			continue
+		guard += 1
 
 		# A fight can start on arrival without being asked for — an ambush
 		# follows heat in — so this is checked before anything else is decided.
@@ -367,7 +370,7 @@ func _station() -> void:
 			continue
 		if move.begins_with("sell "):
 			var si := int(move.substr(5))
-			if si >= 0 and si < Run.cargo.size():
+			if si >= 0 and si < Run.cargo.size() and Run.cargo[si] is ModuleData:
 				var m: ModuleData = Run.cargo[si]
 				Run.take_from_hold(m)
 				Run.add_credits(Market.bid(n, m))

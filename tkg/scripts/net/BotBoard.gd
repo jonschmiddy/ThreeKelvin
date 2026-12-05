@@ -89,11 +89,11 @@ static func fight(cb: Combat, seq: int) -> Dictionary:
 			"index": i,
 			"name": c.name,
 			"energy": c.energy,
-			"heat": c.heat,
+			"heat": c.heat_now(),
 			"text": c.describe(),
 			"playable": cb.can_play(c),
 			# Real damage after lock-on, salvo, heat and brace: card text is the rule.
-			"damage_now": cb.preview_damage(c) if c.damage > 0 else 0,
+			"damage_now": cb.preview_damage(c) if c.deals_damage() else 0,
 		})
 	d["deck"] = cb.deck.size()
 	d["discard"] = cb.discard.size()
@@ -212,9 +212,11 @@ static func station(seq: int) -> Dictionary:
 		})
 		if not gone and Run.credits >= price and Run.has_room_for(m):
 			moves.append("buy %d" % i)
-	d["hold"] = _modules(Run.cargo)
+	d["hold"] = _modules(Run.cargo.filter(func(it: HoldItem) -> bool: return it is ModuleData))
+	# Parts only: the bot sells no crate and no scrap tote (`Policy.sell_hold` sells scrap for the sim).
 	for i in Run.cargo.size():
-		moves.append("sell %d" % i)
+		if Run.cargo[i] is ModuleData:
+			moves.append("sell %d" % i)
 	var missing := Run.max_hp() - Run.hp
 	d["repair_price"] = Market.repair_price(n, missing) if missing > 0 else 0
 	d["refuel_price"] = int(Run.refuel_offer(n).cost)

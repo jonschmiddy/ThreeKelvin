@@ -67,6 +67,10 @@ static func _worth(m: HoldItem) -> int:
 		return 1 << 30
 	if m is MaterialData:
 		return (m as MaterialData).value
+	# Scrap patches a Probate hull: kept over most crates, not over parts. Anywhere else it is
+	# only what the Exchange pays. Why: docs/why/Policy.md#cargo-policy
+	if m is ScrapPile:
+		return (m as ScrapPile).amount * 3 if Run.is_probate() else Market.scrap_bid(m as ScrapPile)
 	return Market.base_value(m as ModuleData)
 
 
@@ -132,12 +136,12 @@ func best_card(cb: Combat) -> int:
 		var c := cb.hand[i]
 		if not cb.can_play(c):
 			continue
-		# Nothing sheds at end of turn now, so the card's heat is all of it.
-		var projected := Run.heat + c.heat
+		# Nothing sheds at end of turn now, so the card's heat is all of it (a foreign card's too).
+		var projected := Run.heat + c.heat_now()
 		# Same ceiling for both models; the hot one is willing to stay over it longer.
 		var ceiling := Run.heat_cap() + (12 if hot else 3)
 		# Over the ceiling only for a kill: a low enemy is not one this card finishes.
-		if projected > ceiling and c.heat > 0 and cb.enemy != null and not _kills(c, cb):
+		if projected > ceiling and c.heat_now() > 0 and cb.enemy != null and not _kills(c, cb):
 			continue
 		var s := score(c, cb)
 		if s > best_score:
@@ -155,31 +159,32 @@ func score(c: CardData, cb: Combat) -> float:
 	if cb.enemy != null and cb.enemy.intent != null:
 		incoming = cb.enemy.intent.damage * maxi(1, cb.enemy.intent.hits)
 	# Energy that would take you over the cap is not free: score it as its other half.
-	if c.energy_gain > 0 and Run.heat + c.heat <= Run.heat_cap():
+	if c.energy_gain > 0 and Run.heat + c.heat_now() <= Run.heat_cap():
 		return 95.0
 	if c.lock_on > 0:
 		return 90.0
 	# The vent threshold is most of the difference between the cold and hot policies.
 	if c.vent > 0 and Run.heat > Run.heat_cap() * (vent_hot if hot else vent_cold):
 		return 85.0
-	if (c.brace > 0 or c.block > 0) and incoming > cb.brace + cb.block:
+	var guards := c.brace_now() > 0 or c.spend_brace > 0 or c.block > 0 or c.pile_block > 0
+	if guards and incoming > cb.brace + cb.block:
 		return 80.0
 	# Repair rises as the hull falls: a flat 75 braced against hits the model could not survive.
 	# Why: docs/why/Policy.md#card-scoring
 	if (c.heal > 0 or c.heal_scale > 0) and Run.hp < Run.max_hp() * 0.5:
 		return 92.0 if Run.hp < Run.max_hp() * 0.2 else 75.0
-	if c.draw > 0 and c.damage == 0:
+	if c.draw > 0 and not c.deals_damage():
 		return 70.0
 	if c.charge_turns > 0:
 		return 65.0
-	if c.damage > 0:
+	if c.deals_damage():
 		if _stockpile(c, cb):
 			return -1.0
 		# Salvo pays from the second gun: open with the cheapest, then the big ones get it.
 		if cb.attacks_this_turn == 0 and _salvo_in_hand(cb):
 			return 60.0 - 5.0 * c.energy
 		# Flashpoint pays when the card takes you over the cap, so the pilot reaches for it there.
-		var per := c.damage + (c.flashpoint if CardResolver.flashpoint_live(c) else 0)
+		var per := c.base_damage(c.spend_now()) + (c.flashpoint if CardResolver.flashpoint_live(c) else 0)
 		return 40.0 + float(per * maxi(1, c.hits)) / 4.0
 	return 5.0
 
@@ -206,7 +211,7 @@ func _stockpile(c: CardData, cb: Combat) -> bool:
 
 func _salvo_in_hand(cb: Combat) -> bool:
 	for h in cb.hand:
-		if (h as CardData).salvo > 0 and (h as CardData).damage > 0:
+		if (h as CardData).salvo > 0 and (h as CardData).deals_damage():
 			return true
 	return false
 
@@ -243,6 +248,19 @@ func manage_cargo() -> void:
 			if _worth(it2) < _worth(cheapest):
 				cheapest = it2
 		_shed(cheapest)
+	patch_hull()
+
+
+## A Probate pilot patches every spot the rule allows (Dec 1), through the one rule the cutaway asks.
+## Called out of a fight, beside the hold; the rule refuses in one anyway. Returns how many.
+func patch_hull() -> int:
+	var n := 0
+	var s := Run.patchable()
+	while s != null and n < 40:
+		Run.patch(s)
+		n += 1
+		s = Run.patchable()
+	return n
 
 
 ## The fitted part in `slot` a better find would replace: the cheapest.
@@ -358,7 +376,13 @@ func sell_hold(n: MapGen.MapNode) -> void:
 		guard += 1
 		var item: HoldItem = Run.cargo[i]
 		var mat := item as MaterialData
-		if mat != null and keep.has(mat):
+		# A Probate pilot keeps its scrap to patch with; anyone else sells it, as no trade.
+		# Why: docs/why/Policy.md#cargo-policy
+		if item is ScrapPile and not Run.is_probate():
+			Run.take_from_hold(item)
+			Run.add_credits(Market.scrap_bid(item as ScrapPile))
+			continue
+		if item is ScrapPile or (mat != null and keep.has(mat)):
 			i += 1
 			continue
 		if mat != null:

@@ -191,6 +191,8 @@ func setup(c: Combat = null) -> void:
 	_events.changed.connect(_refresh)
 	_refresh()
 	_attach_station_face()
+	if not fighting():
+		_pay_haul.call_deferred()
 
 	# The fly-in plays once per arrival, never in a fight, and an ambush screen must discard it.
 	# Why: docs/why/SectorScreen.md#arrival
@@ -1805,7 +1807,7 @@ func _on_card_hovered(view: CardView, entered: bool) -> void:
 		_preview.text = ""
 		return
 	var c := view.card
-	var aimable: bool = c.damage > 0 or c.damage_equals_heat or c.evoke > 0
+	var aimable: bool = c.aims_at_enemy()
 	_preview.text = "HOLD AND AIM AT A TARGET" if aimable else "HOLD AND AIM AT YOUR HULL"
 
 func _on_slot_hovered(_index: int, _entered: bool) -> void:
@@ -1832,6 +1834,8 @@ func _hook_cutaway() -> void:
 	_ship_outline.view = art
 	_ship_outline.visible = false
 	art.add_child(_ship_outline)
+	# A Probate hull's damage shows here; it is patched only in the cutaway (Jon, Dec 1).
+	PatchLayer.attach(art, false)
 	if slot == null:
 		return
 	slot.gui_input.connect(_on_own_ship_input)
@@ -3325,8 +3329,11 @@ func _on_combat_ended(result: StringName, text: String) -> void:
 	if (result == &"fled" or result == &"hailed") and _exit_ask != null:
 		var titles := {&"fled": "DISENGAGED", &"hailed": "STOOD DOWN"}
 		var said := text
-		# The fuel is already in the summary's own words; the heat is not.
+		# The fuel is already in the summary's own words; the heat is not. Nor what the fight put in
+		# the hold, a recap (Jon, Dec 5). Why: docs/why/SectorScreen.md#haul
 		var cost := _cost_line(_exit_heat0, Run.fuel)
+		if combat != null and combat.landed > 0:
+			cost = (cost + " +%d SCRAP." % combat.landed).strip_edges()
 		if cost != "":
 			said += "\n" + cost
 		_exit_ask_result(String(titles[result]), _exit_ink, said, func() -> void:
@@ -3344,6 +3351,61 @@ func _on_continue() -> void:
 ## from under a running signal frees the object still walking its connections.
 func _leave_combat() -> void:
 	Router.after_combat(combat)
+
+
+## THE WIN'S RECAP (Jon, Dec 5): what the fight put into the hold pops over your ship on the LOCAL a
+## win leaves you on, rust, once; it is already aboard. Why: docs/why/SectorScreen.md#haul
+func _pay_haul() -> void:
+	var n := Router.take_paid_haul()
+	if n <= 0:
+		return
+	# (laid out first, then the labels on your ship up, or a beat with none: the pop keeps off them)
+	for i in 3:
+		await get_tree().process_frame
+	var waited := 0.0
+	while waited < HAUL_WAIT_S and _labels_on_ship().is_empty():
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	if not is_inside_tree() or fighting() or _view == null or _view.fx == null:
+		return
+	var text := "+%d SCRAP" % n
+	_view.fx.pop(_off_labels(_pop_at(true, -1), text), text, HitText.colour(&"scrap"), true)
+	paid_shown = n
+
+
+## The last payout this screen popped, for the harnesses.
+var paid_shown := 0
+## How long the payout waits for the labels on your ship (SCAN SECTOR fades in once it stops).
+const HAUL_WAIT_S := 0.75
+
+
+## What the event layer draws on LOCAL now (BRIDGE: SCAN SECTOR and any choice), global px.
+func _labels_on_ship() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _events != null and is_instance_valid(_events):
+		out = _events.drawn_rects()
+	return out
+
+
+## A pop's spot lifted over any label on your ship its letters would meet, risen or not (BRIDGE:
+## SCAN SECTOR covered the first payout's P). Why: docs/why/SectorScreen.md#haul
+func _off_labels(at: Vector2, text: String) -> Vector2:
+	var inv := _view.fx.get_global_transform().affine_inverse()
+	var w := HitText.ink_width(text) + 2.0
+	var reach := _pop_reach(1)
+	var labels: Array[Rect2] = []
+	for g in _labels_on_ship():
+		labels.append(Rect2(inv * g.position, g.size).grow(1.0))
+	for _i in labels.size():
+		var box := Rect2(at.x - w * 0.5, at.y - reach, w, reach + 2.0)
+		var lift := at.y
+		for r in labels:
+			if r.intersects(box):
+				lift = minf(lift, r.position.y - 2.0)
+		if lift >= at.y:
+			break
+		at.y = lift
+	return at
 
 
 # ------------------------------------------------------- the fight, played out
@@ -3789,8 +3851,10 @@ func _on_hit(to_player: bool, who: int, dealt: int, absorbed: int, missed: int, 
 			kind = CombatFx.Kind.ENERGY
 		if who >= 0 and who < combat.enemies.size():
 			pre = combat.enemies[who].hp + dealt
+	# (and what its Cuts paid, and what of that the full hold turned away, popped as it lands)
 	var q := {k = &"hit", to_player = to_player, who = who, dealt = dealt,
-		absorbed = absorbed, missed = missed, hits = maxi(1, hits), pre = pre, kind = kind}
+		absorbed = absorbed, missed = missed, hits = maxi(1, hits), pre = pre, kind = kind,
+		cut = 0 if to_player else combat.cut_landed, over = 0 if to_player else combat.cut_over}
 	if _hold:
 		_queue.append(q)
 		return
@@ -3984,9 +4048,15 @@ func _hull_ink(to_player: bool, who: int) -> Rect2:
 	return Rect2(inv * (tl + Vector2(u.position)), Vector2(u.size))
 
 
-## What a volley did, popped where it landed: damage, then what was taken, or a miss.
+## What a volley did, popped where it landed: damage, the scrap it cut (and HOLD FULL over it when some of
+## it would not fit), then what was taken, or a miss.
 func _pop_lines(q: Dictionary) -> int:
-	return int(int(q.dealt) > 0) + int(int(q.absorbed) > 0) + int(int(q.missed) > 0)
+	return int(int(q.dealt) > 0) + int(int(q.get("cut", 0)) > 0) + int(int(q.get("over", 0)) > 0) \
+		+ int(int(q.absorbed) > 0) + int(int(q.missed) > 0)
+
+
+## The cue a Cut into a full hold pops over its +N SCRAP.
+const HOLD_FULL := "HOLD FULL"
 
 
 func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false) -> void:
@@ -3997,6 +4067,14 @@ func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false)
 	if int(q.dealt) > 0:
 		fx.pop(at + Vector2(0, y), ("-%d KILL" if killed else "-%d") % int(q.dealt),
 			HitText.colour(&"hurt" if to_player else (&"kill" if killed else &"damage")), true)
+		y -= HitText.LINE
+	# What its Cuts paid, in the totes' rust, over the hull it came off (F1A).
+	if int(q.get("cut", 0)) > 0:
+		fx.pop(at + Vector2(0, y), "+%d SCRAP" % int(q.cut), HitText.colour(&"scrap"), true, 0.04)
+		y -= HitText.LINE
+	# Some of it would not fit: it waits in SECTOR LOOT (Jon, Dec 4). Why: docs/why/SectorScreen.md#haul
+	if int(q.get("over", 0)) > 0:
+		fx.pop(at + Vector2(0, y), HOLD_FULL, HitText.colour(&"miss"), true, 0.06)
 		y -= HitText.LINE
 	if int(q.absorbed) > 0:
 		fx.pop(at + Vector2(0, y), "BLOCKED %d" % int(q.absorbed), HitText.colour(&"block"), true, 0.05)

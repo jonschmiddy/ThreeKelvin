@@ -1420,23 +1420,60 @@ here", and the cell it fits at is information a mount has no use for.
 
 ## Scrap
 
-Above `var scrap: int = 0`:
+Above `func stow_scrap(n: int) -> int:`:
 
 ```text
-SCRAP IS PROBATE'S MONEY, BESIDE CREDITS (Nov 29 1A; built Dec 1). Two words
-share the name: `scrap_module`, `scrap_value` and the found hull's SCRAP below
-still mean selling a part for credits (the words step renames the buttons to
-SELL); `Run.scrap` is the pile.
+SCRAP IS PILES IN THE HOLD (Jon, Dec 2), which replaced the Dec 1 purse
+(`Run.scrap`, `scrap_seen` and the HUD's SCRAP figure, VERSION 46). The rules
+are `ScrapPile`'s (docs/why/ScrapPile.md): small piles 1x1 up to 10, big
+piles 2x2 up to 50, new scrap tops up the piles aboard, what will not fit goes
+to SECTOR LOOT, spending empties small piles before big. `scrap_total()` is
+every pile in the hold and nothing else.
 
-Jon's Dec 1 picks: every ship has a pile (2B), and on a non-Probate hull the
-HUD's SCRAP stays hidden until the player first gains some (`scrap_seen`, set by
-`add_scrap`), then stays for the run. A Probate hull always shows it and starts
-with 10; any other hull starts at 0, or "first gain" would never happen. Fight
-scrap reaches the pile at once (1A). Only a Probate hull patches with scrap
-outside a station, up to 3/4 (3B), and it may still pay credits for repairs.
+`stow_scrap` is the hold half of `store_scrap`: it puts in what fits and
+returns the rest, leaving it nowhere. A fight uses it (`Combat.stow_scrap`,
+Jon, Dec 4): a Cut's scrap goes in as it lands, and what will not fit waits
+for the fight's end, when `scrap_overboard` leaves it in SECTOR LOOT as one
+lot. `store_scrap` (everything outside a fight) does both at once. It used
+to be owed (`scrap_owed`, landing after the fight); Jon wanted it in the hold
+at once, so the owed count is gone.
 
-Per player like credits, never on the wire: no PROTOCOL change. Not on the
-flight record (`RunHistory`). In the save from VERSION 46 (SaveGame.md).
+Two words share the name: `scrap_module`, `scrap_value` and the found hull's
+button still mean selling a part for credits. Since Dec 3 the button says SELL
+and the log says "Sold"; the code names stay (a 50-file rename buys nothing).
+
+A Probate hull starts with one small pile of 10; any other hull starts with
+none. Only a Probate hull patches with scrap outside a station, up to 3/4
+(3B), and it may still pay credits for repairs. Per player like credits,
+never on the wire: no PROTOCOL change. Not on the flight record (`RunHistory`).
+```
+
+## Patching
+
+Above `const PATCH := 5`:
+
+```text
+PROBATE PATCHES ITS OWN HULL WITH SCRAP (Jon, Dec 1; the mock he approved,
+"patching is great"). Damage shows on a Probate hull as spots: one for every
+5 hull missing, rounded down, on solid plate (never glass, the edge or a
+mount: `PatchSpots`). Spots stay where they land and save with the run. A
+plate welded over one stays for good, a station repair included; a new hull
+starts clean.
+
+The rule is one place, `patch_refusal` and `patch`, which the cutaway's click,
+Policy and BotPilot all call: Probate only, never in a fight ("You cannot
+repair your ship during combat"), a clean +5 hull for 5 scrap, no patch under
+5 scrap, and only while hull + 5 stays at or under 3/4 of max hull (Jon's 3B:
+the rest is station work). Patching is in the cutaway only ("Should only be in
+the cutaway"); LOCAL shows the spots and cannot click them.
+
+`settle_spots` keeps the open spots equal to floor(missing / 5) both ways: new
+damage opens a spot at a free place (`Rng.derive(&"patch", serial)`, so a
+replay lands the same), and a repair by any other means (a station, a card,
+an event) closes the newest open spots first. Plates never close.
+
+Drawn only on your own screen (no PROTOCOL change); a partner sees the hull's
+wear as before.
 ```
 
 ## Scrapping
@@ -2149,3 +2186,29 @@ moves its second gun from the top deck aft (201, 42) to the nose's lower mount
 (271, 89); Solari's Prominence and Nova take their nose mount (292, 63) and
 (340, 80) first. The two-mount mediums of the manufacturers on Korvan's art already
 filled the forward mount first.
+
+## Disabled
+
+Jon, Dec 2 (the co-op revive brief): in co-op a ship lost is a DISABLED wreck where it
+stopped, not the end of its run, while a partner is still flying (`Net.revive_open`). A solo
+run, or a party with nobody else flying, dies as before.
+
+`dead` is set as well as `disabled`, so every door a lost ship shuts stays shut with no new
+check: no jump (`can_jump_to` asks `not dead`), no autosave, no fight, no give, and every
+screen that ends on `Router.show_game_over` lands on the wreck's chart instead.
+
+HELD IN MEMORY, NOT SAVED. The suspend save goes at the loss, as a death's does
+(`SaveGame.clear`): left on disk it would bring the ship back alive from before it died.
+The run stays in this process's `Run` with its hold untouched (nothing is dropped, Jon), and
+the first safe point after the repair writes a new save. Leaving while disabled (ABANDON,
+SAVE & EXIT, NEW RUN, closing the window, the session going) ends it as the death it was:
+`give_up` emits `run_ended`, which records DIED.
+
+TOWED, NOT FLOWN. `towed_to` moves only `at`: no jump, no fuel, no arrival, no visit.
+`tow_repaired` puts the hull at `TOW_REPAIR` (a quarter, floored, at least 1) of the max,
+free, marks the station visited and charts from it. Heat is left as it was.
+
+THE TOWER'S FUEL. `towing` is set by `Net` from the host's tow table. `fuel_cost_to` doubles
+while it is set (`TOW_FUEL`), so `can_jump_to` refuses what the tank cannot pay. Being
+stranded is judged on the cost alone (`has_legal_jump(false)`): a tow too dear is a reason
+to unhitch, not a death.

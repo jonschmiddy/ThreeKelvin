@@ -6,7 +6,7 @@ extends Node
 ## Only these manufacturers can drop, empty means all. Narrowed for depth over breadth.
 ## A part also needs the profile to have unlocked its manufacturer (`LootGen.can_appear`).
 ## Why: docs/why/Database.md#loot-pool-gate
-const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari"]
+const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]
 
 var manufacturers: Dictionary = {}      ## StringName -> ManufacturerData
 var modules: Dictionary = {}            ## StringName -> ModuleData (templates)
@@ -41,8 +41,8 @@ const STARTER_WEAPON: Dictionary = {
 	&"calyx": &"barb",
 }
 
-## All seven stay flyable so the other six still pay for themselves at run start.
-## Their 3+ and 5+ set bonuses are unreachable while the loot pool is narrowed.
+## The order the yard shows, and the unlock chain's (`Unlocks.CHAIN`); only the drawn are flown.
+## The undrawn four's set bonuses wait for their parts to drop.
 ## Why: docs/why/Database.md#startable-manufacturers
 const STARTABLE: Array[StringName] = [
 	&"korvan", &"solari", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
@@ -79,8 +79,9 @@ func _seed_manufacturers() -> void:
 			"Ignition", "Overheat damage halved."],
 		[&"probate", "The Probate Combine", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
 			"Heavy plate and scrap that pays well.",
-			"Company Rates", "+50% credits from wrecks.",
-			"Reclaimed Plate", "Brace cards give +2."],
+			# Jon, Dec 3: Deep Cuts at 3 (Hoard went to the hull), Lien at 5. Why: docs/why/Combat.md#cut
+			"Deep Cuts", "Cuts pay 1 more scrap.",
+			"Lien", "Kills pay 1 more scrap for every 10 you hold."],
 		[&"redline", "Redline Shipyards", "Still flying? Then we did our job.", "#e24b4a", "#1c2127",
 			"Stealth parts, refits and contraband.",
 			"Chop Shop", "+1 card a turn.",
@@ -519,23 +520,23 @@ func _seed_modules() -> void:
 		[{name = "Solstice", energy = 0, heat = 8, draw = 2, energy_gain = 3, self_decommission = true},
 			{name = "Backfire", energy = 2, heat = 3, damage_equals_heat = true, energy_gain = 1}])
 
-	# --- Probate: scrap and sustain
+	# --- Probate: scrap. Every attack Cuts, reads the pile or spends it (the Nov 30 parts page).
 	_module(&"claw", "Salvage Claw", &"probate", U, C0,
 		"A grabber that tears plate off live ships.",
-		[{name = "Strip Mine", energy = 1, damage = 5, credit_gain = 3, copies = 2}])
+		[{name = "Strip Mine", energy = 1, damage = 4, cut = true, draw = 1, copies = 2}])
 	_module(&"slag", "Slag Armor Kit", &"probate", S, C1,
 		"Rough plate made from melted wrecks.",
-		[{name = "Slag Plate", energy = 1, brace = 6, credit_gain = 2, copies = 2}])
+		[{name = "Slag Plate", energy = 1, brace = 5, pile_brace = 6, copies = 2}])
 	_module(&"refinery", "Field Refinery", &"probate", U, C2,
 		"A press that turns scrap into armor.",
-		[{name = "Smelt", energy = 1, credit_cost = 5, brace = 10, copies = 1}])
+		[{name = "Smelt", energy = 1, scrap_cost = 4, brace = 12}, {name = "Pour Slag", energy = 1, scrap_cost = 3, damage = 4, hits = 3}])
 	_module(&"ripper", "Probate Tear-Down Rig", &"probate", W, C2,
 		"Breaker yard tools mounted for combat.",
-		[{name = "Tear Down", energy = 2, heat = 1, damage = 7, hits = 2, credit_gain = 4, copies = 2}])
+		[{name = "Tear Down", energy = 2, damage = 6, hits = 3, cut = true, copies = 2}])
 	## Issued weapon. See STARTER_WEAPON for why these three exist.
 	_module(&"breaker", "Breaker Cannon", &"probate", W, C0,
 		"A gun that cuts ships into salvage.",
-		[{name = "Break Down", energy = 1, damage = 5, credit_gain = 2, copies = 2}])
+		[{name = "Break Down", energy = 1, damage = 5, cut = true}, {name = "Shear", energy = 1, damage = 2, hits = 3, cut = true}])
 
 	# --- Redline: evasion, refit, contraband
 	_module(&"chaff", "Chaff Launcher", &"redline", U, C0,
@@ -607,10 +608,10 @@ func _seed_modules() -> void:
 	_module(&"cautery", "Cauterising Torch", &"solari", S, C2,
 		"A flame that seals breaches in the hull.",
 		[{name = "Cauterise", energy = 1, heat = 4, heal = 2, heal_heat_scale = 2}, &"patch"])
-	## Spends credits for hull mid-fight, the only card that does. Company Rates pays for it.
+	## Spends scrap for hull mid-fight: card, energy and scrap are its price (Jon, Dec 1).
 	_module(&"reclaim", "Hull Reclamation Rig", &"probate", S, C1,
 		"Rebuilds a frame out of salvaged parts.",
-		[{name = "Reclaim", energy = 1, heal = 2, heal_scale = 3, credit_cost = 8, copies = 1}])
+		[{name = "Reclaim", energy = 1, scrap_cost = 4, heal = 6, heal_scale = 3}, &"patch"])
 	## Cheap and free and replaces itself, so it costs a card slot, not a turn. Fits Chop Shop.
 	_module(&"bodge", "Bodge Kit", &"redline", U, C0,
 		"Foam and tape for quick hull repairs.",
@@ -753,7 +754,7 @@ func _seed_modules() -> void:
 	_module(&"trunkline", "Salvaged Trunk Line", &"probate", S, C1,
 		"Main cable taken from a scrapped ship.",
 		[{name = "Cannibalise", energy = 1, decommission = 1, brace = 6},
-			{name = "Scrap Line", energy = 0, credit_gain = 3, discard = 1}])
+			{name = "Scrap Line", energy = 0, scrap_cost = 2, energy_gain = 1, draw = 1}])
 	_module(&"jumper", "Jumper Cable", &"redline", U, C1,
 		"Spare wire that shares power between systems.",
 		[{name = "Crossfeed", energy = 1, heat = 2, damage = 4, draw = 2}, &"reroute"])
@@ -975,16 +976,18 @@ const MANUFACTURER_HULLS := {
 		# One name per weight across grades C to S (Jon, Oct 15): a grade is graded in code.
 		# Why: docs/why/Database.md#hull-names
 		perk_id = &"baffled_vents",
-		d = {max_hull = 5, heat_cap = 2, dodge = -0.02, initiative = -1}},
+		# One hold row fewer at every weight (Jon, Dec 2): 4x2, 5x3, 6x4.
+		d = {max_hull = 5, heat_cap = 2, dodge = -0.02, initiative = -1, hold_rows = -1}},
 	&"solari": {
 		# Jon's pick, Oct 15 (the name page, group O "Flare, Prominence, Nova")
 		names = ["Flare", "Prominence", "Nova"],
 		perk_id = &"overspec_reactor",
-		d = {heat_cap = 8, dissipation = -1, stealth = -2, fuel_factor = 0.1}},
+		d = {heat_cap = 8, dissipation = -1, stealth = -2, fuel_factor = 0.1, hold_rows = -1}},
 	&"probate": {
 		# Jon's pick, Oct 15 (the name page, group S "The salvage crew")
 		names = ["Picker", "Wrecker", "Breaker"],
-		perk_id = &"salvage_rack",
+		# Hoard, its own (Jon, Dec 3); Salvage Rack stays its grade-A perk. Why: docs/why/Combat.md#hoard
+		perk_id = &"hoard",
 		d = {max_hull = 8, heat_cap = 2, dissipation = -1, initiative = -1,
 			fuel_factor = 0.2, stealth = -1, utility_slots = 1, weapon_slots = -1}},
 	# Redline was the worst in the game (8.6% vs 31.8%): -6 hull goes. It takes `salvage_rack`.
@@ -1059,6 +1062,11 @@ func _manufacturer_hull(manufacturer: StringName, w: HullData.Weight, spec: Dict
 		h.set(k, base[k])
 	var d: Dictionary = spec.d
 	for k in d.keys():
+		# Rows off the weight's hold, never under one (not a HullData field, so not `set`).
+		if k == &"hold_rows":
+			h.hold_grid = Vector2i(h.hold_grid.x, maxi(1, h.hold_grid.y + int(d[k])))
+			h.cargo_slots = h.hold_grid.x * h.hold_grid.y
+			continue
 		h.set(k, h.get(k) + d[k])
 	# Floors, as a delta table cannot see collisions: Verity or Calyx would build a gunless light.
 	h.weapon_slots = maxi(1, h.weapon_slots)
@@ -1097,6 +1105,11 @@ const HULL_ART := {
 	&"solari": {"light": "zero", "medium": "zero", "heavy": "zero"},
 	&"probate": {"light": "zero", "medium": "zero", "heavy": "zero"},
 }
+
+## A manufacturer is finished when its own hulls are drawn: a key in HULL_ART. The yard keeps the
+## rest under tarps (Jon, Dec 3), so adding a manufacturer's art above opens it there too.
+func has_own_hulls(manufacturer: StringName) -> bool:
+	return HULL_ART.has(manufacturer)
 
 ## What the manufacturers without art (and the unbranded frames) wear: Korvan's old three, kept
 ## when Korvan got its new set (Jon, Nov 16), so only Korvan's own hulls changed.
@@ -1783,7 +1796,19 @@ func _seed_perks() -> void:
 		&"deep_tanks": {name = "Deep Tanks", text = "Every jump costs 10% less fuel."},
 		&"quick_hands": {name = "Quick Hands", text = "+1 card a turn."},
 		&"cheap_parts": {name = "Cheap Parts", text = "Station repairs cost half."},
+		# Probate's hulls' own (Jon, Dec 3; `Combat._hoard` reads HOARD_PER and HOARD_MAX). `own`:
+		# no derelict rolls it (`loose_perks`). Why: docs/why/Combat.md#hoard
+		&"hoard": {name = "Hoard", text = "Start each fight with 1 Block for every 5 scrap you hold, up to 8.",
+			own = true},
 	}
+
+## The perks a derelict's reroll draws from, in table order: every one but a manufacturer's own.
+func loose_perks() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for k: StringName in hull_perks:
+		if not bool((hull_perks[k] as Dictionary).get("own", false)):
+			out.append(k)
+	return out
 
 func perk_text(id: StringName) -> String:
 	if hull_perks.has(id):
