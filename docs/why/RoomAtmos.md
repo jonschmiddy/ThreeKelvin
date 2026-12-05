@@ -176,7 +176,10 @@ its level on the levels page. Korvan keeps the metal dial at 0 (swapped for the 
 Jon then set Solari's levels on the levels page (Dec 5): pick 50, haze 50, mist 100, stir 100, shade 100, shimmer
 100, metal 100, steam 100, embers 35, and plate, the kit's sparks, bounce, cool, crew shadows, arc flash and the
 door at 0. With the kit's sparks at 0 the grinder's and the welder's own sparks still fly (`ShipRoomSolariFx`),
-from the grinder's tool point.
+from the grinder's tool point. Probate takes the same values on every dial they share (its shake stays 50, its
+lift's dust; Solari has nothing to shake), and its own sparks (`ShipRoomProbateLife.paint_sparks`) still fly. The
+Old hangar: pick 0, haze 50, dust 100, mist 100, shade 100, shimmer 0, drips 50 into its puddles (wet 50), steam 0,
+rust 0, tired 50, door 0; with its steam off its drawn pipe goes too.
 
 - **Solari's grinder.** The welder strip's `tip` on frames 6 to 8 is his visor, not his torch (it is right for
   the lift welder's frames 0 to 2), so his sparks, glow and hull light came from his head. His tool point is now

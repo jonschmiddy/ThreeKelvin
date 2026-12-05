@@ -166,7 +166,8 @@ func build() -> void:
 		_fixtures = RoomAtmosFx.Fixtures.new(lamps)
 		_add(room.under, _fixtures, at)
 		at += 1
-	if scene.has("pipe"):
+	# a pipe drawn only for its leak: none when the steam is off, so no bare pipe leaks nothing
+	if scene.has("pipe") and amount(&"steam") > 0.0:
 		_add(room.under, RoomAtmosFx.Pipe.new(scene["pipe"] as Rect2i, room.thing_material()), at)
 		at += 1
 	at = _build_door(at)

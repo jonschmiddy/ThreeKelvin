@@ -9,7 +9,7 @@ extends Node
 ## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (and Solari's levels page) (Korvan's metal swapped for the wet deck and its
 ## steam moved to the crane, Solari's dust cut, Probate's metal kept on, the Old hangar's steam to its pipe).
 const JON := {
-	&"korvan": [50, 0, 100, 50], &"solari": [50, 100, 0, 100], &"probate": [20, 50, 100, 100], &"old": [35, 0, 100, 50],
+	&"korvan": [50, 0, 100, 50], &"solari": [50, 100, 0, 100], &"probate": [50, 100, 100, 100], &"old": [50, 0, 100, 0],
 }
 ## Dec 5's cuts: these dials at 0.
 const CUT := {&"korvan": [&"embers", &"sparks"], &"solari": [&"dust"], &"old": [&"metal", &"sparks", &"embers"],
@@ -136,9 +136,15 @@ func _room_alone(id: StringName) -> void:
 	if id == &"old":
 		h._ok("old: its lamp's beam is out on every one of its %d dark frames" % dark_frames, dark_frames > 0 and dark_ok)
 		h._ok("old: no work, no sparks (%d)" % born, born == 0)
-		h._ok("old: its roof sheds rust and its pipes drip (%d flakes, %d drops)" % [a.births.by_kind.get(RoomAtmos.Kind.FLAKE, 0),
-			a.births.by_kind.get(RoomAtmos.Kind.DRIP, 0)], a.births.by_kind.get(RoomAtmos.Kind.FLAKE, 0) > 0
+		h._ok("old: its roof sheds rust only on its dial and its pipes drip (%d flakes, %d drops)" % [
+			a.births.by_kind.get(RoomAtmos.Kind.FLAKE, 0), a.births.by_kind.get(RoomAtmos.Kind.DRIP, 0)],
+			(a.births.by_kind.get(RoomAtmos.Kind.FLAKE, 0) > 0) == (a.amount(&"rust") > 0.0)
 			and a.births.by_kind.get(RoomAtmos.Kind.DRIP, 0) > 0)
+		var piped := 0
+		for n in a.nodes:
+			piped += 1 if n is RoomAtmosFx.Pipe else 0
+		h._ok("old: its wall pipe is drawn only while it leaks (%d, steam %s)" % [piped, a.amount(&"steam")],
+			(piped > 0) == (a.amount(&"steam") > 0.0))
 	else:
 		# (a room whose spark, bounce, cool and weld-ember dials are all 0 leaves its sparks to its own drawing)
 		var throws := 0.0
