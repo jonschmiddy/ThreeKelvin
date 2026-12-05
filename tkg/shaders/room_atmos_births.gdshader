@@ -175,17 +175,22 @@ void fragment() {
 		if (landed && age >= hop.z) {
 			// the dot on the deck, cooling
 			float u = (age - hop.z) / DOT;
-			if (q != pos(age)) {
+			vec2 h = pos(age);
+			// slag lands as a 2 px blob, a spark's dot is a pixel
+			if (q != h && !(k == 8 && q == h + vec2(1.0, 0.0))) {
 				discard;
 			}
 			float g = k == 8 ? slag : bounce;
 			c = cooling(0.3 + 0.7 * u) * lv3(1.0 - u) * g;
 		} else if (k == 8) {
-			if (q != pos(age)) {
+			// a slag drop is a 2 px bead with a dimmer pixel trailing above it as it falls
+			vec2 h = pos(age);
+			if (q != h && q != h + vec2(0.0, -1.0) && q != h + vec2(0.0, -2.0)) {
 				discard;
 			}
 			// slag cools as it falls: yellow off the cut, orange by the deck
-			c = cooling(0.6 * age / max(0.05, hop.x > 0.0 ? hop.x : b.y)) * slag;
+			float trail = q.y < h.y - 1.5 ? 0.35 : 1.0;
+			c = cooling(0.6 * age / max(0.05, hop.x > 0.0 ? hop.x : b.y)) * slag * trail * 1.2;
 		} else {
 			if (k == 6 && !landed) {
 				discard;
@@ -234,7 +239,7 @@ void fragment() {
 		if (behind(q, b.w)) {
 			discard;
 		}
-		c = vec3(0.75, 0.82, 0.9) * lit_at(q, 0.2) * (q == h ? 1.0 : 0.5) * drips;
+		c = vec3(0.75, 0.82, 0.9) * lit_at(q, 0.35) * (q == h ? 1.0 : 0.5) * drips;
 	} else if (k == 4) {
 		// a flat ring on the puddle, growing and thinning
 		float u = age / RING;
@@ -247,7 +252,7 @@ void fragment() {
 		if (behind(q, b.w)) {
 			discard;
 		}
-		c = vec3(0.7, 0.78, 0.86) * lit_at(q, 0.16) * lv3(1.0 - u) * drips;
+		c = vec3(0.8, 0.86, 0.95) * lit_at(q, 0.45) * lv3(1.0 - u) * drips;
 	} else if (k == 7) {
 		vec2 h = pos(age);
 		bool big = a.z > 6.0;
@@ -267,7 +272,7 @@ void fragment() {
 		if (behind(q, b.w)) {
 			discard;
 		}
-		c = dust_col * lit_at(q, 0.25) * lv3(1.0 - age / b.y) * 0.6 * stir;
+		c = dust_col * lit_at(q, 0.5) * lv3(1.0 - age / b.y) * stir;
 	}
 	if (max(c.r, max(c.g, c.b)) <= 0.004) {
 		discard;
