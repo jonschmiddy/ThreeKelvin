@@ -301,3 +301,13 @@ hand painted out, `ShipRoomSolariCrew._cool_strip`). Two changes for this room:
 - Jon flagged "guys flashlight ends harsh on solari heavy": here the cone ends column by column at the
   plating and fades over its last five rows, and the spot on the belly is Korvan's stepped glow, lit only
   on the plating.
+
+## soft-shadows
+
+Jon, Dec 5: "weird shadow on probate": a hard-edged dark wedge on the deck from a stand's post, running down-left
+away from the work lamp over the cut (the fourth `ROOF` cone, at 764), and a hard-topped patch under a hull from a
+pendant's cone. Both were the room's own cone shadows (`cones`, mode 0), there before the room's air: each floor
+point tested five points up the ray to its lamp against the hulls' and posts' mask, all or nothing, so a post threw
+a long wedge with ruler edges. A point now tests three rays a little apart, across and along, spreading with
+distance, with a far blocker counting for less, and the result is stepped in quarters on the cell's dither: a
+shadow is darkest at a post's foot, falls away from its lamp, and goes soft at its edges and its end.

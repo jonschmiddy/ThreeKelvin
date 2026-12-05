@@ -99,7 +99,7 @@ float covered(int m, vec2 o) {
 
 // a roof lamp's cone at p; on the hall, blocked by the hulls and posts between p and the lamp (five points up the
 // ray), so they throw their shadows; what stands in it (mode 1) takes it whole
-vec3 cones(vec2 p, bool blocked, int count, bool rim) {
+vec3 cones(vec2 p, bool blocked, int count, bool rim, float dith) {
 	vec3 L = vec3(0.0);
 	for (int i = 0; i < count; i++) {
 		vec4 a = cone_a[i];
@@ -116,14 +116,25 @@ vec3 cones(vec2 p, bool blocked, int count, bool rim) {
 		float k = (r < 1.0 ? a.w * pow(1.0 - r, 0.6) : 0.0) + (i < n_cone ? a.w * halo.x * (1.0 - r / halo.y) : 0.0);
 		k *= 1.0 - d * d;
 		vec2 u = -normalize(v);
+		// what stands between: three rays a little apart (across and along), spreading with distance, and a far
+		// blocker counting for less, so a shadow is darkest at a post's foot and soft at its edges and its end, never a
+		// hard wedge (Jon, Dec 5: "weird shadow on probate"); stepped in quarters on the cell's dither
+		vec2 side = vec2(-u.y, u.x);
 		float n = 0.0;
+		float wsum = 0.0;
 		for (int s = 0; s < 5; s++) {
 			float t = s == 0 ? 7.0 : (s == 1 ? 16.0 : (s == 2 ? 30.0 : (s == 3 ? 50.0 : 80.0)));
-			if (blocked && t < length(v) - 8.0) {
-				n += covered(1, floor(p + u * t + 0.5));
+			float w = 1.0 - t / 110.0;
+			for (int j = -1; j <= 1; j++) {
+				wsum += w;
+				if (blocked && t < length(v) - 8.0) {
+					float sp = 1.5 + t * 0.08;
+					n += w * covered(1, floor(p + u * (t + float(j) * sp) + side * float(j) * sp + 0.5));
+				}
 			}
 		}
-		L += cone_c[i].rgb * k * (1.0 - n / 5.0);
+		float occ = floor(n / wsum * 4.0 + dith) / 4.0;
+		L += cone_c[i].rgb * k * (1.0 - occ);
 	}
 	return L;
 }
@@ -177,7 +188,7 @@ void fragment() {
 	if (mode == 2) {
 		float u = clamp((px.y - rows.x) / max(1.0, rows.y - rows.x), 0.0, 1.0);
 		float g = 1.0 - hull_grade * smoothstep(0.3, 1.0, u);
-		vec3 K = hull_key.rgb * hull_key.a * g + cones(p, false, n_cone, false) * hull_cone + M * hull_moving;
+		vec3 K = hull_key.rgb * hull_key.a * g + cones(p, false, n_cone, false, b) * hull_cone + M * hull_moving;
 		K *= lamp_k;
 		float km = max(K.r, max(K.g, K.b));
 		K *= min(1.0, hull_cap / max(km, 1e-6));
@@ -189,7 +200,7 @@ void fragment() {
 		COLOR = vec4(h + F, hc.a);
 	} else {
 		float cut = amb_cut * clamp((amb_rows.y - p.y) / (amb_rows.y - amb_rows.x), 0.0, 1.0);
-		vec3 L = max(dec(light_hi, light_lo, uv, l_scale) - vec3(cut), vec3(0.0)) + cones(p, mode == 0, n_cone + n_beam, true) + M;
+		vec3 L = max(dec(light_hi, light_lo, uv, l_scale) - vec3(cut), vec3(0.0)) + cones(p, mode == 0, n_cone + n_beam, true, b) + M;
 		for (int i = 0; i < n_pool; i++) {
 			float d = length((p - pool_a[i].xy) / pool_a[i].zw);
 			if (d < 1.0) {
