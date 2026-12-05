@@ -253,6 +253,22 @@ func atmos_drips() -> Array[Vector3]:
 	return out
 
 
+## The cutters' lift coming to rest on its next cut shakes the rafters over it (round 2: heavy things shake dust).
+func atmos_thumps(at: float) -> Array[Vector3]:
+	if line == null:
+		return []
+	var per := line.period
+	var stop := ShipRoomProbateLine.GO + ShipRoomProbateLine.GLIDE
+	var f := ShipRoomProbateLine.frame_of(at)
+	if f != ShipRoomProbateLine.frame_of(floorf(at / per) * per + stop):
+		return []
+	var a := line.lift_at(at - ShipRoomProbateLine.GLIDE)
+	var b := line.lift_at(at)
+	if a == b:
+		return []
+	return [Vector3(b.x, 18.0, 1.0)]
+
+
 ## The carrier with his tub and the lamp tech, on the deck in front of the hulls.
 func atmos_walkers(at: float) -> Array[Vector4]:
 	var out: Array[Vector4] = []

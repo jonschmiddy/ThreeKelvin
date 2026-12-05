@@ -56,6 +56,8 @@ var head := Vector2i.ZERO
 var tap := false
 ## The lamp tech's flashlight (Korvan's, as Solari's tech carries it).
 var lamp := ShipRoomProbateLamp.new()
+## The air's `screens` dial (0 to 1), read when the room is built.
+var screens := float(RoomAtmosDials.dials(&"probate").get(&"screens", 0.0)) / 100.0 if RoomAtmosDials.on() else 0.0
 
 
 func _init(l: ShipRoomProbateLife) -> void:
@@ -404,9 +406,16 @@ func paint_add(ci: CanvasItem, t: float) -> void:
 	_glints(ci, t)
 	var k := 1.0 if tap else 0.6
 	var sx0 := 110 + screen_dx
+	# screens are live (the air's `screens` dial): its lines scroll up a row twice a second, and every few seconds
+	# it refreshes, a frame dark
+	var live := screens > 0.0
+	var scroll := floorf(t * 2.0) if live else 0.0
+	var n := floorf(t / 4.0)
+	if live and t >= n * 4.0 + 2.3 and t < n * 4.0 + 2.3 + 1.0 / 30.0:
+		k *= 0.35
 	ci.draw_rect(Rect2(sx0, 320, 12, 7), Color(SCREEN_BG, 0.8 * k))
 	for r in 3:
-		var w := 3 + int(floorf(ShipRoomProbateLine.hash1(r + floorf(t * (4.0 if tap else 0.5))) * 8.0))
+		var w := 3 + int(floorf(ShipRoomProbateLine.hash1(r + scroll + floorf(t * (4.0 if tap else 0.5))) * 8.0))
 		ci.draw_rect(Rect2(sx0 + 1, 321 + r * 2, w, 1), Color(SCREEN_INK, 0.7 * k))
 
 
