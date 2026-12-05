@@ -273,7 +273,7 @@ void fragment() {
 		}
 		float down = (b.w - a.y) / a.w;
 		float on = age > down ? lv3(1.0 - (age - down) / max(0.1, b.y - down)) : 1.0;
-		c = dust_col * lit_at(q, 0.3) * on * shake;
+		c = dust_col * lit_at(q, 0.55) * on * shake * 1.4;
 	} else if (k == 9) {
 		if (pos(age) != q) {
 			discard;
