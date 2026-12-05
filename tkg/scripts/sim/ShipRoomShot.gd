@@ -207,12 +207,13 @@ func _perf(y: YardFront) -> void:
 	var vps := y.cloth.viewports()
 	for v in vps:
 		RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), true)
-	var root := get_viewport().get_viewport_rid()
+	var root := y.get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(root, true)
 	await Harness.frames(get_tree(), 30)
 	var cpu := PackedFloat64Array([0.0, 0.0, 0.0])
 	var gpu := PackedFloat64Array([0.0, 0.0, 0.0])
 	var proc := 0.0
+	var air := 0.0
 	var frames := 300
 	# the whole frame too: the screen's render, and every _process (the room's life is in YardFront's)
 	var all := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
@@ -227,6 +228,7 @@ func _perf(y: YardFront) -> void:
 			cpu[i] += RenderingServer.viewport_get_measured_render_time_cpu(vps[i].get_viewport_rid())
 			gpu[i] += RenderingServer.viewport_get_measured_render_time_gpu(vps[i].get_viewport_rid())
 		proc += y.cloth.last_us
+		air += y.room.atmos.last_us if y.room.atmos != null else 0
 		all[0] += RenderingServer.viewport_get_measured_render_time_cpu(root)
 		all[1] += RenderingServer.viewport_get_measured_render_time_gpu(root)
 		var p := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
@@ -235,6 +237,7 @@ func _perf(y: YardFront) -> void:
 	for i in vps.size():
 		print("  perf %-5s cpu %.3f ms gpu %.3f ms" % [["sim", "lit", "wall"][i], cpu[i] / frames, gpu[i] / frames])
 	print("  perf YardCloth._process %.3f ms a frame, %d fps" % [proc / frames / 1000.0, Engine.get_frames_per_second()])
+	print("  perf RoomAtmos.tick %.3f ms a frame" % [air / frames / 1000.0])
 	print("  perf %s room, whole frame: render cpu %.3f ms gpu %.3f ms, process %.3f ms (worst %.3f)" % [y.room.id,
 		all[0] / frames, all[1] / frames, all[2] / frames, all[3]])
 	gaps.sort()
