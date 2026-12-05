@@ -54,6 +54,15 @@ float vnoise(vec2 q) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// how far inside lamp i's cone a deck point is (1 inside, 0 outside), whatever its pool's strength
+float cone_in(int i, vec2 p) {
+	float z = (p.y - foot) / KD;
+	vec3 v = vec3(p.x - la[i].x, -lb[i].y, z - la[i].z);
+	vec3 ax = vec3(0.0, -cos(ld[i].x), sin(ld[i].x));
+	float ang = acos(clamp(dot(v, ax) / length(v), -1.0, 1.0));
+	return 1.0 - smoothstep(la[i].w - ld[i].y, la[i].w + ld[i].y, ang);
+}
+
 // a walker's shadow on the deck at p from a light whose ground point is g, h px over it: a stroke from his feet
 // away from the light, as long as he is tall over the light's height, narrowing, swinging as he passes it
 float walker_shadow(vec2 g, float h, vec2 p) {
@@ -154,12 +163,15 @@ void fragment() {
 		vec3 c = lc[i].rgb * lc[i].a;
 		if (deck && pools > 0.0) {
 			float pl = pool_of(i, p, march > 0);
-			// a walker's shadow where this lamp's cone meets the deck: its own pool gone, and the room's baked
-			// light there a step darker
-			if (pl > 0.0 && shadows > 0.0) {
-				float ws = walker_shadow(vec2(la[i].x, lb[i].z), lb[i].y, p);
-				pl *= 1.0 - ws;
-				walk_sh = max(walk_sh, ws);
+			// a walker's shadow where this lamp's cone meets the deck: its own pool gone, and the room's own
+			// light there a step darker (a room's baked light is most of what a lamp shows on its deck)
+			if (shadows > 0.0) {
+				float cone = cone_in(i, p);
+				if (cone > 0.0) {
+					float ws = walker_shadow(vec2(la[i].x, lb[i].z), lb[i].y, p) * cone;
+					pl *= 1.0 - ws;
+					walk_sh = max(walk_sh, ws);
+				}
 			}
 			pool += c * pl;
 		}
