@@ -259,6 +259,28 @@ func atmos_work(_at: float) -> Array[Array]:
 	return []
 
 
+## The room's steam and smoke sources running at room time `at`, for the air's puffs: each [where: Vector2,
+## puffs a second, size (1 a full puff), rise px/s, drift px/s, 1 smoke or 0 steam, life s].
+func atmos_steam(_at: float) -> Array[Array]:
+	return []
+
+
+## The crew on their feet at room time `at`, for the dust they kick and the wake they leave in the mist and
+## the puddles: each (x, feet row, x speed px/s, 1 when drawn in front of the hulls).
+func atmos_walkers(_at: float) -> Array[Vector4]:
+	return []
+
+
+## The torch cuts burning at room time `at`, for the slag off them: each [tip: Vector2, the deck's row under it].
+func atmos_cuts(_at: float) -> Array[Array]:
+	return []
+
+
+## The room's own drip sources, when its puddles are its own: each (x, the drop's first row, the puddle's row).
+func atmos_drips() -> Array[Vector3]:
+	return []
+
+
 ## The 4x4 ordered dither the films stepped light on, at a frame pixel: 0 to 15/16.
 static func bayer4(x: int, y: int) -> float:
 	const B := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]

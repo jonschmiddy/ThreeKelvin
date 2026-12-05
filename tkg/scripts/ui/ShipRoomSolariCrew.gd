@@ -418,6 +418,42 @@ func weld_tip(fr: int) -> Vector2i:
 	return Vector2i(int(roundf(x)), int(roundf(y)))
 
 
+## The fettler's frame now (the welder's strip at his chest, frames 6 7 8 7 while the wheel runs).
+static func grind_frame(tl: float) -> int:
+	return [6, 7, 8, 7][int(tl * 8.0) % 4] if grind_on(tl) else 6
+
+
+## Where his wheel meets the hull on that frame: the middle of the frame's own hot pixels at his chest (the
+## strip's `tip` on these frames is his visor, which put the sparks at his head). Why: docs/why/RoomAtmos.md#dec-5-picks
+func grind_tip(tl: float) -> Vector2i:
+	return Vector2i(GRIND_X - 16, GRIND_FEET - 38) + chest_tip(grind_frame(tl))
+
+
+var _chest: Dictionary[int, Vector2i] = {}
+
+
+## A frame's tool point in the frame: the hot pixels (as `_cool_strip` finds them) below its shoulders, averaged.
+func chest_tip(fr: int) -> Vector2i:
+	if _chest.has(fr):
+		return _chest[fr]
+	var tx: Texture2D = _tex.get(&"welder_hot")
+	var img := tx.get_image() if tx != null else null
+	var sum := Vector2.ZERO
+	var n := 0
+	if img != null:
+		img = img.duplicate() as Image
+		img.decompress()
+		for y in range(18, mini(40, img.get_height())):
+			for x in 32:
+				var c := img.get_pixel(fr * 32 + x, y)
+				if c.a8 > 0 and c.r8 > 200 and c.g8 > 120:
+					sum += Vector2(x, y)
+					n += 1
+	var f: Dictionary = meta.life.welder_strip.frames[fr]
+	_chest[fr] = Vector2i((sum / n).round()) if n > 0 else Vector2i(int(f.tip[0]), int(f.tip[1]))
+	return _chest[fr]
+
+
 func belly_row(x: int) -> int:
 	return int(_belly.get(str(x), 270))
 
@@ -436,7 +472,8 @@ func light_state(t: float, r: ShipRoomSolari) -> Dictionary[StringName, Variant]
 		out[&"arc_w"] = fl
 	if grind_on(tl):
 		var b: float = [0.85, 0.95, 1.05][int(C.hash1([77, int(tl * 8.0)]) * 3.0)]
-		r.hull_light(GRIND_X + 4, GRIND_FEET - 27, 70, ShipRoomSolari.FIRE, b)
+		var gt := grind_tip(tl)
+		r.hull_light(gt.x, gt.y, 70, ShipRoomSolari.FIRE, b)
 		out[&"grind_w"] = b
 	var tp := walker_at("look_rigger", LAMP_TECH, tl)
 	var spots := [430, 486, 530]
@@ -451,7 +488,7 @@ func light_state(t: float, r: ShipRoomSolari) -> Dictionary[StringName, Variant]
 ## The grinder's and the arc's sparks: births since the last frame, and their flight.
 func step(t: float, dt: float) -> void:
 	var tl := fposmod(t, C.LOOP)
-	var tip := Vector2(GRIND_X + 4, GRIND_FEET - 27)
+	var tip := Vector2(grind_tip(tl))
 	_gspark.step(t, dt, grind_on(tl), tip + Vector2(1.5, 0.5), _grind_v, _lane_floor)
 	var ws := weld_state(tl)
 	_wspark.step(t, dt, ws[1] == 1, Vector2(weld_tip(ws[0])) + Vector2(0.5, 0.5), _weld_v, _weld_floor)
@@ -525,9 +562,9 @@ func _fettler(ci: CanvasItem, tl: float) -> void:
 		if i % 6 == 3:
 			B.px(ci, int(roundf(xc - 4)), y, rung, int(roundf(xc + 4)) - int(roundf(xc - 4)) + 1)
 	var on := grind_on(tl)
-	var fr: int = [6, 7, 8, 7][int(tl * 8.0) % 4] if on else 6
+	var fr := grind_frame(tl)
 	_frame_strip(ci, &"welder", fr, GRIND_X - 16, GRIND_FEET - 38)
-	var tip := Vector2(GRIND_X + 4, GRIND_FEET - 27)
+	var tip := Vector2(grind_tip(tl))
 	if on:
 		B.px(ci, int(tip.x), int(tip.y), B.glow(Color8(255, 214, 140)), 2)
 	_gspark.draw(ci)

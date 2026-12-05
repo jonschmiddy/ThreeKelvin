@@ -549,6 +549,13 @@ func _engine(t: float, tB: float, f: int) -> void:
 
 
 # ------------------------------------------------------------------ the wall's walkers
+## The wall's walkers (`ShipRoomKorvan.atmos_walkers`).
+func walkers() -> Array[ShipRoomKorvanLife.Walker]:
+	var out: Array[ShipRoomKorvanLife.Walker] = []
+	out.assign(_wall)
+	return out
+
+
 func _walkers(t: float) -> void:
 	for i in _wall.size():
 		var wk: ShipRoomKorvanLife.Walker = _wall[i]

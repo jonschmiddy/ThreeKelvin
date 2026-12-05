@@ -175,6 +175,70 @@ func atmos_work(at: float) -> Array[Array]:
 	return out
 
 
+## The crane's coolant line hisses when its hook checks (steam): a short burst off the bleed valve on the
+## trolley's right side for 0.8 s. The film's crane only stops off the frame; on it, it brakes over the heavy.
+## Why: docs/why/RoomAtmos.md#steam
+func atmos_steam(at: float) -> Array[Array]:
+	var f := ShipRoomKorvanFilm.pyround(at * 30.0) % ShipRoomKorvanFilm.NF
+	for k in 24:
+		var fs := posmod(f - k, ShipRoomKorvanFilm.NF)
+		if fs in crane_stops():
+			var cr := ShipRoomKorvanFilm.crane(float(fs) / 30.0)
+			var K := ShipRoomKorvanFilm.K
+			var valve := Vector2(cr.x + int(K["trolley_w"]) / 2 - 2, int(K["trolley_y"]) + int(K["trolley_h"]) - 6)
+			return [[valve, 10.0, 0.5, 9.0, 3.0, 0.0, 2.2]]
+	return []
+
+
+static var _stops: Array[int] = []
+
+
+## The film frames the crane's hook checks on: on the frame, its slowest moment (over 7 frames) within 20 frames
+## either side, under 70 % of its run speed.
+static func crane_stops() -> Array[int]:
+	if _stops.is_empty():
+		ShipRoomKorvanFilm.ensure()
+		var xs: Array = ShipRoomKorvanFilm.D["crane"]["x"]
+		var n := xs.size()
+		var sp := PackedFloat32Array()
+		for f in n:
+			sp.append(absf(float(xs[posmod(f + 3, n)]) - float(xs[posmod(f - 3, n)])) / 6.0)
+		for f in n:
+			var x := float(xs[f])
+			var low := sp[f] < 2.4
+			for d in range(-20, 21):
+				low = low and sp[f] <= sp[posmod(f + d, n)]
+			if x > 20.0 and x < 940.0 and low:
+				_stops.append(f)
+		if _stops.is_empty():
+			_stops.append(-1)
+	return _stops
+
+
+## The crew on the deck and the wall's walkway (`ShipRoomKorvanBack`'s walkers, the courier, the forklift).
+func atmos_walkers(at: float) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	if back == null or front == null:
+		return out
+	var t := fposmod(at, 30.0)
+	for wk: ShipRoomKorvanLife.Walker in back.walkers():
+		_walker(out, wk, t, 0.0)
+	_walker(out, front.courier(), t, 1.0)
+	var fx := ShipRoomKorvanFilm.fork_x(t)
+	if not is_nan(fx):
+		var fw := int((ShipRoomKorvanFilm.K["fork_wh"] as Array)[0])
+		out.append(Vector4(fx + fw * 0.5, ShipRoomKorvanFilm.FORK_LANE, 1120.0 / 26.0, 1.0))
+	return out
+
+
+static func _walker(out: Array[Vector4], wk: ShipRoomKorvanLife.Walker, t: float, front_k: float) -> void:
+	var a := wk.at(t)
+	var b := wk.at(t - 0.2)
+	if a.is_empty() or a[4] <= 0.5:
+		return
+	out.append(Vector4(a[0], a[1], (a[0] - b[0]) * 5.0 if not b.is_empty() else 0.0, front_k))
+
+
 ## The film frame on show: the room's clock snapped to the film's 30 fps, wrapped at its 30 s.
 func frame() -> int:
 	return ShipRoomKorvanFilm.pyround(t * 30.0) % ShipRoomKorvanFilm.NF

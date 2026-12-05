@@ -150,9 +150,43 @@ func atmos_work(at: float) -> Array[Array]:
 	var ws := ShipRoomSolariCrew.weld_state(tl)
 	if ws[1] == 1 and crew != null:
 		out.append([Vector2(crew.weld_tip(ws[0])), 0, float(crew.weld_feet())])
-	if ShipRoomSolariCrew.grind_on(tl):
-		out.append([Vector2(ShipRoomSolariCrew.GRIND_X + 4, ShipRoomSolariCrew.GRIND_FEET - 27), 1,
-			float(ShipRoomSolariCrew.LANE)])
+	if ShipRoomSolariCrew.grind_on(tl) and crew != null:
+		out.append([Vector2(crew.grind_tip(tl)), 1, float(ShipRoomSolariCrew.LANE)])
+	return out
+
+
+## Each bay's quench (`ShipRoomSolariCycle.QUENCH`): a burst of steam off the mould as the hot plate goes in.
+## Why: docs/why/RoomAtmos.md#steam
+func atmos_steam(at: float) -> Array[Array]:
+	var out: Array[Array] = []
+	var tl := fposmod(at, C.LOOP)
+	for j in 6:
+		var u := C.u_of(j, tl)
+		if u >= C.QUENCH.x and u < C.QUENCH.x + 1.4:
+			var k := 1.0 - (u - C.QUENCH.x) / 1.4
+			out.append([Vector2(C.TAPS[j], C.MY0 - 1), 6.0 + 8.0 * k, 0.6 + 0.4 * k, 14.0, 1.5 * C.SIDE[j], 0.0, 3.0])
+	return out
+
+
+## The crew on their feet: the lamp tech, the two carriers on the deck, the handlers at the bed.
+func atmos_walkers(at: float) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	if crew == null:
+		return out
+	var tl := fposmod(at, C.LOOP)
+	var plans := [["look_rigger", ShipRoomSolariCrew.LAMP_TECH, 336.0], ["look_loader", ShipRoomSolariCrew.CARRY1, 392.0],
+		["look_loader", ShipRoomSolariCrew.CARRY2, 392.0]]
+	for p: Array in plans:
+		var a := crew.walker_at(p[0], p[1], tl)
+		var b := crew.walker_at(p[0], p[1], fposmod(tl - 0.2, C.LOOP))
+		if a != null:
+			out.append(Vector4(a.x, float(p[2]), (a.x - b.x) * 5.0 if b != null else 0.0, 1.0))
+	for j in 6:
+		var h := ShipRoomSolariCrew.handling(j, C.u_of(j, tl))
+		var h0 := ShipRoomSolariCrew.handling(j, C.u_of(j, fposmod(tl - 0.2, C.LOOP)))
+		for k in h.handlers.size():
+			var x0 := h0.handlers[k].x if k < h0.handlers.size() else h.handlers[k].x
+			out.append(Vector4(h.handlers[k].x, C.FLOOR, (h.handlers[k].x - x0) * 5.0, 0.0))
 	return out
 
 
