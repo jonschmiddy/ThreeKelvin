@@ -214,6 +214,60 @@ func atmos_work(at: float) -> Array[Array]:
 	return out
 
 
+## The torch cuts burning at room time `at` (`RoomAtmos`: slag off each): the cut point of the part being torched
+## and the row its slag lands on (the belt's top under the cut spot, else the deck at the wall's foot).
+func atmos_cuts(at: float) -> Array[Array]:
+	var out: Array[Array] = []
+	if line == null:
+		return out
+	var t := float(ShipRoomProbateLine.frame_of(at)) / ShipRoomProbateLine.FPS
+	var hooks := line.line_at(t)
+	var belt: Dictionary = line.meta.get("belt", {})
+	for i in hooks.size():
+		var h := hooks[i]
+		if h.cut >= 0:
+			var c := line.cut_at(i, h.cut, h.x + h.sway)
+			var on_belt := c.x >= int(belt.get("x0", 9999))
+			out.append([Vector2(c), float(belt.get("top", 186)) if on_belt else float(WALL_FOOT + 1)])
+	return out
+
+
+## Smoke off each torch cut while it burns (Jon, Dec 5: "move it to the cutting").
+## Why: docs/why/RoomAtmos.md#steam
+func atmos_steam(at: float) -> Array[Array]:
+	var out: Array[Array] = []
+	for c: Array in atmos_cuts(at):
+		out.append([c[0] as Vector2 + Vector2(0, -2), 6.0, 0.6, 11.0, 2.0, 1.0, 3.0])
+	return out
+
+
+## Drips from the roof into the room's own puddles on the open deck (`line.json`'s puddles, the far ones by the
+## wall left dry).
+func atmos_drips() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if life == null:
+		return out
+	for pd: Array in life.puddles:
+		if float(pd[1]) > 300.0:
+			out.append(Vector3(float(pd[0]) + 3.0, -8.0, float(pd[1])))
+	return out
+
+
+## The carrier with his tub and the lamp tech, on the deck in front of the hulls.
+func atmos_walkers(at: float) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	if life == null or life.crew_life == null:
+		return out
+	var c := ShipRoomProbateCrew.cart_at(at)
+	var c0 := ShipRoomProbateCrew.cart_at(at - 0.2)
+	out.append(Vector4(c.at.x, c.at.y, (c.at.x - c0.at.x) * 5.0, 1.0))
+	var legs := life.crew_life.lamp.legs()
+	var r := ShipRoomProbateCrew.route(legs, 16.0, at)
+	var r0 := ShipRoomProbateCrew.route(legs, 16.0, at - 0.2)
+	out.append(Vector4(r.x, 376.0, (r.x - r0.x) * 5.0, 1.0))
+	return out
+
+
 func _tick(_dt: float) -> void:
 	var f := frame()
 	if f != _shown:

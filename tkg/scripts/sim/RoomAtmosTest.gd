@@ -154,7 +154,8 @@ func _sparks(a: RoomAtmos) -> int:
 
 
 ## Steam comes from a thing in the room (Jon, Dec 5: a puff from a stand's post "makes no sense"): Korvan's from
-## the crane trolley's valve, Solari's off a mould at its quench, the Old hangar's from its pipe's crack.
+## the crane trolley's valve, Solari's off a mould at its quench, the Old hangar's from its pipe's crack,
+## Probate's smoke off a torch cut.
 func _steam_sources(id: StringName, r: ShipRoom) -> void:
 	var a := r.atmos
 	if a.steam == null:
@@ -173,6 +174,10 @@ func _steam_sources(id: StringName, r: ShipRoom) -> void:
 			&"old":
 				var pipe: Rect2i = RoomAtmosDials.SCENES[&"old"]["pipe"]
 				on = Rect2(pipe).grow(4).has_point(p)
+			&"probate":
+				for f in 360:
+					for c: Array in r.atmos_cuts(f / 30.0):
+						on = on or (c[0] as Vector2).distance_to(p + Vector2(0, 2)) < 1.5
 			_:
 				on = true
 		if not on:
