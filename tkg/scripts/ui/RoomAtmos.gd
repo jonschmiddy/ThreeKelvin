@@ -255,6 +255,7 @@ func _build_front() -> void:
 		var s := _mat(preload("res://shaders/room_atmos_steam.gdshader"), true)
 		s.set_shader_parameter(&"gain", amount(&"steam"))
 		s.set_shader_parameter(&"col", _v3(scene.get("steam", Color.GRAY)))
+		s.set_shader_parameter(&"smoke", _v3(scene.get("smoke", Color(0.56, 0.53, 0.49))))
 		steam = RoomAtmosFx.Births.new(STEAM_N, s)
 		_add(room.above, steam)
 
@@ -541,7 +542,11 @@ func _throw(w: Array, ff: int, j: int, at: float) -> void:
 			var ang := rng.randf_range(-PI * 0.95, -PI * 0.05)
 			var sp := rng.randf_range(70.0, 140.0) if grind else rng.randf_range(50.0, 110.0)
 			var v := Vector2(sp * cos(ang), sp * sin(ang) * 0.8)
-			births.spawn(tip, v, at, rng.randf_range(0.3, 0.6) * (1.6 if kind != Kind.SPARK else 1.0), kind, floor_y)
+			var life := rng.randf_range(0.3, 0.6)
+			# most of a bouncing spark's kind live to meet the deck (a weld up under a belly is a long fall)
+			if kind != Kind.SPARK and rng.randf() < 0.6:
+				life = maxf(life, (-v.y + sqrt(v.y * v.y + 2.0 * G * maxf(0.0, floor_y - tip.y))) / G + 0.03)
+			births.spawn(tip, v, at, life, kind, floor_y)
 	if embers > 0.0 and not grind and rng.randf() < 0.5 * embers:
 		var v := Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-6.0, -1.5))
 		births.spawn(tip + Vector2(rng.randi_range(-2, 2), -1), v, at, rng.randf_range(1.0, 2.0), Kind.EMBER, floor_y)

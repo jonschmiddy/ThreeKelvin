@@ -175,17 +175,22 @@ void fragment() {
 		if (landed && age >= hop.z) {
 			// the dot on the deck, cooling
 			float u = (age - hop.z) / DOT;
-			if (q != pos(age)) {
+			vec2 h = pos(age);
+			// slag lands as a 2 px blob, a spark's dot is a pixel
+			if (q != h && !(k == 8 && q == h + vec2(1.0, 0.0))) {
 				discard;
 			}
 			float g = k == 8 ? slag : bounce;
 			c = cooling(0.3 + 0.7 * u) * lv3(1.0 - u) * g;
 		} else if (k == 8) {
-			if (q != pos(age)) {
+			// a slag drop is a 2 px bead with a dimmer pixel trailing above it as it falls
+			vec2 h = pos(age);
+			if (q != h && q != h + vec2(0.0, -1.0) && q != h + vec2(0.0, -2.0)) {
 				discard;
 			}
 			// slag cools as it falls: yellow off the cut, orange by the deck
-			c = cooling(0.6 * age / max(0.05, hop.x > 0.0 ? hop.x : b.y)) * slag;
+			float trail = q.y < h.y - 1.5 ? 0.35 : 1.0;
+			c = cooling(0.6 * age / max(0.05, hop.x > 0.0 ? hop.x : b.y)) * slag * trail * 1.2;
 		} else {
 			if (k == 6 && !landed) {
 				discard;

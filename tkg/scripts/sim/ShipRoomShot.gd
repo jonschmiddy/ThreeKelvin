@@ -143,7 +143,11 @@ func _batch(y: YardFront, file: String) -> void:
 		var open := not y.locked
 		if y.hover_w >= 0:
 			y._on_hover(y.hover_w as HullData.Weight, false)
-		y._set_room(y.room.id)
+		# the old room goes first, a frame before the next is built: two Korvan rooms at once overrun the shader
+		# instance buffer (every other clip's life drew black)
+		var rid := y.room.id
+		await _drop_room(y)
+		y._set_room(rid)
 		y.show_set(m, open, 0)
 		var from := float(j.get("from", 0.0))
 		y.room.t = maxf(0.0, from - float(j.get("pre", 2.0)))
@@ -160,6 +164,18 @@ func _batch(y: YardFront, file: String) -> void:
 			_shot("f%05d" % roundi(y.room.t * 30.0))
 			await get_tree().process_frame
 		print("shiproomshot: batch %s done" % _out)
+
+
+func _drop_room(y: YardFront) -> void:
+	if y.room.atmos != null:
+		for n: CanvasItem in [y.room.atmos.ghost_lit, y.room.atmos.get(&"ghost_wake") as CanvasItem]:
+			if is_instance_valid(n):
+				n.queue_free()
+	y.room.under.queue_free()
+	y.room.above.queue_free()
+	y.room = null
+	for f in 3:
+		await get_tree().process_frame
 
 
 func _hover_at(y: YardFront, w: HullData.Weight, at: float) -> void:
