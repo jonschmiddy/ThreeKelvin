@@ -888,7 +888,7 @@ func _shake(t: float) -> void:
 			rng.seed = hash(Vector3i(f, j, 113))
 			if rng.randf() > 0.35 + 0.6 * minf(1.0, amount(&"shake")):
 				continue
-			for q in rng.randi_range(1, 3):
+			for q in rng.randi_range(2, 2 + roundi(4.0 * minf(1.0, amount(&"shake")))):
 				var x := th.x + rng.randf_range(-60.0, 60.0)
 				var floor_y := rng.randf_range(foot + 10.0, foot + 150.0)
 				var v := Vector2(rng.randf_range(4.0, 8.0), rng.randf_range(14.0, 24.0))
