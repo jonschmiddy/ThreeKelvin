@@ -123,7 +123,7 @@ frame's throws from its own seed so a film shows the same ones every time; the G
   same burning work, at about half the film's rate. Solari's and Probate's own drawn sparks do not hop; the kit's do.
 - **Hot welds cool:** while a weld burns, a pixel every other frame at the torch, along a short run either side,
   glowing white-yellow, then orange, then a dull red, gone in about 3 s.
-- **Slag:** two or three glowing drops a second off each Probate torch cut, cooling as they fall, a dot on the deck.
+- **Slag:** about seven glowing drops a second off each Probate torch cut (its cuts last 0.9 s), cooling as they fall, a dot on the deck.
 - **Rust:** the Old hangar's roof beams shed a flake every 1 to 4 s, fluttering down a pixel or two side to side,
   seen in the lamp's light, lying a moment on the deck.
 - **Crew stir the air:** each walker on his feet kicks three or four motes of dust off the deck about twice a

@@ -551,7 +551,7 @@ func _throw(w: Array, ff: int, j: int, at: float) -> void:
 		births.spawn(tip + Vector2(dx, 1.0), Vector2.ZERO, at, rng.randf_range(2.6, 3.6), Kind.SEAM, floor_y)
 
 
-## Probate's torch: glowing slag dripping off each cut, two or three a second.
+## Probate's torch: glowing slag dripping off each cut, about seven a second.
 func _cuts(ff: int, at: float) -> void:
 	if amount(&"slag") <= 0.0:
 		return
@@ -560,7 +560,7 @@ func _cuts(ff: int, at: float) -> void:
 		var c: Array = cuts[j]
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(Vector3i(ff, j, 53))
-		if rng.randf() < 0.08 + 0.06 * amount(&"slag"):
+		if rng.randf() < 0.1 + 0.3 * amount(&"slag"):
 			var v := Vector2(rng.randf_range(-12.0, 12.0), rng.randf_range(-14.0, 4.0))
 			births.spawn(c[0] as Vector2 + Vector2(rng.randi_range(-1, 1), 1), v, at, 4.0, Kind.SLAG, float(c[1]))
 
