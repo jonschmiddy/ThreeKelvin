@@ -21,8 +21,8 @@ at a moment, from the same functions its picture, light and sound read). A shipy
 
 - **The render style.** The rooms are not drawn per style (SIMPLIFIED, PAINTED and RADIANT change the chart,
   the sector and LOCAL), so the air is the same in every style.
-- **GRAPHICS LOW** drops what reads the screen a second time (the shimmer and the brushed deck), halves the dust
-  and marches 3 steps instead of 8 for the shadow volumes.
+- **GRAPHICS LOW** drops what reads the screen a second time early (the shimmer, the brushed deck and the plate),
+  halves the dust and the puddles, and marches 3 steps instead of 8 for the shadow volumes.
 - **Tuning.** There is no natural place for live sliders in developer mode (it opens manufacturers and tabs, and
   has no tuning panel anywhere), so the dials are tuned by `atmos=haze:50,metal:0,...` on any run (`ShipRoomShot`,
   or the game itself) and set in `DIALS`. `atmos=off` builds none of it, for a before.
@@ -56,8 +56,10 @@ Nothing reads pixels to find out what is where; the draw order makes each layer 
 |---|---|---|
 | `under`, straight after the room's picture | the shimmer and the brushed wall band (one pass reading the screen) | the screen then holds the bare room and nothing standing, so only air wobbles and only wall is mirrored |
 | `under`, after that | Korvan's bar lamps, then each stand set's post mirrors | behind every crewman and stand, so only bare deck shows a reflection; before the contact shadows, which darken them |
+| `under`, before the light pass | the wet deck (one pass reading the screen) | after the room's back life, so its walkers stand in the puddles and are mirrored; before the stands, which mirror from their casters |
 | `under`, last | the light pass (shade, pools and their shadows, beams, mist), then the dust and the room's loose embers | over the room and its back life, under every stand and hull: none of it ever lies on a ship |
-| `above`, last | the work's sparks and embers, the stands' steam | in front of the hulls (the work is), under the banners and the fade into the band |
+| `above`, first | light on your pick (and its twin after the hover's sharp copy) | on the hulls, under the front crew |
+| `above`, last | what the room throws (sparks, seams, drips, flakes, slag, dust kicked up) and its steam | in front of the hulls (the work is), under the banners and the fade into the band; a thing behind a stand is hidden where the stand is |
 
 ## the-light-pass
 
@@ -89,10 +91,11 @@ Drawn before any life or stand, so its screen copy is the bare room:
   changes 12 times a second. Ships and crew are drawn after it and never move.
 - **The wall's band in the brushed deck:** under the wall's foot, the wall mirrored, a row's grain slipping it a
   pixel and dimming it, stepped, gone in 16 rows.
+- **The plate:** the deck's grain and its sheen under each lamp (dec-5-picks).
 
 ## the-brushed-deck
 
-Jon's metal: "a dim, rough reflection of what stands on it, aligned to each contact line and fading fast;
+Since Dec 5 the brushed deck is the `metal` dial and the floor's grain is `plate` (the-early-pass). Jon's metal: "a dim, rough reflection of what stands on it, aligned to each contact line and fading fast;
 metallic, not wet". Each post's own pieces (its column, sunk or not, and its base: `YardStandSet.post_pieces`) are
 drawn again flipped about their set's feet row, tinted by the room, rough (each row slips a pixel or not and takes
 its own sheen), stepped, and gone in 30 rows. A hull's reflection would start 60 to 80 rows below its feet and is
@@ -108,14 +111,114 @@ on the CPU.
 
 ## work
 
-Sparks and Korvan's weld embers are born on the CPU on each 30 fps frame of the room's clock that its work burns
+Everything the room throws is one buffer of births (`RoomAtmos.Kind`): sparks and Korvan's weld embers, a weld's
+seam, drips and their rings, rust flakes, slag and kicked-up dust. Sparks and Korvan's weld embers are born on the CPU on each 30 fps frame of the room's clock that its work burns
 (`atmos_work`, the same rule the room's own picture, light and sound read), a burst on four frames in ten, each
 frame's throws from its own seed so a film shows the same ones every time; the GPU flies them from their birth
-(a 1 px head and a stepped tail under gravity, gone at the deck under the work; an ember drifting and cooling).
+(a 1 px head and a stepped tail under gravity; an ember drifting and cooling).
+
+- **Sparks bounce:** a spark that meets the deck under its work before it burns out hops once (a fifth as high,
+  half as far) and leaves a dot cooling orange to dark over 1.4 s. Korvan's sparks are baked into its film and
+  cannot hop, so the kit throws only the hops there (`own_sparks`): unseen until they meet the deck, under the
+  same burning work, at about half the film's rate. Solari's and Probate's own drawn sparks do not hop; the kit's do.
+- **Hot welds cool:** while a weld burns, a pixel every other frame at the torch, along a short run either side,
+  glowing white-yellow, then orange, then a dull red, gone in about 3 s.
+- **Slag:** two or three glowing drops a second off each Probate torch cut, cooling as they fall, a dot on the deck.
+- **Rust:** the Old hangar's roof beams shed a flake every 1 to 4 s, fluttering down a pixel or two side to side,
+  seen in the lamp's light, lying a moment on the deck.
+- **Crew stir the air:** each walker on his feet kicks three or four motes of dust off the deck about twice a
+  second, and parts the mist round his legs with a wake behind him (`atmos_walkers`). The Old hangar has no crew.
+- A thing on the deck behind a stand (its row above the stand's feet) is hidden where the stand is.
 
 ## steam
 
-A calm puff now and then from each post's base (the hydraulics bleeding off pressure), on the outer side: each vent
-on its own 8 to 13 s beat at fixed moments of the room's clock. A puff is three soft blobs that part as they rise,
-grow and thin over four seconds, stepped with a 2x2 dither on the seams, lit a little by the beams, and held thin
-where it passes in front of a stand.
+Steam comes from a thing in the room (Jon, Dec 5: the puffs from the stands' posts made no sense), each room's own
+`atmos_steam(at)` naming its sources and their rates; the kit puffs each at fixed moments of the room's clock:
+
+- **Korvan:** the crane's coolant line, a bleed valve on the trolley's right side, hisses for 0.8 s when the hook
+  checks. The film's crane only stops off the frame; on it, it brakes once a pass, over the heavy (7.2 s and 22.2 s
+  of the 30 s film, its slowest moment over 7 frames), so that is where it hisses.
+- **Solari:** each bay's quench (`ShipRoomSolariCycle.QUENCH`): a burst off the mould as the plate goes in,
+  thinning over 1.4 s, on top of the room's own quench steam.
+- **Probate:** smoke off each torch cut while it burns (dark, `smoke`).
+- **The Old hangar:** a thin thread from a crack in a wall pipe. The picture has no pipe, so the kit draws the
+  smallest one (`RoomAtmosFx.Pipe`, 4 px wide) down the face of the column at the right of the lit bay, lit as the
+  room is there.
+
+A puff is three soft blobs that part as they rise, grow and thin, scaled by its source (a thread's are a third the
+size), stepped with a 2x2 dither on the seams, lit a little by the beams, and held thin where it passes in front of
+a stand.
+
+## scenes
+
+What `RoomAtmosDials.SCENES` holds for a room. A lamp: `p` its lens (x, row), `d` how far it hangs in front of the
+back wall (world px), `half` its cone's half angle and `soft` its edge (degrees), `w0` its rim's half width, `tilt`
+its aim toward the camera (degrees, 0 straight down), `air` its beam in the haze, `pool` its light on the deck, `hot`
+its centre's boost, `fall` its falloff, `face` its glass's half width (the penumbra); `dead` a lamp that throws
+nothing, `sputter` a dead one that catches now and then. Besides its lamps: `heat` boxes over a still heat source
+(strongest at the bottom), `heat_cols` columns rising off a source (x middle, the source's row, width, height),
+`puddles` (x, row, half width, half height) and the `drips` that feed them (x, the drop's first row, the puddle's
+row; a first row above the frame is the roof's pipes), `pipe` a wall pipe the picture lacks, `rust_from` the roof's
+beams that shed rust, `own_sparks` when the room draws its work's sparks itself (the kit adds only their hops),
+`mist_two` for the mist in two banks.
+
+## dec-5-picks
+
+Jon's Dec 5 picks on the air page (`tk-scratch/wow-rooms/air_picks_dec5.md`): cut Korvan's embers and the kit's
+sparks there (the film draws its own), Solari's dust, the Old hangar's metal and sparks; Probate's embers become
+slag off the torch and the Old hangar's become rust off the roof; steam moves from the stands' posts (a puff from a
+post "makes no sense") to a real source in each room; Solari's grinder's sparks follow his tool; its furnace
+shimmer becomes a soft column off the mouth; its mist becomes two banks; and seven new layers (crew stir the air,
+sparks bounce, hot welds cool, light on your pick, wet deck, drips, tired lamps), each its own dial so Jon can set
+its level on the levels page. Korvan keeps the metal dial at 0 (swapped for the wet deck); the floor's own grain
+(`plate`) is a separate dial, on in Korvan, Solari and Probate.
+
+- **Solari's grinder.** The welder strip's `tip` on frames 6 to 8 is his visor, not his torch (it is right for
+  the lift welder's frames 0 to 2), so his sparks, glow and hull light came from his head. His tool point is now
+  the middle of the frame's own hot pixels below his shoulders (`ShipRoomSolariCrew.chest_tip`), the same pixels
+  `_cool_strip` cools, read per frame.
+- **The shimmer.** A weld's box keeps the look Jon likes in Probate (strongest at the torch, a wave threshold).
+  A furnace gets a column instead (`heat_cols`): from the crucible at the grate's foot up 72 rows, strongest just
+  over the source, a share of the pixels on each crest that thins as it rises and toward every edge, so it has no
+  line anywhere. Korvan's welders already had the box (its `atmos_work` names all three); where the box lies on a
+  hull it is hidden, since a ship never wobbles.
+- **The plate.** Each deck row is broken into streaks 6 to 30 px long, a streak a little lighter or darker than
+  its neighbours, and each lamp's light is caught along the streaks under it, wide across and short in depth (light
+  on brushed steel spreads along the grain), stepped in thirds and following the lamp's level. The painted floor's
+  own seams stay the seams.
+
+
+(filled below)
+
+## wet-deck
+
+Jon's "Wet Deck" look (Dec 4) was "too wet and shiny"; Dec 5 he asked for a few puddles in Korvan's depot and the
+Old hangar. Each is a ragged ellipse (`puddles`), darker than the dry plate, its far edge catching a pixel of light,
+and a mirror. Seen at the deck's slant (KD rows per px of depth), a puddle at row y shows a thing standing behind it
+with its feet on row f at row 2f - y, so the mirror reads the nearest stand behind it from its caster (a post's
+base, a belly), else a back walker from the screen, else the wall about its foot (Korvan's bar lamps land in the
+puddles near row 372, the Old hangar's lamp near 397), else the dark roof. The pass runs at the end of `under`,
+after the room's own life and before the stands, so a back walker standing in a puddle keeps his feet (`walkers`)
+and the front crew, drawn later, show as a dark streak of legs. A drip's ring shifts the mirror a pixel. GRAPHICS LOW
+halves it.
+
+## drips
+
+Drops from the roof's pipes above the frame (the depot and the hangar have no pipe in the picture over their deck),
+each source on its own beat 1.6 to 3 s apart with every drop its own slip, so they never tick like a clock. A drop is
+a pixel and its streak, seen where a lamp lights it; it lands in its puddle and a flat ring spreads (0.9 s). Probate's
+puddles are its own (`atmos_drips`).
+
+## tired-lamps
+
+Korvan's dead bar lamp at x 903 catches every 11 s (11.9 s, 22.9 s, ...) for half a second to 1.7 s by its dial: a frame on, a frame off, a held flash,
+then dark; its glass lights with it and its beam and pool come and go (`RoomAtmos._sputter`). The Old hangar's sodium
+lamp, whose outages and flickers were already its soul, gets a brownout once a loop (3.25 s to 4.55 s): it sags to
+70 % and back, buzzing a frame up and a frame down while it is low (`ShipRoomOld.dip_at`). Light only.
+
+## light-on-your-pick
+
+The ship pointed at (or picked) gets a soft light from above: its own colours lit, strongest at its top and gone by
+its belly, stepped in thirds, at the hover's own level. The others take a flat step darker. Both are drawn from the
+sets' casters first in `above` (under the front crew), and the light again straight after the hover's sharp copy,
+which is drawn over the blur. Nothing moves: no stand, no hull, no click box (RoomAtmosTest).

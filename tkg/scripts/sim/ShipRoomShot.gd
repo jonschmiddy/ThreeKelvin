@@ -4,7 +4,7 @@ extends Node
 ## `room=korvan|solari|old|probate at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
 ## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md. Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
 ## The room's air: `atmos=off` or `atmos=haze:0,metal:100` (`RoomAtmosDials`); `frames=N [from=S]` a still a frame.
-## `hulldbg=1..4`: Korvan's depot lights its hulls with one source switched off (ship_room_korvan.gdshader `dbg`).
+## `batch=<json>` many clips in one run (`_batch`). `hover=light|medium|heavy [hover_at=S]` points at a ship (the pick light). `hulldbg=1..4`: Korvan's depot lights its hulls with one source switched off (ship_room_korvan.gdshader `dbg`).
 
 var _out := ""
 var _events: Array = []
@@ -60,6 +60,12 @@ func _run() -> void:
 		cs._pick_weight({"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM,
 			"heavy": HullData.Weight.HEAVY}[pick])
 	var y := cs._yard
+	# `hover=light|medium|heavy [hover_at=S]`: that ship pointed at (from the room's second S), as the pointer
+	# would, for the pick light (the hover is not on the room's clock)
+	var hv := Harness.arg("hover", "")
+	if hv != "":
+		_hover_at(y, {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}[hv],
+			float(Harness.arg("hover_at", "0")))
 	_banner_args(y)
 	# `hulldbg=N`: Korvan's depot lights its hulls with one source off (`ShipRoomKorvan.hull_debug`)
 	if y.room is ShipRoomKorvan:
@@ -71,6 +77,10 @@ func _run() -> void:
 			s.post_top, s.feet, s.guns])
 	# `frames=N [from=S]`: N stills named by the room's own frame (its clock x 30), for judging motion frame by
 	# frame (the room's air, `atmos=` to set its dials or turn it off)
+	if Harness.arg("batch") != "":
+		await _batch(y, Harness.arg("batch"))
+		await _quit()
+		return
 	if Harness.arg("frames") != "":
 		await _frame_shots(y, int(Harness.arg("frames")))
 		await _quit()
@@ -120,6 +130,42 @@ func _run() -> void:
 		print("  at %.1f: the room's clock %.4f s" % [a, y.room.t])
 	print("shiproomshot: done, %s" % _out)
 	await _quit()
+
+
+## `batch=<json>`: many clips from one start, each [{"atmos": "pick:25", "from": S, "frames": N, "out": DIR,
+## "hover": "heavy", "pre": 2}]: the room built again with those dials, its clock set `pre` s before `from` (the
+## room is a function of its clock; the air's births need the run-up), then a still a frame.
+func _batch(y: YardFront, file: String) -> void:
+	var jobs: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+	for j: Dictionary in jobs:
+		RoomAtmosDials.set_override(PackedStringArray(["atmos=" + str(j.get("atmos", ""))]))
+		var m := y.manufacturer
+		var open := not y.locked
+		if y.hover_w >= 0:
+			y._on_hover(y.hover_w as HullData.Weight, false)
+		y._set_room(y.room.id)
+		y.show_set(m, open, 0)
+		var from := float(j.get("from", 0.0))
+		y.room.t = maxf(0.0, from - float(j.get("pre", 2.0)))
+		var hv := str(j.get("hover", ""))
+		if hv != "":
+			y._on_hover({"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM,
+				"heavy": HullData.Weight.HEAVY}[hv], true)
+		while y.room.t < from - 0.001:
+			await get_tree().process_frame
+		_out = str(j["out"])
+		DirAccess.make_dir_recursive_absolute(_out)
+		for k in int(j.get("frames", 90)):
+			await RenderingServer.frame_post_draw
+			_shot("f%05d" % roundi(y.room.t * 30.0))
+			await get_tree().process_frame
+		print("shiproomshot: batch %s done" % _out)
+
+
+func _hover_at(y: YardFront, w: HullData.Weight, at: float) -> void:
+	while y.room.t < at:
+		await get_tree().process_frame
+	y._on_hover(w, true)
 
 
 func _frame_shots(y: YardFront, n: int) -> void:

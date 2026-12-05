@@ -1,10 +1,11 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-// THE ROOMS' AIR, a calm puff of steam (RoomAtmos): a stand's hydraulic base bleeding off pressure. Each puff
-// is three soft blobs that part as they rise, grow and thin over a few seconds, their edges broken by a
-// grain that moves with each blob in whole pixels; stepped in sixths with a 2x2 dither on the seams, and
-// held thin where it passes in front of a stand. Its row in `data`: x0, y0, drift x, rise | birth, life.
+// THE ROOMS' AIR, a puff of steam or smoke (RoomAtmos) from a thing in the room: Korvan's crane's coolant line,
+// Solari's quench, Probate's torch cuts, the Old hangar's cracked pipe. Each puff is three soft blobs that part
+// as they rise, grow and thin over a few seconds, their edges broken by a grain that moves with each blob in
+// whole pixels; stepped in sixths with a 2x2 dither on the seams, and held thin where it passes in front of a
+// stand. Its row in `data`: x0, y0, drift x, rise | birth, life, size, smoke (1) or steam (0).
 // Why: docs/why/RoomAtmos.md#steam
 
 #include "res://shaders/room_atmos.gdshaderinc"
@@ -13,6 +14,7 @@ uniform sampler2D data : filter_nearest, repeat_disable;
 uniform float t = 0.0;
 uniform float gain = 0.5;
 uniform vec3 col = vec3(0.8);
+uniform vec3 smoke = vec3(0.32, 0.30, 0.28);
 
 const vec2 BOX = vec2(44.0, 56.0);
 
@@ -49,8 +51,8 @@ void fragment() {
 	for (int k = 0; k < 3; k++) {
 		float side = float(k - 1);
 		// each blob rises at its own pace and drifts apart from the others, in whole pixels
-		vec2 c = floor(a.xy + vec2(a.z * age + side * (2.0 + 7.0 * u), -a.w * age * (0.8 + 0.2 * float(k))));
-		float r = 3.0 + 9.0 * sqrt(u) + float(k);
+		vec2 c = floor(a.xy + vec2(a.z * age + side * (2.0 + 7.0 * u) * b.z, -a.w * age * (0.8 + 0.2 * float(k))));
+		float r = (3.0 + 9.0 * sqrt(u) + float(k)) * b.z;
 		float g = vnoise((p - c) / 4.0 + vec2(float(k) * 7.3, 0.0));
 		float q = length((p - c) / vec2(r, r * 0.85)) + (g - 0.5) * 0.55;
 		d += (1.0 - smoothstep(0.55, 1.0, q)) * (k == 1 ? 1.0 : 0.7);
@@ -72,5 +74,5 @@ void fragment() {
 		over = max(over, cast_at(c, p));
 	}
 	float lit = 0.75 + 0.5 * dot(air_at(p, 0), vec3(0.33));
-	COLOR = vec4(col * lit, d * gain * (1.0 - 0.65 * over));
+	COLOR = vec4(mix(col, smoke, b.w) * lit, d * gain * (1.0 - 0.65 * over));
 }

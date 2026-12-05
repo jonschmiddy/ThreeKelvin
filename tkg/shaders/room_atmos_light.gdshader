@@ -21,6 +21,12 @@ uniform int march = 8;
 uniform vec4 focus = vec4(480.0, 280.0, 470.0, 165.0);
 uniform vec3 mist_col = vec3(0.4);
 uniform float t = 0.0;
+// 1: the mist in two banks at two depths (Solari's), the far one fine and slow, the near one broad
+uniform float mist_two = 0.0;
+// walkers on the deck parting it: x, feet row, x speed, 0; and how much (the stir dial)
+uniform vec4 wakes[8];
+uniform int n_wakes = 0;
+uniform float stir = 0.0;
 
 varying vec2 fp;
 
@@ -39,13 +45,50 @@ float vnoise(vec2 q) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// a walker parts the mist round his legs and leaves a wake behind him that closes over a second
+float wake_at(vec2 p) {
+	float k = 1.0;
+	for (int i = 0; i < 8; i++) {
+		if (i >= n_wakes) {
+			break;
+		}
+		vec4 w = wakes[i];
+		float dy = (p.y - (w.y - 3.0)) / 5.0;
+		if (abs(dy) > 1.6) {
+			continue;
+		}
+		float back = (p.x - w.x) * -sign(w.z);
+		float len = abs(w.z) > 0.5 ? 8.0 + 2.5 * min(abs(w.z), 12.0) : 0.0;
+		float rx = back > 0.0 ? 8.0 * (1.0 - back / max(len, 1.0)) + 2.0 : 8.0;
+		float e = length(vec2((p.x - w.x) / rx, dy));
+		if (back > 0.0 && back < len) {
+			e = min(e, length(vec2(0.0, dy)) + back / len);
+		}
+		k = min(k, smoothstep(0.55, 1.15, e));
+	}
+	return mix(1.0, k, clamp(stir * 1.4, 0.0, 1.0));
+}
+
 // the mist's two banks drift sideways in whole pixels, each on its own wide, flat grain
 float mist_at(vec2 p) {
-	float a = vnoise(vec2((p.x - floor(5.0 * t)) / 46.0, p.y / 7.0));
-	float b = vnoise(vec2((p.x + floor(3.0 * t)) / 24.0 + 17.0, p.y / 5.0 + 3.0));
-	float d = 0.6 * a + 0.4 * b;
-	float deck = smoothstep(foot + 12.0, foot + 40.0, p.y) * (1.0 - smoothstep(470.0, 530.0, p.y));
-	return smoothstep(0.42, 0.85, d) * deck;
+	float d;
+	float deck;
+	if (mist_two > 0.5) {
+		// far: low by the wall, fine grain, slow; near: over the front of the deck, broad, a little faster
+		float far = vnoise(vec2((p.x - floor(2.0 * t)) / 30.0, p.y / 4.0)) * (smoothstep(foot + 4.0, foot + 14.0, p.y)
+			* (1.0 - smoothstep(foot + 34.0, foot + 52.0, p.y)));
+		float near = (0.6 * vnoise(vec2((p.x - floor(6.0 * t)) / 58.0, p.y / 9.0))
+			+ 0.4 * vnoise(vec2((p.x + floor(4.0 * t)) / 30.0 + 17.0, p.y / 6.0 + 3.0)))
+			* (smoothstep(foot + 120.0, foot + 160.0, p.y) * (1.0 - smoothstep(470.0, 530.0, p.y)));
+		d = max(far * 0.95, near);
+		deck = 1.0;
+	} else {
+		float a = vnoise(vec2((p.x - floor(5.0 * t)) / 46.0, p.y / 7.0));
+		float b = vnoise(vec2((p.x + floor(3.0 * t)) / 24.0 + 17.0, p.y / 5.0 + 3.0));
+		d = 0.6 * a + 0.4 * b;
+		deck = smoothstep(foot + 12.0, foot + 40.0, p.y) * (1.0 - smoothstep(470.0, 530.0, p.y));
+	}
+	return smoothstep(0.42, 0.85, d) * deck * wake_at(p);
 }
 
 void fragment() {

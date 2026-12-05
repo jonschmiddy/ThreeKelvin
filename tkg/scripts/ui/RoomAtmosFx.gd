@@ -18,6 +18,11 @@ static func quad_mesh() -> ArrayMesh:
 	return mesh
 
 
+## A steady hash of a number, 0 to 1 (the films' own).
+static func hash1(n: float) -> float:
+	return fposmod(sin(n * 12.9898 + 78.233) * 43758.5453, 1.0)
+
+
 ## Nothing the air draws can be pointed at or clicked.
 static func ignore(c: Control) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -51,6 +56,8 @@ class Births extends Swarm:
 	var tex: ImageTexture
 	var head := 0
 	var born := 0
+	## How many of each kind were born (the tests).
+	var by_kind: Dictionary[int, int] = {}
 	var _dirty := false
 
 	func _init(count: int, mat: ShaderMaterial) -> void:
@@ -67,6 +74,7 @@ class Births extends Swarm:
 		img.set_pixel(1, head, Color(birth, life, kind, floor_y))
 		head = (head + 1) % mm.instance_count
 		born += 1
+		by_kind[int(kind)] = int(by_kind.get(int(kind), 0)) + 1
 		_dirty = true
 
 	func flush() -> void:
@@ -107,10 +115,17 @@ class Mirror extends Control:
 ## dark lip, the lens, and two steel cables up out of the frame. Drawn once; a dead lamp's glass is dull.
 class Fixtures extends Control:
 	var lamps: Array[Dictionary] = []
+	## A dead lamp's glass while it sputters: its level this frame (0 dull).
+	var glass: Dictionary[int, float] = {}
 
 	func _init(l: Array[Dictionary]) -> void:
 		RoomAtmosFx.ignore(self)
 		lamps = l
+
+	func set_glass(i: int, k: float) -> void:
+		if float(glass.get(i, 0.0)) != k:
+			glass[i] = k
+			queue_redraw()
 
 	func _px(x: int, y: int, w: int, c: Color) -> void:
 		draw_rect(Rect2(x, y, w, 1), c)
@@ -133,6 +148,74 @@ class Fixtures extends Control:
 				_px(x + 12, yy, 1, Color8(38, 42, 50))
 			_px(x - 12, y - 2, 25, Color8(26, 29, 36))
 			var dead := bool(l.get("dead", false))
-			_px(x - 9, y - 1, 19, Color8(54, 62, 76) if dead else Color8(226, 236, 250))
+			var on := float(glass.get(lamps.find(l), 0.0))
+			if dead and on > 0.0:
+				dead = false
+			_px(x - 9, y - 1, 19, Color8(54, 62, 76) if dead else Color8(226, 236, 250).lerp(Color8(120, 132, 150), 1.0 - on if on > 0.0 else 0.0))
 			if dead:
 				_px(x - 4, y - 1, 1, Color8(84, 94, 110))
+
+
+## A wall pipe the room's picture lacks (the Old hangar's, down a column's face, cracked where its steam leaks):
+## three columns of pipe, a flange top and bottom, lit as the room is there.
+class Pipe extends Control:
+	var r: Rect2i
+
+	func _init(rect: Rect2i, mat: Material) -> void:
+		RoomAtmosFx.ignore(self)
+		r = rect
+		material = mat
+
+	func _draw() -> void:
+		var x := r.position.x
+		for y in range(r.position.y, r.end.y):
+			draw_rect(Rect2(x, y, 1, 1), Color8(22, 18, 15))
+			draw_rect(Rect2(x + 1, y, 1, 1), Color8(62, 50, 40))
+			draw_rect(Rect2(x + 2, y, 1, 1), Color8(40, 32, 26))
+			draw_rect(Rect2(x + 3, y, 1, 1), Color8(14, 11, 9))
+		for y: int in [r.position.y, r.end.y - 2, r.position.y + r.size.y / 2]:
+			draw_rect(Rect2(x - 1, y, 6, 2), Color8(34, 28, 22))
+			draw_rect(Rect2(x - 1, y, 6, 1), Color8(58, 48, 38))
+		# the crack: a dark split with a rust lip
+		var cy := r.position.y + r.size.y / 3
+		draw_rect(Rect2(x + 1, cy, 2, 1), Color8(8, 6, 5))
+		draw_rect(Rect2(x + 1, cy + 1, 1, 1), Color8(84, 42, 20))
+
+
+## The pick light's draw: one stand set's caster where the set stands now, with its own material (`RoomAtmos`).
+class PickLit extends Control:
+	var set_node: YardStandSet = null
+	var tex: Texture2D = null
+	var k := 0.0
+
+	func _init(mat: ShaderMaterial) -> void:
+		RoomAtmosFx.ignore(self)
+		material = mat
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func show_set(s: YardStandSet, t: Texture2D) -> void:
+		if s == set_node and t == tex:
+			return
+		set_node = s
+		tex = t
+		if s != null and is_instance_valid(s):
+			var th := s.thing
+			(material as ShaderMaterial).set_shader_parameter(&"rows", Vector2(th.position.y, th.end.y - 1) if th.size.y > 0
+				else Vector2(s.position.y, s.feet))
+		queue_redraw()
+
+	func set_k(v: float) -> void:
+		if v != k:
+			k = v
+			(material as ShaderMaterial).set_shader_parameter(&"k", v)
+			queue_redraw()
+
+	func _process(_dt: float) -> void:
+		if k > 0.0 and set_node != null and is_instance_valid(set_node) and set_node.position != get_meta(&"at", Vector2.ZERO):
+			set_meta(&"at", set_node.position)
+			queue_redraw()
+
+	func _draw() -> void:
+		if k <= 0.0 or tex == null or set_node == null or not is_instance_valid(set_node):
+			return
+		draw_texture(tex, set_node.position)

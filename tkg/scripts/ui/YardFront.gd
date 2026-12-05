@@ -159,10 +159,16 @@ func show_set(m: StringName, open: bool, tier: int = 0) -> void:
 ## The room behind the stands: its `under` first, its `above` straight after the stand sets.
 func _set_room(rid: StringName) -> void:
 	if room != null:
+		if room.atmos != null and is_instance_valid(room.atmos.ghost_lit):
+			room.atmos.ghost_lit.queue_free()
 		room.under.queue_free()
 		room.above.queue_free()
 	room = ShipRoom.make(rid)
 	room.build()
+	# the pick light's twin is drawn straight after the hover's sharp copy (the copy's own children are its mounts)
+	if room.atmos != null and room.atmos.ghost_lit != null:
+		add_child(room.atmos.ghost_lit)
+		move_child(room.atmos.ghost_lit, _ghost.get_index() + 1)
 	add_child(room.under)
 	move_child(room.under, 0)
 	var after := 0
@@ -209,6 +215,8 @@ func _process(delta: float) -> void:
 			d.call()
 	var target := 1.0 if not launching and (hover_w >= 0 or (picked >= 0 and not locked)) else 0.0
 	var k := move_toward(_k, target, delta * BLUR_RATE)
+	if room != null and room.atmos != null:
+		room.atmos.pick(_sharp_set, k)
 	if k != _k:
 		_k = k
 		_blur_mat.set_shader_parameter(&"k", _k)

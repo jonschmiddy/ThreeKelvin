@@ -3,12 +3,19 @@ extends Node
 ## The rooms' air (`RoomAtmos`, `RoomAtmosDials`): Jon's dial values held; every layer where the draw order makes
 ## it right and none of it clickable; the work's sparks born only on frames the room's own work burns; the Old
 ## hangar's beam out with its lamp; the stands' silhouettes as the shadow casters, following a launched hull;
-## `atmos=off` and GRAPHICS LOW building what they say. Counts work, never times it.
+## `atmos=off` and GRAPHICS LOW building what they say; Jon's Dec 5 picks. Counts work, never times it.
 ## Why: docs/why/RoomAtmos.md#one-kit
 
+## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (Korvan's metal swapped for the wet deck and its
+## steam moved to the crane, Solari's dust cut, Probate's metal kept on, the Old hangar's steam to its pipe).
 const JON := {
-	&"korvan": [50, 50, 100, 0], &"solari": [35, 50, 100, 100], &"probate": [20, 0, 100, 100], &"old": [35, 0, 100, 0],
+	&"korvan": [50, 0, 100, 50], &"solari": [35, 50, 0, 100], &"probate": [20, 50, 100, 100], &"old": [35, 0, 100, 50],
 }
+## Dec 5's cuts: these dials at 0.
+const CUT := {&"korvan": [&"embers", &"sparks"], &"solari": [&"dust"], &"old": [&"metal", &"sparks", &"embers"],
+	&"probate": [&"embers"]}
+const SPARKS: Array[int] = [RoomAtmos.Kind.SPARK, RoomAtmos.Kind.EMBER, RoomAtmos.Kind.BOUNCE, RoomAtmos.Kind.HOP,
+	RoomAtmos.Kind.SEAM]
 
 var h := Harness.new()
 
@@ -48,7 +55,11 @@ func _dials() -> void:
 		var all := true
 		for k in RoomAtmosDials.KEYS:
 			all = all and d.has(k) and d[k] >= 0.0 and d[k] <= (200.0 if k == &"dust" else 100.0)
-		h._ok("%s has all nine dials in range" % id, all)
+		h._ok("%s has all %d dials in range" % [id, RoomAtmosDials.KEYS.size()], all)
+		var cut := true
+		for k: StringName in CUT.get(id, []):
+			cut = cut and d[k] == 0.0
+		h._ok("%s: Jon's Dec 5 cuts at 0 %s" % [id, CUT.get(id, [])], cut)
 		var s := RoomAtmosDials.scene(id)
 		var lamps: Array = s.get("lamps", [])
 		var inside := not lamps.is_empty() and lamps.size() <= RoomAtmos.MAX_LAMPS
@@ -99,15 +110,16 @@ func _room_alone(id: StringName) -> void:
 	_order(id, r)
 	var born := 0
 	var odd := 0
+	var other := 0
 	var lit_frames := 0
 	var dark_frames := 0
 	var dark_ok := true
 	for f in 360:
 		r.t = f / 30.0
 		r._tick(0.0)
-		var before := a.births.born if a.births != null else 0
+		var before := _sparks(a)
 		a.tick()
-		var now := a.births.born if a.births != null else 0
+		var now := _sparks(a)
 		var work := not r.atmos_work(f / 30.0).is_empty()
 		lit_frames += 1 if work else 0
 		if now > before:
@@ -117,14 +129,76 @@ func _room_alone(id: StringName) -> void:
 			var lv := r.atmos_levels()[0]
 			dark_frames += 1 if lv <= 0.0 else 0
 			dark_ok = dark_ok and (lv > 0.0 or a._lc[0].w <= 0.0)
+	_steam_sources(id, r)
+	if id == &"solari":
+		_solari_tip(r as ShipRoomSolari)
 	if id == &"old":
 		h._ok("old: its lamp's beam is out on every one of its %d dark frames" % dark_frames, dark_frames > 0 and dark_ok)
 		h._ok("old: no work, no sparks (%d)" % born, born == 0)
+		h._ok("old: its roof sheds rust and its pipes drip (%d flakes, %d drops)" % [a.births.by_kind.get(RoomAtmos.Kind.FLAKE, 0),
+			a.births.by_kind.get(RoomAtmos.Kind.DRIP, 0)], a.births.by_kind.get(RoomAtmos.Kind.FLAKE, 0) > 0
+			and a.births.by_kind.get(RoomAtmos.Kind.DRIP, 0) > 0)
 	else:
 		h._ok("%s: the work burns on %d of 360 frames and throws %d sparks or embers" % [id, lit_frames, born],
 			lit_frames > 0 and born > 0)
 		h._ok("%s: nothing thrown on a frame the work is idle (%d)" % [id, odd], odd == 0)
 	_free(r)
+
+
+func _sparks(a: RoomAtmos) -> int:
+	var n := 0
+	if a.births != null:
+		for k in SPARKS:
+			n += int(a.births.by_kind.get(k, 0))
+	return n
+
+
+## Steam comes from a thing in the room (Jon, Dec 5: a puff from a stand's post "makes no sense"): Korvan's from
+## the crane trolley's valve, Solari's off a mould at its quench, the Old hangar's from its pipe's crack.
+func _steam_sources(id: StringName, r: ShipRoom) -> void:
+	var a := r.atmos
+	if a.steam == null:
+		h._ok("%s: no steam (its dial is 0)" % id, a.amount(&"steam") <= 0.0)
+		return
+	var ok := not a.puffs_at.is_empty()
+	var bad: Array[Vector2] = []
+	for p in a.puffs_at:
+		var on := false
+		match id:
+			&"korvan":
+				var K := ShipRoomKorvanFilm.K
+				on = p.y >= float(K["trolley_y"]) and p.y <= float(K["trolley_y"]) + float(K["trolley_h"])
+			&"solari":
+				on = int(p.x) in ShipRoomSolariCycle.TAPS and int(p.y) == ShipRoomSolariCycle.MY0 - 1
+			&"old":
+				var pipe: Rect2i = RoomAtmosDials.SCENES[&"old"]["pipe"]
+				on = Rect2(pipe).grow(4).has_point(p)
+			_:
+				on = true
+		if not on:
+			bad.append(p)
+	h._ok("%s: %d puffs, every one born on its source (off: %s)" % [id, a.puffs_at.size(), bad.slice(0, 3)],
+		ok and bad.is_empty())
+
+
+## Solari's grinder throws from his wheel, frame by frame (Jon, Dec 5: the sparks came from his head): the tip
+## is his frame's own hot pixels at his chest, and it moves with the frames.
+func _solari_tip(r: ShipRoomSolari) -> void:
+	var tips := {}
+	var right := true
+	for f in 300:
+		var tl := f / 30.0
+		if not ShipRoomSolariCrew.grind_on(tl):
+			continue
+		var c := r.crew.chest_tip(ShipRoomSolariCrew.grind_frame(tl))
+		var want := Vector2(ShipRoomSolariCrew.GRIND_X - 16 + c.x, ShipRoomSolariCrew.GRIND_FEET - 38 + c.y)
+		right = right and c.y >= 18
+		for w: Array in r.atmos_work(tl):
+			if int(w[1]) == 1:
+				right = right and w[0] == want
+				tips[w[0]] = true
+	h._ok("solari: the grinder's sparks leave his wheel's tip on each frame (%d places)" % tips.size(),
+		right and tips.size() >= 2 and not tips.has(Vector2(ShipRoomSolariCrew.GRIND_X + 4, ShipRoomSolariCrew.GRIND_FEET - 27)))
 
 
 ## The early pass before the contact shadows (it reads the bare room), the light pass after all the room's own
@@ -193,8 +267,10 @@ func _on_the_screen() -> void:
 		ink += 0 if img.is_invisible() else 1
 	h._ok("three stand sets cast, each at its own place (%s)" % a._cr, ok)
 	h._ok("each set's caster holds its hull and posts (%d of 3 drawn)" % ink, ink == 3)
-	h._ok("the brushed deck mirrors each set's posts (%d)" % a._mirrors.size(), a._mirrors.size() == 3)
-	h._ok("each post's base has a vent (%d)" % a._vents.size(), a._vents.size() == 6)
+	var want := 3 if a.amount(&"metal") > 0.0 else 0
+	h._ok("the brushed deck mirrors each set's posts where it is on (%d, want %d)" % [a._mirrors.size(), want],
+		a._mirrors.size() == want)
+	await _pick_light(y)
 	var s0 := a._sets[0]
 	var p0 := s0.position
 	s0.position = p0 + Vector2(0, -40)
@@ -202,3 +278,30 @@ func _on_the_screen() -> void:
 	h._ok("a hull lifted 40 rows takes its caster with it", is_equal_approx(a._cr[0].y, p0.y - 40.0))
 	s0.position = p0
 	a.tick()
+
+
+## Light on your pick: pointing at a ship lights it and dims the others, and never moves a stand (nothing that
+## can be clicked moves).
+func _pick_light(y: YardFront) -> void:
+	var a := y.room.atmos
+	var at: Array[Vector2] = []
+	for s: YardStandSet in y.sets.values():
+		at.append(s.position)
+	y._on_hover(HullData.Weight.HEAVY, true)
+	await Harness.frames(get_tree(), 20)
+	var lit := 0
+	var dim := 0
+	for n in a._pick_nodes:
+		if n.k > 0.0:
+			lit += 1 if n.set_node == y.sets[HullData.Weight.HEAVY] else 0
+			dim += 0 if n.set_node == y.sets[HullData.Weight.HEAVY] else 1
+	h._ok("pointing at the heavy lights it and dims the other two (%d lit, %d dimmed, over the sharp copy %s)" % [lit, dim,
+		a.ghost_lit.k > 0.0], lit == 1 and dim == 2 and a.ghost_lit.k > 0.0 and a.ghost_lit.get_index() == y._ghost.get_index() + 1)
+	var still := true
+	var i := 0
+	for s: YardStandSet in y.sets.values():
+		still = still and s.position == at[i]
+		i += 1
+	h._ok("the pick light moves no stand", still)
+	y._on_hover(HullData.Weight.HEAVY, false)
+	await Harness.frames(get_tree(), 20)

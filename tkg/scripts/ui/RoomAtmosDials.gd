@@ -6,29 +6,36 @@ extends RefCounted
 ## by adding a key here and the room hooks (`ShipRoom.atmos_levels`, `atmos_work`).
 ## Why: docs/why/RoomAtmos.md#one-kit
 
-## Jon's values (Dec 4 evening) for haze, metal, dust and steam; the rest at the page's starting values.
+## Jon's values (Dec 4 evening) for haze, metal, dust and steam, his Dec 5 cuts and swaps (Korvan's embers and
+## the kit's sparks, Solari's dust, the Old hangar's metal and sparks; Probate's and Old's embers become slag and
+## rust), and the new layers at a first value near 50 for him to set on the levels page.
+## Why: docs/why/RoomAtmos.md#dec-5-picks
 const DIALS := {
-	&"korvan": {haze = 50, metal = 50, dust = 100, steam = 0, embers = 30, sparks = 40, shimmer = 20, shade = 30, mist = 15},
-	&"solari": {haze = 35, metal = 50, dust = 100, steam = 100, embers = 35, sparks = 40, shimmer = 20, shade = 30, mist = 15},
-	&"probate": {haze = 20, metal = 0, dust = 100, steam = 100, embers = 30, sparks = 40, shimmer = 20, shade = 30, mist = 15},
-	&"old": {haze = 35, metal = 0, dust = 100, steam = 0, embers = 35, sparks = 40, shimmer = 20, shade = 30, mist = 15},
+	&"korvan": {haze = 50, metal = 0, dust = 100, steam = 50, embers = 0, sparks = 0, shimmer = 20, shade = 30, mist = 15,
+		plate = 50, wet = 50, drips = 50, tired = 50, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 0, rust = 0},
+	&"solari": {haze = 35, metal = 50, dust = 0, steam = 100, embers = 35, sparks = 40, shimmer = 20, shade = 30, mist = 15,
+		plate = 50, wet = 0, drips = 0, tired = 0, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 0, rust = 0},
+	&"probate": {haze = 20, metal = 50, dust = 100, steam = 100, embers = 0, sparks = 40, shimmer = 20, shade = 30, mist = 15,
+		plate = 50, wet = 0, drips = 50, tired = 0, stir = 50, bounce = 50, cool = 50, pick = 50, slag = 50, rust = 0},
+	&"old": {haze = 35, metal = 0, dust = 100, steam = 50, embers = 0, sparks = 0, shimmer = 20, shade = 30, mist = 15,
+		plate = 0, wet = 50, drips = 50, tired = 50, stir = 0, bounce = 0, cool = 0, pick = 50, slag = 0, rust = 50},
 }
-const KEYS: Array[StringName] = [&"haze", &"metal", &"dust", &"steam", &"embers", &"sparks", &"shimmer", &"shade", &"mist"]
+const KEYS: Array[StringName] = [&"haze", &"metal", &"dust", &"steam", &"embers", &"sparks", &"shimmer", &"shade", &"mist",
+	&"plate", &"wet", &"drips", &"tired", &"stir", &"bounce", &"cool", &"pick", &"slag", &"rust"]
 
 ## What a dial's 100 is in each layer's own units (one table for every room, so the dials compare).
 const GAIN := {
 	&"haze": 1.0, &"metal": 0.28, &"dust": 1.0, &"steam": 0.55, &"embers": 1.0, &"sparks": 1.0,
-	&"shimmer": 1.0, &"shade": 0.5, &"mist": 0.22,
+	&"shimmer": 1.0, &"shade": 0.5, &"mist": 0.22, &"plate": 1.0, &"wet": 1.0, &"drips": 1.0, &"tired": 1.0,
+	&"stir": 1.0, &"bounce": 1.0, &"cool": 1.0, &"pick": 1.0, &"slag": 1.0, &"rust": 1.0,
 }
 
 ## The deck is seen at KD screen rows per world px of depth (the Cathedral look's measure).
 const KD := 0.45
 
-## A lamp: `p` its lens (x, row), `d` how far it hangs in front of the back wall (world px), `half` its
-## cone's half angle and `soft` its edge (degrees), `w0` its rim's half width, `tilt` its aim toward the
-## camera (degrees, 0 straight down), `air` its beam in the haze, `pool` its light on the deck, `hot` its
-## centre's boost, `fall` its falloff, `face` its glass's half width (the penumbra).
-## Why: docs/why/RoomAtmos.md#lamps
+## A room's lamps (`p` its lens, `d` its depth, `half`/`soft` its cone, `w0` its rim, `tilt`, `air`, `pool`, `hot`,
+## `fall`, `face`) and what else it has (heat, puddles, drips, a pipe, rust, its own sparks).
+## Why: docs/why/RoomAtmos.md#scenes
 const SCENES := {
 	&"korvan": {
 		foot = 206, tint = Color(0.60, 0.68, 0.80), mist = Color(0.42, 0.48, 0.58), steam = Color(0.70, 0.76, 0.86),
@@ -42,10 +49,13 @@ const SCENES := {
 			{p = Vector2(542, 44), d = 300, half = 27.0, col = Color(0.90, 0.95, 1.0), k = 1.1},
 			{p = Vector2(652, 40), d = 360, half = 22.0, col = Color(1.0, 0.90, 0.74), k = 0.75},
 			{p = Vector2(766, 45), d = 380, half = 27.0, col = Color(0.86, 0.93, 1.0), k = 1.0},
-			{p = Vector2(903, 41), d = 380, half = 22.0, col = Color(0.84, 0.91, 1.0), k = 0.0, dead = true},
+			{p = Vector2(903, 41), d = 380, half = 22.0, col = Color(0.84, 0.91, 1.0), k = 0.0, dead = true, sputter = true},
 		],
 		lamp = {w0 = 9.0, soft = 7.0, air = 0.5, pool = 0.10, hot = 0.7, fall = 2.4, face = 7.0},
-		heat = [],
+		heat = [], own_sparks = true,
+		puddles = [Vector4(520, 342, 18, 3), Vector4(318, 374, 18, 3), Vector4(790, 380, 22, 4), Vector4(205, 453, 20, 4),
+			Vector4(640, 430, 18, 4)],
+		drips = [Vector3(322, -8, 374), Vector3(211, -8, 453), Vector3(636, -8, 430)],
 	},
 	&"solari": {
 		foot = 211, tint = Color(0.92, 0.64, 0.40), mist = Color(0.50, 0.34, 0.22), steam = Color(0.86, 0.74, 0.62),
@@ -56,8 +66,9 @@ const SCENES := {
 		],
 		lamp = {d = 4, half = 34.0, soft = 10.0, w0 = 22.0, tilt = 58.0, col = Color(1.0, 0.60, 0.26), k = 1.0,
 			air = 0.42, pool = 0.18, hot = 0.5, fall = 1.6, face = 18.0},
-		heat = [Rect2i(11, 50, 48, 62), Rect2i(181, 50, 48, 62), Rect2i(358, 50, 48, 62), Rect2i(534, 50, 48, 62),
-			Rect2i(719, 50, 48, 62), Rect2i(896, 50, 48, 62)],
+		heat_cols = [Vector4(35, 124, 30, 72), Vector4(205, 124, 30, 72), Vector4(382, 124, 30, 72),
+			Vector4(558, 124, 30, 72), Vector4(743, 124, 30, 72), Vector4(920, 124, 30, 72)],
+		mist_two = true,
 	},
 	&"probate": {
 		foot = 208, tint = Color(0.80, 0.70, 0.56), mist = Color(0.42, 0.37, 0.30), steam = Color(0.78, 0.74, 0.68),
@@ -80,6 +91,10 @@ const SCENES := {
 		lamps = [{p = Vector2(482, 27), d = 300, half = 31.0, w0 = 17.0, col = Color(1.0, 0.72, 0.40), k = 1.0}],
 		lamp = {soft = 9.0, air = 0.9, pool = 0.22, hot = 1.0, fall = 1.6, face = 12.0},
 		heat = [Rect2i(466, 30, 32, 30)],
+		puddles = [Vector4(482, 398, 26, 4), Vector4(300, 442, 18, 4), Vector4(690, 426, 20, 4)],
+		drips = [Vector3(478, -8, 398), Vector3(305, -8, 442), Vector3(686, -8, 426)],
+		pipe = Rect2i(557, 40, 4, 166),
+		rust_from = [Rect2(400, 8, 160, 1), Rect2(230, 8, 110, 1), Rect2(610, 8, 110, 1)],
 	},
 }
 

@@ -23,6 +23,10 @@ const BURSTS := [[1.30, [0.08, 0.08, 1, 1, 1, 0.10, 1, 1, 0.06, 0.06, 0.06, 1, 1
 const HOSE_AT := {-1: Vector2i(-27, -1), 1: Vector2i(4, -1)}
 
 var _level := 1.0
+## The tired lamp's dip and buzz (the air's `tired` dial, 0 to 1): set when the room is built.
+static var tired := 0.0
+## Its brownout in the loop: the sodium lamp sags and buzzes, then comes back (start s, seconds).
+const DIP := Vector2(3.25, 1.3)
 var _dust: Array[ShaderMaterial] = []
 ## The two dust layers (behind and in front of the stands).
 var motes: Array[CanvasItem] = []
@@ -37,6 +41,7 @@ func band_colour() -> Color:
 
 
 func _build() -> void:
+	tired = float(RoomAtmosDials.dials(id).get(&"tired", 0.0)) / 100.0 if RoomAtmosDials.on() else 0.0
 	var sh := preload("res://shaders/ship_room_old.gdshader")
 	for m: ShaderMaterial in [_mat_room, _mat_thing, _mat_hull]:
 		m.shader = sh
@@ -121,7 +126,19 @@ func _hoses(s: YardStandSet) -> void:
 ## whole frames at 30 fps, and a steady lamp hums +-3 %.
 ## Why: docs/why/ShipRoomOld.md#the-lamp
 static func lamp_at(u: float) -> float:
-	return lamp_step(u) * (1.0 + 0.018 * sin(TAU * 3.0 * u / LOOP) + 0.012 * sin(TAU * 7.0 * u / LOOP + 1.0))
+	return lamp_step(u) * (1.0 + 0.018 * sin(TAU * 3.0 * u / LOOP) + 0.012 * sin(TAU * 7.0 * u / LOOP + 1.0)) * dip_at(u)
+
+
+## The tired lamp's brownout (Jon, Dec 5: "dips and hums"): once a loop it sags to 1 - 0.3 x tired and back,
+## buzzing a frame up, a frame down while it is low. Light only, whole frames.
+## Why: docs/why/RoomAtmos.md#tired-lamps
+static func dip_at(u: float) -> float:
+	var s := (u - DIP.x) / DIP.y
+	if tired <= 0.0 or s < 0.0 or s >= 1.0:
+		return 1.0
+	var sag := sin(PI * s) * 0.3 * minf(1.0, tired * 1.6)
+	var buzz := 0.035 * tired * (1.0 if int(floorf(u * FPS)) % 2 == 0 else -1.0) * sin(PI * s)
+	return 1.0 - sag + buzz
 
 
 ## The lamp's step `u` into the loop, without the steady hum: 0 out, under 1 a flicker or a stutter, 1 lit.
@@ -148,6 +165,13 @@ static func lamp_step(u: float) -> float:
 ## (The air multiplies the launch's beat in itself, so this is the schedule alone.)
 func atmos_levels() -> PackedFloat32Array:
 	return PackedFloat32Array([lamp_at(fmod(t, LOOP))])
+
+
+## The cracked wall pipe down the column by the lit bay (`RoomAtmosDials` `pipe`) leaks a thin thread of steam.
+## Why: docs/why/RoomAtmos.md#steam
+func atmos_steam(_at: float) -> Array[Array]:
+	var p: Rect2i = RoomAtmosDials.SCENES[&"old"]["pipe"]
+	return [[Vector2(p.position.x + 3, p.position.y + p.size.y / 3), 7.0, 0.3, 9.0, 2.5, 0.0, 2.6]]
 
 
 ## The lamp as it is drawn this frame (its schedule times a launch's beat): what its hum follows.
