@@ -183,10 +183,11 @@ func atmos_steam(at: float) -> Array[Array]:
 	for k in 24:
 		var fs := posmod(f - k, ShipRoomKorvanFilm.NF)
 		if fs in crane_stops():
-			var cr := ShipRoomKorvanFilm.crane(float(fs) / 30.0)
+			# the valve rides with the trolley
+			var cr := ShipRoomKorvanFilm.crane(float(f) / 30.0)
 			var K := ShipRoomKorvanFilm.K
 			var valve := Vector2(cr.x + int(K["trolley_w"]) / 2 - 2, int(K["trolley_y"]) + int(K["trolley_h"]) - 6)
-			return [[valve, 10.0, 0.5, 9.0, 3.0, 0.0, 2.2]]
+			return [[valve, 14.0, 0.7, 12.0, 3.0, 0.0, 2.0]]
 	return []
 
 
@@ -226,8 +227,8 @@ func atmos_walkers(at: float) -> Array[Vector4]:
 	_walker(out, front.courier(), t, 1.0)
 	var fx := ShipRoomKorvanFilm.fork_x(t)
 	if not is_nan(fx):
-		var fw := int((ShipRoomKorvanFilm.K["fork_wh"] as Array)[0])
-		out.append(Vector4(fx + fw * 0.5, ShipRoomKorvanFilm.FORK_LANE, 1120.0 / 26.0, 1.0))
+		# its rear wheels, where the dust comes off
+		out.append(Vector4(fx + 14.0, ShipRoomKorvanFilm.FORK_LANE, 1120.0 / 26.0, 1.0))
 	return out
 
 

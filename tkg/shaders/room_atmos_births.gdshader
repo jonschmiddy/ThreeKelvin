@@ -234,7 +234,7 @@ void fragment() {
 		if (behind(q, b.w)) {
 			discard;
 		}
-		c = vec3(0.75, 0.82, 0.9) * lit_at(q, 0.2) * (q == h ? 1.0 : 0.5) * drips;
+		c = vec3(0.75, 0.82, 0.9) * lit_at(q, 0.35) * (q == h ? 1.0 : 0.5) * drips;
 	} else if (k == 4) {
 		// a flat ring on the puddle, growing and thinning
 		float u = age / RING;
@@ -247,7 +247,7 @@ void fragment() {
 		if (behind(q, b.w)) {
 			discard;
 		}
-		c = vec3(0.7, 0.78, 0.86) * lit_at(q, 0.16) * lv3(1.0 - u) * drips;
+		c = vec3(0.8, 0.86, 0.95) * lit_at(q, 0.45) * lv3(1.0 - u) * drips;
 	} else if (k == 7) {
 		vec2 h = pos(age);
 		bool big = a.z > 6.0;
@@ -267,7 +267,7 @@ void fragment() {
 		if (behind(q, b.w)) {
 			discard;
 		}
-		c = dust_col * lit_at(q, 0.25) * lv3(1.0 - age / b.y) * 0.6 * stir;
+		c = dust_col * lit_at(q, 0.5) * lv3(1.0 - age / b.y) * stir;
 	}
 	if (max(c.r, max(c.g, c.b)) <= 0.004) {
 		discard;
