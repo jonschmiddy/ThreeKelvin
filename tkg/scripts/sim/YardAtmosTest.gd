@@ -11,11 +11,13 @@ const LEVELS := {
 	MapGen.Development.SETTLEMENT: "settlement", MapGen.Development.CITY: "city", MapGen.Development.CAPITAL: "capital",
 }
 ## Korvan's dials a hall has nothing to draw from: no ship is picked in the yard, nothing heavy lands, and the
-## city's and the capital's clean floors hold no water.
+## city's and the capital's clean floors hold no water. Mist is off there too (Jon, Dec 6).
 const OFF := {
 	"unclaimed": [&"pick", &"shake"], "outpost": [&"pick", &"shake"], "settlement": [&"pick", &"shake"],
-	"city": [&"pick", &"shake", &"wet", &"drips"], "capital": [&"pick", &"shake", &"wet", &"drips"],
+	"city": [&"pick", &"shake", &"wet", &"drips", &"mist"], "capital": [&"pick", &"shake", &"wet", &"drips", &"mist"],
 }
+## Levels Jon set by eye off Korvan's (Dec 6, the Shipyard Air page).
+const JON := {"capital": {&"haze": 25.0}}
 const SPARKS: Array[int] = [RoomAtmos.Kind.SPARK, RoomAtmos.Kind.EMBER, RoomAtmos.Kind.BOUNCE, RoomAtmos.Kind.HOP,
 	RoomAtmos.Kind.SEAM]
 
@@ -50,11 +52,11 @@ func _dials(lv: String) -> void:
 	var same := not d.is_empty()
 	var bad: Array[StringName] = []
 	for key in RoomAtmosDials.KEYS:
-		var want := 0.0 if key in off else float(k[key])
+		var want := 0.0 if key in off else float(JON.get(lv, {}).get(key, k[key]))
 		if not d.has(key) or d[key] != want:
 			same = false
 			bad.append(key)
-	h._ok("%s: Korvan's dials, %s at 0 (off: %s)" % [lv, off, bad], same)
+	h._ok("%s: Korvan's dials, %s at 0, Jon's %s (off: %s)" % [lv, off, JON.get(lv, {}), bad], same)
 	var s := RoomAtmosDials.scene(id)
 	var yl: Array = ((YardScene.doc().get("levels", {}) as Dictionary).get(lv, {}) as Dictionary).get("lamps", [])
 	var lamps: Array = s.get("lamps", [])

@@ -35,10 +35,10 @@ const DIALS := {
 		mist = 50, plate = 0, wet = 50, drips = 50, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 0, slag = 0,
 		rust = 0, wake = 0, shadows = 0, flash = 0, crane = 0, shake = 0, screens = 0, door = 0},
 	&"yard_city": {haze = 50, metal = 0, dust = 100, steam = 0, embers = 0, sparks = 0, shimmer = 100, shade = 100,
-		mist = 50, plate = 0, wet = 0, drips = 0, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 0, slag = 0,
+		mist = 0, plate = 0, wet = 0, drips = 0, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 0, slag = 0,
 		rust = 0, wake = 0, shadows = 0, flash = 0, crane = 0, shake = 0, screens = 0, door = 0},
-	&"yard_capital": {haze = 50, metal = 0, dust = 100, steam = 0, embers = 0, sparks = 0, shimmer = 100, shade = 100,
-		mist = 50, plate = 0, wet = 0, drips = 0, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 0, slag = 0,
+	&"yard_capital": {haze = 25, metal = 0, dust = 100, steam = 0, embers = 0, sparks = 0, shimmer = 100, shade = 100,
+		mist = 0, plate = 0, wet = 0, drips = 0, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 0, slag = 0,
 		rust = 0, wake = 0, shadows = 0, flash = 0, crane = 0, shake = 0, screens = 0, door = 0},
 }
 const KEYS: Array[StringName] = [&"haze", &"metal", &"dust", &"steam", &"embers", &"sparks", &"shimmer", &"shade", &"mist",

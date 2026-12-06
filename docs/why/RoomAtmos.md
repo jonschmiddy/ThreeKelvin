@@ -314,7 +314,7 @@ Jon to set per hall from films (`tk-scratch/wow-rooms/yards`).
   the deal TV and the console, fed by drips from the roof above the frame.
 - **Off, and why.** `pick` 0: nothing is picked in the yard (your ship has its own amber pointer). `shake` 0: no
   crane or lift lands anything heavy (the forklift sets its crates down). The city's and the capital's floors are
-  clean, with no stain to hold water: `wet` and `drips` 0 there. Steam, crane, embers, sparks, door and the rest
+  clean, with no stain to hold water: `wet` and `drips` 0 there. Jon, Dec 6: `mist` 0 in the city and the capital too ("CITY: mist 0 · CAPITAL: mist 0"). And the capital's `haze` 25 ("capital haze 25"). Steam, crane, embers, sparks, door and the rest
   are 0 as in Korvan.
 - **Cost**, Dec 5 on Jon's PC (`stationshot ... yardperf=1`, the station's 960x540 viewport, 300 frames, two
   renders at once): the GPU's whole frame went 0.37 to 0.94 ms (unclaimed), 0.49 to 1.03 (outpost), 0.61 to
