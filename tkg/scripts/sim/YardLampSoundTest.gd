@@ -2,15 +2,16 @@ extends Node
 
 ## THE HALLS' LAMP SOUNDS (Jon, Dec 6): only the picked halls have them; nothing sounds while no lamp flickers;
 ## the tired lamp and a forced E4 start the cue on the tick the lamp drops; the tube is heard while lit and let go
-## after; the relay clacks on each change alone. Headless, on the real station screen. Row in docs/tests.md.
+## after; the city's relay, dropped for the tube, is on no deck. Headless, on the real station screen. Row in docs/tests.md.
 ## Why: docs/why/StationSound.md#lamps
 
 const LEVELS := {
 	MapGen.Development.UNCLAIMED: "unclaimed", MapGen.Development.OUTPOST: "outpost",
 	MapGen.Development.SETTLEMENT: "settlement", MapGen.Development.CITY: "city", MapGen.Development.CAPITAL: "capital",
 }
-const PICK := {"unclaimed": &"lamp_tube", "outpost": &"lamp_tube", "settlement": &"lamp_tube", "city": &"lamp_relay",
+const PICK := {"unclaimed": &"lamp_tube", "outpost": &"lamp_tube", "settlement": &"lamp_tube", "city": &"lamp_tube",
 	"capital": &""}
+## lamp_relay: the city's first pick (Dec 6), swapped for the tube the same day; it must be on no deck.
 const CUES: Array[StringName] = [&"lamp_tube", &"lamp_relay"]
 
 var h := Harness.new()
@@ -48,7 +49,7 @@ func _plans() -> void:
 				for f: Variant in (m.get(String(c), {}) as Dictionary).get("files", []):
 					if not ResourceLoader.exists(StationSound.DIR % str(f)):
 						bad.append("%s missing on disk" % f)
-	h._ok("the lamp cues are in the picked halls' yards alone (tube: unclaimed, outpost, settlement; relay: city) %s" % [
+	h._ok("the tube is in the picked halls' yards alone (unclaimed, outpost, settlement, city), the relay nowhere %s" % [
 		bad], bad.is_empty())
 
 
@@ -128,7 +129,7 @@ func _watch(lv: String, y: YardScene, cue: StringName, secs: float, what: String
 				if not low_at.has(i):
 					drops.append(Vector2(y._t, i))
 				low_at[i] = y._t
-				if cue == &"lamp_tube":
+				if cue != &"":
 					gate_ok = gate_ok and v != null and v.level == (1.0 if w > StationSound.LAMP_LIT else 0.0)
 			elif low_at.has(i) and y._t - float(low_at[i]) >= StationSound.TUBE_TAIL:
 				low_at.erase(i)
@@ -149,23 +150,11 @@ func _watch(lv: String, y: YardScene, cue: StringName, secs: float, what: String
 	if drops.is_empty():
 		h._ok("%s, %s: nothing flickers, nothing sounds (%d cues)" % [lv, what, got.size()], got.is_empty())
 		return
-	if cue == &"lamp_tube":
-		# one buzz a dropout, started on the tick the lamp first drops, full while it is lit, silent while dark
-		var at_drop := got.size() == drops.size()
-		for k in mini(got.size(), drops.size()):
-			at_drop = at_drop and is_equal_approx(float(got[k]["yt"]), drops[k].x) and int(got[k]["lamp"]) == int(drops[k].y)
-		h._ok("%s, %s: the tube starts on each dropout's first dark tick (%d of %d)" % [lv, what, got.size(), drops.size()],
-			at_drop)
-		h._ok("%s, %s: the tube is heard while the lamp is lit and not while it is dark" % [lv, what], gate_ok)
-		h._ok("%s, %s: once the lamp holds, the tube is let go (%d times)" % [lv, what, released], gone and released > 0)
-	else:
-		# a clack on each change of the lamp (lit to dark, dark to lit), on that tick, RELAY_GAP s apart at least
-		var want: Array[String] = []
-		var prev := -INF
-		for f in flips:
-			if f.x - prev >= StationSound.RELAY_GAP:
-				want.append("%.3f:%d" % [f.x, int(f.y)])
-				prev = f.x
-		var heard: Array = got.map(func(s: Dictionary) -> String: return "%.3f:%d" % [float(s["yt"]), int(s["lamp"])])
-		h._ok("%s, %s: the relay clacks on the lamp's changes alone (%d clacks, %d changes)" % [lv, what, got.size(),
-			flips.size()], not want.is_empty() and heard == want)
+	# one buzz a dropout, started on the tick the lamp first drops, full while it is lit, silent while dark
+	var at_drop := got.size() == drops.size()
+	for k in mini(got.size(), drops.size()):
+		at_drop = at_drop and is_equal_approx(float(got[k]["yt"]), drops[k].x) and int(got[k]["lamp"]) == int(drops[k].y)
+	h._ok("%s, %s: the tube starts on each dropout's first dark tick (%d of %d)" % [lv, what, got.size(), drops.size()],
+		at_drop)
+	h._ok("%s, %s: the tube is heard while the lamp is lit and not while it is dark" % [lv, what], gate_ok)
+	h._ok("%s, %s: once the lamp holds, the tube is let go (%d times)" % [lv, what, released], gone and released > 0)

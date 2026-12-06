@@ -11,7 +11,7 @@ game plays the sounds the approved mixes were built from. Docs: docs/why/Station
   ... station_sound.py pa
       re-measures the PA table (tkg/assets/audio/station/pa.json): run it after dropping in new takes
   ... station_sound.py air
-      the Shipyard halls' lamp sounds Jon picked on Dec 6 (the tube's buzz, the relay's clack) from
+      the Shipyard halls' lamp sound Jon picked on Dec 6 (the tube's buzz) from
       TK_SCRATCH/wow-rooms/yards/sound/picks, merged into station.json; the other files are left as they are
 
 Needs the station-sound folder: TK_SCRATCH/station-sound (TK_SCRATCH, else the nearest tk-scratch above the repo).
@@ -564,15 +564,12 @@ def pa():
         print("speaker_db:", s["speaker_db"])
 
 
-# ------------------------------------------------------------------ the halls' lamps (Jon, Dec 6: U, O, S C, CITY B)
+# ------------------------------------------------------------------ the halls' lamps (Jon, Dec 6: the tube, U O S and city)
 AIR = SCRATCH / "wow-rooms" / "yards" / "sound" / "picks"
 # name: (file under AIR, from s): each as the audition's mix.py loaded it (mono, DC off, 3 ms in, 60 ms out), its
 # `loud` the loudest 50 ms, K-weighting's close cousin, as the audition levelled it. Why: docs/why/StationSound.md#lamps
 AIRS = {
     "yard_air_tube_1": ("tube_A1.wav", 0.35),
-    "yard_air_relay_1": ("relay_B2_00.wav", 0.0),
-    "yard_air_relay_2": ("relay_B2_01.wav", 0.0),
-    "yard_air_relay_3": ("relay_B2_02.wav", 0.0),
 }
 # Each hall's pick: its class, files and dB on the plan's ref (set by capture against the audition's films: the cue's
 # loudest 50 ms over the bed's, as heard). The capital and every other deck: none.
@@ -580,7 +577,7 @@ AIR_PICKS = {
     "yard:unclaimed": {"lamp_tube": dict(files=["yard_air_tube_1"], db=3.7, pvar=0.0, lvar=0.0)},
     "yard:outpost": {"lamp_tube": dict(files=["yard_air_tube_1"], db=3.7, pvar=0.0, lvar=0.0)},
     "yard:settlement": {"lamp_tube": dict(files=["yard_air_tube_1"], db=3.7, pvar=0.0, lvar=0.0)},
-    "yard:city": {"lamp_relay": dict(files=["yard_air_relay_1", "yard_air_relay_2", "yard_air_relay_3"], db=6.3, pvar=0.0)},
+    "yard:city": {"lamp_tube": dict(files=["yard_air_tube_1"], db=3.7, pvar=0.0, lvar=0.0)},
 }
 
 
@@ -616,7 +613,13 @@ def air_lp(x):
 
 
 def air_merge(files, rooms):
-    """The lamp files written and measured into `files`, each picked hall's classes into its room's map."""
+    """The lamp files written and measured into `files`, each picked hall's classes into its room's map; a lamp file
+    or class no longer picked (the city's relay, Dec 6) is dropped."""
+    for name in [n for n in files if n.startswith("yard_air_") and n not in AIRS]:
+        del files[name]
+    for r in rooms.values():
+        for c in [c for c in r.get("map", {}) if c.startswith("lamp_")]:
+            del r["map"][c]
     for name, (src_, start) in AIRS.items():
         y = write(OUT / f"{name}.wav", G["norm"](air_take(AIR / src_, start), -20.0))
         import_stub(name, False)
@@ -628,7 +631,7 @@ def air_merge(files, rooms):
 
 
 def air():
-    """The halls' lamp sounds merged into station.json; the other files are left as they are."""
+    """The halls' lamp sound merged into station.json; the other files are left as they are."""
     st = OUT / "station.json"
     d = json.loads(st.read_text(encoding="utf-8"))
     air_merge(d["files"], d["rooms"])

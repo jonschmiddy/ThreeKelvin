@@ -51,11 +51,10 @@ const JOKES: Array[String] = ["E6", "E11", "E12", "E13", "E18", "E20"]
 const MID_X := 480.0
 const YARD_MID := 383.0
 ## The halls' lamps (`_lamps`): under LAMP_HOLD a lamp is flickering, over LAMP_LIT it is lit; the tube's buzz goes over
-## TUBE_TAIL s once the lamp holds, and the relay clacks no closer than RELAY_GAP s.
+## TUBE_TAIL s once the lamp holds.
 const LAMP_HOLD := 0.98
 const LAMP_LIT := 0.3
 const TUBE_TAIL := 0.35
-const RELAY_GAP := 0.06
 
 ## Every start is kept in `starts` while this is on (the tests).
 static var record := false
@@ -765,22 +764,15 @@ func yard_tick(y: YardScene, yt: float) -> void:
 	_lamps(y.light, xf, yt)
 
 
-## The hall's ceiling lamps (Jon, Dec 6: "UNCLAIMED C · OUTPOST C · SETTLEMENT C · CITY B"), only where the plan has
-## them: the tube's buzz while a flickering lamp is lit and a breath after it settles (`lamp_tube`), or the relay's
-## clack on each change it makes (`lamp_relay`). Started by the lamp's own flicker (the tired lamp, E4), never a timer.
+## The hall's ceiling lamps (Jon, Dec 6: the tube in unclaimed, outpost, settlement and city), only where the plan has
+## them: the tube's buzz while a flickering lamp is lit and a breath after it settles (`lamp_tube`). Started by the
+## lamp's own flicker (the tired lamp, E4), never a timer.
 ## Why: docs/why/StationSound.md#lamps
 func _lamps(L: YardLight, xf: Transform2D, yt: float) -> void:
-	var m: Dictionary = plan.get("map", {})
-	var tube := m.has("lamp_tube")
-	if L == null or not (tube or m.has("lamp_relay")):
+	if L == null or not (plan.get("map", {}) as Dictionary).has("lamp_tube"):
 		return
 	for i in L.ceil_idx.size():
-		var w := L.flick_w(i, yt)
-		var x := (xf * Vector2(L.lamp_x(i), 0.0)).x
-		if tube:
-			_tube(i, w, x, yt)
-		else:
-			_relay(i, w, x, yt)
+		_tube(i, L.flick_w(i, yt), (xf * Vector2(L.lamp_x(i), 0.0)).x, yt)
 
 
 ## The tube: lit (over 0.3) while it flickers, full; dark, silent; once it holds again, out over TUBE_TAIL s.
@@ -826,20 +818,6 @@ func _gated(cls: StringName, key: StringName, x: float, extra: Dictionary) -> Vo
 	_log(cls, f, x, float(r.get("db", 0.0)), extra)
 	return v
 
-
-## The relay: a clack each time the lamp goes from lit (over 0.7) to dark (under 0.3) or back, RELAY_GAP s apart at least.
-func _relay(i: int, w: float, x: float, yt: float) -> void:
-	var key := "relay%d" % i
-	var lit := bool(_seen.get(key, true))
-	var now := w > 0.5 if absf(w - 0.5) > 0.2 else lit
-	if now != lit:
-		if yt - float(_seen.get(key + "t", -INF)) >= RELAY_GAP:
-			var n0 := starts.size()
-			shot(&"lamp_relay", x)
-			if starts.size() > n0:
-				starts[-1].merge({"yt": yt, "lamp": i, "to": "lit" if now else "dark"})
-			_seen[key + "t"] = yt
-		_seen[key] = now
 
 
 ## A rare event the life starts at `t0`: its sound once, as soon as it shows.
