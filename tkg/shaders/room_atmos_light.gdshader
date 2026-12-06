@@ -37,6 +37,10 @@ uniform int n_arcs = 0;
 uniform vec4 crane = vec4(-99.0, -99.0, 0.0, 0.0);
 uniform float crane_top = 0.0;
 
+// what burns on its own in the room's picture (R over 0): the shade leaves it alone (a Shipyard's lamps and windows)
+uniform sampler2D own_map : filter_nearest, repeat_disable;
+uniform bool has_own = false;
+
 varying vec2 fp;
 
 void vertex() {
@@ -213,6 +217,9 @@ void fragment() {
 		sh = max(sh, step6(across * band * crane.z * 0.4, p));
 	}
 	sh = max(sh, step6(walk_sh * 0.42, p));
+	if (has_own && texture(own_map, p / room_size).r > 0.0) {
+		sh = 0.0;
+	}
 	vec3 o = dst * (1.0 - sh) * (1.0 + pool * pools + arc) + air * haze;
 	if (mist > 0.0) {
 		float m = step6(mist_at(p), p) * mist;

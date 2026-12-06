@@ -222,6 +222,11 @@ func set_origin(o: Vector2, zoom: float = 1.0) -> void:
 		m.set_shader_parameter(&"zoom", zoom)
 
 
+## What burns on its own (R: the light it burns with, 0 none), for the air's shade to leave alone.
+func own_texture() -> Texture2D:
+	return _textures.get("own_map") as Texture2D
+
+
 func set_fullbright(on: bool) -> void:
 	for m in mats:
 		m.set_shader_parameter(&"fullbright", on)

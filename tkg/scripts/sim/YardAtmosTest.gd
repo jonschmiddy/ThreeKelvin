@@ -127,6 +127,8 @@ func _hall(dev: int) -> void:
 		var c := a._casters[i]
 		cast_ok = cast_ok and a._cr[i] == Vector4(c.at().x, c.at().y, c.size.x, c.size.y) and not c.image.is_invisible()
 	h._ok("%s: each ship on its stands casts, drawn, at its place (%d)" % [lv, a._casters.size()], cast_ok)
+	h._ok("%s: the shade leaves what burns on its own alone (its lamps' glass, its windows)" % lv,
+		bool(a._light.get_shader_parameter(&"has_own")) and a._light.get_shader_parameter(&"own_map") != null)
 	await _run_clock(lv, y, air)
 
 

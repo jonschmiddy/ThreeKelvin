@@ -41,6 +41,12 @@ func atmos_viewport() -> Vector2:
 	return Vector2(960, 540)
 
 
+## What in the room's picture burns on its own (R over 0: a lamp's glass, a lit window), which the air's shade
+## leaves alone; null for none.
+func atmos_own() -> Texture2D:
+	return null
+
+
 ## A post, a tarp's stand or anything standing in the room, lit as the room is there.
 func thing_material() -> Material:
 	return null

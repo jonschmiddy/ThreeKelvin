@@ -56,6 +56,11 @@ func atmos_canvas() -> Transform2D:
 	return scene.get_global_transform() if scene.is_inside_tree() else Transform2D.IDENTITY
 
 
+## The hall's own lights (its lamps' glass, the city's windows, the string bulbs) stay as bright as the hall paints them.
+func atmos_own() -> Texture2D:
+	return scene.light.own_texture()
+
+
 func atmos_viewport() -> Vector2:
 	return scene.get_viewport().get_visible_rect().size if scene.is_inside_tree() else Vector2(960, 540)
 

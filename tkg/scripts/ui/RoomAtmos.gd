@@ -255,6 +255,10 @@ func _build_light() -> void:
 	_light.set_shader_parameter(&"shadows", amount(&"shadows"))
 	_light.set_shader_parameter(&"flash", amount(&"flash"))
 	_light.set_shader_parameter(&"march", 3 if low else 8)
+	var own := room.atmos_own()
+	if own != null:
+		_light.set_shader_parameter(&"own_map", own)
+		_light.set_shader_parameter(&"has_own", true)
 	_add(room.under, _rect(_light))
 
 
