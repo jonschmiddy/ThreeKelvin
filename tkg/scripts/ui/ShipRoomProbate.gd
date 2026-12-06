@@ -69,9 +69,12 @@ var gun_boxes: Array[Rect2i] = []
 ## A layer of the room's life: it paints itself with `paint` when the frame changes.
 class Layer extends Control:
 	var paint: Callable
+	## What `paint` is a method of, held so a layer still in the tree never paints with a freed life.
+	var _keep: Object
 
 	func _init(p: Callable, mat: Material) -> void:
 		paint = p
+		_keep = p.get_object()
 		material = mat
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size = Vector2(ShipRoom.W, ShipRoom.H)
