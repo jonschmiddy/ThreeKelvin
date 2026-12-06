@@ -1539,9 +1539,25 @@ func _deck_film(tree: SceneTree) -> void:
 	var vp: Viewport = Router.current.get_viewport() if Router.current != null else tree.root
 	for i in wait:
 		await tree.process_frame
+	# Each still's yard clock, its lamps' levels and the drops the air drew since the last still (`clock.jsonl`),
+	# so sound made for the film starts on what the picture shows. Why: docs/why/StationShot.md#clip-flags
+	var scr := Router.current as StationScreen
+	var y: YardScene = scr._scene if scr != null else null
+	var log := FileAccess.open("%s/clock.jsonl" % dir, FileAccess.WRITE) if y != null else null
+	var seen := -1
 	for i in n:
 		await RenderingServer.frame_post_draw
 		vp.get_texture().get_image().save_png("%s/f%05d.png" % [dir, i])
+		if log != null:
+			var row := {"i": i, "t": y._t, "tb": y._t - y._tp, "flk": y.light.flk_lamp, "pop": y.light.pop_t0}
+			var a: RoomAtmos = y.air.atmos if y.air != null else null
+			if a != null:
+				row["lamps"] = Array(y.air.atmos_levels())
+				var fresh := a.landed_n - seen if seen >= 0 else a.landed.size()
+				seen = a.landed_n
+				row["drops"] = a.landed.slice(maxi(0, a.landed.size() - fresh)).map(
+					func(v: Vector4) -> Array: return [v.x, v.y, v.z, v.w])
+			log.store_line(JSON.stringify(row))
 	print("  deckfilm: %d frames to %s" % [n, dir])
 
 

@@ -1,0 +1,1 @@
+- **Added** — (dev) `stationshot ... deckfilm=` writes `clock.jsonl` beside its stills: each frame's yard clock, the air's lamp levels and drop landings, so the Shipyard halls' sound mixes start on the frames the hall draws.

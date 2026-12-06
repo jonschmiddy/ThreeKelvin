@@ -240,7 +240,7 @@ over the yard; `yardbuy=backout:S` presses the dock's BACK OUT.
 960x540 viewport on every frame of the running clock (nothing pinned, so the yard's sound plays), after
 `filmwait=N` frames (210: the yard settled), `filmframes=N` of them (600). Run it with `--fixed-fps 30
 --write-movie m.avi` and the movie's audio, its tail aligned to the stills, is the film's sound (the movie is
-the window through the tube, so its pictures are not used). `globalseed=N` seeds the cosmetic generator as
+the window through the tube, so its pictures are not used). Beside the stills it writes `clock.jsonl` (Dec 6, the halls' sound): each still's yard clock (`t`, `tb` after power-on), each of the air's lamps' level, E4's lamp and the bulb's pop, and the drops the air drew since the last still (`RoomAtmos.landed`: x, puddle row, landing time, key), so a sound made for the film starts on the frame the hall draws it. `globalseed=N` seeds the cosmetic generator as
 `runseed=` seeds the run, so a before (`atmos=off`) and an after show the same visitors and forklift trips.
 `yardperf=1` prints the yard's whole frame (its viewport's CPU and GPU render time) and `RoomAtmos.tick` over
 300 frames, as `ShipRoomShot perf=1` does for the ship-select rooms.
