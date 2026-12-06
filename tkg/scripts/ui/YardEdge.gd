@@ -53,7 +53,9 @@ func _process(_d: float) -> void:
 		_held = zoomed
 		if zoomed:
 			_screen_clip = screen.clip_contents
+			_measure_cover(r, sc)
 		screen.clip_contents = true if zoomed else _screen_clip
+		r.queue_redraw()
 	if open == _on:
 		return
 	_on = open
@@ -83,3 +85,48 @@ func _dark() -> void:
 	var r := screen._rail if screen != null else null
 	if _on and r != null and is_instance_valid(r):
 		r.draw_rect(Rect2(Vector2.ZERO, r.size), UITheme.VOID)
+	if _held and r != null and is_instance_valid(r) and _cover.has_area():
+		# the column as it stood, the yard's frame line at its edge, going out with the elevator
+		r.draw_rect(_cover, UITheme.VOID)
+		var b := _frame
+		r.draw_rect(b, _frame_bg)
+		r.draw_rect(Rect2(b.position, Vector2(1, b.size.y)), _frame_line)
+		r.draw_rect(Rect2(b.position, Vector2(b.size.x, 1)), _frame_line)
+		r.draw_rect(Rect2(b.position + Vector2(0, b.size.y - 1), Vector2(b.size.x, 1)), _frame_line)
+
+
+## THE COLUMN'S STRIP, carried by the elevator while the yard is zoomed: the screen's dark from its left edge to
+## the yard's box, and the yard panel's frame and margin over it, in the elevator's own pixels at rest. Unclipped,
+## the zoomed yard drew over them while the elevator still stood (Jon). Why: docs/why/YardSaleView.md#the-column
+var _cover := Rect2()
+var _frame := Rect2()
+var _frame_bg := UITheme.PANEL
+var _frame_line := UITheme.LINE
+
+
+func _measure_cover(r: Control, sc: YardScene) -> void:
+	var at := r.get_global_rect().position - Vector2((r.position.x - _rest_x) if not is_nan(_rest_x) else 0.0, 0.0)
+	var box := (sc.get_parent() as Control).get_global_rect()
+	var sg := screen.get_global_rect()
+	_cover = Rect2(sg.position - at, Vector2(box.position.x - sg.position.x, sg.size.y))
+	_frame = Rect2()
+	var c: Node = sc.get_parent()
+	while c != null and c != screen and not c is PanelContainer:
+		c = c.get_parent()
+	var yw := c as PanelContainer
+	if yw == null:
+		return
+	var yg := yw.get_global_rect()
+	_frame = Rect2(yg.position - at, Vector2(box.position.x - yg.position.x, yg.size.y))
+	var sb := yw.get_theme_stylebox(&"panel") as StyleBoxFlat
+	if sb != null:
+		_frame_bg = sb.bg_color
+		_frame_line = sb.border_color
+
+
+## For the harness: the strip the elevator carries now, on screen, or Rect2() when it carries none.
+func strip_rect() -> Rect2:
+	var r := screen._rail if screen != null else null
+	if not _held or r == null or not is_instance_valid(r) or not _cover.has_area():
+		return Rect2()
+	return Rect2(r.get_global_rect().position + _cover.position, _cover.size)

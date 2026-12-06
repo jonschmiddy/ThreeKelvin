@@ -47,6 +47,13 @@ under your own cutaway. While either camera has the yard zoomed, `YardEdge` now 
 (as it already did when the elevator is away), with the elevator over it, so the column holds the broken-up hall
 until the panel, already filled, slides over it.
 
+That unclip let the zoomed yard draw over the strip between the elevator and the yard (the screen's dark and the
+yard panel's frame line) from the push-in's first frame, while the elevator still stood: Jon saw the column's right
+edge vanish before it slid. Now the elevator carries that strip while the yard is zoomed (`YardEdge._dark`, the
+rects measured with the elevator at rest, `_measure_cover`): it draws above the yard (z 1), so the column looks
+whole until it slides out, and the hall shows only where it has gone. On the way back it comes in with its strip
+and the yard is clipped again on the frame the camera shuts.
+
 ## Perks say where from
 
 Jon, Dec 6, on the panel: "The manufacturer module bonuses need to be more clear the requirements for them." The
