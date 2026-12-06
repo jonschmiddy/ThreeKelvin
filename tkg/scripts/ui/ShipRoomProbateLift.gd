@@ -53,6 +53,80 @@ const COIL := Color8(0x20, 0x1e, 0x1a)
 
 ## Each lift's deck as placed (`place`): the row his feet stand on, so his tool meets the belly.
 static var decks: PackedInt32Array = PackedInt32Array()
+## The back berth's welder and lift, smaller by its depth (Jon, Dec 5: "the guy working on the heavy ship is roughly 15
+## feet behind"): tools/dev/probate_hangar/far_lift.py's pictures and where his feet, middle and tip land in them.
+## Why: docs/why/ShipRoomProbate.md#the-far-welder
+const FAR_JSON := "res://art/sprites/station/shiprooms/probate/far.json"
+static var _far: Dictionary[String, Variant] = {}
+
+
+## A thing's size on floor row `fl` against the front row's (YardSlot's depth rule: size goes as the row's distance
+## from the floor's vanishing row); 334, the back berth, is 0.889.
+static func depth_k(fl: int) -> float:
+	return (float(fl) - YardSlot.HORIZON) / (float(YardSlot.FRONT_FEET) - YardSlot.HORIZON)
+
+
+## far.json, read once.
+static func far() -> Dictionary[String, Variant]:
+	if _far.is_empty():
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(FAR_JSON))
+		if d is Dictionary:
+			_far.assign(d)
+		else:
+			_far["none"] = true
+	return _far
+
+
+## Is worker j drawn from the smaller pictures: a welder whose lift stands on the back berth's floor.
+static func is_far(j: int) -> bool:
+	return JOB[j][0] == &"weld" and int(WSPOTS[j][2]) == YardSlot.BACK_FEET and far().has("welder")
+
+
+## Worker j's tool tip from his lift's middle and his feet, at his own size.
+static func tip_of(j: int) -> Vector2i:
+	if is_far(j):
+		var t: Array = far()["welder"]["tip"]
+		return Vector2i(int(t[0]), int(t[1]))
+	return JOB[j][2]
+
+
+## Welder j's picture box: where his frame is drawn, his feet on his deck.
+static func welder_box(w: WeldAt) -> Rect2i:
+	if is_far(w.j):
+		var f: Dictionary = far()["welder"]
+		return Rect2i(w.x - int(f["centre"]), w.deck - int(f["feet"]), int(f["frame"][0]), int(f["frame"][1]))
+	if w.kind == &"grind":
+		return Rect2i(w.x - 18, w.deck - 43, 36, 44)
+	return Rect2i(w.x - 20, w.deck - 38, 32, 40)
+
+
+## A lift's picture: its width, platform rows (his feet on `feet`), base rows, where the arms start, their length and
+## span, and the rise at which it is drawn whole (-1 never: the far picture has no arm rows).
+class Kit:
+	var w := 44
+	var plat := 14
+	var feet := 11
+	var base := 10
+	var arm_x := 8
+	var arm_l: float = KL.L
+	var wmax: float = KL.wmax
+	var whole := 38
+
+
+## The front lift's picture rows and arms (Korvan's at its own size), or the back berth's smaller drawing (far.json).
+static func kit(far_: bool) -> Kit:
+	var o := Kit.new()
+	if far_ and far().has("lift"):
+		var l: Dictionary = far()["lift"]
+		o.w = int(l["w"])
+		o.plat = int(l["plat"])
+		o.feet = int(l["feet"])
+		o.base = int(l["base"])
+		o.arm_x = int(l["arm_x"])
+		o.arm_l = float(l["L"])
+		o.wmax = float(l["wmax"])
+		o.whole = -1
+	return o
 
 
 ## A welder this frame: his lift's x, deck and floor, his job, at work or not, his frame (he holds his pose) and
@@ -63,6 +137,8 @@ class WeldAt:
 	var deck := 0
 	var floor_y := 0
 	var kind: StringName = &"weld"
+	## His size against the front row's (`depth_k`): his lights, sparks and air follow it.
+	var k := 1.0
 	var on := false
 	var frame := 0
 	var tip := Vector2i.ZERO
@@ -75,7 +151,7 @@ static func place(mask: Image) -> void:
 	for j in WSPOTS.size():
 		var s: Array = WSPOTS[j]
 		var deck := int(s[1])
-		var tip: Vector2i = JOB[j][2]
+		var tip := tip_of(j)
 		var col := int(s[0]) + tip.x
 		if mask != null and col >= 0 and col < mask.get_width():
 			for y in range(int(s[2]) - 1, 150, -1):
@@ -119,7 +195,8 @@ static func welder_at(j: int, t: float) -> WeldAt:
 		if u >= float(r[0]) and u < float(r[1]):
 			o.on = true
 			o.frame = int(frames[int(floorf((u - float(r[0])) * 8.0)) % frames.size()])
-	o.tip = Vector2i(o.x, o.deck) + (JOB[j][2] as Vector2i)
+	o.k = depth_k(o.floor_y) if is_far(j) else 1.0
+	o.tip = Vector2i(o.x, o.deck) + tip_of(j)
 	return o
 
 
@@ -155,31 +232,41 @@ static func weld_windows(j: int, t0: float, t1: float) -> Array[Vector2]:
 	return out
 
 
-## The lift's picture (`LOOK`): Probate's recolour, or Korvan's atlas.
-static func picture() -> Texture2D:
+## The lift's picture (`LOOK`): Probate's recolour, or Korvan's atlas; `far_` its back berth's smaller drawing (its
+## platform rows, then its base rows).
+static func picture(far_: bool = false) -> Texture2D:
+	if far_:
+		return ShipRoom.tex(&"probate", "klift_far_korvan.png" if LOOK == &"korvan" else "klift_far.png")
 	return ShipRoom.tex(&"korvan", "atlas.png") if LOOK == &"korvan" else ShipRoom.tex(&"probate", "klift.png")
 
 
 ## Where the lift lies in its picture.
-static func origin() -> Vector2:
-	return KORVAN_RECT.position if LOOK == &"korvan" else Vector2.ZERO
+static func origin(far_: bool = false) -> Vector2:
+	return KORVAN_RECT.position if LOOK == &"korvan" and not far_ else Vector2.ZERO
 
 
 ## kLift: Korvan's lift centred on cx with his feet on `deck`, its base on `fl`: its contact shadow, then the sprite
 ## whole when it stands at its own height (feet 38 over the floor), else its base, the arms, and its platform.
-static func korvan(ci: CanvasItem, tex: Texture2D, cx: int, deck: int, fl: int) -> void:
-	var o := origin()
-	var x := ShipRoomProbateLine.jsround(cx - 22.0)
-	var top := deck - 11
-	ShipRoomProbateLife.contact_shadow(ci, x + 3, x + 42, fl, 3, 0.5)
+## `far_`: the back berth's smaller lift (`kit`), its arms the same mechanism at its scale.
+static func korvan(ci: CanvasItem, tex: Texture2D, cx: int, deck: int, fl: int, far_: bool = false) -> void:
+	var kt := kit(far_)
+	var o := origin(far_)
+	var w := kt.w
+	var plat := kt.plat
+	var base := kt.base
+	var x := ShipRoomProbateLine.jsround(cx - w / 2.0)
+	var top := deck - kt.feet
+	ShipRoomProbateLife.contact_shadow(ci, x + 3, x + w - 2, fl, 3, 0.5)
 	if tex == null:
 		return
-	if fl - deck == 38:
-		ci.draw_texture_rect_region(tex, Rect2(x, top, 44, 50), Rect2(o.x, o.y, 44, 50))
+	if fl - deck == kt.whole:
+		ci.draw_texture_rect_region(tex, Rect2(x, top, w, 50), Rect2(o.x, o.y, w, 50))
 		return
-	ci.draw_texture_rect_region(tex, Rect2(x, fl - 9, 44, 10), Rect2(o.x, o.y + 40, 44, 10))
-	arms(ci, x + 8, top + 13, fl - 9, {n = KL.n, L = KL.L, wmax = KL.wmax, col = PAL[LOOK]})
-	ci.draw_texture_rect_region(tex, Rect2(x, top, 44, 14), Rect2(o.x, o.y, 44, 14))
+	# the far picture holds the platform's rows and then the base's; Korvan's has the arms between (rows 14-39)
+	var base_src := o.y + (plat if far_ else 40)
+	ci.draw_texture_rect_region(tex, Rect2(x, fl - base + 1, w, base), Rect2(o.x, base_src, w, base))
+	arms(ci, x + kt.arm_x, top + plat - 1, fl - base + 1, {n = KL.n, L = kt.arm_l, wmax = kt.wmax, col = PAL[LOOK]})
+	ci.draw_texture_rect_region(tex, Rect2(x, top, w, plat), Rect2(o.x, o.y, w, plat))
 
 
 ## scissorArms (the col list is ink, body, back, lit, pin): per stage h = (base - top) / n and span w = sqrt(L^2 - h^2); the back arms, the front arms over
@@ -241,7 +328,7 @@ static func _pin(ci: CanvasItem, p: Vector2, ink: Color, lt: Color) -> void:
 ## hoseTails: each gas hose's slack tail from under its belly to the welder's lift base, coiled there.
 static func hose_tail(ci: CanvasItem, j: int, lx: int, fl: int) -> void:
 	var e: Vector2 = HOSE_ENDS[j]
-	var bx := float(lx - 18)
+	var bx := float(lx - ShipRoomProbateLine.jsround(18.0 * (depth_k(fl) if is_far(j) else 1.0)))
 	var pts: Array[Vector2] = [e, Vector2((e.x + bx) / 2.0, fl + 1), Vector2(bx, fl - 1)]
 	ShipRoomProbateLife.hose(ci, pts, HOSE, HOSE_HI)
 	# the coil: a 4 x 1.5 ellipse's outline, in whole pixels

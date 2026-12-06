@@ -319,3 +319,12 @@ Jon to set per hall from films (`tk-scratch/wow-rooms/yards`).
 - **Cost**, Dec 5 on Jon's PC (`stationshot ... yardperf=1`, the station's 960x540 viewport, 300 frames, two
   renders at once): the GPU's whole frame went 0.37 to 0.94 ms (unclaimed), 0.49 to 1.03 (outpost), 0.61 to
   1.57 (settlement), 1.68 to 2.89 (city), 1.14 to 2.12 (capital); `RoomAtmos.tick` 0.1 to 0.2 ms.
+
+## weak-room
+
+A room owns its kit (`ShipRoom.atmos`) and the kit draws into the room, so it needs the room back. Both are
+`RefCounted`, and a strong ref each way is a cycle neither side ever frees: every room built leaked its kit, its
+shaders, its materials and its textures at exit, and the gate failed `savetest`, `devtest`, `yardseattest` and
+`yardinfofit` on "RID allocations ... leaked at exit" (Dec 6). The kit holds the room through a `WeakRef`, as
+`ShipRoomSolariFx` does; `room` stays a typed property so nothing that reads it changed. Probate's crew holds its
+life the same way (`ShipRoomProbateCrew.life`), for the same cycle with `ShipRoomProbateLife.crew_life`.

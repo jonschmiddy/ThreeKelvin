@@ -18,7 +18,11 @@ const STEAM_N := 64
 enum Kind { SPARK, EMBER, SEAM, DRIP, RING, BOUNCE, HOP, FLAKE, SLAG, KICK, SIFT }
 const G := 320.0
 
-var room: AtmosHost
+## The room, weakly: it owns this, and a strong ref back kept both alive past exit.
+## Why: docs/why/RoomAtmos.md#weak-room
+var room: AtmosHost:
+	get:
+		return _room.get_ref() as AtmosHost if _room != null else null
 var dial: Dictionary[StringName, float] = {}
 var scene: Dictionary[String, Variant] = {}
 var lamps: Array[Dictionary] = []
@@ -82,6 +86,7 @@ var _ws_at := -1.0
 var _ws: Array[Vector4] = []
 ## Where the posts' mirrors go in `under`: after the early pass, before the contact shadows.
 var _mirror_at := 1
+var _room: WeakRef = null
 
 
 ## The kit for a room, or null when it has no air (an unknown room, or `atmos=off`).
@@ -92,7 +97,7 @@ static func make(r: AtmosHost) -> RoomAtmos:
 
 
 func _init(r: AtmosHost) -> void:
-	room = r
+	_room = weakref(r)
 	size = r.atmos_size()
 	dial = RoomAtmosDials.dials(r.id)
 	scene = RoomAtmosDials.scene(r.id)
@@ -622,7 +627,9 @@ func _send_heat(t: float) -> void:
 		hs.append(Vector4(h.position.x, h.position.y, h.size.x, h.size.y))
 	for w: Array in room.atmos_work(t):
 		var tip: Vector2 = w[0]
-		hs.append(Vector4(tip.x - 8.0, tip.y - 30.0, 16.0, 30.0))
+		# a weld further back wavers a smaller column (`atmos_work`'s size)
+		var s := float(w[3]) if w.size() > 3 else 1.0
+		hs.append(Vector4(tip.x - 8.0 * s, tip.y - 30.0 * s, 16.0 * s, 30.0 * s))
 	# a woken ship's idle engines: the air wavers just behind each nozzle
 	if wake != null and wake.k > 0.5:
 		for i in range(0, wake.nozzles.size(), 6):
@@ -665,6 +672,7 @@ func _throw(w: Array, ff: int, j: int, at: float) -> void:
 	var tip: Vector2 = w[0]
 	var grind := int(w[1]) == 1
 	var floor_y := float(w[2])
+	var by_depth := float(w[3]) if w.size() > 3 else 1.0
 	var sparks := amount(&"sparks")
 	var bounce := amount(&"bounce")
 	var embers := amount(&"embers") if scene.get("embers", &"") == &"weld" else 0.0
@@ -682,7 +690,7 @@ func _throw(w: Array, ff: int, j: int, at: float) -> void:
 		for k in n:
 			var ang := rng.randf_range(-PI * 0.95, -PI * 0.05)
 			var sp := rng.randf_range(70.0, 140.0) if grind else rng.randf_range(50.0, 110.0)
-			var v := Vector2(sp * cos(ang), sp * sin(ang) * 0.8)
+			var v := Vector2(sp * cos(ang), sp * sin(ang) * 0.8) * by_depth
 			var life := rng.randf_range(0.3, 0.6)
 			# most of a bouncing spark's kind live to meet the deck (a weld up under a belly is a long fall)
 			if kind != Kind.SPARK and rng.randf() < 0.6:

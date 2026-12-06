@@ -32,11 +32,19 @@ const PLATE_INK := Color8(0x16, 0x12, 0x10)
 const TUB := Color8(0x7a, 0x62, 0x4a)
 const TUB_RIM := Color8(0xb4, 0xa0, 0x80)
 
-var life: ShipRoomProbateLife
+## The life, weakly: it owns this (`crew_life`); a strong ref back kept both alive past exit.
+var life: ShipRoomProbateLife:
+	get:
+		return _life.get_ref() as ShipRoomProbateLife if _life != null else null
+var _life: WeakRef = null
 var welder: Texture2D
 ## The welder's strip with the torch's hot pixels cooled (Solari's), for his held pose with the arc off.
 var welder_cold: Texture2D
 var lift_tex: Texture2D
+## The back berth's welder and lift, drawn smaller by its depth (`ShipRoomProbateLift.is_far`), and his cooled frames.
+var welder_far: Texture2D
+var welder_far_cold: Texture2D
+var lift_far: Texture2D
 ## Korvan's grinder tech (his atlas's "tech_tg"), the medium's worker.
 var korvan_atlas: Texture2D
 var tech_tg := Rect2(555, 0, 36, 44)
@@ -57,10 +65,13 @@ var screens := float(RoomAtmosDials.dials(&"probate").get(&"screens", 0.0)) / 10
 
 
 func _init(l: ShipRoomProbateLife) -> void:
-	life = l
+	_life = weakref(l)
 	welder = load(ShipRoomProbateLife.YARD + "life_welder_strip.png") as Texture2D
 	welder_cold = ShipRoomSolariCrew.cool_strip(welder, true)
 	lift_tex = ShipRoomProbateLift.picture()
+	welder_far = ShipRoom.tex(&"probate", "welder_far.png")
+	welder_far_cold = ShipRoomSolariCrew.cool_strip(welder_far, true)
+	lift_far = ShipRoomProbateLift.picture(true)
 	korvan_atlas = ShipRoom.tex(&"korvan", "atlas.png")
 	var a: Variant = JSON.parse_string(FileAccess.get_file_as_string(ShipRoom.DIR % "korvan" + "atlas.json"))
 	if a is Dictionary and (a as Dictionary).has("tech_tg"):
@@ -181,15 +192,17 @@ func _lights(f: int) -> void:
 		life.add_light(116 + screen_dx, 323, 24.0, 1.0, Color(0.6, 1.15, 0.85))
 	for w in welds:
 		var k := 0.7 + 0.3 * (posmod(f * 7 + w.w * 5, 10) / 10.0)
+		# the far welder's light reaches as far as he is smaller (`WeldAt.k`)
+		var s := lifts[w.w].k
 		if ShipRoomProbateLift.kind(w.w) == &"grind":
 			# a grinder throws no arc: a small warm spot where the wheel bites, and its sparks
-			life.add_light(w.x, w.y, 20.0, 0.6 * k, Color(1.3, 0.8, 0.45))
+			life.add_light(w.x, w.y, 20.0 * s, 0.6 * k, Color(1.3, 0.8, 0.45))
 			continue
-		life.add_light(w.x, w.y, 44.0, 1.4 * k, Color(1.35, 0.95, 0.6))
-		life.add_light(w.x, w.y, 96.0, 0.7 * k, Color(1.2, 0.85, 0.55))
-		life.add_shade(Vector4(w.x, w.y, 96.0, 0.7 * k), Color(1.2, 0.85, 0.55, 0.6), Vector4(0.62, 2.0, 207.0, 539.0), 1)
-		life.add_pool(Vector4(w.x, w.z, 26.0, 6.0), Color(1.3, 0.9, 0.6, 0.9 * k))
-		life.add_front(Vector4(w.x, w.y, 6.0, 1.2 * k), Vector3(255, 220, 170))
+		life.add_light(w.x, w.y, 44.0 * s, 1.4 * k, Color(1.35, 0.95, 0.6))
+		life.add_light(w.x, w.y, 96.0 * s, 0.7 * k, Color(1.2, 0.85, 0.55))
+		life.add_shade(Vector4(w.x, w.y, 96.0 * s, 0.7 * k), Color(1.2, 0.85, 0.55, 0.6), Vector4(0.62, 2.0, 207.0, 539.0), 1)
+		life.add_pool(Vector4(w.x, w.z, 26.0 * s, 6.0 * s), Color(1.3, 0.9, 0.6, 0.9 * k))
+		life.add_front(Vector4(w.x, w.y, 6.0 * s, 1.2 * k), Vector3(255, 220, 170))
 
 
 # ------------------------------------------------------------------ in front of the hulls (lit)
@@ -275,12 +288,19 @@ func _draw_tech(ci: CanvasItem) -> void:
 ## A worker on Korvan's lift, parked raised under his belly (`ShipRoomProbateLift`), holding his pose between
 ## bursts: a welder (overhead or at his chest; the torch cooled while the arc is off), or the grinder tech.
 func _draw_welder(ci: CanvasItem, w: ShipRoomProbateLift.WeldAt) -> void:
-	ShipRoomProbateLift.korvan(ci, lift_tex, w.x, w.deck, w.floor_y)
+	var far := ShipRoomProbateLift.is_far(w.j) and welder_far != null and lift_far != null
+	ShipRoomProbateLift.korvan(ci, lift_far if far else lift_tex, w.x, w.deck, w.floor_y, far)
 	if w.kind == &"grind":
 		_draw_grinder(ci, w)
 		return
-	ci.draw_texture_rect_region(welder if w.on else welder_cold, Rect2(w.x - 20, w.deck - 38, 32, 40),
-		Rect2(w.frame * 32, 0, 32, 40))
+	var box := ShipRoomProbateLift.welder_box(w)
+	if far:
+		# the far strip holds his frames 6-8 only (far.json "frames")
+		var fi := maxi(0, (ShipRoomProbateLift.far()["welder"]["frames"] as Array).find(float(w.frame)))
+		ci.draw_texture_rect_region(welder_far if w.on else welder_far_cold, Rect2(box),
+			Rect2(fi * box.size.x, 0, box.size.x, box.size.y))
+		return
+	ci.draw_texture_rect_region(welder if w.on else welder_cold, Rect2(box), Rect2(w.frame * 32, 0, 32, 40))
 
 
 ## Korvan's grinder tech (ShipRoomKorvanFront._grinder): the tool in his hand, its disc on the seam, shaking a
@@ -339,9 +359,10 @@ func paint_add(ci: CanvasItem, t: float) -> void:
 		if ShipRoomProbateLift.kind(w.w) == &"grind":
 			_grind_fan(ci, w, t)
 			continue
+		var spread := 16.0 * lifts[w.w].k
 		for q in 12:
 			var s := fposmod(t * 1.4 + ShipRoomProbateLine.hash1(q + w.w * 13), 1.0)
-			var sx := ShipRoomProbateLine.jsround(w.x + (ShipRoomProbateLine.hash1(q * 3 + w.w) - 0.5) * 16.0 * s)
+			var sx := ShipRoomProbateLine.jsround(w.x + (ShipRoomProbateLine.hash1(q * 3 + w.w) - 0.5) * spread * s)
 			var sy := ShipRoomProbateLine.jsround(w.y + (w.z - w.y) * s * s)
 			ci.draw_rect(Rect2(sx, sy, 1, 1), SPARKS[0] if s < 0.25 else (SPARKS[1] if s < 0.6 else SPARKS[2]))
 	_glints(ci, t)

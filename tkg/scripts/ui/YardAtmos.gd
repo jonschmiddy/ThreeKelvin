@@ -73,10 +73,8 @@ func tick(at: float) -> void:
 		atmos.tick()
 
 
-## The yard is going: the kit and this host hold each other, so the kit lets go.
+## The yard is going: the kit goes with it (it holds this host only weakly, `RoomAtmos.room`).
 func release() -> void:
-	if atmos != null:
-		atmos.room = null
 	atmos = null
 
 

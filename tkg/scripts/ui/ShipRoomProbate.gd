@@ -69,9 +69,12 @@ var gun_boxes: Array[Rect2i] = []
 ## A layer of the room's life: it paints itself with `paint` when the frame changes.
 class Layer extends Control:
 	var paint: Callable
+	## What `paint` is a method of, held so a layer still in the tree never paints with a freed life.
+	var _keep: Object
 
 	func _init(p: Callable, mat: Material) -> void:
 		paint = p
+		_keep = p.get_object()
 		material = mat
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size = Vector2(ShipRoom.W, ShipRoom.H)
@@ -210,7 +213,7 @@ func atmos_work(at: float) -> Array[Array]:
 	for j in ShipRoomProbateLift.WSPOTS.size():
 		var w := ShipRoomProbateLift.welder_at(j, at)
 		if w.on:
-			out.append([Vector2(w.tip), 1 if w.kind == &"grind" else 0, float(w.floor_y)])
+			out.append([Vector2(w.tip), 1 if w.kind == &"grind" else 0, float(w.floor_y), w.k])
 	return out
 
 

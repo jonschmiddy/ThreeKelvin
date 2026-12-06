@@ -1,4 +1,20 @@
 {
+ "bailiff": {
+  "belly": {
+   "anchor": [
+    30,
+    0
+   ],
+   "file": "bailiff_belly.png"
+  },
+  "top": {
+   "anchor": [
+    30,
+    32
+   ],
+   "file": "bailiff_top.png"
+  }
+ },
  "beam": {
   "belly": {
    "anchor": [
@@ -31,6 +47,22 @@
    "file": "breaker_top.png"
   }
  },
+ "breakertorch": {
+  "belly": {
+   "anchor": [
+    35,
+    0
+   ],
+   "file": "breakertorch_belly.png"
+  },
+  "top": {
+   "anchor": [
+    35,
+    30
+   ],
+   "file": "breakertorch_top.png"
+  }
+ },
  "emberlance": {
   "belly": {
    "anchor": [
@@ -61,6 +93,38 @@
     31
    ],
    "file": "heliostat_top.png"
+  }
+ },
+ "hopper": {
+  "belly": {
+   "anchor": [
+    33,
+    0
+   ],
+   "file": "hopper_belly.png"
+  },
+  "top": {
+   "anchor": [
+    33,
+    68
+   ],
+   "file": "hopper_top.png"
+  }
+ },
+ "keelsaw": {
+  "belly": {
+   "anchor": [
+    52,
+    0
+   ],
+   "file": "keelsaw_belly.png"
+  },
+  "top": {
+   "anchor": [
+    52,
+    39
+   ],
+   "file": "keelsaw_top.png"
   }
  },
  "kh20": {
@@ -173,6 +237,22 @@
     32
    ],
    "file": "plasma_top.png"
+  }
+ },
+ "pry": {
+  "belly": {
+   "anchor": [
+    20,
+    0
+   ],
+   "file": "pry_belly.png"
+  },
+  "top": {
+   "anchor": [
+    20,
+    34
+   ],
+   "file": "pry_top.png"
   }
  },
  "ripper": {

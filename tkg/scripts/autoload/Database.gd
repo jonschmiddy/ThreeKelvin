@@ -520,24 +520,6 @@ func _seed_modules() -> void:
 		[{name = "Solstice", energy = 0, heat = 8, draw = 2, energy_gain = 3, self_decommission = true},
 			{name = "Backfire", energy = 2, heat = 3, damage_equals_heat = true, energy_gain = 1}])
 
-	# --- Probate: scrap. Every attack Cuts, reads the pile or spends it (the Nov 30 parts page).
-	_module(&"claw", "Salvage Claw", &"probate", U, C0,
-		"A grabber that tears plate off live ships.",
-		[{name = "Strip Mine", energy = 1, damage = 4, cut = true, draw = 1, copies = 2}])
-	_module(&"slag", "Slag Armor Kit", &"probate", S, C1,
-		"Rough plate made from melted wrecks.",
-		[{name = "Slag Plate", energy = 1, brace = 5, pile_brace = 6, copies = 2}])
-	_module(&"refinery", "Field Refinery", &"probate", U, C2,
-		"A press that turns scrap into armor.",
-		[{name = "Smelt", energy = 1, scrap_cost = 4, brace = 12}, {name = "Pour Slag", energy = 1, scrap_cost = 3, damage = 4, hits = 3}])
-	_module(&"ripper", "Probate Tear-Down Rig", &"probate", W, C2,
-		"Breaker yard tools mounted for combat.",
-		[{name = "Tear Down", energy = 2, damage = 6, hits = 3, cut = true, copies = 2}])
-	## Issued weapon. See STARTER_WEAPON for why these three exist.
-	_module(&"breaker", "Breaker Cannon", &"probate", W, C0,
-		"A gun that cuts ships into salvage.",
-		[{name = "Break Down", energy = 1, damage = 5, cut = true}, {name = "Shear", energy = 1, damage = 2, hits = 3, cut = true}])
-
 	# --- Redline: evasion, refit, contraband
 	_module(&"chaff", "Chaff Launcher", &"redline", U, C0,
 		"Fires clouds of foil to fool sensors.",
@@ -763,11 +745,125 @@ func _seed_modules() -> void:
 		[{name = "Hard Line", energy = 0, brace = 5, block = 4},
 			{name = "Standing Load", energy = 2, brace = 12}])
 
+	# --- Probate, 23 of its 25 parts (Reclaim and the Trunk Line are above), last: a shared card counts
+	# for the first manufacturer in the table (`-- content`), so the Scuttle Chute keeps Sort for the yard.
+	_seed_probate_kit()
+	_seed_probate_guns()
+
 	for id in GENERIC_STOCK:
 		(modules[id] as ModuleData).starter_only = true
 
 	_seed_module_passives()
 	_seed_module_sizes()
+
+## Probate's systems and utilities: scrap. Every attack Cuts, reads the pile or spends it (the Nov 30
+## parts page, Dec 3 picks). On a 1-2 cell part the first card is at its grade, the second one below.
+## Why: docs/why/Database.md#probate-parts
+func _seed_probate_kit() -> void:
+	const S := ModuleData.Slot.SYSTEM
+	const U := ModuleData.Slot.UTILITY
+	const C0 := ModuleData.Rarity.COMMON
+	const C1 := ModuleData.Rarity.UNCOMMON
+	const C2 := ModuleData.Rarity.RARE
+	const C3 := ModuleData.Rarity.EPIC
+	const C4 := ModuleData.Rarity.LEGENDARY
+	_module(&"claw", "Salvage Claw", &"probate", U, C0,
+		"A grabber that tears plate off live ships.",
+		[{name = "Strip Mine", energy = 1, damage = 4, cut = true, draw = 1, copies = 2}])
+	_module(&"slag", "Slag Armor Kit", &"probate", S, C1,
+		"Rough plate made from melted wrecks.",
+		[{name = "Slag Plate", energy = 1, brace = 5, pile_brace = 6, copies = 2}])
+	_module(&"refinery", "Field Refinery", &"probate", U, C2,
+		"A press that turns scrap into armor.",
+		[{name = "Smelt", energy = 1, scrap_cost = 4, brace = 12}, {name = "Pour Slag", energy = 1, scrap_cost = 3, damage = 4, hits = 3}])
+	_module(&"cage", "Scrap Cage", &"probate", S, C0,
+		"Baled wreckage strapped to the outer hull.",
+		[{name = "Baled Plate", energy = 1, block = 4, pile_block = 5}, &"brace"])
+	_module(&"radiator", "Donor Radiator", &"probate", S, C2,
+		"Cooling fins taken off a hotter ship.",
+		[{name = "Borrowed Cold", energy = 1, vent = 8, block = 5},
+			{name = "Bleed the Lines", energy = 0, vent = 3, discard = 1, draw = 1}])
+	_module(&"nameplate", "Name-Plate Armor", &"probate", S, C2,
+		"Panels cut from the bows of old ships.",
+		[{name = "Pile It On", energy = 1, scrap_spend = 8, spend_brace = 2},
+			{name = "Old Names", energy = 1, brace = 6, block = 6}])
+	_module(&"donorbulkhead", "Donor Bulkhead", &"probate", S, C3,
+		"A wall cut whole out of a liner.",
+		[{name = "Shut the Doors", energy = 2, brace = 12, block = 8},
+			{name = "Gut the Deck", energy = 1, decommission = 2, brace = 12}])
+	_module(&"press", "Scrap Press", &"probate", S, C3,
+		"Crushes loose wreckage down into bales.",
+		[{name = "Compact", energy = 0, scrap_cost = 6, energy_gain = 2, draw = 2},
+			{name = "Bale Out", energy = 1, decommission = 1, draw = 2, energy_gain = 1}])
+	_module(&"grave", "Grave Hull", &"probate", S, C4,
+		"A whole dead ship, worn as armor.",
+		[{name = "Packed Hold", energy = 2, pile_brace = 2, pile_cap = 25},
+			{name = "Scrap Wall", energy = 1, scrap_cost = 6, block = 12, draw = 2}])
+	_module(&"chute", "Scrap Chute", &"probate", U, C0,
+		"A drop pipe that sorts junk from salvage.",
+		[{name = "Part Out", energy = 0, decommission = 1, scrap_gain = 2}, &"sort"])
+	_module(&"seam", "Seam Finder", &"probate", U, C1,
+		"A probe that traces old weld lines.",
+		[{name = "Mark the Seams", energy = 0, cut_more = 1, draw = 1},
+			{name = "Chip Away", energy = 0, damage = 2, cut = true}])
+	_module(&"winch", "Cargo Winch", &"probate", U, C1,
+		"A grapple on a long steel cable.",
+		[{name = "Haul In", energy = 1, damage = 3, cut = true, draw = 2},
+			{name = "Tow Line", energy = 1, block = 5, draw = 1}])
+	_module(&"loom", "Adapter Loom", &"probate", U, C1,
+		"Spliced cable that joins mismatched parts.",
+		[{name = "Make It Fit", energy = 0, vent = 3, draw = 2},
+			{name = "Cold Shoulder", energy = 1, vent = 3, block = 5}])
+	_module(&"scanner", "Wreck Scanner", &"probate", U, C2,
+		"A dish that reads what a derelict holds.",
+		[{name = "Survey the Wreck", energy = 0, draw = 2, cut_more = 1},
+			{name = "Sound the Hull", energy = 0, damage = 3, cut = true, draw = 1}])
+	_module(&"transponder", "Salvage Beacon", &"probate", U, C3,
+		"Tells every hauler this wreck is taken.",
+		[{name = "Dibs", energy = 1, damage = 6, cut = true, cut_more_fight = 1, self_decommission = true},
+			{name = "Odds and Ends", energy = 1, draw = 2, scrap_gain = 2, self_decommission = true}])
+	_module(&"seal", "Cash-Out Seal", &"probate", U, C4,
+		"The stamp that turns a haul into pay.",
+		[{name = "Cash Out", energy = 0, scrap_cost = 10, energy_gain = 3, draw = 3, self_decommission = true},
+			{name = "Easy Pickings", energy = 0, draw = 2, cut_more = 2}])
+
+
+## Probate's seven guns. The Breaker Torch to the Keel Saw are the Dec 3 build (plan step 5).
+## Why: docs/why/Database.md#probate-parts
+func _seed_probate_guns() -> void:
+	const W := ModuleData.Slot.WEAPON
+	const C0 := ModuleData.Rarity.COMMON
+	const C1 := ModuleData.Rarity.UNCOMMON
+	const C2 := ModuleData.Rarity.RARE
+	const C3 := ModuleData.Rarity.EPIC
+	const C4 := ModuleData.Rarity.LEGENDARY
+	_module(&"ripper", "Tear-Down Rig", &"probate", W, C2,
+		"Breaker yard tools mounted for combat.",
+		[{name = "Tear Down", energy = 2, damage = 6, hits = 3, cut = true, copies = 2}])
+	## Issued weapon. See STARTER_WEAPON for why these three exist.
+	_module(&"breaker", "Breaker Cannon", &"probate", W, C0,
+		"A gun that cuts ships into salvage.",
+		[{name = "Break Down", energy = 1, damage = 5, cut = true}, {name = "Shear", energy = 1, damage = 2, hits = 3, cut = true}])
+	_module(&"breakertorch", "Breaker Torch", &"probate", W, C0,
+		"A cutting flame from a scrapping yard.",
+		[{name = "Plasma Cutter", energy = 1, heat = 1, damage = 7, cut = true},
+			{name = "Peel", energy = 0, heat = 2, damage = 3, cut = true}])
+	_module(&"pry", "Pry Jaws", &"probate", W, C1,
+		"Hydraulic grips taken off a salvage tug.",
+		[{name = "Pry Open", energy = 1, damage = 5, hits = 2, cut = true},
+			{name = "Clamp On", energy = 1, damage = 4, cut = true, block = 4}])
+	_module(&"bailiff", "Scrap Driver", &"probate", W, C2,
+		"A freight launcher refitted to throw wreckage.",
+		[{name = "Full Load", energy = 1, pile_damage = 3, pile_cap = 15},
+			{name = "Ballast Shot", energy = 1, damage = 5, cut = true, pile_block = 4}])
+	_module(&"hopper", "Hopper Gun", &"probate", W, C3,
+		"An ore bin bolted over a wide barrel.",
+		[{name = "Empty the Hopper", energy = 2, scrap_spend = 12, spend_damage = 2},
+			{name = "Rivet Storm", energy = 1, scrap_cost = 4, damage = 3, hits = 5}])
+	_module(&"keelsaw", "Keel Saw", &"probate", W, C4,
+		"A toothed disc on three welded girders.",
+		[{name = "Through the Keel", energy = 3, damage = 5, hits = 5, cut = true},
+			{name = "Everything Goes", energy = 2, pile_damage = 2, pile_cap = 30, cut = true}])
 
 ## Sensors and stealth are named on existing parts, not new content (CLAUDE.md priority five).
 ## Size is a default per slot plus exceptions, only for parts whose name says otherwise.
@@ -781,15 +877,15 @@ func _seed_module_sizes() -> void:
 	const UNIT := Vector2i(2, 1)
 	const FIT := Vector2i(1, 1)
 
-	# The four the hull is built AROUND rather than hung with.
-	var spinal: Array[StringName] = [&"widow", &"kh500", &"rail", &"heliostat"]
+	# The five the hull is built AROUND rather than hung with.
+	var spinal: Array[StringName] = [&"widow", &"kh500", &"rail", &"heliostat", &"keelsaw"]
 	# Barrels, lances and rails. The shape IS the barrel.
 	var long_ones: Array[StringName] = [
 		&"km4", &"widow", &"kh500", &"plasma", &"ventcan", &"breaker",
 		&"needle", &"rail", &"beam", &"slug",
 		# A trunk line IS its length.
 		&"trunkline",
-		&"emberlance", &"overpressure",
+		&"emberlance", &"overpressure", &"bailiff",
 	]
 	# Bays, arrays, cradles and heavy plate — things with a volume rather than a
 	# barrel. `singing` and `lattice` are precursor artifacts and read as blocks.
@@ -798,11 +894,12 @@ func _seed_module_sizes() -> void:
 		&"reactive", &"bulkhead", &"verity", &"lattice", &"braceframe", &"slag",
 		&"refinery", &"organ", &"mainbus", &"cryobat", &"keel", &"sepulchre",
 		&"sunspot", &"heatbank", &"starfurnace", &"sunheart", &"crucible",
+		&"hopper", &"nameplate", &"donorbulkhead", &"press", &"grave",
 	]
 	# Utility that is a piece of EQUIPMENT rather than an instrument.
 	var util_units: Array[StringName] = [
 		&"flare", &"chaff", &"claw", &"ghost", &"standfast", &"director",
-		&"radiatorsail", &"annealer", &"mirrorarray",
+		&"radiatorsail", &"annealer", &"mirrorarray", &"winch", &"transponder",
 	]
 
 	# Every coupling raises reactor by the same +2 levels, flat across grades.
@@ -867,6 +964,10 @@ const PASSIVE_AXIS := {
 	&"firebrick": [&"hull"], &"annealer": [&"hull"], &"heatbank": [&"thermal"],
 	&"radiatorsail": [&"thermal"], &"starfurnace": [&"thermal"], &"sunheart": [&"thermal"],
 	&"mirrorarray": [&"sensors"],
+	# Probate's (the parts page, Nov 30): plate off dead ships climbs hull rare to legendary,
+	# a donor radiator cools, a scanner and a transponder look. Why: docs/why/Database.md#probate-parts
+	&"nameplate": [&"hull"], &"donorbulkhead": [&"hull"], &"grave": [&"hull"],
+	&"radiator": [&"thermal"], &"scanner": [&"sensors"], &"transponder": [&"sensors"],
 }
 
 
@@ -1391,13 +1492,13 @@ const HULL_MOUNTS := {
 	# Probate's Nov 29 set: written by art/tools/probate_hulls.py from its columns (a weapon's row read
 	# off the art, as Korvan's zero set), in the order grades open them; re-run it after a new picture.
 	"probate/hull_light_zero": {
-		weapon = [Vector2(150, 89), Vector2(130, 8), Vector2(-7, -48)],
-		guns = [&"belly", &"top", &"belly"],
+		weapon = [Vector2(126, 86), Vector2(223, 35), Vector2(-7, -48)],
+		guns = [&"belly", &"belly", &"belly"],
 		system = [Vector2(101, 67), Vector2(126, 67), Vector2(160, 67)],
 		utility = [Vector2(171, 12), Vector2(156, 36), Vector2(194, 28)],
 	},
 	"probate/hull_medium_zero": {
-		weapon = [Vector2(229, 92), Vector2(139, 17), Vector2(135, 101), Vector2(-13, -65)],
+		weapon = [Vector2(220, 91), Vector2(138, 24), Vector2(138, 100), Vector2(-13, -65)],
 		guns = [&"belly", &"top", &"belly", &"belly"],
 		system = [Vector2(135, 39), Vector2(135, 75), Vector2(220, 61)],
 		utility = [Vector2(294, 47), Vector2(265, 23), Vector2(247, 21)],
