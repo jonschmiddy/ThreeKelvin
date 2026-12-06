@@ -45,6 +45,9 @@ func _no_tv_anywhere() -> void:
 	h._ok("the installed yard.json has no TVs and no TV dial", not doc.has("tvs") and not (doc.get("dial", {}) as Dictionary).has("tv"))
 	var pics := Array(DirAccess.get_files_at(YardLight.DIR)).filter(func(f: String) -> bool: return f.begins_with("tv_"))
 	h._ok("no TV pictures in the yard's art (%d)" % pics.size(), pics.is_empty())
+	h._ok("the zoom's two sounds are on disk with their levels (%s)" % [Audio.SHIP_ZOOM_DB],
+		ResourceLoader.exists(Audio.SFX_PATH % &"ship_zoom_in") and ResourceLoader.exists(Audio.SFX_PATH % &"ship_zoom_out")
+		and Audio.SHIP_ZOOM_DB.size() == 2)
 
 
 ## The station at a level with `hull` on the blocks (a medium Korvan by default), its Shipyard on show.
@@ -115,6 +118,23 @@ func _press(b: Button) -> void:
 		b.notification(Control.NOTIFICATION_MOUSE_EXIT)
 
 
+## The zoom sounds and the hold's two, as asked for, since the tape was started.
+func _tape_on() -> void:
+	Audio.taping = true
+	Audio.tape.clear()
+
+
+func _tape_take() -> Array[String]:
+	var out: Array[String] = []
+	for row in Audio.tape:
+		var nm := str((row as Array)[6]) if (row as Array).size() > 6 else str((row as Array)[0])
+		if nm in ["ship_zoom_in", "ship_zoom_out", "hold_lift", "hold_stow"]:
+			out.append(nm)
+	Audio.taping = false
+	Audio.tape.clear()
+	return out
+
+
 func _esc() -> void:
 	var k := InputEventKey.new()
 	k.keycode = KEY_ESCAPE
@@ -144,6 +164,7 @@ func _until(cond: Callable) -> bool:
 
 
 func _open(st: StationScreen) -> YardSaleView:
+	_strip_start(st)
 	await _click(_hull_point(st._scene_ship))
 	await _watch_in(st, func() -> CutawayView: return st._sale)
 	await Harness.frames(_tree, 3)
@@ -161,6 +182,7 @@ func _watch_in(st: StationScreen, cut_of: Callable) -> void:
 	arrival = ""
 	column_open = true
 	for i in WAIT:
+		_strip_frame(st)
 		var cut: CutawayView = cut_of.call()
 		if cut != null and is_instance_valid(cut):
 			if arrival == "":
@@ -175,6 +197,49 @@ func _watch_in(st: StationScreen, cut_of: Callable) -> void:
 					and edge_x <= (r.get_parent() as Control).get_global_rect().position.x
 			if cut.t >= 1.0:
 				return
+		await _tree.process_frame
+
+
+## The elevator's strip: while the elevator is on screen and the yard may draw past its box, the elevator draws
+## over it and carries the column's dark and the yard's frame line with it (`YardEdge.strip_rect`).
+var strip_ok := true
+var strip_bad := ""
+var strip_frames := 0
+var _rest_gap := 0.0
+
+
+func _strip_start(st: StationScreen) -> void:
+	strip_ok = true
+	strip_bad = ""
+	strip_frames = 0
+	_rest_gap = (st._scene.get_parent() as Control).get_global_rect().position.x - st._rail.get_global_rect().end.x
+
+
+func _strip_frame(st: StationScreen) -> void:
+	var r := st._rail
+	var box := st._scene.get_parent() as Control
+	if r == null or box.clip_contents or r.get_global_rect().end.x <= st.get_global_rect().position.x + 0.5:
+		return
+	strip_frames += 1
+	var sr := st._edge.strip_rect()
+	var ok := r.z_index >= 1 and sr.has_area() and sr.end.x >= r.get_global_rect().end.x + _rest_gap - 0.5 \
+		and sr.position.x <= r.get_global_rect().position.x + 0.5
+	if not ok and strip_ok:
+		strip_bad = "z %d, strip %s, elevator %s" % [r.z_index, sr, r.get_global_rect()]
+	strip_ok = strip_ok and ok
+
+
+## The back-out, each frame till the camera is shut and a few after, the strip held to the same.
+func _watch_out(st: StationScreen, cut_of: Callable) -> void:
+	await _esc()
+	for i in WAIT:
+		_strip_frame(st)
+		var cut: CutawayView = cut_of.call()
+		if cut == null or not is_instance_valid(cut):
+			break
+		await _tree.process_frame
+	for i in 4:
+		_strip_frame(st)
 		await _tree.process_frame
 
 
@@ -218,7 +283,9 @@ func _hall(dev: int) -> void:
 	h._ok("%s: pointed at, its four corners and the hand" % lv, st._sale_outline.visible
 		and st._scene_hit.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND)
 	h._ok("%s: pointing moves nothing (no card, the ship where it stood)" % lv, st._mine_slab == null or not st._mine_slab.visible)
+	_tape_on()
 	var sale := await _open(st)
+	var heard_in := _tape_take()
 	if not h._ok("%s: a click opens it" % lv, sale != null):
 		return
 	h._ok("%s: the cutaway's camera: the yard pushed in %dx onto it, the backdrop broken up" % [lv, sale.k],
@@ -232,7 +299,13 @@ func _hall(dev: int) -> void:
 	h._ok("%s: the elevator's column holds the broken-up hall, not an empty box, till the panel comes; the HUD stays clear" % lv, column_open)
 	_figures(lv, st, sale)
 	_fits(lv, sale)
-	await _esc()
+	_tape_on()
+	await _watch_out(st, func() -> CutawayView: return st._sale)
+	var heard_out := _tape_take()
+	h._ok("%s: the zoom's own sounds, in %s and out %s, not the hold's lift and stow" % [lv, heard_in, heard_out],
+		heard_in == ["ship_zoom_in"] and heard_out == ["ship_zoom_out"])
+	h._ok("%s: the elevator draws over the yard with its column and the frame line, in and out (%d frames; %s)" % [
+		lv, strip_frames, strip_bad], strip_ok and strip_frames > 0)
 	await _until(func() -> bool: return st._sale == null)
 	h._ok("%s: Esc backs out, the yard back at 1x, the names back" % lv, st._sale == null
 		and absf(y.scale.x - 1.0) < 0.01 and not y.names_off and not y.hide_sale)
@@ -450,10 +523,19 @@ func _mine(dev: int) -> void:
 	if st == null or st._mine_view == null:
 		h._ok("your ship in the yard", false)
 		return
+	_strip_start(st)
+	_tape_on()
 	await _click(_hull_point(st._mine_view))
 	await _watch_in(st, func() -> CutawayView: return st._cutaway)
+	var heard_in := _tape_take()
 	h._ok("your own cutaway: the panel arrives filled (%s)" % arrival, arrival.begins_with("ok"))
 	h._ok("your own cutaway: the elevator's column holds the broken-up hall", column_open)
-	await _esc()
+	_tape_on()
+	await _watch_out(st, func() -> CutawayView: return st._cutaway)
+	var heard_out := _tape_take()
+	h._ok("your own cutaway: the zoom's own sounds, in %s and out %s" % [heard_in, heard_out],
+		heard_in == ["ship_zoom_in"] and heard_out == ["ship_zoom_out"])
+	h._ok("your own cutaway: the elevator draws over the yard with its column and frame line, in and out (%d frames; %s)" % [
+		strip_frames, strip_bad], strip_ok and strip_frames > 0)
 	await _until(func() -> bool: return st._cutaway == null)
 

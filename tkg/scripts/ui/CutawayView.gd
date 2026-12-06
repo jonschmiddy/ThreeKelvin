@@ -246,7 +246,7 @@ func _measure() -> void:
 		t = 1.0
 	_apply()
 	visible = true
-	Audio.play(&"hold_lift", 0.05)
+	Audio.ship_zoom(true)
 
 
 ## 2x if the exploded ship fits right of the left panel, else 1x: 1.5x doubles every other pixel.
@@ -679,7 +679,7 @@ func close() -> void:
 		Run.unlift_part(_lifted, _lifted_mount)
 		_lifted = null
 	_goal = 0.0
-	Audio.play(&"hold_stow", 0.05)
+	Audio.ship_zoom(false)
 	if not Router.animating():
 		t = 0.0
 		_apply()

@@ -915,6 +915,12 @@ func lab_login() -> void: play(&"lab_login", 0.0)
 ## press, as the board's 1.5 s flash starts (Jon's pick C15, Nov 9: punch tape and two
 ## beeps). At 0 dB: the file carries its level, matched to `lab_login`.
 func lab_research_buy() -> void: play(&"lab_research_buy", 0.0)
+## THE CAMERA INTO A SHIP: your cutaway on LOCAL and in the yard, and the ship for sale's (Jon, Dec 6: the hold's
+## lift and stow it used were "too harsh"). The files are silent until the new takes land; their level is here, dB.
+const SHIP_ZOOM_DB := {&"ship_zoom_in": 0.0, &"ship_zoom_out": 0.0}
+func ship_zoom(opening: bool) -> void:
+	var id: StringName = &"ship_zoom_in" if opening else &"ship_zoom_out"
+	play(id, 0.0, 0, float(SHIP_ZOOM_DB[id]))
 
 
 # ---------------- the effects' moments ----------------
