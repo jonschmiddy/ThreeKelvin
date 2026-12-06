@@ -1,0 +1,1 @@
+- **Changed** — The hold's pick-up, drop and turn sounds are softer: a padded case on foam.

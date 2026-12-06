@@ -807,3 +807,14 @@ fit he picked by ear.
 the edge alone). A small pitch spread, since the take is a tone; the limit is
 only for a pointer jittering on the glass's edge.
 ```
+
+## Hold sounds
+
+Jon, Dec 6, on the Ship Sounds page: the hold's pick-up, drop and turn (`hold_lift`, `hold_stow`, `hold_turn`) are
+"C Padded Case" take 3, a padded case set down on foam, at -12 dB from the page's level. They are ElevenLabs takes
+(`tk-scratch/hold-sound/takes/{lift,stow,turn}/C3.wav`, prompts in `takes/gen.py` and `gen.json`), trimmed by
+`hold-sound/measure.py` to 0.224, 0.365 and 0.203 s, 44.1 kHz 16-bit stereo, the -12 dB baked in against the old
+files' loudest 50 ms, so every call keeps its own pitch spread and no level changes in code. The synthesised ones
+in `audio/sfx2.py` stay as the reference; `build.py`'s `HELD_SFX` keeps a rebuild from copying them back. The
+old `hold_stow_2` and `hold_stow_3` round robins are gone, or they would have kept turning up among the new take.
+

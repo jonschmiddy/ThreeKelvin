@@ -172,6 +172,7 @@ HELD_SFX = {
     'fauna_falls', 'shop_buy', 'take_credits',                          # bought takes
     'take_common', 'take_rare', 'take_epic', 'take_legendary', 'take_exotic', 'take_artifact',  # the Nov 18 loot ladder
     'combat_start', 'death_sting', 'svc_coolant', 'jump', 'explosion_boss', 'ui_confirm',  # cut
+    'hold_lift', 'hold_stow', 'hold_turn',  # the hold: Jon's take, Dec 6 (docs/why/Audio.md, "Hold sounds")
 }
 
 def build_sfx(overwrite_held=False):

@@ -241,7 +241,8 @@ def build_all():
     # upward gesture, cold -- you are just holding it), a part STOWING
     # into one (the reverse, with the cell answering), and the quarter
     # turn (one ratchet tooth).  All chrome-quiet: rearranging your hold
-    # is tidying, not gameplay.
+    # is tidying, not gameplay.  (The game ships Jon's recorded take of all
+    # three since Dec 6; build.py's HELD_SFX keeps these from replacing it.)
     lf = np.zeros(int(0.16*SR))
     put(lf, foley('metal_small', 0.09, hpf=900), 0.00, 0.6)
     put(lf, click(hz('C5'), 0.04, tone=0.35), 0.01, 0.4)
