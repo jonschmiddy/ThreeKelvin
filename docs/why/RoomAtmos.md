@@ -295,7 +295,7 @@ Jon to set per hall from films (`tk-scratch/wow-rooms/yards`).
 - **Where it draws.** The yard draws in layers of its own: the air's early passes go straight after the hall's
   picture (before the wall's life, so only the bare hall wobbles), the light pass after the back of the floor and
   before the stands and ships (`_shipl`), what the work throws after the front of the floor, and all of it under
-  `_over`: the drones and their price signs, the ships' names and the deal TV, which are the yard's UI and are
+  `_over`: the drones and their price signs and the ships' names, which are the yard's UI and are
   never hazed, dimmed or covered. The station's own panels are outside the yard, which clips everything in it.
 - **Lamps** are the hall's own, read off its light maps (`hall_<level>_vary.lmap`, a band per ceiling lamp): the
   ceiling tubes of the unclaimed, outpost, settlement and city halls wash the back wall from just in front of it
@@ -311,7 +311,7 @@ Jon to set per hall from films (`tk-scratch/wow-rooms/yards`).
 - **Casters** are the two ships on their stands (`YardScene.casters`): the photographed ship and its stands in
   one picture, mirrored in the puddles in front of them, moving with the ship's view as it lifts off.
 - **Puddles** lie on the dark wet stains the unclaimed, outpost and settlement floors are painted with, clear of
-  the deal TV and the console, fed by drips from the roof above the frame.
+  where the deal TV stood (until Dec 6) and the console, fed by drips from the roof above the frame.
 - **Off, and why.** `pick` 0: nothing is picked in the yard (your ship has its own amber pointer). `shake` 0: no
   crane or lift lands anything heavy (the forklift sets its crates down). The city's and the capital's floors are
   clean, with no stain to hold water: `wet` and `drips` 0 there. Jon, Dec 6: `mist` 0 in the city and the capital too ("CITY: mist 0 · CAPITAL: mist 0"). And the capital's `haze` 25 ("capital haze 25"). Steam, crane, embers, sparks, door and the rest

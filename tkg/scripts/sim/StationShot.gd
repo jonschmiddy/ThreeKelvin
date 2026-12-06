@@ -248,6 +248,10 @@ func run(tree: SceneTree) -> void:
 	if "noyard" in OS.get_cmdline_user_args():
 		here.shop_hull = null
 		print("  noyard: nothing on the blocks")
+	# `yardsold`: the ship on the blocks already bought, as a sold bay stands.
+	if "yardsold" in OS.get_cmdline_user_args() and here.shop_hull != null:
+		here.taken.append(MapGen.OPTION_SHOP_HULL)
+		print("  yardsold: the %s sold" % here.shop_hull.name)
 
 	if "moving" in OS.get_cmdline_user_args():
 		var offer: HullData = here.shop_hull
@@ -607,24 +611,6 @@ func run(tree: SceneTree) -> void:
 		f14.close()
 		print("  yardtape %s: yard %s, %d sounds" % [(a14 as String).substr(9), yard14.level, heard14.size()])
 		break
-
-	# `hover` shows the details slab, which only appears under a real pointer.
-	if "hover" in OS.get_cmdline_user_args():
-		var yard := Router.current as StationScreen
-		if yard != null:
-			yard._on_ship_hover(true)
-			# Slab height is printed: it sat 100 px too tall as offsets kept the old rect.
-			# Why: docs/why/StationShot.md#measured-slab
-			await RenderingServer.frame_post_draw
-			await RenderingServer.frame_post_draw
-			if yard._scene_slab != null:
-				var need: Vector2 = yard._scene_slab.get_combined_minimum_size()
-				print("  slab %.0fx%.0f (min %.0fx%.0f)" % [
-					yard._scene_slab.size.x, yard._scene_slab.size.y,
-					need.x, need.y])
-				if yard._scene_slab.size.y > need.y + 1.0:
-					print("    <-- %.0f taller than its content"
-						% (yard._scene_slab.size.y - need.y))
 
 	# `-- stationshot full hovermine` shows YOUR ship's slab in the Shipyard,
 	# which a pushed event cannot reach any more than it can the other one.
@@ -1382,10 +1368,11 @@ func run(tree: SceneTree) -> void:
 							"backed out" if ts13 != null else "no dock open", Run.hull.name, cr13, Run.credits])
 						continue
 					if int(bb[0]) < 0:
+						# the ship clicked, its panel up, TAKE IT pressed: as a player buys it
 						var was13 := Run.hull.name
 						var u13 := Time.get_ticks_usec()
-						scr13._on_yard_take()
-						print("  yardbuy take at %.2fs: hull %s -> %s, credits %d -> %d, %.1f ms" % [s13, was13, Run.hull.name, cr13, Run.credits, (Time.get_ticks_usec() - u13) / 1000.0])
+						var took13 := await sale_take(tree, scr13)
+						print("  yardbuy take at %.2fs: %s, hull %s -> %s, credits %d -> %d, %.1f ms" % [s13, took13, was13, Run.hull.name, cr13, Run.credits, (Time.get_ticks_usec() - u13) / 1000.0])
 						continue
 					scr13._on_yard_service(int(bb[0]))
 					print("  yardbuy %d at %.2fs: hull %d -> %d of %d, credits %d -> %d" % [int(bb[0]), s13, hp13, Run.hp, Run.max_hp(), cr13, Run.credits])
@@ -1402,6 +1389,7 @@ func run(tree: SceneTree) -> void:
 			img13.save_png("%s/frame_%03d.png" % [dir13, i13])
 		print("  yardclip: %d frames from %.2fs to %s" % [frames13, from13, dir13])
 		break
+	await _yard_sale(tree)
 	await _deck_film(tree)
 	await _yard_perf(tree)
 	await _air_batch(tree)
@@ -2032,3 +2020,181 @@ func _saver_turn(tree: SceneTree) -> void:
 			if seen > turns:
 				break
 	print("FILM mark end %d" % Engine.get_frames_drawn())
+
+
+# ------------------------------------------------------------------ the ship for sale
+
+## A pointer pushed into the game's view, as a hand moves it (`push_input`), and drawn: a window capture has no
+## cursor, so the game's reticle is laid over the frame, shut over a thing that can be clicked as the game's is.
+class SalePointer extends Control:
+	var at := Vector2(480, 470)
+	var tex: Array[Texture2D] = []
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		for i in 4:
+			tex.append(load("res://art/cursors/reticle_%d.png" % i) as Texture2D)
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var h := get_viewport().gui_get_hovered_control()
+		var shut := h != null and h.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND
+		var t: Texture2D = tex[3 if shut else 0]
+		if t != null:
+			draw_texture(t, (at - t.get_size() * 0.5).round())
+
+	func move(tree: SceneTree, to: Vector2, frames: int) -> void:
+		# (the pointer in the window, as a hand's is: pushed motion alone is not hover to a hidden window)
+		GameShell.input_target(tree).notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+		var from := at
+		for i in maxi(1, frames):
+			var u := float(i + 1) / float(maxi(1, frames))
+			push(tree, from.lerp(to, u * u * (3.0 - 2.0 * u)).round(), -1)
+			await tree.process_frame
+
+	## A motion (`down` -1), or the left button down (1) or up (0), at `p`.
+	func push(tree: SceneTree, p: Vector2, down: int) -> void:
+		var vp := GameShell.input_target(tree)
+		var e: InputEventMouse
+		if down < 0:
+			var mm := InputEventMouseMotion.new()
+			mm.relative = p - at
+			e = mm
+		else:
+			var mb := InputEventMouseButton.new()
+			mb.button_index = MOUSE_BUTTON_LEFT
+			mb.pressed = down == 1
+			mb.button_mask = MOUSE_BUTTON_MASK_LEFT if down == 1 else 0
+			e = mb
+		e.position = p
+		e.global_position = p
+		at = p
+		vp.push_input(e)
+
+	func click(tree: SceneTree, p: Vector2) -> void:
+		push(tree, p, 1)
+		await tree.process_frame
+		push(tree, p, 0)
+		await tree.process_frame
+
+
+static var _ptr: SalePointer = null
+
+
+static func sale_pointer(tree: SceneTree) -> SalePointer:
+	if _ptr == null or not is_instance_valid(_ptr):
+		var layer := CanvasLayer.new()
+		layer.layer = 127
+		GameShell.input_target(tree).add_child(layer)
+		_ptr = SalePointer.new()
+		_ptr.size = Vector2(960, 540)
+		layer.add_child(_ptr)
+	return _ptr
+
+
+## The ship for sale's hull, its middle, on the screen.
+static func sale_hull_at(st: StationScreen) -> Vector2:
+	var v := st._scene_ship
+	return (v.get_global_transform() * v.ship_rect().get_center()).round()
+
+
+## Click the ship for sale and wait for its panel; "" or why not.
+static func sale_open(tree: SceneTree, st: StationScreen, glide: int = 1) -> String:
+	if st == null or st._scene_ship == null or not is_instance_valid(st._scene_ship):
+		return "no ship for sale on screen"
+	var p := sale_pointer(tree)
+	await p.move(tree, sale_hull_at(st), glide)
+	await p.click(tree, sale_hull_at(st))
+	for i in 120:
+		if st._sale != null and is_instance_valid(st._sale) and st._sale.t >= 1.0:
+			return ""
+		await tree.process_frame
+	return "the ship did not open"
+
+
+## The ship clicked, its panel up, TAKE IT clicked: `yardbuy=take:S`. What happened, in words.
+static func sale_take(tree: SceneTree, st: StationScreen) -> String:
+	var why := await sale_open(tree, st)
+	if why != "":
+		return why
+	var k := st._sale.key
+	await sale_pointer(tree).move(tree, k.get_global_rect().get_center().round(), 1)
+	k.notification(Control.NOTIFICATION_MOUSE_ENTER)
+	await sale_pointer(tree).click(tree, k.get_global_rect().get_center().round())
+	for i in 30:
+		await tree.process_frame
+	return "clicked the ship and TAKE IT (%s)" % ("the move open" if Router.dock != null else "no move")
+
+
+## `yardsale=hover|open|short|film|mine` (with `deck=services`): the ship for sale pointed at; opened with TAKE IT
+## pointed at; the same with the credits 119 short of the net; or all of it played for a film -- point, click,
+## the push-in, TAKE IT pointed at, Esc and the camera back out. Why: docs/why/StationShot.md#yard-sale
+func _yard_sale(tree: SceneTree) -> void:
+	var mode := Harness.arg("yardsale")
+	var st := Router.current as StationScreen
+	if mode == "" or st == null:
+		return
+	if mode == "mine":
+		# your own ship opened beside it, to set the two panels side by side
+		var mv := st._mine_view
+		var at := (mv.get_global_transform() * mv.ship_rect().get_center()).round()
+		await sale_pointer(tree).move(tree, at, 1)
+		await sale_pointer(tree).click(tree, at)
+		for i in 120:
+			if st._cutaway != null and st._cutaway.t >= 1.0:
+				break
+			await tree.process_frame
+		await Harness.frames(tree, 12)
+		print("  yardsale mine: cutaway %s" % (st._cutaway != null))
+		return
+	if st._scene_ship == null or st._scene == null:
+		print("  yardsale: no ship for sale on screen")
+		return
+	if mode == "film":
+		# (the push-in and the back-out eased as in play: a `...shot` run is otherwise calm, `Router.animating`)
+		Router.animate_in_harness = true
+		# the deck settled first: the drones home, the lamps through their power-on
+		while st._scene.powered_for() < 6.0:
+			await tree.process_frame
+		print("  yardsale: film starts at frame %d (%.3f s)" % [Engine.get_process_frames(), Engine.get_process_frames() / 30.0])
+	var p := sale_pointer(tree)
+	if mode == "short":
+		var n := Run.node_at()
+		var net := maxi(0, Market.hull_price(n, st._yard_hull) - Market.hull_bid(n, Run.hull))
+		Run.add_credits(net - 119 - Run.credits)
+	await p.move(tree, sale_hull_at(st), 24 if mode == "film" else 1)
+	await Harness.frames(tree, 18 if mode == "film" else 4)
+	print("  yardsale: pointing at the hull, corners %s, cursor %s" % [st._sale_outline.visible,
+		"hand" if st._scene_hit.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND else "arrow"])
+	if mode == "hover":
+		return
+	await p.click(tree, sale_hull_at(st))
+	for i in 120:
+		if st._sale != null and st._sale.t >= 1.0:
+			break
+		await tree.process_frame
+	if st._sale == null:
+		print("  yardsale: the ship did not open")
+		return
+	await Harness.frames(tree, 12)
+	await p.move(tree, st._sale.key.get_global_rect().get_center().round(), 24 if mode == "film" else 1)
+	st._sale.key.notification(Control.NOTIFICATION_MOUSE_ENTER)
+	await Harness.frames(tree, 30 if mode == "film" else 4)
+	var d: Dictionary = st._sale.deal
+	print("  yardsale %s: zoom %dx, panel %s, ask %d, trade %d, net %d, credits %d, TAKE IT %s, short '%s', foot '%s'" % [
+		mode, st._sale.k, st._sale._hold_panel.get_global_rect(), int(d.ask), int(d.trade), int(d.price), Run.credits,
+		"lit" if st._sale.key.on else "dark", st._sale._short.text, st._sale._foot.text])
+	if mode != "film":
+		return
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	GameShell.input_target(tree).push_input(esc)
+	while st._sale != null:
+		await tree.process_frame
+	await p.move(tree, Vector2(600, 470), 20)
+	await Harness.frames(tree, 30)
+	print("  yardsale: film ends at frame %d" % Engine.get_process_frames())

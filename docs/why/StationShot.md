@@ -139,11 +139,11 @@ Inside `run()`, above `for a14 in OS.get_cmdline_user_args():`:
 
 ```text
 `yardtape=<path>`: the Shipyard heard -- every sound the game plays for
-`yardtapes=S` seconds (12) after its TV powers on, as [name, seconds after
-power-on], on the yard's own running clock (no `yardclock=`). The TV's
-power-on, the bed, the drones flying in and at work (`yardbuy=I:S` buys as
-a click does), the welder, the now-and-then, a light's flicker. Needs a
-window: without one there is no sound.
+`yardtapes=S` seconds (12) after the deck powers on, as [name, seconds after
+power-on], on the yard's own running clock (no `yardclock=`). The bed, the
+drones flying in and at work (`yardbuy=I:S` buys as a click does), the
+welder, the now-and-then. Needs a window: without one there is no sound.
+(The deal TV's power-on and flicker went with the TV, Dec 6.)
 ```
 
 ## Audio capture
@@ -163,20 +163,6 @@ ONE BLOCK PER SPEAKER PAIR: on a 7.1 output the master bus is four stereo
 pairs, and the capture is handed each pair's 512-frame mix block in turn
 (front, centre, rear, side). The front pair is what plays on stereo; keep
 it, drop the rest, or the sound runs four times too long.
-```
-
-## Measured slab
-
-Inside `run()`, above `await RenderingServer.frame_post_draw`:
-
-```text
-THE SLAB'S OWN HEIGHT, printed rather than eyeballed.
-
-It sat at 293 for 189 of content -- a hundred pixels of nothing
-under the last perk -- because `set_anchors_and_offsets_preset`
-writes the CURRENT rect into the offsets and nothing had corrected
-`offset_bottom` since. A screenshot shows you a panel looks empty;
-only this says by how much, and against what it should be.
 ```
 
 ## Bar width
@@ -230,11 +216,15 @@ Inside `run()`, above `for a13 in OS.get_cmdline_user_args():`:
 ```text
 `yardclip=<dir>`: the Shipyard as a run of frames on its own clock,
 `clipframes=N` (90) `clipms=M` apart (66), from `clipfrom=S` seconds after
-its TV powered on (0) -- the power-on, the drones flying in, anything
+the deck powered on (0) -- the power-on, the drones flying in, anything
 `yardev=` fires. `yardbuy=I:S` buys service I at S seconds, as a click does;
-`yardbuy=take:S` presses TAKE IT, and the clip goes on with the dock open
-over the yard; `yardbuy=backout:S` presses the dock's BACK OUT.
+`yardbuy=take:S` clicks the ship for sale, waits for its panel and clicks
+TAKE IT, and the clip goes on with the dock open over the yard;
+`yardbuy=backout:S` presses the dock's BACK OUT.
 ```
+
+(Dec 6: `yardbuy=take` pressed the deal TV's TAKE IT until the TV went; it now buys the way a player does,
+through the ship's own panel, `YardSaleView`.)
 
 `deckfilm=<dir>` (Dec 5, the Shipyard halls' air) films the deck as a player sees it: the game's whole
 960x540 viewport on every frame of the running clock (nothing pinned, so the yard's sound plays), after
@@ -282,3 +272,17 @@ run (`data=N owned=a,b,c savertrail=N aug=N`); `saver=<code>` pins one:
                     is `LabLogin.HOLD_S`), `turns=N` savers; prints the glass
                     so a film can be cut to it
 ```
+
+## Yard sale
+
+Above `func _yard_sale(tree: SceneTree) -> void:`:
+
+`yardsale=hover|open|short|film` (Dec 6, Jon's A: the deal TV gone, the ship for sale opened the way yours
+is). The pointer is pushed into the game's view as a hand moves it (`push_input`), so the corners, the cursor
+shape, the click and TAKE IT's lit plate are the game's own answers, not set by hand. A window capture has no
+cursor, so the harness draws the game's reticle where the pointer is, shut over anything whose cursor is the
+hand, as `Main._cursor_wants_shut` does. `short` sets the credits 119 under the net before the click, for the
+red net, SHORT and the dark plate. `film` waits for the deck to settle (six seconds after power-on), prints the
+frame it starts on so `tools/dev/encode_video.py` can cut the movie there, then plays point, click, the push-in,
+TAKE IT pointed at, Esc and the camera back out. Each mode prints what the panel says, so a still can be
+checked against the numbers.

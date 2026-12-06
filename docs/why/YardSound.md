@@ -2,7 +2,7 @@ The reasoning behind `tkg/scripts/ui/YardSound.gd`, moved out of the code verbat
 
 ## Yard sound
 
-Above `const POWER_ON_SOUNDS := {`:
+Above `const WORK := {` (it stood above `const POWER_ON_SOUNDS`, which went with the deal TV):
 
 ```text
 The Yard, heard, as Jon set it on the Yard Drones page's sound panel (v46,
@@ -11,9 +11,6 @@ The Yard, heard, as Jon set it on the Yard Drones page's sound panel (v46,
 now and then: clank 1, clank 2, clank 3, airtool 1, airtool 2, hiss 2, hiss
 3, hoist 1, hoist 2 at 0 dB, every 15-30 s"):
 
-  the deal TV     powers on in its lab's sounds, each level its own ("Each
-                  TV turning on should be treated different"), at the times
-                  its lights strike
   the bed         one loop under every level, rising as you come onto the
                   deck and gone when you leave it
   now and then    the hall's distant work, one take every 15 to 30 s, never
@@ -25,12 +22,12 @@ now and then: clank 1, clank 2, clank 3, airtool 1, airtool 2, hiss 2, hiss
                   the same whir whole as they fly away, both six semitones
                   down; and each service's own sound as its work lands on the
                   hull, panned to where it happens. Hovering is silent.
-  the flickers    a light that stutters ticks on the frame it goes dark: a
-                  70 ms slice of its lab's flicker, cut off by the next, so a
-                  buzzing bulb crackles exactly as fast as it flashes; a pop
-                  snaps louder
 
 Every file's level is baked in (LUFS-matched to the labs' sounds): all of it
 plays at 0 dB on the Ambient bus, beside the station's crowd and PA. None of
 it in the sim or a headless run.
 ```
+
+The deal TV's power-on (its lab's sounds, each level its own: "Each TV turning on should be treated
+different") and the flickers its bulb ticked went with the TV on Dec 6 (`YardSaleView`): it was the only
+light left that ticked.

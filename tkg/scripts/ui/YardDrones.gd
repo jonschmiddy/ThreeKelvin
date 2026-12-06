@@ -1,7 +1,7 @@
 class_name YardDrones
 extends RefCounted
 
-## Four services ride the flyer drones, flying in after the TV turns on (Jon), 0.42 s apart.
+## Four services ride the flyer drones, flying in a beat after the deck powers on (Jon), 0.42 s apart.
 ## What they carry is the level's (Jon, 2026-09-29). A drone with nothing to do never comes.
 ## Why: docs/why/YardDrones.md#yard-services
 
@@ -92,10 +92,10 @@ static func sway(i: int, t: float) -> float:
 	return floorf(sin((t + float(PH[i]) * 1.7) * TAU / 4.3) + 0.5)
 
 
-## Fly them in, after the TV: the page's `bring`. `settled`: they flew in
+## Fly them in, `after` s past power-on: the page's `bring`. `settled`: they flew in
 ## earlier this docking, so they are home and their arrival is not heard again.
-func bring(t: float, reveal_end: float, settled: bool = false) -> void:
-	var t1 := t + reveal_end + 0.4
+func bring(t: float, after: float, settled: bool = false) -> void:
+	var t1 := t + after + 0.4
 	_layout()
 	for i in 4:
 		var d: Dictionary = D[i]

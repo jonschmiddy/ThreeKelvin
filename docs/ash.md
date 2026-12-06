@@ -455,7 +455,7 @@ shipped; where a draft said something the code does not do, the words follow the
 | 30 | undock | the station, after the first deck's line (not before this deck's own) | UNDOCK takes us back out when we're done here. | UNDOCK | UNDOCK, or another deck |
 | 31 | quest | a chart with an event's mark in sight | Something is marked on the chart now. Fly there to follow it up. | the mark | a star picked |
 | 32 | jump_blocked | a star picked that JUMP cannot go to | We can't jump there yet. The button says why. | JUMP | another star picked |
-| 33 | hull_sale | the yard with a ship for sale, its deal on the TV | That ship is for sale. TAKE IT trades ours in. It comes empty, so we move everything over. | the TV | the ship taken, or said whole and left |
+| 33 | hull_sale | the yard with a ship for sale, the deck powered on | That ship is for sale. TAKE IT trades ours in. It comes empty, so we move everything over. | the ship for sale (its TAKE IT is on the panel a click on it opens, since Dec 6) | the ship taken, or said whole and left |
 | 34 | save | the escape menu | SAVE AND EXIT keeps the run. CONTINUE on the title picks it back up. | SAVE & EXIT | the menu shut, or SAVE & EXIT pressed |
 | 35 | chassis_card | the chassis select (a card only) | (card) Pick a ship, then press LAUNCH. / Point at a ship or a line to read more. | the row of ships, then LAUNCH once a ship is picked | LAUNCH |
 

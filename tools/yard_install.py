@@ -6,10 +6,11 @@
 THE SOURCE IS THE STAGE. `tools/room_stage/yard/` holds the five painted halls
 Jon picked, one per development level, and everything else the Yard Drones page
 (the artifact he judged the Yard on, v46) drew: the ship stands, the scissor
-lifts, the floor's life, the crew's walk strips, the drones' screens and the five
-deal TVs. `yard.json` there is everything the page knew about them -- where each
-lamp hangs and the cone it throws, which pixels burn on their own and on what
-beat, the stands' seats, the TVs' glass and lamps, the crew's lanes. Nothing
+lifts, the floor's life, the crew's walk strips and the drones' screens. The
+five deal TVs went on Dec 6 (Jon: a click on the ship for sale opens it and the
+deal is on its panel, `YardSaleView`). `yard.json` there is everything the page
+knew about them -- where each lamp hangs and the cone it throws, which pixels
+burn on their own and on what beat, the stands' seats, the crew's lanes. Nothing
 here decides anything about the Yard; it works out ahead of time what the game
 would be too slow to work out itself. Every CLOCK -- when a bulb pops, how a
 tube stutters, when a drone flies in -- is code, and lives in `YardScene.gd`.
@@ -51,8 +52,7 @@ files beside the pictures):
   hall_<level>_off.lmap    per pixel: which ceiling lamp's painted cone it is
                            and how much of it is that lamp's, as (lamp + 1,
                            k x 255), twice over where two lamps claim it
-  stand_/lift_/life_/crew_/screen_/tv_*.png   the pictures, as staged, and the TV
-                           glass split into its layers (`tv_<level>_*.png`)
+  stand_/lift_/life_/crew_/screen_*.png   the pictures, as staged
   yard.json                each level's lights, lamps and settings, and every
                            picture's measurements, as `YardScene` reads them
 
@@ -764,223 +764,6 @@ def install_art(doc, written):
 	return art
 
 
-# ------------------------------------------------------------------ the TVs
-
-# How many more rows the price and TAKE IT stand apart than the page had them.
-DEAL_GAP = 5
-
-
-def install_tvs(doc, written):
-	"""Each level's deal TV, its glass split the way the page split it: the glass
-	as painted with the bulb's light taken off it, that light as a layer of its
-	own, the backlit glass, the dark round its foot, the settlement lamp's cone,
-	and every pixel of every lamp on it."""
-	import numpy as np
-	from PIL import Image
-	tvs = {}
-	for lv in LEVELS:
-		e = doc["levels"][lv]
-		D0 = e["tvdef"]
-		src = e["tv"]
-		shutil.copyfile(os.path.join(STAGE, "tvs", src + ".png"), os.path.join(OUT, "tv_%s.png" % lv))
-		shutil.copyfile(os.path.join(STAGE, "tvs", src + "_lid.png"), os.path.join(OUT, "tv_%s_lid.png" % lv))
-		written.update(["tv_%s.png" % lv, "tv_%s_lid.png" % lv])
-		d = rgba(os.path.join(STAGE, "tvs", src + ".png")).astype(np.int32)
-		H0, IW = d.shape[0], d.shape[1]
-		gx0, gy0, gx1, gy1 = D0["glass"]
-		GW, GH = gx1 - gx0 + 1, gy1 - gy0 + 1
-		tx0, ty0, tx1, ty1 = D0.get("text") or D0["glass"]
-		TW, TH, TOX, TOY = tx1 - tx0 + 1, ty1 - ty0 + 1, tx0 - gx0, ty0 - gy0
-
-		def L8(y, x):
-			return 0.299 * d[y, x, 0] + 0.587 * d[y, x, 1] + 0.114 * d[y, x, 2]
-
-		# its base darkens where it meets the floor
-		ao = np.zeros((H0, IW, 4), np.uint8)
-		N = 14
-		for y in range(H0 - N, H0):
-			for x in range(IW):
-				if d[y, x, 3] >= 128:
-					ao[y, x, 3] = jround(255 * 0.42 * math.pow((y - (H0 - N) + 1) / N, 1.6))
-		Image.fromarray(ao, "RGBA").save(os.path.join(OUT, "tv_%s_ao.png" % lv))
-		written.add("tv_%s_ao.png" % lv)
-
-		dg = d.copy()
-		bulb = []
-		bset = set()
-		ent = {"size": [IW, H0], "glass": D0["glass"], "GW": GW, "GH": GH, "tint": D0["tint"], "screen": D0["screen"], "reveal": D0["reveal"],
-		       "fx": D0["fx"], "text": [TOX, TOY, TW, TH]}
-		if D0.get("gold"):
-			ent["gold"] = D0["gold"]
-		BG = D0.get("bulbGlass")
-		if BG:
-			cx, cy = BG["cx"], BG["cy"]
-			sx, sy = BG["seed"]
-			stack = [(sx, sy)]
-			while stack:
-				x, y = stack.pop()
-				k = y * IW + x
-				if k in bset or abs(x - sx) > 12 or abs(y - sy) > 10 or L8(y, x) < 60:
-					continue
-				bset.add(k)
-				bulb.append(k)
-				stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-			bins = {}
-			for y in range(GH):
-				for x in range(GW):
-					Y, X = gy0 + y, gx0 + x
-					if d[Y, X, 3] < 200 or (Y * IW + X) in bset:
-						continue
-					k = int(math.floor(math.hypot(X - cx, Y - cy) / 3))
-					bins.setdefault(k, []).append(L8(Y, X))
-			nbins = max(bins) + 1 if bins else 0
-			prof = [None] * nbins
-			for k, v in bins.items():
-				v = sorted(v)
-				prof[k] = v[len(v) >> 1]
-			far = sorted(v for v in prof[16:24] if v is not None)
-			base = max(4, far[len(far) >> 1]) if far else 8
-
-			def pAt(dd):
-				f = dd / 3 - 0.5
-				k0 = max(0, int(math.floor(f)))
-				u = min(1, max(0, f - k0))
-				a = prof[k0] if k0 < nbins and prof[k0] is not None else base
-				b = prof[k0 + 1] if k0 + 1 < nbins and prof[k0 + 1] is not None else a
-				return a + (b - a) * u
-			glow = np.zeros((GH, GW, 4), np.uint8)
-			for y in range(GH):
-				for x in range(GW):
-					Y, X = gy0 + y, gx0 + x
-					if d[Y, X, 3] < 200:
-						continue
-					isb = (Y * IW + X) in bset
-					f = base / max(base, L8(Y, X)) if isb else min(1, base / max(base, pAt(math.hypot(X - cx, Y - cy))))
-					for c in range(3):
-						dg[Y, X, c] = jround(d[Y, X, c] * f)
-						glow[y, x, c] = 0 if isb else d[Y, X, c] - dg[Y, X, c]
-					glow[y, x, 3] = 0 if isb else 255
-			Image.fromarray(glow, "RGBA").save(os.path.join(OUT, "tv_%s_glow.png" % lv))
-			written.add("tv_%s_glow.png" % lv)
-			ent["glowL"] = "tv_%s_glow.png" % lv
-		artg = dg[gy0:gy1 + 1, gx0:gx1 + 1].astype(np.uint8)
-		Image.fromarray(artg, "RGBA").save(os.path.join(OUT, "tv_%s_art.png" % lv))
-		written.add("tv_%s_art.png" % lv)
-		ent["art"] = "tv_%s_art.png" % lv
-		# the glass's own pixels, backlit: what the power-on brings up
-		dim = np.zeros((GH, GW, 4), np.uint8)
-		tint = D0["tint"]
-		for y in range(GH):
-			for x in range(GW):
-				r, g, b, a = (int(v) for v in dg[gy0 + y, gx0 + x])
-				lm = 0.3 * r + 0.59 * g + 0.11 * b
-				sat = max(r, g, b) - min(r, g, b)
-				if a < 200 or lm >= 130 or sat >= 90:
-					continue
-				sl = 0.86 if y % 2 == 1 else 1.0
-				dim[y, x] = [jround((r * 0.4 + 18 * 0.6 + tint[0] * 0.06) * sl), jround((g * 0.4 + 24 * 0.6 + tint[1] * 0.06) * sl),
-				             jround((b * 0.4 + 34 * 0.6 + tint[2] * 0.06) * sl), 255]
-		Image.fromarray(dim, "RGBA").save(os.path.join(OUT, "tv_%s_dim.png" % lv))
-		written.add("tv_%s_dim.png" % lv)
-		ent["dim"] = "tv_%s_dim.png" % lv
-
-		RULE = {
-			"warm": lambda r, g, b: r > 170 and g > 120 and b < 170 and r >= g,
-			"amber": lambda r, g, b: r > 140 and r > b + 50,
-			"cyan": lambda r, g, b: b > 150 and g > 150 and r < 140,
-			"magenta": lambda r, g, b: r > 150 and b > 140 and g < 120,
-			"gold": lambda r, g, b: r > 180 and g > 130 and b < 120,
-			"teal": lambda r, g, b: g > 140 and b > 110 and r < 130,
-			"bulb": lambda r, g, b: 0.3 * r + 0.59 * g + 0.11 * b >= 200,
-		}
-		lights = []
-		for Ld in D0["lights"]:
-			bx0, by0, bx1, by1 = Ld["box"]
-			px, on = [], set()
-			for y in range(max(0, by0), min(H0, by1)):
-				for x in range(max(0, bx0), min(IW, bx1)):
-					r, g, b, a = (int(v) for v in d[y, x])
-					if a > 200 and RULE[Ld["rule"]](r, g, b):
-						px.append([x, y, r, g, b, 1])
-						on.add(y * IW + x)
-			if Ld.get("off") == "glass" and bset:
-				px, on = [], set()
-				cells = [(k % IW, k // IW) for k in bulb]
-				body = sorted([c for c in cells if c[1] >= BG["seed"][1] - 3], key=lambda c: c[0] + c[1])
-				glint = set(c[1] * IW + c[0] for c in body[:2])
-				for x, y in cells:
-					r, g, b = (int(v) for v in d[y, x, :3])
-					v = L8(y, x)
-					off = [220, 226, 220] if (y * IW + x) in glint else [98, 88, 74] if v >= 245 else [132, 138, 132] if y < BG["seed"][1] - 4 else [150, 157, 151] if v >= 190 else [118, 124, 120]
-					px.append([x, y, r, g, b, 1, off])
-					on.add(y * IW + x)
-				for x, y in cells:
-					for dy in (-1, 0, 1):
-						for dx in (-1, 0, 1):
-							k = (y + dy) * IW + x + dx
-							if k in on or d[y + dy, x + dx, 3] < 200 or L8(y + dy, x + dx) >= 20:
-								continue
-							on.add(k)
-							r, g, b = (int(v) for v in d[y + dy, x + dx, :3])
-							px.append([x + dx, y + dy, r, g, b, 0])
-				Z = BG["bezel"]
-				for y in range(Z["y0"], Z["y1"] + 1):
-					for x in range(Z["x0"], Z["x1"] + 1):
-						k = y * IW + x
-						if k in on or d[y, x, 3] < 200:
-							continue
-						r, g, b = (int(v) for v in d[y, x, :3])
-						if r > 195 and b < r - 15:
-							on.add(k)
-							px.append([x, y, r, g, b, 2, Z["off"]])
-			out = {k: v for k, v in Ld.items() if k not in ("box", "rule")}
-			out["px"] = px
-			if Ld.get("cone"):
-				lit = [q for q in px if q[5]]
-				C = Ld["cone"]
-				ccx = C["x"] if "x" in C else sum(q[0] for q in lit) / len(lit)
-				cy0 = C["y"] if "y" in C else max(q[1] for q in lit) + 1
-				cw = int(math.ceil(C["hw"] + C["reach"] * C["spread"])) * 2 + 2
-				ch = C["reach"]
-				cone = np.zeros((ch, cw, 4), np.uint8)
-				for dy in range(ch):
-					for x in range(cw):
-						half = C["hw"] + dy * C["spread"]
-						dx = abs(x + 0.5 - cw / 2)
-						if dx > half:
-							continue
-						f0 = math.pow(1 - dy / ch, 1.3) * min(1, (half - dx) / 3)
-						f = math.floor(f0 * 4 + ((x + dy) & 1) * 0.5) / 4
-						if f <= 0:
-							continue
-						cone[dy, x] = C["col"] + [jround(255 * C["a"] * f)]
-				Image.fromarray(cone, "RGBA").save(os.path.join(OUT, "tv_%s_cone.png" % lv))
-				written.add("tv_%s_cone.png" % lv)
-				out["coneImg"] = "tv_%s_cone.png" % lv
-				out["coneAt"] = [jround(ccx - cw / 2), cy0]
-				del out["cone"]
-			lights.append(out)
-		ent["lights"] = lights
-		oy = TOY + int(math.floor((TH - 56) / 2)) - 6
-		# AIR BETWEEN THE PRICE AND TAKE IT. Jon (2026-09-30): "give a bit of
-		# vertical space between the 93 CR and the TAKE it box" -- they stood
-		# three rows apart. A TV's `deal.up` first lifts the whole deal (the
-		# unclaimed's: "Can we raise the text here?"); then the gap opens from
-		# both sides, the rows up and TAKE IT down, so the deal stays as centred
-		# in its glass as the page had it -- TAKE IT drops only as far as the
-		# glass allows, two rows kept clear under it, and the rows rise for the
-		# rest.
-		deal = D0.get("deal", {})
-		oy -= int(deal.get("up", 0))
-		room = GH - (oy + 45 + 17) - 2
-		down = max(0, min(DEAL_GAP - DEAL_GAP // 2, room))
-		ent["rows_y"] = oy - (DEAL_GAP - down)
-		ent["take"] = [TOX + TW - 6 - 44, oy + 45 + down, 44, 17]
-		ent["spill"] = e["spill"]
-		tvs[lv] = ent
-	return tvs
-
-
 # ------------------------------------------------------------------ install
 
 def _sources(doc):
@@ -1019,12 +802,12 @@ def install():
 		out["levels"][lv] = entry
 		print("  %-10s %s" % (lv, counts))
 	out["art"] = install_art(doc, written)
-	out["tvs"] = install_tvs(doc, written)
 	with open(OUT_JSON, "w", encoding="utf-8", newline="\n") as f:
 		f.write(json.dumps(out, separators=(",", ":")) + "\n")
 	for name in os.listdir(OUT):
 		keep = name in written or (name.endswith(".png.import") and name[:-len(".import")] in written)
-		if not keep:
+		# (a folder here is another tool's: the front door's tarps, `YardStandSet`)
+		if not keep and os.path.isfile(os.path.join(OUT, name)):
 			os.remove(os.path.join(OUT, name))
 			print("  removed %s" % name)
 	print("installed the yard's five halls and %d pictures into %s" % (len(written) - 1, os.path.relpath(OUT, ROOT)))

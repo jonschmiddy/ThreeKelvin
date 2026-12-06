@@ -1108,7 +1108,7 @@ func _station_layout(st: StationScreen) -> Dictionary:
 	if st == null:
 		return d
 	var parts := {"column": st._rail, "header": st._header, "building": st._building, "undock": st._undock,
-		"yard": st._scene, "your ship's figures": st._mine_slab, "the offer's figures": st._scene_slab}
+		"yard": st._scene, "your ship's figures": st._mine_slab}
 	if st._building != null:
 		parts["shaft"] = st._building.get_parent()
 	for id in st._tabs:

@@ -796,6 +796,8 @@ func _front(for_voice: bool = false) -> String:
 		k += "|" + String(st._tab)
 		if st._cutaway != null and is_instance_valid(st._cutaway):
 			k += "|cut%d" % st._cutaway.get_instance_id()
+		if st._sale != null and is_instance_valid(st._sale):
+			k += "|sale%d" % st._sale.get_instance_id()
 	if menu_up() and not for_voice:
 		k += "|menu"
 	return k
@@ -1555,7 +1557,7 @@ func probe(id: StringName, staying: bool = false) -> Dictionary:
 		&"dock":
 			# THE FIRST STATION, once the dock has landed: its decks
 			var st := cur as StationScreen
-			if st == null or ZoomLadder.busy() or st._cutaway != null:
+			if st == null or ZoomLadder.busy() or st._cutaway != null or st._sale != null:
 				return {}
 			var cells: Array = []
 			for v in st._tabs.values():
@@ -1982,7 +1984,7 @@ func _cut_probe(cut: CutawayView, id: StringName, hud: Rect2) -> Dictionary:
 
 ## THE STATION'S: the FAULTS drone, a ship for sale, UNDOCK.
 func _station_probe(st: StationScreen, id: StringName, hud: Rect2) -> Dictionary:
-	if st == null or ZoomLadder.busy() or st._cutaway != null or st._purge_prompt != null:
+	if st == null or ZoomLadder.busy() or st._cutaway != null or st._sale != null or st._purge_prompt != null:
 		return {}
 	if Router.dock != null and is_instance_valid(Router.dock):
 		return {}
@@ -2008,13 +2010,15 @@ func _station_probe(st: StationScreen, id: StringName, hud: Rect2) -> Dictionary
 			var box := Rect2(x0, y0, x1 - x0, y1 - y0).grow_individual(3.0, 6.0, 3.0, 6.0)
 			return {subject = st._scene.get_global_transform() * box, avoid = avoid}
 		&"hull_sale":
-			if st._tab != &"services" or st._yard_hull == null or st._scene == null or st._scene.deal.is_empty():
+			# the ship for sale itself, once the deck has powered on as far as the drones setting off
+			var ys := st._scene
+			if st._tab != &"services" or st._yard_hull == null or ys == null or (ys.placed[1] as Dictionary).is_empty():
 				return {}
-			var dt: YardDeal = st._scene.deal_tv
-			if dt == null or dt.reveal < 1.0:
+			if ys.powered_for() < float(YardScene.DRONES_AT.get(ys.level, 3.3)):
 				return {}
-			var tv := Rect2(dt.X, dt.Y - YardDeal.LID, dt.IW, dt.IH + YardDeal.LID)
-			return {subject = st._scene.get_global_transform() * tv, avoid = avoid}
+			var P: Dictionary = ys.placed[1]
+			return {subject = ys.get_global_transform() * Rect2(float(P["x0"]), float(P["top"]), float(P["w"]), float(P["h"])),
+				avoid = avoid}
 		&"undock":
 			# AFTER THE FIRST DECK'S LESSON, and not before this deck's own
 			if not DECK_HINTS.keys().any(func(k: StringName) -> bool: return seen(k)):
@@ -2030,7 +2034,7 @@ func _station_probe(st: StationScreen, id: StringName, hud: Rect2) -> Dictionary
 
 ## A deck's first-visit hint: its deck open, the dock landed, nothing over it, its main thing still.
 func _deck_probe(st: StationScreen, id: StringName) -> Dictionary:
-	if st == null or ZoomLadder.busy() or st._cutaway != null or st._purge_prompt != null:
+	if st == null or ZoomLadder.busy() or st._cutaway != null or st._sale != null or st._purge_prompt != null:
 		return {}
 	# (the camera in the lab's screen covers every deck)
 	if _lab_in(st):

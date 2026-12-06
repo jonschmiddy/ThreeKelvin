@@ -1151,9 +1151,9 @@ static func tut_view_rect(cur: Control) -> Rect2:
 		if page == null:
 			return Rect2()
 		var p := page.get_global_rect()
-		var cut := st._cutaway
+		var cut: CutawayView = st._cutaway if _cut_open(st._cutaway) else st._sale
 		if _cut_open(cut):
-			# (the deck's picture is zoomed round your ship under it: the cutaway's own)
+			# (the deck's picture is zoomed round a ship under it: the cutaway's own, or the one for sale's)
 			var cr := cut.get_global_rect()
 			var left := cut._hold_panel.get_global_rect().end.x
 			p = Rect2(Vector2(left, cr.position.y), Vector2(cr.end.x - left, cr.size.y))
@@ -1335,10 +1335,11 @@ static func _station_rects(st: StationScreen, out: Array) -> void:
 			continue
 		if k is BaseButton or k is Label or k is RichTextLabel:
 			out.append(k.get_global_rect())
-	for c: Control in [st._mine_hit, st._scene_hit, st._mine_slab, st._scene_slab]:
+	for c: Control in [st._mine_hit, st._scene_hit, st._mine_slab]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree():
 			out.append(c.get_global_rect())
 	_cutaway_rects(st._cutaway, out)
+	_cutaway_rects(st._sale, out)
 	# the board's app bar (its tabs), its ticker, a popup up on it, and every job
 	# note on it whole, real or drawn (`PostingBoard.job_rects`)
 	var bd := st._board
@@ -1366,9 +1367,6 @@ static func _station_rects(st: StationScreen, out: Array) -> void:
 			var x0 := minf(float(r["fx0"]), float(r["sx"])) - 3.0
 			var x1 := maxf(float(r["fx0"]) + float(r["fw"]), float(r["sx"]) + float(r["w"])) + 3.0
 			out.append(g * Rect2(Vector2(x0, float(r["fy0"]) - 3.0), Vector2(x1 - x0, float(r["sy"]) + float(r["h"]) + 6.0 - float(r["fy0"]))))
-	if ys.deal_tv != null:
-		var tv := ys.deal_tv
-		out.append(g * Rect2(Vector2(tv.X, tv.Y), Vector2(float(tv.IW), float(tv.IH))))
 
 
 ## Asked of the picture's own hit tests every 3 px, so nothing clickable is missed.

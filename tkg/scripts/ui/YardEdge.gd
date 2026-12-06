@@ -22,16 +22,17 @@ func _process(_d: float) -> void:
 		return
 	if not r.draw.is_connected(_dark):
 		r.draw.connect(_dark)
+	# (your cutaway or the ship for sale's, `YardSaleView`: either has the yard zoomed)
+	var zoomed := (screen._cutaway != null and is_instance_valid(screen._cutaway)) \
+		or (screen._sale != null and is_instance_valid(screen._sale))
 	# (the elevator's own place: the ladder's note of it, or learned while it
 	# stands in it)
 	if not screen._lad.is_empty() and not is_nan(float(screen._lad.get("rail_x", NAN))):
 		_rest_x = float(screen._lad.rail_x)
-	elif screen._rail_slide == null \
-			and (screen._cutaway == null or not is_instance_valid(screen._cutaway)):
+	elif screen._rail_slide == null and not zoomed:
 		_rest_x = r.position.x
 	# (not while the cutaway has the yard zoomed: the hall is not where it was)
-	var away := not is_nan(_rest_x) and r.position.x < _rest_x - 0.5 \
-		and (screen._cutaway == null or not is_instance_valid(screen._cutaway))
+	var away := not is_nan(_rest_x) and r.position.x < _rest_x - 0.5 and not zoomed
 	# The elevator fully away is not drawn, so the pan and flight never show it through.
 	var gone := away and r.position.x <= _rest_x - r.size.x + 0.5
 	# (and through the whole flight in, wherever its row puts it back for a

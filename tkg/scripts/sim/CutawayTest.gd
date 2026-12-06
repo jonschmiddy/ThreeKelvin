@@ -1412,8 +1412,8 @@ func _check_local() -> void:
 	# The esc menu's blur over the zoomed scene, with nothing of the cutaway under it.
 	var scrim := cut._scrim
 	var bar_top := sc.get_global_rect().end.y
-	_ok("the blur is the Esc menu's own shader, first under everything the cutaway draws, fully on (%.2f)" % float(cut._scrim_mat.get_shader_parameter(&"amount")),
-		cut.get_child(0) == scrim and cut._scrim_mat.shader == CutawayView.BACKDROP
+	_ok("the blur is the Esc menu's own shader on a fresh copy of the screen, first under everything the cutaway draws, fully on (%.2f)" % float(cut._scrim_mat.get_shader_parameter(&"amount")),
+		cut.get_child(0) is BackBufferCopy and cut.get_child(1) == scrim and cut._scrim_mat.shader == CutawayView.BACKDROP
 		and is_equal_approx(float(cut._scrim_mat.get_shader_parameter(&"amount")), 1.0))
 	_ok("it covers the scene, not the HUD above",
 		scrim.get_global_rect().is_equal_approx(cut.get_global_rect()) and cut.get_global_rect().end.y <= bar_top + 0.5

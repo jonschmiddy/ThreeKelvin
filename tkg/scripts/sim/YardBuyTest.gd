@@ -1,0 +1,382 @@
+extends Node
+
+## Buying the ship for sale with the deal TV gone (Jon's A, Dec 6): no TV in any hall; pointed at, its corners
+## and the hand; a click opens the cutaway's camera and its panel; TAKE IT pays the net and moves you as the TV's
+## did; short, the plate is dark; Esc and a click off it back out; a sold bay has nothing to click; another's claim
+## says GONE and backs out. Pointer events are pushed into the game's view. Why: docs/why/YardSaleView.md#open-it-like-yours
+
+const LEVELS := {
+	MapGen.Development.UNCLAIMED: "unclaimed", MapGen.Development.OUTPOST: "outpost",
+	MapGen.Development.SETTLEMENT: "settlement", MapGen.Development.CITY: "city", MapGen.Development.CAPITAL: "capital",
+}
+const WAIT := 240
+
+var h := Harness.new()
+var _tree: SceneTree
+var _at := Vector2.ZERO
+
+
+func _ready() -> void:
+	_tree = get_tree()
+	_run.call_deferred()
+
+
+func _run() -> void:
+	Router.animate_in_harness = true
+	await Harness.frames(_tree, 2)
+	_no_tv_anywhere()
+	for dev: int in LEVELS:
+		await _hall(dev)
+	await _take(MapGen.Development.UNCLAIMED)
+	await _short(MapGen.Development.CAPITAL)
+	await _back_out(MapGen.Development.CITY)
+	await _gone(MapGen.Development.OUTPOST)
+	await _tall_hold()
+	h.verdict("yardbuytest")
+	_tree.quit(h.code())
+
+
+## The TV is gone from the code, the bake and the art: no class, no `tvs` or `tv` dial, no picture.
+func _no_tv_anywhere() -> void:
+	var classes := ProjectSettings.get_global_class_list().map(func(c: Dictionary) -> String: return String(c["class"]))
+	h._ok("no YardDeal class (the deal TV's) in the game", not classes.has("YardDeal"))
+	var doc := YardScene.doc()
+	h._ok("the installed yard.json has no TVs and no TV dial", not doc.has("tvs") and not (doc.get("dial", {}) as Dictionary).has("tv"))
+	var pics := Array(DirAccess.get_files_at(YardLight.DIR)).filter(func(f: String) -> bool: return f.begins_with("tv_"))
+	h._ok("no TV pictures in the yard's art (%d)" % pics.size(), pics.is_empty())
+
+
+## The station at a level with `hull` on the blocks (a medium Korvan by default), its Shipyard on show.
+func _station(dev: int, hull: HullData = null, credits: int = 5000) -> StationScreen:
+	Rng.forced = 5151 + dev
+	Run.start_new_run(&"korvan", 1)
+	await Harness.frames(_tree, 2)
+	var here: MapGen.MapNode = Run.node_at()
+	here.type = MapGen.NodeType.STATION
+	here.development = dev as MapGen.Development
+	here.security = 4
+	here.berths.clear()
+	here.manufacturer = &""
+	here.shop_hull = hull if hull != null else DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM), 2)
+	here.taken.clear()
+	here.stocked = true
+	Run.add_credits(credits - Run.credits)
+	Router.park_at_station(here)
+	Router.show_station()
+	await Harness.frames(_tree, 2)
+	var st := Router.current as StationScreen
+	if st == null:
+		return null
+	st._show_tab(&"services")
+	while st.deck_changing() or ZoomLadder.busy() or st._rail_slide != null:
+		await _tree.process_frame
+	await Harness.frames(_tree, 10)
+	return st
+
+
+func _push(e: InputEvent) -> void:
+	GameShell.input_target(_tree).push_input(e)
+
+
+func _move(p: Vector2) -> void:
+	GameShell.input_target(_tree).notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+	var mm := InputEventMouseMotion.new()
+	mm.position = p
+	mm.global_position = p
+	mm.relative = p - _at
+	_at = p
+	_push(mm)
+	await Harness.frames(_tree, 2)
+
+
+func _click(p: Vector2) -> void:
+	await _move(p)
+	for down: bool in [true, false]:
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_BUTTON_LEFT
+		mb.pressed = down
+		mb.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		mb.position = p
+		mb.global_position = p
+		_push(mb)
+		await Harness.frames(_tree, 1)
+	await Harness.frames(_tree, 2)
+
+
+## A click on a button as a hand makes it: the pointer onto it first, which a pushed motion does not tell a
+## headless window (`FirstRunFilm._click` does the same).
+func _press(b: Button) -> void:
+	var p := b.get_global_rect().get_center().round()
+	await _move(p)
+	b.notification(Control.NOTIFICATION_MOUSE_ENTER)
+	await _click(p)
+	if is_instance_valid(b):
+		b.notification(Control.NOTIFICATION_MOUSE_EXIT)
+
+
+func _esc() -> void:
+	var k := InputEventKey.new()
+	k.keycode = KEY_ESCAPE
+	k.pressed = true
+	_push(k)
+	await Harness.frames(_tree, 1)
+
+
+## A point on the hull's own pixels near its middle, on screen.
+func _hull_point(v: ShipView) -> Vector2:
+	var r := v.ship_rect()
+	var c := r.get_center()
+	for dy in range(0, int(r.size.y * 0.5), 2):
+		for sgn: int in [1, -1]:
+			var p := c + Vector2(0.0, float(dy * sgn))
+			if CutawayView.on_hull(v, p):
+				return (v.get_global_transform() * p).round()
+	return (v.get_global_transform() * c).round()
+
+
+func _until(cond: Callable) -> bool:
+	for i in WAIT:
+		if cond.call():
+			return true
+		await _tree.process_frame
+	return bool(cond.call())
+
+
+func _open(st: StationScreen) -> YardSaleView:
+	await _click(_hull_point(st._scene_ship))
+	await _until(func() -> bool: return st._sale != null and is_instance_valid(st._sale) and st._sale.t >= 1.0)
+	await Harness.frames(_tree, 3)
+	return st._sale
+
+
+## One hall: no TV in it, the corners and the hand on the hull, a click opens the camera and the panel, every
+## figure on the panel the hover card's and the deal the TV's, nothing on the panel overlapping.
+func _hall(dev: int) -> void:
+	var lv: String = LEVELS[dev]
+	var st := await _station(dev)
+	if not h._ok("%s: the Shipyard is up with a ship for sale" % lv, st != null and st._scene != null and st._scene_ship != null):
+		return
+	var y := st._scene
+	h._ok("%s: no deal TV on the deck (no `deal_tv`, no Foot layer)" % lv, not ("deal_tv" in y) and y.find_child("Foot", false, false) == null)
+	await _move(Vector2(600, 520))
+	h._ok("%s: at rest, no corners on the ship for sale" % lv, not st._sale_outline.visible)
+	await _move(_hull_point(st._scene_ship))
+	h._ok("%s: pointed at, its four corners and the hand" % lv, st._sale_outline.visible
+		and st._scene_hit.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND)
+	h._ok("%s: pointing moves nothing (no card, the ship where it stood)" % lv, st._mine_slab == null or not st._mine_slab.visible)
+	var sale := await _open(st)
+	if not h._ok("%s: a click opens it" % lv, sale != null):
+		return
+	h._ok("%s: the cutaway's camera: the yard pushed in %dx onto it, the backdrop broken up" % [lv, sale.k],
+		absf(y.scale.x - float(sale.k)) < 0.01 and sale._scrim_mat.get_shader_parameter(&"amount") > 0.99)
+	h._ok("%s: the panel in over the elevator, the elevator out" % lv, sale._hold_panel.position.x == 0.0
+		and st._rail != null and st._rail.position.x <= -st._rail.size.x)
+	h._ok("%s: the names over the ships off, its reflection off" % lv, y.names_off and y.hide_sale)
+	h._ok("%s: the HUD stays" % lv, Router.hud != null and Router.hud.is_visible_in_tree())
+	_figures(lv, st, sale)
+	_fits(lv, sale)
+	await _esc()
+	await _until(func() -> bool: return st._sale == null)
+	h._ok("%s: Esc backs out, the yard back at 1x, the names back" % lv, st._sale == null
+		and absf(y.scale.x - 1.0) < 0.01 and not y.names_off and not y.hide_sale)
+
+
+## Its name and manufacturer, its hold, seven gauges against yours (the hover card's sums), mounts, hand, perk; the
+## deal from `Market` as `StationScreen._on_action` pays it.
+func _figures(lv: String, st: StationScreen, sale: YardSaleView) -> void:
+	var hull := st._yard_hull
+	var n := Run.node_at()
+	h._ok("%s: its name and manufacturer (%s · %s)" % [lv, sale._name.text, sale._class.text], sale._name.text == hull.name.to_upper()
+		and sale._class.text.begins_with(DB.manufacturer_name(hull.manufacturer).to_upper() if DB.manufacturers.has(hull.manufacturer)
+			else "UNBRANDED SALVAGE"))
+	h._ok("%s: its hold empty, as wide and deep as its own (%dx%d)" % [lv, sale.hold_box.cols, sale.hold_box.rows],
+		sale.hold_box.cols == hull.hold_grid.x and sale.hold_box.rows == hull.hold_grid.y)
+	var theirs := Run.hull_attributes(hull)
+	var base := Run.hull_attributes(Run.hull)
+	var same := sale._sale_attrs._rows.size() == 7 and theirs.size() == 7
+	for i in mini(7, sale._sale_attrs._rows.size()):
+		var c := sale._sale_attrs._rows[i]
+		same = same and c.value == int(theirs[i].value) and c.base == int(base[i].value)
+	h._ok("%s: seven gauges, its against yours (gain white, loss slashed)" % lv, same)
+	h._ok("%s: mounts, cards a turn (%s)" % [lv, sale._hand.text], sale._mounts_row.get_child_count() == 4
+		and sale._hand.text.begins_with("%d CARDS A TURN" % hull.hand_size))
+	h._ok("%s: its perk" % lv, sale._perk_box.get_child_count() == 2 * hull.perks().size())
+	var ask := Market.hull_price(n, hull)
+	var trade := Market.hull_bid(n, Run.hull)
+	var d := sale.deal
+	h._ok("%s: ASKING %d, your ship's trade-in -%d, the net %d (%s)" % [lv, ask, trade, maxi(0, ask - trade), sale._net.text],
+		int(d.ask) == ask and int(d.trade) == trade and int(d.price) == maxi(0, ask - trade)
+		and sale._net.text == "%d CR" % maxi(0, ask - trade))
+	h._ok("%s: TAKE IT lit (credits %d)" % [lv, Run.credits], sale.key.on and not sale.key.disabled)
+
+
+## Nothing on the panel overlaps another thing on it, and the panel is whole on the screen.
+func _fits(lv: String, sale: YardSaleView) -> void:
+	var pr := sale._hold_panel.get_global_rect()
+	var screen := sale.get_global_rect()
+	var boxes: Array[Rect2] = []
+	var names: Array[String] = []
+	for c in sale._hold_panel.find_children("*", "Control", true, false):
+		var k := c as Control
+		if not k.is_visible_in_tree() or k.size.x <= 0.0 or k.size.y <= 0.0:
+			continue
+		if k is Label or k is Button or k is YardSaleView.EmptyHold or k is AttrBlock.Cells:
+			if k is Label and (k as Label).text == "":
+				continue
+			var r := k.get_global_rect()
+			if k is Label:
+				var f := (k as Label).get_theme_font(&"font")
+				var fs := (k as Label).get_theme_font_size(&"font_size")
+				var w := f.get_multiline_string_size((k as Label).text, HORIZONTAL_ALIGNMENT_LEFT, r.size.x if (k as Label).autowrap_mode != TextServer.AUTOWRAP_OFF else -1, fs).x
+				if (k as Label).horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+					r = Rect2(Vector2(r.end.x - minf(w, r.size.x), r.position.y), Vector2(minf(w, r.size.x), r.size.y))
+				else:
+					r.size.x = minf(w, r.size.x)
+			boxes.append(r)
+			names.append((k as Label).text if k is Label else ((k as Button).text if k is Button else k.get_class()))
+	var bad: Array[String] = []
+	for i in boxes.size():
+		if not pr.grow(0.5).encloses(boxes[i]):
+			bad.append("%s outside the panel" % names[i])
+		for j in range(i + 1, boxes.size()):
+			if boxes[i].grow(-0.5).intersects(boxes[j].grow(-0.5)):
+				bad.append("%s over %s" % [names[i], names[j]])
+	h._ok("%s: nothing on the panel overlaps or leaves it (%d boxes; %s)" % [lv, boxes.size(), bad.slice(0, 4)], bad.is_empty())
+	h._ok("%s: the panel whole on the screen (%s in %s)" % [lv, pr, screen], screen.grow(0.5).encloses(pr)
+		and sale._hold_panel.get_combined_minimum_size().y <= screen.size.y + 0.5)
+
+
+## TAKE IT: the net paid, the hull yours, the move opened over the yard, the camera shut under it; the same
+## sum and the same transfer `StationScreen._on_action("take_hull")` makes for the TV.
+func _take(dev: int) -> void:
+	var lv: String = LEVELS[dev]
+	var st := await _station(dev)
+	if st == null or st._scene_ship == null:
+		h._ok("%s: a ship for sale to take" % lv, false)
+		return
+	var n := Run.node_at()
+	var hull := st._yard_hull
+	var old := Run.hull
+	var net := maxi(0, Market.hull_price(n, hull) - Market.hull_bid(n, Run.hull))
+	var cr := Run.credits
+	var sale := await _open(st)
+	if not h._ok("%s: open for TAKE IT" % lv, sale != null):
+		return
+	await _press(sale.key)
+	await _until(func() -> bool: return Run.hull == hull and st._sale == null)
+	h._ok("%s: TAKE IT pays the net (%d -> %d, net %d)" % [lv, cr, Run.credits, net], Run.credits == cr - net)
+	h._ok("%s: the hull is yours, the old one left at the pad (%s -> %s)" % [lv, old.name, Run.hull.name],
+		Run.hull == hull and Run.old_hull == old and n.taken.has(MapGen.OPTION_SHOP_HULL))
+	var moved := false
+	if Router.dock != null and is_instance_valid(Router.dock):
+		moved = Router.dock.find_children("*", "TransferScreen", true, false).size() > 0 or Router.move_open()
+	h._ok("%s: the move opens over the yard (Router.show_transfer)" % lv, moved)
+	h._ok("%s: the camera shut under it, the yard at 1x" % lv, st._sale == null and absf(st._scene.scale.x - 1.0) < 0.01)
+	Router.leave_transfer()
+	await Harness.frames(_tree, 4)
+
+
+## Short of the net: the net red, SHORT and by how much, the plate dark; a click on it pays nothing and opens nothing.
+func _short(dev: int) -> void:
+	var lv: String = LEVELS[dev]
+	var st := await _station(dev)
+	if st == null or st._scene_ship == null:
+		h._ok("%s: a ship for sale" % lv, false)
+		return
+	var n := Run.node_at()
+	var net := maxi(0, Market.hull_price(n, st._yard_hull) - Market.hull_bid(n, Run.hull))
+	Run.add_credits(net - 119 - Run.credits)
+	var cr := Run.credits
+	var old := Run.hull
+	var sale := await _open(st)
+	if not h._ok("%s: open while short" % lv, sale != null):
+		return
+	h._ok("%s: the net red, SHORT 119, the plate dark (%s)" % [lv, sale._short.text], sale._short.text == "SHORT 119"
+		and sale._net.get_theme_color(&"font_color") == UITheme.LEAVE and not sale.key.on and sale.key.disabled)
+	var taped := Audio.taping
+	Audio.taping = true
+	Audio.tape.clear()
+	await _press(sale.key)
+	await Harness.frames(_tree, 10)
+	var thud := Audio.tape.any(func(e: Array) -> bool: return e[0] == &"ui_denied")
+	Audio.taping = taped
+	h._ok("%s: a click on the dark plate thuds and pays nothing (credits %d -> %d)" % [lv, cr, Run.credits],
+		thud and Run.credits == cr and Run.hull == old and not Router.move_open() and st._sale != null)
+	Run.add_credits(net + 10 - Run.credits)
+	await Harness.frames(_tree, 3)
+	h._ok("%s: paid up, the plate lights and SHORT goes" % lv, sale.key.on and sale._short.text == "")
+	await _esc()
+	await _until(func() -> bool: return st._sale == null)
+
+
+## A click anywhere off the ship and its panel backs out; on the ship it does not.
+func _back_out(dev: int) -> void:
+	var lv: String = LEVELS[dev]
+	var st := await _station(dev)
+	if st == null or st._scene_ship == null:
+		h._ok("%s: a ship for sale" % lv, false)
+		return
+	var sale := await _open(st)
+	if not h._ok("%s: open" % lv, sale != null):
+		return
+	await _click(_hull_point(sale._ship))
+	await Harness.frames(_tree, 10)
+	h._ok("%s: a click on the ship keeps it open" % lv, st._sale != null and st._sale.is_open())
+	var off := Vector2(sale._hold_panel.get_global_rect().end.x + 12.0, sale.get_global_rect().position.y + 12.0)
+	await _click(off)
+	await _until(func() -> bool: return st._sale == null)
+	h._ok("%s: a click off the ship and its panel backs out" % lv, st._sale == null and absf(st._scene.scale.x - 1.0) < 0.01)
+
+
+## Co-op: another player's TAKE IT lands while you look: GONE, who flies it, the plate dark, then the camera backs
+## out and the bay is empty -- no stands, no name, nothing to click.
+func _gone(dev: int) -> void:
+	var lv: String = LEVELS[dev]
+	var st := await _station(dev)
+	if st == null or st._scene_ship == null:
+		h._ok("%s: a ship for sale" % lv, false)
+		return
+	var n := Run.node_at()
+	var at := _hull_point(st._scene_ship)
+	var sale := await _open(st)
+	if not h._ok("%s: open" % lv, sale != null):
+		return
+	var cr := Run.credits
+	var old := Run.hull
+	Net.roster[7] = {"name": "Kevin"}
+	Net.claims[n.index] = {MapGen.OPTION_SHOP_HULL: 7}
+	Sig.party_map_changed.emit()
+	await Harness.frames(_tree, 3)
+	h._ok("%s: GONE, KEVIN IS FLYING IT, the plate dark (%s / %s)" % [lv, sale._short.text, sale._foot.text],
+		st._sale == sale and sale._short.text == "GONE" and sale._foot.text == "KEVIN IS FLYING IT." and not sale.key.on)
+	await _until(func() -> bool: return st._sale == null)
+	h._ok("%s: then the camera backs out on its own" % lv, st._sale == null)
+	await Harness.frames(_tree, 4)
+	h._ok("%s: nothing paid, nothing moved" % lv, Run.credits == cr and Run.hull == old)
+	h._ok("%s: the bay sold: no ship, no stands, nothing to click" % lv, st._scene_ship == null and st._scene_hit == null
+		and (st._scene.placed[1] as Dictionary).is_empty() and not st.sale_ready())
+	await _click(at)
+	await Harness.frames(_tree, 6)
+	h._ok("%s: a click where it stood opens nothing" % lv, st._sale == null)
+	Net.claims.erase(n.index)
+	Net.roster.erase(7)
+
+
+## A heavy frame's hold, the tallest there is, still leaves the deal and TAKE IT on the panel.
+func _tall_hold() -> void:
+	var tall: HullData = null
+	for mid: StringName in DB.manufacturers:
+		var hh := DB.hull_for(mid, HullData.Weight.HEAVY)
+		if hh != null and (tall == null or hh.hold_grid.y > tall.hold_grid.y):
+			tall = hh
+	var st := await _station(MapGen.Development.SETTLEMENT, DB.at_tier(tall, 2))
+	if st == null or st._scene_ship == null:
+		h._ok("a heavy frame for sale", false)
+		return
+	var sale := await _open(st)
+	if not h._ok("the heavy %s opens (hold %s)" % [tall.name, tall.hold_grid], sale != null):
+		return
+	_fits("heavy %s" % tall.name, sale)
+	h._ok("its hold drawn at %d px a cell" % sale.hold_box.cell, sale.hold_box.cell in YardSaleView.HOLD_CELLS)
+	await _esc()
+	await _until(func() -> bool: return st._sale == null)

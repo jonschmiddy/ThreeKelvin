@@ -64,13 +64,15 @@ var _purge_prompt: Control
 var _scene: YardScene
 ## What the ships on the blocks are, so a refresh knows whether to stand them again.
 var _yard_ships_key := ""
-## The hull the TV's deal is for.
+## The hull for sale in the yard, while it is.
 var _yard_hull: HullData = null
 var _scene_ship: ShipView
 ## Your own ship, standing in the left berth with its parts on it.
 var _mine_view: ShipView
 var _scene_hit: Control
-var _scene_slab: Control
+## The ship for sale opened (`YardSaleView`, Jon's A, Dec 6), and the corners pointing at it shows.
+var _sale: YardSaleView = null
+var _sale_outline: CutawayView.Outline = null
 ## What kind of place this is, in its own words.
 ## The count line under each deck name, refreshed with everything else.
 var _deck_note: Dictionary = {}
@@ -288,7 +290,6 @@ func _yard_box(n: MapGen.MapNode) -> Control:
 	box.add_child(_scene)
 	_scene.setup()
 	_scene.service.connect(_on_yard_service)
-	_scene.take.connect(_on_yard_take)
 	_yard_ships_key = ""
 	# The deck may already be the one on screen: the yard is built on the first
 	# refresh, after the station opened on it.
@@ -309,11 +310,11 @@ func _yard_ships(h: HullData) -> void:
 		return
 	# not under the cutaway, which hides this ship: every part moved in there
 	# would bake a second one into the zoomed yard (#34). Its close stands them.
-	if is_instance_valid(_cutaway):
+	if is_instance_valid(_cutaway) or is_instance_valid(_sale):
 		return
 	_yard_ships_key = key
 	var box := _scene.get_parent() as Control
-	for c: Control in [_mine_hit, _mine_slab, _scene_hit, _scene_slab]:
+	for c: Control in [_mine_hit, _mine_slab, _scene_hit]:
 		if c != null and is_instance_valid(c):
 			c.queue_free()
 	_mine_view = null
@@ -321,7 +322,6 @@ func _yard_ships(h: HullData) -> void:
 	_mine_slab = null
 	_scene_ship = null
 	_scene_hit = null
-	_scene_slab = null
 	if Run.hull != null:
 		# PASSIVE: a picture of your ship from
 		# `ShipBuild.fitted_out` and `MountPoints`, not an editor.
@@ -359,15 +359,14 @@ func _yard_ships(h: HullData) -> void:
 	if h != null:
 		var hit := Control.new()
 		hit.mouse_filter = Control.MOUSE_FILTER_STOP
-		hit.mouse_entered.connect(_on_ship_hover.bind(true))
-		hit.mouse_exited.connect(_on_ship_hover.bind(false))
+		hit.mouse_exited.connect(_on_sale_leave)
+		hit.gui_input.connect(_on_sale_input)
 		box.add_child(hit)
 		_scene_hit = hit
-		_scene_slab = _offer_slab(h, Run.hull, h.name.to_upper())
-		_scene_slab.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		_scene_slab.z_index = SLAB_Z
-		_scene_slab.visible = false
-		box.add_child(_scene_slab)
+		_sale_outline = CutawayView.Outline.new()
+		_sale_outline.view = _scene_ship
+		_sale_outline.visible = false
+		_scene_ship.add_child(_sale_outline)
 	_add_mine_slab(box, h)
 	_place_scene_ship.call_deferred()
 
@@ -378,7 +377,7 @@ func _place_scene_ship() -> void:
 		return
 	var views: Array = [_mine_view, _scene_ship]
 	var hits: Array = [_mine_hit, _scene_hit]
-	var slabs: Array = [_mine_slab, _scene_slab]
+	var slabs: Array = [_mine_slab, null]
 	for i in 2:
 		var P: Dictionary = _scene.placed[i]
 		var v: ShipView = views[i]
@@ -394,12 +393,6 @@ func _place_scene_ship() -> void:
 ## A ship's stats card draws over A.S.H.'s outline (z 49) and a hint card
 ## (100): the player pointing at a ship is reading the ship.
 const SLAB_Z := 101
-
-
-## Pointing at the ship swaps the hint for the numbers.
-func _on_ship_hover(on: bool) -> void:
-	if _scene_slab != null:
-		_scene_slab.visible = on
 
 
 ## A signed change column: gauges misread when the manufacturer accent was itself red.
@@ -1638,30 +1631,15 @@ func _refresh_header(n: MapGen.MapNode) -> void:
 
 
 ## Work only: what the station does to your ship. The hold and its worth are the Exchange's.
-
-
-## Work only: what the station does to your ship. The hold and its worth are the Exchange's.
-
-
 func _refresh_services(n: MapGen.MapNode) -> void:
 	var h: HullData = n.shop_hull
 	var up := h != null and not n.taken.has(MapGen.OPTION_SHOP_HULL)
-	# Built once; a refresh only says what changed, or the drones and TV would restart.
+	# Built once; a refresh only says what changed, or the drones would restart.
 	if _scene == null or not is_instance_valid(_scene):
 		Widgets.clear(_hull_offer)
 		_hull_offer.add_child(_yard_box(n))
 	_yard_ships(h if up else null)
 	_yard_hull = h if up else null
-
-	# The deal is a receipt on the TV: the ask, your
-	# ship's worth, and the difference, over TAKE IT.
-	if up:
-		var ask := Market.hull_price(n, h)
-		var part_ex := Market.hull_bid(n, Run.hull)
-		var price: int = maxi(0, ask - part_ex)
-		_scene.set_deal({"ask": ask, "trade": part_ex, "price": price, "ok": Run.credits >= price})
-	else:
-		_scene.set_deal({})
 
 	# Four drone services at the old machines' prices;
 	# a drone with nothing left says why and flies off.
@@ -1681,10 +1659,6 @@ func _refresh_services(n: MapGen.MapNode) -> void:
 	for o: Dictionary in offers:
 		o["ok"] = Run.credits >= int(o["cost"])
 	_scene.set_offers(offers)
-
-
-
-## The shelf: a chassis if one is for sale, then whatever parts are left on it.
 
 
 ## One ink for the five controls that commit; disabled
@@ -1855,10 +1829,14 @@ func _on_yard_service(i: int) -> void:
 	_refresh()
 
 
-## TAKE IT, on the TV.
+## TAKE IT, on the ship for sale's panel: claim, pay the net, the move; on a win the camera shuts under it.
 func _on_yard_take() -> void:
-	if _yard_hull != null:
-		_on_action("take_hull", _yard_hull)
+	var h := _yard_hull
+	if h == null:
+		return
+	await _on_action("take_hull", h)
+	if Run.hull == h and _sale != null and is_instance_valid(_sale):
+		_sale.close_now()
 
 
 func _repair(amount: int) -> void:
@@ -2447,32 +2425,54 @@ func deck_subject(tab: StringName) -> Rect2:
 
 ## Whether your ship can be opened up here now: on the yard, nothing over it.
 func cutaway_ready() -> bool:
-	return Run.hull != null and _cutaway == null and _mine_view != null and is_instance_valid(_mine_view) \
+	return Run.hull != null and _cutaway == null and _sale == null and _mine_view != null and is_instance_valid(_mine_view) \
 		and _mine_view.is_visible_in_tree() and (Router.dock == null or not is_instance_valid(Router.dock))
 
 
-## The pointer on your ship in the yard: the amber outline on its own pixels, and
-## a click opens it up -- or, when it cannot be, the thud a dead button makes.
-func _on_mine_input(e: InputEvent) -> void:
-	if _mine_view == null or not is_instance_valid(_mine_view):
-		return
+## Whether the ship for sale can be opened now: on the yard, nothing over it.
+func sale_ready() -> bool:
+	return _yard_hull != null and _cutaway == null and _sale == null and _scene_ship != null \
+		and is_instance_valid(_scene_ship) and _scene_ship.is_visible_in_tree() and (Router.dock == null or not is_instance_valid(Router.dock))
+
+
+## A ship in the yard under the pointer: its amber corners on its own pixels while it can be opened, and the
+## hand. 1 for a click that opens it, -1 for one that cannot (the thud a dead button makes), else 0.
+func _ship_pointer(e: InputEvent, v: ShipView, hit: Control, mark: CutawayView.Outline, ready: bool) -> int:
 	var mev := e as InputEventMouse
-	if mev == null:
-		return
-	var at := _mine_view.get_global_transform().affine_inverse() * (_mine_hit.get_global_transform() * mev.position)
-	var on := CutawayView.on_hull(_mine_view, at)
-	var ready := cutaway_ready()
-	if _mine_outline != null and (on and ready) != _mine_outline.visible:
-		_mine_outline.visible = on and ready
-		_mine_outline.queue_redraw()
-	_mine_hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on and ready else Control.CURSOR_ARROW
+	if v == null or not is_instance_valid(v) or hit == null or mev == null:
+		return 0
+	var on := CutawayView.on_hull(v, v.get_global_transform().affine_inverse() * (hit.get_global_transform() * mev.position))
+	if mark != null and (on and ready) != mark.visible:
+		mark.visible = on and ready
+		mark.queue_redraw()
+	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on and ready else Control.CURSOR_ARROW
 	var mb := e as InputEventMouseButton
 	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT or not on:
-		return
-	_mine_hit.accept_event()
+		return 0
+	hit.accept_event()
 	if not ready:
-		denied_clicks += 1
 		Audio.denied()
+		return -1
+	return 1
+
+
+## The ship for sale: a click opens it (`open_sale`).
+func _on_sale_input(e: InputEvent) -> void:
+	if _ship_pointer(e, _scene_ship, _scene_hit, _sale_outline, sale_ready()) > 0:
+		open_sale()
+
+
+func _on_sale_leave() -> void:
+	if _sale_outline != null and is_instance_valid(_sale_outline):
+		_sale_outline.visible = false
+
+
+## Your own ship: a click opens it up (`open_cutaway`).
+func _on_mine_input(e: InputEvent) -> void:
+	var r := _ship_pointer(e, _mine_view, _mine_hit, _mine_outline, cutaway_ready())
+	if r < 0:
+		denied_clicks += 1
+	if r <= 0:
 		return
 	# THE PAD LOADED: the move, not the cutaway. Your things on the pad are what
 	# holds UNDOCK shut and the cutaway cannot see them (`Router.show_transfer`).
@@ -2967,6 +2967,30 @@ func open_cutaway() -> CutawayView:
 			_scene.queue_redraw()
 			_yard_ships(_yard_hull))
 	return _cutaway
+
+
+## Open the ship for sale the way yours opens (Jon's A, Dec 6): the same camera, its own panel. Public for the harnesses.
+## Why: docs/why/YardSaleView.md#open-it-like-yours
+func open_sale() -> YardSaleView:
+	if not sale_ready():
+		return null
+	rail_land()
+	_on_sale_leave()
+	_sale = YardSaleView.open_sale(self, _scene_ship, _yard_hull, Run.node_at(), _on_yard_take)
+	_sale.scenes = [_scene]
+	if _rail != null:
+		_sale.slide_out = [_rail]
+	_scene.hide_sale = true
+	_scene.names_off = true
+	_scene.queue_redraw()
+	_sale.closed.connect(func() -> void:
+		_sale = null
+		if _scene != null and is_instance_valid(_scene):
+			_scene.hide_sale = false
+			_scene.names_off = false
+			_scene.queue_redraw()
+			_refresh())
+	return _sale
 
 
 ## One number per station, so it looks the same each visit and the next one along does not.

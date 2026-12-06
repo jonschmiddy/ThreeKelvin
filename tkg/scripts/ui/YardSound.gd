@@ -3,22 +3,9 @@ extends Node
 
 ## As Jon set it on the Yard Drones sound panel (v46). Levels are baked in: 0 dB on Ambient.
 ## None of it plays in the sim or a headless run. The hall's bed, the welder and the rest of the room are the
-## deck's (`StationSound`, Jon's Nov 26 picks); this keeps the TV's power-on and flicker, the drones and their work.
+## deck's (`StationSound`, Jon's Nov 26 picks); this keeps the drones and their work.
 ## Why: docs/why/YardSound.md#yard-sound
 
-const POWER_ON_SOUNDS := {
-	"unclaimed": [[0.3, &"lab_unclaimed_bulb"], [0.6, &"lab_unclaimed_bulb"], [1.0, &"lab_unclaimed_bulb"],
-		[1.1, &"lab_unclaimed_bulb"], [1.2, &"lab_unclaimed_bulb"], [1.6, &"lab_unclaimed_screen"], [2.2, &"lab_unclaimed_static"]],
-	"outpost": [[1.12, &"lab_outpost_status"], [1.36, &"lab_outpost_status"], [1.6, &"lab_outpost_status"],
-		[2.1, &"lab_outpost_screen"], [2.7, &"lab_outpost_static"]],
-	"settlement": [[0.3, &"lab_settlement_lamp"], [1.7, &"lab_settlement_screen"], [2.75, &"lab_settlement_static"]],
-	"city": [[0.3, &"lab_city_hood"], [2.3, &"lab_monitor_pop"], [2.9, &"lab_city_screen"]],
-	"capital": [[0.3, &"lab_capital_bar"], [1.5, &"lab_capital_tanks"], [2.2, &"lab_monitor_pop"], [3.0, &"lab_capital_glass"]],
-}
-const FLICKS := {
-	"unclaimed": [&"lab_unclaimed_flicker"], "outpost": [&"lab_outpost_flicker"], "settlement": [&"lab_settlement_flicker"],
-	"city": [&"lab_city_flicker_a", &"lab_city_flicker_b"], "capital": [],
-}
 const WORK := {0: [&"yard_patch_1", &"yard_patch_2"], 1: [&"yard_repair_1", &"yard_repair_2"],
 	2: [&"yard_refuel_2", &"yard_refuel_3"], 3: [&"yard_faults_2", &"yard_faults_3"]}
 ## The drones' whir, six semitones down, and how far it winds down as they brake.
@@ -31,15 +18,8 @@ var _cache: Dictionary = {}
 var _pan: Array[AudioStreamPlayer] = []
 var _pan_bus: Array[StringName] = []
 var _pnext := 0
-## Each flickering light's voice, so the next slice cuts the last off.
-var _flick: Dictionary = {}
-var _flick_tw: Dictionary = {}
-var _flick_turn := 0
 ## The drones winding down: [player, started, rate, gain].
 var _winding: Array = []
-var _heard := 0
-var _tp := 0.0
-var _powered := false
 var _last_work: Dictionary = {}
 var _was_visible := false
 
@@ -96,54 +76,6 @@ func _stream(name: StringName, dir: String = "sfx") -> AudioStream:
 func _taped(name: StringName) -> void:
 	if Audio.taping:
 		Audio.tape.append([name, Time.get_ticks_msec(), 0.0, 1.0])
-
-
-## `settled`: the power-on was heard earlier this docking, so none of it again.
-func power_on(tp: float, settled: bool = false) -> void:
-	_tp = tp
-	_powered = true
-	_heard = POWER_ON_SOUNDS.get(scene.level, []).size() if settled else 0
-
-
-## Each tick of the yard's clock: the TV's power-on sounds that are due. The tired lamps' dropouts are
-## silent now (Jon's Nov 26 pick had none; the bulb's pop is the room's), the room itself `StationSound`'s.
-func tick(_t: float, tb: float) -> void:
-	if YardScene.pin_clock >= 0.0:
-		return
-	var plan: Array = POWER_ON_SOUNDS.get(scene.level, [])
-	while _powered and _heard < plan.size() and float(plan[_heard][0]) <= tb:
-		Audio.play(plan[_heard][1], 0.0)
-		_heard += 1
-
-
-func flick(key: String, strong: bool = false) -> void:
-	var names: Array = FLICKS.get(scene.level, [])
-	if names.is_empty():
-		return
-	var name: StringName = names[_flick_turn % names.size()]
-	_flick_turn += 1
-	var s := _stream(name)
-	if s == null:
-		return
-	var p: AudioStreamPlayer = _flick.get(key)
-	if p == null:
-		p = _player(&"Ambient")
-		_flick[key] = p
-	# A repeat flick on the same light must not be cut by the last one's fade.
-	var old_tw: Tween = _flick_tw.get(key)
-	if old_tw != null:
-		old_tw.kill()
-	p.stop()
-	var dur := 0.12 if strong else 0.07
-	var g := 0.55 if strong else 0.32
-	p.stream = s
-	p.volume_db = linear_to_db(g)
-	p.play(0.01 + randf() * 0.22)
-	var tw := create_tween()
-	tw.tween_method(func(v: float) -> void: p.volume_db = linear_to_db(maxf(v, 0.0001)), g, 0.0001, dur)
-	tw.tween_callback(p.stop)
-	_flick_tw[key] = tw
-	_taped(name)
 
 
 func _panned(name: StringName, x: float) -> AudioStreamPlayer:
@@ -233,8 +165,3 @@ func _hush() -> void:
 			t.tween_property(p, ^"volume_db", -40.0, 0.12)
 			t.tween_callback(p.stop)
 	_winding.clear()
-	var names: Array[StringName] = []
-	for e: Array in POWER_ON_SOUNDS.get(scene.level, []):
-		if not names.has(e[1]):
-			names.append(e[1])
-	Audio.hush(names)

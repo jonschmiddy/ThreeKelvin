@@ -6,7 +6,6 @@ extends Control
 ## Why: docs/why/YardScene.md#shipyard-scene
 
 signal service(i: int)
-signal take()
 
 const W := 766
 const H := 482
@@ -22,7 +21,7 @@ const NAME_SALE := Color("#dce9f7")
 const NAME_SUB := Color("#d6dee9")
 const NAME_OUT := Color("#05070b")
 
-## The clock held at this many seconds after the TV powered on, for
+## The clock held at this many seconds after the deck powered on, for
 ## `stationshot yardclock=`: a yard caught at a known moment. Below zero it runs.
 static var pin_clock := -1.0
 ## The drawn picture only, unlit, for the harness to set against Jon's halls.
@@ -106,22 +105,20 @@ var _back: Control
 var _shipl: Control
 var _ships: Control
 var _front: Control
-var _foot: Control
 var _over: Control
 var _p_wall: YardPaint
 var _p_back: YardPaint
 var _p_ship: YardPaint
 var _p_front: YardPaint
-var _p_foot: YardPaint
 var _p_over: YardPaint
 
 var _clock := 0.0
 var _tick_n := -1
-## When the TV powered on, on this clock.
+## When the deck powered on, on this clock.
 var _tp := 0.0
 var _powered := false
-## How long ago a yard already on this docking powered on: the TV's reveal and
-## the drones' arrival long over.
+## How long ago a yard already on this docking powered on: the drones' arrival
+## long over.
 const SETTLED := 60.0
 ## This tick's time, and the time since the last tick.
 var _t := 0.0
@@ -150,9 +147,8 @@ var hull_top := PackedInt32Array()
 var hull_bot := PackedInt32Array()
 
 var _font: Font
-## The yard's working parts: the drones, the deal TV, and everyone on the floor.
+## The yard's working parts: the drones, and everyone on the floor.
 var drones: YardDrones = null
-var deal_tv: YardDeal = null
 var life: YardLife = null
 var sound: YardSound = null
 ## The hall's air (`YardAtmos`), or null when it has none.
@@ -220,13 +216,11 @@ func setup() -> void:
 	_shipl = _layer("ShipBack")
 	_ships = _layer("Ships")
 	_front = _layer("Front")
-	_foot = _layer("Foot")
 	_over = _layer("Over")
 	_p_wall = YardPaint.new(_wall.get_canvas_item(), _mats)
 	_p_back = YardPaint.new(_back.get_canvas_item(), _mats)
 	_p_ship = YardPaint.new(_shipl.get_canvas_item(), _mats)
 	_p_front = YardPaint.new(_front.get_canvas_item(), _mats)
-	_p_foot = YardPaint.new(_foot.get_canvas_item(), _mats)
 	_p_over = YardPaint.new(_over.get_canvas_item(), _mats)
 	# the welder's arc lays the frame back brighter round the torch: it reads the
 	# screen, so it goes after the floor and before what the light does not reach
@@ -248,7 +242,6 @@ func setup() -> void:
 	_ship_tex = ImageTexture.create_from_image(_ship_img)
 	light.set_ship_map(_ship_tex)
 	drones = YardDrones.new(self)
-	deal_tv = YardDeal.new(self)
 	life = YardLife.new(self)
 	_build_air()
 	if not _quiet:
@@ -270,7 +263,7 @@ func _layer(n: String) -> Control:
 
 ## THE HALL'S AIR (`YardAtmos`, Korvan's depot's kit): what reads the bare hall straight after its picture, the
 ## light pass after the back of the floor and before the stands and ships, what the work throws after the front
-## of the floor, and all of it under the signs, names, deal TV and drones (`_over`).
+## of the floor, and all of it under the signs, names and drones (`_over`).
 ## Why: docs/why/RoomAtmos.md#shipyards
 func _build_air() -> void:
 	if bare or fullbright or not YardAtmos.has_air(level):
@@ -306,7 +299,7 @@ func _show(on: bool) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for p: YardPaint in [_p_wall, _p_back, _p_ship, _p_front, _p_foot, _p_over]:
+		for p: YardPaint in [_p_wall, _p_back, _p_ship, _p_front, _p_over]:
 			if p != null:
 				p.release()
 		if life != null:
@@ -774,17 +767,19 @@ func step_to(s: float) -> void:
 	_force = true
 
 
-## `settled` returns to a yard already powered: the TV long on, drones at their screens.
+## When the drones set off after power-on, each hall its own: when its deal TV had
+## scanned in, so they still come in as they did before the TV went (Dec 6).
+const DRONES_AT := {"unclaimed": 2.8, "outpost": 3.3, "settlement": 3.35, "city": 3.5, "capital": 3.9}
+
+
+## `settled` returns to a yard already powered: the drones at their screens.
 func power_on(settled: bool = false) -> void:
 	if _powered or light == null or lv.is_empty():
 		return
 	_powered = true
 	_tp = floorf(_clock * HZ) / HZ - (SETTLED if settled else 0.0)
 	_tick_n = -1
-	var rv: Array = (deal_tv.T.get("reveal", [2.7, 3.3]) as Array)
-	drones.bring(_tp, float(rv[1]), settled)
-	if sound != null:
-		sound.power_on(_tp, settled)
+	drones.bring(_tp, float(DRONES_AT.get(level, 3.3)), settled)
 
 
 ## The cutaway moves and scales the yard between ticks, so it calls this and lamps never lag.
@@ -842,15 +837,12 @@ func _tick(t: float) -> void:
 	light.set_origin(get_global_transform().origin, get_global_transform().get_scale().x)
 	_events(t)
 	light.weigh(t)
-	if sound != null:
-		sound.tick(t, t - _tp)
 	if pin_clock < 0.0:
 		StationSound.shared().yard_tick(self, t)
 	life.tick(t, _dt)
 	if air != null:
 		air.tick(t)
 	light.dyn.clear()
-	var tb := t - _tp
 	if bare:
 		light.feed()
 		_draw_ships()
@@ -859,7 +851,6 @@ func _tick(t: float) -> void:
 		_names(_p_over)
 		_p_over.end()
 		return
-	deal_tv.light_up(t, tb)
 	life.light_up(t)
 	light.feed()
 	_p_wall.begin()
@@ -871,9 +862,6 @@ func _tick(t: float) -> void:
 	_p_back.end()
 	_p_front.end()
 	_draw_ships()
-	_p_foot.begin()
-	deal_tv.draw_ground(_p_foot)
-	_p_foot.end()
 	_draw_weld(t)
 	var P := _p_over
 	P.begin()
@@ -881,7 +869,6 @@ func _tick(t: float) -> void:
 	P.use(YardPaint.PLAIN)
 	_names(P)
 	life.draw_air(P, t, _dt)
-	deal_tv.draw(P, t, tb)
 	drones.draw(P, t)
 	life.draw_glyphs(P)
 	drones.draw_marks(P, t, _dt)
@@ -988,7 +975,7 @@ func _draw_ships() -> void:
 	var tint := Color(0.8, 0.8, 0.82)
 	for i in 2:
 		var S: Dictionary = placed[i]
-		if S.is_empty() or (i == 0 and hide_mine):
+		if S.is_empty() or (i == 0 and hide_mine) or (i == 1 and hide_sale):
 			continue
 		var v: ShipView = _mine if i == 0 else _sale
 		var fl := float(S["floor"])
@@ -1030,6 +1017,10 @@ func stand_pieces(i: int) -> Array[Array]:
 ## 16 and 8 px, not the page's 24 and 16: Jon found them too big at 2x. Off while zoomed.
 ## Why: docs/why/YardScene.md#ship-names
 var hide_mine := false
+## The ship for sale's reflection, off while it is opened (`YardSaleView`), as yours is.
+var hide_sale := false
+## Both names, off while the ship for sale is opened (Jon's A, Dec 6).
+var names_off := false
 ## Rows your ship's stands' columns have sunk into their bases (`ShipLift`: undocking
 ## they go down, landing they start down and come up).
 var sink_mine := 0
@@ -1039,6 +1030,8 @@ var mine_a := 1.0
 
 
 func _names(P: YardPaint) -> void:
+	if names_off:
+		return
 	for i in 2:
 		var S: Dictionary = placed[i]
 		if S.is_empty() or (i == 0 and hide_mine):
@@ -1068,10 +1061,9 @@ func _outlined(P: YardPaint, s: String, at: Vector2, size: int, c: Color, a: flo
 
 
 
-# ------------------------------------------------------------------ the services and the deal
+# ------------------------------------------------------------------ the services
 
 var offers: Array = []
-var deal: Dictionary = {}
 
 
 ## What each drone sells now: [{label, cost, ok, done, tip}] for PATCH, REPAIR,
@@ -1092,11 +1084,6 @@ func serving(i: int) -> void:
 func served(i: int, text: String) -> void:
 	if drones != null:
 		drones.served(i, text, _t)
-
-
-## The TV's deal: {ask, trade, price, ok}, or {} with nothing on the blocks.
-func set_deal(d: Dictionary) -> void:
-	deal = d
 
 
 # ------------------------------------------------------------------ shadows
@@ -1143,15 +1130,13 @@ func _gui_input(e: InputEvent) -> void:
 		_click(mb.position)
 
 
-## What the pointer is on: a drone that will sell lights its glass; TAKE IT
-## lights once the deal is on the glass.
+## What the pointer is on: a drone that will sell lights its glass.
 func _pointer(p: Vector2) -> void:
 	if drones == null:
 		return
 	var i := drones.hit(p)
 	drones.hover = i
-	deal_tv.hover_take = i < 0 and deal_tv.on_take(p) and deal_tv.reveal >= 1.0 and bool(deal.get("ok", false))
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (i >= 0 or deal_tv.hover_take) else Control.CURSOR_ARROW
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if i >= 0 else Control.CURSOR_ARROW
 
 
 func _click(p: Vector2) -> void:
@@ -1165,10 +1150,6 @@ func _click(p: Vector2) -> void:
 		if bool(o.get("ok", false)) and String(o.get("done", "")) == "":
 			service.emit(i)
 		accept_event()
-		return
-	if deal_tv.on_take(p) and deal_tv.reveal >= 1.0 and bool(deal.get("ok", false)):
-		accept_event()
-		take.emit()
 
 
 func _get_tooltip(at: Vector2) -> String:
@@ -1184,6 +1165,11 @@ func _get_tooltip(at: Vector2) -> String:
 
 func now() -> float:
 	return _t
+
+
+## Seconds since the deck powered on, or -1 before it has.
+func powered_for() -> float:
+	return _t - _tp if _powered else -1.0
 
 
 func font() -> Font:
@@ -1351,8 +1337,3 @@ func sound_leave(x: float) -> void:
 func sound_work(i: int, x: float) -> void:
 	if sound != null:
 		sound.work(i, x)
-
-
-func flick_sound(key: String, strong: bool = false) -> void:
-	if sound != null:
-		sound.flick(key, strong)

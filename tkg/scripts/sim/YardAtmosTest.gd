@@ -2,7 +2,7 @@ extends Node
 
 ## The station Shipyard halls' air (`YardAtmos`, the ship-select rooms' kit): each of the five halls builds its
 ## air at Korvan's levels (less what it has nothing to draw from), its lamps are its own on its wall, every layer
-## sits under the yard's signs, names, deal TV and drones and none is clickable, nothing that can be clicked
+## sits under the yard's signs, names and drones and none is clickable, nothing that can be clicked
 ## moves, its lamps follow the yard's own flicker, and GRAPHICS LOW does what it does in the rooms.
 ## Counts work, never times it. Why: docs/why/RoomAtmos.md#shipyards
 
@@ -43,7 +43,7 @@ func _run() -> void:
 
 
 ## Korvan's levels, less the ones a hall cannot draw; its lamps the yard's own, on its wall; its puddles on its
-## deck, clear of the deal TV, each drip falling into one.
+## deck, each drip falling into one.
 func _dials(lv: String) -> void:
 	var id := StringName("yard_" + lv)
 	var d := RoomAtmosDials.dials(id)
@@ -118,11 +118,6 @@ func _hall(dev: int) -> void:
 		return
 	var a := air.atmos
 	_order(lv, y, air)
-	var tv := Rect2(y.deal_tv.X, y.deal_tv.Y, y.deal_tv.IW, y.deal_tv.IH)
-	var clear := true
-	for p: Vector4 in a.scene.get("puddles", []):
-		clear = clear and not tv.intersects(Rect2(p.x - p.z, p.y - p.w, 2.0 * p.z, 2.0 * p.w).grow(2.0))
-	h._ok("%s: no puddle under the deal TV %s" % [lv, tv], clear)
 	var casters := y.casters()
 	var cast_ok := casters.size() == a._casters.size() and not casters.is_empty()
 	for i in mini(3, a._casters.size()):
@@ -178,7 +173,7 @@ func _run_clock(lv: String, y: YardScene, air: YardAtmos) -> void:
 
 
 ## The air's three layers in the yard's draw order, everything in them unclickable and under the yard's signs,
-## names, deal TV and drones (`_over`), all inside the clipped yard, none on the station's own UI.
+## names and drones (`_over`), all inside the clipped yard, none on the station's own UI.
 func _order(lv: String, y: YardScene, air: YardAtmos) -> void:
 	var a := air.atmos
 	var e := air.early.get_index()
@@ -189,7 +184,7 @@ func _order(lv: String, y: YardScene, air: YardAtmos) -> void:
 	h._ok("%s: the light pass's layer (%d) after the floor's back (%d), before the stands and ships (%d)" % [lv, u,
 		y._back.get_index(), y._shipl.get_index()], u > y._back.get_index() and u < y._shipl.get_index())
 	h._ok("%s: what the work throws (%d) after the floor's front (%d), under the signs and drones (%d)" % [lv, ab,
-		y._foot.get_index(), y._over.get_index()], ab > y._foot.get_index() and ab < y._over.get_index())
+		y._front.get_index(), y._over.get_index()], ab > y._front.get_index() and ab < y._over.get_index())
 	var clicks := 0
 	var outside := 0
 	for n in a.nodes:

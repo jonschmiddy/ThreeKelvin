@@ -726,6 +726,7 @@ func _picture_hits(cur: Control, r: Rect2) -> Array[String]:
 				break
 	elif cur is StationScreen:
 		var ys := (cur as StationScreen)._scene
+		var sale := (cur as StationScreen)._scene_ship
 		if ys != null and ys.is_visible_in_tree() and ys.drones != null:
 			var inv := ys.get_global_transform().affine_inverse()
 			for p in pts:
@@ -733,8 +734,8 @@ func _picture_hits(cur: Control, r: Rect2) -> Array[String]:
 				if ys.drones.hit(q) >= 0:
 					out.append("a drone")
 					break
-				if ys.deal_tv.on_take(q):
-					out.append("TAKE IT")
+				if sale != null and is_instance_valid(sale) and CutawayView.on_hull(sale, sale.get_global_transform().affine_inverse() * p):
+					out.append("the ship for sale")
 					break
 	return out
 
@@ -1208,7 +1209,7 @@ func _flow() -> void:
 		st._close_purge()
 		await Harness.frames(_tree, 5)
 		await _revisit(st)
-		_ok("the deal on the TV", await _deal_up(st))
+		_ok("the ship for sale up, the deck powered on", await _deal_up(st))
 		await _expect(&"hull_sale", &"", "", Callable(), Callable(), func() -> void: _tab_to(&"stock"))
 		for id: StringName in DECKS.slice(1):
 			if _ok("%s: its deck open, its main thing up" % id, await _visit(st, id)):
@@ -1534,10 +1535,11 @@ func _revisit(st: StationScreen) -> void:
 	Hints.poll(Hints.GAP_S + 0.1)
 
 
-## The yard's deal on its TV, scanned in.
+## The ship for sale on its stands, the deck powered on as far as the drones setting off.
 func _deal_up(st: StationScreen) -> bool:
 	for i in 600:
-		if st._scene != null and st._scene.deal_tv != null and st._scene.deal_tv.reveal >= 1.0 and st._yard_hull != null:
+		var ys := st._scene
+		if ys != null and st._yard_hull != null and ys.powered_for() >= float(YardScene.DRONES_AT.get(ys.level, 3.3)):
 			return true
 		await _tree.process_frame
 	return false

@@ -31,7 +31,8 @@ what the deck shows, with the mixer's rules (`tk-scratch/station-sound/mix/tools
 The yard's jokes (E6 the screen joke, E11 the cat, E12 the cat's ride, E13 the paper plane, E18 the sneeze, E20 the cat
 chase) have no sound (`StationSound.JOKES`). The random clank, air tool, hiss and hoist are gone (the brief: "replace
 the random clank/airtool/hiss/hoist with the welder, grinder and forklift you can see"); so is `yard_bed`'s place on
-the deck. `YardSound` keeps the TV's power-on, the drones, their work and the lights' flickers, as they were.
+the deck. `YardSound` keeps the drones and their work, as they were (the deal TV's power-on and flicker went with the TV,
+Dec 6).
 
 The Board's own sounds (the tubes' strikes and flickers, a screen's power-on, the ads' jingles, the popups) play
 through the Board's room as the mix had them (`StationSound.keep`): a tamed copy of each (`board_<name>.wav`) at its
@@ -40,7 +41,7 @@ file's loudness, the flicker came out 13 dB short of the mix in its mids, as the
 before levelling it. Off the Board (and with no plan) `keep` is `Audio.play` as before.
 
 The yard's tired lamps no longer tick on every dropout (`YardSound._dropouts`, about two a second at an unclaimed
-station): Jon's pick has no such sound, and the bulb's pop is the room's own event. The TV's flicker stays.
+station): Jon's pick has no such sound, and the bulb's pop is the room's own event.
 
 Every repeat picks its take, pitch (+-3 %) and level (+-1.5 dB) by a fixed hash of (deck, event, occurrence). A shot
 synced on its contact starts 0.05 s before its contact when it is seen as it happens, or its contact lands on the

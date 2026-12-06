@@ -244,3 +244,19 @@ both screens: a pile swept on the loot screen is quiet in the popup, and one
 swept in the popup does not sweep again on the loot screen. A popup closed
 mid-sweep stops the rings that have not played (the grid is their host).
 ```
+
+## Backdrop
+
+Above `func _build_backdrop() -> void:`:
+
+The scrim is the Esc menu's backdrop (`pause_backdrop.gdshader`), which breaks up whatever the screen holds behind
+it by reading the screen texture. Godot copies the screen for that the first time anything in a frame reads it,
+and from Dec 5 the Shipyard halls' air (`YardAtmos`) reads the screen straight after each hall's picture, before
+the stands, the ships' reflections, the crew and the drones are drawn. Zoomed into the yard, the backdrop then
+broke up that early copy: under your cutaway, and under the ship for sale's (`YardSaleView`), the stands and
+everyone on the floor were gone (found on the Dec 6 stills; with `atmos=off` they came back). A `BackBufferCopy`
+just before the scrim takes a fresh copy of everything drawn under the cutaway.
+
+The view is also unseen until `_measure` has placed it: for the one frame between its build and its first
+measure, its left panel and its copy of the ship stood at the screen's corner, which a 30 fps film caught.
+

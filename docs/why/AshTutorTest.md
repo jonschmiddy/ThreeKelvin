@@ -58,7 +58,7 @@ by agreeing with herself -- the HUD, the goal line, every button and word on
 the screen, every control that takes the mouse (but the backdrops that hold
 the whole view), what she points at, and in the pictures what a click picks
 (the chart's systems, the map's worlds, beacons, star and belts, its orbits,
-the yard's drones and its TAKE IT), each asked of the picture's own hit test
+the yard's drones and the ship for sale's hull), each asked of the picture's own hit test
 at every 2 px.
 
 A BARK NEVER INTERRUPTS A TEACHING LINE, and a teaching line due waits for a

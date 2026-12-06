@@ -133,15 +133,7 @@ func _init() -> void:
 
 
 func _build() -> void:
-	_scrim = ColorRect.new()
-	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_scrim_mat = ShaderMaterial.new()
-	_scrim_mat.shader = BACKDROP
-	_scrim_mat.set_shader_parameter(&"amount", 0.0)
-	_scrim.material = _scrim_mat
-	add_child(_scrim)
-
+	_build_backdrop()
 	_stage = Control.new()
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
@@ -171,6 +163,24 @@ func _build() -> void:
 	# (and when a pile here changes: a partner took something, an event paid out)
 	Sig.map_changed.connect(_on_ship_changed)
 	_measure.call_deferred()
+
+
+## The Esc menu's backdrop over the scene, on a copy of the screen taken here: a yard hall's air reads the
+## screen early, and the backdrop broke up a copy with no stands or crew in it. Why: docs/why/CutawayView.md#backdrop
+func _build_backdrop() -> void:
+	# (unseen until `_measure` has placed it: for a frame the panel and the ship stood at the corner)
+	visible = false
+	var copy := BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(copy)
+	_scrim = ColorRect.new()
+	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scrim_mat = ShaderMaterial.new()
+	_scrim_mat.shader = BACKDROP
+	_scrim_mat.set_shader_parameter(&"amount", 0.0)
+	_scrim.material = _scrim_mat
+	add_child(_scrim)
 
 
 ## Sizes, the push-in's scale and where everything lands; then the ease in.
@@ -235,6 +245,7 @@ func _measure() -> void:
 	if not Router.animating():
 		t = 1.0
 	_apply()
+	visible = true
 	Audio.play(&"hold_lift", 0.05)
 
 
@@ -257,7 +268,8 @@ func _choose_scale() -> void:
 			_ship.zoom(k)
 			_ship.size = Vector2(_ship.canvas_width(), _ship.canvas_height())
 			_stand_layer.set_stands(_stand_rects(), k)
-			_mounts.refresh()
+			if _mounts != null:
+				_mounts.refresh()
 			b = _layout(k, room)
 			_target = (room.get_center() - b.get_center() * float(k)).round()
 			# centred, but up off A.S.H.'s band at the foot while the room has rows to spare
@@ -610,9 +622,10 @@ func _apply() -> void:
 		if sky != null and is_instance_valid(sky):
 			sky.set_zoom(zs, _sky_fixed, sky.get_global_transform().affine_inverse() * to_g)
 	var x := clampf((e - 0.35) / 0.65, 0.0, 1.0)
-	_mounts.explode = x
-	_mounts.tags = x > 0.0
-	_mounts.queue_redraw()
+	if _mounts != null:
+		_mounts.explode = x
+		_mounts.tags = x > 0.0
+		_mounts.queue_redraw()
 	_panel.modulate.a = x
 	_panel_vis()
 	if slide_out.is_empty() or _slide_was.size() != slide_out.size():

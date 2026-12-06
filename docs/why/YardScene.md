@@ -25,10 +25,13 @@ LAYERS, BACK TO FRONT, as the page drew its frame:
   the ships     their stands' shadows, their reflections, the stands, and
                 the two hulls (`ShipView`s, lit as the page lit a hull)
   the front     what stands on the floor in front of the ships
-  the TV's foot its shadow and reflection
   over          what the light does not reach in the frame: the welder's
                 arc, dust in the cones, the ships' names, sparks, flyers,
-                the deal TV, the drones and their screens
+                the drones and their screens
+
+(The deal TV stood in the front right corner, its foot a layer of its own,
+until Dec 6: Jon took it out of every hall, and a click on the ship for sale
+opens it, `YardSaleView`. The corner is open floor.)
 
 ON A 30 HZ CLOCK, like the labs and the page, which drew at 30.
 

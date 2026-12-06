@@ -12,7 +12,9 @@ over your ship (the Yard Drones page's drones, `step`, `carry`, `buy`,
 THEY COME AFTER THE TV (Jon: "can we have the drones fly in more spread out
 AFTER the TV turns on ?", then "closer together ... but not all at the same
 time"): the first 0.4 s after the deal has scanned onto the TV, the others
-about 0.42 s behind each other. Each bobs above your ship, and what it
+about 0.42 s behind each other. The TV went on Dec 6 (`YardSaleView`); the
+drones keep each hall's old moment (`YardScene.DRONES_AT`, when its TV had
+scanned in), so they come in as they did. Each bobs above your ship, and what it
 carries says what it will do and what it costs. Pointed at, its glass lights
 amber; clicked, it dips to the hull and does the work -- a torch for a patch,
 a welder's white for a repair, fuel coming down, a scan down the hull for a

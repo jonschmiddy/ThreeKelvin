@@ -1768,9 +1768,18 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet roomatmostest 180 	"the rooms' air holds Jo
 unit_yardatmostest() {
 step "The station Shipyard halls' air: Korvan's dials, the yard's lamps, under the yard's signs"
 # Jon, Dec 5: the five Shipyard halls take Korvan's depot's air. Each hall's dials and lamps;
-# on the real deck its layers in the yard's draw order, under the drones, names and deal TV,
+# on the real deck its layers in the yard's draw order, under the drones and names,
 # none clickable; its lamps follow the yard's flicker; no ship moves; the kit throws no sparks.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet yardatmostest 240 	"the Shipyard halls' air holds its dials and stays under the yard's signs" 	"a Shipyard hall's air changed a dial, a lamp, a layer's place, or reached the yard's signs" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=YardAtmosTest
+}
+
+unit_yardbuytest() {
+step "The ship for sale opens as yours does, and TAKE IT pays as the TV did; no TV in any hall"
+# Jon, Dec 6 (his A): the deal TV out of the five halls; pointing at the ship for sale shows its
+# corners, a click pushes the yard in on it with its panel and the deal; TAKE IT claims, pays the
+# net and opens the move; short, the plate is dark; Esc and a click off it back out; a partner's
+# claim says GONE and backs out to an empty bay. Pointer events pushed into the view; counts, not times.
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet yardbuytest 240 	"the ship for sale opens, and TAKE IT pays the net and moves you" 	"the ship for sale did not open, its panel overlapped or lied, TAKE IT paid wrong, or a deal TV is back" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=YardBuyTest
 }
 
 unit_yardinfofit() {

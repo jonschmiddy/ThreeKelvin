@@ -613,29 +613,6 @@ func m_air() -> Color:
 		amb * ambc.b * u + (1.0 - 0.45 * (1.0 - main.b)) * tq)
 
 
-## The TV box counts its own lamps' light at full, so only its glass and lamps follow power-on.
-func box_light(x: float, y: float, now: PackedFloat32Array, full: PackedFloat32Array) -> Color:
-	var cx := cell_x(x)
-	var cy := cell_y(y)
-	var l := sa_at(cx, cy)
-	var d := da_at(cx, cy)
-	var r := l[0] + d[0] - now[0] + full[0]
-	var g := l[1] + d[1] - now[1] + full[1]
-	var b := l[2] + d[2] - now[2] + full[2]
-	var s0 := l[3] + d[3] - now[3] + full[3]
-	var s1 := l[3] + d[4] - now[4] + full[4]
-	var mx := maxf(r, maxf(g, b))
-	if mx <= 0.001:
-		return Color(amb * ambc.r, amb * ambc.g, amb * ambc.b)
-	var tq := minf(1.0, mx)
-	if s0 > 0.0:
-		tq = minf(1.0, tq * s1 / s0)
-	var u := 1.0 - tq
-	return Color(amb * ambc.r * u + (1.0 - 0.45 * (1.0 - r / mx)) * tq,
-		amb * ambc.g * u + (1.0 - 0.45 * (1.0 - g / mx)) * tq,
-		amb * ambc.b * u + (1.0 - 0.45 * (1.0 - b / mx)) * tq)
-
-
 ## How much light a pixel of the wall has from its lamps, for the dust.
 func s_at(x: int, y: int) -> float:
 	return sa_at(x, y)[3]

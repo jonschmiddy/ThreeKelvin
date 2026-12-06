@@ -4,7 +4,7 @@ extends AtmosHost
 ## A STATION'S SHIPYARD HALL as a room the air draws in (`RoomAtmos`): Korvan's depot's air in each of the five
 ## halls (Jon, Dec 5). Its lamps are the hall's own (their levels the yard's, flicker and tired lamp included),
 ## its work the welder under the ship for sale and the grinder at the bench, its walkers the floor's crew and
-## the forklift. Everything sits under the yard's own signs, names, deal TV and drones.
+## the forklift. Everything sits under the yard's own signs, names and drones.
 ## Why: docs/why/RoomAtmos.md#shipyards
 
 var scene: YardScene

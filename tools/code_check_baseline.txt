@@ -425,10 +425,6 @@ bare scripts/ui/VoiceGlitch.gd::bake_placed
 bare scripts/ui/VoiceGlitch.gd::decode
 bare scripts/ui/VoiceGlitch.gd::place
 bare scripts/ui/YardCity.gd::_car_pixels
-bare scripts/ui/YardDeal.gd::_lamp_pictures
-bare scripts/ui/YardDeal.gd::bad_signal
-bare scripts/ui/YardDeal.gd::lights
-bare scripts/ui/YardDeal.gd::sag_with_bulb
 bare scripts/ui/YardDrones.gd::bump_at
 bare scripts/ui/YardDrones.gd::carry
 bare scripts/ui/YardDrones.gd::doze_at
@@ -647,7 +643,6 @@ length scripts/ui/SubjectPlan.gd::plan 101
 length scripts/ui/ThrusterFx.gd::_stream 105
 length scripts/ui/ThrusterFx.gd::for_hull 268
 length scripts/ui/TradeCounter.gd::_draw 124
-length scripts/ui/YardDeal.gd::draw 101
 length scripts/ui/ZoomLadder.gd::_calm_hold 141
 length scripts/ui/ZoomLadder.gd::_process_move 148
 length scripts/ui/ZoomLadder.gd::_style_for 124

@@ -24,6 +24,6 @@ takes its pool with it ("pulses dim bands, never move them").
 
 Asked off the GPU: the light at a point, for what is drawn after the light
 (the drones take the light over the ships' row, the flyers the hall's light
-as a whole, the deal TV the light at its feet) and for the dust, which shows
+as a whole) and for the dust, which shows
 only where a cone is bright.
 ```
