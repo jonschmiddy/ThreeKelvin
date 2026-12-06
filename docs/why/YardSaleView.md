@@ -36,3 +36,24 @@ camera, not a second one. `YardSaleView` is a `CutawayView` with the parts taken
 
 The names over both ships are off while it is open (`YardScene.names_off`), and the reflection of the ship for
 sale with them (`hide_sale`), for the reason your cutaway hides yours: under the broken-up backdrop they ghost.
+
+## The column
+
+Jon, Dec 6, on the first film: the left panel came in as an empty dark box, its words only after. The box was
+not the panel. The camera takes the elevator out in the first half of the push-in and brings the panel in in the
+second (your cutaway's order, Jon's), and between the two the elevator's column stood empty: the yard is clipped
+to its own box, so the zoomed hall stopped at the column's edge and the screen's dark showed there. It did the same
+under your own cutaway. While either camera has the yard zoomed, `YardEdge` now lets the yard draw past its box
+(as it already did when the elevator is away), with the elevator over it, so the column holds the broken-up hall
+until the panel, already filled, slides over it.
+
+## Perks say where from
+
+Jon, Dec 6, on the panel: "The manufacturer module bonuses need to be more clear the requirements for them." The
+perks listed there are the hull's own (`HullData.perks()`: the frame's `perk_id`, then the ones its tier deals,
+`DB.TIER_PERKS`, B, A and S). They need nothing fitted and are always on, but stood bare under the gauges, so they
+read as set bonuses with terms. Each now says where it comes from, under one muted line: COMES WITH IT, then the
+perk's name with its source at the right, "KORVAN HULL" for the frame's own (THIS HULL for an unbranded one) or
+"B TIER", "A TIER", "S TIER" for a tier's, the word the game's perk tooltip uses (`Widgets.perk_tip`). No YOURS TOO:
+on a three-perk frame it crowded the name.
+

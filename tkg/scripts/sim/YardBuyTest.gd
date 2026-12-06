@@ -32,6 +32,7 @@ func _run() -> void:
 	await _back_out(MapGen.Development.CITY)
 	await _gone(MapGen.Development.OUTPOST)
 	await _tall_hold()
+	await _mine(MapGen.Development.CITY)
 	h.verdict("yardbuytest")
 	_tree.quit(h.code())
 
@@ -144,9 +145,62 @@ func _until(cond: Callable) -> bool:
 
 func _open(st: StationScreen) -> YardSaleView:
 	await _click(_hull_point(st._scene_ship))
-	await _until(func() -> bool: return st._sale != null and is_instance_valid(st._sale) and st._sale.t >= 1.0)
+	await _watch_in(st, func() -> CutawayView: return st._sale)
 	await Harness.frames(_tree, 3)
 	return st._sale
+
+
+## The panel the first frame it is on screen ("" until then), and whether the elevator's column held the yard.
+var arrival := ""
+var column_open := true
+
+
+## Each frame of a push-in: the panel's contents checked the first frame the panel shows, and the elevator's
+## column checked while it is out and the panel not yet in.
+func _watch_in(st: StationScreen, cut_of: Callable) -> void:
+	arrival = ""
+	column_open = true
+	for i in WAIT:
+		var cut: CutawayView = cut_of.call()
+		if cut != null and is_instance_valid(cut):
+			if arrival == "":
+				arrival = panel_arrival(cut)
+			var r := st._rail
+			if arrival == "" and r != null and r.position.x < -r.size.x * 0.5:
+				# (the hall in the column, and held by the screen, under the HUD, never over it)
+				var edge_x := st._scene.get_global_rect().position.x - YardScene.EDGE_W * st._scene.get_global_transform().get_scale().x
+				column_open = column_open and st.clip_contents and Router.hud != null \
+					and st.get_global_rect().position.y >= Router.hud.get_global_rect().end.y - 0.5 \
+					and not (st._scene.get_parent() as Control).clip_contents and st._scene._edge.is_visible_in_tree() \
+					and edge_x <= (r.get_parent() as Control).get_global_rect().position.x
+			if cut.t >= 1.0:
+				return
+		await _tree.process_frame
+
+
+## The left panel the first frame any of it is on screen: "" while it is still off, else "ok" or what is
+## missing: every word, key and grid it holds visible, sized and inside it. CutawayTest asks it of LOCAL's.
+static func panel_arrival(cut: CutawayView) -> String:
+	var pr := cut._hold_panel.get_global_rect()
+	if not cut.is_visible_in_tree() or pr.end.x <= cut.get_global_rect().position.x + 1.0:
+		return ""
+	var bad: Array[String] = []
+	var n := 0
+	for c in cut._hold_panel.find_children("*", "Control", true, false):
+		var k := c as Control
+		if not k.visible or not (k is Label or k is Button or k is AttrBlock.Cells or k is HoldGrid or k is YardSaleView.EmptyHold):
+			continue
+		if k is Label and (k as Label).text == "":
+			continue
+		n += 1
+		var what := (k as Label).text if k is Label else k.get_class()
+		if not k.is_visible_in_tree() or k.size.x <= 0.0 or k.size.y <= 0.0:
+			bad.append("%s unshown" % what)
+		elif not pr.grow(0.5).encloses(k.get_global_rect()):
+			bad.append("%s outside" % what)
+	if cut._hold_panel.modulate.a < 0.99 or n < 8:
+		bad.append("%d things, alpha %.2f" % [n, cut._hold_panel.modulate.a])
+	return "ok (%d things)" % n if bad.is_empty() else ", ".join(bad.slice(0, 4))
 
 
 ## One hall: no TV in it, the corners and the hand on the hull, a click opens the camera and the panel, every
@@ -173,6 +227,9 @@ func _hall(dev: int) -> void:
 		and st._rail != null and st._rail.position.x <= -st._rail.size.x)
 	h._ok("%s: the names over the ships off, its reflection off" % lv, y.names_off and y.hide_sale)
 	h._ok("%s: the HUD stays" % lv, Router.hud != null and Router.hud.is_visible_in_tree())
+	h._ok("%s: the panel arrives filled: its words, gauges, hold and TAKE IT laid out the first frame it shows (%s)" % [lv, arrival],
+		arrival.begins_with("ok"))
+	h._ok("%s: the elevator's column holds the broken-up hall, not an empty box, till the panel comes; the HUD stays clear" % lv, column_open)
 	_figures(lv, st, sale)
 	_fits(lv, sale)
 	await _esc()
@@ -200,7 +257,12 @@ func _figures(lv: String, st: StationScreen, sale: YardSaleView) -> void:
 	h._ok("%s: seven gauges, its against yours (gain white, loss slashed)" % lv, same)
 	h._ok("%s: mounts, cards a turn (%s)" % [lv, sale._hand.text], sale._mounts_row.get_child_count() == 4
 		and sale._hand.text.begins_with("%d CARDS A TURN" % hull.hand_size))
-	h._ok("%s: its perk" % lv, sale._perk_box.get_child_count() == 2 * hull.perks().size())
+	var src := ""
+	for pid in hull.perks():
+		src += YardSaleView.perk_source(hull, pid) + " "
+	h._ok("%s: its perks under COMES WITH IT, each saying where it comes from (%s)" % [lv, src.strip_edges()],
+		sale._perk_box.get_child_count() == (2 * hull.perks().size() + 1 if not hull.perks().is_empty() else 0)
+		and (hull.perks().is_empty() or (sale._perk_box.get_child(0) as Label).text == "COMES WITH IT"))
 	var ask := Market.hull_price(n, hull)
 	var trade := Market.hull_bid(n, Run.hull)
 	var d := sale.deal
@@ -380,3 +442,18 @@ func _tall_hold() -> void:
 	h._ok("its hold drawn at %d px a cell" % sale.hold_box.cell, sale.hold_box.cell in YardSaleView.HOLD_CELLS)
 	await _esc()
 	await _until(func() -> bool: return st._sale == null)
+
+
+## Your own cutaway shares the camera: its panel arrives filled too, and the column holds the hall.
+func _mine(dev: int) -> void:
+	var st := await _station(dev)
+	if st == null or st._mine_view == null:
+		h._ok("your ship in the yard", false)
+		return
+	await _click(_hull_point(st._mine_view))
+	await _watch_in(st, func() -> CutawayView: return st._cutaway)
+	h._ok("your own cutaway: the panel arrives filled (%s)" % arrival, arrival.begins_with("ok"))
+	h._ok("your own cutaway: the elevator's column holds the broken-up hall", column_open)
+	await _esc()
+	await _until(func() -> bool: return st._cutaway == null)
+

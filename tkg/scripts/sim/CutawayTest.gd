@@ -6,6 +6,8 @@ extends Harness
 
 ## Where LOCAL's SECTOR LOOT sits, on the bottom bar under the cutaway.
 const BAR_BUTTON := Rect2(770, 466, 94, 20)
+## The panel-arrival check the yard's ship for sale is held to (`YardBuyTest.panel_arrival`).
+const YARD_BUY := preload("res://scripts/sim/YardBuyTest.gd")
 
 var _tree: SceneTree
 var _cut: CutawayView
@@ -1397,9 +1399,13 @@ func _check_local() -> void:
 	Router.animate_in_harness = true
 	var cut := sc.open_cutaway()
 	var t1 := Time.get_ticks_msec()
+	var came := ""
 	while cut.t < 1.0 and Time.get_ticks_msec() - t1 < 3000:
+		if came == "":
+			came = YARD_BUY.panel_arrival(cut)
 		await _tree.process_frame
 	_ok("your ship opens up on LOCAL", cut != null and is_instance_valid(cut) and cut.is_open())
+	_ok("its panel arrives filled, its words laid out the first frame it shows (%s)" % came, came.begins_with("ok"))
 	# YOUR SHIP IN THE ZOOMED SCENE IS THE ONE THE PARTS COME OFF: LOCAL's own
 	# hull and the cutaway's (undrawn) one at the same place and scale
 	var own := sc._view.ship_view()

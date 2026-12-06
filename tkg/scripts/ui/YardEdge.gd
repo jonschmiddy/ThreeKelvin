@@ -14,6 +14,9 @@ func _panning() -> bool:
 var _rest_x := NAN
 var _on := false
 var _clipped: Array = []
+## Whether the screen is clipping the zoomed yard, and what its clip was before.
+var _held := false
+var _screen_clip := false
 
 func _process(_d: float) -> void:
 	var r := screen._rail if screen != null else null
@@ -41,16 +44,25 @@ func _process(_d: float) -> void:
 		gone = true
 	# (by its alpha, not `visible`: hidden, the row it stands in would close up)
 	r.modulate.a = 0.0 if gone else screen._rail_a * screen._lab_rail_a
-	r.z_index = 2 if screen._lab_lift else (1 if away and not gone and not _panning() else 0)
-	if away == _on:
+	r.z_index = 2 if screen._lab_lift else (1 if (away and not gone and not _panning()) or zoomed else 0)
+	# Zoomed, the yard's own picture fills the column the elevator leaves, or it stood empty and dark
+	# until the panel came in: Jon read it as the panel, empty. Why: docs/why/YardSaleView.md#the-column
+	var open := away or zoomed
+	# (and the screen holds it, so the zoomed hall never climbs over the HUD above the station)
+	if zoomed != _held:
+		_held = zoomed
+		if zoomed:
+			_screen_clip = screen.clip_contents
+		screen.clip_contents = true if zoomed else _screen_clip
+	if open == _on:
 		return
-	_on = away
+	_on = open
 	r.queue_redraw()
 	# The yard's hall runs on into the elevator's
 	# column, under the ships, with the elevator over it.
-	sc.set_edge(away)
+	sc.set_edge(open)
 	# (every box between the yard and this screen that would clip it)
-	if away:
+	if open:
 		_clipped = []
 		var c: Node = sc
 		while c != null and c != screen:

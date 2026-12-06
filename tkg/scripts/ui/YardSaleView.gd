@@ -101,7 +101,7 @@ func _build_left() -> void:
 	hc.add_child(_hold_note)
 	hold_box = EmptyHold.new()
 	hc.add_child(hold_box)
-	hc.add_child(_gap(10))
+	hc.add_child(_rule())
 	_vs = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
 	hc.add_child(_vs)
 	_sale_attrs = AttrBlock.new()
@@ -110,7 +110,7 @@ func _build_left() -> void:
 	_mounts_row = _row(hc, 6)
 	_hand = UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
 	hc.add_child(_hand)
-	hc.add_child(_gap(10))
+	hc.add_child(_rule())
 	_perk_box = VBoxContainer.new()
 	_perk_box.add_theme_constant_override("separation", 1)
 	_perk_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -124,7 +124,7 @@ func _build_left() -> void:
 
 ## ASKING, your ship's trade-in and the net, then TAKE IT on the front door's key plate beside BACK.
 func _build_deal(hc: VBoxContainer) -> void:
-	hc.add_child(_gap(10))
+	hc.add_child(_rule())
 	var r1 := _row(hc)
 	r1.add_child(UITheme.body("ASKING", UITheme.COLD, UITheme.FS_SMALL))
 	_ask = _right(r1, "", UITheme.ICE)
@@ -177,6 +177,16 @@ func _right(row: HBoxContainer, s: String, c: Color) -> Label:
 	return l
 
 
+## The three ruled gaps between the panel's blocks: 10 px, 4 where a tall hold and three perks need the room.
+var _rules: Array[CutawayView.Rule] = []
+
+
+func _rule() -> CutawayView.Rule:
+	var g := _gap(10)
+	_rules.append(g)
+	return g
+
+
 func _gap(h: int) -> CutawayView.Rule:
 	var g := CutawayView.Rule.new()
 	g.gap = h
@@ -223,16 +233,35 @@ func _fill_figures(accent: Color) -> void:
 			cell.add_child(UITheme.body("%+d" % d, UITheme.GOOD if d > 0 else UITheme.LEAVE, UITheme.FS_SMALL))
 	var dh := hull.hand_size - (mine.hand_size if mine != null else hull.hand_size)
 	_hand.text = "%d CARDS A TURN · %s" % [hull.hand_size, "SAME" if dh == 0 else ("%d MORE" % dh if dh > 0 else "%d LESS" % -dh)]
+	_fill_perks()
+
+
+## The hull's perks, each with where it comes from: they come with the frame and need nothing fitted, which
+## Jon read as set bonuses with terms when they stood bare. Why: docs/why/YardSaleView.md#perks-say-where-from
+func _fill_perks() -> void:
 	Widgets.clear(_perk_box)
 	for pid in hull.perks():
 		var p: Dictionary = DB.hull_perks.get(pid, {})
 		if p.is_empty():
 			continue
-		_perk_box.add_child(UITheme.body(String(p.name).to_upper(), UITheme.EMBER, UITheme.FS_SMALL))
+		if _perk_box.get_child_count() == 0:
+			_perk_box.add_child(UITheme.body("COMES WITH IT", UITheme.COLD, UITheme.FS_SMALL))
+		var row := _row(_perk_box)
+		row.add_child(UITheme.body(String(p.name).to_upper(), UITheme.EMBER, UITheme.FS_SMALL))
+		_right(row, perk_source(hull, pid), UITheme.COLD)
 		var tx := UITheme.body(String(p.text), UITheme.ICE, UITheme.FS_SMALL)
 		tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tx.custom_minimum_size.x = PERK_W
 		_perk_box.add_child(tx)
+
+
+## Where a hull's perk comes from: its tier (B, A, S, as `DB.tier_perks_for` deals them) or the frame itself.
+static func perk_source(h: HullData, pid: StringName) -> String:
+	var i := h.tier_perks.find(pid)
+	if pid != h.perk_id and i >= 0:
+		return "%s TIER" % HullData.TIER_NAMES[mini(i + 1, HullData.TIER_NAMES.size() - 1)]
+	var mf: ManufacturerData = DB.manufacturers.get(h.manufacturer)
+	return "%s HULL" % DB.short_name(mf.name).to_upper() if mf != null else "THIS HULL"
 
 
 ## The TV's numbers from the same calls `StationScreen._on_action` pays by: ask less your ship's worth.
@@ -259,13 +288,16 @@ func _fill_deal() -> void:
 		get_tree().create_timer(GONE_S).timeout.connect(close)
 
 
-## The largest hold cell that leaves the whole panel inside the screen's height.
+## The largest hold cell that leaves the whole panel inside the screen's height, with the full gaps if it can.
 func _fit_hold() -> void:
 	var avail := size.y if size.y > 0.0 else get_viewport_rect().size.y
-	for c: int in HOLD_CELLS:
-		hold_box.set_grid(hull.hold_grid, c)
-		if _hold_panel.get_combined_minimum_size().y <= avail:
-			return
+	for gap: int in [10, 4]:
+		for g in _rules:
+			g.gap = gap
+		for c: int in HOLD_CELLS:
+			hold_box.set_grid(hull.hold_grid, c)
+			if _hold_panel.get_combined_minimum_size().y <= avail:
+				return
 
 
 func _press() -> void:
