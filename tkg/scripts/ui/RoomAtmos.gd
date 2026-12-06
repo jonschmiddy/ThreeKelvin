@@ -61,8 +61,9 @@ var _base_lc := PackedVector4Array()
 var _sets: Array[YardStandSet] = []
 var _casters: Array[Caster] = []
 var _set_at: Array[Vector2] = []
-var _canvas := Transform2D.IDENTITY
-var _canvas_set := false
+## Where the room sat on the screen when last told: its corner, its scale (-1 before the first).
+var _org := Vector2.ZERO
+var _zm := -1.0
 var _cr := PackedVector4Array()
 var _last_f := -1
 var _heat_static: Array[Rect2i] = []
@@ -582,10 +583,10 @@ func _follow_sets() -> void:
 ## screen, the cutaway zooming it); only when it moved.
 func place_on_screen() -> void:
 	var c := room.atmos_canvas()
-	if c == _canvas and _canvas_set:
+	if c.origin == _org and c.get_scale().x == _zm:
 		return
-	_canvas = c
-	_canvas_set = true
+	_org = c.origin
+	_zm = c.get_scale().x
 	var vp := room.atmos_viewport()
 	for m in _clocked:
 		m.set_shader_parameter(&"org", c.origin)
