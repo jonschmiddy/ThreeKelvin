@@ -87,14 +87,16 @@ Solari (30 s, `ShipRoomSolariCycle`, `ShipRoomSolariCrew`):
 | `crew.trolley.roll` | each run of frames a bay's trolley moves (`ShipRoomSolariCrew.trolley_at`), gaps under 0.5 s closed |
 | `embers` (loop) | steady |
 
-Old (10 s, `ShipRoomOld`):
+Old (30 s, the lamp's cycle, `ShipRoomOld.LAMP`; it was the film's 10 s until Jon's Dec 5 "1/3 as much"):
 
 | Sound | Its event |
 |---|---|
-| `lamp.die.short`, `lamp.die` (hero) | the lamp's first dark instant of each outage (`lamp_step <= 0`): 2.05 s, 5.55 s |
+| `lamp.die.short`, `lamp.die` (hero) | the lamp's first dark instant of each outage (`lamp_step <= 0`): 4.65 s, 14.95 s (2.05 s and 5.55 s on the film's loop) |
 | `flick.out` | the same instants |
-| `flick.back` | the first lit instant after each outage (2.80 s, 6.85 s) |
-| `flick.dip` | every other drop of the step (`0 < lamp_step < 1` begins): the bursts and the stutters back on, 20 a lap |
+| `flick.back` | the first lit instant after each outage (5.40 s, 16.25 s) |
+| `flick.dip` | every other drop of the step (`0 < lamp_step < 1` begins): the bursts and the stutters back on, 21 a cycle |
+| `air.dip` | the brownout (`dip_at < 1` begins, 9.75 s), its level following the sag (see air) |
+| `air.drip` | each drop the air draws, where and when it lands (see air) |
 | `lamp.hum` (loop) | the lamp's drawn level each frame (`ShipRoomOld.level`, its schedule times a launch's beat) |
 | `lamp.buzz` (loop) | see flicker-and-buzz |
 
@@ -149,11 +151,45 @@ at the lamp's lane (-9.8 dB, send 0.7), through the hall. The takes are `flick.p
 ticks for the dips, two fizz-and-pop outs, two ticks back), each picked by (its place in the lamp's schedule + the
 lap), pitch +-3 %.
 
-The buzz is `buzz_dry.wav`, a 30 s loop of three lamp cycles already enveloped to the lamp (a faint bed 20 dB down
+The buzz is `buzz_dry.wav`'s texture, a 30 s loop already enveloped to the lamp (a faint bed 20 dB down
 while it holds, swelling through each burst and dip, cut dead on each out's first dark frame). It plays at the room
 clock's place in it (`fposmod(t, 30)`), re-seeked if it ever drifts 0.1 s, at -9.8 dB vs the bed + Jon's 10 dB,
 send 0.7. On top of its own envelope the game cuts it to nothing on any frame the lamp is drawn dark, so it follows
 the lamp's real state (a launch's beat too), not only the schedule it was built on.
+
+Since Jon's Dec 5 "1/3 as much" the 30 s are one lamp cycle with its bouts spread (`ShipRoomOld.SPREAD`, `BOUTS`),
+not three of the film's 10 s: `hangar_sound.py air` (and `build`) runs sound3's `buzz.py` on that cycle, reading
+SPREAD and BOUTS from `ShipRoomOld.gd`, so the buzz swells on the bouts where the lamp now has them. Same texture,
+same rules, a third as many swells.
+
+## air
+
+Jon, Dec 5, on the air3 round (`tk-scratch/wow-rooms/air3`): "ROOM SOUND: KORVAN NOW · SOLARI B · PROBATE NOW · OLD
+B". Korvan's drips and Probate's air stay silent. Three sounds, each started by the code that draws its event:
+
+| Sound | Its event | Take |
+|---|---|---|
+| `air.quench` (Solari) | a mould's steam starts (`ShipRoomSolari.atmos_steam` has a source at its tap: `u_of(j) >= QUENCH.x`), at the mould, row 161; baked | quench B1, the steam valve's burst |
+| `air.drip` (Old) | each drop `RoomAtmos._drips` draws, at its puddle when it lands (`landed`: its frame plus its fall), not baked | drip B's cuts B2_00, B1_00, B1_01 by a fixed hash |
+| `air.dip` (Old) | the brownout (`dip_at < 1` begins), at the lamp, its level each frame `ShipRoomOld.dip_depth` (the sag, 0 to 1); baked | dip B1, the transformer groaning down |
+
+Drip B had a fourth cut, B2_02, an 80 ms tick: it was the click at 8.7 s in `old_B.mp4` Jon asked to leave out.
+Each cue names its air dial (`Cue.air`: steam, drips, tired) and sounds only while the room's air draws it, so
+`atmos=off` or a dial at 0 is silent. The files come from `tk-scratch/shipselect/air_sound` (copies of the picked
+takes, `picks.json`) by `hangar_sound.py air`, loaded as the audition loaded them (mono, DC off, 4 ms in, the last
+quarter faded) and stored with `loud` as the audition levelled them: K-weighted, loudest 50 ms for the drips, 400 ms
+for the quench and the dip.
+
+Levels (`HangarCues.AIR_GAIN`) were set by capture against the audition's targets: each sound alone
+(`hangarsolo=air.drip`, `ShipRoomShot film=34`), each event's loudest window over 1.5 s, the median. Dec 5, at the
+movie writer's level (default faders): drips -44.4 dBFS (audition -44.4), quench -45.5 (-45.5), brownout -43.1
+(-43.0). The darkness (`AIR_DARK`) is the audition's low-pass at crispness B2 (quench 3.5 kHz with its depth, dip 6
+kHz, drips 4.6 kHz); pan and hall send are the usual rules (the dip at the lamp's lane: send 0.7, centre).
+
+**The first frame.** Every other shot starts at -80 dB and gets its level at the next frame's `_fade` (HangarSound
+runs before the yard each frame): its first 17 ms (33 ms in a 30 fps film) are silent. The drips' tap is in those
+milliseconds (cut B1_01 measured 15 dB low), so an air sound is set to its level the frame it starts. The others
+were levelled by capture as they play, so they are left alone.
 
 ## the-hall
 
@@ -197,4 +233,6 @@ life event must have its sound landing within one frame (start + lead), held-bac
 sound must have its event; at most two crew sounds may be let through at once; Old's buzz must be cut on every dark
 frame and full on every lit one, and run at the lamp's place in its three cycles. Then a room switched away from
 plays nothing more and its voices are out in 0.4 s, the hull pick hidden starts nothing for 3 s, shown again it
-plays, and leaving the screen leaves the hangar silent. `red=1` moves `door.open` 0.3 s off its door: it must fail.
+plays, and leaving the screen leaves the hangar silent. `red=1` moves `door.open` 0.3 s off its door: it must fail. The
+air's sounds are held the same way: every quench, landed drop and brownout has its sound within a frame and
+every such sound its event; the brownout's voice is as loud as the lamp sags on every frame; Korvan plays none.

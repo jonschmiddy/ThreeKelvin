@@ -38,6 +38,20 @@ The lamp is A17's schedule on the film's 10 s loop (`A5.lamp`): two long outages
 flicker lasts as long as it did in the film at any frame rate. The level multiplies after the stepping, so no
 band edge ever moves. A launch's beat (`lamp_k`) multiplies it too.
 
+Jon, Dec 5: "Can we have the light flashing and the water drips a bit slower for the OLD? It's just too busy for an
+empty room. Maybe 1/3 as much. Both visually and audio-wise." The flashing a viewer sees is every drop of the lamp's
+step: the outages, their stutters back on and the bursts (22 drops a lap), with the brownout as a slower sag. The
+schedule is kept as the film's, in four bouts (`BOUTS`): the 1.30 s burst into the first outage, its stutter back
+and the 3.10 s blink; the brownout at 3.25 s; the 4.70 s burst into the second outage, its stutter and the 7.40 s
+burst; the lone 8.90 s flicker. Each bout starts SPREAD (3) times as far into the lamp's own 30 s cycle (`LAMP`) as
+it did in the 10 s loop (`spread_at`: 3.90, 9.75, 14.10, 26.70 s) and plays frame for frame as before, so the flicker
+still runs into its outage and only the calm between bouts is longer. Spreading every event three times apart
+instead would have pulled each flicker 2 to 5 s away from the outage it leads into, which was the lamp's character.
+The wind and the dust keep the 10 s loop (the dust's tracks are 300 frames). The sounds follow on their own: the
+cues are read off `lamp_step` and `dip_at`, and the buzz is rebuilt on the 30 s cycle (`HangarSound.md#flicker-and-buzz`).
+RoomAtmosTest counts the drops over 90 s (66, was 198) and the brownouts (3, was 9) and checks every frame of each
+bout against the film's.
+
 ## dust
 
 The dust is the film's own: A5's 700 far motes (behind the tarps), 400 mid motes (a quarter of them flakes that

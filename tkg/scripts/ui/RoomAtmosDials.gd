@@ -100,7 +100,7 @@ const SCENES := {
 		lamp = {soft = 9.0, air = 0.9, pool = 0.22, hot = 1.0, fall = 1.6, face = 12.0},
 		heat = [Rect2i(466, 30, 32, 30)],
 		puddles = [Vector4(482, 398, 26, 4), Vector4(300, 442, 18, 4), Vector4(690, 426, 20, 4)],
-		drips = [Vector3(478, -8, 398), Vector3(305, -8, 442), Vector3(686, -8, 426)],
+		drips = [Vector3(478, -8, 398), Vector3(305, -8, 442), Vector3(686, -8, 426)], drip_spread = 3.0,
 		pipe = Rect2i(557, 40, 4, 166),
 		door = {rect = Rect2i(704, 123, 129, 83), kind = &"roll", every = 26.0, at = 2.0},
 		rust_from = [Rect2(400, 8, 160, 1), Rect2(230, 8, 110, 1), Rect2(610, 8, 110, 1)],

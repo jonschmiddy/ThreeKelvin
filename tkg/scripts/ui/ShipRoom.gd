@@ -297,6 +297,11 @@ func atmos_drips() -> Array[Vector3]:
 	return []
 
 
+## A sound that follows something the room draws, 0 to 1 this frame (`HangarCues.Cue.follow`): none here.
+func sound_level(_what: StringName) -> float:
+	return 1.0
+
+
 ## The 4x4 ordered dither the films stepped light on, at a frame pixel: 0 to 15/16.
 static func bayer4(x: int, y: int) -> float:
 	const B := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]

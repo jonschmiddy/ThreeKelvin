@@ -11,6 +11,10 @@ approved mixes were built from. Docs: docs/why/HangarSound.md.
       needs no sound3 folder or packages. Rerun after changing a room's life or HangarCues (HangarSoundTest says so)
   ... python -I tools/dev/hangar_sound.py hall PROBE.wav
       the Godot hall's decay and level from a probe capture (`-- sheet=HangarSoundFilm probe=1`)
+  ... python -I tools/dev/hangar_sound.py air
+      the rooms' air sounds Jon picked on Dec 5 (Solari's quench B, Old's drips B and brownout B) from
+      TK_SCRATCH/shipselect/air_sound, and Old's buzz on its spread lamp, merged into hangar.json; the other files
+      are left as they are
 
 Needs the sound3 folder: TK_SCRATCH/shipselect/sound3 (TK_SCRATCH, else the nearest tk-scratch above the repo that has it).
 """
@@ -80,7 +84,6 @@ FILES = {
     "o_lamp_1": ("old_lampA/A1.wav", dict(narrow=0.6)),
     "o_lamp_2": ("old_lampA/A2.wav", dict(narrow=0.6)),
     "o_hum_1": ("hum/B1.wav", dict(loop=True, dark=0.3, narrow=0.8)),
-    "o_buzz_1": ("old_buzz/buzz_dry.wav", dict(mono=True, loop=True, raw_loop=True)),
 }
 ROOMS = {"korvan": "k", "solari": "s", "old": "o"}
 
@@ -207,6 +210,8 @@ def build():
     for name, (x, src) in flick_files().items():
         y = write(OUT / f"{name}.wav", x)
         files[name] = measure_file(name, y, {}) | dict(src=f"flick.idea_sounds(1): {src}")
+    y = write(OUT / "o_buzz_1.wav", old_buzz())
+    files["o_buzz_1"] = measure_file("o_buzz_1", y, dict(loop=True)) | dict(src="sound3 buzz.py on the spread lamp")
     b = M.read(S3 / "keep" / "banner_B2.mp3")
     page_loud = M.loud1(b) - 16.1                              # the page played it at -16.1 dB beside the mixes
     y = write(SFX / "hangar_banner.wav", M.norm(b, -20.0))
@@ -269,10 +274,159 @@ def hall(path):
     print(json.dumps(dict(game=g, mixer=ref)))
 
 
+# ------------------------------------------------------------------ the rooms' air (Jon, Dec 5: SOLARI B, OLD B)
+AIR = SCRATCH / "shipselect" / "air_sound"
+# name: (file under AIR, its level window s, its sync): each as the air3 audition's mix.py loaded it, levelled as it
+# levelled them (the loudest 50 ms, 400 ms for the long ones, K-weighted), so `loud` here is that window's level
+AIRS = {
+    "s_quench_1": ("quench_B1.wav", 0.4),
+    "o_dip_1": ("dip_B1.wav", 0.4),
+    "o_drip_1": ("drip_B2_00.wav", 0.05),
+    "o_drip_2": ("drip_B1_00.wav", 0.05),
+    "o_drip_3": ("drip_B1_01.wav", 0.05),
+}
+
+
+def kw_loud(x, win):
+    """The air3 audition's level: K-weighting's close cousin (2nd-order HP at 100 Hz, +4 dB over 2 kHz), its loudest
+    `win` s window (the whole file when shorter)."""
+    m = x.mean(1) if x.ndim > 1 else x
+    m = signal.sosfiltfilt(signal.butter(2, 100, "hp", fs=SR, output="sos"), m)
+    m = m + 0.585 * signal.sosfiltfilt(signal.butter(1, 2000, "hp", fs=SR, output="sos"), m)
+    n = int(win * SR)
+    if len(m) <= n:
+        return 10 * math.log10(np.mean(m ** 2) + 1e-12)
+    c = np.cumsum(np.r_[0, m ** 2])
+    return 10 * math.log10(((c[n:] - c[:-n]) / n).max() + 1e-12)
+
+
+def air_take(path):
+    """A take as air3's mix.py loaded it: mono, its DC off, 4 ms in, out over the last quarter (0.25 s at most)."""
+    x, sr = sf.read(str(path), always_2d=True)
+    assert sr == SR, path
+    x = x.mean(1)
+    x = x - x.mean()
+    fi = int(0.004 * SR)
+    x[:fi] *= np.linspace(0, 1, fi)
+    fo = min(int(0.25 * SR), len(x) // 4)
+    x[-fo:] *= np.linspace(1, 0, fo) ** 2
+    return x[:, None]
+
+
+def air_lp(x, win):
+    """`lp` for these files: dB the game's low-pass takes off their window level at each of 21 steps of dark."""
+    base = kw_loud(x, win)
+    return [round(base - kw_loud(x if i == 0 else M.lowpass(x, 7000 - 5200 * i / 20), win), 2) for i in range(21)]
+
+
+def old_spread():
+    """ShipRoomOld's SPREAD and BOUTS, read from the room so the buzz cannot drift from the lamp."""
+    import re
+    src = (REPO / "tkg" / "scripts" / "ui" / "ShipRoomOld.gd").read_text(encoding="utf-8")
+    sp = float(re.search(r"const SPREAD := ([0-9.]+)", src).group(1))
+    bouts = [float(v) for v in re.search(r"const BOUTS := \[([^\]]*)\]", src).group(1).split(",")]
+    return sp, bouts
+
+
+def old_buzz():
+    """The buzz (sound3 buzz.py, as built for Jon's Nov 25 pick) on the lamp's spread cycle (Jon, Dec 5: "1/3 as much"):
+    the same texture and envelope rules, its swells on the bouts where the game now plays them. One lamp cycle long."""
+    import buzz as B
+    sp, bouts = old_spread()
+    T = 10.0 * sp
+
+    def at(t0):
+        b = max([s for s in bouts if t0 >= s - 1e-4], default=0.0)
+        return t0 + (sp - 1.0) * b
+
+    offs = [(at(t0), ln, back) for t0, ln, back in M.OFFS]
+    bursts = [(at(t0), st) for t0, st in M.BURSTS]
+
+    def lamp(t):
+        t = t % T
+        for t0, ln, back in offs:
+            if t0 <= t < t0 + ln:
+                return 0.0
+            k = int(round((t - t0 - ln) * 30))
+            if 0 <= k < len(back):
+                return back[k]
+        f = 1.0
+        for t0, st in bursts:
+            k = int(round((t - t0) * 30))
+            if 0 <= k < len(st):
+                f = st[k]
+        return f
+
+    def envelopes(T_=T):
+        """buzz.lamp_envelopes, run on one cycle of the spread schedule (it repeats the 10 s one T // 10 times)."""
+        N = int(T_ * SR)
+        nf = int(T_ * 30)
+        lv = np.array([lamp(f / 30) for f in range(nf)])
+        active = np.zeros(nf)
+        for t0, st in bursts:
+            a = int(round(t0 * 30))
+            active[a:a + len(st) + 2] = 1
+        for t0, ln, back in offs:
+            a = int(round((t0 + ln) * 30))
+            active[a:a + len(back) + 2] = 1
+        out = lv == 0.0
+        dip = (lv < 1) & ~out
+        level = np.where(out, 0.0, np.where(active > 0, 1.0, B.BED))
+        rough = np.where(dip, 1.0, np.where(active > 0, 0.55, 0.08))
+        up = lambda v: np.repeat(v, SR // 30)[:N]
+        level, rough, outs = up(level), up(rough), up(out.astype(float))
+        sm = np.empty(N)
+        a_up, a_dn = math.exp(-1 / (0.04 * SR)), math.exp(-1 / (0.35 * SR))
+        a_cut, a_back = math.exp(-1 / (0.005 * SR)), math.exp(-1 / (0.02 * SR))
+        g = B.BED
+        for _ in range(2):
+            prev_out = 0.0
+            for i in range(0, N, 32):
+                tgt = level[i]
+                if outs[i] > 0:
+                    k = a_cut
+                elif prev_out > 0:
+                    k = a_back
+                else:
+                    k = a_up if tgt > g else a_dn
+                g = k ** 32 * g + (1 - k ** 32) * tgt
+                sm[i:i + 32] = g
+                prev_out = outs[i] if outs[i] > 0 else 0.0
+        from scipy import ndimage
+        rough = ndimage.uniform_filter1d(rough, int(0.03 * SR), mode="wrap")
+        return sm, rough
+
+    real = B.lamp_envelopes
+    B.lamp_envelopes = envelopes
+    try:
+        x = B.buzz(T=T)
+    finally:
+        B.lamp_envelopes = real
+    return M.norm(to_mono(x), -20.0)
+
+
+def air():
+    """The air sounds and Old's spread buzz, merged into hangar.json; the other files are left as they are."""
+    data = json.loads((OUT / "hangar.json").read_text(encoding="utf-8"))
+    for name, (src, win) in AIRS.items():
+        x = air_take(AIR / src)
+        y = write(OUT / f"{name}.wav", M.norm(x, -20.0))
+        f = measure_file(name, y, {})
+        f.update(loud=round(kw_loud(y, win), 3), lp=air_lp(y, win), level_win=win, src=f"shipselect/air_sound/{src}")
+        data["files"][name] = f
+        print(name, f["loud"], f["onset"], f["hit"], f["len"], flush=True)
+    y = write(OUT / "o_buzz_1.wav", old_buzz())
+    data["files"]["o_buzz_1"] = measure_file("o_buzz_1", y, dict(loop=True)) | dict(src="sound3 buzz.py on the spread lamp")
+    print("o_buzz_1", data["files"]["o_buzz_1"]["loud"], data["files"]["o_buzz_1"]["len"], flush=True)
+    (OUT / "hangar.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "build"
     if cmd == "build":
         build()
+    elif cmd == "air":
+        air()
     elif cmd == "measure":
         measure(ARGS[1:])
     elif cmd == "hall":

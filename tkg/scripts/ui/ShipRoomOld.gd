@@ -5,13 +5,20 @@ extends ShipRoom
 ## under one failing sodium lamp, lit as two layers (ambient, and the lamp x its level).
 ## Why: docs/why/ShipRoomOld.md#two-layers
 
-## The film's loop: the lamp's schedule, the wind and the dust all run on it (each seamless at the wrap).
+## The film's loop: the wind and the dust run on it (each seamless at the wrap); the lamp on SPREAD of them.
 const LOOP := 10.0
 const FPS := 30.0
-## The lamp's long outages: (start s, seconds out, the frames of the stutter back on).
+## Jon, Dec 5: "too busy for an empty room. Maybe 1/3 as much": the lamp's bouts (BOUTS: a flicker into an
+## outage and back, the brownout, a lone flicker) start SPREAD times further apart, each played as in the film.
+## Why: docs/why/ShipRoomOld.md#the-lamp
+const SPREAD := 3.0
+const BOUTS := [1.30, 3.25, 4.70, 8.90]
+## The lamp's own cycle: the film's schedule with its bouts spread.
+const LAMP := LOOP * SPREAD
+## The lamp's long outages on the film's loop: (start s, seconds out, the frames of the stutter back on).
 const OFFS := [[2.05, 0.75, [1.0, 1.0, 0.03, 0.03, 1.0, 0.05, 1.0, 1.0, 0.04]],
 	[5.55, 1.30, [1.0, 0.03, 0.03, 1.0, 1.0, 0.05, 0.05, 0.05, 1.0, 0.06]]]
-## Its flickers: (start s, one level a frame at 30 fps).
+## Its flickers on the film's loop: (start s, one level a frame at 30 fps).
 const BURSTS := [[1.30, [0.08, 0.08, 1, 1, 1, 0.10, 1, 1, 0.06, 0.06, 0.06, 1, 1, 0.12, 1, 1, 1, 1, 0.08, 0.08]],
 	[3.10, [0.10, 0.10]],
 	[4.70, [0.07, 1, 1, 0.10, 0.10, 1, 0.08, 0.08]],
@@ -25,7 +32,7 @@ const HOSE_AT := {-1: Vector2i(-27, -1), 1: Vector2i(4, -1)}
 var _level := 1.0
 ## The tired lamp's dip and buzz (the air's `tired` dial, 0 to 1): set when the room is built.
 static var tired := 0.0
-## Its brownout in the loop: the sodium lamp sags and buzzes, then comes back (start s, seconds).
+## Its brownout on the film's loop: the sodium lamp sags and buzzes, then comes back (start s, seconds).
 const DIP := Vector2(3.25, 1.3)
 var _dust: Array[ShaderMaterial] = []
 ## The two dust layers (behind and in front of the stands).
@@ -122,18 +129,18 @@ func _hoses(s: YardStandSet) -> void:
 			s.move_child(tr, s._tarp.get_index())
 
 
-## The lamp's level `u` seconds into the loop: out is out (0), the stutters and flickers are
+## The lamp's level `u` seconds into its cycle (LAMP): out is out (0), the stutters and flickers are
 ## whole frames at 30 fps, and a steady lamp hums +-3 %.
 ## Why: docs/why/ShipRoomOld.md#the-lamp
 static func lamp_at(u: float) -> float:
 	return lamp_step(u) * (1.0 + 0.018 * sin(TAU * 3.0 * u / LOOP) + 0.012 * sin(TAU * 7.0 * u / LOOP + 1.0)) * dip_at(u)
 
 
-## The tired lamp's brownout (Jon, Dec 5: "dips and hums"): once a loop it sags to 1 - 0.3 x tired and back,
+## The tired lamp's brownout (Jon, Dec 5: "dips and hums"): once a cycle it sags to 1 - 0.3 x tired and back,
 ## buzzing a frame up, a frame down while it is low. Light only, whole frames.
 ## Why: docs/why/RoomAtmos.md#tired-lamps
-static func dip_at(u: float) -> float:
-	var s := (u - DIP.x) / DIP.y
+static func dip_at(u: float, spread: float = SPREAD) -> float:
+	var s := (u - spread_at(DIP.x, spread)) / DIP.y
 	if tired <= 0.0 or s < 0.0 or s >= 1.0:
 		return 1.0
 	var sag := sin(PI * s) * 0.3 * minf(1.0, tired * 1.6)
@@ -141,10 +148,26 @@ static func dip_at(u: float) -> float:
 	return 1.0 - sag + buzz
 
 
-## The lamp's step `u` into the loop, without the steady hum: 0 out, under 1 a flicker or a stutter, 1 lit.
-static func lamp_step(u: float) -> float:
+## Where an event at `t0` on the film's loop starts on the lamp's cycle: its bout moved, the bout kept whole.
+## `spread` 1 is the film's 10 s schedule (the tests' before).
+static func spread_at(t0: float, spread: float = SPREAD) -> float:
+	var b := 0.0
+	for s: float in BOUTS:
+		if t0 >= s - 1e-4:
+			b = s
+	return t0 + (spread - 1.0) * b
+
+
+## How deep the brownout is now, 0 to 1 (its sound follows it).
+static func dip_depth(u: float) -> float:
+	var full := 0.3 * minf(1.0, tired * 1.6) + 0.035 * tired
+	return clampf((1.0 - dip_at(u)) / full, 0.0, 1.0) if full > 0.0 else 0.0
+
+
+## The lamp's step `u` into its cycle, without the steady hum: 0 out, under 1 a flicker or a stutter, 1 lit.
+static func lamp_step(u: float, spread: float = SPREAD) -> float:
 	for o: Array in OFFS:
-		var t0 := float(o[0])
+		var t0 := spread_at(float(o[0]), spread)
 		var ln := float(o[1])
 		if u >= t0 and u < t0 + ln:
 			return 0.0
@@ -155,7 +178,7 @@ static func lamp_step(u: float) -> float:
 	var f := 1.0
 	for b: Array in BURSTS:
 		var steps: Array = b[1]
-		var k := int(roundf((u - float(b[0])) * FPS))
+		var k := int(roundf((u - spread_at(float(b[0]), spread)) * FPS))
 		if k >= 0 and k < steps.size():
 			f = float(steps[k])
 	return f
@@ -164,7 +187,7 @@ static func lamp_step(u: float) -> float:
 ## The sodium lamp's level for the room's air (`RoomAtmos`): its beam and the dust in it go out with it.
 ## (The air multiplies the launch's beat in itself, so this is the schedule alone.)
 func atmos_levels() -> PackedFloat32Array:
-	return PackedFloat32Array([lamp_at(fmod(t, LOOP))])
+	return PackedFloat32Array([lamp_at(fmod(t, LAMP))])
 
 
 ## The cracked wall pipe down the column by the lit bay (`RoomAtmosDials` `pipe`) leaks a thin thread of steam.
@@ -179,9 +202,14 @@ func level() -> float:
 	return _level
 
 
+## The brownout's sound follows how deep the lamp sags this frame.
+func sound_level(what: StringName) -> float:
+	return dip_depth(fmod(t, LAMP)) if what == &"dip" else 1.0
+
+
 func _tick(_dt: float) -> void:
 	var u := fmod(t, LOOP)
-	_level = lamp_at(u) * lamp_k
+	_level = lamp_at(fmod(t, LAMP)) * lamp_k
 	for m: ShaderMaterial in [_mat_room, _mat_thing, _mat_hull]:
 		m.set_shader_parameter(&"level", _level)
 		m.set_shader_parameter(&"t", u)

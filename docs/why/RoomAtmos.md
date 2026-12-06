@@ -220,12 +220,18 @@ each source on its own beat 1.6 to 3 s apart with every drop its own slip, so th
 a pixel and its streak, seen where a lamp lights it; it lands in its puddle and a flat ring spreads (0.9 s). Probate's
 puddles are its own (`atmos_drips`).
 
+A room's `drip_spread` stretches the gap: the Old hangar's is 3 (Jon, Dec 5: "too busy for an empty room. Maybe
+1/3 as much"), so its three drips fall every 6.9 s each at Jon's dial of 50 instead of 2.3 (RoomAtmosTest: 130 drops
+in 300 s, was 384). Each drop drawn is kept in `landed` (x, puddle row, landing time, key): the Old hangar's drip
+sound starts on it (`HangarSound.md#air`); Korvan's drips stay silent.
+
 ## tired-lamps
 
 Korvan's dead bar lamp at x 903 catches every 11 s (11.9 s, 22.9 s, ...) for half a second to 1.7 s by its dial: a frame on, a frame off, a held flash,
 then dark; its glass lights with it and its beam and pool come and go (`RoomAtmos._sputter`). The Old hangar's sodium
-lamp, whose outages and flickers were already its soul, gets a brownout once a loop (3.25 s to 4.55 s): it sags to
-70 % and back, buzzing a frame up and a frame down while it is low (`ShipRoomOld.dip_at`). Light only.
+lamp, whose outages and flickers were already its soul, gets a brownout once a cycle (9.75 s to 11.05 s of its 30 s
+cycle since Jon's Dec 5 "1/3 as much"; 3.25 s of the film's loop): it sags to 70 % and back, buzzing a frame up and
+a frame down while it is low (`ShipRoomOld.dip_at`). Its sound (Jon's dip B) follows the sag (`HangarSound.md#air`).
 
 ## light-on-your-pick
 
