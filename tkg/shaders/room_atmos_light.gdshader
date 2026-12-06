@@ -40,7 +40,7 @@ uniform float crane_top = 0.0;
 varying vec2 fp;
 
 void vertex() {
-	fp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	fp = room_px((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy);
 }
 
 float hash(vec2 q) {
@@ -162,7 +162,8 @@ void fragment() {
 			continue;
 		}
 		vec3 c = lc[i].rgb * lc[i].a;
-		if (deck && pools > 0.0) {
+		// (an uplight throws no pool on the deck: its pool is 0)
+		if (deck && pools > 0.0 && le[i].y > 0.0) {
 			float pl = pool_of(i, p, march > 0);
 			// a walker's shadow where this lamp's cone meets the deck: its own pool gone, and the room's own
 			// light there a step darker (a room's baked light is most of what a lamp shows on its deck)

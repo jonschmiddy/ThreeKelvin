@@ -32,7 +32,7 @@ uniform int n_cols = 0;
 varying vec2 fp;
 
 void vertex() {
-	fp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	fp = room_px((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy);
 }
 
 float hash1(float n) {
@@ -44,7 +44,7 @@ float hash2(vec2 q) {
 }
 
 vec3 at(vec2 p) {
-	return texture(screen, (clamp(p, vec2(0.5), vec2(959.5, 539.5))) / vec2(960.0, 540.0)).rgb;
+	return texture(screen, screen_uv(p)).rgb;
 }
 
 // the wave at p (-1..1): waves rising two a second, a crest every 7 rows, wavering across

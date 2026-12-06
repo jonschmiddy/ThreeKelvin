@@ -18,11 +18,13 @@ const STEAM_N := 64
 enum Kind { SPARK, EMBER, SEAM, DRIP, RING, BOUNCE, HOP, FLAKE, SLAG, KICK, SIFT }
 const G := 320.0
 
-var room: ShipRoom
+var room: AtmosHost
 var dial: Dictionary[StringName, float] = {}
 var scene: Dictionary[String, Variant] = {}
 var lamps: Array[Dictionary] = []
 var foot := 207.0
+## The room's size in its pixels (a ship-select room's 960x540, a Shipyard hall's 766x482).
+var size := Vector2(ShipRoom.W, ShipRoom.H)
 ## GRAPHICS LOW: shorter shadow marches, no shimmer, brushed deck or plate, half the dust, puddles unmirrored.
 var low := false
 ## Everything the kit added, for the tests (none of it is clickable).
@@ -55,8 +57,12 @@ var _mirror_mat: ShaderMaterial
 var _mirrors: Array[RoomAtmosFx.Mirror] = []
 var _lc := PackedVector4Array()
 var _base_lc := PackedVector4Array()
+## The ship-select stand sets (their posts' mirrors and the pick light), and everything standing as a caster.
 var _sets: Array[YardStandSet] = []
+var _casters: Array[Caster] = []
 var _set_at: Array[Vector2] = []
+var _canvas := Transform2D.IDENTITY
+var _canvas_set := false
 var _cr := PackedVector4Array()
 var _last_f := -1
 var _heat_static: Array[Rect2i] = []
@@ -78,14 +84,15 @@ var _mirror_at := 1
 
 
 ## The kit for a room, or null when it has no air (an unknown room, or `atmos=off`).
-static func make(r: ShipRoom) -> RoomAtmos:
+static func make(r: AtmosHost) -> RoomAtmos:
 	if not RoomAtmosDials.on() or RoomAtmosDials.scene(r.id).is_empty():
 		return null
 	return RoomAtmos.new(r)
 
 
-func _init(r: ShipRoom) -> void:
+func _init(r: AtmosHost) -> void:
 	room = r
+	size = r.atmos_size()
 	dial = RoomAtmosDials.dials(r.id)
 	scene = RoomAtmosDials.scene(r.id)
 	foot = float(scene.get("foot", ShipRoom.WALL_FOOT))
@@ -142,7 +149,7 @@ func _add(parent: Control, c: CanvasItem, at: int = -1) -> void:
 
 func _rect(mat: Material) -> ColorRect:
 	var r := ColorRect.new()
-	RoomAtmosFx.ignore(r)
+	RoomAtmosFx.ignore(r, size)
 	r.material = mat
 	return r
 
@@ -152,27 +159,28 @@ func _rect(mat: Material) -> ColorRect:
 ## what the room throws at the end of `above` (in front of the hulls, under the banners).
 ## Why: docs/why/RoomAtmos.md#where-each-layer-sits
 func build() -> void:
-	var at := 1
+	var early := room.atmos_early()
+	var at := room.atmos_early_at()
 	if not low and (amount(&"shimmer") > 0.0 or amount(&"metal") > 0.0 or amount(&"plate") > 0.0):
 		var bb := BackBufferCopy.new()
 		bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-		room.under.add_child(bb)
-		room.under.move_child(bb, at)
+		early.add_child(bb)
+		early.move_child(bb, at)
 		at += 1
 		_early = _mat(preload("res://shaders/room_atmos_early.gdshader"), true)
 		_early.set_shader_parameter(&"metal", amount(&"metal"))
 		_early.set_shader_parameter(&"plate", amount(&"plate"))
 		_early.set_shader_parameter(&"tint", _v3(scene.get("tint", Color.GRAY)))
 		_early.set_shader_parameter(&"shimmer", amount(&"shimmer"))
-		_add(room.under, _rect(_early), at)
+		_add(early, _rect(_early), at)
 		at += 1
 	if bool(scene.get("fixtures", false)):
 		_fixtures = RoomAtmosFx.Fixtures.new(lamps)
-		_add(room.under, _fixtures, at)
+		_add(early, _fixtures, at)
 		at += 1
 	# a pipe drawn only for its leak: none when the steam is off, so no bare pipe leaks nothing
 	if scene.has("pipe") and amount(&"steam") > 0.0:
-		_add(room.under, RoomAtmosFx.Pipe.new(scene["pipe"] as Rect2i, room.thing_material()), at)
+		_add(early, RoomAtmosFx.Pipe.new(scene["pipe"] as Rect2i, room.thing_material()), at)
 		at += 1
 	at = _build_door(at)
 	_mirror_at = at
@@ -192,20 +200,21 @@ func _build_door(at: int) -> int:
 	var d: Dictionary = scene.get("door", {})
 	if amount(&"door") <= 0.0 or d.is_empty():
 		return at
+	var early := room.atmos_early()
 	if not bool(d.get("own", false)):
 		var bb := BackBufferCopy.new()
 		bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-		room.under.add_child(bb)
-		room.under.move_child(bb, at)
+		early.add_child(bb)
+		early.move_child(bb, at)
 		at += 1
 		_door_mat = _mat(preload("res://shaders/room_atmos_door.gdshader"), false)
 		var r: Rect2i = d["rect"]
 		_door_mat.set_shader_parameter(&"rect", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 		_door_mat.set_shader_parameter(&"split", 1.0 if d.get("kind", &"roll") == &"split" else 0.0)
-		_add(room.under, _rect(_door_mat), at)
+		_add(early, _rect(_door_mat), at)
 		at += 1
 	door_fx = RoomAtmosFx.DoorFx.new()
-	_add(room.under, door_fx, at)
+	_add(early, door_fx, at)
 	return at + 1
 
 
@@ -258,12 +267,12 @@ func _build_motes() -> void:
 		m.set_shader_parameter(&"mode", 0)
 		m.set_shader_parameter(&"shown", share)
 		m.set_shader_parameter(&"flecks", clampf(dust - 1.0, 0.0, 1.0) * 0.4)
-		m.set_shader_parameter(&"box", Vector4(0, 0, ShipRoom.W, foot + 260.0))
+		m.set_shader_parameter(&"box", Vector4(0, 0, size.x, foot + 260.0))
 		m.set_shader_parameter(&"vel", Vector4(-1.2, 1.2, -0.9, 0.6))
 		m.set_shader_parameter(&"life", 20.0)
 		m.set_shader_parameter(&"gain", 0.6)
 		m.set_shader_parameter(&"march", 3 if low else 6)
-		_add(room.under, RoomAtmosFx.Swarm.new(DUST_N, m))
+		_add(room.under, RoomAtmosFx.Swarm.new(DUST_N, m, size))
 	var kind: StringName = scene.get("embers", &"")
 	if amount(&"embers") <= 0.0 or kind == &"weld":
 		return
@@ -283,20 +292,20 @@ func _build_motes() -> void:
 			e.set_shader_parameter(&"n_src", src.size())
 			e.set_shader_parameter(&"vel", Vector4(-2.0, 2.0, -9.0, -4.0))
 			e.set_shader_parameter(&"life", 7.0)
-			_add(room.under, RoomAtmosFx.Swarm.new(90, e))
+			_add(room.under, RoomAtmosFx.Swarm.new(90, e, size))
 		&"grit":
 			e.set_shader_parameter(&"mode", 2)
-			e.set_shader_parameter(&"box", Vector4(0, 20, ShipRoom.W, 300))
+			e.set_shader_parameter(&"box", Vector4(0, 20, size.x, 300))
 			e.set_shader_parameter(&"vel", Vector4(-0.8, 0.8, 6.0, 16.0))
 			e.set_shader_parameter(&"life", 22.0)
-			_add(room.under, RoomAtmosFx.Swarm.new(EMBER_N, e))
+			_add(room.under, RoomAtmosFx.Swarm.new(EMBER_N, e, size))
 		&"flake":
 			e.set_shader_parameter(&"mode", 2)
 			e.set_shader_parameter(&"box", Vector4(200, 10, 760, 300))
 			e.set_shader_parameter(&"vel", Vector4(-2.5, 2.5, 2.0, 6.0))
 			e.set_shader_parameter(&"life", 26.0)
 			e.set_shader_parameter(&"flecks", 0.5)
-			_add(room.under, RoomAtmosFx.Swarm.new(EMBER_N / 2, e))
+			_add(room.under, RoomAtmosFx.Swarm.new(EMBER_N / 2, e, size))
 
 
 ## What the room throws (sparks, seams, drips, flakes, slag, dust kicked up) and its steam: in front of the hulls,
@@ -312,14 +321,14 @@ func _build_front() -> void:
 		m.set_shader_parameter(&"dust_col", _v3(scene.get("mist", Color.GRAY)) * 1.6)
 		for k: StringName in [&"bounce", &"cool", &"drips", &"rust", &"slag", &"stir", &"shake"]:
 			m.set_shader_parameter(k, minf(1.0, amount(k) * 1.6))
-		births = RoomAtmosFx.Births.new(BIRTH_N, m)
+		births = RoomAtmosFx.Births.new(BIRTH_N, m, size)
 		_add(room.above, births)
 	if amount(&"steam") > 0.0:
 		var s := _mat(preload("res://shaders/room_atmos_steam.gdshader"), true)
 		s.set_shader_parameter(&"gain", amount(&"steam"))
 		s.set_shader_parameter(&"col", _v3(scene.get("steam", Color.GRAY)))
 		s.set_shader_parameter(&"smoke", _v3(scene.get("smoke", Color(0.56, 0.53, 0.49))))
-		steam = RoomAtmosFx.Births.new(STEAM_N, s)
+		steam = RoomAtmosFx.Births.new(STEAM_N, s, size)
 		_add(room.above, steam)
 
 
@@ -389,12 +398,21 @@ func _pack_lamps() -> void:
 		var d_land := d + h * tan(tilt)
 		var slen := h / cos(tilt)
 		var w0 := float(l.get("w0", 9.0))
+		var end := foot + KD * d_land
+		var pool := float(l.get("pool", 0.3))
+		# an uplight (the capital's column lamps) throws its beam up to `top` and no pool on the deck
+		if bool(l.get("up", false)):
+			end = float(l.get("top", 0.0))
+			slen = p.y - end
+			d_land = d
+			pool = 0.0
 		var reach := slen * tan(half + soft) * 1.7 + w0 + 8.0
 		la.append(Vector4(p.x, p.y, d, half))
-		lb.append(Vector4(w0, h, foot + KD * d_land, slen))
+		lb.append(Vector4(w0, h, end, slen))
 		ld.append(Vector4(tilt, soft, float(l.get("hot", 0.6)), float(l.get("fall", 2.0))))
-		le.append(Vector4(float(l.get("air", 0.5)), float(l.get("pool", 0.3)), float(l.get("face", 6.0)), d_land))
-		box.append(Vector4(p.x - reach, p.y - 2.0, p.x + reach, minf(ShipRoom.H, foot + KD * (d_land + reach) + 12.0)))
+		le.append(Vector4(float(l.get("air", 0.5)), pool, float(l.get("face", 6.0)), d_land))
+		box.append(Vector4(p.x - reach, minf(p.y, end) - 2.0, p.x + reach,
+			minf(size.y, maxf(p.y + 4.0, foot + KD * (d_land + reach) + 12.0))))
 		var c: Color = l.get("col", Color.WHITE)
 		# a dead lamp that sputters has its light when it catches (`_sputter`)
 		var k := float(l.get("k_on", 0.85)) if _sputters(l) else (0.0 if bool(l.get("dead", false)) else float(l.get("k", 1.0)))
@@ -414,32 +432,39 @@ func _sputters(l: Dictionary) -> bool:
 	return bool(l.get("sputter", false)) and amount(&"tired") > 0.0
 
 
-## The stands are placed: their silhouettes become the shadow casters (and what the puddles and the pick light
-## draw from), their posts get their mirrors on the deck, and the shade's ellipse sits round them.
+## The stands are placed (ship-select stand sets, or a Shipyard's ships as `Caster`s): their silhouettes become
+## the shadow casters (and what the puddles and the pick light draw from), a stand set's posts get their mirrors
+## on the deck, and the shade's ellipse sits round them.
 func placed(s: Array) -> void:
 	_sets.clear()
+	_casters.clear()
 	for st: Variant in s:
 		if st is YardStandSet:
 			_sets.append(st)
-	_set_casters(_sets)
+			_casters.append(Caster.of_set(st))
+		elif st is Caster:
+			_casters.append(st)
+	_set_casters(_casters)
 	_place_mirrors()
 	_focus()
 
 
-func _set_casters(ss: Array[YardStandSet]) -> void:
+func _set_casters(cs: Array[Caster]) -> void:
 	_cr = PackedVector4Array()
 	var cd := PackedVector4Array()
 	_set_at.clear()
 	var texs: Array[Texture2D] = []
+	var ss := _sets
 	for i in 3:
-		if i < ss.size():
-			var st := ss[i]
-			_cr.append(Vector4(st.position.x, st.position.y, st.size.x, st.size.y))
-			var depth := (float(st.feet) - foot) / KD
-			var half := clampf(float(st.thing.size.x) * 0.18, 20.0, 60.0)
-			cd.append(Vector4(st.feet, depth, half, 0.0))
-			texs.append(ImageTexture.create_from_image(st.caster_image()))
-			_set_at.append(st.position)
+		if i < cs.size():
+			var c := cs[i]
+			var at := c.at()
+			_cr.append(Vector4(at.x, at.y, c.size.x, c.size.y))
+			var depth := (float(c.feet) - foot) / KD
+			var half := clampf(c.width * 0.18, 20.0, 60.0)
+			cd.append(Vector4(c.feet, depth, half, 0.0))
+			texs.append(ImageTexture.create_from_image(c.image))
+			_set_at.append(at)
 		else:
 			_cr.append(Vector4.ZERO)
 			cd.append(Vector4.ZERO)
@@ -474,16 +499,16 @@ func _place_mirrors() -> void:
 		var m := _mirror_mat.duplicate() as ShaderMaterial
 		var mi := RoomAtmosFx.Mirror.new(st, m)
 		m.set_shader_parameter(&"feet", float(st.feet))
-		_add(room.under, mi, _mirror_at)
+		_add(room.atmos_early(), mi, _mirror_at)
 		_mirrors.append(mi)
 
 
 func _focus() -> void:
-	if _sets.is_empty():
+	if _casters.is_empty():
 		return
-	var r := Rect2(_sets[0].position, _sets[0].size)
-	for st in _sets:
-		r = r.merge(Rect2(st.position, st.size))
+	var r := Rect2(_casters[0].at(), _casters[0].size)
+	for c in _casters:
+		r = r.merge(Rect2(c.at(), c.size))
 	_light.set_shader_parameter(&"focus", Vector4(r.get_center().x, r.get_center().y, r.size.x / 2.0 + 60.0,
 		r.size.y / 2.0 + 70.0))
 
@@ -537,15 +562,32 @@ func tick() -> void:
 
 func _follow_sets() -> void:
 	var moved := false
-	for i in mini(_sets.size(), _set_at.size()):
-		var st := _sets[i]
-		if is_instance_valid(st) and st.position != _set_at[i]:
-			_set_at[i] = st.position
-			_cr[i] = Vector4(st.position.x, st.position.y, _cr[i].z, _cr[i].w)
+	for i in mini(_casters.size(), _set_at.size()):
+		var at := _casters[i].at()
+		if at != _set_at[i]:
+			_set_at[i] = at
+			_cr[i] = Vector4(at.x, at.y, _cr[i].z, _cr[i].w)
 			moved = true
 	if moved:
 		for m in _lit:
 			m.set_shader_parameter(&"cr", _cr)
+	place_on_screen()
+
+
+## Where the room sits in its viewport, for the passes that read the screen (a Shipyard inside the station
+## screen, the cutaway zooming it); only when it moved.
+func place_on_screen() -> void:
+	var c := room.atmos_canvas()
+	if c == _canvas and _canvas_set:
+		return
+	_canvas = c
+	_canvas_set = true
+	var vp := room.atmos_viewport()
+	for m in _clocked:
+		m.set_shader_parameter(&"org", c.origin)
+		m.set_shader_parameter(&"zm", c.get_scale().x)
+		m.set_shader_parameter(&"room_size", size)
+		m.set_shader_parameter(&"view", vp)
 
 
 ## A dead lamp that sputters (Korvan's last bar lamp, "tired lamps"): every 11 s it catches for about a second,
@@ -928,3 +970,34 @@ func _shake(t: float) -> void:
 				var v := Vector2(rng.randf_range(4.0, 8.0), rng.randf_range(14.0, 24.0))
 				births.spawn(Vector2(x, th.y + rng.randf_range(0.0, 12.0)), v, t, (floor_y - th.y) / v.y + 0.8,
 					Kind.SIFT, floor_y)
+
+
+## A thing standing on the deck as the air sees it: a ship-select stand set, or a Shipyard ship on its stands.
+## Its picture's corner and size, its feet's row, its hull's width, its picture (colours and alpha), and what it
+## moves with (a stand set itself, or the ship's view as it lifts off).
+class Caster:
+	var size := Vector2.ZERO
+	var feet := 0
+	var width := 0.0
+	var image: Image
+	var follow: Control = null
+	var _base := Vector2.ZERO
+	var _at0 := Vector2.ZERO
+
+	func _init(corner: Vector2, sz: Vector2, feet_row: int, w: float, img: Image, with: Control = null) -> void:
+		_base = corner
+		size = sz
+		feet = feet_row
+		width = w
+		image = img
+		follow = with
+		_at0 = with.position if with != null else Vector2.ZERO
+
+	static func of_set(st: YardStandSet) -> Caster:
+		return Caster.new(st.position, st.size, st.feet, float(st.thing.size.x), st.caster_image(), st)
+
+	## Where its picture's corner is now.
+	func at() -> Vector2:
+		if follow != null and is_instance_valid(follow):
+			return _base + (follow.position - _at0)
+		return _base

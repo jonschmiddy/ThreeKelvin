@@ -1,5 +1,5 @@
 class_name ShipRoom
-extends RefCounted
+extends AtmosHost
 
 ## THE SHIP-SELECT ROOM behind a manufacturer's three stands (Jon, Nov 22-24): `under` is the
 ## room and its back life, `above` its front life and air (over the hulls, under the banners).
@@ -22,14 +22,7 @@ const HEM := {HullData.Weight.LIGHT: 34, HullData.Weight.MEDIUM: 34, HullData.We
 const GAP := 14
 const EDGE := 10
 
-var id: StringName = &""
-var under: Control
-var above: Control
 var layout: Dictionary = {}
-## Seconds on the room's own clock (GameClock time, so films run true).
-var t := 0.0
-## The lamps' beat from outside (a launch's stutter): 1 is as the room lights itself.
-var lamp_k := 1.0
 ## This set's berth middles (`berths`), where its hulls would crowd at `CENTRE`.
 var centres: Dictionary[int, int] = {}
 ## Light a launch throws (`ShipLift`): [x, y, rx, ry, k, Color, ...] each, as `YardLife.extra`.
@@ -178,7 +171,6 @@ func hull_material() -> Material:
 	return _mat_hull
 
 
-## A post, a tarp's stand or anything standing in the room, lit as the room is there.
 func thing_material() -> Material:
 	return _mat_thing
 
@@ -254,56 +246,6 @@ func tick(dt: float) -> void:
 
 func _tick(_dt: float) -> void:
 	pass
-
-
-## Each lamp's level this frame for the room's air, one a lamp of its `RoomAtmosDials` scene; a lamp past
-## the end burns steady (1). The room's launch beat (`lamp_k`) multiplies it.
-func atmos_levels() -> PackedFloat32Array:
-	return PackedFloat32Array()
-
-
-## The work burning at room time `at`, for the air's sparks, embers and heat shimmer: each
-## [tip: Vector2, kind (0 a weld, 1 a grinder), the deck's row under it].
-func atmos_work(_at: float) -> Array[Array]:
-	return []
-
-
-## The room's steam and smoke sources running at room time `at`, for the air's puffs: each [where: Vector2,
-## puffs a second, size (1 a full puff), rise px/s, drift px/s, 1 smoke or 0 steam, life s].
-func atmos_steam(_at: float) -> Array[Array]:
-	return []
-
-
-## The crew on their feet at room time `at`, for the dust they kick and the wake they leave in the mist and
-## the puddles: each (x, feet row, x speed px/s, 1 when drawn in front of the hulls).
-func atmos_walkers(_at: float) -> Array[Vector4]:
-	return []
-
-
-## The torch cuts burning at room time `at`, for the slag off them: each [tip: Vector2, the deck's row under it].
-func atmos_cuts(_at: float) -> Array[Array]:
-	return []
-
-
-## The room's own back door at room time `at`, when it draws its opening itself, or null.
-func atmos_door(_at: float) -> RoomAtmos.Door:
-	return null
-
-
-## The crane's load at room time `at` (its shadow), or an empty rect.
-func atmos_crane(_at: float) -> Rect2:
-	return Rect2()
-
-
-## Something heavy landing on the frame of room time `at` (dust shaken off the rafters): each (x, the rafters'
-## row, strength).
-func atmos_thumps(_at: float) -> Array[Vector3]:
-	return []
-
-
-## The room's own drip sources, when its puddles are its own: each (x, the drop's first row, the puddle's row).
-func atmos_drips() -> Array[Vector3]:
-	return []
 
 
 ## A sound that follows something the room draws, 0 to 1 this frame (`HangarCues.Cue.follow`): none here.

@@ -236,6 +236,18 @@ its TV powered on (0) -- the power-on, the drones flying in, anything
 over the yard; `yardbuy=backout:S` presses the dock's BACK OUT.
 ```
 
+`deckfilm=<dir>` (Dec 5, the Shipyard halls' air) films the deck as a player sees it: the game's whole
+960x540 viewport on every frame of the running clock (nothing pinned, so the yard's sound plays), after
+`filmwait=N` frames (210: the yard settled), `filmframes=N` of them (600). Run it with `--fixed-fps 30
+--write-movie m.avi` and the movie's audio, its tail aligned to the stills, is the film's sound (the movie is
+the window through the tube, so its pictures are not used). `globalseed=N` seeds the cosmetic generator as
+`runseed=` seeds the run, so a before (`atmos=off`) and an after show the same visitors and forklift trips.
+`yardperf=1` prints the yard's whole frame (its viewport's CPU and GPU render time) and `RoomAtmos.tick` over
+300 frames, as `ShipRoomShot perf=1` does for the ship-select rooms.
+`airbatch=<json>` films the levels page's clips in one run: each job `{atmos, from, frames, out}` sets those
+dials over the hall's own, builds the hall's air again (`YardScene.rebuild_air`), and writes the yard's 766x482
+on every frame of its clock held from `from` s after power-on, so each level of a dial shows the same moments.
+
 ## The labs screen
 
 Inside `run()`, above `await _lab_mode(tree)`:

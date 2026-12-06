@@ -82,6 +82,10 @@ func run(tree: SceneTree) -> void:
 	for a4 in OS.get_cmdline_user_args():
 		if (a4 as String).begins_with("runseed="):
 			Rng.forced = int((a4 as String).substr(8))
+		# `globalseed=N`: the cosmetic generator too (the yard's visitors and forklift), so a before and an after
+		# film show the same yard
+		elif (a4 as String).begins_with("globalseed="):
+			seed(int((a4 as String).substr(11)))
 	Run.start_new_run(&"korvan" if berths.is_empty() else berths[0], 1)
 	# `hold=CxR` (`chassis=` `weight=`): before `full` packs it, so a bigger hold is packed too.
 	DevFlags.apply_hold()
@@ -1396,6 +1400,9 @@ func run(tree: SceneTree) -> void:
 			img13.save_png("%s/frame_%03d.png" % [dir13, i13])
 		print("  yardclip: %d frames from %.2fs to %s" % [frames13, from13, dir13])
 		break
+	await _deck_film(tree)
+	await _yard_perf(tree)
+	await _air_batch(tree)
 
 	print("  %s · %s" % ["no berth" if berth == &"none"
 		else DB.manufacturer_name(berth) + " berth",
@@ -1474,8 +1481,93 @@ func run(tree: SceneTree) -> void:
 	tree.quit()
 
 
+## `airbatch=<json>` (the Shipyard halls' levels page): a list of clips, each `{atmos, from, frames, out}`: the
+## hall's air built again with those dials over its own (`YardScene.rebuild_air`), then a still of the yard every
+## frame of its clock held from `from` s after power-on, so every level of a dial shows the same moments.
+## Why: docs/why/StationShot.md#clip-flags
+func _air_batch(_tree: SceneTree) -> void:
+	var path := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("airbatch="):
+			path = a.substr(9)
+	if path == "":
+		return
+	var scr := Router.current as StationScreen
+	if scr == null or scr._scene == null:
+		print("  airbatch: no yard on screen")
+		return
+	var y := scr._scene
+	var jobs: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not jobs is Array:
+		print("  airbatch: no jobs in ", path)
+		return
+	var box := Rect2i(Vector2i(y.get_global_rect().position), Vector2i(YardScene.W, YardScene.H))
+	for j: Dictionary in jobs:
+		RoomAtmosDials.set_override(PackedStringArray(["atmos=" + String(j["atmos"])]))
+		y.rebuild_air()
+		var dir := String(j["out"])
+		DirAccess.make_dir_recursive_absolute(dir)
+		for i in int(j["frames"]):
+			y.step_to(float(j["from"]) + float(i) / 30.0)
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			y.get_viewport().get_texture().get_image().get_region(box).save_png("%s/f%05d.png" % [dir, i])
+		print("  airbatch: %s %s, %d frames" % [y.level, j["atmos"], int(j["frames"])])
+	RoomAtmosDials.set_override(PackedStringArray())
+
 ## THE LAB'S SCREEN, ZOOMED, in the state the arguments ask for (see the list
 ## where it is called). Nothing without `labmode=`.
+## `deckfilm=<dir>`: the deck as a player sees it (the game's whole 960x540), a still on every frame of the
+## running clock, for a film with the game's own sound (`--write-movie` in the same run); `filmwait=N` frames
+## first (the yard settled), then `filmframes=N`. Why: docs/why/StationShot.md#clip-flags
+func _deck_film(tree: SceneTree) -> void:
+	var dir := ""
+	var n := 600
+	var wait := 180
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("deckfilm="):
+			dir = a.substr(9)
+		elif a.begins_with("filmframes="):
+			n = int(a.substr(11))
+		elif a.begins_with("filmwait="):
+			wait = int(a.substr(9))
+	if dir == "":
+		return
+	DirAccess.make_dir_recursive_absolute(dir)
+	var vp: Viewport = Router.current.get_viewport() if Router.current != null else tree.root
+	for i in wait:
+		await tree.process_frame
+	for i in n:
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png("%s/f%05d.png" % [dir, i])
+	print("  deckfilm: %d frames to %s" % [n, dir])
+
+
+## `yardperf=1`: the Shipyard's whole frame over 300 frames (the station's viewport, GPU and CPU) and the hall's
+## air's tick (`RoomAtmos.last_us`), as `ShipRoomShot perf=1` measures the ship-select rooms.
+func _yard_perf(tree: SceneTree) -> void:
+	if not OS.get_cmdline_user_args().has("yardperf=1"):
+		return
+	var scr := Router.current as StationScreen
+	if scr == null or scr._scene == null:
+		print("  yardperf: no yard on screen")
+		return
+	var y := scr._scene
+	var vp := y.get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	for i in 60:
+		await tree.process_frame
+	var frames := 300
+	var all := PackedFloat64Array([0.0, 0.0, 0.0])
+	for f in frames:
+		await RenderingServer.frame_post_draw
+		all[0] += RenderingServer.viewport_get_measured_render_time_cpu(vp)
+		all[1] += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+		all[2] += y.air.atmos.last_us if y.air != null else 0
+	print("  yardperf %s air %s: whole frame render cpu %.3f ms gpu %.3f ms, RoomAtmos.tick %.3f ms" % [y.level,
+		"on" if y.air != null else "off", all[0] / frames, all[1] / frames, all[2] / frames / 1000.0])
+
+
 func _lab_mode(tree: SceneTree) -> void:
 	var mode := ""
 	for a in OS.get_cmdline_user_args():

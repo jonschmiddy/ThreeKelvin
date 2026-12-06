@@ -273,3 +273,49 @@ be clicked; every one comes from a thing the room already draws.
   The leaf is the room's own pixels moved, the lit room behind it warm and brightest at the sill, its jambs in shadow; two amber strobes
   turn at its jambs (a banner can hang over its head) while it moves and stands open; and a lamp at its foot throws its light out over the deck at its
   opening (`RoomAtmos.door_cycle`: strobes 0.6 s first, 1.5 s opening, 4 s open, 1.5 s shutting).
+
+## hosts
+
+The kit reads a room through `AtmosHost`: its `under` and `above` layers, where the passes that read the bare
+room go (`atmos_early`, `atmos_early_at`), its size, its clock, where it sits on the screen (`atmos_canvas`,
+`atmos_viewport`) and the hooks (`atmos_levels`, `atmos_work`, ...). A ship-select room (`ShipRoom`) fills its
+960x540 from the corner and keeps its early passes in `under` straight after its picture. A station's Shipyard
+(`YardAtmos`) is drawn inside the station screen, 766x482 at the yard's corner (and scaled by the cutaway), so
+the passes that read the screen take the room's pixel from the canvas (`room_px`) and the screen's uv from the
+room's (`screen_uv`, `room_atmos.gdshaderinc`). What stands on the deck is a `RoomAtmos.Caster`: a ship-select
+stand set, or a Shipyard ship on its stands.
+
+## shipyards
+
+Jon, Dec 5: "Can we also add the visual settings we just added to the Korvan ship selection hangar to the 5
+shipyards in the space stations?" Each station Shipyard hall (`YardScene`, one per development level) is a host
+(`YardAtmos`) with its own scene and dials (`yard_<level>` in `RoomAtmosDials`), starting at Korvan's levels for
+Jon to set per hall from films (`tk-scratch/wow-rooms/yards`).
+
+- **Where it draws.** The yard draws in layers of its own: the air's early passes go straight after the hall's
+  picture (before the wall's life, so only the bare hall wobbles), the light pass after the back of the floor and
+  before the stands and ships (`_shipl`), what the work throws after the front of the floor, and all of it under
+  `_over`: the drones and their price signs, the ships' names and the deal TV, which are the yard's UI and are
+  never hazed, dimmed or covered. The station's own panels are outside the yard, which clips everything in it.
+- **Lamps** are the hall's own, read off its light maps (`hall_<level>_vary.lmap`, a band per ceiling lamp): the
+  ceiling tubes of the unclaimed, outpost, settlement and city halls wash the back wall from just in front of it
+  (`d` 6, a cone of 24 to 28 degrees, tilted 6 toward the camera) and pool at its foot (rows 208 to 232), so their
+  beams lie over the cones the halls already paint on the wall. The unclaimed hall's two tubes over its big door
+  are lamps too. The capital has no ceiling lamps: its eight lamps stand at its columns' feet (row 182) and light
+  them upward, so they are uplights (`up`, a beam from the glass to the top of the frame, no pool on the deck).
+  A lamp's level is the yard's own weight for it (`YardLight.nw`): E4's flicker and the tired lamp take its beam
+  and its dust with them, as the Old hangar's lamp does.
+- **Work** is the welder on his lift under the ship for sale and the bench grinder (`YardLife.weld_now`,
+  `GRINDLIT`): the shimmer over them while they burn. The yard draws its own sparks (`own_sparks`).
+- **Walkers** are the floor's crew and the forklift (the eight nearest), their speed from tick to tick.
+- **Casters** are the two ships on their stands (`YardScene.casters`): the photographed ship and its stands in
+  one picture, mirrored in the puddles in front of them, moving with the ship's view as it lifts off.
+- **Puddles** lie on the dark wet stains the unclaimed, outpost and settlement floors are painted with, clear of
+  the deal TV and the console, fed by drips from the roof above the frame.
+- **Off, and why.** `pick` 0: nothing is picked in the yard (your ship has its own amber pointer). `shake` 0: no
+  crane or lift lands anything heavy (the forklift sets its crates down). The city's and the capital's floors are
+  clean, with no stain to hold water: `wet` and `drips` 0 there. Steam, crane, embers, sparks, door and the rest
+  are 0 as in Korvan.
+- **Cost**, Dec 5 on Jon's PC (`stationshot ... yardperf=1`, the station's 960x540 viewport, 300 frames, two
+  renders at once): the GPU's whole frame went 0.37 to 0.94 ms (unclaimed), 0.49 to 1.03 (outpost), 0.61 to
+  1.57 (settlement), 1.68 to 2.89 (city), 1.14 to 2.12 (capital); `RoomAtmos.tick` 0.1 to 0.2 ms.

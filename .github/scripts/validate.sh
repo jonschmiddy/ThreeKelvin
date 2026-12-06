@@ -1765,6 +1765,14 @@ step "The ship-select rooms' air: Jon's dials, its draw order, the work's sparks
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet roomatmostest 180 	"the rooms' air holds Jon's dials and stays off the ships" 	"the rooms' air changed a dial, a layer's place, or when the work throws sparks" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=RoomAtmosTest
 }
 
+unit_yardatmostest() {
+step "The station Shipyard halls' air: Korvan's dials, the yard's lamps, under the yard's signs"
+# Jon, Dec 5: the five Shipyard halls take Korvan's depot's air. Each hall's dials and lamps;
+# on the real deck its layers in the yard's draw order, under the drones, names and deal TV,
+# none clickable; its lamps follow the yard's flicker; no ship moves; the kit throws no sparks.
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet yardatmostest 240 	"the Shipyard halls' air holds its dials and stays under the yard's signs" 	"a Shipyard hall's air changed a dial, a lamp, a layer's place, or reached the yard's signs" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=YardAtmosTest
+}
+
 unit_yardinfofit() {
 step "What a picked ship comes with fits the band"
 # Jon's B2 (Nov 12): the maker, the fitted parts spelled out, the hand and the

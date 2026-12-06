@@ -22,6 +22,22 @@ uniform vec4 le[MAX_LAMPS];
 uniform vec4 lbox[MAX_LAMPS];
 // the wall's foot row: the deck starts under it
 uniform float foot = 207.0;
+// where the room sits in its viewport (a station's Shipyard is inside its screen, and the cutaway zooms it), the
+// room's own size, and the viewport's: a ship-select room fills its 960x540 at its origin
+uniform vec2 org = vec2(0.0);
+uniform float zm = 1.0;
+uniform vec2 room_size = vec2(960.0, 540.0);
+uniform vec2 view = vec2(960.0, 540.0);
+
+// a canvas position as the room's own pixel
+vec2 room_px(vec2 f) {
+	return (f - org) / zm;
+}
+
+// the screen's uv for a room pixel, held inside the room
+vec2 screen_uv(vec2 p) {
+	return (org + clamp(p, vec2(0.5), room_size - 0.5) * zm) / view;
+}
 
 // each stand set's silhouette (hull or tarp, and its posts) as alpha, where it sits, and its depth
 uniform sampler2D cast0 : filter_linear, repeat_disable;
@@ -123,7 +139,9 @@ float occ_floor(int i, vec2 p, float z) {
 float air_of(int i, vec2 p, int steps) {
 	float y0 = la[i].y;
 	float y1 = lb[i].z;
-	float u = (p.y - y0) / max(1.0, y1 - y0);
+	// an uplight (a capital column's foot lamp) ends its beam above its glass
+	float span = y1 - y0;
+	float u = (p.y - y0) / (abs(span) < 1.0 ? 1.0 : span);
 	if (u < -0.02 || u > 1.08) {
 		return 0.0;
 	}

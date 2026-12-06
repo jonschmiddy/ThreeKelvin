@@ -17,11 +17,11 @@ uniform float split = 0.0;
 varying vec2 fp;
 
 void vertex() {
-	fp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	fp = room_px((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy);
 }
 
 vec3 at(vec2 p) {
-	return texture(screen, clamp(p, vec2(0.5), vec2(959.5, 539.5)) / vec2(960.0, 540.0)).rgb;
+	return texture(screen, screen_uv(p)).rgb;
 }
 
 // the room behind: dark under its head, warm light pooling toward the sill, the jambs in shadow, and its floor

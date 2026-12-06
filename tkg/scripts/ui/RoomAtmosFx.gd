@@ -24,9 +24,9 @@ static func hash1(n: float) -> float:
 
 
 ## Nothing the air draws can be pointed at or clicked.
-static func ignore(c: Control) -> Control:
+static func ignore(c: Control, sz: Vector2 = Vector2(ShipRoom.W, ShipRoom.H)) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.size = Vector2(ShipRoom.W, ShipRoom.H)
+	c.size = sz
 	return c
 
 
@@ -34,14 +34,14 @@ static func ignore(c: Control) -> Control:
 class Swarm extends Control:
 	var mm: MultiMesh
 
-	func _init(count: int, mat: Material) -> void:
-		RoomAtmosFx.ignore(self)
+	func _init(count: int, mat: Material, sz: Vector2 = Vector2(ShipRoom.W, ShipRoom.H)) -> void:
+		RoomAtmosFx.ignore(self, sz)
 		material = mat
 		mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_2D
 		mm.mesh = RoomAtmosFx.quad_mesh()
 		mm.instance_count = count
-		mm.custom_aabb = AABB(Vector3(-64, -64, 0), Vector3(ShipRoom.W + 128, ShipRoom.H + 128, 1))
+		mm.custom_aabb = AABB(Vector3(-64, -64, 0), Vector3(sz.x + 128, sz.y + 128, 1))
 		for i in count:
 			mm.set_instance_transform_2d(i, Transform2D.IDENTITY)
 
@@ -60,8 +60,8 @@ class Births extends Swarm:
 	var by_kind: Dictionary[int, int] = {}
 	var _dirty := false
 
-	func _init(count: int, mat: ShaderMaterial) -> void:
-		super(count, mat)
+	func _init(count: int, mat: ShaderMaterial, sz: Vector2 = Vector2(ShipRoom.W, ShipRoom.H)) -> void:
+		super(count, mat, sz)
 		img = Image.create(2, count, false, Image.FORMAT_RGBAF)
 		img.fill(Color(-500.0, -500.0, 0.0, 0.0))
 		for i in count:

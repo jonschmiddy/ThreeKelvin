@@ -155,6 +155,8 @@ var drones: YardDrones = null
 var deal_tv: YardDeal = null
 var life: YardLife = null
 var sound: YardSound = null
+## The hall's air (`YardAtmos`), or null when it has none.
+var air: YardAtmos = null
 ## The first tick, when the yard's rare events start their clocks.
 var _t0 := -1.0
 var _next_ev := 0.0
@@ -248,6 +250,7 @@ func setup() -> void:
 	drones = YardDrones.new(self)
 	deal_tv = YardDeal.new(self)
 	life = YardLife.new(self)
+	_build_air()
 	if not _quiet:
 		sound = YardSound.new()
 		sound.scene = self
@@ -265,6 +268,34 @@ func _layer(n: String) -> Control:
 	return c
 
 
+## THE HALL'S AIR (`YardAtmos`, Korvan's depot's kit): what reads the bare hall straight after its picture, the
+## light pass after the back of the floor and before the stands and ships, what the work throws after the front
+## of the floor, and all of it under the signs, names, deal TV and drones (`_over`).
+## Why: docs/why/RoomAtmos.md#shipyards
+func _build_air() -> void:
+	if bare or fullbright or not YardAtmos.has_air(level):
+		return
+	var e := _layer("AirEarly")
+	move_child(e, _wall.get_index())
+	var u := _layer("AirUnder")
+	move_child(u, _shipl.get_index())
+	var a := _layer("AirAbove")
+	move_child(a, _weld_copy.get_index())
+	air = YardAtmos.make(self, e, u, a)
+
+
+## For the levels harness (`stationshot airbatch=`): the hall's air built again with the dials as they are now.
+func rebuild_air() -> void:
+	if air != null:
+		air.release()
+		for c: Control in [air.early, air.under, air.above]:
+			c.free()
+		air = null
+	_build_air()
+	if air != null and air.atmos != null:
+		air.atmos.placed(casters())
+
+
 ## Nothing is shown until the floor lamps are baked: a floor with no lamps on it
 ## for a frame reads as the power failing.
 func _show(on: bool) -> void:
@@ -280,6 +311,8 @@ func _notification(what: int) -> void:
 				p.release()
 		if life != null:
 			life.release()
+		if air != null:
+			air.release()
 	elif what == NOTIFICATION_MOUSE_EXIT:
 		_pointer(Vector2(-100, -100))
 
@@ -616,7 +649,32 @@ func _bake_ships() -> void:
 			c.b8 = clampi(int(floorf((1.0 - 0.45 * k) * 255.0 + 0.5)), 1, 255)
 			_ship_img.set_pixel(x, y, c)
 	_ship_tex.update(_ship_img)
+	if air != null:
+		air.atmos.placed(casters())
 	_bake_bay()
+
+
+## Each ship on its stands as the air sees it (`RoomAtmos.Caster`): the ship as photographed with its parts on
+## and its stands, in one picture, moving with the ship's view as it lifts off.
+func casters() -> Array[RoomAtmos.Caster]:
+	var out: Array[RoomAtmos.Caster] = []
+	for P: Dictionary in placed:
+		if P.is_empty():
+			continue
+		var img: Image = P.get("fitted", P["img"])
+		var ink: Rect2i = P.get("fitted_ink", P["ink"])
+		var at := _fitted_origin(P) + ink.position
+		var box := Rect2i(at, ink.size)
+		for s: Dictionary in P["supports"]:
+			box = box.merge(Rect2i(Vector2i(int(s["x"]), int(s["y"])), (s["img"] as Image).get_size()))
+		var c := Image.create(box.size.x, box.size.y, false, Image.FORMAT_RGBA8)
+		for s: Dictionary in P["supports"]:
+			var J: Image = s["img"]
+			c.blend_rect(J, Rect2i(Vector2i.ZERO, J.get_size()), Vector2i(int(s["x"]), int(s["y"])) - box.position)
+		c.blend_rect(img, ink, at - box.position)
+		out.append(RoomAtmos.Caster.new(Vector2(box.position), Vector2(box.size), int(P["floor"]), float(ink.size.x), c,
+			P.get("view") as Control))
+	return out
 
 
 ## The floor lamps' pools, baked on the GPU into the half grid the page used,
@@ -741,6 +799,8 @@ func sync_light() -> void:
 		if _weld_mat != null:
 			_weld_mat.set_shader_parameter(&"origin", _lit_at)
 			_weld_mat.set_shader_parameter(&"zoom", _lit_k)
+		if air != null:
+			air.sync()
 
 
 func _process(delta: float) -> void:
@@ -787,6 +847,8 @@ func _tick(t: float) -> void:
 	if pin_clock < 0.0:
 		StationSound.shared().yard_tick(self, t)
 	life.tick(t, _dt)
+	if air != null:
+		air.tick(t)
 	light.dyn.clear()
 	var tb := t - _tp
 	if bare:

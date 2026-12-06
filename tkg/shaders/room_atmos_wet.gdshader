@@ -27,7 +27,7 @@ uniform vec3 tint = vec3(0.6);
 varying vec2 fp;
 
 void vertex() {
-	fp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	fp = room_px((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy);
 }
 
 float hash(vec2 q) {
@@ -42,7 +42,7 @@ float vnoise(vec2 q) {
 }
 
 vec3 at(vec2 p) {
-	return texture(screen, clamp(p, vec2(0.5), vec2(959.5, 539.5)) / vec2(960.0, 540.0)).rgb;
+	return texture(screen, screen_uv(p)).rgb;
 }
 
 vec4 cast_rgba(int c, vec2 q) {
