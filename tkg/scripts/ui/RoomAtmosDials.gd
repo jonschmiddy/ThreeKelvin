@@ -12,9 +12,9 @@ extends RefCounted
 ## Why: docs/why/RoomAtmos.md#dec-5-picks
 const DIALS := {
 	&"korvan": {haze = 50, metal = 0, dust = 100, steam = 0, embers = 0, sparks = 0, shimmer = 100, shade = 100, mist = 50,
-		plate = 0, wet = 50, drips = 50, tired = 0, stir = 50, bounce = 0, cool = 0, pick = 50, slag = 0, rust = 0,
+		plate = 0, wet = 50, drips = 50, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 50, slag = 0, rust = 0,
 		wake = 0, shadows = 0, flash = 0, crane = 0, shake = 50, screens = 0, door = 0},
-	&"solari": {haze = 50, metal = 100, dust = 0, steam = 100, embers = 35, sparks = 0, shimmer = 100, shade = 100,
+	&"solari": {haze = 50, metal = 100, dust = 0, steam = 100, embers = 100, sparks = 0, shimmer = 100, shade = 100,
 		mist = 100, plate = 0, wet = 0, drips = 0, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 50, slag = 0,
 		rust = 0, wake = 0, shadows = 0, flash = 0, crane = 0, shake = 0, screens = 0, door = 0},
 	&"probate": {haze = 50, metal = 100, dust = 100, steam = 100, embers = 0, sparks = 0, shimmer = 100, shade = 100,
