@@ -273,3 +273,12 @@ be clicked; every one comes from a thing the room already draws.
   The leaf is the room's own pixels moved, the lit room behind it warm and brightest at the sill, its jambs in shadow; two amber strobes
   turn at its jambs (a banner can hang over its head) while it moves and stands open; and a lamp at its foot throws its light out over the deck at its
   opening (`RoomAtmos.door_cycle`: strobes 0.6 s first, 1.5 s opening, 4 s open, 1.5 s shutting).
+
+## weak-room
+
+A room owns its kit (`ShipRoom.atmos`) and the kit draws into the room, so it needs the room back. Both are
+`RefCounted`, and a strong ref each way is a cycle neither side ever frees: every room built leaked its kit, its
+shaders, its materials and its textures at exit, and the gate failed `savetest`, `devtest`, `yardseattest` and
+`yardinfofit` on "RID allocations ... leaked at exit" (Dec 6). The kit holds the room through a `WeakRef`, as
+`ShipRoomSolariFx` does; `room` stays a typed property so nothing that reads it changed. Probate's crew holds its
+life the same way (`ShipRoomProbateCrew.life`), for the same cycle with `ShipRoomProbateLife.crew_life`.

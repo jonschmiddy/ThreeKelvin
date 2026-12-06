@@ -18,7 +18,11 @@ const STEAM_N := 64
 enum Kind { SPARK, EMBER, SEAM, DRIP, RING, BOUNCE, HOP, FLAKE, SLAG, KICK, SIFT }
 const G := 320.0
 
-var room: ShipRoom
+## The room, weakly: it owns this, and a strong ref back kept both alive past exit.
+## Why: docs/why/RoomAtmos.md#weak-room
+var room: ShipRoom:
+	get:
+		return _room.get_ref() as ShipRoom if _room != null else null
 var dial: Dictionary[StringName, float] = {}
 var scene: Dictionary[String, Variant] = {}
 var lamps: Array[Dictionary] = []
@@ -75,6 +79,7 @@ var _ws_at := -1.0
 var _ws: Array[Vector4] = []
 ## Where the posts' mirrors go in `under`: after the early pass, before the contact shadows.
 var _mirror_at := 1
+var _room: WeakRef = null
 
 
 ## The kit for a room, or null when it has no air (an unknown room, or `atmos=off`).
@@ -85,7 +90,7 @@ static func make(r: ShipRoom) -> RoomAtmos:
 
 
 func _init(r: ShipRoom) -> void:
-	room = r
+	_room = weakref(r)
 	dial = RoomAtmosDials.dials(r.id)
 	scene = RoomAtmosDials.scene(r.id)
 	foot = float(scene.get("foot", ShipRoom.WALL_FOOT))

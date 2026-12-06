@@ -32,7 +32,11 @@ const PLATE_INK := Color8(0x16, 0x12, 0x10)
 const TUB := Color8(0x7a, 0x62, 0x4a)
 const TUB_RIM := Color8(0xb4, 0xa0, 0x80)
 
-var life: ShipRoomProbateLife
+## The life, weakly: it owns this (`crew_life`); a strong ref back kept both alive past exit.
+var life: ShipRoomProbateLife:
+	get:
+		return _life.get_ref() as ShipRoomProbateLife if _life != null else null
+var _life: WeakRef = null
 var welder: Texture2D
 ## The welder's strip with the torch's hot pixels cooled (Solari's), for his held pose with the arc off.
 var welder_cold: Texture2D
@@ -61,7 +65,7 @@ var screens := float(RoomAtmosDials.dials(&"probate").get(&"screens", 0.0)) / 10
 
 
 func _init(l: ShipRoomProbateLife) -> void:
-	life = l
+	_life = weakref(l)
 	welder = load(ShipRoomProbateLife.YARD + "life_welder_strip.png") as Texture2D
 	welder_cold = ShipRoomSolariCrew.cool_strip(welder, true)
 	lift_tex = ShipRoomProbateLift.picture()
