@@ -10,6 +10,9 @@ game plays the sounds the approved mixes were built from. Docs: docs/why/Station
       LUFS, LRA, true peak and the 2-8 kHz share (dB of 20 Hz-16 kHz) of a capture or a page mix
   ... station_sound.py pa
       re-measures the PA table (tkg/assets/audio/station/pa.json): run it after dropping in new takes
+  ... station_sound.py air
+      the Shipyard halls' lamp sounds Jon picked on Dec 6 (the tube's buzz, the relay's clack) from
+      TK_SCRATCH/wow-rooms/yards/sound/picks, merged into station.json; the other files are left as they are
 
 Needs the station-sound folder: TK_SCRATCH/station-sound (TK_SCRATCH, else the nearest tk-scratch above the repo).
 Runs at Idle priority on cores 0-7.
@@ -509,6 +512,7 @@ def build():
         import_stub(f"lab_{tier}", True)
         files[f"lab_{tier}"] = measure_file(x, True) | dict(src=f"station-sound/lab_beds/C_plant/lab_{tier}.wav", kind="labbed",
                                                          rate=sr)
+    air_merge(files, rooms)
     data = dict(_note="Made by tools/dev/station_sound.py from tk-scratch/station-sound; docs/why/StationSound.md",
                 files=files, rooms=rooms, eq21=eq21_gains(), eq21_hz=EQ21, speakers=SPEAKERS,
                 speaker_db=speaker_comp(), mixes=bus)
@@ -560,6 +564,77 @@ def pa():
         print("speaker_db:", s["speaker_db"])
 
 
+# ------------------------------------------------------------------ the halls' lamps (Jon, Dec 6: U, O, S C, CITY B)
+AIR = SCRATCH / "wow-rooms" / "yards" / "sound" / "picks"
+# name: (file under AIR, from s): each as the audition's mix.py loaded it (mono, DC off, 3 ms in, 60 ms out), its
+# `loud` the loudest 50 ms, K-weighting's close cousin, as the audition levelled it. Why: docs/why/StationSound.md#lamps
+AIRS = {
+    "yard_air_tube_1": ("tube_A1.wav", 0.35),
+    "yard_air_relay_1": ("relay_B2_00.wav", 0.0),
+    "yard_air_relay_2": ("relay_B2_01.wav", 0.0),
+    "yard_air_relay_3": ("relay_B2_02.wav", 0.0),
+}
+# Each hall's pick: its class, files and dB on the plan's ref (set by capture against the audition's films: the cue's
+# loudest 50 ms over the bed's, as heard). The capital and every other deck: none.
+AIR_PICKS = {
+    "yard:unclaimed": {"lamp_tube": dict(files=["yard_air_tube_1"], db=3.7, pvar=0.0, lvar=0.0)},
+    "yard:outpost": {"lamp_tube": dict(files=["yard_air_tube_1"], db=3.7, pvar=0.0, lvar=0.0)},
+    "yard:settlement": {"lamp_tube": dict(files=["yard_air_tube_1"], db=3.7, pvar=0.0, lvar=0.0)},
+    "yard:city": {"lamp_relay": dict(files=["yard_air_relay_1", "yard_air_relay_2", "yard_air_relay_3"], db=6.3, pvar=0.0)},
+}
+
+
+def kw_loud(x, win=0.05):
+    """The audition's level: a 2nd-order HP at 100 Hz, +4 dB over 2 kHz, its loudest `win` s (the whole when shorter)."""
+    m = x.mean(1) if x.ndim > 1 else x
+    m = signal.sosfiltfilt(signal.butter(2, 100, "hp", fs=SR, output="sos"), m)
+    m = m + 0.585 * signal.sosfiltfilt(signal.butter(1, 2000, "hp", fs=SR, output="sos"), m)
+    n = int(win * SR)
+    if len(m) <= n:
+        return 10 * math.log10(np.mean(m ** 2) + 1e-12)
+    c = np.cumsum(np.r_[0, m ** 2])
+    return 10 * math.log10(((c[n:] - c[:-n]) / n).max() + 1e-12)
+
+
+def air_take(path, start):
+    x, sr = sf.read(str(path), always_2d=True)
+    x = x.mean(1)
+    if sr != SR:
+        x = signal.resample_poly(x, SR, sr)
+    x = x[int(start * SR):]
+    x = x - x.mean()
+    fi = int(0.003 * SR)
+    x[:fi] *= np.linspace(0, 1, fi)
+    fo = min(int(0.06 * SR), len(x) // 4)
+    x[-fo:] *= np.linspace(1, 0, fo) ** 2
+    return x[:, None]
+
+
+def air_lp(x):
+    base = kw_loud(x)
+    return [round(base - kw_loud(x if i == 0 else G["lowpass"](x, 7000 - 5200 * i / 20)), 2) for i in range(21)]
+
+
+def air_merge(files, rooms):
+    """The lamp files written and measured into `files`, each picked hall's classes into its room's map."""
+    for name, (src_, start) in AIRS.items():
+        y = write(OUT / f"{name}.wav", G["norm"](air_take(AIR / src_, start), -20.0))
+        import_stub(name, False)
+        files[name] = measure_file(y, False) | dict(loud=round(kw_loud(y), 3), lp=air_lp(y), level_win=0.05,
+                                                    src=f"wow-rooms/yards/sound/picks/{src_}", kind="shot", rate=SR)
+        print(name, files[name]["loud"], files[name]["len"], flush=True)
+    for key, m in AIR_PICKS.items():
+        rooms[key]["map"].update(json.loads(json.dumps(m)))
+
+
+def air():
+    """The halls' lamp sounds merged into station.json; the other files are left as they are."""
+    st = OUT / "station.json"
+    d = json.loads(st.read_text(encoding="utf-8"))
+    air_merge(d["files"], d["rooms"])
+    st.write_text(json.dumps(d, indent=1), encoding="utf-8", newline=chr(10))
+
+
 def measure(paths):
     import pyloudnorm as pyln
     for p in paths:
@@ -583,3 +658,5 @@ if __name__ == "__main__":
         measure(ARGS[1:])
     elif cmd == "pa":
         pa()
+    elif cmd == "air":
+        air()

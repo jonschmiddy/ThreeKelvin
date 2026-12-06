@@ -181,6 +181,32 @@ room size and damping whose comb decays best match the mixer's hall band by band
 decay is about 0.6 s, so the Exchange's 0.4 s room rings a little long. The emulation was checked on the hangar's
 hall, measured in Godot.
 
+## lamps
+
+Jon, Dec 6, from three whole-hall mixes a hall over its after film (`tk-scratch/wow-rooms/yards/sound`, the air's
+round): "UNCLAIMED C · OUTPOST C · SETTLEMENT C · CITY B", the capital as it was. No drips anywhere (each wet hall draws
+about 31 drops in 24 s; Korvan's 36 in 28 s had lost to NOW). The picks are classes in those halls' yard plans
+(`station_sound.py air`, `AIR_PICKS`), so a hall without one plays nothing new: the capital, whose uplights never flicker.
+
+- **`lamp_tube`** (unclaimed, outpost, settlement): an ElevenLabs take of a failing fluorescent tube's buzz
+  (`yard_air_tube_1`, the take from 0.35 s). It starts on the yard tick a ceiling lamp first drops under 0.98
+  (`YardLight.flick_w`: the tired lamp, or E4's flicker, never the door's spotlight), is full while the lamp is lit
+  (over 0.3) and silent while it is dark, then once the lamp holds goes out over 0.35 s (squared) and is let go.
+  The voice is held in `_loops` so a quiet moment cannot have it taken.
+- **`lamp_relay`** (city): a heavy contactor's clack (three cuts of one take, `yard_air_relay_1..3`), on each tick the
+  lamp goes from lit (over 0.7) to dark (under 0.3) or back, 60 ms apart at least. The city's lamps only change in
+  E4, about once in 15 to 20 minutes on the deck.
+
+**Levels.** As the audition levelled them: the cue's loudest 50 ms (dry and hall, a K-weighting's close cousin),
+median over its events, 4 dB over the bed's floor (its 20th-percentile 50 ms) in each hall's capture; the files'
+`loud` is that window's level (`level_win` 0.05). The `db` on the plan's ref came from captures of the same film run
+with the cue on, less the run without it: the tube +14.2 dB and the relay +15.3 dB over a first guess of -9, then the
+tube 1.5 dB down (its events came out 1.4 dB over the films' in energy). In the final captures
+(`tk-scratch/wow-rooms/yards/sound/ingame`, `compare.json`), on the events the two runs agree around: the tube's
+loudest 50 ms -2.2 to +1.1 dB of the films' (energy -0.5 to +0.9), the relay's clacks -2.2 to +3.0 (each clack's
+own +-1.5 dB draw differs), its whole flicker 1.7 dB under. The game plays them a frame after the film placed them,
+as it does every yard sound.
+
 ## the-test
 
 `-- sheet=StationSoundTest` (headless, `--fixed-fps 60`): the plan on disk resolves for every deck at every tier (files,

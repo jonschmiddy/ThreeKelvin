@@ -383,11 +383,23 @@ func flicker(t: float) -> bool:
 	return true
 
 
+## A ceiling lamp's own flicker at `t` (E4's, the tired lamp's), without the door's spotlight or a set's gloom:
+## what the hall's lamp sounds follow (`StationSound._lamps`).
+func flick_w(i: int, t: float) -> float:
+	return (lamp_level(t) if flk_lamp == i else 1.0) * (tired_w(t) if i == tired else 1.0)
+
+
+## Where ceiling lamp `i` hangs, across the yard (yard.json's `lamps`).
+func lamp_x(i: int) -> float:
+	var ls: Array = doc.get("lamps", [])
+	return float((ls[i] as Dictionary).get("x", LW * 0.5)) if i >= 0 and i < ls.size() else LW * 0.5
+
+
 ## Every light's weight at `t` (the page's `lightWeights`).
 func weigh(t: float) -> void:
 	for i in ceil_idx.size():
 		var n := int(ceil_idx[i])
-		var w := (lamp_level(t) if flk_lamp == i else 1.0) * (tired_w(t) if i == tired else 1.0)
+		var w := flick_w(i, t)
 		if i < lamp_gain.size():
 			w *= lamp_gain[i]
 		nw[n] = w

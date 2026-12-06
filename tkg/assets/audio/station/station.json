@@ -1938,6 +1938,146 @@
    "src": "station-sound/lab_beds/C_plant/lab_capital.wav",
    "kind": "labbed",
    "rate": 44100
+  },
+  "yard_air_tube_1": {
+   "loud": -12.446,
+   "len": 2.65,
+   "onset": 0.0,
+   "hit": 2.3,
+   "loop": false,
+   "ch": 1,
+   "lp": [
+    0.0,
+    13.3,
+    14.47,
+    15.72,
+    17.06,
+    18.49,
+    20.0,
+    21.6,
+    22.6,
+    23.57,
+    24.51,
+    25.44,
+    26.39,
+    27.35,
+    28.34,
+    29.36,
+    30.38,
+    31.34,
+    31.95,
+    32.41,
+    32.88
+   ],
+   "level_win": 0.05,
+   "src": "wow-rooms/yards/sound/picks/tube_A1.wav",
+   "kind": "shot",
+   "rate": 44100
+  },
+  "yard_air_relay_1": {
+   "loud": -13.817,
+   "len": 0.13,
+   "onset": 0.0,
+   "hit": 0.02,
+   "loop": false,
+   "ch": 1,
+   "lp": [
+    0.0,
+    1.19,
+    1.31,
+    1.43,
+    1.57,
+    1.72,
+    1.88,
+    2.06,
+    2.25,
+    2.46,
+    2.68,
+    2.92,
+    3.18,
+    3.45,
+    3.74,
+    4.06,
+    4.43,
+    4.84,
+    5.32,
+    5.85,
+    6.43
+   ],
+   "level_win": 0.05,
+   "src": "wow-rooms/yards/sound/picks/relay_B2_00.wav",
+   "kind": "shot",
+   "rate": 44100
+  },
+  "yard_air_relay_2": {
+   "loud": -12.976,
+   "len": 0.135,
+   "onset": 0.0,
+   "hit": 0.02,
+   "loop": false,
+   "ch": 1,
+   "lp": [
+    0.0,
+    1.41,
+    1.53,
+    1.65,
+    1.79,
+    1.93,
+    2.09,
+    2.27,
+    2.47,
+    2.69,
+    2.94,
+    3.21,
+    3.53,
+    3.88,
+    4.29,
+    4.78,
+    5.35,
+    6.04,
+    6.86,
+    7.81,
+    8.89
+   ],
+   "level_win": 0.05,
+   "src": "wow-rooms/yards/sound/picks/relay_B2_01.wav",
+   "kind": "shot",
+   "rate": 44100
+  },
+  "yard_air_relay_3": {
+   "loud": -13.433,
+   "len": 0.12,
+   "onset": 0.0,
+   "hit": 0.02,
+   "loop": false,
+   "ch": 1,
+   "lp": [
+    0.0,
+    1.19,
+    1.32,
+    1.45,
+    1.61,
+    1.77,
+    1.96,
+    2.17,
+    2.41,
+    2.67,
+    2.97,
+    3.29,
+    3.66,
+    4.08,
+    4.56,
+    5.11,
+    5.74,
+    6.47,
+    7.31,
+    8.21,
+    9.16
+   ],
+   "level_win": 0.05,
+   "src": "wow-rooms/yards/sound/picks/relay_B2_02.wav",
+   "kind": "shot",
+   "rate": 44100
   }
  },
  "rooms": {
@@ -2386,6 +2526,14 @@
      "files": [
       "yard_console_a1"
      ]
+    },
+    "lamp_tube": {
+     "files": [
+      "yard_air_tube_1"
+     ],
+     "db": 3.7,
+     "pvar": 0.0,
+     "lvar": 0.0
     }
    },
    "pa": {
@@ -2491,6 +2639,14 @@
      "files": [
       "yard_console_a1"
      ]
+    },
+    "lamp_tube": {
+     "files": [
+      "yard_air_tube_1"
+     ],
+     "db": 3.7,
+     "pvar": 0.0,
+     "lvar": 0.0
     }
    },
    "pa": {
@@ -2600,6 +2756,14 @@
       "yard_bump_b1",
       "yard_bump_b2"
      ]
+    },
+    "lamp_tube": {
+     "files": [
+      "yard_air_tube_1"
+     ],
+     "db": 3.7,
+     "pvar": 0.0,
+     "lvar": 0.0
     }
    },
    "pa": {
@@ -2709,6 +2873,15 @@
       "yard_bump_b1",
       "yard_bump_b2"
      ]
+    },
+    "lamp_relay": {
+     "files": [
+      "yard_air_relay_1",
+      "yard_air_relay_2",
+      "yard_air_relay_3"
+     ],
+     "db": 6.3,
+     "pvar": 0.0
     }
    },
    "pa": {

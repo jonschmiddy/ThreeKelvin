@@ -50,6 +50,12 @@ const JOKES: Array[String] = ["E6", "E11", "E12", "E13", "E18", "E20"]
 ## The screen's middle, where the mixer's ships and flyers were "passing", and its width for the pan.
 const MID_X := 480.0
 const YARD_MID := 383.0
+## The halls' lamps (`_lamps`): under LAMP_HOLD a lamp is flickering, over LAMP_LIT it is lit; the tube's buzz goes over
+## TUBE_TAIL s once the lamp holds, and the relay clacks no closer than RELAY_GAP s.
+const LAMP_HOLD := 0.98
+const LAMP_LIT := 0.3
+const TUBE_TAIL := 0.35
+const RELAY_GAP := 0.06
 
 ## Every start is kept in `starts` while this is on (the tests).
 static var record := false
@@ -756,6 +762,84 @@ func yard_tick(y: YardScene, yt: float) -> void:
 		for b: Dictionary in y.drones.bonks:
 			var bx := 0.5 * (float((b["a"] as Dictionary).get("x", 0.0)) + float((b["b"] as Dictionary).get("x", 0.0)))
 			_due("bonk%.3f" % float(b["t0"]), &"bump", yt, float(b["t0"]), (xf * Vector2(bx, 0.0)).x)
+	_lamps(y.light, xf, yt)
+
+
+## The hall's ceiling lamps (Jon, Dec 6: "UNCLAIMED C · OUTPOST C · SETTLEMENT C · CITY B"), only where the plan has
+## them: the tube's buzz while a flickering lamp is lit and a breath after it settles (`lamp_tube`), or the relay's
+## clack on each change it makes (`lamp_relay`). Started by the lamp's own flicker (the tired lamp, E4), never a timer.
+## Why: docs/why/StationSound.md#lamps
+func _lamps(L: YardLight, xf: Transform2D, yt: float) -> void:
+	var m: Dictionary = plan.get("map", {})
+	var tube := m.has("lamp_tube")
+	if L == null or not (tube or m.has("lamp_relay")):
+		return
+	for i in L.ceil_idx.size():
+		var w := L.flick_w(i, yt)
+		var x := (xf * Vector2(L.lamp_x(i), 0.0)).x
+		if tube:
+			_tube(i, w, x, yt)
+		else:
+			_relay(i, w, x, yt)
+
+
+## The tube: lit (over 0.3) while it flickers, full; dark, silent; once it holds again, out over TUBE_TAIL s.
+func _tube(i: int, w: float, x: float, yt: float) -> void:
+	var key := StringName("lamp%d" % i)
+	var v: Voice = _loops.get(key)
+	if v != null and (not v.busy or v.id != &"lamp_tube"):
+		_loops.erase(key)
+		v = null
+	if w < LAMP_HOLD:
+		_seen[key] = yt
+		if v == null:
+			v = _gated(&"lamp_tube", key, x, {"yt": yt, "lamp": i})
+		if v != null:
+			v.level = 1.0 if w > LAMP_LIT else 0.0
+	elif v != null:
+		var u := (yt - float(_seen.get(key, yt))) / TUBE_TAIL
+		v.level = pow(maxf(0.0, 1.0 - u), 2.0)
+		if u >= 1.0:
+			v.rate = -1.0 / 0.02
+			v.stop_at = -INF
+			_loops.erase(key)
+
+
+## A shot whose level the picture sets each tick (`level`), kept from being taken (in `_loops`) until it is let go.
+func _gated(cls: StringName, key: StringName, x: float, extra: Dictionary) -> Voice:
+	var r: Dictionary = (plan.get("map", {}) as Dictionary).get(String(cls), {})
+	var v := _free_voice()
+	if r.is_empty() or v == null:
+		return null
+	var f := StringName(str((r.get("files", []) as Array)[0]))
+	_start(v, DIR % f, 0.0, 1.0)
+	v.id = cls
+	v.loop = false
+	v.env = 1.0
+	v.rate = 0.0
+	v.level = 0.0
+	_loops[key] = v
+	var dark := dk(float(r.get("dark", 0.0)))
+	var pan_db := _route(v, x, float(r.get("pan", 0.7)), dark)
+	v.dry_db = float(r.get("db", 0.0)) + REF - float(file_info(f).get("loud", -20.0)) + dark_comp(f, dark) + pan_db
+	v.wet_db = v.dry_db + linear_to_db(float(r.get("wet", plan.get("wet_base", 0.2))))
+	_log(cls, f, x, float(r.get("db", 0.0)), extra)
+	return v
+
+
+## The relay: a clack each time the lamp goes from lit (over 0.7) to dark (under 0.3) or back, RELAY_GAP s apart at least.
+func _relay(i: int, w: float, x: float, yt: float) -> void:
+	var key := "relay%d" % i
+	var lit := bool(_seen.get(key, true))
+	var now := w > 0.5 if absf(w - 0.5) > 0.2 else lit
+	if now != lit:
+		if yt - float(_seen.get(key + "t", -INF)) >= RELAY_GAP:
+			var n0 := starts.size()
+			shot(&"lamp_relay", x)
+			if starts.size() > n0:
+				starts[-1].merge({"yt": yt, "lamp": i, "to": "lit" if now else "dark"})
+			_seen[key + "t"] = yt
+		_seen[key] = now
 
 
 ## A rare event the life starts at `t0`: its sound once, as soon as it shows.

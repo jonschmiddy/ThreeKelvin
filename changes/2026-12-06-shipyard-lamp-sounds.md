@@ -1,0 +1,1 @@
+- **Added** — a flickering ceiling lamp in the unclaimed, outpost and settlement Shipyards buzzes like a failing tube as it stutters back on, and the city's clacks its power relay with each flicker. The capital is as it was.
