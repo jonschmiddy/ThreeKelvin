@@ -210,7 +210,7 @@ func atmos_work(at: float) -> Array[Array]:
 	for j in ShipRoomProbateLift.WSPOTS.size():
 		var w := ShipRoomProbateLift.welder_at(j, at)
 		if w.on:
-			out.append([Vector2(w.tip), 1 if w.kind == &"grind" else 0, float(w.floor_y)])
+			out.append([Vector2(w.tip), 1 if w.kind == &"grind" else 0, float(w.floor_y), w.k])
 	return out
 
 

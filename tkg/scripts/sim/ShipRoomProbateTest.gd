@@ -296,6 +296,7 @@ func _room() -> void:
 		and hm.get_shader_parameter(&"mode") == 2)
 	h._ok("the roof lamps answer a launch's smoke (%d)" % room.ceiling_lamps().size(), room.ceiling_lamps().size() == 4)
 	_welders(room)
+	_far_welder(room, front)
 	front.free()
 
 
@@ -355,8 +356,10 @@ func _welders(room: ShipRoomProbate) -> void:
 	var on_guns: Array[String] = []
 	for j in ShipRoomProbateLift.WSPOTS.size():
 		var w := ShipRoomProbateLift.welder_at(j, 0.0)
-		var lift := Rect2i(ShipRoomProbateLine.jsround(w.x - 22.0), w.deck - 11, 44, w.floor_y - w.deck + 12)
-		var welder := Rect2i(w.x - 20, w.deck - 38, 32, 40) if w.kind == &"weld" else Rect2i(w.x - 18, w.deck - 43, 36, 44)
+		var kt := ShipRoomProbateLift.kit(ShipRoomProbateLift.is_far(j))
+		var lift := Rect2i(ShipRoomProbateLine.jsround(w.x - kt.w / 2.0), w.deck - kt.feet, kt.w,
+			w.floor_y - w.deck + kt.feet + 1)
+		var welder := ShipRoomProbateLift.welder_box(w)
 		for g in room.gun_boxes:
 			if lift.intersects(g) or welder.intersects(g):
 				on_guns.append("welder %d on the gun at %s" % [j, g])
@@ -411,9 +414,9 @@ func _welders(room: ShipRoomProbate) -> void:
 		if plate < w.tip.y - 1 or plate > w.tip.y + 6:
 			tips_bad.append("%d at %s (plating's lowest row %d)" % [j, w.tip, plate])
 		var in_hull := 0
-		if w.kind == &"weld" and w.tip.y > w.deck - 30:
-			for y in range(w.deck - 34, w.deck - 23):
-				for x in range(w.x - 11, w.x + 3):
+		if w.kind == &"weld" and w.tip.y > w.deck - roundi(30 * w.k):
+			for y in range(w.deck - roundi(34 * w.k), w.deck - roundi(23 * w.k)):
+				for x in range(w.x - roundi(11 * w.k), w.x + roundi(3 * w.k)):
 					in_hull += 1 if mk.get_pixel(x, y).a > 0.0 else 0
 		if in_hull > 0:
 			tips_bad.append("%d's head on %d hull pixels" % [j, in_hull])
@@ -423,6 +426,80 @@ func _welders(room: ShipRoomProbate) -> void:
 	h._ok("all three burn at once %.1f %% of the time (under 15) and the room is never quiet %.2f s (under 2)"
 		% [100.0 * all_three / frames, float(longest) / ShipRoomProbateLine.FPS],
 		float(all_three) / frames < 0.15 and longest < 2 * ShipRoomProbateLine.FPS)
+
+
+## The heavy's welder stands on the back berth's floor, 38 rows behind the light's (Jon, Dec 5: "roughly 15 feet
+## behind... the size of the people AND the scissor lift should be proportional"): he and his lift are drawn from
+## smaller pictures at the yard's depth rule, measured off the pictures themselves; the front two stay whole; his
+## torch still meets the heavy's plating, and his light, sparks and air go by his size.
+## Why: docs/why/ShipRoomProbate.md#the-far-welder
+func _far_welder(room: ShipRoomProbate, front: YardFront) -> void:
+	var k := ShipRoomProbateLift.depth_k(YardSlot.BACK_FEET)
+	var far := ShipRoomProbateLift.far()
+	var who: Array[String] = []
+	for j in ShipRoomProbateLift.WSPOTS.size():
+		var w := ShipRoomProbateLift.welder_at(j, 0.0)
+		who.append("%d %s floor %d k %.3f" % [j, "far" if ShipRoomProbateLift.is_far(j) else "front", w.floor_y, w.k])
+	h._ok("the heavy's welder (row %d) is the far one at %.3f = (334 - 30) / (372 - 30), far.json's %.4f; the light's and"
+		% [YardSlot.BACK_FEET, k, float(far.get("k", 0.0))] + " the medium's stay whole (%s)" % ", ".join(who),
+		absf(k - 304.0 / 342.0) < 1e-6 and absf(float(far.get("k", 0.0)) - k) < 1e-3
+		and ShipRoomProbateLift.is_far(1) and not ShipRoomProbateLift.is_far(0) and not ShipRoomProbateLift.is_far(2)
+		and is_equal_approx(ShipRoomProbateLift.welder_at(1, 0.0).k, k) and ShipRoomProbateLift.welder_at(0, 0.0).k == 1.0)
+	# the pictures, measured: his frames' ink against the strip's frames 6-8, the lift's width and rows against Korvan's
+	var big := _ink(load(ShipRoomProbateLife.YARD + "life_welder_strip.png") as Texture2D, 32, [6, 7, 8])
+	var fw: Array = far["welder"]["frame"]
+	var small := _ink(ShipRoom.tex(&"probate", "welder_far.png"), int(fw[0]), [0, 1, 2])
+	var lift := ShipRoom.tex(&"probate", "klift_far.png").get_image()
+	var kt := ShipRoomProbateLift.kit(true)
+	var base_row := 0
+	for x in lift.get_width():
+		base_row += 1 if lift.get_pixel(x, lift.get_height() - 1).a > 0.0 else 0
+	h._ok("he is drawn at it: his ink %dx%d against %dx%d (%.3f, %.3f), his feet on its bottom row (%d, far.json %d);"
+		% [small.size.x, small.size.y, big.size.x, big.size.y, float(small.size.x) / big.size.x,
+		float(small.size.y) / big.size.y, small.end.y - 1, int(far["welder"]["feet"])]
+		+ " his lift %d wide (44), %d + %d rows (14 + 10), arms %d long (27), its base's last row on the deck (%d px)"
+		% [lift.get_width(), kt.plat, kt.base, roundi(kt.arm_l), base_row],
+		small.size.x == roundi(big.size.x * k) and small.size.y == roundi(big.size.y * k)
+		and small.end.y - 1 == int(far["welder"]["feet"]) and lift.get_width() == roundi(44 * k)
+		and kt.plat == roundi(14 * k) and kt.base == roundi(10 * k)
+		and lift.get_height() == kt.plat + kt.base and kt.arm_l == roundi(27 * k) and base_row > 20)
+	var heavy: YardStandSet = null
+	for st: YardStandSet in front.sets.values():
+		if st.weight == HullData.Weight.HEAVY:
+			heavy = st
+	var w := ShipRoomProbateLift.welder_at(1, 0.0)
+	var plate := -1
+	for y in range(w.floor_y - 1, 150, -1):
+		if ShipRoomProbateLift.plated(room.hull_mask, w.tip.x, y):
+			plate = y
+			break
+	h._ok("his torch still meets the heavy: tip %s inside its hull %s, the plating's lowest row %d" % [w.tip,
+		heavy.thing if heavy != null else Rect2i(), plate], heavy != null and heavy.thing.grow(1).has_point(w.tip)
+		and plate >= w.tip.y - 1 and plate <= w.tip.y + 6)
+	# his air: the heat column the room's air wavers over him is his size
+	var sized := false
+	for f in 8 * ShipRoomProbateLine.FPS:
+		var t := float(f) / ShipRoomProbateLine.FPS
+		if ShipRoomProbateLift.weld_on(1, t):
+			for e: Array in room.atmos_work(t):
+				sized = sized or ((e[0] as Vector2).is_equal_approx(Vector2(w.tip)) and is_equal_approx(float(e[3]), k))
+			break
+	h._ok("the air over his weld (atmos_work) is sized by his depth", sized)
+
+
+## The ink box of the given frames of a strip, together.
+func _ink(tex: Texture2D, fw: int, frames: Array) -> Rect2i:
+	var img := tex.get_image()
+	img.decompress()
+	var lo := Vector2i(1 << 20, 1 << 20)
+	var hi := Vector2i(-1, -1)
+	for fr: int in frames:
+		for y in img.get_height():
+			for x in fw:
+				if img.get_pixel(fr * fw + x, y).a > 0.0:
+					lo = lo.min(Vector2i(x, y))
+					hi = hi.max(Vector2i(x, y))
+	return Rect2i(lo, hi - lo + Vector2i.ONE)
 
 
 func _clickables(front: YardFront) -> Array:

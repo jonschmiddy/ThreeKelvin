@@ -209,7 +209,8 @@ those over the six hooks, times 6 cycles of 10 s.
   beam's last row next to the plating under 0.08 (it fades; it never ends hard).
 - The welders: no lift (or welder) box overlaps a placed belly gun, the lifts never move, each holds his
   pose off the arc, the three loops differ, all three burn together under 15 % of 330 s and the room is
-  never quiet for 2 s.
+  never quiet for 2 s. The heavy's welder and lift are drawn at the back berth's 0.889, measured off the pictures,
+  his torch still on the heavy's plating ([The far welder](#the-far-welder)).
 - Routing: Probate's open set goes to this room; Korvan, Solari and every locked set to the rooms they
   went to before.
 
@@ -271,6 +272,40 @@ his yellow to the post's bronze ramp, the rest to its rust ramp (`tools/dev/prob
   the step, and is there before the torch lights (`ShipRoomProbateLine.lift_at`). It used to fold to deck 172,
   slide along while down and rise again. The cuts lie up to 106 px and 56 rows apart, so the lift cannot stand
   in one place for good; a stop with no part to cut leaves it where it is.
+
+## The far welder
+
+Jon, Dec 5, on a still of the light's and the heavy's welders: "The two guys are basically identically the same
+size... even though the guy working on the heavy ship is roughly 15 feet behind the guy working on the light ship. The
+size of the people AND the scissor lift should be proportional... right now it looks like they're side-by-side."
+
+The heavy's lift stands on the back berth's floor (row 334), the light's and the medium's on the front's (372), and all
+three were drawn at the front's size. The nearer two are right; the heavy's is the one that changed. How much smaller,
+from the room's own measures:
+
+- The yard's depth rule (`YardSlot`: size goes as the row's distance from the floor's vanishing row, 30, the rule
+  `YardLife.zat` and the front door's stand sizes use for these same two rows): (334 - 30) / (372 - 30) = 0.889.
+- The deck's KD = 0.45 rows per px of depth (`RoomAtmosDials`), with that vanishing row, is a camera 342 / 0.45 = 760
+  px back; the 38 rows between the floors are 84 px of depth at KD (95 in that perspective), about 15 ft against a
+  34 px welder (Jon's estimate), and 760 / (760 + 95) is the same 0.889.
+- Probate's painted floor is near flat: its slanted seams meet 749 rows over the frame's top, which gives 0.97, and
+  its tile spacing barely changes (87 px across at 372, 86 at 334). It is the mock's painting, not the room's depth.
+- The stand posts are the same picture at every berth in the ship-select rooms, so they say nothing either way.
+
+So the heavy's welder and lift are drawn at 0.889 (`ShipRoomProbateLift.depth_k`). Pixel art is never filtered:
+`tools/dev/probate_hangar/far_lift.py` drops whole rows and columns, one in each of as many equal bands as must go,
+the one that differs least from its neighbour summed over every frame (so the three frames lose the same ones and
+his weld holds still), never two side by side, so he shrinks evenly, head as much as legs, and every outline stays a
+pixel. He went from 27 x 35 px of ink to 24 x 31 (`welder_far.png`, his frames 6-8); the lift from 44 to 39 wide, its
+platform 14 rows to 12, its base 10 to 9 (`klift_far.png`, and `klift_far_korvan.png` for `LOOK`), its arms the same
+scissor mechanism at length 24 and span 25 instead of 27 and 28. `far.json` holds where his feet, the lift's middle
+and his torch's tip land in the smaller pictures; nothing needed a hand fix at 2x.
+
+What follows him: `place` raises the lift by his smaller tip (7, -14 became 6, -12), so the torch still meets the
+bell's lip three rows up and the lift's base still stands on row 334; his torch's light, its floor pool, its front
+haze, the hull shadows it throws, the sparks' spread, the hose coil's offset and the air's heat column over the weld
+(`atmos_work`'s fourth value, read by `RoomAtmos`) are 0.889 of the front's. The lift has no floor mirror (only the
+stand posts do), and nothing a player can click moved.
 
 ## Welders' aim
 

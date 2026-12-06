@@ -575,7 +575,9 @@ func _send_heat(t: float) -> void:
 		hs.append(Vector4(h.position.x, h.position.y, h.size.x, h.size.y))
 	for w: Array in room.atmos_work(t):
 		var tip: Vector2 = w[0]
-		hs.append(Vector4(tip.x - 8.0, tip.y - 30.0, 16.0, 30.0))
+		# a weld further back wavers a smaller column (`atmos_work`'s size)
+		var s := float(w[3]) if w.size() > 3 else 1.0
+		hs.append(Vector4(tip.x - 8.0 * s, tip.y - 30.0 * s, 16.0 * s, 30.0 * s))
 	# a woken ship's idle engines: the air wavers just behind each nozzle
 	if wake != null and wake.k > 0.5:
 		for i in range(0, wake.nozzles.size(), 6):
@@ -618,6 +620,7 @@ func _throw(w: Array, ff: int, j: int, at: float) -> void:
 	var tip: Vector2 = w[0]
 	var grind := int(w[1]) == 1
 	var floor_y := float(w[2])
+	var size := float(w[3]) if w.size() > 3 else 1.0
 	var sparks := amount(&"sparks")
 	var bounce := amount(&"bounce")
 	var embers := amount(&"embers") if scene.get("embers", &"") == &"weld" else 0.0
@@ -635,7 +638,7 @@ func _throw(w: Array, ff: int, j: int, at: float) -> void:
 		for k in n:
 			var ang := rng.randf_range(-PI * 0.95, -PI * 0.05)
 			var sp := rng.randf_range(70.0, 140.0) if grind else rng.randf_range(50.0, 110.0)
-			var v := Vector2(sp * cos(ang), sp * sin(ang) * 0.8)
+			var v := Vector2(sp * cos(ang), sp * sin(ang) * 0.8) * size
 			var life := rng.randf_range(0.3, 0.6)
 			# most of a bouncing spark's kind live to meet the deck (a weld up under a belly is a long fall)
 			if kind != Kind.SPARK and rng.randf() < 0.6:

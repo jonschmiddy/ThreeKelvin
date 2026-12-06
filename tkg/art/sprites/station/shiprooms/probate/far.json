@@ -1,0 +1,57 @@
+{
+ "k": 0.8889,
+ "floor": 334.0,
+ "welder": {
+  "frame": [
+   29,
+   36
+  ],
+  "frames": [
+   6,
+   7,
+   8
+  ],
+  "feet": 34,
+  "centre": 18,
+  "tip": [
+   6,
+   -12
+  ],
+  "content": [
+   27,
+   35
+  ],
+  "dropped_rows": [
+   8,
+   15,
+   29,
+   32
+  ],
+  "dropped_cols": [
+   5,
+   11,
+   26
+  ]
+ },
+ "lift": {
+  "w": 39,
+  "plat": 12,
+  "feet": 9,
+  "base": 9,
+  "arm_x": 7,
+  "L": 24,
+  "wmax": 25,
+  "dropped_rows": [
+   3,
+   9,
+   45
+  ],
+  "dropped_cols": [
+   7,
+   15,
+   21,
+   31,
+   39
+  ]
+ }
+}

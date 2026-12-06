@@ -263,7 +263,7 @@ func atmos_levels() -> PackedFloat32Array:
 
 
 ## The work burning at room time `at`, for the air's sparks, embers and heat shimmer: each
-## [tip: Vector2, kind (0 a weld, 1 a grinder), the deck's row under it].
+## [tip: Vector2, kind (0 a weld, 1 a grinder), the deck's row under it, and optionally its size by depth (1 the front)].
 func atmos_work(_at: float) -> Array[Array]:
 	return []
 
