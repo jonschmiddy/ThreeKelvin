@@ -41,6 +41,10 @@ var door_fx: RoomAtmosFx.DoorFx = null
 var last_us := 0
 ## Where each steam puff was born this run (for the tests): Vector2s.
 var puffs_at: Array[Vector2] = []
+## The drops drawn lately, each (x, its puddle's row, the room time it lands, its key), and how many since built:
+## what the drips' sound starts on (`HangarSound._drips`) and the tests read.
+var landed: Array[Vector4] = []
+var landed_n := 0
 
 var _lit: Array[ShaderMaterial] = []
 var _clocked: Array[ShaderMaterial] = []
@@ -664,26 +668,55 @@ func _cuts(ff: int, at: float) -> void:
 ## puddle, and a ring spreads where it lands.
 ## Why: docs/why/RoomAtmos.md#drips
 func _drips(ff: int, at: float) -> void:
-	if amount(&"drips") <= 0.0:
-		return
-	var srcs := room.atmos_drips()
-	if srcs.is_empty():
-		srcs.assign(scene.get("drips", []))
-	var gap := 3.0 - 1.4 * clampf(amount(&"drips"), 0.0, 1.0)
-	for i in srcs.size():
-		var s: Vector3 = srcs[i]
-		# a drop's moment: the source's beat with a hashed slip, so the drops never tick like a clock
-		var n := floori(at / gap + RoomAtmosFx.hash1(i * 7.7))
-		var drop := (float(n) - RoomAtmosFx.hash1(i * 7.7) + 0.6 * RoomAtmosFx.hash1(i * 3.1 + n)) * gap
-		if int(floorf(drop * 30.0)) != ff:
-			continue
-		var fall := sqrt(2.0 * maxf(0.0, s.z - s.y) / G)
+	var srcs := drip_sources()
+	for d in drops_on(ff):
+		var s: Vector3 = srcs[d.x]
+		var fall := fall_of(s)
 		births.spawn(Vector2(s.x, s.y), Vector2.ZERO, at, fall, Kind.DRIP, s.z)
 		births.spawn(Vector2(s.x, s.z), Vector2.ZERO, at + fall, 0.9, Kind.RING, s.z)
 		_rings[_ring_i] = Vector4(s.x, s.z, at + fall, 0)
 		_ring_i = (_ring_i + 1) % 8
+		landed.append(Vector4(s.x, s.z, at + fall, d.y * srcs.size() + d.x))
+		landed_n += 1
+		if landed.size() > 256:
+			landed = landed.slice(128)
 	if _wet != null:
 		_wet.set_shader_parameter(&"rings", _rings)
+
+
+## The drips' sources: each (x, the row it drops from, its puddle's row).
+func drip_sources() -> Array[Vector3]:
+	var srcs := room.atmos_drips()
+	if srcs.is_empty():
+		srcs.assign(scene.get("drips", []))
+	return srcs
+
+
+## How far apart a source's drops are, s: Jon's dial, times the room's `drip_spread` (the Old hangar's x3, Jon,
+## Dec 5: "1/3 as much").
+func drip_gap() -> float:
+	return (3.0 - 1.4 * clampf(amount(&"drips"), 0.0, 1.0)) * float(scene.get("drip_spread", 1.0))
+
+
+## The drops that leave their sources on 30 fps frame `ff`, each (source, its drop number).
+func drops_on(ff: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if amount(&"drips") <= 0.0:
+		return out
+	var gap := drip_gap()
+	var at := float(ff) / 30.0
+	for i in drip_sources().size():
+		# a drop's moment: the source's beat with a hashed slip, so the drops never tick like a clock
+		var n := floori(at / gap + RoomAtmosFx.hash1(i * 7.7))
+		var drop := (float(n) - RoomAtmosFx.hash1(i * 7.7) + 0.6 * RoomAtmosFx.hash1(i * 3.1 + n)) * gap
+		if int(floorf(drop * 30.0)) == ff:
+			out.append(Vector2i(i, n))
+	return out
+
+
+## A drop's fall from its source to its puddle, s.
+static func fall_of(s: Vector3) -> float:
+	return sqrt(2.0 * maxf(0.0, s.z - s.y) / G)
 
 
 ## The Old hangar's roof sheds a rust flake now and then (one every 1 to 4 s, sometimes two), from its beams.

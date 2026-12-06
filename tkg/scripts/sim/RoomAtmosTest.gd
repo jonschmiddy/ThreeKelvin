@@ -1,9 +1,9 @@
 extends Node
 
-## The rooms' air (`RoomAtmos`, `RoomAtmosDials`): Jon's dial values held; every layer where the draw order makes
-## it right and none of it clickable; the work's sparks born only on frames the room's own work burns; the Old
-## hangar's beam out with its lamp; the stands' silhouettes as the shadow casters, following a launched hull;
-## `atmos=off` and GRAPHICS LOW building what they say; Jon's Dec 5 picks. Counts work, never times it.
+## The rooms' air (`RoomAtmos`, `RoomAtmosDials`): Jon's dials held; every layer where the draw order makes it
+## right and none clickable; sparks only while the room's work burns; the Old hangar's beam out with its lamp, its
+## lamp and drips a third as busy; the stands as shadow casters; `atmos=off`, GRAPHICS LOW and Jon's Dec 5 picks
+## doing what they say. Counts work, never times it.
 ## Why: docs/why/RoomAtmos.md#one-kit
 
 ## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (and Solari's levels page) (Korvan's metal swapped for the wet deck and its
@@ -30,6 +30,7 @@ func _run() -> void:
 	_overrides()
 	for id: StringName in _rooms():
 		_room_alone(id)
+	_old_sparser()
 	_low()
 	await _on_the_screen()
 	h.verdict("roomatmostest")
@@ -154,6 +155,45 @@ func _room_alone(id: StringName) -> void:
 		h._ok("%s: the work burns on %d of 360 frames and throws %d sparks or embers" % [id, lit_frames, born],
 			lit_frames > 0 and (born > 0) == (throws > 0.0))
 		h._ok("%s: nothing thrown on a frame the work is idle (%d)" % [id, odd], odd == 0)
+	_free(r)
+
+
+## Jon, Dec 5: "Can we have the light flashing and the water drips a bit slower for the OLD? ... Maybe 1/3 as
+## much." Over 90 s the lamp drops (its flickers and outages) and its brownouts come a third as often as on the
+## film's 10 s schedule, every frame of each bout as the film drew it; the drips land a third as often.
+func _old_sparser() -> void:
+	var r := ShipRoom.make(&"old") as ShipRoomOld
+	r.build()
+	add_child(r.under)
+	add_child(r.above)
+	var flashes := Vector2i.ZERO
+	var dips := Vector2i.ZERO
+	var was := [false, false, false, false]
+	# (a quarter into each frame: the schedule's steps fall on whole and half frames)
+	for f in 90 * 30:
+		var u := (f + 0.25) / 30.0
+		var now := [ShipRoomOld.lamp_step(fmod(u, ShipRoomOld.LOOP), 1.0) < 1.0,
+			ShipRoomOld.lamp_step(fmod(u, ShipRoomOld.LAMP)) < 1.0,
+			ShipRoomOld.dip_at(fmod(u, ShipRoomOld.LOOP), 1.0) < 1.0, ShipRoomOld.dip_at(fmod(u, ShipRoomOld.LAMP)) < 1.0]
+		flashes += Vector2i(1 if now[0] and not was[0] else 0, 1 if now[1] and not was[1] else 0)
+		dips += Vector2i(1 if now[2] and not was[2] else 0, 1 if now[3] and not was[3] else 0)
+		was = now
+	var same := 0
+	for f in int(ShipRoomOld.LOOP * 30):
+		var u := (f + 0.25) / 30.0
+		same += 1 if is_equal_approx(ShipRoomOld.lamp_step(u, 1.0), ShipRoomOld.lamp_step(ShipRoomOld.spread_at(u))) else 0
+	h._ok("old: the lamp drops %d times in 90 s (it was %d) and browns out %d times (it was %d)" % [flashes.y, flashes.x,
+		dips.y, dips.x], flashes.x > 0 and flashes.y * 3 == flashes.x and dips.x == 9 and dips.y == 3)
+	h._ok("old: every frame of each bout is the film's (%d of %d)" % [same, int(ShipRoomOld.LOOP * 30)],
+		same == int(ShipRoomOld.LOOP * 30))
+	var a := r.atmos
+	var drops := Vector2i.ZERO
+	for k in 2:
+		a.scene["drip_spread"] = 1.0 if k == 0 else 3.0
+		for ff in 300 * 30:
+			drops[k] += a.drops_on(ff).size()
+	h._ok("old: %d drops in 300 s (it was %d: %.2f as many)" % [drops.y, drops.x, float(drops.y) / maxf(1.0, drops.x)],
+		drops.x > 0 and float(drops.y) / drops.x > 0.3 and float(drops.y) / drops.x < 0.37)
 	_free(r)
 
 

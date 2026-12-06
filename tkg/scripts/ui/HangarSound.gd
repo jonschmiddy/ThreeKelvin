@@ -47,6 +47,9 @@ const BANNER := &"hangar_banner"
 
 ## Every start is kept in `starts` while this is on (the tests).
 static var record := false
+## `hangarsolo=air.drip,air.dip`: only those sounds, no beds or layers (measuring one sound's level in a capture).
+static var _solo := PackedStringArray()
+static var _solo_read := false
 static var _shared: HangarSound = null
 static var _data: Dictionary[String, Variant] = {}
 ## The crispness in use (a `CRISP` key); "" until first asked.
@@ -65,6 +68,9 @@ var _bed_seg: PackedInt32Array = PackedInt32Array([-99, -99])
 var _probe := -1.0
 ## How long the last room's plan took to work out, ms (printed by the test, never asserted).
 var build_ms := 0.0
+## The drips: how many of the air's drops were seen (-1: none yet), and the landings still to sound (x, row, time, key).
+var _drip_seen := -1
+var _landing: Array[Vector4] = []
 
 
 ## One sound: its dry player on its own bus (pan, low-pass) and its send into the hall (the same, wet).
@@ -334,6 +340,8 @@ func show_room(r: ShipRoom, yard: Control) -> void:
 	build_ms = (Time.get_ticks_usec() - us) / 1000.0
 	_t_prev = -1.0
 	_bed_seg = PackedInt32Array([-99, -99])
+	_drip_seen = -1
+	_landing.clear()
 	if r != null:
 		_set_room_bus(r.id)
 
@@ -353,6 +361,8 @@ func hush(secs: float = 0.3) -> void:
 			v.stop_at = -INF
 	_loops.clear()
 	_t_prev = -1.0
+	_drip_seen = -1
+	_landing.clear()
 
 
 func _process(delta: float) -> void:
@@ -372,15 +382,34 @@ func tick() -> void:
 	if _probe >= 0.0:
 		_probe_tick(t)
 		return
+	var solo := solo_ids()
 	if _t_prev < 0.0:
 		_t_prev = t - 1e-6
-		_start_loops(t)
-	_beds(t)
-	_layers(t)
+		if solo.is_empty():
+			_start_loops(t)
+	if solo.is_empty():
+		_beds(t)
+		_layers(t)
 	_due(_t_prev, t)
+	_drips(t)
+	_follow()
 	_crew(t)
 	_step(t)
 	_t_prev = t
+
+
+static func solo_ids() -> PackedStringArray:
+	if not _solo_read:
+		_solo_read = true
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("hangarsolo="):
+				_solo = a.substr(11).split(",", false)
+	return _solo
+
+
+## Does the room's air draw what this cue belongs to (its dial up, the air built)?
+func _air_on(k: StringName) -> bool:
+	return k == &"" or (room.atmos != null and room.atmos.amount(k) > 0.0)
 
 
 # ------------------------------------------------------------------ voices
@@ -446,11 +475,15 @@ func _fade(delta: float) -> void:
 			_stop(v)
 			continue
 		if _live:
-			var g := linear_to_db(maxf(v.heard(), 1e-5))
-			v.dry.volume_db = v.dry_db + g
-			v.wet.volume_db = v.wet_db + g
+			_volume(v)
 			if not v.dry.playing and v.layer == null and v.id != &"bed" and v.id != &"air":
 				_stop(v)
+
+
+func _volume(v: Voice) -> void:
+	var g := linear_to_db(maxf(v.heard(), 1e-5))
+	v.dry.volume_db = v.dry_db + g
+	v.wet.volume_db = v.wet_db + g
 
 
 ## On the room's clock: ends, cuts and span stops.
@@ -510,6 +543,8 @@ func _occurrence(c: HangarCues.Cue, n: int) -> Vector4:
 
 
 func _fire(c: HangarCues.Cue, at: float, occ: Vector4, t: float) -> void:
+	if not _air_on(c.air) or (not solo_ids().is_empty() and not String(c.id) in solo_ids()):
+		return
 	if c.prio > 0 and c.kind == HangarCues.Kind.SHOT and not _crew_room(c, t):
 		if record:
 			starts.append({"id": c.id, "room": room.id, "t": t, "at": at, "lead": occ.w, "x": c.x, "gain": c.gain,
@@ -551,7 +586,44 @@ func _fire(c: HangarCues.Cue, at: float, occ: Vector4, t: float) -> void:
 		if c.cut > 0.0:
 			v.stop_at = t + (c.cut + 0.4 - 0.6) / occ.y
 			v.fade_out = 0.6
+	# an air sound is heard from its first frame (the rest wait a frame at -80 dB for `_fade`; their levels were set
+	# by capture that way): a drip's tap is its first 30 ms. Why: docs/why/HangarSound.md#air
+	if _live and c.air != &"":
+		_volume(v)
 	_log(c.id, file, t, at, occ.w, c.x, rel)
+
+
+# ------------------------------------------------------------------ the air's own events
+## The drips (Old's, Jon's Dec 5 pick B): each drop the air drew since the last tick (`RoomAtmos.landed`), heard
+## where and when it lands; shown afresh, the drops already falling. A fall (over a second) outlasts any lead.
+func _drips(t: float) -> void:
+	var c := plan.drip
+	if c == null or not _air_on(c.air):
+		return
+	var a := room.atmos
+	var fresh := a.landed_n - _drip_seen if _drip_seen >= 0 else a.landed.size()
+	_drip_seen = a.landed_n
+	for l in a.landed.slice(maxi(0, a.landed.size() - fresh)):
+		if l.z > _t_prev:
+			_landing.append(l)
+	var keep: Array[Vector4] = []
+	for l in _landing:
+		var occ := _occurrence(c, int(l.w))
+		var start := l.z - occ.w
+		if start > t:
+			keep.append(l)
+		elif start > _t_prev:
+			c.x = l.x
+			c.y = l.y
+			_fire(c, l.z, occ, t)
+	_landing = keep
+
+
+## A sound that follows what the room draws (Old's brownout) takes its level from the room each frame.
+func _follow() -> void:
+	for v in _voices:
+		if v.busy and v.cue != null and v.cue.follow != &"":
+			v.level = room.sound_level(v.cue.follow)
 
 
 # ------------------------------------------------------------------ crew: at most two at once, by priority

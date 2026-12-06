@@ -19,6 +19,11 @@ const FLICK_DB := 12.2 + 10.0
 const FLICK_GAIN := {&"dip": -10.0, &"out": -4.0, &"back": -12.0}
 ## The buzz: -9.8 dB vs the bed (the lamp's lane) + Jon's 10 dB.
 const BUZZ_DB := -9.8 + 10.0
+## The rooms' air sounds (Jon, Dec 5: "SOLARI B", "OLD B"): Solari's quench, Old's drips and brownout, dB vs the bed,
+## each set by capture to the level the air3 audition gave it. Why: docs/why/HangarSound.md#air
+const AIR_GAIN := {&"quench": 6.7, &"drip": -5.2, &"dip": 7.3}
+## Their darkness: the audition's low-pass (quench 3.5 kHz with its depth, dip 6 kHz, drips 4.6 kHz) at crispness B2.
+const AIR_DARK := {&"quench": 0.546, &"drip": 0.543, &"dip": 0.0}
 
 
 ## One sound a room's life starts: `at` is when its action first shows on the room's clock (s into the loop).
@@ -56,6 +61,10 @@ class Cue:
 	## A span's fade in and out, s.
 	var fin := 0.05
 	var fout := 0.25
+	## The air dial it belongs to (`RoomAtmos.amount`): it sounds only while the room's air draws it.
+	var air: StringName = &""
+	## Its level follows the room's `sound_level(follow)` each frame (Old's brownout: how deep the lamp sags).
+	var follow: StringName = &""
 
 
 ## A steady layer: a loop under the room (bed layer, hum, buzz, a moving source).
@@ -87,6 +96,8 @@ class Plan:
 	var hero_db := 4.0
 	## The beds' slow drift, s a cycle (0: twice the loop, three times a short one).
 	var drift := 0.0
+	## The drips' sound (Old's): one shot a landing, started by the air's own drops (`HangarSound._drips`), not baked.
+	var drip: Cue = null
 
 
 ## Each room's cues, worked out offline by `-- sheet=HangarCuesBake` (90 to 165 ms a room, a hitch at first show).
@@ -95,7 +106,7 @@ const BAKED := "res://assets/audio/hangar/cues.json"
 const REBAKE := "python tools/dev/hangar_sound.py plans"
 ## A cue's fields as BAKED stores them.
 const FIELDS: Array[String] = ["id", "kind", "at", "end", "x", "y", "files", "gain", "hero", "prio", "dark", "sync",
-	"cut", "dur", "lap", "n", "per", "k", "every", "pitch", "fin", "fout"]
+	"cut", "dur", "lap", "n", "per", "k", "every", "pitch", "fin", "fout", "air", "follow"]
 ## BAKED read once a run: each room's cues.
 static var _baked: Dictionary[StringName, Array] = {}
 
@@ -440,7 +451,7 @@ static func _on_screen(x: float) -> float:
 
 
 # ------------------------------------------------------------------ Solari's casting bed (show18)
-static func _solari(p: Plan, _r: ShipRoomSolari, cues: bool) -> void:
+static func _solari(p: Plan, r: ShipRoomSolari, cues: bool) -> void:
 	p.loop = SC.LOOP
 	p.beds.assign([&"s_bed_1", &"s_bed_2"])
 	p.seg = 15.0
@@ -455,6 +466,7 @@ static func _solari(p: Plan, _r: ShipRoomSolari, cues: bool) -> void:
 	if cues:
 		_solari_shots(p)
 		_solari_crew(p)
+		_solari_air(p, r)
 
 
 static func _solari_shots(p: Plan) -> void:
@@ -474,6 +486,19 @@ static func _solari_shots(p: Plan) -> void:
 				c.cut = 2.6
 				c.dark = 0.2
 				c.lap = lap
+
+
+## Each mould's quench (Jon, Dec 5, quench B: the steam valve's burst): the frame the air's steam starts off it,
+## read off the code that puffs it (`ShipRoomSolari.atmos_steam`), at the mould.
+static func _solari_air(p: Plan, r: ShipRoomSolari) -> void:
+	for j in 6:
+		var x := float(SC.TAPS[j])
+		var on := func(t: float) -> bool:
+			return r.atmos_steam(t).any(func(s: Array) -> bool: return absf((s[0] as Vector2).x - x) < 0.5)
+		for e in edges(on, p.loop):
+			var c := _cue(p, &"air.quench", e, x, SC.MY0 - 1, [&"s_quench_1"], float(AIR_GAIN[&"quench"]))
+			c.dark = float(AIR_DARK[&"quench"])
+			c.air = &"steam"
 
 
 static func _solari_crew(p: Plan) -> void:
@@ -534,13 +559,22 @@ static func _trolley_runs(j: int) -> Array[Vector2]:
 
 # ------------------------------------------------------------------ the Old hangar's failing lamp (A17)
 static func _old(p: Plan, r: ShipRoomOld, cues: bool) -> void:
-	p.loop = ShipRoomOld.LOOP
+	p.loop = ShipRoomOld.LAMP
 	p.beds.assign([&"o_bed_1", &"o_bed_2"])
 	p.seg = 10.0
+	# the beds drift over 30 s, as they did on the 10 s loop before the lamp's spread
+	p.drift = 30.0
 	p.air = &"o_air_1"
 	_old_layers(p, r)
+	p.drip = Cue.new()
+	p.drip.id = &"air.drip"
+	p.drip.files.assign([&"o_drip_1", &"o_drip_2", &"o_drip_3"])
+	p.drip.gain = float(AIR_GAIN[&"drip"])
+	p.drip.dark = float(AIR_DARK[&"drip"])
+	p.drip.air = &"drips"
 	if cues:
 		_old_shots(p)
+		_old_dip(p)
 
 
 static func _old_shots(p: Plan) -> void:
@@ -549,7 +583,7 @@ static func _old_shots(p: Plan) -> void:
 	var outs := edges(out, p.loop)
 	var backs := PackedFloat32Array()
 	for o: Array in ShipRoomOld.OFFS:
-		var t_back := float(o[0]) + float(o[1])
+		var t_back := ShipRoomOld.spread_at(float(o[0])) + float(o[1])
 		backs.append(_refine(func(t: float) -> bool: return ShipRoomOld.lamp_step(t) > 0.5, t_back - 0.05, t_back + 0.02))
 	for i in outs.size():
 		_hero(p, _cue(p, &"lamp.die.short" if i == 0 else &"lamp.die", outs[i], 483, 60, lamp, -6.0 if i == 0 else 0.0))
@@ -573,6 +607,16 @@ static func _old_shots(p: Plan) -> void:
 			fs.append(StringName("o_flick_%s_%d" % [kind, v + 1]))
 		var c := _cue(p, StringName("flick." + kind), sched[i].x, 483, 60, fs, float(FLICK_GAIN[kind]) + FLICK_DB)
 		c.k = i
+
+
+## The sodium lamp's brownout (Jon, Dec 5, dip B: the transformer hum groaning down): from the instant `dip_at`
+## first sags, at the lamp, its level following the sag frame by frame (`ShipRoomOld.dip_depth`).
+static func _old_dip(p: Plan) -> void:
+	for e in edges(func(t: float) -> bool: return ShipRoomOld.dip_at(t) < 1.0, p.loop):
+		var c := _cue(p, &"air.dip", e, 483, 60, [&"o_dip_1"], float(AIR_GAIN[&"dip"]))
+		c.dark = float(AIR_DARK[&"dip"])
+		c.air = &"tired"
+		c.follow = &"dip"
 
 
 static func _old_layers(p: Plan, r: ShipRoomOld) -> void:

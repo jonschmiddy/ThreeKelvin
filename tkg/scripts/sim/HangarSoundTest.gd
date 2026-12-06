@@ -1,9 +1,9 @@
 extends Node
 
-## THE HANGARS' SOUND against their life (Jon's Nov 25 picks): each room shown on the real hull pick for a
-## full cycle; every sound start (id, time, x, gain) against the frame its life event shows, the two-crew
-## limit, Old's flicker and buzz on the lamp, and silence while a room is not shown. `red=1` moves the
-## door's sound off its door, to prove the check catches a wrong mapping. `docs/tests.md` has the row.
+## THE HANGARS' SOUND against their life (Jon's Nov 25 picks): each room shown on the real hull pick for a full
+## cycle; every sound start against the frame its life event shows (the air's too: Solari's quench, Old's drips
+## and brownout, Dec 5), the two-crew limit, Old's flicker and buzz on the lamp, and silence while a room is not
+## shown. `red=1` moves the door's sound off its door: it must fail. `docs/tests.md` has the row.
 ## Why: docs/why/HangarSound.md#the-test
 
 const KF := preload("res://scripts/ui/ShipRoomKorvanFilm.gd")
@@ -78,6 +78,8 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 	var dark_n := 0
 	var dust_n := 0
 	var loop := hs.plan.loop
+	var dip_bad := 0
+	var dip_n := 0
 	# Probate's strip loop is minutes long; its first four line cycles hold every kind of event (a light part's
 	# rebound first comes in the fourth, at 65 s)
 	var play := loop
@@ -111,10 +113,22 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 			dust_n += 1
 			if ro.motes.size() != 2 or ro.motes.any(func(c: CanvasItem) -> bool: return c.visible == dark):
 				dust_bad += 1
+			# the brownout's voice is heard as deep as the lamp sags: nothing before or after it
+			for v in hs._voices:
+				if v.busy and v.id == &"air.dip":
+					dip_n += 1
+					var want := ShipRoomOld.dip_depth(fmod(t, ShipRoomOld.LAMP))
+					dip_bad += 0 if absf(v.level - want) < 1e-4 else 1
 	if id == &"korvan":
 		_brakes(speeds, t_show, acts)
+	if id == &"old" and r.atmos != null:
+		# each drop's landing, as the air drew it (its ring's birth), from half a second in to the last frame
+		for l in r.atmos.landed:
+			if l.z - t_show > 0.5 and l.z <= r.t:
+				acts.append([&"air.drip", l.z])
 	var got := hs.starts.slice(n0)
 	_match(id, acts, got, t_show)
+	_air(id, acts, got, dip_n, dip_bad)
 	_ok("%s: at most two crew sounds at once (most let through: %d)" % [id, crew_max], crew_max <= 2)
 	if id == &"probate":
 		var missing: Array[String] = []
@@ -129,11 +143,34 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 		_ok("old: no dust drawn on a dark frame, and the dust shown on a lit one (%d of %d frames wrong, %d dark)"
 			% [dust_bad, dust_n, dark_n], dark_n > 0 and dust_bad == 0)
 		var b := _buzz(hs)
-		_ok("old: the buzz runs at the lamp's place in its three cycles (%.3f s in, room %.3f)"
-			% [b.pos0 if b else -1.0, fposmod(b.t0, 30.0) if b else -1.0],
-			b != null and absf(b.pos0 - fposmod(b.t0, 30.0)) < 0.002)
+		_ok("old: the buzz runs at the lamp's place in its cycle (%.3f s in, room %.3f)"
+			% [b.pos0 if b else -1.0, fposmod(b.t0, ShipRoomOld.LAMP) if b else -1.0],
+			b != null and absf(b.pos0 - fposmod(b.t0, ShipRoomOld.LAMP)) < 0.002)
 	_print_starts(got)
 	_baked(r)
+
+
+## The air's sounds (Jon, Dec 5): Solari's quench once a quench, Old's drip once a landed drop and its brownout once a
+## dip, following the sag; Korvan's drips and steam stay silent. (`_match` already holds each to its event.)
+func _air(id: StringName, acts: Array[Array], got: Array[Dictionary], dip_n: int, dip_bad: int) -> void:
+	var count := func(list: Array, k: StringName) -> int:
+		return list.filter(func(e: Variant) -> bool: return (e[0] if e is Array else e["id"]) == k).size()
+	var air := got.filter(func(g: Dictionary) -> bool: return String(g["id"]).begins_with("air."))
+	match id:
+		&"solari":
+			var n: int = count.call(acts, &"air.quench")
+			_ok("solari: %d quenches, %d quench sounds, and no other air sound" % [n, count.call(got, &"air.quench")],
+				n >= 6 and count.call(got, &"air.quench") == n and air.size() == n)
+		&"old":
+			var d: int = count.call(acts, &"air.drip")
+			var p: int = count.call(acts, &"air.dip")
+			_ok("old: %d drops landed, %d drip sounds; %d brownout, %d brownout sounds" % [d, count.call(got, &"air.drip"),
+				p, count.call(got, &"air.dip")], d > 0 and count.call(got, &"air.drip") == d and p >= 1
+				and count.call(got, &"air.dip") == p and air.size() == d + p)
+			_ok("old: the brownout's sound follows the sag frame by frame (%d of %d frames off)" % [dip_bad, dip_n],
+				dip_n > 30 and dip_bad == 0)
+		_:
+			_ok("%s: no air sound (%d)" % [id, air.size()], air.is_empty())
 
 
 ## The baked cues are the ones the room's life gives now (a changed life fails here until they are rebaked).
@@ -159,7 +196,7 @@ func _watchers(r: ShipRoom) -> Array[Array]:
 		&"korvan":
 			return _korvan_watch(r as ShipRoomKorvan)
 		&"solari":
-			return _solari_watch()
+			return _solari_watch(r as ShipRoomSolari)
 		&"probate":
 			return _probate_watch(r as ShipRoomProbate)
 		_:
@@ -220,11 +257,19 @@ func _brakes(speeds: Array[Vector2], t_show: float, acts: Array[Array]) -> void:
 			acts.append([&"crane.brake", best.x])
 
 
-func _solari_watch() -> Array[Array]:
+func _solari_watch(r: ShipRoomSolari) -> Array[Array]:
 	var out: Array[Array] = [
 		[&"roar.furnace2", func(t: float) -> PackedByteArray: return _one(SC.roar_k(t) > 0.0)],
 		[&"crew.weld.lift", func(t: float) -> PackedByteArray: return _one(ShipRoomSolariCrew.weld_state(t)[1] == 1)],
 		[&"crew.grind.fettler", func(t: float) -> PackedByteArray: return _one(ShipRoomSolariCrew.grind_on(t))],
+		# a mould's quench: the air puffs its steam (one flag a mould)
+		[&"air.quench", func(t: float) -> PackedByteArray:
+			var s := PackedByteArray([0, 0, 0, 0, 0, 0])
+			for src: Array in r.atmos_steam(t):
+				var j := SC.TAPS.find(roundi((src[0] as Vector2).x))
+				if j >= 0:
+					s[j] = 1
+			return s],
 	]
 	for j in 6:
 		out.append([StringName("pour.tap%d" % (j + 1)), func(t: float) -> PackedByteArray:
@@ -302,18 +347,22 @@ static func _lamp_step(t: float, way: int) -> PackedByteArray:
 
 
 func _old_watch() -> Array[Array]:
-	var step := func(t: float) -> float: return ShipRoomOld.lamp_step(fmod(t, ShipRoomOld.LOOP))
+	var L := ShipRoomOld.LAMP
+	var step := func(t: float) -> float: return ShipRoomOld.lamp_step(fmod(t, L))
 	var after_out := func(t: float) -> bool:
 		for o: Array in ShipRoomOld.OFFS:
-			var e := float(o[0]) + float(o[1])
-			var u := fmod(t, ShipRoomOld.LOOP)
+			var e := ShipRoomOld.spread_at(float(o[0])) + float(o[1])
+			var u := fmod(t, L)
 			if u >= e and u < e + 0.02:
 				return true
 		return false
+	# the second outage's start on the lamp's cycle: before it is the short one
+	var second := ShipRoomOld.spread_at(float(ShipRoomOld.OFFS[1][0])) - 0.5
 	return [
 		[&"flick.out", func(t: float) -> PackedByteArray: return _one(float(step.call(t)) <= 0.0)],
-		[&"lamp.die.short", func(t: float) -> PackedByteArray: return _one(float(step.call(t)) <= 0.0 and fmod(t, 10.0) < 4.0)],
-		[&"lamp.die", func(t: float) -> PackedByteArray: return _one(float(step.call(t)) <= 0.0 and fmod(t, 10.0) >= 4.0)],
+		[&"lamp.die.short", func(t: float) -> PackedByteArray: return _one(float(step.call(t)) <= 0.0 and fmod(t, L) < second)],
+		[&"lamp.die", func(t: float) -> PackedByteArray: return _one(float(step.call(t)) <= 0.0 and fmod(t, L) >= second)],
+		[&"air.dip", func(t: float) -> PackedByteArray: return _one(ShipRoomOld.dip_at(fmod(t, L)) < 1.0)],
 		[&"flick.back", func(t: float) -> PackedByteArray: return _one(float(step.call(t)) > 0.5 and bool(after_out.call(t)))],
 		[&"flick.dip", func(t: float) -> PackedByteArray:
 			var s := float(step.call(t))

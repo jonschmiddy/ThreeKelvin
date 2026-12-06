@@ -299,7 +299,7 @@ func _frame_light() -> void:
 		return
 	var k := yard.room.lamp_k if yard.room != null else 1.0
 	if room_id == &"old" and yard.room != null:
-		k *= ShipRoomOld.lamp_at(fmod(yard.room.t, ShipRoomOld.LOOP))
+		k *= ShipRoomOld.lamp_at(fmod(yard.room.t, ShipRoomOld.LAMP))
 	var ri := 0
 	for i in _room.lights.size():
 		var L := _room.lights[i]
