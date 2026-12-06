@@ -474,9 +474,9 @@ Five shapes: **1×1** (21 parts), **2×1** (40), **3×1** (10), **2×2** (20) an
 **4×1 is the light-hull tax.** It fills an entire row of the twelve cells a
 skiff has, and stood on end it does not fit at all — the grid refuses it,
 because 1×4 runs off the bottom of a 3-deep hold. That makes hull weight bite in
-the *hold*, where until now it only bit in the mount count. Four parts carry it:
+the *hold*, where until now it only bit in the mount count. Five parts carry it:
 the three guns whose names already said so (a siege driver, a drumfire and a rail
-are things a frame is built around) and Solari's Heliostat.
+are things a frame is built around), Solari's Heliostat and Probate's Keel Saw.
 
 **Gate:** every part fits the smallest hold. A 5-wide part could never be picked
 up by anyone flying a light and would fail by being silently left behind at
@@ -864,9 +864,12 @@ has to work on any frame, and it does.
 ### Gauge coverage by manufacturer
 
     Korvan      hull 1/2/2/3   thermal 1/2/3   sensors 1/2/3   maneuver —   stealth —
+    Probate     hull 1/2/3     thermal 1       sensors 1/2     maneuver —   stealth —
     Unbranded   hull 4         thermal 4       sensors 3/4     maneuver 4   stealth 4
 
 Korvan covers every gauge that is not stealth or maneuver, at +1, +2 and +3.
+Probate's plate off dead ships climbs hull to +3, with a donor radiator and two
+salvage instruments under it; a hull of welded wrecks is neither quick nor quiet.
 Unbranded covers all five and only at the top, which is right: exotic and
 artifact are unbranded by definition, so the ceiling of every ladder is the
 yard's.
@@ -883,20 +886,20 @@ anywhere else in this file.*
       korvan                      25      40      40       -
       (unbranded)                 18      20      20       -
       solari                      25      40      40       -
-      probate                      7      10      40      30
+      probate                     25      44      40       -
       redline                      7       7      40      33
       cygnet                       4       4      40      36
       verity                       5       5      40      35
       calyx                        4       4      40      36
       malfunctions                 -      16      15       -
-      130 unique cards across 95 modules; 170 still to write
+      164 unique cards across 113 modules; 140 still to write
 
 A card counts toward the first manufacturer that uses it, so the eleven shared cards are
 counted once. Both `-- content` and the manifest do it that way; two answers to
 one question is how a number stops being believed.
 
-**Korvan, Solari and the unbranded stock are finished.** The five manufacturers left are the
-work: 170 cards, and their parts are still mostly pairs against a one-in-four
+**Korvan, Solari, Probate and the unbranded stock are finished.** The four manufacturers left
+are the work: 140 cards, and their parts are still mostly pairs against a one-in-four
 target.
 
 ### The gauge ladder, and what is still missing
@@ -907,10 +910,10 @@ by not finding the part.
 
 | gauge | +1 | +2 | +3 | +4 |
 | --- | --- | --- | --- | --- |
-| HULL | Brace Frame | Bulkhead Array, Standfast Rig | Reactive Plating | Precursor Keel |
-| THERMAL | Thermal Purge, Blowout Panel | Standfast Rig | Cryogenic Battery | Cold Sepulchre |
+| HULL | Brace Frame, Name-Plate Armor | Bulkhead Array, Standfast Rig, Donor Bulkhead | Reactive Plating, Grave Hull | Precursor Keel |
+| THERMAL | Thermal Purge, Blowout Panel, Donor Radiator | Standfast Rig | Cryogenic Battery | Cold Sepulchre |
 | MANEUVER | — | — | — | Singing Core |
-| SENSORS | Cold Sights, Evoke Node | Gunnery Table | Fire Director | Oracle Shard |
+| SENSORS | Cold Sights, Evoke Node, Wreck Scanner | Gunnery Table, Salvage Beacon | Fire Director | Oracle Shard |
 | STEALTH | Ghost Drive | — | — | Precursor Lattice |
 
 **Maneuver +1/+2/+3 and stealth +2/+3 are open on purpose.** Korvan is heavy,

@@ -3,8 +3,8 @@ extends Node
 ## A manufacturer's three hulls at grades C to S with their guns on (`ShipView`, a passive `MountPoints`),
 ## one still each; `fight` a fight (`weight=`), `hold` its parts as the hold draws them. Windowed
 ## (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight] [hold] [manufacturer=solari|probate]`;
-## `ids=beam,slug,torch` instead: each on the medium's top and belly mount, and a Korvan still.
-## Why: docs/why/Database.md#on-ship-guns
+## `ids=beam,slug,torch` instead: each on the medium's top and belly mount, and a Korvan still;
+## `ids=... every`: each on every mount of the three hulls at S. Why: docs/why/Database.md#on-ship-guns
 
 ## A typical loadout per weight: [module id, weapon mount index] (`HULL_MOUNTS` order).
 const LOADOUT := {
@@ -53,6 +53,14 @@ func _run() -> void:
 	layer.add_child(bg)
 	_vp = layer
 	var ids := Harness.arg("ids")
+	if ids != "" and "every" in OS.get_cmdline_user_args():
+		# each gun on every weapon mount of the three hulls at S: where a new gun stands on today's mounts
+		for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
+			for id in ids.split(","):
+				await _still(bg, w, 3, out, _kit(w, 3, _every(w, StringName(id))), id)
+		h.verdict("gunsheet")
+		get_tree().quit(h.code())
+		return
 	if ids != "":
 		var m := HullData.Weight.MEDIUM
 		for id in ids.split(","):
@@ -84,6 +92,14 @@ func _kit(_w: HullData.Weight, _t: int, rows: Array) -> Array[ModuleData]:
 		m.mount = int(e[1])
 		kit.append(m)
 	return kit
+
+
+## `id` on every weapon mount the S grade opens on the manufacturer's `w` hull.
+func _every(w: HullData.Weight, id: StringName) -> Array:
+	var rows: Array = []
+	for i in DB.at_tier(DB.hull_for(_mf, w) as HullData, 3).slots_for(ModuleData.Slot.WEAPON):
+		rows.append([id, i])
+	return rows
 
 
 ## The longest gun each mount takes, by its picture's width on that side.

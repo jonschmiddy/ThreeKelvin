@@ -10,6 +10,10 @@ extends Control
 ## Why: docs/why/ShipScreen.md#hold-and-panel-sizing
 const HULL_VIEW_H := 150
 
+## The ship's idle bob on this page, in sprite px; the window holds the ship through all of it.
+## Why: docs/why/ShipScreen.md#bob-room
+const BOB := 2
+
 ## Mount markers draw above the hull's top edge, so this clears them from the class line.
 ## Why: docs/why/ShipScreen.md#hull-view-spacing
 const HEAD_GAP := 0
@@ -185,7 +189,7 @@ func _build() -> void:
 	# Why: docs/why/ShipScreen.md#hull-view-scale
 	view.self_clip = false
 	view.magnify(1, HULL_VIEW_H)
-	view.bob(2)
+	view.bob(BOB)
 	# Heard as well as seen: the idle flame is on screen, so its bed is too.
 	view.hums = true
 	view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -472,12 +476,14 @@ func _ship_x() -> float:
 		return (win - wide) * 0.5
 	return (win - wide) * 0.5 - _view.ship_offset_x()
 
-## The ship as drawn, hull and full-size guns, in the view's own px.
+## The ship as drawn, hull and full-size guns, in the view's own px, with the bob at rest.
+## Why: docs/why/ShipScreen.md#bob-room
 func _ship_box() -> Rect2:
 	var ink := Rect2(_view.ink_rect())
 	var r := Rect2(_view.canvas_to_local(ink.position), Vector2.ZERO).expand(_view.canvas_to_local(ink.end))
 	if _mountpts != null and _mountpts.parts_rect().size.x > 0.0:
 		r = r.merge(_mountpts.parts_rect())
+	r.position.y -= float(_view.bob_offset() * _view.zoom_level())
 	return r
 
 
@@ -490,7 +496,8 @@ func _fit_half(win: Vector2) -> void:
 	if _mountpts != null:
 		_mountpts.refresh()
 	var full := _ship_box().size * (2.0 if _view.is_half() else 1.0)
-	_view.use_half(full.x > win.x or full.y > win.y)
+	# (with the bob's whole swing: a ship that fit only standing still put a gun past the window)
+	_view.use_half(full.x > win.x or full.y + float(2 * BOB * _view.zoom_level()) > win.y)
 
 
 ## Rename the ship, in a panel over the screen.

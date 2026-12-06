@@ -475,6 +475,26 @@ static func _affix_names(p: ModuleData) -> String:
 	return ", ".join(bits)
 
 
+## The part's third line: its affixes by name while that fits 270 px and keeps off the lines from
+## its mount (`hx`, `hy`) to the affixes on offer, else by count. Why: docs/why/LabAugment.md#has-line
+func _has_line(hx: int, hy: int) -> String:
+	if part.affixes.is_empty():
+		return "AUGMENTED" if part.augmented else "NO AFFIX YET"
+	var head := "AUGMENTED  ·  " if part.augmented else "HAS "
+	var names := head + _affix_names(part)
+	var count := head + "%d AFFIXES" % part.affixes.size()
+	var w := LabBoard.tw(names)
+	if w > 270:
+		return count
+	# (the box `check` reads round a size-8 line at 145: a pixel either side)
+	var box := Rect2i(SX - 1, 143, w + 2, 9)
+	for n: Vector2i in _nodes:
+		for p: Vector2i in curve_points(Vector2(hx + 6, hy), Vector2(n.x - NR - 6, n.y)):
+			if box.has_point(p):
+				return count
+	return names
+
+
 # ------------------------------------------------------------------ input
 
 func _process(delta: float) -> void:
@@ -1014,14 +1034,6 @@ func paint(ci: CanvasItem) -> void:
 	var tsize := 16 if LabBoard.tw(title, 16) <= 270 else 8
 	_text(ci, SX, 118, title, ICE, tsize, true)
 	_text(ci, SX, 134, _kind_line(part), CHILL)
-	var l3 := "NO AFFIX YET"
-	if part.augmented:
-		l3 = "AUGMENTED" + ("  ·  " + _affix_names(part) if not part.affixes.is_empty() else "")
-	elif not part.affixes.is_empty():
-		l3 = "HAS " + _affix_names(part)
-	if LabBoard.tw(l3) > 270:
-		l3 = ("AUGMENTED  ·  " if part.augmented else "HAS ") + "%d AFFIXES" % part.affixes.size()
-	_text(ci, SX, 145, l3, word_ink(0.6))
 	var src := _source(part)
 	var k := scale_for(src.get_width(), src.get_height())
 	var sch: Array = picture(part, &"schematic", OWN, OWN_D, true, k)
@@ -1067,6 +1079,7 @@ func paint(ci: CanvasItem) -> void:
 		_path(ci, pts2, OWN_D, true, &"dash")
 	var hx := SX + sw + 18
 	var hy := cl
+	_text(ci, SX, 145, _has_line(hx, hy), word_ink(0.6))
 	_ring(ci, hx, hy, 4, OWN, true)
 	_px(ci, hx, hy, OWN, true)
 	_leaf("mount", hx - 5, hy - 5, 11, 11)

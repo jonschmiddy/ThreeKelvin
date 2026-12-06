@@ -53,11 +53,11 @@ FILES = {"light": ["light_final.png", "L1_final.png"], "medium": ["medium_final.
 # Systems and utilities are points inside the hull.
 MOUNTS = {
     "light": dict(
-        weapon=[(150, "belly", 89), (130, "top", 8), (-7, "belly", -48)],
+        weapon=[(126, "belly", 86), (223, "belly", 35), (-7, "belly", -48)],
         system=[(101, 67), (126, 67), (160, 67)],
         utility=[(171, 12), (156, 36), (194, 28)]),
     "medium": dict(
-        weapon=[(229, "belly", 92), (139, "top", 17), (135, "belly", 101), (-13, "belly", -65)],
+        weapon=[(220, "belly", 91), (138, "top", 24), (138, "belly", 100), (-13, "belly", -65)],
         system=[(135, 39), (135, 75), (220, 61)],
         utility=[(294, 47), (265, 23), (247, 21)]),
     "heavy": dict(

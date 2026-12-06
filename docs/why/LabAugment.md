@@ -47,3 +47,21 @@ the "HAS ..." words under the title (y 145). stationdecktest's AUGMENT box
 test caught it in both capital rows. From the middle the three lines fan out
 evenly, as the mockup drew them.
 ```
+
+## Has line
+
+Above `func _has_line(hx: int, hy: int) -> String:` (Dec 4):
+
+```text
+THE PART'S THIRD LINE NAMES ITS AFFIXES ONLY WHERE THE FAN LEAVES ROOM. The
+line up to the first affix ring (y 118) leaves the schematic's mount and can
+run through the words at y 145 when they reach far enough right: the
+centreline fix above kept the mount low, but a short schematic and three
+long names still met it. With Probate's 25 parts in the pool,
+stationdecktest's seeded hold rolled a Voidwhale Ganglion with Gyro-Trimmed,
+Signature-Damped and Deregulated (under the 270 cap), and the box test
+caught a line of the fan through those words. The words are tested against
+the same box `check` reads, round every line of the fan, and a line that
+would cross them turns them into the count ("HAS 3 AFFIXES"): the names are
+on the rings anyway.
+```
