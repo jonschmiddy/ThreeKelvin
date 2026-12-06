@@ -7,9 +7,9 @@ extends Node
 ## Why: docs/why/RoomAtmos.md#one-kit
 
 ## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (and Solari's levels page) (Korvan's metal swapped for the wet deck and its
-## steam moved to the crane, Solari's dust cut, Probate's metal kept on, the Old hangar's steam to its pipe).
+## steam moved to the crane and then set to 0 on his levels page, Solari's dust cut, Probate's metal kept on, the Old hangar's steam to its pipe).
 const JON := {
-	&"korvan": [50, 0, 100, 50], &"solari": [50, 100, 0, 100], &"probate": [50, 100, 100, 100], &"old": [50, 0, 100, 0],
+	&"korvan": [50, 0, 100, 0], &"solari": [50, 100, 0, 100], &"probate": [50, 100, 100, 100], &"old": [50, 0, 100, 0],
 }
 ## Dec 5's cuts: these dials at 0.
 const CUT := {&"korvan": [&"embers", &"sparks"], &"solari": [&"dust"], &"old": [&"metal", &"sparks", &"embers"],
@@ -203,14 +203,16 @@ func _crane_behind(r: ShipRoom) -> void:
 	var a := r.atmos
 	r.t = 7.0
 	a.tick()
-	var on := (a._light.get_shader_parameter(&"crane") as Vector4).z > 0.0
+	# Jon set the crane's dial to 0 (Dec 5), so its shadow is drawn only while the dial is up
+	var c: Variant = a._light.get_shader_parameter(&"crane")
+	var on := c is Vector4 and (c as Vector4).z > 0.0
 	var over := 0
 	for n in a.nodes:
 		var m := n.material as ShaderMaterial
 		if n.get_parent() == r.above and m != null and m.shader != null and "uniform vec4 crane" in m.shader.code:
 			over += 1
 	h._ok("korvan: the crane's shadow falls in the light pass behind the stands (%s) and on no hull or stand pixel (%d layers over them carry it)" % [on, over],
-		on and over == 0 and a._light.get_shader_parameter(&"crane") != null and _in_under(r, a._light))
+		on == (a.amount(&"crane") > 0.0) and over == 0 and _in_under(r, a._light))
 	# and the room's own hull light (the film's rule darkened every hull column under the crane's and the drones'
 	# loads): in its hull branch the crane's shadow is only the debug switch's old rule
 	var code: String = (preload("res://shaders/ship_room_korvan.gdshader") as Shader).code
@@ -391,7 +393,10 @@ func _pick_light(y: YardFront) -> void:
 		still = still and s.position == at[i]
 		i += 1
 	h._ok("the pick light moves no stand", still)
-	h._ok("your pick wakes up: its idle engines found (%d nozzles), lit over the sharp copy" % a.wake.nozzles.size(),
-		a.wake == null or (a.wake.k > 0.0 and a.ghost_wake.get_index() == y._ghost.get_index() + 2))
+	# wake is 0 in every room (Jon, Dec 5): nothing is built; with it up, it lights over the sharp copy
+	h._ok("your pick wakes up only with its dial up (%s nozzles), lit over the sharp copy" %
+		(str(a.wake.nozzles.size()) if a.wake != null else "off"),
+		(a.wake == null) == (a.amount(&"wake") <= 0.0) and
+		(a.wake == null or (a.wake.k > 0.0 and a.ghost_wake.get_index() == y._ghost.get_index() + 2)))
 	y._on_hover(HullData.Weight.HEAVY, false)
 	await Harness.frames(get_tree(), 20)

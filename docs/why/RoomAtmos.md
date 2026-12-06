@@ -179,7 +179,10 @@ door at 0. With the kit's sparks at 0 the grinder's and the welder's own sparks 
 from the grinder's tool point. Probate takes the same values on every dial they share (its shake stays 50, its
 lift's dust; Solari has nothing to shake), and its own sparks (`ShipRoomProbateLife.paint_sparks`) still fly. The
 Old hangar: pick 0, haze 50, dust 100, mist 100, shade 100, shimmer 0, drips 50 into its puddles (wet 50), steam 0,
-rust 0, tired 50, door 0; with its steam off its drawn pipe goes too.
+rust 0, tired 50, door 0; with its steam off its drawn pipe goes too. Korvan, after the crane fix was filmed: haze
+50, mist 50, shade 100, shimmer 100, wet 50, shake 50, and the door, plate, steam, bounce, cool, the tired lamp, crew
+shadows, arc flash, the crane's shadow and the screens at 0. Wake is 0 in every room (only Korvan's hulls carry
+running lights, and Jon left it off there too).
 
 - **Solari's grinder.** The welder strip's `tip` on frames 6 to 8 is his visor, not his torch (it is right for
   the lift welder's frames 0 to 2), so his sparks, glow and hull light came from his head. His tool point is now
