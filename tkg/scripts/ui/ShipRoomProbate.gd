@@ -275,8 +275,8 @@ func atmos_walkers(at: float) -> Array[Vector4]:
 	if life == null or life.crew_life == null:
 		return out
 	var c := ShipRoomProbateCrew.cart_at(at)
-	var c0 := ShipRoomProbateCrew.cart_at(at - 0.2)
-	out.append(Vector4(c.at.x, c.at.y, (c.at.x - c0.at.x) * 5.0, 1.0))
+	if c.job != &"away":
+		out.append(Vector4(c.at.x, c.at.y, c.dir.x * ShipRoomProbateCrew.CART_PUSH, 1.0))
 	var legs := life.crew_life.lamp.legs()
 	var r := ShipRoomProbateCrew.route(legs, 16.0, at)
 	var r0 := ShipRoomProbateCrew.route(legs, 16.0, at - 0.2)

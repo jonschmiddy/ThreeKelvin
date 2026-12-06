@@ -134,18 +134,22 @@ with no recolour, each on a loop of real jobs (`ShipRoomProbateCrew`). Jon, Dec 
 these goobers doing... Just give them real jobs instead of having them walk around." Jon, Dec 3 (6A): the
 signaller and the sorter are cut, with their baton, their pallet and their sounds. Who is on the floor now:
 
-- The carrier (`look_loader`, with a headlamp) works a seven-cycle loop (84 s, `cart_at`). He stands at the
-  belt's end with his scrap tub (27 px, rusted steel with a lit rim) and takes the part that reaches it into the
-  tub: a riding part past x 930 that got there while he was loading goes in (`ShipRoomProbateLife._taken`); one
-  that arrives while he is away rides on off the frame. He pushes the tub down the right side, along the front
-  and up to the junk heap painted by the left wall, tips it there (the offcuts slide off) and wheels it back
-  empty. Jon, Dec 3: he "swings his arms while he pushes the cart with his body", then "doesn't move his upper
-  body when he pushes the cart... he's floating along". While he pushes the loaded tub his body is
-  `carrier_push` (`ShipRoomProbateLife.push_strip`): each walk frame's legs under a standing frame's upper body,
-  its hanging forearm painted out and drawn reaching forward, both hands on the tub's handle (which rises straight
-  from the tub to them); the body leaned a pixel into the push and riding the stride, down on the contact frames
-  and up on the passing ones (`PUSH_BOB`), the elbow bending a pixel on the passing frames (`PUSH_ELBOW`). With the
-  tub empty he walks and his arms swing. The heap is the hall's own, so the floor stays floor A.
+- The carrier (`look_loader`, with a headlamp) pushes his scrap tub (27 px, rusted steel with a lit rim, five
+  offcuts over the rim) in off the left edge, along the front of the deck at row 386 and off the right edge, then
+  comes round again: 34.7 s on the frame in a 48 s loop (four line cycles), from room time 0 (`cart_at`). Jon, Dec
+  5, on a still of him coming down the right side: "can we have the cart guy just go from left to right across the
+  bottom? moving from the top of the screen to the bottom is kinda awkward." Before that (Dec 3, 6A) he loaded the
+  part reaching the belt's end into his tub, pushed it down the right side, along the front (right to left) and up
+  to the junk heap by the left wall, tipped it and wheeled it back empty; the parts now ride on off the belt's end.
+  Row 386 is the front leg he already walked: in front of every post's feet and the rest of the crew, under the
+  "SELECT A SHIP" line, so nothing he passes is behind him on the screen and nothing clickable moves. Jon, Dec 3: he
+  "swings his arms while he pushes the cart with his body", then "doesn't move his upper body when he pushes the
+  cart... he's floating along". While he pushes, his body is `carrier_push` (`ShipRoomProbateLife.push_strip`):
+  each walk frame's legs under a standing frame's upper body, its hanging forearm painted out and drawn reaching
+  forward, both hands on the tub's handle (which rises straight from the tub to them); the body leaned a pixel into
+  the push and riding the stride, down on the contact frames and up on the passing ones (`PUSH_BOB`), the elbow
+  bending a pixel on the passing frames (`PUSH_ELBOW`). Off the frame he is not drawn, lit or counted as a walker.
+  ShipRoomProbateTest follows him frame by frame.
 - The lamp tech (`look_rigger`) holds his beam on the light hull's belly gun 14 s at a time and logs at the post
   screen for 2.5 s: the beam is lit on 57 % of frames (`ShipRoomProbateTest` prints it).
 - The two cutters ride lift 612; three welders (`life_welder_strip`, Korvan's grinder tech) work the bellies from

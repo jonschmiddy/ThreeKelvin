@@ -164,20 +164,10 @@ func _steady_shades() -> void:
 	add_shade(Vector4(WORK_X, 96.0, 150.0, 1.5), Color(WORK_LAMP, 1.0), Vector4(0.6, 5.0, 0.0, 206.0), 0)
 
 
-## Is a part drawn this frame: on the frame, and not taken into the carrier's tub at the belt's end?
+## Is a part drawn this frame: on the frame (it rides on off the belt's end; the carrier no longer loads there).
 func _shown(q: ShipRoomProbateLine.PartAt) -> bool:
 	var p := line.hooks[q.i].parts[q.j]
-	return q.x - p.d / 2 < W and not _taken(q)
-
-
-## A riding part past TAKE_X that got there while the carrier was loading went into his tub; any other rides on
-## off the frame (Jon, Dec 3, 6A: "the carrier loads straight off the end of the belt").
-func _taken(q: ShipRoomProbateLine.PartAt) -> bool:
-	if not q.locked or q.x <= ShipRoomProbateCrew.TAKE_X:
-		return false
-	var p := line.hooks[q.i].parts[q.j]
-	var at := line.free_frame(q.k) + p.frames.size() - 1 + (ShipRoomProbateCrew.TAKE_X - p.lock.x)
-	return ShipRoomProbateCrew.cart_at(float(at) / ShipRoomProbateLine.FPS).job == &"load"
+	return q.x - p.d / 2 < W
 
 
 func add_light(x: float, y: float, r: float, k: float, c: Color) -> void:
@@ -483,7 +473,8 @@ func paint_front(ci: CanvasItem) -> void:
 func crew_boxes() -> Array[Array]:
 	var c := crew_life
 	var out: Array[Array] = []
-	out.append(["carrier", _box(&"look_loader", c.carrier.at.x, int(c.carrier.at.y)), int(c.carrier.at.y)])
+	if c.carrier.job != &"away":
+		out.append(["carrier", _box(&"look_loader", c.carrier.at.x, int(c.carrier.at.y)), int(c.carrier.at.y)])
 	out.append(["lamp tech", _box(&"look_rigger", c.tech.x, 376), 376])
 	return out
 
@@ -597,7 +588,7 @@ func paint_sparks(ci: CanvasItem) -> void:
 	var by := int(line.belt.top)
 	for q in parts:
 		var p := line.hooks[q.i].parts[q.j]
-		if p.heft == 2 and q.age >= 0 and q.age < 5 and not _taken(q):
+		if p.heft == 2 and q.age >= 0 and q.age < 5:
 			sparks(ci, q.x, by - 1, t * 1.3, 10)
 
 
@@ -647,7 +638,7 @@ func paint_air(ci: CanvasItem) -> void:
 	var by := int(line.belt.top)
 	for q in parts:
 		var p := line.hooks[q.i].parts[q.j]
-		if q.age < 0 or q.age >= 12 or _taken(q):
+		if q.age < 0 or q.age >= 12:
 			continue
 		var n := 4 + 4 * p.heft
 		var k := 1.0 - q.age / 12.0

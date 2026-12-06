@@ -17,19 +17,15 @@ const SPARKS := [Color8(0xff, 0xf2, 0xc0), Color8(0xff, 0x9a, 0x40), Color8(0xa0
 const SCREEN_BG := Color(40 / 255.0, 110 / 255.0, 80 / 255.0)
 const SCREEN_INK := Color(120 / 255.0, 220 / 255.0, 160 / 255.0)
 const SHADOW_INK := Color(0, 0, 0, 0.32)
-## The carrier's run (Jon, Dec 2: "Just give them real jobs instead of having them walk around"; Dec 3, 6A: "the
-## carrier loads straight off the end of the belt"): he takes the part reaching the belt's end into his tub, pushes
-## it down the right side, along the front and up to the junk heap by the left wall, tips it there and wheels it
-## back empty. Its waypoints [x, feet]; its loop is seven 12 s line cycles, his loading over a part's arrival.
-const CART_PATH: Array[Vector2] = [Vector2(944, 214), Vector2(944, 386), Vector2(42, 386), Vector2(42, 230)]
-const CART_LOOP := 84.0
-const CART_LOAD := 8.0
-const CART_TIP := 4.0
+## The carrier's run (Jon, Dec 5: "can we have the cart guy just go from left to right across the bottom? moving
+## from the top of the screen to the bottom is kinda awkward"): he pushes his loaded tub in off the left edge, along
+## the front of the deck and off the right edge, then comes round again. Its ends [x, feet], off the frame both sides
+## (him and his tub); its loop is four 12 s line cycles. Why: docs/why/ShipRoomProbate.md#crew
+const CART_PATH: Array[Vector2] = [Vector2(-40, 386), Vector2(1000, 386)]
+const CART_LOOP := 48.0
 const CART_PUSH := 30.0
-const CART_T0 := 8.0
+const CART_T0 := 0.0
 const CART_MAX := 5
-## Where a riding part goes into his tub, when he is loading as it gets there; otherwise it rides on off the frame.
-const TAKE_X := 930
 ## The offcuts' colours: white plate, rust, bare steel (the line's hulls).
 const PLATES := [Color8(0xc8, 0xbe, 0xac), Color8(0x8a, 0x4a, 0x28), Color8(0x6e, 0x72, 0x76), Color8(0xa8, 0x5a, 0x30)]
 const PLATE_INK := Color8(0x16, 0x12, 0x10)
@@ -95,53 +91,33 @@ class RouteAt:
 		dist = dist_
 
 
-## The carrier this frame: where he stands (x, feet), his walking direction (zero at a job), the job (&"load",
-## &"push", &"tip", &"back"), how far through it, how far walked, and the plates in the tub.
+## The carrier this frame: where he stands (x, feet), his walking direction, the job (&"push" across the frame,
+## &"away" off it, not drawn), how far through it, how far walked, and the plates in the tub.
 class CartAt:
 	var at := Vector2.ZERO
 	var dir := Vector2.ZERO
-	var job: StringName = &"load"
+	var job: StringName = &"push"
 	var u := 0.0
 	var dist := 0.0
-	var load := 0
+	var load := CART_MAX
 
 
 ## The carrier at t on the room clock.
 static func cart_at(t: float) -> CartAt:
 	var o := CartAt.new()
-	var length := 0.0
-	for i in CART_PATH.size() - 1:
-		length += CART_PATH[i].distance_to(CART_PATH[i + 1])
-	var push_s := length / CART_PUSH
-	var back_s := CART_LOOP - CART_LOAD - push_s - CART_TIP
+	var a := CART_PATH[0]
+	var b := CART_PATH[1]
+	var push_s := a.distance_to(b) / CART_PUSH
 	var u := fposmod(t - CART_T0, CART_LOOP)
-	if u < CART_LOAD:
-		o.job = &"load"
-		o.u = u / CART_LOAD
-		o.at = CART_PATH[0]
-		o.load = mini(CART_MAX, int(floorf(o.u * (CART_MAX + 1))))
+	if u >= push_s:
+		o.job = &"away"
+		o.u = (u - push_s) / (CART_LOOP - push_s)
+		o.at = b
 		return o
-	u -= CART_LOAD
-	if u < push_s or u >= push_s + CART_TIP:
-		var back := u >= push_s
-		o.job = &"back" if back else &"push"
-		o.u = (u - push_s - CART_TIP) / back_s if back else u / push_s
-		o.dist = o.u * length
-		o.load = 0 if back else CART_MAX
-		var d := length - o.dist if back else o.dist
-		for i in CART_PATH.size() - 1:
-			var seg := CART_PATH[i].distance_to(CART_PATH[i + 1])
-			if d <= seg or i == CART_PATH.size() - 2:
-				var k := clampf(d / seg, 0.0, 1.0)
-				o.at = CART_PATH[i].lerp(CART_PATH[i + 1], k)
-				o.dir = (CART_PATH[i + 1] - CART_PATH[i]).normalized() * (-1.0 if back else 1.0)
-				break
-			d -= seg
-		return o
-	o.job = &"tip"
-	o.u = (u - push_s) / CART_TIP
-	o.at = CART_PATH[CART_PATH.size() - 1]
-	o.load = maxi(0, CART_MAX - int(floorf(o.u * 1.6 * (CART_MAX + 1))))
+	o.u = u / push_s
+	o.dist = u * CART_PUSH
+	o.at = a.lerp(b, o.u)
+	o.dir = (b - a).normalized()
 	return o
 
 
@@ -171,9 +147,8 @@ static func route(legs: Array, v: float, t: float) -> RouteAt:
 # ------------------------------------------------------------------ this frame
 func at(f: int, t: float) -> void:
 	carrier = cart_at(t)
-	# his headlamp on the side he faces (`_draw_carrier`'s rule)
-	var c_left := carrier.dir.x < 0.0 if absf(carrier.dir.x) > 0.5 else (carrier.job == &"push" or carrier.job == &"tip")
-	head = Vector2i(ShipRoomProbateLine.jsround(carrier.at.x) + (-3 if c_left else 2), int(carrier.at.y) - 38)
+	# his headlamp on the side he faces
+	head = Vector2i(ShipRoomProbateLine.jsround(carrier.at.x) + (-3 if carrier.dir.x < 0.0 else 2), int(carrier.at.y) - 38)
 	tech = route(lamp.legs(), 16.0, t)
 	var tx := ShipRoomProbateLine.jsround(tech.x)
 	tap = not tech.walk and tech.job == &"log"
@@ -200,7 +175,8 @@ func _lights(f: int) -> void:
 		life.add_light(lamp.lens.x, lamp.lens.y, 26.0, 0.8, Color(0.95, 1.0, 1.1))
 	elif not tap:
 		life.add_light(inspect.x, inspect.y, 26.0, 0.8, Color(0.95, 1.0, 1.1))
-	life.add_light(head.x, head.y, 28.0, 0.8, Color(1.0, 0.95, 0.85))
+	if carrier.job != &"away":
+		life.add_light(head.x, head.y, 28.0, 0.8, Color(1.0, 0.95, 0.85))
 	if tap:
 		life.add_light(116 + screen_dx, 323, 24.0, 1.0, Color(0.6, 1.15, 0.85))
 	for w in welds:
@@ -220,7 +196,8 @@ func _lights(f: int) -> void:
 ## Everyone on the floor, nearest last by the feet (the mock sorts its queue by feet, ties in order).
 func paint(ci: CanvasItem) -> void:
 	var q: Array[Array] = []
-	q.append([int(carrier.at.y) * 16 + 2, _draw_carrier])
+	if carrier.job != &"away":
+		q.append([int(carrier.at.y) * 16 + 2, _draw_carrier])
 	q.append([376 * 16 + 3, _draw_tech])
 	for w in lifts:
 		q.append([w.floor_y * 16 + 4 + w.j, _draw_welder.bind(w)])
@@ -231,72 +208,41 @@ func paint(ci: CanvasItem) -> void:
 		(e[1] as Callable).call(ci)
 
 
-## The carrier and his cart: loading at the belt's end with the tub in front of him, pushing it loaded with his
-## hands on its handle (Jon, Dec 3: "swings his arms while he pushes the cart with his body"; `carrier_push`, the
-## walk's legs under a still, leaning upper body), tipping it into the junk heap, wheeling it back empty, arms
-## swinging. The tub is drawn on the side nearer the eye than him when it is.
+## The carrier and his cart: pushing it loaded across the front with his hands on its handle (Jon, Dec 3: "swings
+## his arms while he pushes the cart with his body"; `carrier_push`, the walk's legs under a still, leaning upper
+## body), the tub ahead of him. The tub is drawn on the side nearer the eye than him when it is.
 func _draw_carrier(ci: CanvasItem) -> void:
 	var r := carrier
 	var x := ShipRoomProbateLine.jsround(r.at.x)
 	var fy := ShipRoomProbateLine.jsround(r.at.y)
-	var walking := r.dir != Vector2.ZERO
-	var left := r.dir.x < 0.0 if absf(r.dir.x) > 0.5 else (r.job == &"push" or r.job == &"tip")
-	var fr := int(floorf(r.dist / 2.5)) % 8 if walking else (int(floorf(r.u * 12.0)) % 2 if r.job == &"load" else 0)
-	# where the cart is: ahead of him along the way, or in front of him at the belt's end, or by him at the heap
-	var cx := x
-	var cy := fy
-	var tilt := 0.0
-	if walking and absf(r.dir.x) > 0.5:
-		cx = x + int(signf(r.dir.x)) * 21
-	elif walking:
-		cy = fy + (7 if r.dir.y > 0.0 else -7)
-	elif r.job == &"load":
-		cy = fy + 7
-	else:
-		cx = x - 20
-		tilt = clampf(sin(PI * r.u) * 1.4, 0.0, 1.0)
-	var cart_behind := cy < fy
-	var body := &"carrier_push" if walking and r.job == &"push" else &"look_loader"
+	var left := r.dir.x < 0.0
+	var fr := int(floorf(r.dist / 2.5)) % 8
+	# the cart ahead of him along the way, on his row
+	var cx := x + int(signf(r.dir.x)) * 21
+	var body := &"carrier_push"
 	walker_shadow(ci, body, x, fy, fr, left, 0.35)
-	var hs := signi(x - cx)
-	if cart_behind:
-		_cart(ci, cx, cy, r.load, tilt, hs, body == &"carrier_push")
 	ShipRoomProbateLife.contact_shadow(ci, x - 7, x + 7, fy, 3, 0.5)
 	life.walker(ci, body, x, fy, fr, left)
-	if not cart_behind:
-		_cart(ci, cx, cy, r.load, tilt, hs, body == &"carrier_push")
-	if r.job == &"tip" and r.u > 0.15 and r.u < 0.8:
-		# the offcuts sliding off the bed into the heap
-		for k in 5:
-			var q := fposmod(r.u * 2.4 + k * 0.2, 1.0)
-			ci.draw_rect(Rect2(cx - 14 - ShipRoomProbateLine.jsround(q * 8.0), cy - 10 - ShipRoomProbateLine.jsround(q * 6.0 - q * q * 12.0),
-				4, 2), PLATES[k % PLATES.size()])
+	_cart(ci, cx, fy, r.load, -1 if r.dir.x > 0.0 else 1)
 
 
 ## The cart: a scrap tub on two wheels (27 px, rusted steel with a lit rim), its handle toward him (`hs`: -1 he is
-## left of it, 1 right, 0 straight behind it), the offcuts poking over the rim, tipped toward the heap by `tilt`
-## (0 level, 1 its left end 8 rows down).
-func _cart(ci: CanvasItem, cx: int, feet: int, load: int, tilt: float, hs: int, held: bool = false) -> void:
+## left of it, 1 right) and held in his hands, the offcuts poking over the rim.
+func _cart(ci: CanvasItem, cx: int, feet: int, load: int, hs: int) -> void:
 	ShipRoomProbateLife.contact_shadow(ci, cx - 14, cx + 14, feet, 3, 0.6)
 	for wx: int in [-10, 6]:
-		var wy := feet - 5 + mini(_drop(tilt, wx + 2), 3)
+		var wy := feet - 5
 		ci.draw_rect(Rect2(cx + wx, wy, 5, 5), PLATE_INK)
 		ci.draw_rect(Rect2(cx + wx + 1, wy + 1, 3, 3), TRUCK)
 		ci.draw_rect(Rect2(cx + wx + 2, wy + 2, 1, 1), TUB_RIM)
-	# the handle: two pixels thick, from the tub's near end up to his hands
-	var hx := cx + hs * 14 if hs != 0 else cx
-	var hy := feet - 10 + _drop(tilt, hx - cx)
-	if held:
-		# held: straight up from the tub's near end to his hands, 21 rows over his feet (`push_strip`)
-		hx = cx + hs * 13
-		for i in 12:
-			ci.draw_rect(Rect2(hx - (1 if hs > 0 else 0), hy - i, 2, 1), PLATE_INK if i == 11 else TRUCK)
-	else:
-		for i in 10:
-			var px := hx + hs * (i / 3)
-			ci.draw_rect(Rect2(px, hy - i, 2, 1), PLATE_INK if i == 9 else TRUCK)
+	# the handle: two pixels thick, straight up from the tub's near end to his hands, 21 rows over his feet
+	# (`push_strip`)
+	var hx := cx + hs * 13
+	var hy := feet - 10
+	for i in 12:
+		ci.draw_rect(Rect2(hx - (1 if hs > 0 else 0), hy - i, 2, 1), PLATE_INK if i == 11 else TRUCK)
 	for dx in range(-13, 14):
-		var top: int = feet - 15 + _drop(tilt, dx)
+		var top: int = feet - 15
 		var bot: int = top + (7 if absi(dx) < 12 else 5)
 		var edge := absi(dx) >= 12
 		ci.draw_rect(Rect2(cx + dx, top, 1, bot - top + 1), PLATE_INK if edge else TUB)
@@ -309,15 +255,10 @@ func _cart(ci: CanvasItem, cx: int, feet: int, load: int, tilt: float, hs: int, 
 		var px := cx - 11 + (i * 9) % 21
 		var w := 7 - i % 3
 		var h := 3 + (i * 2) % 3
-		var py: int = feet - 15 - h + 1 + _drop(tilt, px - cx + w / 2) - (i / 3)
+		var py: int = feet - 15 - h + 1 - (i / 3)
 		ci.draw_rect(Rect2(px, py, w, h), PLATE_INK)
 		ci.draw_rect(Rect2(px + 1, py + 1, w - 1, h - 1), PLATES[i % PLATES.size()])
 		ci.draw_rect(Rect2(px + 1, py + 1, w - 2, 1), PLATES[i % PLATES.size()].lightened(0.25))
-
-
-## How far the cart's tub has dropped dx px from its middle when tipped by `tilt` (its left end 8 rows at 1).
-static func _drop(tilt: float, dx: int) -> int:
-	return ShipRoomProbateLine.jsround(tilt * 8.0 * (11 - dx) / 22.0)
 
 
 func _draw_tech(ci: CanvasItem) -> void:

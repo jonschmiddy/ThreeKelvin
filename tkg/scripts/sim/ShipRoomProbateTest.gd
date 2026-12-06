@@ -262,8 +262,10 @@ func _room() -> void:
 	var lamp_lit := 0
 	var clipped := 0
 	var hard := 0.0
+	var cart := CartWalk.new()
 	for f in 60 * ShipRoomProbateLine.FPS:
 		room.tick(1.0 / ShipRoomProbateLine.FPS)
+		cart.step(room)
 		if f % 3 == 0:
 			_crew_clear(room, boxes, crew_bad)
 		if lamp.on:
@@ -284,6 +286,7 @@ func _room() -> void:
 	h._ok("the flashlight's beam never crosses a post or a belly gun (%d pixels kept off)" % clipped, clipped == 0)
 	h._ok("the flashlight's beam fades into the plating, never ends hard (%.3f at its end, under 0.08)" % hard, hard < 0.08)
 	h._ok("the walking crew never went through a hull or a post, nor stood in front of the cut (%s)" % ", ".join(crew_bad.slice(0, 6)), crew_bad.is_empty())
+	cart.verdict(h, front)
 	var hall := (room.under.get_child(0) as CanvasItem).material as ShaderMaterial
 	var lit := room.thing_material() as ShaderMaterial
 	var hm := room.hull_material() as ShaderMaterial
@@ -294,6 +297,56 @@ func _room() -> void:
 	h._ok("the roof lamps answer a launch's smoke (%d)" % room.ceiling_lamps().size(), room.ceiling_lamps().size() == 4)
 	_welders(room)
 	front.free()
+
+
+## The carrier (Jon, Dec 5: "can we have the cart guy just go from left to right across the bottom?"), frame by frame
+## as the room draws him: pushing his loaded tub along one row at the front, always rightward, in off the left edge
+## and out off the right, drawn (and stirring the air) only while he is on the frame, his feet on the deck in front
+## of every post and nearer than the rest of the crew, so drawn over them.
+class CartWalk:
+	var n := 0
+	var bad: Array[String] = []
+	var x := -INF
+	var came_in := false
+	var crossed := 0
+	var hidden := 0
+	var row := ShipRoomProbateCrew.CART_PATH[0].y
+
+	func step(room: ShipRoomProbate) -> void:
+		var c := room.life.crew_life.carrier
+		var drawn := room.life.crew_boxes().any(func(b: Array) -> bool: return b[0] == "carrier")
+		var stirs := room.atmos_walkers(float(room.life.f) / ShipRoomProbateLine.FPS).any(func(w: Vector4) -> bool: return w.y == row and w.z > 0.0)
+		if c.job != &"push":
+			x = -INF
+			came_in = false
+			hidden += 1
+			if drawn or c.at.x < ShipRoom.W + 30:
+				bad.append("away at x %.0f, drawn %s" % [c.at.x, drawn])
+			return
+		n += 1
+		for w in room.life.crew_life.lifts:
+			if w.floor_y >= row:
+				bad.append("welder %d's feet at row %d, nearer than his" % [w.j, w.floor_y])
+		if c.at.y != row or c.dir != Vector2.RIGHT or c.at.x < x or not drawn or not stirs or c.load != ShipRoomProbateCrew.CART_MAX:
+			bad.append("x %.0f row %.0f dir %s drawn %s stirs %s" % [c.at.x, c.at.y, c.dir, drawn, stirs])
+		if c.at.x < -30.0:
+			came_in = true
+		if came_in and c.at.x > ShipRoom.W + 30.0:
+			crossed += 1
+			came_in = false
+		x = c.at.x
+
+	func verdict(h: Harness, front: YardFront) -> void:
+		var posts := 0
+		for s: YardStandSet in front.sets.values():
+			posts = maxi(posts, s.feet)
+		h._ok("the carrier pushes his loaded tub left to right along row %d, never up, down or back, drawn and stirring the"
+			% row + " air on all %d frames he walks (%s), off the frame and undrawn the other %d" % [n,
+			"ok" if bad.is_empty() else ", ".join(bad.slice(0, 4)), hidden], n > 0 and hidden > 0 and bad.is_empty())
+		h._ok("he comes in off the left edge and goes out off the right (%d crossings in 60 s)" % crossed, crossed >= 1)
+		h._ok("his feet stay on the deck in front of every post (row %d; posts' feet %d, the lamp tech's 376, the floor %d to %d)"
+			% [row, posts, ShipRoom.WALL_FOOT, ShipRoom.H], row > posts and row > 376 and row > ShipRoom.WALL_FOOT
+			and row < ShipRoom.H - 60)
 
 
 ## The welders stand still (Jon: "they should be stationary"): each lift parked for the whole loop, none over a
