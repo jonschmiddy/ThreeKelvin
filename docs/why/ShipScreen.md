@@ -581,6 +581,21 @@ too complicated). Each manufacturer's bonus is now a perk of its hull (Hold
 Fire, Meltdown, Hoard), so it is one of the rows here, from KORVAN HULL and
 the like, and the corner holds only what the hull carries.
 
+Dec 7, later: Jon asked for the sentence after all ("Can we put a small
+description of the perk underneath its name in that view?"). Under each row,
+`_perk_rule` puts the perk's text (`DB.hull_perks[pid].text`) in small CHILL
+ink, wrapped to the panel at the rows' own pitch; the name row is as it was,
+and the sale panel (`Widgets.perk_row` alone) and the refit corner are
+unchanged. The heavy's room is the cost C was turned down for: a Probate heavy
+at grade S (six by five hold, four perks) is the worst case, and in LOCAL's
+491 px it fits all four rules only with no air between the blocks. So
+`CutawayView._fit_gaps` counts each rule's wrapped lines itself (a wrapping
+label measures one word a line until it has a width, and the panel grew to
+that and kept it, DONE under the screen) and, while the two gaps would fall
+under `RULE_AIR` px each, hides the rules from the last perk up; the box's
+hover still says every one. The hull's own bonus is the first row, so it is
+the last rule to go.
+
 ## Pan clamp
 
 Above `func _clamp_pan() -> void:`:

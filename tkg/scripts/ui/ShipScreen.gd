@@ -610,6 +610,7 @@ static func fill_perks(box: Control, right: bool, inline: bool = false) -> void:
 			# One row a perk, its source at the right, as the sale panel's (Jon's B, Dec 6).
 			# Why: docs/why/ShipScreen.md#perk-corner
 			box.add_child(Widgets.perk_row(Run.hull, pid))
+			box.add_child(_perk_rule(str(pd.text)))
 		else:
 			names.append(str(pd.name).to_upper())
 	for nm in names:
@@ -624,6 +625,17 @@ static func fill_perks(box: Control, right: bool, inline: bool = false) -> void:
 	# The tooltip text is the trigger; the full text stays so a failed panel build still
 	# reads.
 	box.tooltip_text = Widgets.tip(Widgets.perk_tip(Run.hull))
+
+
+## What a perk does, under its row in the cutaway (Jon, Dec 7): small, muted, wrapped to the panel.
+## Why: docs/why/ShipScreen.md#perk-corner
+static func _perk_rule(text: String) -> Label:
+	var l := UITheme.body(text.to_upper(), UITheme.CHILL, UITheme.FS_SMALL)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	# its lines at the rows' pitch, not the label's looser one (as the yard's perk line)
+	l.add_theme_constant_override(&"line_spacing", YardInfo.PERK_SPACING)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
 
 
 ## THE RUN'S ROUTINES (science), into `box` (cleared first): one line, "ROUTINES · 4 OF 9", the

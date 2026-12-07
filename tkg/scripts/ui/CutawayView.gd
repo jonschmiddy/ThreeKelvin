@@ -883,6 +883,8 @@ func _build_left() -> void:
 	_perks = PerkBox.new()
 	_perks.add_theme_constant_override("separation", 1)
 	hc.add_child(_perks)
+	# (each perk's rule wraps to the panel, so its height too is known only once laid out)
+	_perks.minimum_size_changed.connect(_fit_gaps)
 	# THE RUN'S ROUTINES (science) and the malfunctions, the two one-line facts
 	# with their detail on hover, in one row that wraps: side by side where the
 	# panel is wide enough (the heavy's, the fullest, which has no line to spare:
@@ -954,17 +956,63 @@ class Rule extends Control:
 ## `CutawayTest` holds them to; `_fit_gaps` does not apply it.
 const GAP_MAX := 14
 const GAP_MIN := 8
+## Below this much air a gap, the perks' rules go to the box's hover, the last perk's first.
+## Why: docs/why/ShipScreen.md#perk-corner
+const RULE_AIR := 4
+var _fitting := false
 
 
 func _fit_gaps() -> void:
-	if _gap_a == null or size.y <= 0.0:
+	if _gap_a == null or size.y <= 0.0 or _fitting:
 		return
+	_fitting = true
 	_gap_a.gap = 0
 	_gap_b.gap = 0
-	var spare := int(size.y - _hold_panel.get_combined_minimum_size().y)
+	# (a rule's own minimum is one word a line until it has the panel's width: its lines are counted here)
+	var rules := perk_rules()
+	var w := _hold_panel.get_child(0).get_combined_minimum_size().x as float
+	var sep := _perks.get_theme_constant(&"separation")
+	var need := _hold_panel.get_combined_minimum_size().y
+	for r in rules:
+		if r.visible:
+			need -= r.get_combined_minimum_size().y
+		else:
+			need += sep
+		need += rule_height(r, w)
+	var spare := int(size.y - need)
+	var shown := rules.size()
+	while shown > 0 and spare < RULE_AIR * 2:
+		shown -= 1
+		spare += int(rule_height(rules[shown], w)) + sep
+	# (only what changes: a toggle is a new minimum, and that calls this again)
+	for i in rules.size():
+		if rules[i].visible != (i < shown):
+			rules[i].visible = i < shown
 	var g := clampi(spare / 2, 0, GAP_MAX)
 	_gap_a.gap = g
 	_gap_b.gap = g
+	# The panel grew to the rules' first one-word-a-line measure and kept it (DONE went under the
+	# screen): back to the view's height.
+	if _hold_panel.size.y > size.y:
+		_hold_panel.size = Vector2(_hold_panel.size.x, size.y)
+	_fitting = false
+
+
+## The perks' rules (`ShipScreen.fill_perks`, inline), in order.
+func perk_rules() -> Array[Label]:
+	var out: Array[Label] = []
+	for k in _perks.get_children():
+		if k is Label:
+			out.append(k as Label)
+	return out
+
+
+## A rule's height wrapped at `w`, as its label will lay it out.
+static func rule_height(r: Label, w: float) -> float:
+	var f := r.get_theme_font(&"font")
+	var fs := r.get_theme_font_size(&"font_size")
+	var n := f.get_multiline_string_size(r.text, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y / f.get_height(fs)
+	return roundf(n) * (f.get_height(fs) + r.get_theme_constant(&"line_spacing")) - r.get_theme_constant(&"line_spacing")
 
 
 # --------------------------------------------------------------- the popup
