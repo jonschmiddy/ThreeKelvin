@@ -137,7 +137,8 @@ can fly them; you cannot complete them.
 ```
 
 Dec 3: Probate's parts drop now (see Loot pool gate), so its sets can be
-completed. Since Dec 3 the yard flies only manufacturers with their own hulls
+completed. Dec 7: there are no sets to complete any more; each flown
+manufacturer's bonus is on its hull. Since Dec 3 the yard flies only manufacturers with their own hulls
 (`Unlocks.flyable`), so the undrawn four are neither flown nor dropped.
 
 ## Manufacturer backstory
@@ -153,7 +154,7 @@ indices is unreadable and unmergeable. Keyed by id so a missing one is blank
 rather than a shifted column.
 
 The rule for writing these: company, not mechanics. `identity` already says
-what the set bonuses do. A player picking a chassis at run start is choosing
+what flying them does. A player picking a chassis at run start is choosing
 an allegiance before they can evaluate a single number, and this is what they
 are actually choosing between.
 ```
@@ -288,6 +289,8 @@ cools); Bulkhead is the most plate one energy buys, paid in heat (Standfast and
 Cold Store cool); Siege Round hits for 60, well past Drumfire's 40, to pay for
 the wait and the heat. The old reason, kept for the record: Full Broadside made salvo fire on
 the first attack, so every point of it was worth double to a committed build.
+Dec 7: the sets are gone (`docs/why/Combat.md#set-bonuses-removed`); Stockpile's
+trigger is the Korvan hull's own Hold Fire at +2, and Payday went with them.
 
 Utility is built on LOCK-ON for the mirror reason: lock-on adds per HIT, so
 it multiplies by the thing Korvan's guns already do. Servo into Jackhammer
@@ -434,8 +437,7 @@ The first pass priced them as economy cards — flat heals, two and three
 energy — and priced them for a HEALTHY turn, which is the one turn that does
 not need them. At three hull and one energy left, a card that costs two is
 not a card. Every one of these now costs at most one energy (Verity's costs
-two, and one under Bespoke, which is that manufacturer answering the question its
-own way) and every one of them scales on hull MISSING rather than paying a
+two, which is that manufacturer answering the question its own way) and every one of them scales on hull MISSING rather than paying a
 flat number. See CardData.heal_scale.
 
 The shape that buys: nearly dead weight at full hull, the biggest card in

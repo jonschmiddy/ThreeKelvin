@@ -156,10 +156,11 @@ SAVE MY LOGS for reports.
 - **Only Korvan, Solari and unbranded parts drop** (`Database.ACTIVE_MANUFACTURERS`),
   and Solari's only once a Korvan win has unlocked it (`LootGen.can_appear`; a
   locked manufacturer's parts and hulls appear nowhere). The other five
-  manufacturers can be unlocked and flown, but have 4 to 7 parts each, use
-  Korvan's hull art, and their set bonuses cannot be completed.
-- **Three set bonus texts are wrong** (Cygnet 5, Korvan 3, Solari 3; listed in
-  `CHANGELOG.md`). Parked until after the alpha.
+  manufacturers can be unlocked and flown, but have 4 to 7 parts each and use
+  Korvan's hull art.
+- **Set bonuses are gone** (Jon, Dec 7). Each manufacturer's bonus is its hulls'
+  own perk: Korvan's Hold Fire, Solari's Meltdown, Probate's Hoard; the other four
+  have none yet.
 - **A fight is not saved.** Quitting mid-fight starts the fight again on CONTINUE.
 - **`-- sheet=FieldEdgeTest`** reports a step of about 2.7 levels at the chart's
   bottom edge inside a cloud. It is not in the gate.
@@ -184,8 +185,6 @@ SAVE MY LOGS for reports.
 | `art/core-depth` | The galaxy as a 3D object: bodies of cloud, more parallax, the core in front. SIMPLIFIED only, not yet reading as volumes. Parked until after the alpha. |
 | `ui/locked-hint` | Three looks for a locked manufacturer's tooltip. Jon kept look A, which is on `main`; this holds the other two. |
 | `audit/nav` | `NavFilm`, a harness that films every move between the distances with real input, for the navigation audit. |
-
-Also parked until after the alpha, with no branch yet: the set bonus texts.
 
 Rejected work is kept as annotated tags, not branches: `archive/art/half-parts`,
 `archive/fix/mount-points`, `archive/art/cloud-shapes` and the older `archive/*`

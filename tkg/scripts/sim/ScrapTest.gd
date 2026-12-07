@@ -3,8 +3,8 @@ extends Node
 ## Scrap as piles in the hold (Jon, Dec 2): the start, top-up order, merges, overflow to SECTOR
 ## LOOT, fight scrap going into the hold as it is won (Dec 4), spend order, the hold rows, the save
 ## (VERSION 48) with old purses made into piles, and no SCRAP on the HUD. Then the fight side (Dec 3):
-## Cut, the haul, Spend, the pile, a full hold (Dec 4), kill totes, Deep Cuts, foreign heat and the
-## Exchange. Used runs, never empty ones. Why: docs/why/ScrapPile.md#scrap-piles
+## Cut, the haul, Spend, the pile, a full hold (Dec 4), kill totes, a Cut's flat pay, foreign heat and
+## the Exchange. Used runs, never empty ones. Why: docs/why/ScrapPile.md#scrap-piles
 
 var h := Harness.new()
 var _tree: SceneTree
@@ -36,7 +36,7 @@ func _run() -> void:
 	_cuts()
 	_not_cuts()
 	_cut_more()
-	_deep_cuts()
+	_no_set_pay()
 	_spending()
 	_spend_up_to()
 	_pile_cards()
@@ -509,7 +509,7 @@ func _cuts() -> void:
 		Run.scrap_total() == 28)
 
 
-## Drones, Feedback, Evoke and Heat Blast hit without a Cut card: none of them pays.
+## Drones, Feedback, Evoke and Meltdown hit without a Cut card: none of them pays.
 func _not_cuts() -> void:
 	print("what never cuts")
 	var cb := _war()
@@ -527,12 +527,11 @@ func _not_cuts() -> void:
 	cb._act_one(cb.enemies[0])
 	h._ok("Feedback's hit back pays nothing", cb.haul == 0 and cb.enemies[0].hp == hp0 - 3)
 	h._ok("Evoke pays nothing", _hit(cb, _card({evoke = 4}))[1] == 0 and cb.drones.is_empty())
-	Run.hull.manufacturer = &"solari"
-	for i in 2:
-		Run.installed[i].manufacturer = &"solari"
+	Run.hull.perk_id = &"meltdown"
+	Run.heat = Run.heat_cap() + 4
 	hp0 = cb.enemies[0].hp
-	CardResolver.heat_blast(8, cb)
-	h._ok("Heat Blast pays nothing", cb.haul == 0 and cb.enemies[0].hp == hp0 - 4)
+	cb._overheat()
+	h._ok("Meltdown pays nothing", cb.haul == 0 and cb.enemies[0].hp == hp0 - 4)
 
 
 func _cut_more() -> void:
@@ -550,20 +549,18 @@ func _cut_more() -> void:
 		_hit(cb, _card({damage = 4, hits = 2, cut = true}))[1] == 4)
 
 
-## DEEP CUTS (Probate 3, Jon, Dec 3): 2 a Cut with the set and 1 without, on top of Mark the Seams,
-## and nothing for a hit block eats either way.
-func _deep_cuts() -> void:
-	print("Deep Cuts")
-	for on in [false, true]:
+## No set pays more since Deep Cuts went with the set bonuses (Jon, Dec 7): a Cut pays 1 however many
+## Probate parts are fitted, 2 after Mark the Seams, and nothing for a hit block eats.
+func _no_set_pay() -> void:
+	print("a Cut's pay does not grow with Probate parts")
+	for more in [false, true]:
 		var cb := _war()
-		if on:
+		if more:
 			Run.installed.append((DB.modules[&"claw"] as ModuleData).duplicate(true))
-		var said := "set" if on else "no set"
-		h._ok("%s (%d Probate): a Cut pays %d" % [said, Run.manufacturer_count(&"probate"), 2 if on else 1],
-			Run.has_set(&"probate", 3) == on and _hit(cb, _card({damage = 4, cut = true}))[1] == (2 if on else 1))
+		var said := "%d Probate" % Run.manufacturer_count(&"probate")
+		h._ok("%s: a Cut pays 1" % said, _hit(cb, _card({damage = 4, cut = true}))[1] == 1)
 		_hit(cb, _card({cut_more = 1}))
-		h._ok("%s, after Mark the Seams: %d" % [said, 3 if on else 2],
-			_hit(cb, _card({damage = 4, cut = true}))[1] == (3 if on else 2))
+		h._ok("%s, after Mark the Seams: 2" % said, _hit(cb, _card({damage = 4, cut = true}))[1] == 2)
 		cb.enemies[0].block = 50
 		h._ok("%s, a hit block eats: 0" % said, _hit(cb, _card({damage = 4, cut = true}))[1] == 0)
 
@@ -650,7 +647,7 @@ func _pile_cards() -> void:
 ## THE FULL HOLD (Jon, Dec 4, pick A), on a used hold with every cell taken: a Cut tops up the totes,
 ## then takes free cells, and what still will not fit waits for SECTOR LOOT, out of everything that
 ## reads the pile, until the player takes it. Spend and Cut on one card, a Spend that frees a cell,
-## Deep Cuts before the placing, a card's +scrap, and a flee.
+## "Cuts pay more" before the placing, a card's +scrap, and a flee.
 func _full_hold() -> void:
 	print("a nearly full hold, a full one, a Spend that frees room, a flee")
 	var cb := _war()
@@ -669,9 +666,9 @@ func _full_hold() -> void:
 	got = _hit(cb, _card({damage = 4, hits = 3, cut = true}))
 	h._ok("full: 3 cut, 1 fits, 2 wait (%s, over %d, %d held)" % [_amounts(), cb.overflow, Run.scrap_total()],
 		got[1] == 3 and _amounts() == str(["s10", "B50"]) and cb.overflow == 2 and Run.scrap_total() == 60)
-	h._ok("what did not fit is not held: Full Load %d, Hoard %d, Lien's pile %d (all of 60)"
-		% [cb.card_output(load), mini(Combat.HOARD_MAX, Run.scrap_total() / Combat.HOARD_PER),
-		Run.scrap_total() / Combat.LIEN_PER], cb.card_output(load) == 20 and Run.scrap_total() == 60)
+	h._ok("what did not fit is not held: Full Load %d, Hoard %d (all of 60)"
+		% [cb.card_output(load), mini(Combat.HOARD_MAX, Run.scrap_total() / Combat.HOARD_PER)],
+		cb.card_output(load) == 20 and Run.scrap_total() == 60)
 	h._ok("and is not in SECTOR LOOT yet, mid-fight", _floor_scrap() == floor0)
 	# Spend and Cut on one card: the Spend is paid first, so its own Cut has the room.
 	got = _hit(cb, _card({scrap_cost = 3, damage = 4, cut = true}))
@@ -682,15 +679,15 @@ func _full_hold() -> void:
 	h._ok("a Spend of 8 empties the small tote and frees its cell (%s, %d free)"
 		% [_amounts(), Run.cargo_slots() - Run.cargo_used()],
 		_amounts() == str(["B50"]) and Run.cargo_slots() - Run.cargo_used() == 1)
-	# Deep Cuts (Probate 3) pays before the hold places it.
-	Run.installed.append((DB.modules[&"claw"] as ModuleData).duplicate(true))
+	# "Cuts pay 1 more" pays before the hold places it.
+	cb.cut_more_turn = 1
 	got = _hit(cb, _card({damage = 4, hits = 3, cut = true}))
-	h._ok("with Deep Cuts a three-hit Cut pays 6 into the freed cell as a new tote (%s, over %d)"
-		% [_amounts(), cb.overflow], Run.has_set(&"probate", 3) and got[1] == 6
+	h._ok("with Cuts paying 1 more a three-hit Cut pays 6 into the freed cell as a new tote (%s, over %d)"
+		% [_amounts(), cb.overflow], got[1] == 6
 		and _amounts() == str(["s6", "B50"]) and cb.overflow == 2)
-	cb.cut_more_turn = 3
+	cb.cut_more_turn = 4
 	got = _hit(cb, _card({damage = 4, cut = true}))
-	h._ok("Mark the Seams' +3 and Deep Cuts: one hit pays 5, 4 fit, 1 over (%s, over %d)"
+	h._ok("Cuts paying 4 more: one hit pays 5, 4 fit, 1 over (%s, over %d)"
 		% [_amounts(), cb.overflow], got[1] == 5 and _amounts() == str(["s10", "B50"]) and cb.overflow == 3)
 	_hit(cb, _card({scrap_gain = 4}))
 	h._ok("a card's +4 scrap into the full hold waits too (over %d, %d held)" % [cb.overflow, Run.scrap_total()],

@@ -879,8 +879,7 @@ func _build_left() -> void:
 	hc.add_child(_mount_line)
 	_gap_b = Rule.new()
 	hc.add_child(_gap_b)
-	# THE HULL'S PERKS AND THE LIVE SET BONUSES, as the refit screen shows them
-	# (the same builder, `ShipScreen.fill_perks`)
+	# THE HULL'S PERKS, as the refit screen shows them (the same builder, `ShipScreen.fill_perks`)
 	_perks = PerkBox.new()
 	_perks.add_theme_constant_override("separation", 1)
 	hc.add_child(_perks)

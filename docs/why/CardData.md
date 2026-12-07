@@ -385,7 +385,7 @@ the fight has cut so far counts too, and a spend takes it first.
 
 - Cut: each hit of the card that gets through block and brace to a live hull
   earns scrap (Nov 29, 1A: per hit). `Combat.damage_enemy` counts it, as the
-  only place that knows what reached the hull; drones, Feedback, Heat Blast
+  only place that knows what reached the hull; drones, Feedback, Meltdown
   and Evoke pass no cut, so they never earn. A hit on a hull already at 0
   earns nothing (the lead's call, Dec 3: no overkill farming).
 - Cuts pay more: `cut_more` for the rest of this turn, `cut_more_fight` for

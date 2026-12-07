@@ -397,7 +397,7 @@ static func card_readout(c: CardData) -> PanelContainer:
 	# Why: docs/why/Widgets.md#card-readout
 	return panel
 
-## A banner carries no words, so hovering it must name the berth's holder and set bonuses.
+## A banner carries no words, so hovering it must name the berth's holder and its hulls' bonus.
 ## Why: docs/why/Widgets.md#manufacturer-readout
 static func manufacturer_readout(id: StringName) -> VBoxContainer:
 	var m: ManufacturerData = DB.manufacturers.get(id)
@@ -416,23 +416,13 @@ static func manufacturer_readout(id: StringName) -> VBoxContainer:
 
 	# Backstory is left out: wrapped at TOOLTIP_WRAP it would be a fourteen-line panel.
 	# Why: docs/why/Widgets.md#manufacturer-readout
-	box.add_child(UITheme.hsep())
-	# Minus one means no run to count: `ChassisSelect` flies these flags before `start_new_run`.
-	var have := Run.manufacturer_count(id) if Run.hull != null else -1
-	for tier in [3, 5]:
-		var nm: String = m.set3_name if tier == 3 else m.set5_name
-		var tx: String = m.set3_text if tier == 3 else m.set5_text
-		if nm == "":
-			continue
-		var lit: bool = have >= tier
-		var head := "%d+ PARTS — %s" % [tier, nm.to_upper()]
-		if have >= 0:
-			head = "%d/%d — %s" % [mini(have, tier), tier, nm.to_upper()]
-		box.add_child(UITheme.body(head, m.colour if lit else UITheme.COLD,
-			UITheme.FS_SMALL))
-		var what := UITheme.body(tip(tx),
-			UITheme.COLD if lit else UITheme.QUOTE, UITheme.FS_SMALL)
-		box.add_child(what)
+	# Its hulls' one bonus (Jon, Dec 7), where the set bonuses were; none for the unmade four.
+	var pid := DB.hull_bonus(id)
+	if pid != &"":
+		var pd: Dictionary = DB.hull_perks[pid]
+		box.add_child(UITheme.hsep())
+		box.add_child(UITheme.body("HULLS — %s" % str(pd.name).to_upper(), m.colour, UITheme.FS_SMALL))
+		box.add_child(UITheme.body(tip(str(pd.text)), UITheme.COLD, UITheme.FS_SMALL))
 	return box
 
 
@@ -524,26 +514,6 @@ static func module_readout(m: ModuleData, width: float = 0.0) -> PanelContainer:
 ## One tooltip, perks grouped by source: manufacturer ones persist, grade ones are the upgrade.
 ## The empty case is printed so a C hull does not read as perks that failed to load.
 ## Why: docs/why/Widgets.md#perk-tooltip
-static func set_tip(id: StringName, have: int, fitted: int) -> String:
-	var m: ManufacturerData = DB.manufacturers.get(id)
-	if m == null:
-		return ""
-	var head := "%s · %d toward the set" % [DB.short_name(m.name).to_upper(), have]
-	if have > fitted:
-		head += " (the hull alone)" if fitted == 0 \
-			else " (%d fitted, +1 hull)" % fitted
-	var out: PackedStringArray = [head, ""]
-	for tier in [3, 5]:
-		var nm := m.set3_name if tier == 3 else m.set5_name
-		var tx := m.set3_text if tier == 3 else m.set5_text
-		# "ON" against a count of what is still owed. A tick and a cross would
-		# say less: "2 MORE" is the number the player acts on.
-		var lead := "ON    " if have >= tier else "%d MORE" % (tier - have)
-		out.append("%s  %d+ %s" % [lead, tier, nm])
-		out.append("        %s" % tx)
-	return "\n".join(out)
-
-
 static func perk_tip(h: HullData) -> String:
 	if h == null:
 		return ""
@@ -602,51 +572,6 @@ static func perk_row(h: HullData, pid: StringName) -> HBoxContainer:
 	src.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(src)
 	return row
-
-
-## Panels match the rest of the game; colour carries state, not an aligned ON gutter.
-## Body strings go through `tip()`, as an autowrapping Label measures height from no width.
-## Why: docs/why/Widgets.md#perk-tooltip
-static func set_readout(id: StringName, have: int, fitted: int) -> VBoxContainer:
-	var m: ManufacturerData = DB.manufacturers.get(id)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 1)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if m == null:
-		return box
-
-	# Say MANUFACTURER SET BONUS in full, so the reader knows what the set is of.
-	box.add_child(UITheme.body("MANUFACTURER SET BONUS", UITheme.COLD,
-		UITheme.FS_SMALL))
-	box.add_child(UITheme.hsep())
-	box.add_child(UITheme.body(m.name.to_upper(), m.colour, UITheme.FS_SMALL))
-	# Say where the count comes from: the hull counts toward the set, so one part shows two pips.
-	var from := "%d fitted" % fitted
-	if have > fitted:
-		from = "the hull" if fitted == 0 else "%d fitted + the hull" % fitted
-	box.add_child(UITheme.body("%d of 5 · %s" % [have, from],
-		UITheme.COLD, UITheme.FS_SMALL))
-
-	# TYPED, or nothing downstream can be inferred: an untyped array literal
-	# yields Variant and `have >= tier` then has no type to give `on`.
-	for tier: int in [3, 5]:
-		var on: bool = have >= tier
-		box.add_child(UITheme.hsep())
-		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 10)
-		var nm := UITheme.body("%d+  %s" % [tier,
-			(m.set3_name if tier == 3 else m.set5_name).to_upper()],
-			UITheme.EMBER if on else UITheme.QUOTE, UITheme.FS_SMALL)
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(nm)
-		if not on:
-			head.add_child(UITheme.body("%d MORE" % (tier - have),
-				UITheme.COLD, UITheme.FS_SMALL))
-		box.add_child(head)
-		box.add_child(pad(UITheme.body(
-			tip(m.set3_text if tier == 3 else m.set5_text),
-			UITheme.COLD if on else UITheme.QUOTE, UITheme.FS_SMALL), 8, 0))
-	return box
 
 
 static func perk_readout(h: HullData) -> VBoxContainer:

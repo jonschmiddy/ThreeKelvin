@@ -136,8 +136,6 @@ func _build() -> void:
 	# Why: docs/why/HudBar.md#heat-width
 	_row.add_child(_hintable(_heat_text))
 
-	# No set-bonus chips here: the ship screen already shows them; `SetChip` stays for it.
-
 	# The catalogues sit in a fixed gap: the 1:3 spacer ratio was measured to move nothing.
 	# Why: docs/why/HudBar.md#catalogue-gap
 	if DevMode.enabled:
@@ -604,70 +602,6 @@ func _state(b: Button, active: bool, lock: String, hint: String) -> void:
 		b.remove_theme_stylebox_override("normal")
 		b.remove_theme_stylebox_override("disabled")
 		b.remove_theme_color_override("font_disabled_color")
-
-
-## The chip is 16 px as the Phase 9 gate names; it shows set bonuses that were hidden.
-## Why: docs/why/HudBar.md#set-chip
-class SetChip extends Control:
-	const PLATE := 16.0
-	## Seconds for one full breath at the top tier.
-	const PULSE := 1.6
-
-	var manufacturer: StringName = &""
-	var mark: Color = UITheme.CHILL
-	var field: Color = UITheme.PANEL
-	## It counts parts rather than tiers, so pips can say two of the three you need.
-	var count: int = 0
-	## How many of the count are PARTS. The panel names the hull's share, and
-	## only the caller knows it.
-	var fitted: int = 0
-
-	var _t: float = 0.0
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(PLATE, PLATE)
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		set_process(false)
-
-	## Only the top tier ticks: redrawing every frame for a static state is waste.
-	func setup(n: int, parts: int = 0) -> void:
-		count = n
-		fitted = parts
-		set_process(n >= 5)
-		_t = 0.0
-		# The trigger only: the plain text stays a readable fallback if the panel fails to build.
-		tooltip_text = Widgets.tip(Widgets.set_tip(manufacturer, n, parts))
-		queue_redraw()
-
-	func _make_custom_tooltip(_for_text: String) -> Object:
-		return Widgets.set_readout(manufacturer, count, fitted)
-
-	func _process(delta: float) -> void:
-		_t = fmod(_t + delta, PULSE)
-		queue_redraw()
-
-	func _draw() -> void:
-		var lit := count >= 3
-		# The breath. A cosine so it dwells at both ends instead of sweeping
-		# evenly through -- an even ramp reads as a flicker at this size.
-		var glow := 0.0
-		if count >= 5:
-			glow = (1.0 - cos(_t / PULSE * TAU)) * 0.5
-		var ink := mark if lit else mark.darkened(0.55)
-		if count >= 5:
-			ink = ink.lerp(mark.lightened(0.45), glow)
-		var bg := field if lit else field.darkened(0.35)
-
-		var b := Rect2(Vector2.ZERO, Vector2(PLATE, PLATE))
-		draw_rect(b, bg, true)
-		draw_rect(b, ink.darkened(0.3), false, 1.0)
-		# Scale 1: emblems are authored in whole pixels; other scales land on half pixels.
-		CardView.draw_emblem(self, manufacturer, Vector2(PLATE, PLATE) * 0.5,
-			1.0, ink, bg)
-		# Count pips sit in columns 13 and 14, free on all seven marks, stacking bottom-up.
-		for i in mini(count, 5):
-			draw_rect(Rect2(13.0, PLATE - 3.0 - i * 2.0, 2.0, 1.0), ink, true)
 
 
 ## The tank is a flat, continuous gauge so it does not read as pressable or as a third row of cells.

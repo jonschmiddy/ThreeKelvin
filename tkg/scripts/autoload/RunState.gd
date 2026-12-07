@@ -208,9 +208,6 @@ var found_scrap: Dictionary = {}
 ## Why: docs/why/RunState.md#hulls-bought
 var hulls_bought: int = 0
 var whale_boon: bool = false
-## Cygnet 5 (Hive Mind): the attack drones the last fight ended with, as their damage,
-## put back out at the next fight's start (`Combat.HIVE_KEEP` at most).
-var hive_drones: Array[int] = []
 ## Read once at run start and saved, so CONTINUE finds the world it left.
 ## Why: docs/why/RunState.md#unlocked-manufacturers
 var unlocked_manufacturers: Array[StringName] = [&"korvan"]
@@ -328,7 +325,6 @@ func start_new_run(manufacturer: StringName = &"", w: int = -1) -> void:
 	found_hull = null
 	hulls_bought = 0
 	whale_boon = false
-	hive_drones.clear()
 	_roll_galaxy()
 	# Whatever the party has already used up. A run rolled from the host's seed
 	# is generated after the party exists, so the list can predate the map.
@@ -1062,8 +1058,6 @@ func reactor() -> int:
 	var e := maxi(1, 3 + floori(float(reactor_level() - 4) / 2.0))
 	if hull.has_perk(&"overspec_reactor"):
 		e += 1
-	if has_set(&"verity", 5):
-		e += 1
 	return e
 
 
@@ -1104,8 +1098,6 @@ func hand_size() -> int:
 	var h := hull.hand_size
 	if hull.has_perk(&"quick_hands"):
 		h += 1
-	if has_set(&"redline", 3):
-		h += 1
 	return h
 
 func slots_for(s: ModuleData.Slot) -> int:
@@ -1119,7 +1111,7 @@ func slots_used(s: ModuleData.Slot) -> int:
 			n += 1
 	return n
 
-## The hull counts toward its manufacturer's set, which makes the chassis a build decision.
+## How much of the ship one manufacturer built, the hull counted as one: the dev sheets' tally.
 ## Why: docs/why/RunState.md#manufacturer-count
 func manufacturer_count(id: StringName) -> int:
 	var n := 0
@@ -1129,10 +1121,6 @@ func manufacturer_count(id: StringName) -> int:
 		if m.manufacturer == id:
 			n += 1
 	return n
-
-## Set bonuses are the class system: identity is assembled, not chosen.
-func has_set(id: StringName, threshold: int) -> bool:
-	return manufacturer_count(id) >= threshold
 
 # Attributes are functions of tracked state, never fields, so checks read current values.
 # Why: docs/why/RunState.md#attributes

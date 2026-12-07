@@ -100,7 +100,7 @@ Where to point instead:
 | module or card art dimensions | `-- artcheck` |
 | how much of the catalogue is built | `catalogue.md` §17, which `-- content` prints |
 | win rates, or anything the economy does | `-- sim`, with the run count and the date attached |
-| the seven manufacturers' names, colours, taglines, set bonuses | `Database.gd`'s `_seed_manufacturers()` |
+| the seven manufacturers' names, colours, taglines | `Database.gd`'s `_seed_manufacturers()` (hull bonuses: `_seed_perks()`) |
 | a design ruling, or a reversal of one | `tkg/CLAUDE.md`'s rulings table |
 
 The last two are the ones that bite. Seven files described the seven
@@ -108,7 +108,7 @@ manufacturers and four disagreed; `design-doc.md` and `tkg/README.md` both
 carried *parallel* rulings tables that were never updated when a ruling was
 reversed. Both now defer to `CLAUDE.md` rather than restating it. **A doc table
 should carry what a manufacturer *plays* like, and never its name, colour,
-tagline or set bonus.**
+tagline or hull bonus.**
 
 Reversals get recorded, not erased — state what was reversed, what decided it,
 and what it cost. `ART_CONTRACT.md` §2a is the model to follow, and `design-doc.md`

@@ -97,7 +97,6 @@ static func _lists_bad(d: Dictionary) -> String:
 		return "dross"
 	var fixed: Array = [
 		["trail", not d.has("trail") or _flat(d["trail"])],
-		["hive_drones", not d.has("hive_drones") or _flat(d["hive_drones"])],
 		["patch_spots", not d.has("patch_spots") or (typeof(d["patch_spots"]) == TYPE_ARRAY
 			and (d["patch_spots"] as Array).all(_flat))],
 		["board_owned", typeof(d.get("board_owned")) != TYPE_ARRAY or _flat(d["board_owned"])],

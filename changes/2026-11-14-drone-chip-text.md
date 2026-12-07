@@ -1,0 +1,1 @@
+- **Fixed** — a drone's chip now says it attacks at the start of your turn.

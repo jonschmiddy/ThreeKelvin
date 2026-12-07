@@ -115,7 +115,7 @@ Slay the Spire grammar adapted to ships:
 - **Contraband is a tag, not a tier.** Any module can exist as an illegally-modified variant: above-curve power, safety-limiter-removed affixes. Carrying contraband creates map-layer risk — station inspections roll against your contraband load (fines, confiscation, or a fight you can't afford). Generates: smuggling-compartment modules, lawless stations (no inspections, worse prices), Redline's innate smuggling capacity, and a whole event category. Inventory itself becomes a risk decision.
 - **Rolled affixes** on modules pay in **ship attributes** — hull, thermal, maneuverability, sensors, stealth, reactor, thrust — and never in card behaviour. Examples: *Reinforced — +1 HULL*; *Lightened — +2 MANEUVERABILITY, −1 HULL*; *Deregulated — +2 REACTOR, −1 STEALTH* (contraband).
     - **REVERSED 2026-08-25.** This bullet used to read *"modify both stats and card behavior"*, with three examples — draw-on-kill, charge-on-damage, cost-reduction — that are now impossible by design. The reason is a rule worth keeping: affixes wrote into card fields, and `CardData.describe()` prints one clause per non-zero field, so three affixes grew a card's rules text out of the bottom of a 93×39 box. The deeper cost was that two copies of the same card read differently depending on which module granted each — **a card you cannot learn is a card you re-read every time it appears.** The variance moved to the attributes panel, which has a column to say it in where a card face had thirty-nine pixels. See `AffixData.gd`.
-- **Manufacturer-branded modules** have themed affix pools; **set bonuses** for running 3+ modules from one manufacturer.
+- **Manufacturer-branded modules** have themed affix pools and grant their manufacturer's cards. (Set bonuses for running 3+ modules from one manufacturer were removed Dec 7; each manufacturer's bonus is on its hulls.)
 - **No dead loot — unified credit economy:** unwanted modules are **scrapped** into credits, the game's single primary currency: it repairs hull, funds crafting, and pays for all station services. Repair vs. upgrade vs. save-for-that-hull is one budget fighting itself (FTL's scrap economy × Diablo's trash-loot-as-income). *A rename, not a re-ruling — `scrap_value` and `scrap_module()` keep their names, because scrapping is still the verb and only the unit changed. The rename is what made a HOLD make sense: scrap is a substance and sits in cargo, credits are a number and do not.*
 - **Exotic materials** (megafauna organs, relic fragments) are a rare secondary currency for special crafting only — keeps whale hunts and anomalies uniquely rewarding without complicating the core economy. *Settled: one wallet. Exotic materials remain the only secondary, and craft-only.*
 - **Hulls are loot too** (see below).
@@ -128,16 +128,16 @@ Slay the Spire grammar adapted to ships:
 > This used to read *"Hulls have no manufacturer"* — a chassis was two axes and
 > nobody's manufacturer, so a hull swap stayed a pure power decision with no identity
 > whiplash. **Hulls CARRY a manufacturer now:** seven chassis × three weight classes ×
-> four grades, plus three unbranded salvage frames, and the hull counts as one
-> toward its own set bonus.
+> four grades, plus three unbranded salvage frames, and the hull carries its
+> manufacturer's one bonus (Dec 7, when the set bonuses went).
 >
 > What forced it: `attributes-and-checks.md` §1.5 gives every manufacturer an
 > attribute signature, and every one of those — thermal capacity, dodge, hull
 > mass — is a property of a chassis, not of a bolt-on module. Under neutral
 > hulls that section was unimplementable.
 >
-> **The cost was real and was accepted: swapping hulls now moves your set
-> count.** The authority is `CLAUDE.md`'s rulings table; this paragraph is a
+> **The cost was real and was accepted: swapping hulls now moves your
+> manufacturer's bonus.** The authority is `CLAUDE.md`'s rulings table; this paragraph is a
 > pointer to it, not a second copy.
 
 A hull is a chassis defined by two axes plus its manufacturer:
@@ -146,13 +146,13 @@ A hull is a chassis defined by two axes plus its manufacturer:
 - **Tier:** C / B / A / S (NMS-style). Sets the *ranges* for reactor output, slot count, HP, and heat stats.
 - **Stats roll within tier ranges,** so a god-rolled B-tier medium can rival a badly-rolled A-tier. Hulls are Diablo loot.
 - **Each hull carries its manufacturer's perk,** at every grade, plus what the grade adds on top. Perks are manufacturer identity, not chassis quirks — see `HullData` and `DB.TIER_PERKS`.
-- **Mid-run hull swapping:** derelict or purchasable hulls can be claimed mid-run, transferring modules (slot limits permitting). Swapping moves your set count as well as your stats — that is the accepted cost of branded chassis.
+- **Mid-run hull swapping:** derelict or purchasable hulls can be claimed mid-run, transferring modules (slot limits permitting). Swapping moves your hull's bonus as well as your stats — that is the accepted cost of branded chassis.
 
-## Manufacturers: Parts & Set Bonuses (the class system)
+## Manufacturers: Parts & Hull Bonuses
 
-**Manufacturers make modules and hulls** (see Hulls: Size & Tier above; the hull counts as one toward its own set). Your build identity comes mostly from the parts you find and install, assembled mid-run rather than chosen at the start.
+**Manufacturers make modules and hulls** (see Hulls: Size & Tier above). Your build identity comes from the chassis you fly and the parts you find and install.
 
-- **Set bonuses are the class mechanic.** 3+ modules from one manufacturer unlocks a tier-1 bonus; 5+ unlocks tier-2 (e.g. Korvan: charge weapons charge one turn faster). Committing sharpens your build; mixing stays viable but generalist. Every drop becomes a question about commitment vs. flexibility.
+- **One bonus per manufacturer, on its hulls** (Jon, Dec 7; the 3+/5+ set bonuses were too complicated and are gone). Korvan's **Hold Fire**: a turn you don't attack gives +2 energy next turn. Solari's **Meltdown**: when you overheat, every enemy takes the same damage. Probate's **Hoard**: start each fight with 1 Block for every 5 scrap you hold, up to 8. The four unmade manufacturers have none yet.
 - **Runs start with a loadout, not a class.** Your starting chassis is the choice that replaces class selection: a run starts on a manufacturer's chassis with one of its weapons and generic yard stock (`Database.starter_kit`). Unlocking a manufacturer unlocks its chassis and kit; its parts and hulls appear only once it is BOTH unlocked on this profile and in `Database.ACTIVE_MANUFACTURERS` (Korvan and Solari today), so a fresh profile's world holds Korvan and unbranded parts and nothing else (Jon, Oct 20; `LootGen.can_appear`).
 
 The roster of seven:
@@ -160,8 +160,8 @@ The roster of seven:
 | Manufacturer | Identity | Mechanics | Weakness |
 |---|---|---|---|
 | **Korvan Heavy Works** | *"It fires. Every time."* Ex-military surplus; ugly, riveted, reliable | Two lanes — **Ballistics** (cheap multi-hit kinetics, near-zero heat; Salvo) and **Ordnance** (Charge mega-weapons, banked payoffs) — plus heat-costing persistent armor (Brace). Full spec: `catalogue.md` and `Database.gd` | Low dodge and initiative; plate and charged shots cost heat; if the alpha misses the window, panic |
-| **Solari Forge** | Sun-worshipping industrial cult | Weaponized heat: plasma damage scales with current heat, deliberate overheating for payoff, offensive venting | Self-damage is real; heat-reduction loot is anti-synergy (inverted chase items) |
-| **The Probate Combine** | Breaker yards that stopped competing and started invoicing | Scrap, kept as totes in the hold: Cuts earn it a hit, every kill leaves a tote, cards spend it or hit harder the more you hold, a Probate hull patches itself with it; Hoard (hull), Deep Cuts and Lien (sets) | Low burst, bad initiative; fights drag |
+| **Solari Forge** | Sun-worshipping industrial cult | Weaponized heat: plasma damage scales with current heat, deliberate overheating for payoff, offensive venting | Self-damage is real, though its hulls' Meltdown burns every enemy for what an overheat burns you; heat-reduction loot is anti-synergy (inverted chase items) |
+| **The Probate Combine** | Breaker yards that stopped competing and started invoicing | Scrap, kept as totes in the hold: Cuts earn it a hit, every kill leaves a tote, cards spend it or hit harder the more you hold, a Probate hull patches itself with it; Hoard (its hulls' bonus) | Low burst, bad initiative; fights drag |
 | **Redline Shipyards** | Chop-shop salvage-tech; jury-rigged refits | Stealth, refitting, stolen tech: evasion, initiative, mid-combat module reconfiguration, **innate contraband affinity** (smuggling capacity, black-market access) | Paper hull; cornered = dead |
 | **Verity Ateliers** | Luxury manufacturer; waiting-list prestige (Origin Jumpworks energy) | The thin, perfect deck: few slots but modules pre-upgraded, retain/scry/card-selection, superb initiative & dodge | Everything is expensive: premium repair costs, won't interface with low-rarity modules, dainty heat capacity |
 | **Cygnet Dynamics** | Hyper-tech drone specialist; wirey, more antenna than hull | Defect-style drone slots: autonomous per-turn triggers, drones intercept telegraphed hits, evoke/sacrifice for burst | AoE feasts on drones; sustained energy upkeep |
@@ -169,7 +169,7 @@ The roster of seven:
 
 **Roster notes:** Korvan/Solari are mirrored heat philosophies (manage it vs. surf it); Probate/Redline are mirrored salvage philosophies (melt it down vs. repurpose it). Mirrored pairs drive "try the next unlock" appetite. **Starter kit: Korvan** (teaches energy, charging, and heat honestly; legible power fantasy). The former relic-faction identity is dissolved into the Artifact loot tier — every faction can chase precursor tech.
 
-**Visual identity:** modular sprite composition — hull chassis (shape reads weight class and tier) + module sprites snapped to hardpoint anchors, carrying manufacturer shape language and palette accents. Identity is *assembled*: a chassis launches with its hull and one branded weapon, which is 2 of the 3 a set needs, so you start pointed at a manufacturer and arrive at it later.
+**Visual identity:** modular sprite composition — hull chassis (shape reads weight class and tier) + module sprites snapped to hardpoint anchors, carrying manufacturer shape language and palette accents. Identity is *assembled*: a chassis launches with its hull (and its manufacturer's bonus) and one branded weapon, and the parts you find fill in the rest.
 
 ---
 
@@ -255,7 +255,6 @@ Turn-based combat + node-based map + 2D pixel art = very buildable solo scope. S
 ## Open Questions
 
 - Territory tuning: how strong is the local loot bias (70/30? 90/10?), how many territories per galaxy, do factions have reputation systems?
-- Set bonus tuning: are 3/5 the right thresholds for a ~6-slot chassis? Do hull-innate cards count toward nothing (currently yes)?
 - Contraband details: inspection odds, regional law levels, penalty ladder, how contraband variants generate
 - Combat details: draw/discard rules, statuses, multi-enemy fights, exact escape mechanics
 - Heat tuning: capacity/dissipation numbers per weight class, overheat penalty curve, venting cost

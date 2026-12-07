@@ -9,11 +9,12 @@ Which ship you fly out in: a manufacturer, then a weight class.
 
 The first screen of a run, and the first time the game asks you for anything.
 It exists because hulls now have manufacturers: a chassis sets four of your six
-attributes, decides which cards your starting modules grant, and counts as
-one toward its own set bonus.
+attributes, decides which cards your starting modules grant, and carries its
+manufacturer's one bonus (Hold Fire, Meltdown, Hoard; Dec 7, when the set
+bonuses went).
 
 TWO AXES, and they are genuinely different questions. The manufacturer is
-who you are — which cards, which set bonus, which attribute signature. The
+who you are — which cards, which hull bonus, which attribute signature. The
 weight class is how much ship — hull, hardpoints, hand size, evasion. Every
 manufacturer builds all three, so picking Redline does not force you into a paper
 hull; it means a Redline heavy is still the fastest heavy in the game.

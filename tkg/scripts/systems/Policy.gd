@@ -178,7 +178,7 @@ func score(c: CardData, cb: Combat) -> float:
 	if c.charge_turns > 0:
 		return 65.0
 	if c.deals_damage():
-		if _stockpile(c, cb):
+		if _hold_fire(c, cb):
 			return -1.0
 		# Salvo pays from the second gun: open with the cheapest, then the big ones get it.
 		if cb.attacks_this_turn == 0 and _salvo_in_hand(cb):
@@ -194,10 +194,10 @@ func _kills(c: CardData, cb: Combat) -> bool:
 	return cb.card_output(c) * maxi(1, c.hits) >= cb.enemy.hp
 
 
-## Korvan 3 (Stockpile): with a charge loading or in hand, fire nothing this turn,
+## Hold Fire (Korvan's hull perk): with a charge loading or in hand, fire nothing this turn,
 ## unless this gun kills.
-func _stockpile(c: CardData, cb: Combat) -> bool:
-	if not Run.has_set(&"korvan", 3) or cb.attacks_this_turn > 0 or cb.enemy == null:
+func _hold_fire(c: CardData, cb: Combat) -> bool:
+	if not Run.hull.has_perk(&"hold_fire") or cb.attacks_this_turn > 0 or cb.enemy == null:
 		return false
 	if cb.card_output(c) * maxi(1, c.hits) >= cb.enemy.hp:
 		return false

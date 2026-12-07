@@ -1949,17 +1949,17 @@ if ALLOW_EXTRA='resources still in use at exit|RID allocations of type .* were l
 fi
 }
 
-unit_setbonustest() {
-step "Every set bonus does what its text says"
-# The Nov 14 audit: seven of the fourteen texts promised something the code did
-# not do. All fourteen, set on and off, each text pinned to the check that proves it.
+unit_hullbonustest() {
+step "Each manufacturer's hull bonus does what its text says"
+# Dec 7: the set bonuses are gone; Korvan's Hold Fire, Solari's Meltdown and Probate's Hoard,
+# each text pinned to the check that proves it, and no set bonus left for any of the seven.
 if ALLOW_EXTRA='resources still in use at exit|RID allocations of type .* were leaked at exit' \
-		run_godot setbonustest 180 --headless --path "$PROJECT" -- sheet=SetBonusTest; then
-	if grep -qE '^setbonustest: PASS' "$LOG_DIR/setbonustest.log"; then
-		ok "each set bonus does what it says"
+		run_godot hullbonustest 180 --headless --path "$PROJECT" -- sheet=HullBonusTest; then
+	if grep -qE '^hullbonustest: PASS' "$LOG_DIR/hullbonustest.log"; then
+		ok "each hull bonus does what it says"
 	else
-		bad "a set bonus does not do what its text says"
-		grep -E '^  FAIL|^setbonustest' "$LOG_DIR/setbonustest.log" | head -n 12 | sed 's/^/        /'
+		bad "a hull bonus does not do what its text says"
+		grep -E '^  FAIL|^hullbonustest' "$LOG_DIR/hullbonustest.log" | head -n 12 | sed 's/^/        /'
 	fi
 fi
 }

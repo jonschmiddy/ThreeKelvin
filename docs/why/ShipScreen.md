@@ -558,9 +558,8 @@ is exactly why it is top-level. Driven off both the panel resizing and the
 box itself resizing: the box changes width whenever the perks change, and a
 right-aligned thing whose width moved has to be repositioned or it drifts
 off the edge.
-THE HULL'S PERKS AND THE SET BONUSES THAT ARE LIVE, into `box` (cleared
-first): a row of set chips, each its own hover, then the perks by name, one
-tooltip for the lot (`PerkBox`). Shared with LOCAL's cutaway, whose left panel
+THE HULL'S PERKS, into `box` (cleared first), by name, one tooltip for the
+lot (`PerkBox`). Shared with LOCAL's cutaway, whose left panel
 shows the same; `right` aligns them to the right, as this screen's corner does;
 `inline` gives each perk its own row with where it came from at the right
 (the cutaway's left panel) rather than the bare names one to a line.
@@ -577,31 +576,10 @@ box's one hover (`PerkBox`); his C, the sentence under each row, repeated the
 hover and took the heavy's spare room. The refit screen's corner (`inline` false)
 is unchanged.
 
-Inside `fill_perks()`, above `var live := HBoxContainer.new()`:
-
-```text
-
-The two belong in one corner because they are the same kind of fact:
-always-on effects you did not spend a card on. They are not the same
-ORIGIN, though -- a perk came with the frame and a set bonus was
-assembled -- so the chips read as marks and the perks as words.
-
-A set-bonus LADDER used to live on this screen and was removed on
-request; this is deliberately not that. The ladder showed how close a
-mixed loadout was to a bonus it did not have yet. These say only what
-is applying right now, which is the half nothing on this screen said.
-```
-
-Inside `fill_perks()`, above `var parts := 0`:
-
-```text
-ONE TOWARD THE SET IS ENOUGH TO APPEAR, and the hull counts as
-one. `manufacturer_count` includes it deliberately -- choosing a
-chassis is a build decision, and a Korvan frame really does put you
-one part from Standard Issue. (Briefly gated on FITTED parts instead,
-which made the chip disagree with the number the game uses; the count
-below names the hull's share instead of hiding it.)
-```
+Dec 7: the row of set chips above the perks went with the set bonuses (Jon:
+too complicated). Each manufacturer's bonus is now a perk of its hull (Hold
+Fire, Meltdown, Hoard), so it is one of the rows here, from KORVAN HULL and
+the like, and the corner holds only what the hull carries.
 
 ## Pan clamp
 

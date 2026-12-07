@@ -128,8 +128,9 @@ something real, and all seven manufacturers have modules worth installing.
 - **Fixed since:** a part that rolled a grade up now gets that grade's pips. A
   Rare Ranging Optics read SENSORS +1 and added nothing (5ec934e7, 0.4.2).
 - **Left:** the other five manufacturers. They can be unlocked and flown, but
-  have 4 to 7 parts each, use Korvan's hull art, and their set bonuses cannot be
-  completed (`HANDOFF.md`, Known issues). `docs/building-a-manufacturer.md` is
+  have 4 to 7 parts each and use Korvan's hull art (`HANDOFF.md`, Known issues).
+  Set bonuses are gone (Jon, Dec 7); when one of the four is made, its hulls get
+  their one bonus as Korvan, Solari and Probate did. `docs/building-a-manufacturer.md` is
   the method. Every new or reworked hull picture (the Phase 16 manufacturers, the Solari
   rework) declares its part spots in `HullParts.gd` (`HullPartsTest`). The first half of the gate was not re-measured for this pass.
 
@@ -327,7 +328,8 @@ finishing it actually took:
   nowhere. The only place a set bonus appeared was the chassis picker, which
   is the one screen you are not on while it matters. `HudBar`'s own header
   claimed "live set-bonus progress" and the file contained none. It does now,
-  at exactly 16px, which is where the gate's number came from.
+  at exactly 16px, which is where the gate's number came from. (Dec 7: the
+  chip went with the set bonuses.)
 - **The bar had seven pixels of slack and the chip wanted sixteen.** Measured,
   not eyeballed: `-- stationshot` prints the row's wanted width against its
   real one. Separation went 6 → 5, the same lever this file's header records
@@ -786,8 +788,8 @@ build is planned yet.
 - ~~**Set bonus texts that do not match the code.**~~ Done Nov 14
   (feat/loose-ends): seven of the fourteen were wrong. Korvan 3, Solari 3 and
   Cygnet 5 now do what they say; Verity 5, Cygnet 3, Calyx 3 and Calyx 5 say
-  what they do. `SetBonusTest` holds all fourteen;
-  `docs/why/SetBonusTest.md` has each call.
+  what they do. Dec 7: the set bonuses are gone, and `HullBonusTest`
+  replaced `SetBonusTest` (`docs/why/Combat.md#set-bonuses-removed`).
 - ~~**The three reds**~~ (open ruling 4). Swept Nov 14: the literal
   `#d4614f` and `#c8503c` sites name `UITheme.LEAVE` and `BAD`, with no pixel
   changed. `docs/why/UITheme.md#leave-colour` lists the two left literal.

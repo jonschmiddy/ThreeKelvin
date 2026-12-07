@@ -11,7 +11,6 @@ class ChargingCard extends RefCounted:
 
 class Drone extends RefCounted:
 	var damage: int
-	var fresh: bool = true
 
 class EnemyState extends RefCounted:
 	var template: EnemyTemplate
@@ -144,8 +143,8 @@ var peaceful_turns: int = 0
 ## Salvo a Feed adds to every gun, and the last turn it lasts (`feed_salvo`).
 var salvo_boost: int = 0
 var salvo_boost_until: int = 0
-## Energy Korvan 5 (Payday) pays for each Korvan charge that lands.
-const PAYDAY := 2
+## Energy Hold Fire (Korvan's hull perk) pays the turn after one with no attack.
+const HOLD_FIRE := 2
 var new_dross: int = 0
 
 ## THE HAUL: the scrap this fight's Cuts have paid. It goes into the hold as each Cut lands (Jon,
@@ -162,10 +161,8 @@ var cut_more_fight: int = 0
 ## screen as it hears the hit (as `resolving`).
 var cut_landed: int = 0
 var cut_over: int = 0
-## Probate's numbers, the sim's to tune (Dec 3): Deep Cuts (3), Lien (5), Hoard (the hull's perk),
-## and a kill's tote by kind. Why: docs/why/Combat.md#kill-scrap
-const DEEP_CUTS := 1
-const LIEN_PER := 10
+## Probate's numbers, the sim's to tune (Dec 3): Hoard (the hull's perk) and a kill's tote by kind.
+## Why: docs/why/Combat.md#kill-scrap
 const HOARD_PER := 5
 const HOARD_MAX := 8
 const KILL_SCRAP := 5
@@ -228,7 +225,7 @@ func plan(template: EnemyTemplate, danger: int, extras: Array = [], players: int
 	discard.clear()
 	decommissioned.clear()
 	choosing = 0
-	negate_next = Run.has_set(&"redline", 5)
+	negate_next = false
 
 ## The party's answer is the fight: a mismatched id rebuilds the foes (`replan_foes`)
 ## before any deal.
@@ -240,7 +237,6 @@ func begin(f: SharedFight) -> void:
 			replan_foes(templates_of(f.foe_ids))
 		_attach(f)
 	Sig.combat_started.emit(enemies[0].template.name)
-	_hive_out()
 	# COLD OPEN (science): heat off before the first hand, never below 0, and a
 	# line only when it moved.
 	if Run.has_routine(&"cold_open"):
@@ -420,10 +416,11 @@ func begin_turn() -> void:
 		energy += 1
 	if opening:
 		_hoard()
-	# Korvan 3 (Stockpile): a turn you fired nothing pays 1 energy now. A landed charge is a shot.
-	if not opening and peaceful_turns > 0 and Run.has_set(&"korvan", 3):
-		energy += 1
-		log_line("Stockpile: +1 energy.", &"good")
+	# HOLD FIRE (Korvan's hull perk, Jon, Dec 7): a turn you did not attack pays now. A landed charge
+	# is an attack. Why: docs/why/Combat.md#hold-fire
+	if not opening and peaceful_turns > 0 and Run.hull != null and Run.hull.has_perk(&"hold_fire"):
+		energy += HOLD_FIRE
+		log_line("%s: +%d energy." % [DB.hull_perks[&"hold_fire"].name, HOLD_FIRE], &"good")
 
 	# Charge weapons fire on their own schedule.
 	var fired: Array[CardData] = []
@@ -441,10 +438,7 @@ func begin_turn() -> void:
 	draw_cards(maxi(0, Run.hand_size() - hand.size()) + first_look, true)
 
 	for d in drones:
-		var times := 2 if (Run.has_set(&"cygnet", 3) and d.fresh) else 1
-		for i in times:
-			damage_enemy(d.damage, 1, "Drone")
-		d.fresh = false
+		damage_enemy(d.damage, 1, "Drone")
 	# A drone can kill the last foe: the fight is over, so nothing below may run.
 	if finished:
 		return
@@ -455,10 +449,6 @@ func begin_turn() -> void:
 	for c in fired:
 		log_line("▸ %s detonates." % c.name, &"big")
 		Sig.charge_fired.emit(c.name)
-		# Korvan 5 (Payday): each Korvan charge that lands pays its energy back.
-		if c.manufacturer == &"korvan" and Run.has_set(&"korvan", 5):
-			energy += PAYDAY
-			log_line("Payday: +%d energy." % PAYDAY, &"good")
 		resolving = c
 		CardResolver.resolve(c, self, true)
 		resolving = null
@@ -492,9 +482,9 @@ func stow_scrap(n: int) -> int:
 	return over
 
 
-## What one Cut hit pays now: 1, the turn's and the fight's "Cuts pay more", and Deep Cuts.
+## What one Cut hit pays now: 1, and the turn's and the fight's "Cuts pay more".
 func cut_pay() -> int:
-	return 1 + cut_more_turn + cut_more_fight + (DEEP_CUTS if Run.has_set(&"probate", 3) else 0)
+	return 1 + cut_more_turn + cut_more_fight
 
 
 func end_turn() -> void:
@@ -581,8 +571,6 @@ func _overheat() -> bool:
 	if Run.heat <= Run.heat_cap():
 		return false
 	var burn := Run.heat - Run.heat_cap()
-	if Run.has_set(&"solari", 5):
-		burn = int(ceil(burn / 2.0))
 	log_line("⚠ OVERHEAT: %d hull burned (%d/%d)." % [burn, Run.heat, Run.heat_cap()], &"heat")
 	Sig.overheated.emit(burn)
 	Sig.hull_burned.emit(burn, &"overheat")
@@ -590,7 +578,20 @@ func _overheat() -> bool:
 	if Run.dead:
 		_finish(&"dead", Run.death_reason)
 		return true
-	return false
+	return _meltdown(burn)
+
+
+## MELTDOWN (Solari's hull perk, Jon, Dec 7): the burn your hull just took hits every living enemy
+## too, after it, as a hit. True when it ended the fight. Why: docs/why/Combat.md#meltdown
+func _meltdown(burn: int) -> bool:
+	if Run.hull == null or not Run.hull.has_perk(&"meltdown"):
+		return false
+	var label: String = DB.hull_perks[&"meltdown"].name
+	for e in alive():
+		damage_enemy(burn, 1, label, e)
+		if finished:
+			return true
+	return finished
 
 func _enemy_act() -> void:
 	# Everything still standing acts, in order. A downed enemy is skipped rather
@@ -1202,8 +1203,6 @@ const WRECK_PARTS := {
 const WRECK_PARTS_DEFAULT := 1.0
 const WRECK_LAWLESS := 2.0
 const HELLBENDER_PARTS := 3
-## Cygnet 5 keeps this many attack drones into the next fight (`Run.hive_drones`).
-const HIVE_KEEP := 3
 const FAUNA_EXOTIC := 2
 ## A beaten ship's fight materials per part it can hold (Jon, Nov 19: "fights can win materials"):
 ## a cutter about one in two, a sentinel two in three, the Hellbender one or two.
@@ -1234,9 +1233,8 @@ static func wreck_parts(t: EnemyTemplate, region: MapGen.Region) -> float:
 
 ## Pure: the same node, kind, index and hands give the same items on every machine.
 ## `loot` is the party's pay multiplier (`PartyScale.loot`); 1 alone, the roll it always was.
-## `lien` and `calyx` are this machine's set bonuses: Lien's own tote, one more exotic.
 static func roll_wreck(node: MapGen.MapNode, t: EnemyTemplate, index: int,
-		loot: float = 1.0, lien: int = 0, calyx: bool = false) -> Array[HoldItem]:
+		loot: float = 1.0) -> Array[HoldItem]:
 	var r := Rng.derive(&"wreck", node.index * 64 + index)
 	var out: Array[HoldItem] = []
 	# Both drawn every time, so the parts below sit at the same place in the
@@ -1270,12 +1268,11 @@ static func roll_wreck(node: MapGen.MapNode, t: EnemyTemplate, index: int,
 	if t.fauna:
 		var row := MaterialTable.by_id(&"exotic")
 		if not row.is_empty():
-			for i in int(round((FAUNA_EXOTIC + (1 if calyx else 0)) * maxf(1.0, loot))):
+			for i in int(round(FAUNA_EXOTIC * maxf(1.0, loot))):
 				out.append(MaterialData.of(row))
 	# The kill's scrap, last and drawing nothing, so every item before it keeps its place.
 	# Why: docs/why/Combat.md#kill-scrap
 	out.append_array(kill_scrap(t, loot))
-	out.append_array(totes(lien if not t.fauna else 0))
 	return out
 
 
@@ -1299,10 +1296,6 @@ static func totes(n: int) -> Array[HoldItem]:
 	return out
 
 
-## LIEN (Probate's 5-set): what each kill pays this player on top, 1 for every 10 scrap aboard.
-static func lien_now() -> int:
-	return Run.scrap_total() / LIEN_PER if Run.has_set(&"probate", 5) else 0
-
 ## How many players the last won fight paid its wrecks for (`party`). Read by
 ## the co-op harness, which cannot see `shared` once the fight has let go of it.
 var wreck_hands: int = 1
@@ -1310,12 +1303,9 @@ var wreck_hands: int = 1
 func _victory() -> void:
 	Run.kills += 1
 	var node: MapGen.MapNode = Run.node_at()
-	var lien := lien_now()
 	for i in new_dross:
 		var which: StringName = named_dross[i] if i < named_dross.size() else &""
 		Run.add_dross(danger, which)
-	if Run.has_set(&"calyx", 3):
-		Run.heal(3)
 	_patch_crew()
 	if clears_node:
 		Run.consume_node(node)
@@ -1338,7 +1328,7 @@ func _victory() -> void:
 		# The boss body is looted before the run ends (Jon, Oct 12). The win is recorded at the
 		# kill.
 		# Why: docs/why/Combat.md#custodian-win
-		Combat.core_body(node, boss.template).items.append_array(totes(lien))
+		Combat.core_body(node, boss.template)
 		Run.win()
 		_finish(&"won", "The core opens.")
 		return
@@ -1354,7 +1344,6 @@ func _victory() -> void:
 	# Paid for the players in the game, the count the fight was built for, not the ships in it.
 	var hands := maxi(1, party)
 	wreck_hands = hands
-	var calyx := Run.has_set(&"calyx", 5)
 	var wrecks_before := 0
 	for raw in node.jetsam:
 		if (raw as MapGen.Jetsam).is_wreck():
@@ -1367,7 +1356,7 @@ func _victory() -> void:
 	for i in enemies.size():
 		var e: EnemyState = enemies[i]
 		var h := Run.new_wreck(node, e.template, e.look)
-		var got := roll_wreck(node, e.template, wrecks_before + i, PartyScale.loot(hands), lien, calyx)
+		var got := roll_wreck(node, e.template, wrecks_before + i, PartyScale.loot(hands))
 		h.items.append_array(got)
 		if got.is_empty():
 			empty += 1
@@ -1418,14 +1407,12 @@ func _pacify() -> void:
 		var which: StringName = named_dross[i] if i < named_dross.size() else &""
 		Run.add_dross(danger, which)
 	Run.whale_boon = true
-	if Run.has_set(&"calyx", 3):
-		Run.heal(3)
 	_patch_crew()
 	_finish(&"pacified",
 		"It stops circling and drifts off, singing. You get 1 exotic material.")
 
-## PATCH CREW (science): 3 hull mended after a fight won or pacified, on top of
-## Calyx's 3, never past full. Not after a flee.
+## PATCH CREW (science): 3 hull mended after a fight won or pacified, never past full. Not after a
+## flee.
 func _patch_crew() -> void:
 	if Run.has_routine(&"patch_crew"):
 		var got := Run.heal(3)
@@ -1436,7 +1423,6 @@ func _finish(res: StringName, text: String) -> void:
 	var again := finished
 	finished = true
 	waiting = false
-	_hive_in(res)
 	# Leave the crew however the fight ended, or a stale entry blocks the barrier for
 	# everyone.
 	if is_shared():
@@ -1449,35 +1435,6 @@ func _finish(res: StringName, text: String) -> void:
 	if not again:
 		Run.scrap_overboard(overflow)
 	Sig.combat_ended.emit(res, text)
-
-## Cygnet 5 (Hive Mind): last fight's kept drones go back out, not fresh (Swarm Logic
-## doubles a launch, and these launched last fight).
-func _hive_out() -> void:
-	if not Run.has_set(&"cygnet", 5):
-		Run.hive_drones.clear()
-		return
-	for dmg in Run.hive_drones:
-		var d := Drone.new()
-		d.damage = dmg
-		d.fresh = false
-		drones.append(d)
-	if not Run.hive_drones.is_empty():
-		log_line("%d drone%s still out from the last fight." % [Run.hive_drones.size(),
-			"" if Run.hive_drones.size() == 1 else "s"], &"good")
-	Run.hive_drones.clear()
-
-## A fight that did not kill you keeps its strongest attack drones for the next one.
-func _hive_in(res: StringName) -> void:
-	Run.hive_drones.clear()
-	if res == &"dead" or not Run.has_set(&"cygnet", 5):
-		return
-	var dmg: Array[int] = []
-	for d in drones:
-		dmg.append(d.damage)
-	dmg.sort()
-	dmg.reverse()
-	for i in mini(HIVE_KEEP, dmg.size()):
-		Run.hive_drones.append(dmg[i])
 
 # ------------------------------------------------------------------- the party
 

@@ -42,7 +42,6 @@ const STARTER_WEAPON: Dictionary = {
 }
 
 ## The order the yard shows, and the unlock chain's (`Unlocks.CHAIN`); only the drawn are flown.
-## The undrawn four's set bonuses wait for their parts to drop.
 ## Why: docs/why/Database.md#startable-manufacturers
 const STARTABLE: Array[StringName] = [
 	&"korvan", &"solari", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
@@ -70,34 +69,19 @@ func _seed_manufacturers() -> void:
 		# Steel on gunmetal and furnace on soot (Jon, Nov 20, his picks A and A): the two were one orange.
 		# Why: docs/why/Database.md#manufacturer-colour-options
 		[&"korvan", "Korvan Heavy Works", "It fires. Every time.", "#c3cad2", "#2e333a",
-			"Cold-running navy guns and hot charge shots.",
-			"Stockpile", "+1 energy the turn after you fire nothing.",
-			"Payday", "+2 energy when a charge shot fires."],
+			"Cold-running navy guns and hot charge shots."],
 		[&"solari", "Solari Forge", "The line between reactor and weapon is philosophy.", "#ef9f27", "#201404",
-			"Guns hit harder the hotter you run.",
-			"Heat Blast", "Venting heat deals half of it to the enemy.",
-			"Ignition", "Overheat damage halved."],
+			"Guns hit harder the hotter you run."],
 		[&"probate", "The Probate Combine", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
-			"Heavy plate and scrap that pays well.",
-			# Jon, Dec 3: Deep Cuts at 3 (Hoard went to the hull), Lien at 5. Why: docs/why/Combat.md#cut
-			"Deep Cuts", "Cuts pay 1 more scrap.",
-			"Lien", "Kills pay 1 more scrap for every 10 you hold."],
+			"Heavy plate and scrap that pays well."],
 		[&"redline", "Redline Shipyards", "Still flying? Then we did our job.", "#e24b4a", "#1c2127",
-			"Stealth parts, refits and contraband.",
-			"Chop Shop", "+1 card a turn.",
-			"Ghost Protocol", "First enemy attack each combat is negated."],
+			"Stealth parts, refits and contraband."],
 		[&"verity", "Verity Ateliers", "Made once, made properly.", "#8a7340", "#e8e0cc",
-			"Rare, costly parts made to order.",
-			"Bespoke", "Verity cards cost 1 less energy.",
-			"Provenance", "+1 energy a turn."],
+			"Rare, costly parts made to order."],
 		[&"cygnet", "Cygnet Dynamics", "You are never alone.", "#58c8d8", "#16202e",
-			"Drones that fight and intercept for you.",
-			"Swarm Logic", "Each drone's first attack fires twice.",
-			"Hive Mind", "Up to 3 attack drones stay out into the next fight."],
+			"Drones that fight and intercept for you."],
 		[&"calyx", "Calyx Biosystems", "Grown, not built.", "#3f8f6b", "#e2ece6",
-			"Hulls that heal and cards that change as you play.",
-			"Cultivar", "Mend 3 hull after every fight you win.",
-			"Symbiosis", "Each creature you kill leaves 1 more exotic material."],
+			"Hulls that heal and cards that change as you play."],
 	]
 	for r in raw:
 		var m := ManufacturerData.new()
@@ -107,10 +91,6 @@ func _seed_manufacturers() -> void:
 		m.colour = Color(r[3])
 		m.field = Color(r[4])
 		m.identity = r[5]
-		m.set3_name = r[6]
-		m.set3_text = r[7]
-		m.set5_name = r[8]
-		m.set5_text = r[9]
 		m.backstory = BACKSTORY.get(m.id, "")
 		manufacturers[m.id] = m
 	_colour_arg()
@@ -358,7 +338,7 @@ func _seed_modules() -> void:
 		[{name = "Bulwark", energy = 2, heat = 1, brace = 8, feedback = 4},
 			{name = "Overwatch", energy = 2, brace = 4, feedback = 6, draw = 1}])
 
-	## Rarity buys a verb, not a number. The weapon spine is salvo, which Korvan's 5-set doubles.
+	## Rarity buys a verb, not a number. The weapon spine is salvo.
 	## Other manufacturers' verbs stay out: borrowing one reads as that manufacturer.
 	## Why: docs/why/Database.md#korvan-ladder
 
@@ -446,7 +426,7 @@ func _seed_modules() -> void:
 		[{name = "Sunspot", energy = 2, heat = 4, damage = 12, heat_scale = 2, charge_turns = 1},
 			{name = "Long Noon", energy = 3, heat = 6, damage = 12, heat_scale = 1, charge_turns = 2}])
 	# The Flashpoint gun: it pays on the card that takes you over the cap.
-	# Vent back before the turn ends, or Ignition (5-set) halves the burn.
+	# Vent back before the turn ends, or the burn is whole (on a Solari hull, Meltdown burns the foes too).
 	_module(&"overpressure", "Overpressure Cannon", &"solari", W, C3,
 		"A gun that fires past its safety margin.",
 		[{name = "Overpressure", energy = 2, heat = 5, damage = 9, hits = 2, flashpoint = 5},
@@ -594,11 +574,11 @@ func _seed_modules() -> void:
 	_module(&"reclaim", "Hull Reclamation Rig", &"probate", S, C1,
 		"Rebuilds a frame out of salvaged parts.",
 		[{name = "Reclaim", energy = 1, scrap_cost = 4, heal = 6, heal_scale = 3}, &"patch"])
-	## Cheap and free and replaces itself, so it costs a card slot, not a turn. Fits Chop Shop.
+	## Cheap and free and replaces itself, so it costs a card slot, not a turn.
 	_module(&"bodge", "Bodge Kit", &"redline", U, C0,
 		"Foam and tape for quick hull repairs.",
 		[{name = "Bodge", energy = 0, heal = 1, heal_scale = 5, draw = 1, copies = 2}])
-	## The warranty as a card: 3 energy, 2 under Bespoke. See `docs/lore.md` section 3.
+	## The warranty as a card. See `docs/lore.md` section 3.
 	_module(&"perpetuity", "Perpetuity Clause", &"verity", S, C3,
 		"A repair contract from the ateliers.",
 		[{name = "Perpetuity", energy = 2, heal = 4, heal_scale = 3, copies = 1}])
@@ -1076,13 +1056,15 @@ const MANUFACTURER_HULLS := {
 		names = ["Hammer", "Anvil", "Foundry"],
 		# One name per weight across grades C to S (Jon, Oct 15): a grade is graded in code.
 		# Why: docs/why/Database.md#hull-names
-		perk_id = &"baffled_vents",
+		# Hold Fire, its own (Jon, Dec 7: set bonuses gone). Why: docs/why/Combat.md#hold-fire
+		perk_id = &"hold_fire",
 		# One hold row fewer at every weight (Jon, Dec 2): 4x2, 5x3, 6x4.
 		d = {max_hull = 5, heat_cap = 2, dodge = -0.02, initiative = -1, hold_rows = -1}},
 	&"solari": {
 		# Jon's pick, Oct 15 (the name page, group O "Flare, Prominence, Nova")
 		names = ["Flare", "Prominence", "Nova"],
-		perk_id = &"overspec_reactor",
+		# Meltdown, its own (Jon, Dec 7: set bonuses gone). Why: docs/why/Combat.md#meltdown
+		perk_id = &"meltdown",
 		d = {heat_cap = 8, dissipation = -1, stealth = -2, fuel_factor = 0.1, hold_rows = -1}},
 	&"probate": {
 		# Jon's pick, Oct 15 (the name page, group S "The salvage crew")
@@ -1105,7 +1087,7 @@ const MANUFACTURER_HULLS := {
 	&"cygnet": {
 		# Jon's pick, Oct 15 (the name page, group I "Crows")
 		names = ["Raven", "Murder", "Nightfall"],
-		# Drones are cards, so draw suits Cygnet. Not Redline's, whose 3-set draw would stack.
+		# Drones are cards, so draw suits Cygnet.
 		perk_id = &"quick_hands",
 		d = {max_hull = -3, dissipation = 1, dodge = 0.03, initiative = 1,
 			fuel_factor = -0.1, sensors = 2, utility_slots = 1, weapon_slots = -1}},
@@ -1901,6 +1883,12 @@ func _seed_perks() -> void:
 		# no derelict rolls it (`loose_perks`). Why: docs/why/Combat.md#hoard
 		&"hoard": {name = "Hoard", text = "Start each fight with 1 Block for every 5 scrap you hold, up to 8.",
 			own = true},
+		# Korvan's and Solari's hulls' own (Jon, Dec 7), in place of the set bonuses.
+		# `Combat.begin_turn` and `Combat._overheat` read them. Why: docs/why/Combat.md#hold-fire
+		&"hold_fire": {name = "Hold Fire", text = "A turn you don't attack gives +2 energy next turn.",
+			own = true},
+		&"meltdown": {name = "Meltdown", text = "When you overheat, every enemy takes the same damage.",
+			own = true},
 	}
 
 ## The perks a derelict's reroll draws from, in table order: every one but a manufacturer's own.
@@ -1910,6 +1898,13 @@ func loose_perks() -> Array[StringName]:
 		if not bool((hull_perks[k] as Dictionary).get("own", false)):
 			out.append(k)
 	return out
+
+## The one bonus a manufacturer's hulls carry (Hold Fire, Meltdown, Hoard): its hulls' perk when that perk is
+## their `own`; empty for a manufacturer whose hulls carry a generic one (the unmade four).
+func hull_bonus(manufacturer: StringName) -> StringName:
+	var spec: Dictionary = MANUFACTURER_HULLS.get(manufacturer, {})
+	var pid: StringName = spec.get("perk_id", &"")
+	return pid if bool((hull_perks.get(pid, {}) as Dictionary).get("own", false)) else &""
 
 func perk_text(id: StringName) -> String:
 	if hull_perks.has(id):

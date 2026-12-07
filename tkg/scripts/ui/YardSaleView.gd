@@ -31,9 +31,6 @@ var _sale_attrs: AttrBlock
 var _mounts_row: HBoxContainer
 var _hand: Label
 var _perk_box: VBoxContainer
-## The sale hull's set chip and its "KORVAN SET · 3" on the COMES WITH IT line; null with no set.
-var _set_chip: HudBar.SetChip
-var _set_label: Label
 var _ask: Label
 var _trade_cap: Label
 var _trade: Label
@@ -180,7 +177,8 @@ func _right(row: HBoxContainer, s: String, c: Color) -> Label:
 	return l
 
 
-## The three ruled gaps between the panel's blocks: 10 px, 4 where a tall hold and three perks need the room.
+## The three ruled gaps between the panel's blocks: 10 px, 4 where a tall hold and three perks need the room,
+## 3 for a heavy S Korvan, whose Hold Fire takes two lines. Why: docs/why/YardSaleView.md#perks-say-where-from
 var _rules: Array[CutawayView.Rule] = []
 
 
@@ -243,72 +241,18 @@ func _fill_figures(accent: Color) -> void:
 ## Jon read as set bonuses with terms when they stood bare. Why: docs/why/YardSaleView.md#perks-say-where-from
 func _fill_perks() -> void:
 	Widgets.clear(_perk_box)
-	_set_chip = null
-	_set_label = null
 	var perks: Array[StringName] = []
 	for pid in hull.perks():
 		if DB.hull_perks.has(pid):
 			perks.append(pid)
-	var head := _row(_perk_box) if not perks.is_empty() or set_manufacturer(hull) != null else null
 	if not perks.is_empty():
-		head.add_child(UITheme.body("COMES WITH IT", UITheme.COLD, UITheme.FS_SMALL))
-	if head != null:
-		_set_tag(head)
+		_row(_perk_box).add_child(UITheme.body("COMES WITH IT", UITheme.COLD, UITheme.FS_SMALL))
 	for pid in perks:
 		_perk_box.add_child(Widgets.perk_row(hull, pid))
 		var tx := UITheme.body(String(DB.hull_perks[pid].text), UITheme.ICE, UITheme.FS_SMALL)
 		tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tx.custom_minimum_size.x = PERK_W
 		_perk_box.add_child(tx)
-
-
-## The set chip at the COMES WITH IT line's right end, then "KORVAN SET · 3": the count you would fly with
-## after buying, its bonuses on the chip's own hover. On that line so it adds no height (Jon's B2, Dec 6).
-## Why: docs/why/YardSaleView.md#the-set-it-keeps
-func _set_tag(head: HBoxContainer) -> void:
-	var mf := set_manufacturer(hull)
-	if mf == null:
-		return
-	var fill := Control.new()
-	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(fill)
-	var parts := set_parts_after(hull)
-	_set_chip = HudBar.SetChip.new()
-	_set_chip.manufacturer = hull.manufacturer
-	_set_chip.mark = mf.colour
-	_set_chip.field = mf.field
-	_set_chip.mouse_filter = Control.MOUSE_FILTER_STOP
-	_set_chip.setup(parts + 1, parts)
-	# (in a holder as wide as the plate and as tall as the line, its top on the line's: the plate hangs below
-	# the line, clear of the rule above it and of the source words below, rather than making the panel taller)
-	var holder := Control.new()
-	holder.custom_minimum_size.x = HudBar.SetChip.PLATE
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(holder)
-	holder.add_child(_set_chip)
-	_set_label = UITheme.body("%s SET · %d" % [DB.short_name(mf.name).to_upper(), parts + 1],
-		UITheme.EMBER if parts + 1 >= 3 else UITheme.COLD, UITheme.FS_SMALL)
-	head.add_child(_set_label)
-
-
-## The hull's manufacturer when it has a set bonus; null for an unbranded frame or a manufacturer with none.
-static func set_manufacturer(h: HullData) -> ManufacturerData:
-	var mf: ManufacturerData = DB.manufacturers.get(h.manufacturer) if h != null and h.manufacturer != &"" else null
-	return mf if mf != null and mf.set3_name != "" else null
-
-
-## Your fitted parts of `h`'s manufacturer that its mounts can take, slot by slot: the set you would fly after buying
-## it and moving them over, the hull itself not counted. Why: docs/why/YardSaleView.md#the-set-it-keeps
-static func set_parts_after(h: HullData) -> int:
-	var n := 0
-	for sl in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
-		var have := 0
-		for m in Run.installed:
-			if m.manufacturer == h.manufacturer and m.slot == sl:
-				have += 1
-		n += mini(have, h.slots_for(sl))
-	return n
 
 
 ## The TV's numbers from the same calls `StationScreen._on_action` pays by: ask less your ship's worth.
@@ -338,7 +282,7 @@ func _fill_deal() -> void:
 ## The largest hold cell that leaves the whole panel inside the screen's height, with the full gaps if it can.
 func _fit_hold() -> void:
 	var avail := size.y if size.y > 0.0 else get_viewport_rect().size.y
-	for gap: int in [10, 4]:
+	for gap: int in [10, 4, 3]:
 		for g in _rules:
 			g.gap = gap
 		for c: int in HOLD_CELLS:

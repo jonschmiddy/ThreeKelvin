@@ -134,8 +134,8 @@ func _row(e: Dictionary) -> Control:
 	panel.add_child(pad)
 	return panel
 
-## What the ship was flying, in the vocabulary set bonuses use: manufacturer and count,
-## biggest first. Two entries is enough to name a build.
+## What the ship was flying: manufacturer and count of its parts, biggest first.
+## Two entries is enough to name a build.
 func _manufacturers_text(raw: Variant) -> String:
 	if typeof(raw) != TYPE_ARRAY:
 		return ""

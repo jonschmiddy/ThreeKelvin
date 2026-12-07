@@ -32,7 +32,7 @@ func _run() -> void:
 	await _back_out(MapGen.Development.CITY)
 	await _gone(MapGen.Development.OUTPOST)
 	await _tall_hold()
-	await _sets()
+	await _own_perk()
 	await _mine(MapGen.Development.CITY)
 	h.verdict("yardbuytest")
 	_tree.quit(h.code())
@@ -370,7 +370,7 @@ func _fits(lv: String, sale: YardSaleView) -> void:
 		var k := c as Control
 		if not k.is_visible_in_tree() or k.size.x <= 0.0 or k.size.y <= 0.0:
 			continue
-		if k is Label or k is Button or k is YardSaleView.EmptyHold or k is AttrBlock.Cells or k is HudBar.SetChip:
+		if k is Label or k is Button or k is YardSaleView.EmptyHold or k is AttrBlock.Cells:
 			if k is Label and (k as Label).text == "":
 				continue
 			var r := k.get_global_rect()
@@ -555,110 +555,43 @@ func _mine(dev: int) -> void:
 	await _until(func() -> bool: return st._cutaway == null)
 
 
-## The sale hull's set (Jon's B2, Dec 6): its chip and "KORVAN SET · N" at the right end of the COMES WITH IT
-## line, N the set you would fly after buying it (the hull and your parts of its manufacturer its mounts take); the chip
-## its own hover; nothing for an unbranded frame; a heavy grade S with four perks still fits. Why: docs/why/YardSaleView.md#the-set-it-keeps
-func _sets() -> void:
+## The sale hull's own perk (Jon, Dec 7: set bonuses gone): a Korvan hull lists Hold Fire first, from KORVAN HULL, and
+## the COMES WITH IT line holds its words alone, no set chip or SET line beside them; an unbranded frame has no own
+## perk; a heavy grade S with four perks still fits.
+func _own_perk() -> void:
 	var st := await _station(MapGen.Development.CITY)
 	var sale := await _open(st) if st != null and st._scene_ship != null else null
-	if h._ok("set: a Korvan medium A for sale opens", sale != null):
-		_set_says("set: flying the starter", sale, _parts_for(sale.hull))
-		await _close(st)
-	# every weapon mount of a Korvan heavy S Korvan, a Korvan light C for sale: its one-or-two weapon mounts cap N
-	st = await _station(MapGen.Development.OUTPOST, DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.LIGHT), 0))
-	if st != null:
-		Run.fit_chassis(&"korvan", HullData.Weight.HEAVY, 3)
-		_korvan_guns()
-		Sig.ship_changed.emit()
-		await Harness.frames(_tree, 4)
-	sale = await _open(st) if st != null and st._scene_ship != null else null
-	if h._ok("set: a Korvan light C for sale opens beside a heavy full of Korvan guns", sale != null):
-		var all := 0
-		for m in Run.installed:
-			all += 1 if m.manufacturer == &"korvan" else 0
-		var capped := _parts_for(sale.hull)
-		h._ok("set: the light's mounts cap the count (%d Korvan parts fitted, %d it takes)" % [all, capped], capped < all)
-		_set_says("set: onto fewer mounts", sale, capped)
+	if h._ok("own perk: a Korvan hull for sale opens", sale != null and sale.hull.manufacturer == &"korvan"):
+		_own_says("own perk: Korvan", sale)
 		await _close(st)
 	st = await _station(MapGen.Development.SETTLEMENT, DB.at_tier(DB.hull_for(&"", HullData.Weight.MEDIUM), 2))
 	sale = await _open(st) if st != null and st._scene_ship != null else null
-	if h._ok("set: an unbranded frame for sale opens", sale != null):
-		h._ok("set: an unbranded frame shows no chip and no SET line", sale._set_chip == null and sale._set_label == null
-			and not sale._hold_panel.find_children("*", "Control", true, false).any(func(k: Node) -> bool: return k is HudBar.SetChip))
+	if h._ok("own perk: an unbranded frame for sale opens", sale != null):
+		h._ok("own perk: an unbranded frame carries no manufacturer's own perk (%s)" % sale.hull.perk_id,
+			not bool((DB.hull_perks.get(sale.hull.perk_id, {}) as Dictionary).get("own", false)))
+		_perks_say("own perk: unbranded", sale, sale.hull)
 		await _close(st)
 	var big := DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.HEAVY), 3)
 	st = await _station(MapGen.Development.UNCLAIMED, big)
 	sale = await _open(st) if st != null and st._scene_ship != null else null
-	if h._ok("set: the heavy %s grade S opens (%d perks)" % [big.name, big.perks().size()], sale != null and big.perks().size() == 4):
-		_set_says("set: heavy S", sale, _parts_for(sale.hull))
-		_perks_say("set: heavy S", sale, sale.hull)
-		_fits("set: heavy S", sale)
+	if h._ok("own perk: the heavy %s grade S opens (%d perks)" % [big.name, big.perks().size()],
+			sale != null and big.perks().size() == 4):
+		_own_says("own perk: heavy S", sale)
+		_perks_say("own perk: heavy S", sale, sale.hull)
+		_fits("own perk: heavy S", sale)
 		await _close(st)
 
 
-## Your fitted parts of `hull`'s manufacturer, slot by slot no more than its mounts: counted here, not by the panel.
-func _parts_for(hull: HullData) -> int:
-	var n := 0
-	for sl in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
-		var have := Run.installed.filter(func(m: ModuleData) -> bool: return m.manufacturer == hull.manufacturer and m.slot == sl).size()
-		n += mini(have, hull.slots_for(sl))
-	return n
-
-
-## Every weapon mount filled with a Korvan gun.
-func _korvan_guns() -> void:
-	var guns: Array[ModuleData] = []
-	for id in DB.modules:
-		var d: ModuleData = DB.modules[id]
-		if d.manufacturer == &"korvan" and d.slot == ModuleData.Slot.WEAPON and not d.starter_only:
-			guns.append(d)
-	for i in Run.slots_for(ModuleData.Slot.WEAPON):
-		var on := Run.module_at(ModuleData.Slot.WEAPON, i)
-		if on != null:
-			Run.installed.erase(on)
-		var m := guns[i % guns.size()].duplicate(true) as ModuleData
-		m.mount = i
-		Run.installed.append(m)
-
-
-## The chip on the COMES WITH IT line, its manufacturer and the count after buying; the words beside it; the line no
-## taller than its words; the chip the thing the pointer finds there, with its own hover.
-func _set_says(lv: String, sale: YardSaleView, parts: int) -> void:
-	var chip := sale._set_chip
-	var head := sale._perk_box.get_child(0) as HBoxContainer if sale._perk_box.get_child_count() > 0 else null
-	var want := "%s SET · %d" % [DB.short_name(DB.manufacturer_name(sale.hull.manufacturer)).to_upper(), parts + 1]
-	if not h._ok("%s: the chip and %s on the COMES WITH IT line (%s)" % [lv, want, sale._set_label.text if sale._set_label != null else "none"],
-			chip != null and head != null and chip.get_parent().get_parent() == head and sale._set_label.get_parent() == head
-			and sale._set_label.text == want):
-		return
-	h._ok("%s: the chip is %s's, at %d with %d fitted" % [lv, sale.hull.manufacturer, chip.count, chip.fitted],
-		chip.manufacturer == sale.hull.manufacturer and chip.count == parts + 1 and chip.fitted == parts)
-	var words := (head.get_child(0) as Label).get_combined_minimum_size().y
-	h._ok("%s: the line adds no height (%d px, its words %d)" % [lv, head.size.y, words], head.size.y <= words + 0.5)
-	# (headless keeps no hover, so: the chip stops the pointer and nothing drawn after it that takes the pointer covers it)
-	var at := chip.get_global_rect().get_center()
-	var over: Array[String] = []
-	var after := false
-	for k in sale.find_children("*", "Control", true, false):
-		if k == chip:
-			after = true
-			continue
-		var c := k as Control
-		if after and c.is_visible_in_tree() and c.mouse_filter != Control.MOUSE_FILTER_IGNORE and c.get_global_rect().has_point(at):
-			over.append(c.get_class())
-	var mf: ManufacturerData = DB.manufacturers[sale.hull.manufacturer]
-	h._ok("%s: the chip takes the pointer, nothing over it (%s), its hover both bonuses (%s, %s)" % [lv, over, mf.set3_name, mf.set5_name],
-		over.is_empty() and chip.mouse_filter == Control.MOUSE_FILTER_STOP and chip.tooltip_text.contains(mf.set3_name)
-		and chip.tooltip_text.contains(mf.set5_name))
-	var cr := chip.get_global_rect()
-	var ruled: Array[float] = []
-	for g in sale._rules:
-		var line := g.get_global_position().y + floorf(g.size.y * 0.5)
-		if g.is_visible_in_tree() and line >= cr.position.y - 0.5 and line < cr.end.y + 0.5:
-			ruled.append(line)
-	h._ok("%s: no rule line touches the chip (%s; chip %d to %d)" % [lv, ruled, cr.position.y, cr.end.y], ruled.is_empty())
-	h._ok("%s: the chip whole on the panel (%s in %s)" % [lv, chip.get_global_rect(), sale._hold_panel.get_global_rect()],
-		sale._hold_panel.get_global_rect().encloses(chip.get_global_rect()))
+## Hold Fire on the first perk row, from KORVAN HULL; the COMES WITH IT line its one label, as before the set chip.
+func _own_says(lv: String, sale: YardSaleView) -> void:
+	var box := sale._perk_box
+	var head := box.get_child(0) as HBoxContainer if box.get_child_count() > 0 else null
+	var row := box.get_child(1) as HBoxContainer if box.get_child_count() > 1 else null
+	var got := [(row.get_child(0) as Label).text, (row.get_child(1) as Label).text] if row != null else []
+	h._ok("%s: the first perk is HOLD FIRE from KORVAN HULL (%s)" % [lv, got], sale.hull.perk_id == &"hold_fire"
+		and got == ["HOLD FIRE", "KORVAN HULL"])
+	h._ok("%s: the COMES WITH IT line holds its words alone (%d)" % [lv, head.get_child_count() if head != null else -1],
+		head != null and head.get_child_count() == 1 and (head.get_child(0) as Label).text == "COMES WITH IT")
 
 
 func _close(st: StationScreen) -> void:

@@ -13,9 +13,9 @@ static var path: String = TestRun.scratch("run", "save") if TestRun.active() els
 ## tell CONTINUE from a new run (A.S.H.'s introduction is a new run's only).
 static var restoring := false
 ## Bumped whenever the shape changes; an old file is discarded, never guessed at.
-## 49: a Probate hull's own perk is Hoard; 48: scrap is piles in the hold (`kind` "scrap" rows); 47:
-## `patch_spots` + `patch_serial`; 46: `scrap` + `scrap_seen`. Why: docs/why/SaveGame.md#version-history
-const VERSION := 49
+## 50: Korvan's and Solari's own perks are Hold Fire and Meltdown, no `hive_drones`; 49: a Probate hull's own
+## perk is Hoard; 48: scrap is piles in the hold (`kind` "scrap" rows). Why: docs/why/SaveGame.md#version-history
+const VERSION := 50
 ## The oldest file this build reads. Everything from here to VERSION must load
 ## as what it meant; see 30.
 const OLDEST_READ := 29
@@ -153,8 +153,6 @@ static func _snapshot() -> Dictionary:
 		fuel = Run.fuel,
 		dross = Run.dross.map(func(x: StringName) -> String: return String(x)),
 		whale_boon = Run.whale_boon,
-		# Cygnet 5's drones kept between fights (VERSION 44).
-		hive_drones = Array(Run.hive_drones),
 		# Contracts and standing are run state tied to this galaxy, so they live here.
 		contracts = _contracts_to(),
 		next_contract_id = Run.next_contract_id,
@@ -228,13 +226,6 @@ static func _purse_from(d: Dictionary) -> void:
 	var moved := Run.pile_purse(purse)
 	if moved > 0:
 		Run.log_line("%d scrap would not fit in the hold. It is on the pad." % moved, &"them")
-
-## Cygnet 5's kept drones (VERSION 44); a 43 save kept none.
-static func _hive_from(d: Dictionary) -> Array[int]:
-	var out: Array[int] = []
-	for x in (d.get("hive_drones", []) as Array):
-		out.append(int(x))
-	return out
 
 static func _read() -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -360,7 +351,6 @@ static func load_into_run() -> bool:
 	Run.fuel = int(d.get("fuel", 0))
 	Run.dross = _dross_from(d)
 	Run.whale_boon = bool(d.get("whale_boon", false))
-	Run.hive_drones = _hive_from(d)
 	Run.contracts = _contracts_from(d.get("contracts", []))
 	Run.next_contract_id = maxi(1, int(d.get("next_contract_id", 1)))
 	# VERSION 35; missing (a 34 save) is none, and `QuestLog` reads the map
@@ -636,15 +626,24 @@ static func _hull_from(e: Variant) -> HullData:
 	return h
 
 
-## A hull you flew (the ship, the one you are moving out of). Before VERSION 49 Probate's own perk
-## was Salvage Rack: such a hull loads with Hoard, its perk now (Jon, Dec 3). A found or shelf hull's
-## perk was rerolled, so it is left as rolled. Why: docs/why/SaveGame.md#version-history
+## A hull you flew (the ship, the one you are moving out of), with its manufacturer's own perk where an
+## older save wrote the generic one it replaced: Probate's Hoard (49, Jon, Dec 3), Korvan's Hold Fire and
+## Solari's Meltdown (50, Jon, Dec 7). A found or shelf hull's perk was rerolled, so it is left as rolled.
+## Why: docs/why/SaveGame.md#version-history
 static func _flown_from(e: Variant, save: Dictionary) -> HullData:
 	var h := _hull_from(e)
-	if int(save.get("version", VERSION)) < 49 and h.manufacturer == &"probate" \
-			and h.perk_id == &"salvage_rack":
-		h.perk_id = &"hoard"
+	var v := int(save.get("version", VERSION))
+	for row: Array in OWN_PERK_FROM:
+		if v < int(row[0]) and h.manufacturer == row[1] and h.perk_id == row[2]:
+			h.perk_id = row[3]
 	return h
+
+## [first version with it, manufacturer, the perk before, its own perk now], for `_flown_from`.
+const OWN_PERK_FROM: Array = [
+	[49, &"probate", &"salvage_rack", &"hoard"],
+	[50, &"korvan", &"baffled_vents", &"hold_fire"],
+	[50, &"solari", &"overspec_reactor", &"meltdown"],
+]
 
 # ----------------------------------------------------------------- map nodes
 

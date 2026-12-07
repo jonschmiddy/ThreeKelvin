@@ -19,7 +19,7 @@ static func resolve(c: CardData, cb: Combat, from_charge: bool) -> void:
 	_launch(c, cb)
 	_defend(c, cb, spent)
 	# After everything that reads heat: Thermal Purge once zeroed the gauge, then hit for 2.
-	heat_blast(_vent(c, cb), cb)
+	_vent(c, cb)
 	_repair(c, cb)
 	_after(c, cb, from_charge)
 	Sig.resources_changed.emit()
@@ -200,15 +200,3 @@ static func _vent(c: CardData, cb: Combat) -> int:
 ## you cross, then vent or burn. Already over still counts.
 static func flashpoint_live(c: CardData) -> bool:
 	return c.flashpoint > 0 and Run.heat + c.heat_now() > Run.heat_cap()
-
-
-## Solari 3 (Heat Blast): any vent from any card hits for half the heat shed, rounded up.
-## Why: docs/why/CardResolver.md#heat-blast
-static func heat_blast(shed: int, cb: Combat) -> void:
-	if shed <= 0 or not Run.has_set(&"solari", 3):
-		return
-	cb.damage_enemy(heat_blast_damage(shed), 1, "Heat Blast")
-
-
-static func heat_blast_damage(shed: int) -> int:
-	return (shed + 1) / 2

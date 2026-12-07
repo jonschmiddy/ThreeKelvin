@@ -479,7 +479,7 @@ func _check_layouts() -> void:
 		_ok("%s: the mounts line carries the hand and the deck (%s)" % [wname, cut._mount_line.text.replace("
 ", " / ")],
 			cut._mount_line.text.contains("A TURN") and cut._mount_line.text.contains("IN THE DECK"))
-		_ok("%s: the perks and set chips are in the left panel (%d pieces)" % [wname, cut._perks.get_child_count()],
+		_ok("%s: the perks are in the left panel (%d pieces)" % [wname, cut._perks.get_child_count()],
 			cut._perks.get_child_count() > 0 and left.encloses(cut._perks.get_global_rect()))
 		_ok("%s: MALFUNCTIONS · 2 IN YOUR DECK is in it (%s)" % [wname, cut._dross.text],
 			cut._dross.is_visible_in_tree() and cut._dross.text.contains("2") and left.encloses(cut._dross.get_global_rect()))
@@ -579,8 +579,8 @@ func _check_layouts() -> void:
 
 
 ## THE HULL'S PERKS, ONE ROW EACH (Jon's B, Dec 6): the name left, where it comes from right (the sale panel's
-## words, `Widgets.perk_source`), the set chips and MALFUNCTIONS kept, the hover the box's; on a light, a medium A,
-## a heavy and the heavy S's four, nothing on the left panel over anything else. Why: docs/why/ShipScreen.md#perk-corner
+## words, `Widgets.perk_source`), Hold Fire first, no set chips (Dec 7), MALFUNCTIONS kept, the hover the box's;
+## on a light, a medium A, a heavy and the heavy S's four, nothing on the left panel over anything else. Why: docs/why/ShipScreen.md#perk-corner
 func _check_perk_rows() -> void:
 	for c in [["light C", HullData.Weight.LIGHT, 0], ["medium A", HullData.Weight.MEDIUM, 2],
 			["heavy C", HullData.Weight.HEAVY, 0], ["heavy S", HullData.Weight.HEAVY, 3]]:
@@ -616,9 +616,9 @@ func _check_perk_rows() -> void:
 			right_end = right_end and src.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and r.mouse_filter == Control.MOUSE_FILTER_IGNORE 				and src.mouse_filter == Control.MOUSE_FILTER_IGNORE and absf(src.get_global_rect().end.x - cut._perks.get_global_rect().end.x) < 0.5
 		_ok("%s: the sources sit at the panel's right edge, the rows pass the pointer to the box's one hover" % wname,
 			right_end and cut._perks.mouse_filter == Control.MOUSE_FILTER_STOP and cut._perks.tooltip_text != "")
-		var chips := cut._perks.find_children("*", "Control", true, false).filter(func(k: Node) -> bool: return k is HudBar.SetChip)
-		_ok("%s: the set chip row and MALFUNCTIONS kept (%d chips; %s)" % [wname, chips.size(), cut._dross.text],
-			not chips.is_empty() and cut._dross.is_visible_in_tree())
+		_ok("%s: Hold Fire first, the perk rows all the box holds, MALFUNCTIONS kept (%d of %d; %s)" % [wname,
+			cut._perks.get_child_count(), rows.size(), cut._dross.text], perks[0] == &"hold_fire"
+			and cut._perks.get_child_count() == rows.size() and cut._dross.is_visible_in_tree())
 		var clash := _panel_clash(cut)
 		_ok("%s: nothing on the left panel overlaps or leaves it (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
 			clash.is_empty())
@@ -629,7 +629,7 @@ func _check_perk_rows() -> void:
 		await _settle()
 
 
-## Every word (its ink, not its box), button, set chip, gauge row and the hold on the left panel, pairwise: what
+## Every word (its ink, not its box), button, gauge row and the hold on the left panel, pairwise: what
 ## overlaps, and what leaves the panel.
 func _panel_clash(cut: CutawayView) -> Array[String]:
 	var pr := cut._hold_panel.get_global_rect()
@@ -639,7 +639,7 @@ func _panel_clash(cut: CutawayView) -> Array[String]:
 		var k := c as Control
 		if not k.is_visible_in_tree() or k.size.x <= 0.0 or k.size.y <= 0.0 or cut._hold.is_ancestor_of(k):
 			continue
-		if not (k is Label or k is Button or k is HudBar.SetChip or k is AttrBlock.Cells or k is HoldGrid):
+		if not (k is Label or k is Button or k is AttrBlock.Cells or k is HoldGrid):
 			continue
 		var r := k.get_global_rect()
 		if k is Label:

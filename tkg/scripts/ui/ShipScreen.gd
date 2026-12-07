@@ -599,36 +599,8 @@ func _close_rename() -> void:
 ## Why: docs/why/ShipScreen.md#perk-corner
 static func fill_perks(box: Control, right: bool, inline: bool = false) -> void:
 	Widgets.clear(box)
-	# --- WHAT YOU HAVE BECOME, above what the hull came with.
-	# Perks (from the frame) and set chips (assembled) share a corner as always-on effects.
-	# Shows only what applies now, unlike the removed set-bonus ladder.
+	# The hull's perks, always on; the set chips that stood above them went with the sets (Jon, Dec 7).
 	# Why: docs/why/ShipScreen.md#perk-corner
-	var live := HBoxContainer.new()
-	live.add_theme_constant_override("separation", 3)
-	live.size_flags_horizontal = Control.SIZE_SHRINK_END if right else Control.SIZE_SHRINK_BEGIN
-	for mid in DB.manufacturers:
-		var have := Run.manufacturer_count(mid)
-		# One toward a set is enough to show a chip, counting the hull, to match
-		# `manufacturer_count`.
-		# Why: docs/why/ShipScreen.md#perk-corner
-		var parts := 0
-		for inst in Run.installed:
-			if inst.manufacturer == mid:
-				parts += 1
-		if have < 1:
-			continue
-		var mk: ManufacturerData = DB.manufacturers[mid]
-		var chip := HudBar.SetChip.new()
-		chip.manufacturer = mid
-		chip.mark = mk.colour
-		chip.field = mk.field
-		# ITS OWN HOVER, unlike the perk labels beside it: a chip is one fact and
-		# has room to state itself -- `setup` gives it that, panel and all.
-		chip.mouse_filter = Control.MOUSE_FILTER_STOP
-		chip.setup(have, parts)
-		live.add_child(chip)
-	if live.get_child_count() > 0:
-		box.add_child(live)
 	var names: Array[String] = []
 	for pid in Run.hull.perks():
 		var pd: Dictionary = DB.hull_perks.get(pid, {})

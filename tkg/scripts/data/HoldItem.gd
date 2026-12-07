@@ -7,7 +7,7 @@ extends Resource
 
 @export var name: String = ""
 
-## Hold cells are separate from hardpoints, or cell counts leak into set bonuses and the sim.
+## Hold cells are separate from hardpoints, or cell counts leak into the fitted build and the sim.
 ## Not keyed to rarity, so packing is a physical budget, not a second power budget.
 ## Why: docs/why/ModuleData.md#hold-size
 
