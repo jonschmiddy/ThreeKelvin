@@ -92,8 +92,17 @@ func _seed_manufacturers() -> void:
 		m.field = Color(r[4])
 		m.identity = r[5]
 		m.backstory = BACKSTORY.get(m.id, "")
+		m.lore = PackedStringArray(LORE.get(m.id, []))
 		manufacturers[m.id] = m
 	_colour_arg()
+
+## The yard's two lines on each made manufacturer, who they are and how they fight (Jon, Dec 7, idea G).
+## Why: docs/why/YardBand.md#rest-band
+const LORE := {
+	&"korvan": ["A shipbuilder still using a dead navy's designs.", "Fights with plain cold guns and slow, heavy shots."],
+	&"solari": ["A shipyard whose ships can burn their own hulls.", "Fights with guns that hit harder as the ship heats up."],
+	&"probate": ["All the old wreck buyers, joined into one company.", "Builds its ships from wrecks long lost to time."],
+}
 
 ## Kept out of the table above: paragraphs in positional array indices are unmergeable.
 ## Keyed by id so a missing entry is blank, not a shifted column.

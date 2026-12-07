@@ -1,10 +1,10 @@
 extends Node
 
-## WHAT A SHIP COMES WITH, BOX-TESTED (Jon's B2, Nov 12): every open manufacturer's three
-## ships picked in turn; the band's words, emblem, stack, LAUNCH and chips clear
-## of each other and inside the band; the fitted list is what launches; the
-## weapons on the hull and its sharp copy. `-- sheet=YardInfoFit`
-## Why: docs/why/ChassisSelect.md#what-a-ship-comes-with
+## WHAT A SHIP COMES WITH, BOX-TESTED (Jon's B2, Nov 12): every open manufacturer's three ships picked, and
+## its band with nothing picked (Jon's G, Dec 7), an unmade one's in developer mode, a fresh profile's locked and
+## COMING SOON bands; every word, emblem, stack, LAUNCH and chip clear of each other and inside the band; the
+## fitted list is what launches; the weapons on the hull and its sharp copy. `-- sheet=YardInfoFit`
+## Why: docs/why/ChassisSelect.md#what-a-ship-comes-with, docs/why/YardBand.md#rest-band
 
 var harness := Harness.new()
 
@@ -31,21 +31,85 @@ func _run() -> void:
 		_finish(dev_was)
 		return
 	var picks := 0
+	var rests := 0
 	var bad := 0
 	for m: StringName in DB.STARTABLE:
 		cs._select(DB.STARTABLE.find(m))
+		cs.deselect()
+		await Harness.frames(get_tree(), 3)
 		if not cs.open():
+			# an unmade manufacturer in developer mode: tarps, its badge by name, COMING SOON
+			bad += _fit(cs, "%s under tarps (dev)" % m)
+			_ok("%s under tarps (dev): its name, COMING SOON, no lore" % m, _says(cs, DB.manufacturer_name(m).to_upper())
+				and _says(cs, "COMING SOON") and not _says(cs, "SELECT A SHIP"))
 			continue
+		bad += _fit(cs, "%s, nothing picked" % m)
+		_rest_words(cs, DB.manufacturers[m])
+		rests += 1
 		for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
 			cs._pick_weight(w)
 			await Harness.frames(get_tree(), 3)
 			var tag := "%s %s" % [m, HullData.weight_name(w)]
 			bad += _fit(cs, tag)
 			_loadout(cs, w, tag)
+			_ok("%s: picked, no one-liner under the ship's name (Jon's B, Dec 7)" % tag,
+				not _says(cs, (DB.manufacturers[m] as ManufacturerData).identity.to_upper()))
 			picks += 1
-	print("  yardinfofit: %d picks, %d boxes out of place" % [picks, bad])
+		cs.deselect()
+	_ok("every open manufacturer's band with nothing picked was checked (%d)" % rests, rests >= 3)
+	bad += await _locked_bands()
+	print("  yardinfofit: %d picks, %d rest bands, %d boxes out of place" % [picks, rests, bad])
 	_ok("every open manufacturer's three ships were picked (%d)" % picks, picks >= 3)
 	_finish(dev_was)
+
+
+## The badge's name, the two lines of lore, the bonus's name over its rule, SELECT A SHIP; no LAUNCH.
+func _rest_words(cs: ChassisSelect, m: ManufacturerData) -> void:
+	var bonus: Dictionary = DB.hull_perks.get(DB.hull_bonus(m.id), {})
+	var lore := true
+	for ln in m.lore:
+		lore = lore and _says(cs, ln.to_upper())
+	_ok("%s, nothing picked: its name, its lore (%d lines), %s and its rule, SELECT A SHIP, no LAUNCH" % [m.id,
+		m.lore.size(), bonus.get("name", "no bonus")], _says(cs, m.name.to_upper()) and m.lore.size() == 2 and lore
+		and not bonus.is_empty() and _says(cs, str(bonus.name).to_upper()) and _says(cs, str(bonus.text).to_upper())
+		and _says(cs, "SELECT A SHIP") and not cs._band.key.visible)
+
+
+## A fresh profile, developer mode off: Solari locked (the ??? box, LOCKED MANUFACTURER, its unlock line)
+## and Redline unmade (COMING SOON), each band's words inside it and clear of each other.
+func _locked_bands() -> int:
+	DevMode.enabled = false
+	var f := FileAccess.open(RunHistory.path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": RunHistory.VERSION, "runs": []}))
+	f.close()
+	Router.new_run(4242)
+	await Harness.frames(get_tree(), 6)
+	var cs := Router.current as ChassisSelect
+	if not _ok("a fresh profile opens the hull pick", cs != null):
+		return 1
+	var bad := 0
+	for c in [[&"solari", Unlocks.lock_line(&"solari").to_upper()], [&"redline", "COMING SOON"]]:
+		var m: StringName = c[0]
+		cs._select(DB.STARTABLE.find(m))
+		await Harness.frames(get_tree(), 3)
+		bad += _fit(cs, "%s locked" % m)
+		var empty := false
+		for e in cs._band.find_children("*", "Control", true, false):
+			empty = empty or (e is YardInfo.BigEmblem and (e as YardInfo.BigEmblem).manufacturer == null)
+		_ok("%s locked: the ??? box, LOCKED MANUFACTURER, \"%s\", no lore" % [m, c[1]], not cs.open() and empty
+			and _says(cs, "???") and _says(cs, "LOCKED MANUFACTURER") and _says(cs, String(c[1]))
+			and not _says(cs, "SELECT A SHIP") and not _says(cs, DB.manufacturer_name(m).to_upper()))
+	return bad
+
+
+## Does a band word say `s`? A stacked label's lines read as one line.
+func _says(cs: ChassisSelect, s: String) -> bool:
+	for c in cs._band.find_children("*", "Label", true, false):
+		var l := c as Label
+		if l.is_visible_in_tree() and l.text.replace("
+", " ").contains(s):
+			return true
+	return false
 
 
 func _finish(dev_was: bool) -> void:
@@ -65,9 +129,10 @@ func _fit(cs: ChassisSelect, when: String) -> int:
 		if c is Label and (c as Label).text.strip_edges() != "":
 			boxes.append(_ink(c as Label))
 			names.append((c as Label).text.left(20))
-		elif c is YardInfo.DeckStack or c is YardInfo.Emblem or c is Button:
+		elif c is YardInfo.DeckStack or c is YardInfo.Emblem or c is YardInfo.BigEmblem or c is Button:
 			boxes.append(c.get_global_rect())
-			names.append((c as Button).text if c is Button else String(c.get_script().get_global_name()))
+			names.append((c as Button).text if c is Button else ("emblem" if c is YardInfo.BigEmblem
+				else String(c.get_script().get_global_name())))
 	var band := Rect2(YardBand.BAND)
 	var bad := 0
 	for i in boxes.size():
@@ -77,7 +142,9 @@ func _fit(cs: ChassisSelect, when: String) -> int:
 			_ok("%s: %s inside the band (%s in %s)" % [when, names[i], boxes[i], band], false)
 		for j in range(i + 1, boxes.size()):
 			var r := boxes[i].intersection(boxes[j])
-			if r.size.x > 0.0 and r.size.y > 0.0:
+			# (a locked set's ??? is written in its empty emblem box, on purpose)
+			var inside := names[i] == "emblem" and names[j] == "???" and boxes[i].encloses(boxes[j])
+			if r.size.x > 0.0 and r.size.y > 0.0 and not inside:
 				bad += 1
 				_ok("%s: %s clear of %s" % [when, names[i], names[j]], false)
 	return bad
@@ -126,9 +193,20 @@ static func _in_strip(c: Node) -> bool:
 
 ## A label's box as its text is set, not its control's.
 static func _ink(l: Label) -> Rect2:
-	var f := UITheme.pixel_font()
+	var f := l.get_theme_font(&"font")
 	var px := l.get_theme_font_size(&"font_size")
 	var w := f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	if l.text.contains("
+"):
+		# stacked lines (the rest band's badge, lore, SELECT A SHIP): the widest, aligned as drawn, at its pitch
+		var ls := l.text.split("
+")
+		w = 0.0
+		for ln in ls:
+			w = maxf(w, f.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+		var x := l.global_position.x + (l.size.x - w) / 2.0 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER 			else l.global_position.x
+		var pitch := f.get_height(px) + float(l.get_theme_constant(&"line_spacing"))
+		return Rect2(Vector2(x, l.global_position.y), Vector2(w, (ls.size() - 1) * pitch + float(px) + 2.0))
 	if l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.custom_minimum_size.x > 0.0:
 		var n := YardInfo.lines(l.text, int(l.custom_minimum_size.x))
 		# A label set to its own pitch (the perk, at the parts' 11 px: `YardInfo.PERK_SPACING`) is

@@ -194,7 +194,7 @@ func _show_band() -> void:
 	elif shown >= 0:
 		_band.show_ship(m, shown == _picked, _yard.tie_point(shown as HullData.Weight), launchable())
 	else:
-		_band.show_rest()
+		_band.show_rest(m)
 	_band.arm(_picked >= 0)
 
 

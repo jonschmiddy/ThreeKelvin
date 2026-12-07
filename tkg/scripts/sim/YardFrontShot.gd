@@ -1,9 +1,9 @@
 extends Node
 
 ## Stills of the banner shipyard as a player sees it: rest, picked, pointed at,
-## the tarps, a tarp pointed at and clicked (nothing answers), and with `dev` every other set's heavy picked (or its tarps, unfinished).
-## `-- sheet=YardFrontShot out=<dir> [dev|nodev]`; needs a window.
-## `nodev` shows a fresh profile's banners from the editor binary.
+## the tarps, a tarp pointed at and clicked (nothing answers), an unmade set's COMING SOON, and with `dev` every
+## other set with nothing picked (its badge, lore and bonus) and its heavy picked (or its tarps, unfinished).
+## `-- sheet=YardFrontShot out=<dir> [dev|nodev]`, needs a window; `nodev`: a fresh profile's banners from the editor.
 ## `set=<id> [won=<id>]`: one still of that set settled, on a record won up to `won` (the scratch profile's).
 
 var _out := ""
@@ -58,11 +58,18 @@ func _run() -> void:
 	cs._pick_weight(HullData.Weight.LIGHT)
 	await _secs(0.6)
 	_shot("7_locked_tarp_clicked")
+	cs._select(DB.STARTABLE.find(&"redline"))
+	await _secs(2.5)
+	_shot("7b_coming_soon")
 	if DevMode.enabled:
 		for i in DB.STARTABLE.size():
 			if DB.STARTABLE[i] == &"korvan":
 				continue
 			cs._select(i)
+			if cs.open():
+				cs.deselect()
+				await _secs(0.6)
+				_shot("8_%s_rest" % DB.STARTABLE[i])
 			cs._pick_weight(HullData.Weight.HEAVY)
 			# an unfinished manufacturer's tarps (Jon, Dec 3) are shot settled, not mid-drop
 			await _secs(0.6 if cs.open() else 2.5)

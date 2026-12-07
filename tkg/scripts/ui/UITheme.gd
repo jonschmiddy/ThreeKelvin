@@ -100,6 +100,20 @@ static func pixel_font() -> FontFile:
 	_face = f
 	return _face
 
+static var _bold: FontFile = null
+
+## The same face's bold, loaded once and as crisp, for a word that has to be seen (the yard's SELECT A SHIP).
+static func bold_font() -> FontFile:
+	if _bold != null:
+		return _bold
+	var f: FontFile = load("res://assets/fonts/Silkscreen-Bold.ttf")
+	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	f.hinting = TextServer.HINTING_NONE
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	f.force_autohinter = false
+	_bold = f
+	return _bold
+
 ## Flavour grey, about 3:1 against PANEL: it recedes, being something the player never has
 ## to read.
 ## Why: docs/why/UITheme.md#quote-colour

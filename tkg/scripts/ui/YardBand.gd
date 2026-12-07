@@ -30,6 +30,22 @@ const LOCK_INK := Color8(195, 210, 226)
 const LOCK_DIM := Color8(107, 125, 148)
 ## The hardpoints, in the hull picker's order.
 const SLOTS := [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]
+## Nothing picked (Jon's G, Dec 7): every block centres on the band's middle row; the badge at the left
+## column, its name stacked to the emblem's right, the lore and the bonus from TEXT_X.
+## Why: docs/why/YardBand.md#rest-band
+const MID_Y := 465.0
+const BADGE_PX := 4
+const NAME_X := COL_L + 11 * BADGE_PX + 10
+const NAME_PITCH := 18
+const TEXT_X := 262
+const TEXT_W := 450
+const PITCH := 12
+## The air between the lore and the bonus.
+const LORE_GAP := 8
+## SELECT A SHIP: three times the font's own 8 px, bold, yellow (Jon: "something bold for people to see").
+const ASK_PX := 24
+const ASK_PITCH := 28
+const ASK := Color("#ffd447")
 
 var key: LaunchKey
 var block: AttrBlock = null
@@ -110,13 +126,108 @@ func _clear() -> void:
 	queue_redraw()
 
 
-## Nothing picked: the one instruction, large, and the quiet line under it.
-func show_rest() -> void:
+## Nothing picked: who the manufacturer is (its badge and two lines of lore), its hulls' one bonus,
+## and SELECT A SHIP where LAUNCH will stand (Jon's G, Dec 7). Why: docs/why/YardBand.md#rest-band
+func show_rest(m: ManufacturerData = null) -> void:
 	_clear()
-	# (centred where it was under the old key: the plate's box test measured it there)
-	var cx := (BAND.position.x + CHIPS_AT.x) / 2
-	_centred("SELECT A SHIP", UITheme.FS_HEAD, cx, (BAND.position.y + BAND.end.y) / 2 - 8, REST)
 	key.set_on(false)
+	if m == null:
+		return
+	var right := _badge(m)
+	var x := maxi(TEXT_X, right + 16)
+	var lore := "
+".join(m.lore).to_upper()
+	var bonus: Dictionary = DB.hull_perks.get(DB.hull_bonus(m.id), {})
+	var rule := _wrapped(str(bonus.get("text", "")).to_upper(), UITheme.FS_SMALL, TEXT_W)
+	var n_lore := 0 if lore == "" else m.lore.size()
+	var n_bonus := 0 if bonus.is_empty() else 1 + rule.count("
+") + 1
+	var h := (n_lore + n_bonus) * PITCH + (LORE_GAP if n_lore > 0 and n_bonus > 0 else 0)
+	var y := int(MID_Y - h / 2.0)
+	if n_lore > 0:
+		lines(lore, UITheme.FS_SMALL, x, y, PITCH, ICE)
+		y += n_lore * PITCH + LORE_GAP
+	if n_bonus > 0:
+		word(str(bonus.name).to_upper(), UITheme.FS_SMALL, x, y, m.colour)
+		lines(rule, UITheme.FS_SMALL, x, y + PITCH, PITCH, ICE)
+	_ask()
+
+
+## The emblem, large, and the name stacked in two lines to its right, both on the middle row; the name's right edge.
+func _badge(m: ManufacturerData) -> int:
+	var em := YardInfo.BigEmblem.new()
+	em.manufacturer = m
+	em.set_px(BADGE_PX)
+	em.position = Vector2(COL_L, MID_Y - 22.0)
+	add_word_node(em)
+	var nm := two_lines(m.name.to_upper(), UITheme.FS_HEAD)
+	var l := lines(nm, UITheme.FS_HEAD, NAME_X, int(MID_Y - NAME_PITCH), NAME_PITCH, m.colour)
+	return NAME_X + int(ceilf(l.size.x))
+
+
+## SELECT A SHIP in bold where LAUNCH will stand, a one-font-pixel shadow under it.
+func _ask() -> void:
+	var f := UITheme.bold_font()
+	var s := "SELECT
+A SHIP"
+	var cx := KEY.position.x + KEY.size.x / 2.0
+	var l := lines(s, ASK_PX, 0, int(MID_Y - ASK_PITCH) - 2, ASK_PITCH, ASK, f)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position.x = floorf(cx - l.size.x / 2.0)
+	l.add_theme_color_override(&"font_shadow_color", Color(0.0, 0.0, 0.0, 0.6))
+	l.add_theme_constant_override(&"shadow_offset_x", 0)
+	l.add_theme_constant_override(&"shadow_offset_y", 3)
+
+
+## Lines of `s` (split on newlines) as one label at `pitch`, sized to its widest line.
+func lines(s: String, px: int, x: int, y: int, pitch: int, col: Color, font: Font = null) -> Label:
+	var f: Font = font if font != null else UITheme.pixel_font()
+	var l := word(s, px, x, y, col)
+	if font != null:
+		l.add_theme_font_override(&"font", f)
+	l.add_theme_constant_override(&"line_spacing", pitch - int(f.get_height(px)))
+	var w := 0.0
+	for ln in s.split("
+"):
+		w = maxf(w, f.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	l.size = Vector2(ceilf(w), l.get_combined_minimum_size().y)
+	return l
+
+
+## A name split into the two lines whose wider line is narrowest ("KORVAN" over "HEAVY WORKS").
+static func two_lines(s: String, px: int) -> String:
+	var f := UITheme.pixel_font()
+	var words := s.split(" ", false)
+	var out := s
+	var best := INF
+	for i in range(1, words.size()):
+		var a := " ".join(words.slice(0, i))
+		var b := " ".join(words.slice(i))
+		var w := maxf(f.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x,
+			f.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+		if w < best:
+			best = w
+			out = a + "
+" + b
+	return out
+
+
+## `s` broken into lines no wider than `w`, joined by newlines.
+static func _wrapped(s: String, px: int, w: int) -> String:
+	var f := UITheme.pixel_font()
+	var out: Array[String] = []
+	var line := ""
+	for wd in s.split(" ", false):
+		var t := wd if line == "" else line + " " + wd
+		if line != "" and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w:
+			out.append(line)
+			line = wd
+		else:
+			line = t
+	if line != "":
+		out.append(line)
+	return "
+".join(out)
 
 
 ## The ship on the stands, read off the live refit (`Run`), so the block and
@@ -142,15 +253,25 @@ func show_ship(m: ManufacturerData, chosen: bool, at: Vector2, launchable: bool)
 	queue_redraw()
 
 
-## A set under tarps: ??? and the game's own lock line, or its name where it is named (`Unlocks.named`).
+## A set under tarps (Jon, Dec 7): the empty ??? box and LOCKED MANUFACTURER where the badge goes, or the
+## badge where it is named (`Unlocks.named`: an unmade one in developer mode), and the game's own lock
+## line (COMING SOON for an unmade one) centred in the band, so LAUNCH keeps its spot.
+## Why: docs/why/YardBand.md#rest-band
 func show_locked(m: StringName, at: Vector2) -> void:
 	_clear()
 	tie = at
-	var named := Unlocks.named(m)
-	var full := DB.manufacturer_name(m)
-	word(DB.short_name(full).to_upper() if named else "???", UITheme.FS_HEAD, COL_L, ROW0, MINT)
-	word(full.to_upper() if named else "LOCKED MANUFACTURER", UITheme.FS_SMALL, COL_L, ROW0 + 24, COLD)
-	word(Unlocks.lock_line(m).to_upper(), UITheme.FS_SMALL, COL_A, ROW0 + 8, LOCK_INK)
+	if Unlocks.named(m):
+		_badge(DB.manufacturers[m])
+	else:
+		var em := YardInfo.BigEmblem.new()
+		em.set_px(BADGE_PX)
+		em.position = Vector2(COL_L, MID_Y - 22.0)
+		add_word_node(em)
+		_centred("???", UITheme.FS_HEAD, COL_L + 11 * BADGE_PX / 2, int(MID_Y - 9.0), MINT)
+		lines(two_lines("LOCKED MANUFACTURER", UITheme.FS_HEAD), UITheme.FS_HEAD, NAME_X, int(MID_Y - NAME_PITCH),
+			NAME_PITCH, LOCK_DIM)
+	var cx := BAND.position.x + BAND.size.x / 2
+	_centred(Unlocks.lock_line(m).to_upper(), UITheme.FS_HEAD, cx, int(MID_Y - 9.0), LOCK_INK)
 	key.set_on(false)
 	queue_redraw()
 

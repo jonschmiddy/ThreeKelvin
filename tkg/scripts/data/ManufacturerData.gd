@@ -11,3 +11,6 @@ extends Resource
 ## Company, not mechanics: `identity` says what flying them does, and the choice is an allegiance.
 @export_multiline var backstory: String = ""
 @export_multiline var identity: String = ""
+## Two short lines on who they are and how they fight, for the yard's band with no ship picked (Jon, Dec 7).
+## Empty for a manufacturer whose ships are not made yet. Why: docs/why/YardBand.md#rest-band
+@export var lore: PackedStringArray = PackedStringArray()
