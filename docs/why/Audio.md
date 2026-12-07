@@ -813,8 +813,13 @@ only for a pointer jittering on the glass's edge.
 Jon, Dec 6, on the Ship Sounds page: the hold's pick-up, drop and turn (`hold_lift`, `hold_stow`, `hold_turn`) are
 "C Padded Case" take 3, a padded case set down on foam, at -12 dB from the page's level. They are ElevenLabs takes
 (`tk-scratch/hold-sound/takes/{lift,stow,turn}/C3.wav`, prompts in `takes/gen.py` and `gen.json`), trimmed by
-`hold-sound/measure.py` to 0.224, 0.365 and 0.203 s, 44.1 kHz 16-bit stereo, the -12 dB baked in against the old
+`hold-sound/measure.py` (at first 0.224, 0.365 and 0.203 s), 44.1 kHz 16-bit stereo, the -12 dB baked in against the old
 files' loudest 50 ms, so every call keeps its own pitch spread and no level changes in code. The synthesised ones
 in `audio/sfx2.py` stay as the reference; `build.py`'s `HELD_SFX` keeps a rebuild from copying them back. The
 old `hold_stow_2` and `hold_stow_3` round robins are gone, or they would have kept turning up among the new take.
+
+Refined the same day after Jon heard them (`tk-scratch/hold-sound/fix_ticks.py` and the steps after it): the drop,
+"SOFT, HEAVY", has the three small 1.5-3 kHz ticks after its thud filtered out, a 2 kHz low-pass on the hit's noise
+burst, then down 3 semitones with a +4 dB shelf at 160 Hz, at the same loudness (0.434 s); the pick-up is cut at
+0.13 s with a fade, before a tick that landed on quick drops. The turn is the take as it was.
 

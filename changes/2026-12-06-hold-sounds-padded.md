@@ -1,1 +1,1 @@
-- **Changed** — The hold's pick-up, drop and turn sounds are softer: a padded case on foam.
+- **Changed** — The hold's pick-up, drop and turn sounds are softer: a padded case on foam, the drop a soft, heavy thud.
