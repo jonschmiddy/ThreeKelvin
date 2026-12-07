@@ -441,7 +441,7 @@ func _fight(cb: Combat) -> void:
 				"pass":
 					# Policy finishes the turn: the shot clock's escape hatch.
 					while cb.choosing > 0:
-						cb.choose(cb.best_choice())
+						cb.choose(policy.choice(cb))
 					var best := policy.best_card(cb)
 					while best >= 0 and not cb.finished:
 						cb.play(best)

@@ -1402,6 +1402,11 @@ step "Probate patching: the rule, the 3/4 cap, spots that follow hull, the save 
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet patchtest 300 	"a Probate hull patches +5 for 5 scrap to 3/4 in the cutaway only, spots and plates save" 	"patching is wrong" 	--headless --path "$PROJECT" -- sheet=PatchTest
 }
 
+unit_pilotpicktest() {
+step "The sim pilot: a discard or decommission gives up the card worth least; Probate keeps its piles"
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet pilotpicktest 120 	"the pilot drops its weakest card, and a Probate hold's piles never count toward its four things" 	"the sim pilot picks wrong" 	--headless --path "$PROJECT" -- sheet=PilotPickTest
+}
+
 unit_shipdrifttest() {
 step "The ship does not slide when a module comes off"
 ALLOW_EXTRA="$GATE_LEAKS" GATE_LABEL=shipdrift gate_sheet shipdrifttest 300 \

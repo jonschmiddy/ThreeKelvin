@@ -767,7 +767,7 @@ func _play_out(cb: Combat) -> int:
 			acted = false
 			# Answer a pending pick first: nothing is playable while one is open.
 			while cb.choosing > 0:
-				cb.choose(cb.best_choice())
+				cb.choose(policy.choice(cb))
 				acted = true
 			var best := policy.best_card(cb)
 			if best >= 0:

@@ -150,6 +150,20 @@ func best_card(cb: Combat) -> int:
 	return best
 
 
+## A discard or decommission gives up a malfunction, else the card worth least now.
+## Why: docs/why/Policy.md#hand-choices
+func choice(cb: Combat) -> int:
+	var pick := -1
+	var lowest := INF
+	for i in cb.hand.size():
+		var c := cb.hand[i]
+		var v := -1000.0 if c.unplayable else score(c, cb) + 0.1 * float(c.energy)
+		if v < lowest:
+			lowest = v
+			pick = i
+	return pick
+
+
 ## Lock on before attacking, brace against telegraphed damage, vent before
 ## overheating, and never overheat unless it secures a kill.
 func score(c: CardData, cb: Combat) -> float:
@@ -242,13 +256,26 @@ func manage_cargo() -> void:
 		# Re-place through `place_in_hold` so it gets a cell; a bare append overlaps the hold.
 		if not Run.place_in_hold(it):
 			_shed(it)
-	while Run.cargo.size() > HOLD_LIMIT:
-		var cheapest: HoldItem = Run.cargo[0]
-		for it2 in Run.cargo:
-			if _worth(it2) < _worth(cheapest):
-				cheapest = it2
-		_shed(cheapest)
+	_shed_to_limit()
 	patch_hull()
+
+
+## A Probate pilot's piles are its repair stock, so they never count toward HOLD_LIMIT.
+## Why: docs/why/Policy.md#cargo-policy
+func _shed_to_limit() -> void:
+	var probate := Run.is_probate()
+	while true:
+		var counted := 0
+		var cheapest: HoldItem = null
+		for it in Run.cargo:
+			if probate and it is ScrapPile:
+				continue
+			counted += 1
+			if cheapest == null or _worth(it) < _worth(cheapest):
+				cheapest = it
+		if counted <= HOLD_LIMIT:
+			return
+		_shed(cheapest)
 
 
 ## A Probate pilot patches every spot the rule allows (Dec 1), through the one rule the cutaway asks.

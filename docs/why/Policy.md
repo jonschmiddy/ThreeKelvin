@@ -141,6 +141,14 @@ number the sim reports would have moved for a reason no player has. When to
 spend scrap on cards and when to keep it for patches is the balance step's
 work (plan step 6).
 
+Dec 7, the Probate balance study: a Probate pilot's piles no longer count toward
+`HOLD_LIMIT` and are never shed to meet it (`_shed_to_limit`). The limit is a
+behaviour about parts and crates. Counting piles in it, main's pilot threw about 66
+scrap a run over the side and reached the Custodian with about 10, so Hoard and the
+pile cards did nothing there. Without the count it threw 4 and reached the Custodian
+with 103. Piles still take cells, so a full hold still turns scrap away. Other pilots
+are unchanged: their totes still count and are still shed first.
+
 ## Human pilot
 
 Above `var human: bool = false`:
@@ -301,6 +309,22 @@ it planned 1 heat short. The ceiling dropped whenever the enemy had 30 hull or l
 so a losing ship burned its last hull on cards that did not kill; it now lifts only
 for a card that finishes the enemy (`_kills`). And every energy card scored 95
 whatever the heat; one that would take you over the cap now scores as its other half.
+
+## Hand choices
+
+Dec 7, the Probate balance study (tk-scratch/probate-balance/STUDY.md, Jon's YES to
+porting it). The sim and the bot answered a discard or decommission with
+`Combat.best_choice`, which takes a malfunction and otherwise the card with the
+highest energy cost: in most hands that is the best gun. A player gives up the card
+they least want to play. `choice()` takes a malfunction first, then the card `score()`
+ranks lowest right now, with energy cost as a small tiebreak.
+
+It matters for the manufacturers whose cards decommission: Probate has four (Part Out, Bale
+Out, Cannibalise, Gut the Deck), Solari three (Melt Down, Render, Incinerate), Korvan
+none of its own (the shared Scuttle has one). In main's shopper runs, Probate runs that
+played Bale Out won 2.5% against 8.8%. Over 800 runs a cell the fix moved Korvan 5.0 to
+4.6 and Solari 2.4 to 2.1, inside the noise, and Probate up by 1.7 points.
+`Combat.best_choice` stays as the harnesses' plain answer.
 
 ## Shopping
 
