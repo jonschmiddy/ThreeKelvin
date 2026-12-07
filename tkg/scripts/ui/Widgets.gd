@@ -576,6 +576,34 @@ static func _perk_line(id: StringName) -> String:
 	return "%s \u2014 %s" % [str(pd.name), str(pd.text)]
 
 
+## Where a hull's perk comes from: its tier (B, A, S, as `DB.tier_perks_for` deals them) or the frame itself.
+## Why: docs/why/YardSaleView.md#perks-say-where-from
+static func perk_source(h: HullData, pid: StringName) -> String:
+	var i := h.tier_perks.find(pid)
+	if pid != h.perk_id and i >= 0:
+		return "%s TIER" % HullData.TIER_NAMES[mini(i + 1, HullData.TIER_NAMES.size() - 1)]
+	var mf: ManufacturerData = DB.manufacturers.get(h.manufacturer)
+	return "%s HULL" % DB.short_name(mf.name).to_upper() if mf != null else "THIS HULL"
+
+
+## One perk on one row: its name left in amber, where it comes from right in muted ink. Both let the pointer
+## through, so the hover stays the caller's. The sale panel and your cutaway share it.
+static func perk_row(h: HullData, pid: StringName) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pd: Dictionary = DB.hull_perks.get(pid, {})
+	var nm := UITheme.body(str(pd.get("name", "")).to_upper(), UITheme.EMBER, UITheme.FS_SMALL)
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(nm)
+	var src := UITheme.body(perk_source(h, pid), UITheme.COLD, UITheme.FS_SMALL)
+	src.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	src.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	src.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(src)
+	return row
+
+
 ## Panels match the rest of the game; colour carries state, not an aligned ON gutter.
 ## Body strings go through `tip()`, as an autowrapping Label measures height from no width.
 ## Why: docs/why/Widgets.md#perk-tooltip

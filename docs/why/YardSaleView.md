@@ -64,3 +64,21 @@ perk's name with its source at the right, "KORVAN HULL" for the frame's own (THI
 "B TIER", "A TIER", "S TIER" for a tier's, the word the game's perk tooltip uses (`Widgets.perk_tip`). No YOURS TOO:
 on a three-perk frame it crowded the name.
 
+
+## The set it keeps
+
+Jon, Dec 6, his B2 from the decision page (the stills are in `tk-scratch/decide-dec6/q1`): the ship for sale's set
+chip, the same `HudBar.SetChip` your own ship's perk corner shows (`ShipScreen.fill_perks`), at the right end of the
+COMES WITH IT line, then "KORVAN SET · 3". The chip's own hover gives both bonuses and their thresholds (3 and 5),
+as on your ship. B1, a block of set lines under the perks, shrank the hold to 16 px cells on a medium and did not
+fit a heavy grade S with four perks at all (527 px of 491); the chip on its own line overflowed too (508). On the
+COMES WITH IT line it adds no height, and the heavy S still fits (491 of 491). An unbranded frame, or a manufacturer with
+no set, shows nothing there.
+
+The number is the set you would fly after buying it and moving your parts over: the hull (one, as
+`RunState.manufacturer_count` counts it) plus your fitted parts of its manufacturer, each slot capped at the new hull's
+mounts for that slot (`set_parts_after`). The mock counted every fitted part, which overclaims when the new frame
+has fewer mounts of a kind than you have parts of that manufacturer in it (two Korvan guns onto one weapon mount read 3 and
+STOCKPILE on, when you could only reach 2). The cap assumes you give the manufacturer's parts the mounts first, so it is
+still the best case: it does not check the new hull's reactor can power them all, and a part you would rather keep
+from another manufacturer takes a mount from the count. The chip's hover says "2 fitted + the hull" from the same number.
