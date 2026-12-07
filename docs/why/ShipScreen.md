@@ -562,9 +562,20 @@ THE HULL'S PERKS AND THE SET BONUSES THAT ARE LIVE, into `box` (cleared
 first): a row of set chips, each its own hover, then the perks by name, one
 tooltip for the lot (`PerkBox`). Shared with LOCAL's cutaway, whose left panel
 shows the same; `right` aligns them to the right, as this screen's corner does;
-`inline` runs the perks' names on as one wrapped line (the cutaway's narrow
-panel) rather than one to a line.
+`inline` gives each perk its own row with where it came from at the right
+(the cutaway's left panel) rather than the bare names one to a line.
 ```
+
+The inline form was one amber line of names, which wrapped mid-name in the
+cutaway's panel ("DEEP / TANKS"). Jon picked B on Dec 6 (the stills are in
+`tk-scratch/decide-dec6/q2`): one row a perk, the name left in amber and its
+source right in muted ink, "KORVAN HULL" for the frame's own, "B TIER", "A TIER"
+or "S TIER" for a grade's, "THIS HULL" on an unbranded frame. The words come from
+`Widgets.perk_row` and `Widgets.perk_source`, the same the sale panel's COMES WITH
+IT rows use, so the two panels cannot disagree. What each perk does stays on the
+box's one hover (`PerkBox`); his C, the sentence under each row, repeated the
+hover and took the heavy's spare room. The refit screen's corner (`inline` false)
+is unchanged.
 
 Inside `fill_perks()`, above `var live := HBoxContainer.new()`:
 

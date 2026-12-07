@@ -632,15 +632,14 @@ static func fill_perks(box: Control, right: bool, inline: bool = false) -> void:
 	var names: Array[String] = []
 	for pid in Run.hull.perks():
 		var pd: Dictionary = DB.hull_perks.get(pid, {})
-		if not pd.is_empty():
+		if pd.is_empty():
+			continue
+		if inline:
+			# One row a perk, its source at the right, as the sale panel's (Jon's B, Dec 6).
+			# Why: docs/why/ShipScreen.md#perk-corner
+			box.add_child(Widgets.perk_row(Run.hull, pid))
+		else:
 			names.append(str(pd.name).to_upper())
-	if inline and not names.is_empty():
-		var one := UITheme.body(" · ".join(names), UITheme.EMBER, UITheme.FS_SMALL)
-		one.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		one.custom_minimum_size.x = 160
-		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(one)
-		names.clear()
 	for nm in names:
 		var lab := UITheme.body(nm, UITheme.EMBER,
 			UITheme.FS_SMALL)

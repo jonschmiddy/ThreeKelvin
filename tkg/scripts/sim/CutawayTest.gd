@@ -34,6 +34,10 @@ func run(tree: SceneTree) -> void:
 	if "plumes" in OS.get_cmdline_user_args():
 		await _check_plumes()
 		return _finish()
+	# `-- cutawaytest perks`: the perk rows alone (10a0)
+	if "perks" in OS.get_cmdline_user_args():
+		await _check_perk_rows()
+		return _finish()
 	# `-- cutawaytest local`: the real LOCAL and its fight alone (11)
 	if "local" in OS.get_cmdline_user_args():
 		await _check_local()
@@ -300,6 +304,8 @@ func run(tree: SceneTree) -> void:
 	await _check_power()
 	# 10. the picture itself, on every hull
 	await _check_layouts()
+	# 10a0. the hull's perks one row each with their source, on every weight and the heavy S's four
+	await _check_perk_rows()
 	# 10a. the run's ROUTINES on the left panel (science), and the game over line
 	await _check_routines()
 	_check_game_over()
@@ -570,6 +576,92 @@ func _check_layouts() -> void:
 		await _settle()
 	_ok("the heavy is drawn at least as big as the medium (%d px wide against %d)" % [int(widths.heavy), int(widths.medium)],
 		widths.heavy >= widths.medium)
+
+
+## THE HULL'S PERKS, ONE ROW EACH (Jon's B, Dec 6): the name left, where it comes from right (the sale panel's
+## words, `Widgets.perk_source`), the set chips and MALFUNCTIONS kept, the hover the box's; on a light, a medium A,
+## a heavy and the heavy S's four, nothing on the left panel over anything else. Why: docs/why/ShipScreen.md#perk-corner
+func _check_perk_rows() -> void:
+	for c in [["light C", HullData.Weight.LIGHT, 0], ["medium A", HullData.Weight.MEDIUM, 2],
+			["heavy C", HullData.Weight.HEAVY, 0], ["heavy S", HullData.Weight.HEAVY, 3]]:
+		var wname: String = c[0]
+		seed_run(4242)
+		Run.start_new_run(&"korvan", int(c[1]))
+		Run.fit_chassis(&"korvan", c[1] as HullData.Weight, int(c[2]))
+		Run.cargo.clear()
+		var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
+		Run.dross = junk
+		var host := Control.new()
+		host.size = Vector2(960, 459)
+		_tree.root.add_child(host)
+		var cut := CutawayView.open_over(host, null)
+		for i in 4:
+			await _tree.process_frame
+		var perks := Run.hull.perks()
+		var rows: Array[HBoxContainer] = []
+		for k in cut._perks.get_children():
+			if k is HBoxContainer and k.get_child_count() == 2 and k.get_child(0) is Label:
+				rows.append(k as HBoxContainer)
+		var said: Array[String] = []
+		var want: Array[String] = []
+		for i in rows.size():
+			said.append("%s | %s" % [(rows[i].get_child(0) as Label).text, (rows[i].get_child(1) as Label).text])
+		for pid in perks:
+			want.append("%s | %s" % [String(DB.hull_perks[pid].name).to_upper(), Widgets.perk_source(Run.hull, pid)])
+		_ok("%s: one row a perk, its source at the right (%s)" % [wname, said], said == want and perks.size() == (1 + int(c[2])))
+		var left := cut._hold_panel.get_global_rect()
+		var right_end := true
+		for r in rows:
+			var src := r.get_child(1) as Label
+			right_end = right_end and src.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and r.mouse_filter == Control.MOUSE_FILTER_IGNORE 				and src.mouse_filter == Control.MOUSE_FILTER_IGNORE and absf(src.get_global_rect().end.x - cut._perks.get_global_rect().end.x) < 0.5
+		_ok("%s: the sources sit at the panel's right edge, the rows pass the pointer to the box's one hover" % wname,
+			right_end and cut._perks.mouse_filter == Control.MOUSE_FILTER_STOP and cut._perks.tooltip_text != "")
+		var chips := cut._perks.find_children("*", "Control", true, false).filter(func(k: Node) -> bool: return k is HudBar.SetChip)
+		_ok("%s: the set chip row and MALFUNCTIONS kept (%d chips; %s)" % [wname, chips.size(), cut._dross.text],
+			not chips.is_empty() and cut._dross.is_visible_in_tree())
+		var clash := _panel_clash(cut)
+		_ok("%s: nothing on the left panel overlaps or leaves it (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
+			clash.is_empty())
+		_ok("%s: the left panel's contents fit it (%d of %d tall)" % [wname, cut._hold_panel.get_combined_minimum_size().y, left.size.y],
+			cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
+		cut.queue_free()
+		host.queue_free()
+		await _settle()
+
+
+## Every word (its ink, not its box), button, set chip, gauge row and the hold on the left panel, pairwise: what
+## overlaps, and what leaves the panel.
+func _panel_clash(cut: CutawayView) -> Array[String]:
+	var pr := cut._hold_panel.get_global_rect()
+	var boxes: Array[Rect2] = []
+	var names: Array[String] = []
+	for c in cut._hold_panel.find_children("*", "Control", true, false):
+		var k := c as Control
+		if not k.is_visible_in_tree() or k.size.x <= 0.0 or k.size.y <= 0.0 or cut._hold.is_ancestor_of(k):
+			continue
+		if not (k is Label or k is Button or k is HudBar.SetChip or k is AttrBlock.Cells or k is HoldGrid):
+			continue
+		var r := k.get_global_rect()
+		if k is Label:
+			var l := k as Label
+			if l.text == "":
+				continue
+			var w := l.get_theme_font(&"font").get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT,
+				r.size.x if l.autowrap_mode != TextServer.AUTOWRAP_OFF else -1, l.get_theme_font_size(&"font_size")).x
+			if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+				r = Rect2(Vector2(r.end.x - minf(w, r.size.x), r.position.y), Vector2(minf(w, r.size.x), r.size.y))
+			else:
+				r.size.x = minf(w, r.size.x)
+		boxes.append(r)
+		names.append((k as Label).text if k is Label else ((k as Button).text if k is Button else k.get_class()))
+	var bad: Array[String] = []
+	for i in boxes.size():
+		if not pr.grow(0.5).encloses(boxes[i]):
+			bad.append("%s outside the panel" % names[i])
+		for j in range(i + 1, boxes.size()):
+			if boxes[i].grow(-0.5).intersects(boxes[j].grow(-0.5)):
+				bad.append("%s over %s" % [names[i], names[j]])
+	return bad
 
 
 ## THE RUN'S ROUTINES ON THE LEFT PANEL (science, plan S8): one line, "ROUTINES · N OF 9", under
