@@ -823,3 +823,14 @@ Refined the same day after Jon heard them (`tk-scratch/hold-sound/fix_ticks.py` 
 burst, then down 3 semitones with a +4 dB shelf at 160 Hz, at the same loudness (0.434 s); the pick-up is cut at
 0.13 s with a fade, before a tick that landed on quick drops. The turn is the take as it was.
 
+## Ship zoom
+
+Jon, Dec 6: the camera into a ship (your cutaway on LOCAL and in the Shipyard, and the ship for sale's) played the
+hold's lift and stow, "too harsh". It has its own pair now, `ship_zoom_in` on opening and `ship_zoom_out` on
+closing (`Audio.ship_zoom`, from `CutawayView`), his pick "Up a Fifth / Down a Fifth" on MALLET 4: D-flat 3 then
+A-flat 3 going in (0.48 s), A-flat 3 then D-flat 3 coming out (0.56 s), 80 ms apart. Both notes are one ElevenLabs
+take (`tk-scratch/zoom-sound/round3/zin/D4.wav`, prompt "One soft felt mallet gently striking a large low drum.
+Warm, short and quiet. No ring."), high-passed at 45 Hz, trimmed and levelled; it rings a D-flat 3 (about 139 Hz),
+in F minor, and each note is the take resampled to pitch. The page's -4 dB is baked in, so `SHIP_ZOOM_DB` is 0 for
+both, with no pitch spread. The generator does not make them, so `build.py`'s `HELD_SFX` does not need them.
+
