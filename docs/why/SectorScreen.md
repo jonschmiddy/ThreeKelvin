@@ -1094,6 +1094,17 @@ under each and the same label line, so the two sides mirror. The left keeps
 ENERGY, TURN and DRAW exactly as they were (pick 3: "I like it as it was");
 the slack above the draw pile is the difference between the two top blocks.
 
+Dec 8 (Jon, Heat A, then "END TURN -3 HULL +2 HEAT or something"): END TURN
+says what ending the turn costs, a line each, hull first: END TURN, -N HULL,
++N HEAT, a part that is 0 left out (`end_words`, from `Combat.end_turn_costs`).
+Two lines fit the 32 as they are, and Jon liked that look, so it is kept. Three
+needed 35, so only then the button's `line_spacing` drops by 2, which brings
+them to 31 and the button stays 32 (`HintTest` measures all four states).
+Its hover is a small table, a row per cause (Overheat, Brace, each held card by
+its own name) and its amount with the signs in one column, over the usual
+sentence. Spaces cannot line the signs up in the pixel font, so it is a custom
+tooltip with a GridContainer (`EndTurnButton.table`), in the perk hover's look.
+
 Inside `_build_hand()`, above `var left := VBoxContainer.new()`:
 
 ```text

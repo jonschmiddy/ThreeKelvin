@@ -640,6 +640,8 @@ func _stunned_join() -> void:
 	_ok("(stun) the overheat check ran once for the turn sat out (hull %d -> %d)" % [hp0, Run.hp],
 		Array(_said).filter(func(s: String) -> bool: return s.contains("OVERHEAT")).size() == 1 and Run.hp <= hp0 - 3)
 	Run.heat = 0
+	# (as Run's own heat changes do: END TURN shows the burn past the cap, Dec 8)
+	Sig.resources_changed.emit()
 	if sc != null:
 		await Harness.frames(_tree, 2)
 		_ok("(stun) END TURN reads END TURN again, live", sc._end_button.text == "END TURN" and not sc._end_button.disabled

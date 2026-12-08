@@ -68,6 +68,8 @@ func _ready() -> void:
 	goal = GoalLine.new()
 	get_parent().add_child.call_deferred(goal)
 	Sig.resources_changed.connect(refresh)
+	# (a card drawn or played changes END TURN's bill, which heat's readout shows)
+	Sig.hand_changed.connect(refresh)
 	Sig.ship_changed.connect(refresh)
 	Sig.screen_changed.connect(refresh)
 	Sig.dev_mode_changed.connect(_rebuild)
@@ -257,21 +259,7 @@ func refresh() -> void:
 		UITheme.LEAVE if hp < Run.max_hp() * 0.35 else UITheme.COLD)
 	_hint(_hull_text, hull_note)
 
-	var over := heat - Run.heat_cap()
-	# Heat's second line changes when over cap, since then the rule has become a bill.
-	var shed: int = maxi(1, Run.dissipation())
-	# The tooltip once said vents on its own, false since the end-of-turn shed was deleted.
-	var heat_note := "Past %d, each point over burns 1 hull at the end of the turn." % Run.heat_cap()
-	if over > 0:
-		heat_note = "You are %d over the cap, so %d hull burns at the end of the turn." % [over, over]
-	_heat.setup(BoxGauge.Mode.HEAT, Run.heat_cap(), heat)
-	_heat.tooltip_text = Widgets.tip(heat_note)
-	_hint(_heat_label, heat_note)
-	_heat_text.text = ("%d — %d HULL" % [heat, over]) if over > 0 \
-		else "%d/%d" % [heat, Run.heat_cap()]
-	_heat_text.add_theme_color_override("font_color",
-		UITheme.FLARE if over > 0 else UITheme.COLD)
-	_hint(_heat_text, heat_note)
+	_show_heat(heat)
 
 	_value(_credits, str(Run.credits))
 	# One sentence, in one place (`CreditChit`).
@@ -285,6 +273,29 @@ func refresh() -> void:
 		fv.add_theme_color_override("font_color", FUEL_INK[state])
 	_fuel_bar.set_tank(shown, Run.fuel_cap(), state)
 	_hint(_fuel, "Every jump burns some; run dry between stations and the run ends.")
+
+## Heat's gauge and readout; past the cap its second line is the hull the turn's end burns.
+func _show_heat(heat: int) -> void:
+	var over := heat - Run.heat_cap()
+	# In a fight the bill is END TURN's burn (brace's heat and the hand's in it), so the two
+	# never show different burns (Jon, Dec 8). Out of one it is the heat over the cap.
+	var bill := Router.combat.end_turn_burn(heat) if Router.in_combat() else maxi(0, over)
+	# Heat's second line changes when over cap, since then the rule has become a bill.
+	var shed: int = maxi(1, Run.dissipation())
+	# The tooltip once said vents on its own, false since the end-of-turn shed was deleted.
+	var heat_note := "Past %d, each point over burns 1 hull at the end of the turn." % Run.heat_cap()
+	if bill > 0:
+		heat_note = "%d hull burns at the end of the turn." % bill
+		if over > 0:
+			heat_note = "You are %d over the cap. %s" % [over, heat_note]
+	_heat.setup(BoxGauge.Mode.HEAT, Run.heat_cap(), heat)
+	_heat.tooltip_text = Widgets.tip(heat_note)
+	_hint(_heat_label, heat_note)
+	_heat_text.text = ("%d — %d HULL" % [heat, bill]) if bill > 0 \
+		else "%d/%d" % [heat, Run.heat_cap()]
+	_heat_text.add_theme_color_override("font_color",
+		UITheme.FLARE if bill > 0 else UITheme.COLD)
+	_hint(_heat_text, heat_note)
 
 ## TOWING, then the tank: the mark sits just left of the fuel it doubles.
 func _add_fuel(econ: HBoxContainer) -> void:

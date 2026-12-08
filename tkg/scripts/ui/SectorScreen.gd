@@ -104,7 +104,7 @@ var _discard_pile: PileView
 ## The discard also holds discarded cards and the hand at END TURN, not just played ones.
 ## Why: docs/why/SectorScreen.md#discard-tooltip
 const DISCARD_TIP := "DISCARD\n\nCards you played or discarded, and the rest of your hand at END TURN; click to look."
-var _end_button: Button
+var _end_button: EndTurnButton
 ## The line in the empty drawer while this ship is stunned (`Combat.stunned`).
 var _stun_note: Label
 const STUN_NOTE := "Stunned. You act after the enemy's turn."
@@ -1115,7 +1115,7 @@ func _build_hand() -> Control:
 
 	# END TURN twice FLEE's height, the button pressed every turn (Jon, Nov 28, 2); the piles
 	# stay level on the rails' bottoms. Why: docs/why/SectorScreen.md#hand-layout
-	_end_button = Widgets.button("END TURN", _on_end_turn)
+	_end_button = Widgets.button("END TURN", _on_end_turn, true, EndTurnButton.new()) as EndTurnButton
 	_end_button.custom_minimum_size = Vector2(PileView.W, END_H)
 	_end_button.tooltip_text = Widgets.tip(END_TIP)
 	# Own stylebox: the default bevel padding made END TURN 28 against FLEE's 16.
@@ -1636,6 +1636,21 @@ func _refresh_enemy() -> void:
 ## How many contacts this screen has drawn (each one's wreck is warmed once).
 var _foes_seen := 0
 
+## END TURN's words: a line each for the hull and the heat the turn's end costs, hull first
+## (Jon, Dec 8: "END TURN -3 HULL +2 HEAT"), the sums of `costs`; a part that is 0 is left out.
+static func end_words(costs: Array[Combat.EndCost]) -> String:
+	var hull := 0
+	var heat := 0
+	for r in costs:
+		hull += r.hull
+		heat += r.heat
+	var lines: PackedStringArray = ["END TURN"]
+	if hull > 0:
+		lines.append("-%d HULL" % hull)
+	if heat > 0:
+		lines.append("+%d HEAT" % heat)
+	return "\n".join(lines)
+
 func _refresh_hand() -> void:
 	if not fighting():
 		return
@@ -1657,6 +1672,7 @@ func _refresh_hand() -> void:
 	# WAITING names who, as a silent grey button reads as a hang.
 	if _stun_note != null:
 		_stun_note.visible = combat.stunned and not combat.finished
+	_end_button.costs = []  # (STUNNED and WAIT cost nothing to press)
 	if combat.stunned:
 		# STUNNED, greyed, and the tooltip says what it means (Jon, Nov 5)
 		_end_button.text = "STUNNED"
@@ -1676,13 +1692,19 @@ func _refresh_hand() -> void:
 			else ("%d SHIPS" % names.size() if names.size() > 1 else "..."))
 	else:
 		# Text set here too: refresh restored a newline each time, so the button measured 24.
-		# Past the cap it says the hull the turn's end will burn (Heat A, Jon, Dec 8).
-		# Why: docs/why/SectorScreen.md#hand-layout
-		var burn := combat.end_turn_hull()
-		_end_button.text = "END TURN" if burn <= 0 else "END TURN\n-%d HULL" % burn
+		_show_end_cost()
 	if not combat.stunned:
 		_end_button.tooltip_text = Widgets.tip(END_TIP)
 	_end_button.disabled = combat.finished or combat.waiting or combat.stunned
+
+
+## END TURN says what the turn's end costs, hull then heat, and its hover a row per cause, both
+## from `Combat.end_turn_costs` (Heat A, Jon, Dec 8). Why: docs/why/SectorScreen.md#hand-layout
+func _show_end_cost() -> void:
+	_end_button.costs = combat.end_turn_costs()
+	_end_button.text = end_words(_end_button.costs)
+	# (three lines pack 2 px closer to stay in the tall button; two keep their look)
+	_end_button.add_theme_constant_override("line_spacing", -2 if _end_button.text.count("\n") >= 2 else 0)
 
 # --------------------------------------------------------------------- input
 

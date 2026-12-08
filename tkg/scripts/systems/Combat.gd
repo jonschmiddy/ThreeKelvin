@@ -566,18 +566,69 @@ func end_turn() -> void:
 	turn += 1
 	begin_turn()
 
-## The hull END TURN would cost now, as END TURN shows it (Heat A, Jon, Dec 8): 0 under the
-## cap; past it, the overheat burn with the junk in hand, as `end_turn` takes them.
-func end_turn_hull() -> int:
-	var stuck := 0
-	var heat := Run.heat
-	for c in hand:
-		stuck += (c as CardData).hand_damage
-		heat += (c as CardData).hand_heat
+## One cause of what END TURN costs: a line of its hover, a part of its button's totals.
+class EndCost:
+	var what: String
+	var hull: int
+	var heat: int
+	## The overheat burn's line (the top bar's heat bills it alone).
+	var burn: bool
+
+	func _init(w: String, hl: int, ht: int, b: bool = false) -> void:
+		what = w
+		hull = hl
+		heat = ht
+		burn = b
+
+
+## WHAT END TURN COSTS, cause by cause, as `end_turn` takes it (Heat A, Jon, Dec 8): the hull
+## lines (the overheat burn after the turn's added heat, each held card's damage at any heat),
+## then the heat lines (brace's 1, each held card's; nothing vents). The button's totals and its
+## hover are both sums of these. `from` is the heat to count from, -1 Run's.
+func end_turn_costs(from: int = -1) -> Array[EndCost]:
+	var hull_rows: Array[EndCost] = []
+	var heat_rows: Array[EndCost] = []
+	if Run.hull == null:
+		return hull_rows
 	if brace > 0:
-		heat += 1
-	var burn := heat - Run.heat_cap()
-	return 0 if burn <= 0 else burn + stuck
+		heat_rows.append(EndCost.new("Brace", 0, 1))
+	for c in hand:
+		var cd := c as CardData
+		if cd.hand_damage > 0:
+			hull_rows.append(EndCost.new(cd.name, cd.hand_damage, 0))
+		if cd.hand_heat > 0:
+			heat_rows.append(EndCost.new(cd.name, 0, cd.hand_heat))
+	var heat := Run.heat if from < 0 else from
+	for r in heat_rows:
+		heat += r.heat
+	if heat > Run.heat_cap():
+		hull_rows.push_front(EndCost.new("Overheat", heat - Run.heat_cap(), 0, true))
+	hull_rows.append_array(heat_rows)
+	return hull_rows
+
+
+## The hull END TURN costs, all its lines.
+func end_turn_hull() -> int:
+	var n := 0
+	for r in end_turn_costs():
+		n += r.hull
+	return n
+
+
+## The heat END TURN adds, all its lines.
+func end_turn_heat() -> int:
+	var n := 0
+	for r in end_turn_costs():
+		n += r.heat
+	return n
+
+
+## The overheat burn alone, from `from` heat (-1: Run's): the top bar's heat bill.
+func end_turn_burn(from: int = -1) -> int:
+	var n := 0
+	for r in end_turn_costs(from):
+		n += r.hull if r.burn else 0
+	return n
 
 
 ## The end of a turn's overheat burn. True when it killed the ship (the fight

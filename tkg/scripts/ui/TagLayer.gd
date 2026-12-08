@@ -230,3 +230,11 @@ func hold_off(c: Control, on: bool) -> void:
 ## The tag up now, for the harness: null, a `HoloTag`, or a plate round a rich body.
 func shown() -> Control:
 	return _tag
+
+
+## For a film: `c`'s tag up as a resting pointer brings it, built and placed as ever; null takes
+## it down. A pushed pointer cannot hold a hover in a window whose real pointer is elsewhere.
+func show_for(c: Control) -> void:
+	_hide()
+	if c != null and _text_of(c) != "":
+		_show(c, _text_of(c))
