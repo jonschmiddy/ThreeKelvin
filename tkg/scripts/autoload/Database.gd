@@ -81,7 +81,7 @@ func _seed_manufacturers() -> void:
 		[&"cygnet", "Cygnet Dynamics", "You are never alone.", "#58c8d8", "#16202e",
 			"Drones that fight and intercept for you."],
 		[&"calyx", "Calyx Biosystems", "Grown, not built.", "#3f8f6b", "#e2ece6",
-			"Hulls that heal and cards that change as you play."],
+			"Hulls that repair themselves and cards that change as you play."],
 	]
 	for r in raw:
 		var m := ManufacturerData.new()

@@ -834,3 +834,17 @@ Warm, short and quiet. No ring."), high-passed at 45 Hz, trimmed and levelled; i
 in F minor, and each note is the take resampled to pitch. The page's -4 dB is baked in, so `SHIP_ZOOM_DB` is 0 for
 both, with no pitch spread. The generator does not make them, so `build.py`'s `HELD_SFX` does not need them.
 
+
+## Probate sounds
+
+Dec 7, from an audit of what Probate had against Korvan and Solari. Three Probate attacks fired with no shot:
+Full Load and Everything Goes take their damage from the scrap pile (`pile_damage`), Empty the Hopper from
+the scrap it spends (`spend_damage`), so `damage` is 0 and the old `c.damage > 0` test let only the card's
+flick through. `_on_card_played` asks `CardData.deals_damage()`, the same test the hand uses to aim a card.
+
+Scrap reaches the hold during a fight, at the moment it is won: a Cut stows its pay on the hit
+(`Combat.damage_enemy`), and a card's own +scrap on play (`CardResolver`). The resource poll used to play the
+loot pickup whenever the hold gained a cell, so a Cut that happened to start a new tote rang it and a Cut
+that topped one up made nothing. Jon, Dec 7 ("2-6 in" on the Before the Tutorial page): a card's +scrap plays
+the hold's padded drop (`hold_stow`, his Dec 6 pick), a Cut gets a sound of its own, and in a fight the poll
+stays quiet, since only scrap fills the hold there and the card or the Cut has already been heard.

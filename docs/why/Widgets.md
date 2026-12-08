@@ -208,21 +208,20 @@ see once at the start of a run and never again.
 
 Built like `perk_readout` and for the same reasons: no plate of its own, the
 strings wrapped by `tip()` rather than by a label, and the manufacturer's own
-colour on the name alone. The set bonuses came last, with a live count,
-until Jon removed them (Dec 7); now the last line is the one bonus that
-manufacturer's hulls carry (`DB.hull_bonus`: Hold Fire, Meltdown, Hoard),
-and nothing for a manufacturer whose hulls carry none.
-```
+colour on the name alone.
 
-Inside `manufacturer_readout()`, above `box.add_child(UITheme.hsep())`:
+What it says under the name changed on Dec 7. It had the slogan, the
+`identity` one-liner and, after the set bonuses went, the hulls' bonus. The
+slogan and one-liner were written before the bonuses existed (Korvan's still
+promised "hot charge shots"). Jon: "Why not just the description of the
+manufacturer?" So it is the name and `ManufacturerData.about()`: the two
+lore lines the ship-select band shows, or the one-liner for an unmade
+manufacturer with no lore yet. The bonus is not repeated here: it is on the
+ship-select band and on every ship for sale, with its source.
 
-```text
 THE BACKSTORY IS NOT IN HERE. It is three or four sentences of prose per
-manufacturer -- `ChassisSelect` gives it a column to itself and still had
-to be trimmed to fit. Wrapped at TOOLTIP_WRAP it would be a fourteen-line
-panel hanging off a flag, and a tooltip that has to be READ is one nobody
-reads. What is here is the identity line, which is the same paragraph's
-job done in one sentence.
+manufacturer. Wrapped at TOOLTIP_WRAP it would be a fourteen-line panel
+hanging off a flag, and a tooltip that has to be READ is one nobody reads.
 ```
 
 ## Module readout

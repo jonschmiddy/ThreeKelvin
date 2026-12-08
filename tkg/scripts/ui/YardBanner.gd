@@ -70,7 +70,7 @@ func setup(i: int, m: StringName, is_open: bool, x: int, ships: bool = true) -> 
 	size = Vector2(BW + 2 * MARGIN, ROD_Y - TRUSS_Y + 4 + CLOTH)
 	var md: ManufacturerData = DB.manufacturers.get(m)
 	tooltip_text = Widgets.tip("%s
-%s" % [md.name if open else "????", md.identity]) if md != null else ""
+%s" % [md.name if open else "????", "\n".join(md.about())]) if md != null else ""
 	if not open or not ships:
 		tooltip_text += Widgets.tip("
 

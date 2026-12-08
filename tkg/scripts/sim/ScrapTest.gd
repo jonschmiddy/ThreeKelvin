@@ -45,6 +45,7 @@ func _run() -> void:
 	_foreign_heat()
 	_exchange()
 	_seven_parts()
+	await _sounds()
 	Router.combat = null
 	SaveGame.clear()
 	h.verdict("scraptest")
@@ -784,6 +785,52 @@ func _exchange() -> void:
 		and TradeCounter.refusal(TradeCounter.Side.CHARGES, tote) == "NOT FOR SALE")
 	var part: ModuleData = (DB.modules[&"plating"] as ModuleData).duplicate(true)
 	h._ok("a tote sale is not a trade; a part's is", not TradeCounter.saturates(tote) and TradeCounter.saturates(part))
+
+
+## Probate's sounds (Jon, Dec 7): the pile and spend guns fire a shot, a card's +scrap sets a tote down,
+## and in a fight a new tote rings no loot pickup. Why: docs/why/Audio.md#probate-sounds
+func _sounds() -> void:
+	print("sounds")
+	_used(&"probate")
+	Audio.taping = true
+	for pair in [[&"bailiff", "Full Load"], [&"hopper", "Empty the Hopper"], [&"keelsaw", "Everything Goes"]]:
+		var card: CardData = null
+		for c: CardData in (DB.modules[pair[0]] as ModuleData).cards:
+			if c.name == pair[1]:
+				card = c
+		Audio.tape.clear()
+		if card != null:
+			Sig.card_played.emit(card)
+		var heard := _heard()
+		h._ok("%s fires a shot (%s)" % [pair[1], ", ".join(heard)],
+			card != null and heard.any(func(s: String) -> bool: return s.begins_with("shot_")))
+	Audio.tape.clear()
+	Sig.card_played.emit(_card({scrap_gain = 2}))
+	h._ok("a card's +scrap sets a tote down (%s)" % ", ".join(_heard()), _heard().any(func(s: String) -> bool: return s.begins_with("hold_stow")))
+	# (the loot pickup is rate limited to one in 200 ms, so each check waits past it)
+	var cb := _war()
+	Sig.resources_changed.emit()
+	await _tree.create_timer(0.3).timeout
+	Audio.tape.clear()
+	Run.place_in_hold(ScrapPile.of(3))
+	Sig.resources_changed.emit()
+	h._ok("in a fight, a new tote rings no loot pickup (%s)" % ", ".join(_heard()), not _heard().any(func(s: String) -> bool: return s.begins_with("loot_drop")))
+	cb._finish(&"fled", "")
+	Sig.resources_changed.emit()
+	await _tree.create_timer(0.3).timeout
+	Audio.tape.clear()
+	Run.place_in_hold(ScrapPile.of(3))
+	Sig.resources_changed.emit()
+	h._ok("out of a fight it still does (%s)" % ", ".join(_heard()), _heard().any(func(s: String) -> bool: return s.begins_with("loot_drop")))
+	Audio.taping = false
+	Audio.tape.clear()
+
+
+func _heard() -> Array[String]:
+	var out: Array[String] = []
+	for row in Audio.tape:
+		out.append(str((row as Array)[0]))
+	return out
 
 
 ## The seven Probate parts in the game take their new cards (the parts page, Nov 30): name, energy,

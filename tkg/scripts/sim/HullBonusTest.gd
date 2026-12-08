@@ -150,23 +150,41 @@ func _every_hull() -> void:
 			Run.manufacturer_count(row[0])], Run.hull.has_perk(row[1]) and Run.manufacturer_count(row[0]) == 1)
 
 
-## A banner's hover names its hulls' bonus where the set bonuses were, and nothing for the unmade four.
+## A banner's hover is the name and who they are (Jon, Dec 7: "just the description"): the lore, or the one-liner
+## for an unmade four; no slogan, no set, no bonus. The ship-select banner's plain tooltip says the same.
 func _banners() -> void:
 	for id in DB.manufacturers:
+		var m: ManufacturerData = DB.manufacturers[id]
 		var box := Widgets.manufacturer_readout(id)
 		var said: Array[String] = []
 		for k in box.get_children():
 			if k is Label:
 				said.append((k as Label).text.replace("\n", " "))
 		box.free()
-		var pid := DB.hull_bonus(id)
-		var head := "HULLS — %s" % String(DB.hull_perks[pid].name).to_upper() if pid != &"" else ""
-		var ok := not said.any(func(t: String) -> bool: return t.contains("PARTS") or t.contains("SET"))
-		if pid == &"":
-			ok = ok and not said.any(func(t: String) -> bool: return t.begins_with("HULLS"))
-		else:
-			ok = ok and said.has(head) and said.any(func(t: String) -> bool: return t.contains(String(DB.hull_perks[pid].text)))
-		h._ok("%s's banner hover: %s" % [id, said.slice(-2) if pid != &"" else "no hull bonus"], ok)
+		var want: Array[String] = [m.name.to_upper()]
+		for line in m.about():
+			want.append(line)
+		var ok := said == want and not m.about().is_empty()
+		for t in said:
+			ok = ok and not _old_hover_line(t, m)
+		var banner := YardBanner.new()
+		banner.setup(0, id, true, 100)
+		var plain := banner.tooltip_text.replace("\n", " ")
+		banner.free()
+		for line in m.about():
+			ok = ok and plain.contains(line)
+		ok = ok and (m.lore.is_empty() or not plain.contains(m.identity))
+		h._ok("%s's banner hover: %s" % [id, " / ".join(said)], ok)
+
+
+## A line the hover had before Dec 7: a set count, the hulls' bonus or the slogan.
+static func _old_hover_line(t: String, m: ManufacturerData) -> bool:
+	var pid := DB.hull_bonus(m.id)
+	if t.contains("SET ·") or t.begins_with("HULLS"):
+		return true
+	if pid != &"" and t.to_upper().contains(String(DB.hull_perks[pid].name).to_upper()):
+		return true
+	return m.tagline != "" and t.contains(m.tagline)
 
 
 ## HOLD FIRE (Jon, Dec 7): the turn after one with no attack pays HOLD_FIRE more energy, the turn after one with

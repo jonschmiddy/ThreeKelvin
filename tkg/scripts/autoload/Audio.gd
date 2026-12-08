@@ -45,6 +45,8 @@ var _enabled: bool = true
 var _last_credits: int = -1
 var _last_cargo: int = -1
 var _hot: bool = false
+## A fight is on: scrap a Cut stows makes the Cut's sound, not the loot pickup.
+var _fighting: bool = false
 
 ## ---------------- room tone ----------------
 ## One player, one room at a time: a second room under the first is a bug.
@@ -139,6 +141,8 @@ func _connect_signals() -> void:
 	# No sting when a fight starts: the Hard Burn cue already says it.
 	# Why: docs/why/Audio.md#signal-sounds
 	Sig.combat_ended.connect(_on_combat_ended)
+	Sig.combat_started.connect(func(_n: String) -> void: _fighting = true)
+	Sig.combat_ended.connect(func(_r: StringName, _s: String) -> void: _fighting = false)
 	# No sound on `Sig.jumped`: Jon cut `jump`, and the convoy plays `hyperjump` itself.
 	# Why: docs/why/Audio.md#signal-sounds
 	Sig.contracts_changed.connect(func() -> void:
@@ -157,7 +161,8 @@ func _connect_signals() -> void:
 	Sig.run_started.connect(func() -> void:
 		_last_credits = -1
 		_last_cargo = -1
-		_hot = false)
+		_hot = false
+		_fighting = false)
 
 # ---------------- music ----------------
 # One file per cue, not a stack of stems: intensity is a different piece, not more of one.
@@ -1270,7 +1275,9 @@ func _dry_steal(asked: StringName, cap: int) -> void:
 ## The thermal ruling made audible: heat-printing cards get the zap, others the dry crack.
 func _on_card_played(c: CardData) -> void:
 	play(&"card_play", 0.05)
-	if c.damage > 0 or c.damage_equals_heat or c.heat_scale > 0:
+	# `deals_damage`, not `damage`: Full Load and Everything Goes hit from the pile, Empty the Hopper
+	# from scrap spent, and all three printed 0 and fired silently. Why: docs/why/Audio.md#probate-sounds
+	if c.deals_damage() or c.damage_equals_heat or c.heat_scale > 0:
 		# What the card mechanically IS picks the family; the files carry
 		# round robins so no two shots are the exact same take.
 		if c.charge_turns > 0:
@@ -1296,6 +1303,9 @@ func _on_card_played(c: CardData) -> void:
 	# Lock on gets the reticle sound after the family above, not instead of it.
 	if c.lock_on > 0:
 		play(&"lock_on", 0.05, 120)
+	# A card's own +scrap sets a tote down in the hold, the hold's padded drop (Jon, Dec 7).
+	if c.scrap_gain > 0:
+		play(&"hold_stow", 0.06, 120)
 
 ## The heat warning fires on the way up only: a tone on every move while hot would mean nothing.
 func _on_combat_state() -> void:
@@ -1312,7 +1322,8 @@ func _poll_resources() -> void:
 	var cargo := Run.cargo.size()
 	if _last_credits >= 0 and credits > _last_credits:
 		play(&"scrap_gain", 0.08, 110)
-	if _last_cargo >= 0 and cargo > _last_cargo:
+	# (in a fight only scrap fills the hold, and the Cut or the card already made its sound)
+	if _last_cargo >= 0 and cargo > _last_cargo and not _fighting:
 		play(&"loot_drop", 0.03, 200)
 	_last_credits = credits
 	_last_cargo = cargo

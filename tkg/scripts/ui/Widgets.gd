@@ -397,7 +397,7 @@ static func card_readout(c: CardData) -> PanelContainer:
 	# Why: docs/why/Widgets.md#card-readout
 	return panel
 
-## A banner carries no words, so hovering it must name the berth's holder and its hulls' bonus.
+## A banner carries no words, so hovering it says whose it is: the name and who they are (Jon, Dec 7).
 ## Why: docs/why/Widgets.md#manufacturer-readout
 static func manufacturer_readout(id: StringName) -> VBoxContainer:
 	var m: ManufacturerData = DB.manufacturers.get(id)
@@ -406,23 +406,9 @@ static func manufacturer_readout(id: StringName) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 1)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
 	box.add_child(UITheme.body(m.name.to_upper(), m.colour, UITheme.FS_SMALL))
-	if m.tagline != "":
-		box.add_child(UITheme.body(tip(m.tagline), UITheme.QUOTE, UITheme.FS_SMALL))
-	if m.identity != "":
-		box.add_child(UITheme.hsep())
-		box.add_child(UITheme.body(tip(m.identity), UITheme.COLD, UITheme.FS_SMALL))
-
-	# Backstory is left out: wrapped at TOOLTIP_WRAP it would be a fourteen-line panel.
-	# Why: docs/why/Widgets.md#manufacturer-readout
-	# Its hulls' one bonus (Jon, Dec 7), where the set bonuses were; none for the unmade four.
-	var pid := DB.hull_bonus(id)
-	if pid != &"":
-		var pd: Dictionary = DB.hull_perks[pid]
-		box.add_child(UITheme.hsep())
-		box.add_child(UITheme.body("HULLS — %s" % str(pd.name).to_upper(), m.colour, UITheme.FS_SMALL))
-		box.add_child(UITheme.body(tip(str(pd.text)), UITheme.COLD, UITheme.FS_SMALL))
+	for line in m.about():
+		box.add_child(UITheme.body(tip(line), UITheme.ICE, UITheme.FS_SMALL))
 	return box
 
 

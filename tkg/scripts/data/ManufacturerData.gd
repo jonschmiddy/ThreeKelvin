@@ -14,3 +14,10 @@ extends Resource
 ## Two short lines on who they are and how they fight, for the yard's band with no ship picked (Jon, Dec 7).
 ## Empty for a manufacturer whose ships are not made yet. Why: docs/why/YardBand.md#rest-band
 @export var lore: PackedStringArray = PackedStringArray()
+
+
+## Who they are, for a banner's hover: the lore, or the one-liner where there is none yet (Jon, Dec 7).
+func about() -> PackedStringArray:
+	if not lore.is_empty():
+		return lore
+	return PackedStringArray([identity]) if identity != "" else PackedStringArray()
