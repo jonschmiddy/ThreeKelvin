@@ -50,3 +50,8 @@ way. The hint now stays off while a dock is under way or done
 (`DockMouth.docking`: docked, the map's DOCK chain or LOCAL with your ship kept
 off, the ladder's move in), and a dock by the map's DOCK marks it seen
 (`DockMouth.learned`): a player who docked knows how to dock.
+
+Dec 8 (tutorial rebuild, Jon's picks): HINT is false. The tutorial's bay cue
+(`Hints`, the cue look A) lights the bay itself after six seconds of nothing
+done on LOCAL at a station, so the bar no longer says where to click. The
+cue's light is `DockMouth.cue`, read by `StationFace.hover_k` as the hover's.

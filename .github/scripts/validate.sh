@@ -652,29 +652,26 @@ GATE_TAIL=10 gate_check maptest 480 \
 }
 
 unit_hinttest() {
-step "Each first-run hint shows once, where it belongs"
-# Hints watch the screens for their moment; each must fire once, sit clear of
-# what it points at, never come back, and come back after SHOW HINTS AGAIN.
-# Tutorial direction B (Oct 17): the ones a moment decides -- the intent after
-# the first card, END TURN with nothing playable, brace held over a turn, heat
-# risen, fuel short -- are held to not firing before it; the wreck's points at
-# a wreck a click opens, never an event's derelict; the ship's waits for an
-# idle LOCAL. Same exit-time leak allowance as stowtest.
+step "The ship shows you: a stall cue after 6 s, one at a time, retired when not needed"
+# Jon's tutorial idea 1 (Dec 8): after 6 s with no input the highest true row lights
+# in the game's own hover look (the first fight's card and the hold's new part lit
+# and hopping), one at a time, out when its thing is done; a row done twice before
+# it lit retires. The danger tags, END TURN's hull cost and the energy blink show
+# every run, TUTORIAL OFF too. Same exit-time leak allowance as stowtest.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet hinttest 300 \
-	"hints show once, in place" \
-	"a first-run hint misbehaved" \
+	"the stall cues light when stuck, one at a time, and retire" \
+	"a stall cue, a tag or END TURN's cost misbehaved" \
 	--headless --path "$PROJECT" -- hinttest
 }
 
 unit_goaltest() {
-step "The goal line: always the goal, the next step, never over anything"
-# Tutorial direction B (Oct 17): GOAL: REACH THE CORE under the HUD, and the
-# step while one is pending (open STARCHART and jump; click an event and GO),
+step "The goal line: always the goal, the shakedown slip under it, never over anything"
+# GOAL: REACH THE CORE under the HUD and, on LOCAL, the shakedown slip (Dec 8),
 # through a new run on LOCAL, the chart, the map, an event's band and a fight:
 # box-tested against the HUD, the side bar, the toolbar row, the event band, the
-# hand and every hull and its words; done steps never come back; not pressable.
+# hand and every hull and its words; not pressable.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet goaltest 180 \
-	"the goal line says the goal and the next step, clear of everything" \
+	"the goal line says the goal, the slip under it, clear of everything" \
 	"the goal line is wrong or covers something" \
 	--headless --path "$PROJECT" -- sheet=GoalTest
 }
@@ -709,17 +706,17 @@ GATE_FAIL_RE='FAIL|^questlogtest|^    ' ALLOW_EXTRA="$GATE_LEAKS" gate_sheet que
 
 unit_fueltest() {
 # The 45 tank (Jon, Oct 17: "fuel:A warn:A events:A"): the cap on every write
-# and a refuel's top-up, the event floor and the 45-scale events, the fuel hint
-# at a third of the tank naming the nearest dock in reach (against the test's
+# and a refuel's top-up, the event floor and the 45-scale events, ENGINES: FUEL
+# LOW at a third of the tank naming the nearest dock in reach (against the test's
 # own search), and the HUD's "FUEL [bar] 23/45" at full, a third and near empty:
-# its colours with hints on and off, and the box test on LOCAL and the chart,
-# dev mode on and off.
+# its colours with the tutorial on and off, and the box test on LOCAL and the
+# chart, dev mode on and off.
 if ALLOW_EXTRA='resources still in use at exit|RID allocations of type .* were leaked at exit' \
 	run_godot fueltest 180 --headless --path "$PROJECT" -- sheet=FuelTest; then
 	if grep -qE '^fueltest: PASS' "$LOG_DIR/fueltest.log"; then
-		ok "the 45 tank: cap, event floor, the hint and its dock, the HUD readout"
+		ok "the 45 tank: cap, event floor, the FUEL LOW tag and its dock, the HUD readout"
 	else
-		bad "the fuel tank, its hint or its readout is wrong"
+		bad "the fuel tank, its tag or its readout is wrong"
 		grep -E 'FAIL|^fueltest' "$LOG_DIR/fueltest.log" | head -n 12 | sed 's/^/        /'
 	fi
 else
@@ -738,29 +735,27 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet ashtest 600 \
 }
 
 unit_ashtutortest() {
-step "A.S.H. teaches: the hints in her corner, clear of everything, and the cards when she is off"
-# Jon's tutorial A (Oct 17): each first-run hint said in her corner in his
-# words with its subject outlined, the goal steps said as they start, on LOCAL,
-# fights, the chart, the map and the station, over the cutaway, the band and a
-# wreck's window; held until a click; a bark never over one; the box test on
-# every screen against a list gathered by the test and the pictures' own hit
-# tests; her switch off brings today's cards back; nothing in a party.
+step "The shakedown slip ticks in any order and signs off once; A.S.H. remarks after firsts"
+# Jon's tutorial idea 2 (Dec 8): five lines under GOAL on LOCAL, each line's
+# sentence and its door as you point at it, ticked in any order, one line under
+# GOAL off LOCAL, SIGNED OFF once and never again; her handover, remarks and
+# sign-off as text, clear of the slip; TUTORIAL OFF: none of it.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet ashtutortest 600 \
-	"A.S.H. teaches every hint and step, clear of everything" \
-	"A.S.H.'s teaching failed" \
+	"the slip ticks, signs off once, and her remarks come after firsts" \
+	"the shakedown slip or A.S.H.'s remarks failed" \
 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=AshTutorTest
 }
 
 unit_ashteachcosttest() {
-step "A.S.H. teaching the chart costs a frame nothing"
+step "A.S.H. speaking on the chart costs a frame nothing"
 # Jon, Oct 20: the chart "SUPER laggy and unresponsive" while she taught its
 # list -- 840 ms a frame, her box's check asking every system at every 3 px.
-# Every frame timed while she says the list's line and the step's on a
-# 410-system chart, against the chart with her silent; and her check finds what
-# the old point-by-point scan found. Times frames: one of SOLO_UNITS.
+# Every frame timed while she says a remark on a 410-system chart, against the
+# chart with her silent; and her check finds what the old point-by-point scan
+# found. Times frames: one of SOLO_UNITS.
 GATE_LABEL=AshTeachCostTest ALLOW_EXTRA="$GATE_LEAKS" gate_sheet ashteachcosttest 300 \
-	"her teaching on the chart costs a frame nothing" \
-	"her teaching on the chart lags the game" \
+	"her line on the chart costs a frame nothing" \
+	"her line on the chart lags the game" \
 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=AshTeachCostTest
 }
 
@@ -2673,7 +2668,7 @@ fi
 #                    --fixed-fps 60), so it no longer times the wall clock
 #   threadstress     workers racing the main thread for 20 s, each take timed in
 #                    microseconds
-#   ashteachcosttest every frame's wall time while A.S.H. teaches the chart,
+#   ashteachcosttest every frame's wall time while A.S.H. speaks on the chart,
 #                    none over 100 ms (fixed fps, but a starved CPU is a slow
 #                    frame all the same)
 #   sim              forty whole runs, the regression test of last resort; run

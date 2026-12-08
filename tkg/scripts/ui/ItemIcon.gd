@@ -92,6 +92,12 @@ func _gui_input(e: InputEvent) -> void:
 	# Why: docs/why/ItemIcon.md#right-click-removed
 
 
+## THE HOLD'S NEW PART'S CUE (Jon, Dec 8): lit and hopping until picked up (`CueHop`, the
+## first fight's card's look). Still while carried off (hidden).
+func set_cued(on: bool) -> void:
+	CueHop.light(self, on, float(UITheme.MARK_PX), Callable(), func() -> bool: return not visible)
+
+
 ## What this icon is showing. Overridden by each kind; the drag machinery and
 ## the hold both ask through here rather than reaching for a typed field.
 func held_item() -> HoldItem:

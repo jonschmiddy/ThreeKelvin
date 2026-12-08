@@ -30,8 +30,6 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	await tree.process_frame
 	Hints.reset()
-	for id in Hints.ORDER:
-		Hints.mark_seen(id)
 	Rng.forced = 4242
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	_own_hold(Vector2i(5, 3))

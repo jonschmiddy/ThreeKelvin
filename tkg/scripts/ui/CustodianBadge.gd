@@ -862,8 +862,6 @@ func tip_avoid(cur: Control) -> Array:
 		out.append(gl.step_rect())
 	if Ash.portrait != null and is_instance_valid(Ash.portrait) and Ash.portrait.is_visible_in_tree():
 		out.append(Ash.portrait.get_global_rect())
-	if Hints.card != null and is_instance_valid(Hints.card) and Hints.card.visible:
-		out.append(Hints.card.get_global_rect())
 	return out
 
 

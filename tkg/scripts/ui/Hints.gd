@@ -1,373 +1,109 @@
 extends Node
 
-## Each hint teaches one thing at the moment it first matters; there is no tour (Jon, Oct 17).
-## Subjects are found by looking at the screens each frame, so no screen has to call it.
-## Why: docs/why/Hints.md#hints-overview
+## THE SHIP SHOWS YOU (Jon, Dec 8): no lessons. When the player stops for STALL_S, the next thing
+## lights in the game's own pointing look and breathes until it is used, one at a time, the highest
+## row of the cue rule winning. Also A.S.H.'s remarks after firsts and the shakedown slip.
+## Why: docs/why/Hints.md#the-ship-shows-you
 
 const SECTION := "hints"
-## Highest first: when two could show, this one does.
-const ORDER: Array[StringName] = [&"hand", &"energy", &"discard_pick", &"endturn", &"intent",
-	&"heat_corner", &"heat", &"brace", &"keywords", &"malfunction", &"flee_hail", &"piles",
-	&"drawer", &"odds", &"result", &"fuel_first", &"events", &"map_fly", &"chart", &"jump_blocked",
-	&"layers", &"contract_track", &"quest", &"salvage", &"cutaway", &"mounts", &"cards_from_parts",
-	&"attributes", &"wreck", &"loot", &"hull", &"dock", &"shipyard", &"faults", &"hull_sale",
-	&"promenade", &"exchange", &"hiring_board", &"research", &"undock", &"fuel", &"ship", &"save",
-	&"chassis_card"]
-## THE FIGHT'S LESSONS, paced by the turn (`pace_ok`).
-const FIGHT: Array[StringName] = [&"hand", &"energy", &"discard_pick", &"endturn", &"intent",
-	&"heat_corner", &"heat", &"brace", &"keywords", &"malfunction", &"flee_hail", &"piles"]
-## The only ones turn 1 of the first fight teaches (the audit: "Turn 1: hand,
-## energy, endturn"; a discard asked for is a thing to do now).
-const TURN_ONE: Array[StringName] = [&"hand", &"energy", &"endturn", &"discard_pick"]
-## The only ones that start after a card this turn: the rest wait for a turn's
-## start, so nothing new comes up between two cards.
-const MID_TURN: Array[StringName] = [&"hand", &"energy", &"endturn", &"discard_pick"]
-## One of these a fight, at most.
-const ONE_A_FIGHT: Array[StringName] = [&"malfunction", &"flee_hail", &"piles"]
-## A screen as it stands teaches one new lesson; a chain's next follows it there.
-const CHAINS: Array = [[&"wreck", &"salvage", &"loot"], [&"shipyard", &"ship", &"cutaway", &"mounts", &"cards_from_parts"],
-	[&"drawer", &"odds", &"result"], [&"fuel_first", &"events"], [&"chart", &"jump_blocked"],
-	[&"layers", &"jump_blocked"]]
-## A CARD ONLY: the chassis select, before her introduction.
-const CARD_ONLY: Array[StringName] = [&"chassis_card"]
-## THE DEEP TUTORIAL'S NEW LESSONS (Oct 22), for the harnesses that hold the
-## first set alone (`-- hinttest` parks these).
-const DEEP: Array[StringName] = [&"energy", &"discard_pick", &"heat_corner", &"keywords",
-	&"malfunction", &"flee_hail", &"piles", &"odds", &"result", &"fuel_first", &"map_fly", &"layers",
-	&"contract_track", &"quest", &"jump_blocked", &"mounts", &"cards_from_parts", &"attributes",
-	&"hull", &"faults", &"hull_sale", &"undock", &"save", &"chassis_card"]
-## One hint per deck the first time it is open (Jon, Oct 20); each points at `deck_subject`.
-## Why: docs/why/Hints.md#deck-hints
-const DECK_HINTS := {&"shipyard": &"services", &"promenade": &"stock", &"exchange": &"hold",
-	&"hiring_board": &"work", &"research": &"bench"}
-## The goal line's steps (`GoalLine`), done once: kept beside the hints, and
-## cleared with them.
-const STEPS: Array[StringName] = [&"step_jump", &"step_event"]
-## The lines A.S.H. says as a goal step starts, each once (`said_<id>`), cleared
-## with the hints.
-const STEP_LINES: Array[StringName] = [&"step_jump", &"step_jump_chart", &"step_event", &"step_event_map"]
-## Leaving after she said it whole spends it, so it
-## is said once however the player goes (Jon, Oct 20).
-## Why: docs/why/Hints.md#said-once
-const SPENT_ONCE_HEARD: Array[StringName] = [&"cutaway", &"shipyard", &"promenade", &"exchange",
-	&"hiring_board", &"research", &"energy", &"hull", &"map_fly", &"layers", &"contract_track", &"mounts",
-	&"quest", &"jump_blocked", &"cards_from_parts", &"attributes", &"faults", &"hull_sale", &"undock",
-	&"chassis_card"]
-## No action to wait for: each stays its reading time,
-## then goes. Spent as shown, said once ever (Oct 23).
-## Why: docs/why/Hints.md#info-lines
-const INFO: Array[StringName] = [&"fuel", &"fuel_first"]
-## EVERY OTHER HINT'S ACTION, what spends it (`_done`; `-- sheet=AshTutorTest`
-## holds every hint in ORDER to being in one of these two lists):
-const DONE := {
-	&"chart": "a star picked on the chart, or a jump made",
-	&"events": "an event opened from the map's list (its page, or GO)",
-	&"drawer": "a choice taken in the event band, or NOT NOW",
-	&"odds": "a choice taken in the event band, or NOT NOW",
-	&"result": "SECTOR LOOT opened, or CONTINUE pressed",
-	&"hand": "a card played",
-	&"energy": "the next card played, or END TURN pressed",
-	&"discard_pick": "a card picked from the hand",
-	&"endturn": "END TURN pressed",
-	&"intent": "a card played, or END TURN pressed",
-	&"heat_corner": "a card played, or END TURN pressed",
-	&"heat": "END TURN pressed",
-	&"brace": "END TURN pressed",
-	&"keywords": "a word on a card pointed at (its tag opened)",
-	&"malfunction": "the malfunction played (purged), or END TURN pressed",
-	&"flee_hail": "a card played, END TURN, FLEE or HAIL pressed",
-	&"piles": "a card played, or END TURN pressed",
-	&"map_fly": "the ship flown: a key held, or a world flown to",
-	&"layers": "a star picked on the chart",
-	&"contract_track": "a star picked on the chart; or said whole and the chart left",
-	&"quest": "a star picked on the chart",
-	&"jump_blocked": "another star picked",
-	&"mounts": "the part put down; or said whole and the cutaway left",
-	&"cards_from_parts": "a part pointed at; or said whole and the cutaway left",
-	&"attributes": "a module moved; or said whole and the cutaway left",
-	&"hull": "said whole and the screen left",
-	&"faults": "the FAULTS drone clicked; or said whole and the deck left",
-	&"hull_sale": "the ship taken; or said whole and the deck left",
-	&"undock": "UNDOCK pressed or another deck picked",
-	&"save": "the escape menu shut, or SAVE & EXIT (or ABANDON) pressed: its question up",
-	&"chassis_card": "LAUNCH pressed",
-	&"salvage": "a part or a chit taken aboard from the window",
-	&"cutaway": "a module moved: installed, removed or moved on the ship",
-	&"wreck": "a wreck opened",
-	&"loot": "SECTOR LOOT pressed: the pile's window open",
-	&"dock": "a deck picked on the left",
-	&"shipyard": "the yard used: a drone's job paid, or a hull taken",
-	&"promenade": "a part bought",
-	&"exchange": "a part sold",
-	&"hiring_board": "a job signed",
-	&"research": "the lab's screen pressed",
-	&"ship": "your ship opened up",
+## No input for this long and the next thing lights, s; in the first fight, no card picked up.
+const STALL_S := 6.0
+## One breath of a lit cue, s (look A: it breathes until it is used, Jon, Dec 8).
+const BREATH_S := 1.8
+## The cue rule's stall rows, highest first (the page's rows 3 and 5 to 11).
+const CUES: Array[StringName] = [&"card", &"part", &"wreck", &"hold", &"dock", &"event", &"scan", &"plot", &"star"]
+## A cue retires once its thing was done this many times before it lit; kept in the profile.
+const RETIRE_AT := 2
+## The shakedown slip's lines, in the order it lists them (idea 2, Jon's scope C).
+const SLIP: Array[StringName] = [&"jump", &"fight", &"salvage", &"fit", &"dock"]
+## How long a tick (or SIGNED OFF) stands under GOAL, s of the goal line showing.
+const NEWS_S := 4.0
+const SIGNED_S := 5.0
+## A.S.H.'s remarks after a first (the page's drafts; text only until her re-voice).
+const REMARKS := {
+	&"jump": "That jump took %d fuel.",
+	&"kill": "That wreck still has parts in it.",
+	&"fit": "The new part put its cards in our deck.",
+	&"dock": "The yard here can repair our hull and sell us fuel.",
+	&"heat": "Running that hot cost us %d hull.",
+	&"slip": "The yard wants five things checked before it signs us off.",
+	&"signed": "That's the yard's list done.",
 }
-## How long a subject must hold before its hint shows, s.
-const SETTLE_S := 0.6
-## Quiet after one hint before the next may show, s: outside a fight (raised from
-## 1.2 by the deep tutorial's pacing), and in one.
-const GAP_S := 3.0
-const GAP_FIGHT_S := 1.2
-## Never stuck: a line up this long while another waits gives way unspent, then rests.
-const YIELD_S := 20.0
-const REST_S := 45.0
-## Off: blocking clicks while she speaks reads as a bug (Jon's option b, Oct 22). On to try it.
-## Why: docs/why/Hints.md#soft-lock
-const SOFT_LOCK := false
-var soft_lock := SOFT_LOCK
 
-## On for a harness that drives it by hand (`-- hinttest`).
+## On for a harness that drives it by hand.
 var forced := false
-## The hint on screen, if any.
-var card: HintCard = null
-## The hint A.S.H. is saying instead of a card, if any (`Ash.teach`).
-var lesson: StringName = &""
-## The goal step's line she is saying, if any.
-var step_up: StringName = &""
-## The hints that came as a card although she was on: nowhere clear for her.
-var fallback_log: Array[StringName] = []
-## Every hint that has shown since launch, in order (for the harnesses).
-var shown_log: Array[StringName] = []
-
-var _seen := {}
-var _loaded := false
-var _cand: StringName = &""
-var _cand_t := 0.0
-var _up_t := 0.0
-var _gone_t := 0.0
-var _quiet := 0.0
-## The fight a card has been played in (`Sig.card_played`): the intent hint's
-## "after the first card".
-var _played_in: Combat = null
-var _step_cand: StringName = &""
-var _step_t := 0.0
+## Every cue that lit since launch, in order, and every remark asked of A.S.H. (the harnesses).
+var cue_log: Array[StringName] = []
+var remark_log: Array[StringName] = []
+## The slip line the pointer is on (`ShakedownSlip`), its door lit; &"" none.
+var slip_hover: StringName = &""
 ## The hints' own clock (the deltas `poll` is given), s.
-var _clock := 0.0
-## What is up: its line id, the state its action is measured from, and when it was said whole.
-var _lesson_lid: StringName = &""
-var _base := {}
-var _said := false
-var _said_at := 0.0
-var _wait_look := 0.0
-## Hints that gave way to another line: id -> the clock they rest until.
-var _rest := {}
-## Counted off the game's own signal, for the hand's action: cards played.
-var _cards_played := 0
-## Fight pacing state: cards this turn, fights seen,
-## and where the hand and a one-a-fight were taught.
-var _turn_of: Array = []
-var _turn_cards := 0
-var _fights_seen := 0
-var _last_fight: Object = null
+var clock := 0.0
+
+var _store := {}
+var _loaded := false
+var _tutorial := true
+var _tutorial_read := false
+## Seconds since the player's last input (`InputWatch`), and in the first fight since the hand settled.
+var _idle := 0.0
+## The last row that was the candidate (`_cand` may blink to none between).
+var _last_cand: StringName = &""
+## The row that lit, kept while it blinks out (a click on it can take its screen first).
+var _was_lit: StringName = &""
+var _was_cut := false
+var _fight_t := 0.0
+## The highest true row now, the cue lit (its subject as last applied) and how long it has been lit.
+var _cand: StringName = &""
+var _lit: StringName = &""
+var _lit_cue: Cue = null
+var _lit_t := 0.0
+var _mark: CueMark = null
+var _door: CueMark = null
+var _watch: InputWatch = null
+var _door_cue: Cue = null
+## What was so on the last poll, for the things done (`_track`).
+var _was_screen: Object = null
+var _was_sel := -1
+var _was_mode: StringName = &""
+var _was_open := -1
+var _was_place := Vector2i(-9, -9)
+var _was_fit: Array[int] = []
+var _was_grab := false
+var _was_fuel := 0
+## The fight now, the one the card cue may light in (the profile's first), and a card picked up in it.
+var _fight_of: Object = null
 var _first_fight: Object = null
-var _extra_fight: Object = null
-## A SCREEN AS IT STANDS (`_front`) and the lesson last taught there.
-var _front_key := ""
-var _front_last: StringName = &""
-## The chart the chart's own line was taught on (layers waits for another).
-var _chart_taught_on := 0
-## The cutaway first seen open since launch, and the fit it opened on
-## (cards_from_parts waits for a part fitted since).
-var _cut_seen := 0
-var _cut_fit: Array = []
-## The soft lock's gate, while one is up (`soft_lock`).
-var _gate: ClickGate = null
-## Line id to the times she was cut off aloud and the last visit; heard whole is in the hints file.
-var _tries := {}
-var _tried_in := {}
-## A VISIT, for "never again on the same one": the screen as it stands
-## (`_visit_key`, `_front` without the escape menu, and the fight), counted.
-var _visit_key := ""
-var _visit_n := 0
-## The line up came back quietly (no voice: heard, or cut off once already), and
-## the visit it was shown on.
-var _lesson_quiet := false
-var _lesson_visit := 0
+var _picked := false
+## A remark waiting for LOCAL at rest: after the first win, after the first part fitted.
+var _kill_due := false
+var _fit_due := false
+## The slip's latest news under GOAL (a line ticked, or &"signed") and how long it has left.
+var news: StringName = &""
+var _news_left := 0.0
+## The star the chart's cue lights, per chart.
+var _star_of := {}
+## A part picked up in your ship's hold since it opened: the part's cue stays out till it shuts.
+var _part_picked := false
+var _was_held := false
 
 
 func _ready() -> void:
-	Sig.card_played.connect(func(_c: CardData) -> void:
-		_played_in = Router.combat
-		_cards_played += 1
-		_sync_turn(Router.combat)
-		_turn_cards += 1)
-	# A new run, a refit or a scan changes what the dock search sees at the same place and tank.
-	for s: Signal in [Sig.run_started, Sig.ship_changed, Sig.map_changed]:
-		s.connect(func() -> void: _dock_key = Vector2i(-1, -1))
+	Sig.card_played.connect(func(_c: CardData) -> void: _picked = true)
+	Sig.run_started.connect(_on_run_started)
+	Sig.jumped.connect(_on_jumped)
+	Sig.combat_ended.connect(_on_fight_end)
+	Sig.overheated.connect(func(burn: int) -> void: _first(&"heat", burn))
 
 
-## Graded with `tools/prose_grade.py`: grade 7.0 or
-## under (ruled 2026-10-13), 5.2 for Oct 17 additions.
-## Why: docs/why/Hints.md#hint-prose
-func lines(id: StringName) -> Array:
-	match id:
-		&"chart":
-			return ["Stars you can reach are listed here.", "Left bar is danger. Right bar is fuel."]
-		&"events":
-			return ["Click an event to read it.", "GO flies you to it."]
-		&"drawer":
-			return ["Pick what to do. Some choices show your odds.", "NOT NOW saves it for later."]
-		&"hand":
-			return ["Drag a card onto an enemy to fire it.", "Cards that help you go on your own ship."]
-		&"energy":
-			return ["That card cost energy. This box counts what you have left.", "It fills back up every turn."]
-		&"discard_pick":
-			return ["That card wants a discard.", "Click a card in your hand to discard it."]
-		&"heat_corner":
-			return ["Top right is heat: playing it adds that much.", "A green minus cools you down."]
-		&"keywords":
-			return ["Underlined words have rules.", "Rest the pointer on a card to read them."]
-		&"malfunction":
-			return ["A malfunction. Play it to clear it for this fight.", "A shipyard clears it for good."]
-		&"flee_hail":
-			return ["FLEE and HAIL end a fight early.", "Each is a check, and a miss costs you."]
-		&"piles":
-			return ["Played cards go to the discard.", "When the draw pile runs out, they shuffle back in."]
-		&"odds":
-			return ["This choice tests your ship.", "Meet the number and it cannot fail."]
-		&"result":
-			return ["What it cost and what you got.", "SECTOR LOOT opens what you found. Then CONTINUE."]
-		&"fuel_first":
-			return ["Each jump burns fuel. Run dry and the run ends.", "Stations sell more."]
-		&"hull":
-			return ["Your hull. At zero, the ship is lost.", "A shipyard can patch it."]
-		&"map_fly":
-			return ["Click a world twice to fly there.", "%s pushes. %s and %s turn." % [Keys.describe(&"ship_thrust"),
-				Keys.describe(&"ship_left"), Keys.describe(&"ship_right")]]
-		&"layers":
-			return ["This strip is how deep you are.", "Deeper means more danger and better pay."]
-		&"contract_track":
-			return ["The ring on the chart is the job. Do it there.", "Then press DELIVER at any of their docks."]
-		&"quest":
-			return ["Something is marked on the chart now.", "Fly there to follow it up."]
-		&"jump_blocked":
-			return ["You cannot jump there yet.", "The button says why."]
-		&"mounts":
-			return ["Each slot takes one kind of part.", "The slots that light up will take this one."]
-		&"cards_from_parts":
-			return ["Every part brings its own cards to the deck.", "Point at a part to see them."]
-		&"attributes":
-			return ["These are your ship's stats.", "Event checks test them. Parts move them."]
-		&"faults":
-			return ["FAULTS clears a malfunction from your deck.", "Each one costs credits."]
-		&"hull_sale":
-			return ["That ship is for sale. TAKE IT trades yours in.", "It comes empty, so move everything over."]
-		&"undock":
-			return ["UNDOCK takes you back out.", "Press it when you are done here."]
-		&"save":
-			return ["SAVE & EXIT keeps the run.", "CONTINUE on the title picks it back up."]
-		&"chassis_card":
-			return ["Pick a ship, then press LAUNCH.", "Point at a ship or a line to read more."]
-		&"intent":
-			return ["This is what it will do", "when you press END TURN."]
-		&"endturn":
-			return ["Out of energy. Press END TURN.",
-				"They act, then you draw %d new cards." % _hand_size()]
-		&"brace":
-			return ["Brace stops damage until it is used up.", "Holding it costs 1 heat a turn."]
-		&"heat":
-			return ["Heat. Past %d you lose 1 hull" % _heat_cap(), "for each point over, at end of turn."]
-		&"salvage":
-			return ["Drag parts into your hold, or double-click them.", "What you leave stays. DONE closes it."]
-		&"cutaway":
-			# (her words, Jon's of Oct 20, "merge:A": the card says what she says)
-			return ["Drag a module onto an empty slot to install it.",
-				"Drag it off the ship into the hold to remove it.",
-				"%s turns it." % Keys.describe(&"hold_turn")]
-		&"wreck":
-			return ["Click a wreck to see what you can take.", "It stays here if you leave."]
-		&"loot":
-			return ["SECTOR LOOT is everything loose here.", "It waits for you. Click it to look."]
-		&"dock":
-			# ON THE LEFT, not "at the top" as the brief had it: the decks are the
-			# station's section, a column down the left side (`StationScreen.DECKS`)
-			return ["Stations repair, refuel and trade.", "Pick a deck on the left."]
-		# THE DECKS' (drafts, Oct 20: Jon picks the words)
-		&"shipyard":
-			return ["Click a drone to buy its repair or fuel."]
-		&"promenade":
-			return ["Drag a part to the till to buy it."]
-		&"exchange":
-			return ["Drag a part to the counter to sell it."]
-		&"hiring_board":
-			return ["Press SIGN on a note to take the job."]
-		&"research":
-			# (science, Lab layout 1C, Nov 4: the screen is pressed to work it;
-			# its pages say the rest)
-			return ["The lab takes materials.", "Click the screen to spend them."]
-		&"fuel":
-			return ["Fuel is low. Run dry and the run ends.", fuel_dock_line()]
-		&"ship":
-			return ["Click your ship to open it up.", "Fit and swap parts there."]
-	return []
+# ------------------------------------------------------------------ the switch and the store
+
+func store_path() -> String:
+	return DisplaySettings.hints_path()
 
 
-## `Run.nearest_dock`, worked out once per place and tank: the chart's probe
-## asks every frame the card is up.
-var _dock_key := Vector2i(-1, -1)
-var _dock := {}
-
-func _dock_cached() -> Dictionary:
-	var k := Vector2i(Run.at, Run.fuel)
-	if k != _dock_key:
-		_dock_key = k
-		_dock = Run.nearest_dock()
-	return _dock
-
-
-## Names the nearest dock the tank can reach, read when the card shows, never a stale name.
-func fuel_dock_line() -> String:
-	var d := _dock_cached()
-	if d.is_empty():
-		return "No dock in reach. Make short jumps and look for one."
-	var j := int(d.jumps)
-	if j == 0:
-		# (a dock in this system: here only at the station itself, dock:A)
-		return "Refuel here before you leave." if Router.at_station() else "Fly to the station here to refuel."
-	return "Nearest dock: %s, %d jump%s." % [MapGen.star_name(d.node), j, "" if j == 1 else "s"]
-
-
-## THE LIVE VALUES her lines' fields are filled from (`AshTutorLines.fill`):
-## the hand, the heat cap, the dock in reach and the jumps to it, the keys.
-func values(id: StringName = &"") -> Dictionary:
-	var out := {hand = _hand_size(), cap = _heat_cap(),
-		turn = Keys.describe(&"hold_turn"), flip = Keys.describe(&"part_flip"),
-		thrust = Keys.describe(&"ship_thrust"), left = Keys.describe(&"ship_left"),
-		right = Keys.describe(&"ship_right")}
-	if id == &"fuel" and _fuel_low():
-		var d := _dock_cached()
-		if not d.is_empty():
-			out["jumps"] = int(d.jumps)
-			out["name"] = MapGen.star_name(d.node)
-	return out
-
-
-## Whether she says the hints (her switch, a harness that asked); else cards.
-func by_ash() -> bool:
-	return Ash.teaches()
-
-
-## Whether hint `id` is said by her now: a card-only one never is.
-func _ash_for(id: StringName) -> bool:
-	return by_ash() and not CARD_ONLY.has(id)
-
-
-func _hand_size() -> int:
-	return Run.hand_size() if Run.hull != null else 5
-
-
-func _heat_cap() -> int:
-	return Run.heat_cap() if Run.hull != null else 0
-
-
+## Cues, her remarks and the slip run: the player's TUTORIAL (Settings), and in a
+## harness only when it asks. A party keeps them, each on its own screen.
 func enabled() -> bool:
-	# (a party first: not even a harness that forces the hints on gets them
-	# there, so `-- sheet=AshTutorTest` can hold her teaching to it)
-	if Net.is_networked():
-		return false
-	# (and the player's TUTORIAL OFF, over a harness's forcing too, so the
-	# harnesses can hold the switch to it)
 	if not tutorial_on():
 		return false
 	if forced:
@@ -375,17 +111,8 @@ func enabled() -> bool:
 	return "hints" in OS.get_cmdline_user_args() or not TestRun.active()
 
 
-# ------------------------------------------------------------------ seen
-
-func store_path() -> String:
-	return DisplaySettings.hints_path()
-
-
-## THE TUTORIAL SWITCH (Settings' TUTORIAL), read once: `[hints] tutorial` in the
-## settings file (`DisplaySettings.path`, the harness's scratch file under one).
+## THE TUTORIAL SWITCH (Settings' TUTORIAL), read once: `[hints] tutorial` in the settings file.
 const TUTORIAL_KEY := "tutorial"
-var _tutorial := true
-var _tutorial_read := false
 
 
 func tutorial_on() -> bool:
@@ -398,8 +125,7 @@ func tutorial_on() -> bool:
 	return _tutorial
 
 
-## On or off, kept in the settings file. Off takes down at once, unspent, a
-## card, her teaching line and a goal step's line that are up.
+## On or off, kept in the settings file. Off puts out a lit cue at once.
 func set_tutorial(v: bool) -> void:
 	_tutorial = v
 	_tutorial_read = true
@@ -408,102 +134,77 @@ func set_tutorial(v: bool) -> void:
 	cfg.set_value(SECTION, TUTORIAL_KEY, v)
 	cfg.save(DisplaySettings.path)
 	if not v:
-		_close(false)
-		_close_lesson(false)
-		_end_step()
-		_cand = &""
-		_step_cand = &""
-		_rest.clear()
-	_quiet = 0.0
+		_out()
+		_door_to(null)
 
 
 func _load() -> void:
-	_seen.clear()
+	_store.clear()
 	var cfg := ConfigFile.new()
-	if cfg.load(store_path()) == OK:
-		for id in ORDER + STEPS:
-			_seen[id] = bool(cfg.get_value(SECTION, String(id), false))
-		for id in STEP_LINES:
-			_seen[_said_key(id)] = bool(cfg.get_value(SECTION, String(_said_key(id)), false))
-		for lid in AshTutorLines.all_ids():
-			_seen[_heard_key(lid)] = bool(cfg.get_value(SECTION, String(_heard_key(lid)), false))
+	if cfg.load(store_path()) == OK and cfg.has_section(SECTION):
+		for k in cfg.get_section_keys(SECTION):
+			_store[k] = cfg.get_value(SECTION, k)
 	_loaded = true
 
 
-func seen(id: StringName) -> bool:
+func _flag(k: String) -> bool:
 	if not _loaded:
 		_load()
-	return bool(_seen.get(id, false))
+	return bool(_store.get(k, false))
+
+
+func _count(k: String) -> int:
+	if not _loaded:
+		_load()
+	return int(_store.get(k, 0))
+
+
+func _put(k: String, v: Variant) -> void:
+	if not _loaded:
+		_load()
+	var cfg := ConfigFile.new()
+	cfg.load(store_path())
+	cfg.set_value(SECTION, k, v)
+	cfg.save(store_path())
+	_store[k] = v
+
+
+func seen(id: StringName) -> bool:
+	return _flag(String(id))
 
 
 func mark_seen(id: StringName, v: bool = true) -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(store_path())
-	cfg.set_value(SECTION, String(id), v)
-	cfg.save(store_path())
-	if not _loaded:
-		_load()
-	_seen[id] = v
+	_put(String(id), v)
 
 
-## Whether A.S.H. has said goal step `id`'s line (`STEP_LINES`).
-func said(id: StringName) -> bool:
-	return seen(_said_key(id))
+## How often the player did cue `id`'s thing before it lit (`RETIRE_AT` retires it).
+func unprompted(id: StringName) -> int:
+	return _count("cue_%s_n" % id)
 
 
-func _said_key(id: StringName) -> StringName:
-	return StringName("said_" + String(id))
+func retired(id: StringName) -> bool:
+	return unprompted(id) >= RETIRE_AT
 
 
-## Whether she has said teaching line `lid` (`AshTutorLines`) aloud to its end,
-## ever (until REPLAY TUTORIAL). Then it is never said aloud again.
-func heard(lid: StringName) -> bool:
-	return seen(_heard_key(lid))
-
-
-func _heard_key(lid: StringName) -> StringName:
-	return StringName("heard_" + String(lid))
-
-
-## Aloud never once heard whole; once more after a
-## cut-off, but not on the same visit; never after two.
-func may_say_aloud(lid: StringName) -> bool:
-	if heard(lid):
-		return false
-	var n := int(_tries.get(lid, 0))
-	return n == 0 or (n == 1 and int(_tried_in.get(lid, -1)) != _visit_n)
-
-
-## FOR THE HARNESSES that set a line up again to hear it again (as REPLAY
-## TUTORIAL does for all of them): line `lid` unheard and never cut off.
-func forget_heard(lid: StringName) -> void:
-	mark_seen(_heard_key(lid), false)
-	_tries.erase(lid)
-	_tried_in.erase(lid)
-
-
-## REPLAY TUTORIAL: every hint and the goal line's steps, unseen, her steps'
-## lines unsaid, and every line of hers unheard.
+## REPLAY TUTORIAL: every cue unretired, the first fight's card again, her remarks
+## unsaid, and the slip handed over afresh.
 func reset() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(store_path())
-	for id in ORDER + STEPS:
-		cfg.set_value(SECTION, String(id), false)
-	for id in STEP_LINES:
-		cfg.set_value(SECTION, String(_said_key(id)), false)
-	for lid in AshTutorLines.all_ids():
-		cfg.set_value(SECTION, String(_heard_key(lid)), false)
+	var keep := [TUTORIAL_KEY, DockMouth.HINT_KEY]
+	if cfg.has_section(SECTION):
+		for k in cfg.get_section_keys(SECTION):
+			if not keep.has(k):
+				cfg.erase_section_key(SECTION, k)
 	cfg.save(store_path())
-	_tries.clear()
-	_tried_in.clear()
 	_load()
-	_close(false)
-	_close_lesson(false)
-	_end_step()
-	_quiet = 0.0
-	_cand = &""
-	_step_cand = &""
-	_rest.clear()
+	_out()
+	_door_to(null)
+	news = &""
+	_news_left = 0.0
+	_first_fight = null
+	_last_cand = &""
+	_was_lit = &""
 
 
 ## Re-read the file (a harness that wrote it behind our back).
@@ -518,514 +219,656 @@ func _process(delta: float) -> void:
 	poll(delta)
 
 
-## One step: keep the card on its subject, or look for the next hint. Public so
-## `-- hinttest` can step it on its own clock.
+## One step: what the player did, then the highest true row, lit after a stall. Public so a
+## harness can step it on its own clock.
 func poll(delta: float) -> void:
-	_clock += delta
+	clock += delta
+	_idle += delta
+	_ensure_watch()
+	_track()
+	_news_step(delta)
 	if not enabled():
-		if card != null:
-			_close(false)
-		if lesson != &"":
-			_close_lesson(false)
-		_end_step()
-		_gate_to(false)
+		_out()
+		_door_to(null)
 		return
-	_quiet = maxf(0.0, _quiet - delta)
-	# A NEW VISIT (or fight): what "never on the same one" counts in
-	var vk := _visit()
-	if vk != _visit_key:
-		_visit_key = vk
-		_visit_n += 1
-	# HER LESSON: kept on its subject until the player has done what it teaches
-	# (`_done`), never by a click
-	if lesson != &"":
-		_up_t += delta
-		_poll_lesson(delta)
-		_gate_to(lesson != &"" and soft_lock and Ash.lesson_speaking())
+	_firsts()
+	var c := _pick()
+	var id: StringName = c.id if c != null else &""
+	if id != _cand:
+		_out()
+		# (a row that blinks out for a frame, a tag re-laid, keeps its stall clock)
+		if id != &"" and id != _last_cand:
+			_idle = 0.0
+			_last_cand = id
+			_was_lit = &""
+		_cand = id
+	_door_to(_slip_door())
+	if c == null:
 		return
-	_gate_to(false)
-	# a goal step's line up: the hints wait for it
-	if step_up != &"":
-		if Ash.lesson_up() and Ash.lesson == step_up:
-			return
-		step_up = &""
-	if card != null:
-		if not is_instance_valid(card):
-			card = null
-		else:
-			_up_t += delta
-			_poll_card(delta)
-			return
-	# HER INTRODUCTION FIRST (Jon, Oct 18, "intro:A"): up, or next and able to
-	# start, no hint or step starts and none cuts it; the step follows it
-	if Ash.intro_holds():
-		_cand = &""
-		_step_cand = &""
+	if c.id == &"card":
+		_fight_t += delta
+	var stalled := (_fight_t if c.id == &"card" else _idle) >= STALL_S - 0.001
+	if _lit == &"" and stalled and not retired(c.id):
+		_lit = c.id
+		_was_lit = c.id
+		_lit_t = 0.0
+		cue_log.append(c.id)
+		print("[cue] %s lit after %.1f s" % [c.id, STALL_S])
+	if _lit == &"":
 		return
-	# A NEW VISIT when the screen as it stands changes (`_front`)
-	var fk := _front()
-	if fk != _front_key:
-		_front_key = fk
-		_front_last = &""
-	if _quiet > 0.0 or _blocked(&"save"):
-		_cand = &""
+	_lit_t += delta
+	_apply(c, breath(_lit_t))
+
+
+## Look A's breath at `t` s lit: dark to full and back, from dark.
+static func breath(t: float) -> float:
+	return 0.5 - 0.5 * cos(TAU * t / BREATH_S)
+
+
+## The player's input (`InputWatch`, in the game's own view): the stall clock starts again.
+func note_input(e: InputEvent) -> void:
+	var mm := e as InputEventMouseMotion
+	if mm != null and mm.relative == Vector2.ZERO:
 		return
-	for id in ORDER:
-		if seen(id) or resting(id) or _blocked(id) or not pace_ok(id):
-			continue
-		var p := probe(id)
-		if p.is_empty():
-			continue
-		if _cand != id:
-			_cand = id
-			_cand_t = 0.0
-		_cand_t += delta
-		# A hint due while she is saying a line waits for
-		# it to end rather than cutting it (Jon, Oct 22).
-		if _cand_t >= SETTLE_S and not Ash.bark_up():
-			_show(id, p)
+	var mb := e as InputEventMouseButton
+	var k := e as InputEventKey
+	if (mb != null and not mb.pressed) or (k != null and (not k.pressed or k.echo)):
 		return
-	_cand = &""
-	_poll_step(delta)
+	_idle = 0.0
 
 
-## Her lesson, one step: spent when its action is
-## done, unspent if she or the subject goes elsewhere.
-func _poll_lesson(delta: float) -> void:
-	if _done(lesson):
-		_close_lesson(true)
+## The cue lit now (`card`, `plot`...), or &"" (the harnesses).
+func lit() -> StringName:
+	return _lit
+
+
+## The highest true row now, lit or not.
+func candidate() -> StringName:
+	return _cand
+
+
+func _ensure_watch() -> void:
+	if _watch != null and is_instance_valid(_watch) and _watch.is_inside_tree():
 		return
-	var p := Ash.portrait
-	if not _said and p != null and is_instance_valid(p) and Ash.lesson_up() \
-			and p.phase == AshPortrait.Phase.HOLDING:
-		_said = true
-		_said_at = _clock
-		# SAID WHOLE, ALOUD: heard, and never said aloud again
-		if not _lesson_quiet:
-			mark_seen(_heard_key(_lesson_lid))
-	if not by_ash() or not Ash.lesson_up() or Ash.lesson_hint != lesson:
-		var read := (INFO.has(lesson) and Ash.ended_of_itself(_lesson_lid)) or _left_heard()
-		if not read:
-			print("[hints] %s: she went (%s), unspent" % [lesson, Ash.held_by if Ash.held_by != "" else "off"])
-		_close_lesson(read)
+	if Router.content == null or not Router.content.is_inside_tree():
 		return
-	var lp := probe(lesson, true) if not _blocked(lesson) else {}
-	if lp.is_empty():
-		_gone_t += delta
-		if _gone_t > 0.25:
-			var read := _left_heard()
-			if not read:
-				print("[hints] %s: its subject went, unspent" % lesson)
-			_close_lesson(read)
-		return
-	_gone_t = 0.0
-	Ash.aim_lesson(lp.subject)
-	if _yield_due():
-		_yield(lesson)
+	_watch = InputWatch.new()
+	Router.content.get_viewport().add_child(_watch)
 
 
-## A CARD, one step: as her lesson, and an information card spent after its
-## reading time (`info_s`).
-func _poll_card(delta: float) -> void:
-	if _done(card.id) or (INFO.has(card.id) and _up_t >= info_s(card.id)):
-		_close(true)
-		return
-	var p := probe(card.id, true) if not _blocked(card.id) else {}
-	if p.is_empty():
-		_gone_t += delta
-		if _gone_t > 0.25:
-			_close(_left_heard(card.id))
-		return
-	_gone_t = 0.0
-	card.visible = true
-	card.aim(p.subject, _with_goal(p.get("avoid", [])))
-	if _yield_due():
-		_yield(card.id)
+# ------------------------------------------------------------------ what lights
+
+## One row's subject this frame: what lights, and how.
+class Cue:
+	var id: StringName = &""
+	## &"tag", &"wreck", &"bay", &"rect", &"card", &"part".
+	var kind: StringName = &""
+	var ship: ShipChoices = null
+	var tag := ""
+	var slot: EnemySlot = null
+	var mouth: DockMouth = null
+	var view: CardView = null
+	var icon: ItemIcon = null
+	var rect := Rect2()
+	## The map's beacon lit with its card: [map, body, beacon].
+	var beacon: Array = []
+
+	func _init(i: StringName, k: StringName) -> void:
+		id = i
+		kind = k
 
 
-## An information card's reading time, s: her own floor and allowance a letter
-## (`AshPortrait`), over its words.
-func info_s(id: StringName) -> float:
-	return AshPortrait.HOLD_MIN_S + AshPortrait.HOLD_PER_CHAR_S * float(" ".join(lines(id)).length())
-
-
-## The line up was left after being said whole and is
-## said-once; information lines are said once ever.
-func _left_heard(id: StringName = &"") -> bool:
-	if id == &"":
-		id = lesson
-	return INFO.has(id) or (SPENT_ONCE_HEARD.has(id) and _said)
-
-
-## NEVER STUCK: said whole, up YIELD_S since, and another line waiting here.
-## Looked at twice a second, not every frame (every hint's subject is asked).
-func _yield_due() -> bool:
-	if not _said or _clock - _said_at < YIELD_S or _clock < _wait_look:
-		return false
-	_wait_look = _clock + 0.5
-	return _waiting_other(card.id if card != null and is_instance_valid(card) else lesson)
-
-
-## Another line could go here now: an unseen hint with its subject up (not
-## resting, not `than`), or a goal step she has yet to say.
-func _waiting_other(than: StringName) -> bool:
-	if _step_now() != &"":
-		return true
-	for id in ORDER:
-		if id == than or seen(id) or resting(id):
-			continue
-		# (a fight's lesson the turn holds back is not waiting; one a visit has
-		# held back is: giving way lets it start, `_yield`)
-		if FIGHT.has(id) and not pace_ok(id):
-			continue
-		if not probe(id).is_empty():
-			return true
-	return false
-
-
-## `id` gives way: goes unspent, and rests REST_S so what was waiting goes first.
-func _yield(id: StringName) -> void:
-	print("[hints] %s: up %.0f s with another line waiting; it gives way, unspent, for %.0f s" % [id, _clock - _said_at, REST_S])
-	_rest[id] = _clock + REST_S
-	# (the one it gives way to may start on this same visit: `pace_ok`)
-	_front_last = &""
-	if card != null and is_instance_valid(card) and card.id == id:
-		_close(false)
-	else:
-		_close_lesson(false)
-
-
-## Whether hint `id` is resting after giving way to another line.
-func resting(id: StringName) -> bool:
-	return float(_rest.get(id, -1.0)) > _clock
-
-
-# ------------------------------------------------------------------ pacing
-
-## The quiet after a lesson: GAP_S outside a fight, GAP_FIGHT_S in one.
-func _gap() -> float:
-	var sc := Router.current as SectorScreen
-	return GAP_FIGHT_S if sc != null and is_instance_valid(sc) and sc.fighting() else GAP_S
-
-
-## Keep the turn's count on the fight and turn up now.
-func _sync_turn(cb: Combat) -> void:
-	if cb == null:
-		return
-	if cb != _last_fight:
-		_last_fight = cb
-		_fights_seen += 1
-	var k := [cb.get_instance_id(), cb.turn]
-	if k != _turn_of:
-		_turn_of = k
-		_turn_cards = 0
-
-
-## Lesson `id` shows: what pacing remembers of it.
-func _taught(id: StringName) -> void:
-	var cb: Combat = Router.combat
-	if FIGHT.has(id):
-		if id == &"hand":
-			_first_fight = cb
-		if ONE_A_FIGHT.has(id):
-			_extra_fight = cb
-		return
-	_front_key = _front()
-	_front_last = id
-	if id == &"chart" and Router.current != null:
-		_chart_taught_on = Router.current.get_instance_id()
-	if id == &"cutaway":
-		_cut_seen = 1
-		_cut_fit = _fit_sig()
-
-
-## The audit's pacing decides whether a lesson may start,
-## not stay: fights have turn rules, screens one lesson.
-## Why: docs/why/Hints.md#pacing
-func pace_ok(id: StringName) -> bool:
-	if FIGHT.has(id):
-		var sc := Router.current as SectorScreen
-		var cb: Combat = Router.combat
-		if sc == null or cb == null or not sc.fighting():
-			return true
-		_sync_turn(cb)
-		if sc._grab_view != null or sc._aim_view != null:
-			return false
-		if not MID_TURN.has(id) and _turn_cards > 0:
-			return false
-		if not TURN_ONE.has(id) and cb.turn < 2 and (cb == _first_fight
-				or not (seen(&"hand") and seen(&"energy") and seen(&"endturn"))):
-			return false
-		if ONE_A_FIGHT.has(id) and cb == _extra_fight:
-			return false
-		if id == &"piles" and (cb.turn < 2 or cb == _first_fight or not seen(&"hand")):
-			return false
-		return true
-	if _front() != _front_key or _front_last == &"" or _front_last == id:
-		return true
-	for ch: Array in CHAINS:
-		if ch.has(_front_last) and ch.has(id) and ch.find(id) > ch.find(_front_last):
-			return true
-	return false
-
-
-## A screen as it stands: the screen, fights seen and what is open on it. A new one is a new visit.
-func _front(for_voice: bool = false) -> String:
-	var cur = Router.current
-	if cur == null or not is_instance_valid(cur):
-		return ""
-	var k := "%d|%d" % [cur.get_instance_id(), _fights_seen]
+## The highest true row of the cue rule, or null. Danger (row 1) and heat past the cap (row 2)
+## outrank every stall cue on their screens, and light nothing after a stall.
+func _pick() -> Cue:
+	var cur := Router.current
+	if cur == null or not is_instance_valid(cur) or not (cur as Node).is_inside_tree() or menu_up():
+		return null
+	if Run.hull == null or Run.dead:
+		return null
+	var cut := _cut_of(cur)
+	if cut != null:
+		var pc := _part_cue(cut)
+		return pc if pc != null and not retired(pc.id) else null
 	var sc := cur as SectorScreen
-	# (for her voice, `_visit`: the fight itself, not the count of them, which
-	# moves on a poll after a fight starts; and not the escape menu)
-	if for_voice:
-		k = str(cur.get_instance_id())
-		if sc != null and sc.fighting() and Router.combat != null:
-			k += "|fight%d" % Router.combat.get_instance_id()
+	if sc != null and sc.fighting():
+		if Run.heat > Run.heat_cap():
+			return null
+		return _card_cue(sc)
 	if sc != null:
-		if sc._cutaway != null and is_instance_valid(sc._cutaway):
-			k += "|cut%d" % sc._cutaway.get_instance_id()
-		var tv := visible_transfer(sc)
-		if tv != null:
-			k += "|tv%d" % tv.get_instance_id()
-		var d := sc._events
-		if d != null and is_instance_valid(d) and d.page != &"":
-			k += "|ev%d" % d.opt
-	var st := cur as StationScreen
-	if st != null:
-		k += "|" + String(st._tab)
-		if st._cutaway != null and is_instance_valid(st._cutaway):
-			k += "|cut%d" % st._cutaway.get_instance_id()
-		if st._sale != null and is_instance_valid(st._sale):
-			k += "|sale%d" % st._sale.get_instance_id()
-	if menu_up() and not for_voice:
-		k += "|menu"
-	return k
+		if not local_idle(sc) or danger_now():
+			return null
+		# (a retired row steps aside for the next one down)
+		for c: Cue in [_wreck_cue(sc), _tag_cue(sc, &"hold", "FitPart"), _bay_cue(sc),
+				_tag_cue(sc, &"scan", "ScanSector"), _tag_cue(sc, &"plot", "PlotJump")]:
+			if c != null and not retired(c.id):
+				return c
+		return null
+	var one: Cue = null
+	if cur is SystemMapScreen:
+		one = _event_cue(cur as SystemMapScreen)
+	elif cur is StarchartScreen:
+		one = _star_cue(cur as StarchartScreen)
+	return one if one != null and not retired(one.id) else null
 
 
-## A visit leaves out the escape menu so it does not repeat a line, and a fight is one visit.
-func _visit() -> String:
-	return _front(true)
+## Row 4: your ship open, a new part in the hold a free mount takes, none picked up since it
+## opened: that part's plate, lit and hopping (Jon, Dec 8: "the fight treatment").
+func _part_cue(cut: CutawayView) -> Cue:
+	if _part_picked or cut.t < 0.98 or cut.popup_open() or cut._mounts == null or cut._mounts._lit != null:
+		return null
+	var m := fitting_part()
+	var icon := part_icon(cut, m) if m != null else null
+	if icon == null:
+		return null
+	var q := Cue.new(&"part", &"part")
+	q.icon = icon
+	return q
 
 
-## Her words for teaching line `lid` had started (her voice, or the typing of a
-## line with no take) when she went.
-func _spoke_some(lid: StringName) -> bool:
-	var p := Ash.portrait
-	return p != null and is_instance_valid(p) and p.kind == StringName("tut_" + String(lid)) and p.typed_at >= 0.0
+## The hold's plate for part `m` in `cut`, or null.
+static func part_icon(cut: CutawayView, m: ModuleData) -> ItemIcon:
+	if cut == null or cut._hold == null:
+		return null
+	for c in cut._hold.get_children():
+		if c is ItemIcon and (c as ItemIcon).held_item() == m and (c as Control).is_visible_in_tree():
+			return c as ItemIcon
+	return null
 
 
-## Malfunctions in this fight's deck, hand and discard (a purge takes one out).
-func _junk(cb: Combat) -> int:
-	if cb == null:
-		return 0
+## Row 1: the tank under a third or the hull under a quarter (the danger tags are up).
+static func danger_now() -> bool:
+	if Run.hull == null or Run.map.is_empty() or Run.node_at() == null:
+		return false
+	return Run.fuel_low() or Run.hp * 4 < Run.max_hp()
+
+
+## Row 3: the profile's first fight, no card picked up yet: its first attack card.
+func _card_cue(sc: SectorScreen) -> Cue:
+	var cb: Combat = Router.combat
+	if cb == null or cb != _first_fight or _picked or not hand_settled(sc):
+		return null
+	for v in sc._hand._views:
+		var cv := v as CardView
+		if cv == null or not is_instance_valid(cv) or not cv.is_visible_in_tree():
+			continue
+		var c := cv.card
+		if not c.unplayable and c.damage > 0 and c.aims_at_enemy() and cb.can_play(c):
+			var q := Cue.new(&"card", &"card")
+			q.view = cv
+			return q
+	return null
+
+
+## Row 5: a wreck here with parts left, one a click opens.
+func _wreck_cue(sc: SectorScreen) -> Cue:
+	var sl := wreck_slot(sc)
+	if sl == null:
+		return null
+	var q := Cue.new(&"wreck", &"wreck")
+	q.slot = sl
+	return q
+
+
+## The first wreck in view with something left in it, or null.
+static func wreck_slot(sc: SectorScreen) -> EnemySlot:
+	var n := Run.node_at() if not Run.map.is_empty() else null
+	if n == null or sc._view == null:
+		return null
 	var k := 0
-	for pile: Array in [cb.hand, cb.deck, cb.discard]:
-		for c in pile:
-			if (c as CardData).unplayable:
-				k += 1
-	return k
+	for raw in Run.wrecks_here(n):
+		var h: MapGen.Jetsam = raw
+		if Run.jetsam_left(n, h) > 0:
+			var sl := sc._view.slot(k) as EnemySlot
+			if sl != null and sl.is_visible_in_tree() and sl.opened.is_valid():
+				return sl
+		k += 1
+	return null
 
 
-# ------------------------------------------------------------------ the actions
+## Rows 6, 9, 10: a tag on your ship (HOLD: FIT THE NEW PART, BRIDGE: SCAN SECTOR or PLOT A JUMP).
+func _tag_cue(sc: SectorScreen, id: StringName, nm: String) -> Cue:
+	var ch := ship_choices(sc)
+	if ch == null or ch.tag_named(nm) == null:
+		return null
+	var q := Cue.new(id, &"tag")
+	q.ship = ch
+	q.tag = nm
+	return q
 
-## THE STATE AN ACTION IS MEASURED FROM, taken as hint `id` shows.
-func _snapshot(id: StringName) -> Dictionary:
-	var cb: Combat = Router.combat
+
+## Row 7: a station in view whose bay takes a click.
+func _bay_cue(sc: SectorScreen) -> Cue:
+	var m := sc._mouth
+	if m == null or not is_instance_valid(m) or not m.live():
+		return null
+	var q := Cue.new(&"dock", &"bay")
+	q.mouth = m
+	return q
+
+
+## Row 8: the sector map's list with an open event: its first open card, and its beacon.
+func _event_cue(map: SystemMapScreen) -> Cue:
+	if ZoomLadder.busy() or map.panel == null or not is_instance_valid(map.panel) or map.panel.mode != &"list":
+		return null
+	var first: Array[Variant] = map.panel.first_open_card()
+	if first.is_empty():
+		return null
+	var card := first[0] as Control
+	if card == null or not card.is_visible_in_tree():
+		return null
+	var q := Cue.new(&"event", &"rect")
+	q.rect = card.get_global_rect()
+	q.beacon = [map, first[1], first[2]]
+	return q
+
+
+## Row 11: the chart with no star picked: the nearest easy star's row.
+func _star_cue(ch: StarchartScreen) -> Cue:
+	if ZoomLadder.busy() or ch._selected >= 0 or ch._neigh == null or not ch._neigh.is_visible_in_tree():
+		return null
+	var row := _easy_row(ch)
+	if row == null or not row.is_visible_in_tree():
+		return null
+	var q := Cue.new(&"star", &"rect")
+	q.rect = row.get_global_rect()
+	return q
+
+
+## The in-range row to light: one JUMP can reach, least danger first, then nearest; kept per chart.
+func _easy_row(ch: StarchartScreen) -> Control:
+	var key := ch.get_instance_id()
+	var have: Variant = _star_of.get(key)
+	if have is Control and is_instance_valid(have) and (have as Control).get_parent() == ch._neigh:
+		return have as Control
+	var here := Run.node_at()
+	var best: Control = null
+	var best_k := INF
+	for c in ch._neigh.get_children():
+		var b := c as Button
+		if b == null or here == null:
+			continue
+		var i := int(b.get_meta(&"node", -1))
+		if i < 0 or i >= Run.map.size():
+			continue
+		var n: MapGen.MapNode = Run.map[i]
+		if not Run.can_jump_to(n):
+			continue
+		var k := float(n.danger) * 100.0 + MapGen.hop_distance(here, n)
+		if k < best_k:
+			best_k = k
+			best = b
+	_star_of = {key: best}
+	return best
+
+
+## Lights cue `c` at level `k` (0 puts it out): each subject wears its own pointing look.
+func _apply(c: Cue, k: float) -> void:
+	_lit_cue = c
+	match c.kind:
+		&"tag":
+			c.ship.set_cue(c.tag, k)
+		&"wreck":
+			c.slot.set_cue(k)
+		&"bay":
+			c.mouth.cue = k
+		&"card":
+			c.view.set_cued(k > 0.0 or _lit == &"card")
+		&"part":
+			c.icon.set_cued(k > 0.0 or _lit == &"part")
+		&"rect":
+			_mark_on().light_rect(c.rect, k)
+			if c.beacon.size() == 3 and is_instance_valid(c.beacon[0]):
+				(c.beacon[0] as SystemMapScreen).card_hover(int(c.beacon[1]), c.beacon[2], k > 0.3)
+
+
+## The lit cue goes out (used, or its subject gone).
+func _out() -> void:
+	if _lit_cue != null:
+		var c := _lit_cue
+		_lit_cue = null
+		if (c.ship != null and is_instance_valid(c.ship)) or (c.slot != null and is_instance_valid(c.slot)) \
+				or (c.mouth != null and is_instance_valid(c.mouth)) or (c.view != null and is_instance_valid(c.view)) \
+				or (c.icon != null and is_instance_valid(c.icon)) \
+				or c.kind == &"rect":
+			var was := _lit
+			_lit = &""
+			if c.kind != &"rect" or c.beacon.is_empty() or is_instance_valid(c.beacon[0]):
+				_apply(c, 0.0)
+			_lit = was
+	if _mark != null and is_instance_valid(_mark):
+		_mark.light_rect(Rect2(), 0.0)
+	_lit = &""
+	_lit_cue = null
+	_cand = &""
+
+
+func _mark_on() -> CueMark:
+	if _mark == null or not is_instance_valid(_mark):
+		_mark = CueMark.new()
+	var host := Ash.host_node()
+	if host != null and _mark.get_parent() != host:
+		if _mark.get_parent() != null:
+			_mark.get_parent().remove_child(_mark)
+		host.add_child(_mark)
+	return _mark
+
+
+# ------------------------------------------------------------------ what the player did
+
+## Things done since the last poll: a cue used (it goes out) or done unprompted (counted toward
+## retiring it), the slip's ticks, and the firsts her remarks wait on.
+func _track() -> void:
+	var cur := Router.current
+	if cur != _was_screen:
+		_was_screen = cur
+		# (only while that row was the one: a jump's arrival on the map is not a scan)
+		if cur is StarchartScreen and _last_cand == &"plot":
+			_did(&"plot")
+		elif cur is SystemMapScreen and _last_cand == &"scan":
+			_did(&"scan")
+		elif cur is StationScreen:
+			if _last_cand == &"dock":
+				_did(&"dock")
+			_first(&"dock")
+			_tick(&"dock")
+	_track_chart(cur as StarchartScreen)
+	_track_map(cur as SystemMapScreen)
+	_track_fight(cur as SectorScreen)
+	_track_wrecks()
+	_track_fit(cur)
+	_track_part(cur)
+	_was_fuel = Run.fuel
+
+
+func _track_chart(ch: StarchartScreen) -> void:
+	var sel := ch._selected if ch != null else -1
+	if ch != null and sel >= 0 and _was_sel < 0:
+		_did(&"star")
+	_was_sel = sel
+
+
+func _track_map(map: SystemMapScreen) -> void:
+	var mode: StringName = &""
+	if map != null and map.panel != null and is_instance_valid(map.panel):
+		mode = map.panel.mode
+	if mode == &"event" and _was_mode == &"list":
+		_did(&"event")
+	_was_mode = mode
+
+
+## A fight: the first one this profile gets the card cue; a card picked up uses it.
+func _track_fight(sc: SectorScreen) -> void:
+	var cb: Combat = Router.combat if sc != null and sc.fighting() else null
+	if cb != _fight_of:
+		_fight_of = cb
+		_picked = false
+		_fight_t = 0.0
+		if cb != null and enabled() and not seen(&"first_fight"):
+			_first_fight = cb
+			mark_seen(&"first_fight")
+	if cb == null:
+		_was_grab = false
+		return
+	if not hand_settled(sc) and not _picked:
+		_fight_t = 0.0 if _lit != &"card" else _fight_t
+	var grab := sc._grab_view != null or sc._aim_view != null
+	if grab and not _was_grab and not _picked:
+		_picked = true
+		if cb == _first_fight:
+			_did(&"card")
+	_was_grab = grab
+
+
+func _track_wrecks() -> void:
+	var here := Run.hull != null and Run.at >= 0 and Run.at < Run.map.size()
+	var place := Vector2i(Run.at, Run.site_here()) if here else Vector2i(-9, -9)
+	var op := _opened_here()
+	if place == _was_place and op > _was_open and _was_open >= 0:
+		_did(&"wreck")
+		_tick(&"salvage")
+	if place != _was_place:
+		_kill_due = false
+	_was_place = place
+	_was_open = op
+
+
+## A part from the hold fitted (a new part on the ship while your ship is open).
+func _track_fit(cur) -> void:
+	var now: Array[int] = []
+	for m in Run.installed:
+		now.append(m.get_instance_id())
+	var open := _cut_of(cur) != null
+	if open:
+		for i in now:
+			if not _was_fit.has(i):
+				_did(&"part")
+				_tick(&"fit")
+				_fit_due = true
+				break
+	_was_fit = now
+
+
+## Your ship's hold: a part picked up (any part: the mounts light for it) puts the part's cue
+## out till your ship is shut and opened again.
+func _track_part(cur) -> void:
+	var cut := _cut_of(cur)
+	if cut == null:
+		_part_picked = false
+		_was_held = false
+		_was_cut = false
+		return
+	# (your ship opened is the hold tag's thing: HOLD: FIT THE NEW PART)
+	if not _was_cut:
+		_was_cut = true
+		if _last_cand == &"hold":
+			_did(&"hold")
+	var held := (cut._mounts != null and cut._mounts._lit != null) or cut.get_viewport().gui_is_dragging()
+	if held and not _was_held:
+		_part_picked = true
+		if _lit == &"part":
+			print("[cue] part used")
+			_out()
+	_was_held = held
+
+
+## Cue `id`'s thing was done: lit, it goes out; not lit, it counts toward retiring it.
+func _did(id: StringName) -> void:
+	if not enabled():
+		return
+	if _lit == id or _was_lit == id:
+		print("[cue] %s used" % id)
+		_out()
+		_was_lit = &""
+		return
+	var n := unprompted(id) + 1
+	if n <= RETIRE_AT:
+		_put("cue_%s_n" % id, n)
+		if n == RETIRE_AT:
+			print("[cue] %s retired: done twice before it lit" % id)
+
+
+func _on_run_started() -> void:
+	_was_fit.clear()
+	for m in Run.installed:
+		_was_fit.append(m.get_instance_id())
+	_was_open = -1
+	_kill_due = false
+	_fit_due = false
+	_was_fuel = Run.fuel
+	_star_of.clear()
+
+
+func _on_jumped(_i: int) -> void:
+	_tick(&"jump")
+	_first(&"jump", maxi(0, _was_fuel - Run.fuel))
+
+
+func _on_fight_end(res: StringName, _text: String) -> void:
+	if res == &"victory" or res == &"won":
+		_tick(&"fight")
+		_kill_due = true
+
+
+## The remarks that wait for LOCAL at rest, and the slip's handover.
+func _firsts() -> void:
 	var sc := Router.current as SectorScreen
-	match id:
-		&"hand":
-			return {played = _cards_played}
-		&"endturn", &"heat", &"brace":
-			return {combat = cb, turn = cb.turn if cb != null else 0}
-		&"intent", &"energy", &"heat_corner", &"piles", &"flee_hail", &"keywords":
-			return {combat = cb, turn = cb.turn if cb != null else 0, played = _cards_played}
-		&"malfunction":
-			return {combat = cb, turn = cb.turn if cb != null else 0, junk = _junk(cb)}
-		&"discard_pick":
-			return {combat = cb, turn = cb.turn if cb != null else 0, choosing = cb.choosing if cb != null else 0}
-		&"drawer", &"odds":
-			return {fight = sc != null and sc.fighting()}
-		&"map_fly":
-			return {flights = SystemMapScreen.flights}
-		&"layers", &"contract_track", &"quest", &"jump_blocked":
-			var chs := Router.current as StarchartScreen
-			return {sel = chs._selected if chs != null else -1, jumps = Run.jumps}
-		&"attributes":
-			return {fit = _fit_sig()}
-		&"hull_sale":
-			return {hull = Run.hull}
-		&"undock":
-			var stu := Router.current as StationScreen
-			return {tab = stu._tab if stu != null else &""}
-		&"events":
-			return {pending = LocalEventDrawer.pending.duplicate()}
-		&"chart":
-			var ch := Router.current as StarchartScreen
-			return {sel = ch._selected if ch != null else -1, jumps = Run.jumps}
+	if sc == null or not local_idle(sc):
+		return
+	if _kill_due and wreck_slot(sc) != null:
+		_kill_due = false
+		_first(&"kill")
+	if _fit_due and sc._cutaway == null:
+		_fit_due = false
+		_first(&"fit")
+	if slip_on() and not seen(&"remark_slip") and Ash.intro_said() and not Ash.intro_holds():
+		_first(&"slip")
+
+
+## A.S.H.'s remark after a first, once a profile (`n` fills its number).
+func _first(id: StringName, n: int = 0) -> void:
+	if not enabled() or seen(StringName("remark_" + String(id))):
+		return
+	mark_seen(StringName("remark_" + String(id)))
+	var line := String(REMARKS[id])
+	if line.contains("%d"):
+		line = line % n
+	remark_log.append(id)
+	Ash.remark(id, line)
+
+
+# ------------------------------------------------------------------ the slip
+
+## The slip is up for this profile: the tutorial on and not yet signed off (or SIGNED OFF still showing).
+func slip_on() -> bool:
+	return enabled() and (not seen(&"slip_signed") or (news == &"signed" and _news_left > 0.0))
+
+
+func slip_ticked(line: StringName) -> bool:
+	return seen(StringName("slip_" + String(line)))
+
+
+## The slip's latest news while it stands: a line ticked, or &"signed"; &"" none.
+func slip_news() -> StringName:
+	return news if _news_left > 0.0 and enabled() else &""
+
+
+func _tick(line: StringName) -> void:
+	if not enabled() or seen(&"slip_signed") or slip_ticked(line):
+		return
+	mark_seen(StringName("slip_" + String(line)))
+	news = line
+	_news_left = NEWS_S
+	print("[slip] %s ticked" % line)
+	for l in SLIP:
+		if not slip_ticked(l):
+			return
+	mark_seen(&"slip_signed")
+	news = &"signed"
+	_news_left = SIGNED_S
+	print("[slip] signed off")
+	_first(&"signed")
+
+
+## The news counts down only while the goal line can show it.
+func _news_step(delta: float) -> void:
+	if _news_left > 0.0 and GoalLine.shows_on(Router.current):
+		_news_left = maxf(0.0, _news_left - delta)
+
+
+## The door the slip line under the pointer names: a HUD tab, the wreck, the hold's tag or the bay.
+func _slip_door() -> Cue:
+	if slip_hover == &"" or not slip_on():
+		return null
+	var sc := Router.current as SectorScreen
+	if sc == null or Router.hud == null:
+		return null
+	var tab := &"chart"
+	match slip_hover:
+		&"fight":
+			tab = &"sector"
 		&"salvage":
-			return {hauls = Run.hauls}
-		&"cutaway":
-			return {fit = _fit_sig()}
-		&"wreck":
-			return {opened = _opened_here()}
+			var w := _wreck_cue(sc)
+			if w != null:
+				return w
+			tab = &"sector"
+		&"fit":
+			var h := _tag_cue(sc, &"hold", "FitPart")
+			if h != null:
+				return h
+			var ship := sc._view.ship_view() if sc._view != null else null
+			if ship != null and ship.is_visible_in_tree():
+				var q := Cue.new(&"door", &"rect")
+				q.rect = ship.get_global_transform() * ship.ship_rect()
+				q.tag = "ship"
+				return q
 		&"dock":
-			var st := Router.current as StationScreen
-			return {tab = st._tab if st != null else &""}
-		&"shipyard", &"promenade", &"exchange", &"hiring_board":
-			return {sig = _deck_sig()}
-		&"research":
-			return {sig = _lab_sig(), zoomed = _lab_in(Router.current as StationScreen)}
-	return {}
+			var b := _bay_cue(sc)
+			if b != null:
+				return b
+	var r: Rect2 = Router.hud.tab_rect(tab)
+	if r.size == Vector2.ZERO:
+		return null
+	var t := Cue.new(&"door", &"rect")
+	t.rect = r
+	return t
 
 
-## Read off the screens and asked before the subject, since doing it often takes the subject away.
-func _done(id: StringName) -> bool:
-	var cur = Router.current
-	if cur == null or not is_instance_valid(cur):
-		return false
-	var sc := cur as SectorScreen
-	match id:
-		&"hand":
-			return _cards_played > int(_base.get("played", 1 << 30))
-		&"intent", &"energy", &"heat_corner", &"piles", &"flee_hail":
-			# A CARD PLAYED OR END TURN (and FLEE or HAIL pressed, for theirs)
-			if _cards_played > int(_base.get("played", 1 << 30)):
-				return true
-			if id == &"flee_hail" and sc != null and sc._exit_ask != null:
-				return true
-			return _turn_over(sc)
-		&"keywords":
-			return sc != null and sc.fighting() and sc._readout != null and is_instance_valid(sc._readout) \
-				and sc._readout_for != null
-		&"malfunction":
-			return _junk(Router.combat) < int(_base.get("junk", -1)) or _turn_over(sc)
-		&"discard_pick":
-			var cbp: Combat = Router.combat
-			return cbp == null or cbp != _base.get("combat") or cbp.choosing < int(_base.get("choosing", 0)) \
-				or _turn_over(sc)
-		&"odds":
-			if sc == null or sc._events == null or not is_instance_valid(sc._events):
-				return false
-			var od := sc._events
-			return od.page != &"event" or od._busy or (sc.fighting() and not bool(_base.get("fight", true)))
-		&"result":
-			if sc == null or sc._events == null or not is_instance_valid(sc._events):
-				return false
-			var rd := sc._events
-			return rd.page != &"result" or (rd._transfer != null and is_instance_valid(rd._transfer))
-		&"map_fly":
-			var mf := cur as SystemMapScreen
-			if SystemMapScreen.flights > int(_base.get("flights", 1 << 30)):
-				return true
-			return mf != null and (mf._wasd as Dictionary).values().has(true)
-		&"layers", &"contract_track", &"quest", &"jump_blocked":
-			if Run.jumps > int(_base.get("jumps", 1 << 30)):
-				return true
-			var chd := cur as StarchartScreen
-			return chd != null and chd._selected >= 0 and chd._selected != int(_base.get("sel", -1))
-		&"mounts":
-			var mc := _cut_of(cur)
-			return mc != null and mc._mounts != null and mc._mounts._lit == null
-		&"cards_from_parts":
-			var cc := _cut_of(cur)
-			return cc != null and cc._shown is ModuleData and cc._panel != null and cc._panel.visible
-		&"attributes":
-			return _base.has("fit") and _fit_sig() != _base.fit
-		&"hull":
-			# (no action: said whole and the screen left, `SPENT_ONCE_HEARD`)
-			return false
-		&"faults":
-			var sf := cur as StationScreen
-			return sf != null and sf._purge_prompt != null
-		&"hull_sale":
-			return (Router.dock != null and is_instance_valid(Router.dock)) or Run.hull != _base.get("hull")
-		&"undock":
-			var su := cur as StationScreen
-			return not Router.docked or (su != null and su._tab != StringName(_base.get("tab", &"")))
-		&"save":
-			# A way-out question takes the plates' place and the
-			# line's subject, so it returned in full (0.4.1 log).
-			# Why: docs/why/Hints.md#menu-hint
-			return not menu_up() or _exit_asked()
-		&"chassis_card":
-			return not (cur is ChassisSelect)
-		&"endturn", &"heat", &"brace":
-			# (the intent's line is about END TURN: pressed, it has been read)
-			var cb: Combat = Router.combat
-			if cb == null or cb != _base.get("combat"):
-				return false
-			return cb.turn > int(_base.get("turn", 0)) or (sc != null and (sc._hold or sc._playing))
-		&"drawer":
-			if sc == null or sc._events == null or not is_instance_valid(sc._events):
-				return false
-			var d := sc._events
-			# (a choice, or NOT NOW: the band down with the event still open)
-			return d.page == &"result" or d.page == &"" or d._busy \
-				or (sc.fighting() and not bool(_base.get("fight", true)))
-		&"events":
-			var map := cur as SystemMapScreen
-			if map != null and map.panel != null and is_instance_valid(map.panel) and map.panel.mode == &"event":
-				return true
-			# (GO: the flight to it under way, its band waiting on LOCAL)
-			return not LocalEventDrawer.pending.is_empty() and LocalEventDrawer.pending != _base.get("pending", [])
-		&"chart":
-			if Run.jumps > int(_base.get("jumps", 1 << 30)):
-				return true
-			var ch := cur as StarchartScreen
-			if ch == null:
-				return false
-			return ch._selected >= 0 and ch._selected != int(_base.get("sel", -1))
-		&"salvage":
-			# a part taken, or DONE: the window shut
-			return Run.hauls > int(_base.get("hauls", 1 << 30)) or visible_transfer(sc) == null
-		&"cutaway":
-			# (not while a part is in the hand: picked up and put back where it
-			# was is nothing moved)
-			for cut in [sc._cutaway if sc != null else null, (cur as StationScreen)._cutaway if cur is StationScreen else null]:
-				if cut != null and is_instance_valid(cut) and (cut as CutawayView)._lifted != null:
-					return false
-			return _base.has("fit") and _fit_sig() != _base.fit
+## The slip's door lit while its line is pointed at (steady, the pointing look itself).
+func _door_to(c: Cue) -> void:
+	var was := _door_cue
+	_door_cue = c
+	if was != null and (c == null or was.kind != c.kind or was.tag != c.tag):
+		match was.kind:
+			&"tag":
+				if is_instance_valid(was.ship):
+					was.ship.set_cue(was.tag, 0.0)
+			&"wreck":
+				if is_instance_valid(was.slot):
+					was.slot.set_cue(0.0)
+			&"bay":
+				if is_instance_valid(was.mouth):
+					was.mouth.cue = 0.0
+	if _door == null or not is_instance_valid(_door):
+		if c == null:
+			return
+		_door = CueMark.new()
+	var host := Ash.host_node()
+	if host != null and _door.get_parent() != host:
+		if _door.get_parent() != null:
+			_door.get_parent().remove_child(_door)
+		host.add_child(_door)
+	if c == null or c.kind != &"rect":
+		_door.light_rect(Rect2(), 0.0)
+	if c == null:
+		return
+	match c.kind:
+		&"rect":
+			_door.brackets = c.tag == "ship"
+			_door.light_rect(c.rect, 1.0)
+		&"tag":
+			c.ship.set_cue(c.tag, 1.0)
 		&"wreck":
-			return _opened_here() > int(_base.get("opened", 1 << 30))
-		&"loot":
-			var tv: TransferView = sc._transfer if sc != null else null
-			return tv != null and is_instance_valid(tv) and tv._jetsam != null and not tv._jetsam.is_wreck()
-		&"dock":
-			var st := cur as StationScreen
-			return st != null and st._tab != StringName(_base.get("tab", &""))
-		&"shipyard", &"promenade", &"exchange", &"hiring_board":
-			return _base.has("sig") and _deck_sig() != _base.sig
-		&"research":
-			# THE SCREEN PRESSED, the line's one thing to do: the camera goes into
-			# the glass (`LabZoom`), where the hint's subject is gone; or the lab
-			# used some other way since it showed
-			var pressed := _lab_in(cur as StationScreen) and not bool(_base.get("zoomed", true))
-			return pressed or (_base.has("sig") and _lab_sig() != _base.sig)
-		&"ship":
-			if sc != null:
-				return sc._cutaway != null and is_instance_valid(sc._cutaway)
-			var st := cur as StationScreen
-			return st != null and st._cutaway != null and is_instance_valid(st._cutaway)
-	return false
+			c.slot.set_cue(1.0)
+		&"bay":
+			c.mouth.cue = 1.0
 
 
-## The escape menu asks its question in place of the two ways out: SAVE & EXIT
-## (or ABANDON) pressed.
-func _exit_asked() -> bool:
-	var m := _menu()
-	if m == null or m._exits == null or m._exits.get_child_count() == 0:
-		return false
-	return not (m._exits.get_child(0) is DrawerPlate)
+# ------------------------------------------------------------------ the hold
+
+## A part in the hold that a free mount takes, or null (HOLD: FIT THE NEW PART names it).
+static func fitting_part() -> ModuleData:
+	for it in Run.cargo:
+		var m := it as ModuleData
+		if m == null:
+			continue
+		var fm := Run.free_mount(m.slot)
+		if fm >= 0 and Run.refit_allowed(m, m.slot, fm, -1):
+			return m
+	return null
 
 
-## END TURN pressed since the line showed: the turn on, or its playback under way.
-func _turn_over(sc: SectorScreen) -> bool:
-	var cb: Combat = Router.combat
-	if cb == null or cb != _base.get("combat"):
-		return false
-	return cb.turn > int(_base.get("turn", 0)) or (sc != null and (sc._hold or sc._playing))
-
+# ------------------------------------------------------------------ the screens
 
 ## The cutaway open on `cur` (LOCAL's or the station's), or null.
 func _cut_of(cur) -> CutawayView:
@@ -1039,54 +882,16 @@ func _cut_of(cur) -> CutawayView:
 	return cut
 
 
-## What is fitted and where, in no order: any install, removal, move or flip changes it.
-func _fit_sig() -> Array:
-	var out: Array = []
-	# (not its flip: drawing only, `ModuleData.flipped`, and not what the
-	# cutaway's line teaches since Oct 22)
-	for m in Run.installed:
-		out.append([m.get_instance_id(), m.mount])
-	out.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
-	return out
-
-
-## A deck used: anything it sells, buys, mends, fills or signs moved.
-func _deck_sig() -> Array:
-	return [Run.credits, Run.hp, Run.fuel, Run.hauls, Run.cargo.size(), Run.installed.size(),
-		Run.contracts.size(), Run.hull]
-
-
-## Whether the camera is in the lab's screen, or on its way (`LabZoom`).
-func _lab_in(st: StationScreen) -> bool:
-	if st == null:
-		return false
-	var z := st.lab_zoom()
-	return z != null and is_instance_valid(z) and z.is_open()
-
-
-## THE LAB USED (science, Nov 4): a board step bought or a part augmented. Its
-## own, not `_deck_sig`: a step costs materials alone, so nothing `_deck_sig` reads
-## moves when one is bought. The routines are counted, never the hold.
-func _lab_sig() -> Array:
-	return [Run.owned_routines().size(), augmented_count()]
-
-
-## How many of your parts carry the AUGMENTED mark, fitted or in the hold. The
-## mark stays after STRIP (open call 10), so this only ever goes up in a run.
-static func augmented_count() -> int:
-	var k := 0
-	for m in Run.installed:
-		if m.augmented:
-			k += 1
-	for it: HoldItem in Run.cargo:
-		if it is ModuleData and (it as ModuleData).augmented:
-			k += 1
-	return k
+static func ship_choices(sc: SectorScreen) -> ShipChoices:
+	var d := sc._events
+	if d == null or not is_instance_valid(d):
+		return null
+	return d.ship_choices()
 
 
 ## The wrecks here opened so far.
 func _opened_here() -> int:
-	var n := Run.node_at()
+	var n := Run.node_at() if Run.hull != null and not Run.map.is_empty() else null
 	if n == null:
 		return 0
 	var k := 0
@@ -1097,965 +902,8 @@ func _opened_here() -> int:
 	return k
 
 
-## Goal steps in her voice: once up and settled with no hint due, she says its line once ever.
-func _poll_step(delta: float) -> void:
-	if menu_up():
-		_step_cand = &""
-		return
-	var id := _step_now()
-	if id == &"":
-		_step_cand = &""
-		return
-	if _step_cand != id:
-		_step_cand = id
-		_step_t = 0.0
-	_step_t += delta
-	# (and, as a hint, after a line of hers already under way: it plays out)
-	if _step_t < SETTLE_S or Ash.bark_up():
-		return
-	var vals := values()
-	if Ash.teach(id, AshTutorLines.fill(id, vals), &"", Rect2(),
-			{voice = AshTutorLines.voice_path(id), spoken = AshTutorLines.spoken(id)}):
-		mark_seen(_said_key(id))
-		step_up = id
-		shown_log.append(id)
-		_step_cand = &""
-
-
-## The goal step whose line she has yet to say, up on the goal line now; &"".
-func _step_now() -> StringName:
-	if not by_ash() or Router.hud == null or not is_instance_valid(Router.hud):
-		return &""
-	# Test whether the goal line is up, not drawn: else
-	# the launch bark was cut by the step 0.6 s later.
-	# Why: docs/why/Hints.md#goal-step-bark
-	if not GoalLine.shows_on(Router.current):
-		return &""
-	var st := GoalLine.step()
-	var id := StringName(st.get("id", &""))
-	if id == &"" or said(id):
-		return &""
-	return id
-
-
-## A goal step's line is due here or being said (her barks wait for it).
-func step_due() -> bool:
-	if not enabled() or _blocked():
-		return false
-	if step_up == &"" and Ash.intro_holds():
-		return false
-	return step_up != &"" or _step_now() != &""
-
-
-func _end_step() -> void:
-	if step_up != &"" and Ash.lesson == step_up:
-		Ash.end_lesson(true)
-	step_up = &""
-
-
-## No click dismisses anything (Jon, Oct 22); `spend` stands in for the player in films and shots.
-func spend() -> bool:
-	if lesson != &"":
-		_close_lesson(true)
-		return true
-	if card != null and is_instance_valid(card):
-		_close(true)
-		return true
-	if step_up != &"":
-		_end_step()
-		return true
-	return false
-
-
-func _show(id: StringName, p: Dictionary) -> void:
-	var host := _host()
-	if host == null:
-		return
-	_base = _snapshot(id)
-	_said = false
-	_wait_look = 0.0
-	_taught(id)
-	if _ash_for(id):
-		var lid := AshTutorLines.line_id(id, _dock_cached() if id == &"fuel" else {})
-		var vals := values(id)
-		var text := AshTutorLines.fill(lid, vals)
-		# An information line goes by itself. A line heard
-		# or cut off enough returns quietly, text only.
-		var aloud := may_say_aloud(lid)
-		var opts := {voice = AshTutorLines.voice_path(lid), spoken = AshTutorLines.spoken(lid),
-			held = not INFO.has(id), quiet = not aloud}
-		# OVER THE ESCAPE MENU: on the menu's own layer, clear of its drawer
-		if id == &"save":
-			var m := _menu()
-			if m != null:
-				opts["host"] = m.get_parent()
-				opts["spot"] = Ash.menu_spot(text, m._drawer.get_global_rect(), p.subject,
-					m.get_viewport_rect().size)
-		if Ash.teach(lid, text, id, p.subject, opts):
-			lesson = id
-			_lesson_lid = lid
-			_lesson_quiet = not aloud
-			_lesson_visit = _visit_n
-			_up_t = 0.0
-			_gone_t = 0.0
-			_cand = &""
-			shown_log.append(id)
-			# (quiet, the words are out as it shows: read whole, as a card is)
-			if not aloud:
-				_said = true
-				_said_at = _clock
-			# INFORMATION IS SAID ONCE, EVER: spent as it shows
-			if INFO.has(id):
-				mark_seen(id)
-			return
-		# NOWHERE CLEAR FOR HER on this screen: the card, so the lesson is never
-		# held back waiting for room
-		fallback_log.append(id)
-		print("[hints] %s: no clear spot for A.S.H. (%s), as a card" % [id, Ash.held_by])
-	card = HintCard.new(id, lines(id))
-	card.theme = Router.content_theme()
-	# (over the escape menu: on its layer, above it)
-	var mh := _menu()
-	if id == &"save" and mh != null:
-		mh.get_parent().add_child(card)
-	else:
-		host.add_child(card)
-	card.aim(p.subject, _with_goal(p.get("avoid", [])))
-	_up_t = 0.0
-	_gone_t = 0.0
-	_cand = &""
-	# (a card is read whole as it shows)
-	_said = true
-	_said_at = _clock
-	shown_log.append(id)
-	if INFO.has(id):
-		mark_seen(id)
-
-
-## A card keeps off the goal line and its step, so the always-on-screen thing is never covered.
-func _with_goal(avoid: Array) -> Array:
-	var g := goal_rect()
-	if g.size == Vector2.ZERO:
-		return avoid
-	var out := avoid.duplicate()
-	out.append(g)
-	var gl: Variant = Router.hud.get("goal")
-	if gl is GoalLine and is_instance_valid(gl):
-		out.append((gl as GoalLine).step_rect())
-	return out
-
-
-func goal_rect() -> Rect2:
-	if Router.hud == null or not is_instance_valid(Router.hud):
-		return Rect2()
-	return Router.hud.goal_rect()
-
-
-func _close(read: bool) -> void:
-	if card != null and is_instance_valid(card):
-		if read:
-			mark_seen(card.id)
-		card.queue_free()
-		if card.get_parent() != null:
-			card.get_parent().remove_child(card)
-	card = null
-	_quiet = _gap()
-
-
-## Her lesson goes: spent (`read`: its action done, read to its end, or said
-## whole and left), or unspent.
-func _close_lesson(read: bool) -> void:
-	if lesson == &"":
-		return
-	if read:
-		mark_seen(lesson)
-	# CUT OFF WHILE SHE WAS SAYING IT (her words had started, not all out): one
-	# more time aloud, on another visit (`may_say_aloud`)
-	if not _lesson_quiet and not heard(_lesson_lid) and _spoke_some(_lesson_lid):
-		_tries[_lesson_lid] = int(_tries.get(_lesson_lid, 0)) + 1
-		_tried_in[_lesson_lid] = _lesson_visit
-	_lesson_quiet = false
-	if Ash.lesson_hint == lesson:
-		Ash.end_lesson(true)
-	lesson = &""
-	_lesson_lid = &""
-	_quiet = _gap()
-	_gate_to(false)
-
-
-# ------------------------------------------------------------------ the soft lock
-
-## Up or down: the gate over the game while she speaks (`soft_lock`), with a
-## hole where she points.
-func _gate_to(on: bool) -> void:
-	if not on:
-		if _gate != null and is_instance_valid(_gate):
-			_gate.queue_free()
-			if _gate.get_parent() != null:
-				_gate.get_parent().remove_child(_gate)
-		_gate = null
-		return
-	var host := Ash.host_node()
-	if host == null:
-		return
-	if _gate == null or not is_instance_valid(_gate):
-		_gate = ClickGate.new()
-	if _gate.get_parent() != host:
-		if _gate.get_parent() != null:
-			_gate.get_parent().remove_child(_gate)
-		host.add_child(_gate)
-	# (last of its column: picked before the screens and the HUD, under the
-	# escape menu's own layer)
-	if _gate.get_index() != host.get_child_count() - 1:
-		host.move_child(_gate, -1)
-	_gate.hole = Ash.outline_rect()
-
-
-## THE SOFT LOCK'S GATE: the whole picture, taking every click but those inside
-## `hole` (global), which go through to what is under. Draws nothing.
-class ClickGate extends Control:
-	var hole := Rect2()
-	## Presses it has taken (for the harness).
-	var taken := 0
-
-	func _init() -> void:
-		name = "AshClickGate"
-		top_level = true
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		focus_mode = Control.FOCUS_NONE
-		position = Vector2.ZERO
-
-	func _process(_d: float) -> void:
-		var vs := get_viewport_rect().size
-		if size != vs:
-			size = vs
-
-	func _has_point(p: Vector2) -> bool:
-		return not (hole.has_area() and hole.has_point(get_global_transform() * p))
-
-	func _gui_input(e: InputEvent) -> void:
-		var mb := e as InputEventMouseButton
-		if mb != null and mb.pressed:
-			taken += 1
-		accept_event()
-
-
-## The root of the game's picture.
-func _host() -> Node:
-	if Router.content == null or not Router.content.is_inside_tree():
-		return null
-	return Router.content.get_viewport()
-
-
-## Nothing shows in a run that has ended, nor over the escape menu but its own
-## lesson (`save`, the one asked for there: Oct 22).
-func _blocked(id: StringName = &"") -> bool:
-	if Run.dead or Run.hull == null:
-		return true
-	return menu_up() and id != &"save"
-
-
-## The escape menu, if it is up.
-func _menu() -> PauseMenu:
-	var n: Node = Router.content
-	while n != null:
-		if n.get_script() != null and "_menu" in n:
-			var m = n.get("_menu")
-			return m as PauseMenu if m != null and is_instance_valid(m) else null
-		n = n.get_parent()
-	return null
-
-
-## The escape menu is up. It is Main's (`Main.toggle_menu`), and Main sits above
-## the screens inside the game's picture, not at the scene's root.
-func menu_up() -> bool:
-	var n: Node = Router.content
-	while n != null:
-		if n.get_script() != null and "_menu" in n:
-			return n.get("_menu") != null
-		n = n.get_parent()
-	return false
-
-
-# ------------------------------------------------------------------ subjects
-
-## Where hint `id`'s subject is now, as {subject,
-## avoid} or {}; `staying` asks of the line already up.
-func probe(id: StringName, staying: bool = false) -> Dictionary:
-	var cur = Router.current
-	if cur == null or not is_instance_valid(cur) or not (cur as Node).is_inside_tree():
-		return {}
-	var hud := _hud_rect()
-	var sc := cur as SectorScreen
-	match id:
-		&"chart":
-			# the in-range list, once the camera has landed on the chart
-			var ch := cur as StarchartScreen
-			if ch == null or ZoomLadder.busy() or ch._neigh == null or not ch._neigh.is_visible_in_tree():
-				return {}
-			var rows := _union(ch._neigh.get_children())
-			if rows.size == Vector2.ZERO:
-				return {}
-			var avoid: Array = [hud]
-			var side := ch.ladder_side()
-			if side != null and side.is_visible_in_tree():
-				avoid.append(side.get_global_rect())
-			return {subject = rows, avoid = avoid}
-		&"events":
-			# the map's list of events, while one is open to pick
-			var map := cur as SystemMapScreen
-			if map == null or ZoomLadder.busy() or map.panel == null or not is_instance_valid(map.panel):
-				return {}
-			if map.panel.mode != &"list" or not (map.panel as Control).is_visible_in_tree():
-				return {}
-			var open: Array = []
-			for c in (map.panel as Node).find_children("*", "", true, false):
-				if c is Control and c.has_method("set_doomed") and not c.get("finished") \
-						and (c.get("press") as Callable).is_valid() and (c as Control).is_visible_in_tree():
-					open.append(c)
-			var r := _union(open)
-			if r.size == Vector2.ZERO:
-				return {}
-			var avoid: Array = [hud]
-			var side := map.ladder_side()
-			if side != null and side.is_visible_in_tree():
-				avoid.append(side.get_global_rect())
-			return {subject = r, avoid = avoid}
-		&"drawer":
-			if sc == null or sc._events == null or not is_instance_valid(sc._events):
-				return {}
-			var d := sc._events
-			var cr := d.choices_rect()
-			return {} if cr.size == Vector2.ZERO else {subject = cr, avoid = [hud] + Array(d.drawn_rects())}
-		&"hand":
-			if not _hand_settled(sc):
-				return {}
-			# A card you can play: with none the line would stand there until the turn ends.
-			var hcb: Combat = Router.combat
-			if hcb == null or not hcb.hand.any(func(c: CardData) -> bool: return hcb.can_play(c)):
-				return {}
-			var r := Rect2()
-			for v in sc._hand._views:
-				if v != null and is_instance_valid(v) and v.is_visible_in_tree():
-					r = v.get_global_rect() if r.size == Vector2.ZERO else r.merge(v.get_global_rect())
-			if r.size == Vector2.ZERO:
-				return {}
-			return {subject = r, avoid = _fight_avoid(sc, hud)}
-		&"intent":
-			# The words over an enemy come at the start of turn
-			# 2 (deep tutorial pacing), not after the first card.
-			if not _hand_settled(sc):
-				return {}
-			for i in 8:
-				var sl := sc._view.slot(i)
-				if sl == null or not sl.is_visible_in_tree() or sl.intent_hushed():
-					continue
-				var ir := sl.intent_rect_global()
-				if ir.size.x > 2.0:
-					return {subject = ir, avoid = _fight_avoid(sc, hud)}
-			return {}
-		&"endturn":
-			# NOTHING LEFT YOU CAN PLAY: END TURN, and what it does
-			if not _hand_settled(sc):
-				return {}
-			var cb: Combat = Router.combat
-			# (nor while a discard is being picked: nothing is playable then, and
-			# the pick is the thing to do)
-			if cb == null or cb.choosing > 0:
-				return {}
-			for c in cb.hand:
-				if cb.can_play(c as CardData):
-					return {}
-			return {subject = sc._end_button.get_global_rect(), avoid = _fight_avoid(sc, hud)}
-		&"brace":
-			# BRACE CARRIED OVER AN END OF TURN (and charged its heat), still up
-			var cb: Combat = Router.combat
-			if not _hand_settled(sc) or cb == null or cb.brace_held <= 0 or cb.brace <= 0:
-				return {}
-			# the brace on your hull bar, and its "+N"
-			var bar: HullBar = sc._self_bar
-			var num: Label = sc._self_brace
-			if bar == null or num == null or not bar.is_visible_in_tree() \
-					or not num.is_visible_in_tree() or bar.brace <= 0 or num.size.x < 2.0:
-				return {}
-			# and off the hand under it: the card went over the first two cards' costs
-			var bav := _fight_avoid(sc, hud)
-			bav.append(sc._hand.get_global_rect())
-			return {subject = bar.drawn_rect().merge(num.get_global_rect()), avoid = bav}
-		&"heat":
-			# It stays when heat is vented to nothing: it went
-			# and came back four times in one fight (0.4.1 log).
-			# Why: docs/why/Hints.md#heat-hint
-			if not _hand_settled(sc) or (Run.heat <= 0 and not staying) or Router.hud == null:
-				return {}
-			var hr: Rect2 = Router.hud.heat_rect()
-			if hr.size == Vector2.ZERO:
-				return {}
-			var hav := _fight_avoid(sc, hud)
-			hav.append_array(GoalLine.avoid_rects(cur))
-			return {subject = hr, avoid = hav}
-		&"salvage":
-			# A WRECK'S window open with something in it (its words say "the
-			# wreck": not an event's REWARD window)
-			var tv := visible_transfer(sc)
-			if tv == null or tv._loose == null or not tv._loose.is_visible_in_tree():
-				return {}
-			if tv._jetsam == null or not tv._jetsam.is_wreck():
-				return {}
-			if tv._loose.find_children("*", "ItemIcon", true, false).is_empty():
-				return {}
-			var avoid: Array = [hud]
-			if tv._hold != null and tv._hold.is_visible_in_tree():
-				avoid.append(tv._hold.get_global_rect())
-			for l: Control in [tv._title, tv._loose_label]:
-				if l != null and l.is_visible_in_tree():
-					avoid.append(l.get_global_rect())
-			return {subject = tv._loose.get_global_rect(), avoid = avoid}
-		&"cutaway":
-			var cut: CutawayView = null
-			if sc != null:
-				cut = sc._cutaway
-			elif cur is StationScreen:
-				cut = (cur as StationScreen)._cutaway
-			if cut == null or not is_instance_valid(cut) or not cut.is_open() or cut.popup_open():
-				return {}
-			var pic: Rect2 = cut.get_global_transform() * cut._pic
-			if pic.size.x < 4.0:
-				return {}
-			var avoid: Array = [hud]
-			if cut._panel != null and cut._panel.is_visible_in_tree():
-				avoid.append(cut._panel.get_global_rect())
-			return {subject = pic, avoid = avoid}
-		&"wreck":
-			if not _local_idle(sc):
-				return {}
-			var n := Run.node_at()
-			if n == null:
-				return {}
-			# A real wreck, one a click opens: the slot's
-			# hull ink, keeping the card off scenery events.
-			var avoid: Array = [hud]
-			var subj := LocalSubject.of(sc._view)
-			if subj != null:
-				avoid.append_array(subj.drawn_rects())
-			var k := 0
-			for raw in Run.wrecks_here(n):
-				var h: MapGen.Jetsam = raw
-				if Run.jetsam_left(n, h) > 0:
-					var sl := sc._view.slot(k)
-					if sl != null and sl.is_visible_in_tree() and sl.opened.is_valid():
-						return {subject = sl.get_global_transform() * sl.ink_rect(), avoid = avoid}
-				k += 1
-			return {}
-		&"loot":
-			if not _local_idle(sc):
-				return {}
-			var b := LocalTag.word_on(sc, "SectorLoot")
-			if b == null or not b.live:
-				return {}
-			return {subject = b.get_global_rect(), avoid = [hud]}
-		&"dock":
-			# THE FIRST STATION, once the dock has landed: its decks
-			var st := cur as StationScreen
-			if st == null or ZoomLadder.busy() or st._cutaway != null or st._sale != null:
-				return {}
-			var cells: Array = []
-			for v in st._tabs.values():
-				if v is Control and (v as Control).is_visible_in_tree():
-					cells.append(v)
-			var r := _union(cells)
-			if r.size == Vector2.ZERO:
-				return {}
-			return {subject = r, avoid = [hud]}
-		&"fuel":
-			# A third of the tank: the old two-of-the-dearest-jump
-			# trigger came only 1 to 3 jumps from the end.
-			# Why: docs/why/Hints.md#fuel-hint
-			if Router.hud == null or ZoomLadder.busy() or not _fuel_low():
-				return {}
-			if not (cur is StarchartScreen or cur is SystemMapScreen or _local_idle(sc)):
-				return {}
-			# On the chart it points at the dock in the list:
-			# the only room near the readout is the bar itself.
-			# Why: docs/why/Hints.md#chart-dock-hint
-			if cur is StarchartScreen:
-				var ch := cur as StarchartScreen
-				if ch._neigh == null or not ch._neigh.is_visible_in_tree():
-					return {}
-				var to := -1
-				var d := _dock_cached()
-				if not d.is_empty():
-					to = (d.node as MapGen.MapNode).index
-				var row := Rect2()
-				for c in ch._neigh.get_children():
-					var cc := c as Control
-					if cc != null and cc.is_visible_in_tree() and int(cc.get_meta(&"node", -2)) == to:
-						row = cc.get_global_rect()
-				if row.size == Vector2.ZERO:
-					row = _union(ch._neigh.get_children())
-				if row.size == Vector2.ZERO:
-					return {}
-				var cav: Array = [hud]
-				var cside := ch.ladder_side()
-				if cside != null and cside.is_visible_in_tree():
-					cav.append(cside.get_global_rect())
-				return {subject = row, avoid = cav}
-			var fr: Rect2 = Router.hud.fuel_rect()
-			if fr.size == Vector2.ZERO:
-				return {}
-			# and off the side bar, the toolbar and the scene's own pieces: the
-			# readout is in the corner, so the card lands among them
-			return {subject = fr, avoid = GoalLine.avoid_rects(cur)}
-		&"shipyard", &"promenade", &"exchange", &"hiring_board", &"research":
-			# THE DECK OPEN FOR THE FIRST TIME: its main thing
-			return _deck_probe(cur as StationScreen, id)
-		&"energy", &"discard_pick", &"heat_corner", &"keywords", &"malfunction", &"flee_hail", &"piles":
-			return _fight_probe(sc, id, hud)
-		&"odds", &"result":
-			return _band_probe(sc, id, hud)
-		&"fuel_first":
-			# THE FIRST ARRIVAL AFTER A JUMP (the map it lands on, or LOCAL): the
-			# tank on the HUD, before the event step
-			if Router.hud == null or ZoomLadder.busy() or Run.jumps < 1:
-				return {}
-			if not (cur is SystemMapScreen or _local_idle(sc)):
-				return {}
-			var ffr: Rect2 = Router.hud.fuel_rect()
-			if ffr.size == Vector2.ZERO:
-				return {}
-			return {subject = ffr, avoid = GoalLine.avoid_rects(cur)}
-		&"hull":
-			# LOCAL, still, the hull short of full
-			if not _local_idle(sc) or Run.hp >= Run.max_hp() or Router.hud == null:
-				return {}
-			var hhr: Rect2 = Router.hud.hull_rect()
-			if hhr.size == Vector2.ZERO:
-				return {}
-			return {subject = hhr, avoid = GoalLine.avoid_rects(cur)}
-		&"map_fly":
-			return _map_fly_probe(cur as SystemMapScreen, hud)
-		&"layers", &"contract_track", &"quest", &"jump_blocked":
-			return _chart_probe(cur as StarchartScreen, id, hud)
-		&"mounts", &"cards_from_parts", &"attributes":
-			return _cut_probe(_cut_of(cur), id, hud)
-		&"faults", &"hull_sale", &"undock":
-			return _station_probe(cur as StationScreen, id, hud)
-		&"save":
-			# THE ESCAPE MENU, its SAVE & EXIT plate (not Settings, not the confirm)
-			var m := _menu()
-			if m == null or m._closing or m._exits == null or not m._exits.is_visible_in_tree():
-				return {}
-			if m._settings != null and is_instance_valid(m._settings) and m._settings.visible:
-				return {}
-			var plate := m._exits.get_child(0) as DrawerPlate if m._exits.get_child_count() > 0 else null
-			if plate == null or not plate.is_visible_in_tree() or not plate.title.begins_with("SAVE"):
-				return {}
-			return {subject = plate.get_global_rect(), avoid = [m._drawer.get_global_rect()]}
-		&"chassis_card":
-			var cr: Array[Rect2] = []
-			if cur is ChassisSelect and not ZoomLadder.busy():
-				cr = _chassis_rects(cur as ChassisSelect)
-			return {subject = cr[0], avoid = [hud] + cr.slice(1)} if not cr.is_empty() else {}
-		&"ship":
-			if cur is StationScreen:
-				var st := cur as StationScreen
-				# (after the yard's own hint, which says what the deck is for: it
-				# is spent as it shows, so this follows it)
-				if not st.cutaway_ready() or not seen(&"shipyard"):
-					return {}
-				# with its name sign over it (`YardScene._names`, 16 px type at the
-				# yard's 2x), so the card never stands on the name
-				var box := _ship_box(st._mine_view)
-				return {subject = box.grow_side(SIDE_TOP, 44.0), avoid = [hud]}
-			# NOT BEFORE THE FIRST JUMP: the first screen of a run says one thing,
-			# the goal line's (open STARCHART), and there is nothing to fit yet
-			if not _local_idle(sc) or Run.jumps < 1:
-				return {}
-			var ship := sc._view.ship_view()
-			if ship == null or not ship.is_visible_in_tree():
-				return {}
-			return {subject = _ship_box(ship), avoid = [hud]}
-	return {}
-
-
-## THE CHASSIS SELECT (a card only): LAUNCH once a ship is picked; before that,
-## when LAUNCH is hidden (Jon, Nov 11), under the row of ships, off them and the banners.
-## The subject first, then what else the card keeps off (beside the HUD).
-func _chassis_rects(cs: ChassisSelect) -> Array[Rect2]:
-	for b in cs.find_children("*", "Button", true, false):
-		var lb := b as Button
-		if lb.text == "LAUNCH" and lb.is_visible_in_tree():
-			return [lb.get_global_rect()]
-	var row := _union(cs._yard.sets.values())
-	if row.size == Vector2.ZERO:
-		return []
-	return [row, _union(cs._yard.banners)]
-
-
-## THE FIGHT'S NEW LESSONS (the deep tutorial), each on a settled hand.
-func _fight_probe(sc: SectorScreen, id: StringName, hud: Rect2) -> Dictionary:
-	if not _hand_settled(sc):
-		return {}
-	var cb: Combat = Router.combat
-	if cb == null:
-		return {}
-	var av := _fight_avoid(sc, hud)
-	match id:
-		&"energy":
-			# RIGHT AFTER THE FIRST CARD of a fight (the hand's lesson taught), with
-			# a card still to play: the ENERGY box
-			if _played_in != cb or not seen(&"hand") or cb.choosing > 0:
-				return {}
-			if not cb.hand.any(func(c: CardData) -> bool: return cb.can_play(c)):
-				return {}
-			var box := sc._energy.get_parent().get_parent() as Control if sc._energy != null else null
-			if box == null or not box.is_visible_in_tree():
-				return {}
-			return {subject = box.get_global_rect(), avoid = av}
-		&"discard_pick":
-			# A CARD ASKED FOR A DISCARD: the hand, to pick from
-			if cb.choosing <= 0 or cb.choose_kind != &"discard":
-				return {}
-			var hr := _hand_rect(sc)
-			return {} if hr.size == Vector2.ZERO else {subject = hr, avoid = av}
-		&"heat_corner":
-			# A CARD THAT ADDS HEAT in the hand: its top right corner
-			for v in sc._hand._views:
-				if v != null and is_instance_valid(v) and v.is_visible_in_tree() and not v.card.unplayable \
-						and v.card.shown_heat() > 0:
-					return {subject = v.get_global_transform() * v._z(CardView.Z_HEAT), avoid = av}
-			return {}
-		&"keywords":
-			# A CARD WITH AN UNDERLINED WORD (`CardData.describe_rich`) in the hand
-			for v in sc._hand._views:
-				if v != null and is_instance_valid(v) and v.is_visible_in_tree() and v._body != null \
-						and v._body.text.contains("[u]"):
-					return {subject = v.get_global_rect(), avoid = av}
-			return {}
-		&"malfunction":
-			for v in sc._hand._views:
-				if v != null and is_instance_valid(v) and v.is_visible_in_tree() and v.card.unplayable:
-					return {subject = v.get_global_rect(), avoid = av}
-			return {}
-		&"flee_hail":
-			# HALF THE HULL GONE, and a way out to take
-			if Run.hp * 2 > Run.max_hp():
-				return {}
-			var outs: Array = []
-			for b: Button in [sc._flee_button, sc._hail_button]:
-				if b != null and b.is_visible_in_tree() and not b.disabled:
-					outs.append(b)
-			var r := _union(outs)
-			return {} if r.size == Vector2.ZERO else {subject = r, avoid = av}
-		&"piles":
-			# THE DISCARD, where played cards go
-			if sc._discard_pile == null or not sc._discard_pile.is_visible_in_tree():
-				return {}
-			return {subject = sc._discard_pile.get_global_rect(), avoid = av}
-	return {}
-
-
-func _hand_rect(sc: SectorScreen) -> Rect2:
-	var r := Rect2()
-	for v in sc._hand._views:
-		if v != null and is_instance_valid(v) and v.is_visible_in_tree():
-			r = v.get_global_rect() if r.size == Vector2.ZERO else r.merge(v.get_global_rect())
-	return r
-
-
-## THE EVENT ON YOUR SHIP: a choice that tests the ship (its label), and the result
-## with something on the pile to open (its +N ITEM).
-func _band_probe(sc: SectorScreen, id: StringName, hud: Rect2) -> Dictionary:
-	if sc == null or sc._events == null or not is_instance_valid(sc._events) or sc.fighting():
-		return {}
-	var d := sc._events
-	if id == &"odds":
-		if d.page != &"event" or d.node == null:
-			return {}
-		var choices: Array = OptionTable.by_id(d.node.options[d.opt]).get("choices", [])
-		for j in choices.size():
-			if (choices[j] as Dictionary).has("check"):
-				var c := d.shown_word("Choice%d" % j)
-				if c != null:
-					return {subject = c.get_global_rect(), avoid = [hud] + Array(d.drawn_rects())}
-		return {}
-	if d.page != &"result" or (d._transfer != null and is_instance_valid(d._transfer)):
-		return {}
-	var reward := d.shown_word("Reward")
-	return {} if reward == null else {subject = reward.get_global_rect(), avoid = [hud]}
-
-
-## The outline is on a world a click flies to, not the ship (Jon, Nov 4); the ship if none
-## qualifies. Shown while `reached()` is -9, on the wide star orbit every arriving ship is put on.
-## Why: docs/why/Hints.md#map-fly-hint
-func _map_fly_probe(map: SystemMapScreen, hud: Rect2) -> Dictionary:
-	if map == null or ZoomLadder.busy() or map.flight == null or map.overlay == null or map._box == null:
-		return {}
-	if int(map.flight.reached()) != -9:
-		return {}
-	# (not on an autopilot flight, or while GO takes the ship there: a click and
-	# W do nothing then, and ruling 20's flights last about 24 s)
-	if int(map.flight.heading_to()) != -9 or map._taking:
-		return {}
-	var avoid: Array = [hud]
-	var side := map.ladder_side()
-	if side != null and side.is_visible_in_tree():
-		avoid.append(side.get_global_rect())
-	var w := _fly_world(map, avoid) if map.flight.can_fly() else -1
-	if w >= 0:
-		return {subject = _fly_box(map, w), avoid = avoid, world = w}
-	var r := _fly_ship_box(map)
-	if not map._box.get_global_rect().encloses(r):
-		return {}
-	return {subject = r, avoid = avoid}
-
-
-## The ship's box on the map, global (the outline's when no world is pointed at).
-func _fly_ship_box(map: SystemMapScreen) -> Rect2:
-	var at: Vector2 = map.overlay._ship_at
-	return map._box.get_global_transform() * Rect2(at - Vector2(12, 12), Vector2(24, 24))
-
-
-## The map and the world `_fly_world` last chose: [map instance id, body].
-var _fly_pick: Array = [0, -1]
-
-
-## THE WORLD the map_fly line points at, or -1 (`_map_fly_probe`).
-func _fly_world(map: SystemMapScreen, avoid: Array) -> int:
-	var id := map.get_instance_id()
-	var keep := int(_fly_pick[1]) if int(_fly_pick[0]) == id else -1
-	var ship: Vector2 = map.overlay._ship_at
-	var ship_box := _fly_ship_box(map)
-	# the qualifying worlds nearest first, and those whose box is clear of the ship
-	var ok: Array = []
-	var clear: Array = []
-	for i in map.view.layout.bodies.size():
-		if not _fly_ok(map, i, avoid):
-			continue
-		ok.append(i)
-		if not _fly_box(map, i).intersects(ship_box):
-			clear.append(i)
-	var pool: Array = clear if not clear.is_empty() else ok
-	if keep >= 0 and pool.has(keep):
-		return keep
-	var best := -1
-	var best_d := INF
-	for i: int in pool:
-		var d := ship.distance_squared_to(map.view.at[i])
-		if d < best_d:
-			best_d = d
-			best = i
-	_fly_pick = [id, best]
-	return best
-
-
-## Whether body i is a world the map_fly line may point at, as drawn now.
-func _fly_ok(map: SystemMapScreen, i: int, avoid: Array) -> bool:
-	var L: SystemLayout = map.view.layout
-	if i < 0 or i >= L.bodies.size() or i >= map.view.at.size() or i >= map.view.pos.size():
-		return false
-	var k: StringName = L.bodies[i].kind
-	if k != &"planet" and k != &"giant":
-		return false
-	if i == int(map.flight.orbit_body()):
-		return false
-	# Check the click as `SystemMapScreen.tap` reads it: a
-	# fight's beacon over a first world once opened the fight.
-	# Why: docs/why/Hints.md#map-fly-hint
-	var h: Dictionary = map.overlay.hit(map.view.at[i])
-	if StringName(h.get("kind", &"")) != &"body" or int(h.get("body", -99)) != i:
-		return false
-	var r := _fly_box(map, i)
-	if not map._box.get_global_rect().encloses(r):
-		return false
-	for a in avoid:
-		if (a as Rect2).intersects(r):
-			return false
-	return true
-
-
-## World i's box, global: the reticle the map draws round it when it is pointed
-## at or selected, ticks and all (the rect `SystemOverlay._reticle` keeps).
-func _fly_box(map: SystemMapScreen, i: int) -> Rect2:
-	var c: Vector2 = map.view.at[i]
-	var reach: float = float(map.overlay._reach(i)) + 2.0
-	return map._box.get_global_transform() * Rect2(c - Vector2.ONE * reach, Vector2.ONE * (reach * 2.0 + 1.0))
-
-
-## THE CHART'S: its layer strip (from the second chart), a job's ring, a mark,
-## a JUMP that cannot go.
-func _chart_probe(ch: StarchartScreen, id: StringName, hud: Rect2) -> Dictionary:
-	if ch == null or ZoomLadder.busy() or ch._chart == null or not ch._chart.is_visible_in_tree():
-		return {}
-	var avoid: Array = [hud]
-	var side := ch.ladder_side()
-	if side != null and side.is_visible_in_tree():
-		avoid.append(side.get_global_rect())
-	var view := ch._chart.get_global_rect()
-	var g := ch._chart.get_global_transform()
-	match id:
-		&"layers":
-			# (another chart than the one its own line was taught on)
-			if not seen(&"chart") or ch.get_instance_id() == _chart_taught_on:
-				return {}
-			var parts: Array = [ch._layer_text, ch._layer_cells]
-			if ch._strip_row != null and ch._strip_row.get_child_count() > 2:
-				parts.append(ch._strip_row.get_child(2))
-			var r := _union(parts)
-			return {} if r.size == Vector2.ZERO else {subject = r, avoid = avoid}
-		&"contract_track":
-			if not ch._chart.show_icons:
-				return {}
-			for raw in Run.contracts:
-				var job: ContractData = raw
-				if job.state != ContractData.State.TAKEN or job.at < 0 or job.at >= Run.map.size():
-					continue
-				var c: Vector2 = ch._chart.screen_pos(Run.map[job.at])
-				var r := g * Rect2(c - Vector2(10, 10), Vector2(20, 20))
-				if view.encloses(r):
-					return {subject = r, avoid = avoid}
-			return {}
-		&"quest":
-			if not ch._chart.show_icons:
-				return {}
-			for raw in Run.map:
-				var n: MapGen.MapNode = raw
-				if not OptionTable.holds_quest(n):
-					continue
-				var c: Vector2 = ch._chart.screen_pos(n)
-				var r := g * Rect2(c + Vector2(-46, -21), Vector2(92, 29))
-				if view.encloses(r):
-					return {subject = r, avoid = avoid}
-			return {}
-		&"jump_blocked":
-			var j := ch._jump
-			if j == null or not j.is_visible_in_tree() or ch._selected < 0 or not j.disabled or j.text == "JUMP":
-				return {}
-			return {subject = j.get_global_rect(), avoid = avoid}
-	return {}
-
-
-## INSIDE YOUR SHIP: the mounts that take the part in hand, the deck's line
-## after a part is fitted, and the ship's stats.
-func _cut_probe(cut: CutawayView, id: StringName, hud: Rect2) -> Dictionary:
-	if cut == null or cut.popup_open() or cut.t < 0.98:
-		return {}
-	var avoid: Array = [hud]
-	if cut._panel != null and cut._panel.is_visible_in_tree():
-		avoid.append(cut._panel.get_global_rect())
-	match id:
-		&"mounts":
-			var mp := cut._mounts
-			if mp == null or mp._lit == null:
-				return {}
-			var rr := MountPoints.REACH * mp.part_mag()
-			var gt := mp.get_global_transform()
-			var r := Rect2()
-			for sp: Dictionary in mp.spots():
-				if not mp._takes_spot(sp):
-					continue
-				var at: Vector2 = sp.at
-				var box := Rect2(gt * (at - Vector2.ONE * rr), Vector2.ONE * 2.0 * rr * gt.get_scale())
-				r = box if r.size == Vector2.ZERO else r.merge(box)
-			return {} if r.size == Vector2.ZERO else {subject = r, avoid = [hud]}
-		&"cards_from_parts":
-			# A part fitted since the cutaway's own line showed,
-			# or since the ship was first seen opened this launch.
-			if _cut_seen == 0:
-				_cut_seen = cut.get_instance_id()
-				_cut_fit = _fit_sig()
-			if not seen(&"mounts"):
-				return {}
-			if _fit_sig() == _cut_fit or (cut._mounts != null and cut._mounts._lit != null):
-				return {}
-			var ml := cut._mount_line
-			if ml == null or not ml.is_visible_in_tree():
-				return {}
-			return {subject = ml.get_global_rect(), avoid = avoid}
-		&"attributes":
-			# (after a check has been taught: what the checks test)
-			if not seen(&"odds") or cut._attrs == null or not cut._attrs.is_visible_in_tree():
-				return {}
-			if cut._mounts != null and cut._mounts._lit != null:
-				return {}
-			return {subject = cut._attrs.get_global_rect(), avoid = avoid}
-	return {}
-
-
-## THE STATION'S: the FAULTS drone, a ship for sale, UNDOCK.
-func _station_probe(st: StationScreen, id: StringName, hud: Rect2) -> Dictionary:
-	if st == null or ZoomLadder.busy() or st._cutaway != null or st._sale != null or st._purge_prompt != null:
-		return {}
-	if Router.dock != null and is_instance_valid(Router.dock):
-		return {}
-	var avoid := Ash.tut_avoid_rects(st)
-	match id:
-		&"faults":
-			if st._tab != &"services" or Run.dross_count() <= 0 or st._scene == null or st._scene.drones == null:
-				return {}
-			var dr: Array = st._scene.drones.D
-			if dr.size() < 4:
-				return {}
-			var d: Dictionary = dr[3]
-			var mode := String(d.get("mode", ""))
-			if d.get("away", false) or not (mode == "hover" or mode == "dip" or mode == "tell") or not d.has("r"):
-				return {}
-			var r: Dictionary = d["r"]
-			var dx := float(d["x"]) - float(d["hx"])
-			var dy := float(d["y"]) - float(d["hy"])
-			var x0 := minf(float(r["fx0"]), float(r["sx"])) - dx
-			var x1 := maxf(float(r["fx0"]) + float(r["fw"]), float(r["sx"]) + float(r["w"])) - dx
-			var y0 := float(r["fy0"]) - dy
-			var y1 := float(r["sy"]) + float(r["h"]) - dy
-			var box := Rect2(x0, y0, x1 - x0, y1 - y0).grow_individual(3.0, 6.0, 3.0, 6.0)
-			return {subject = st._scene.get_global_transform() * box, avoid = avoid}
-		&"hull_sale":
-			# the ship for sale itself, once the deck has powered on as far as the drones setting off
-			var ys := st._scene
-			if st._tab != &"services" or st._yard_hull == null or ys == null or (ys.placed[1] as Dictionary).is_empty():
-				return {}
-			if ys.powered_for() < float(YardScene.DRONES_AT.get(ys.level, 3.3)):
-				return {}
-			var P: Dictionary = ys.placed[1]
-			return {subject = ys.get_global_transform() * Rect2(float(P["x0"]), float(P["top"]), float(P["w"]), float(P["h"])),
-				avoid = avoid}
-		&"undock":
-			# AFTER THE FIRST DECK'S LESSON, and not before this deck's own
-			if not DECK_HINTS.keys().any(func(k: StringName) -> bool: return seen(k)):
-				return {}
-			for k: StringName in DECK_HINTS:
-				if DECK_HINTS[k] == st._tab and not seen(k):
-					return {}
-			if st._undock == null or not st._undock.is_visible_in_tree() or st._undock.disabled:
-				return {}
-			return {subject = st._undock.get_global_rect(), avoid = [hud]}
-	return {}
-
-
-## A deck's first-visit hint: its deck open, the dock landed, nothing over it, its main thing still.
-func _deck_probe(st: StationScreen, id: StringName) -> Dictionary:
-	if st == null or ZoomLadder.busy() or st._cutaway != null or st._sale != null or st._purge_prompt != null:
-		return {}
-	# (the camera in the lab's screen covers every deck)
-	if _lab_in(st):
-		return {}
-	var tab: StringName = DECK_HINTS[id]
-	if st._tab != tab or not st._tabs_on.get(tab, true):
-		return {}
-	var r := st.deck_subject(tab)
-	if r.size.x < 2.0 or r.size.y < 2.0:
-		return {}
-	return {subject = r, avoid = Ash.tut_avoid_rects(st)}
-
-
-## The hull's own pixels, not the box it is drawn in (a third of it at most).
-func _ship_box(v: ShipView) -> Rect2:
-	return v.get_global_transform() * v.ship_rect()
-
-
-## LOCAL must be idle: the hint showed in the 0.6 s between GO landing and the band rising, unread.
-## Why: docs/why/Hints.md#ship-hint
-func _local_idle(sc: SectorScreen) -> bool:
+## LOCAL at rest, nothing coming up on it: no event held or open, your ship shut.
+static func local_idle(sc: SectorScreen) -> bool:
 	if sc == null or not sc.cutaway_ready() or ZoomLadder.busy():
 		return false
 	if not LocalEventDrawer.pending.is_empty():
@@ -2067,35 +915,12 @@ func _local_idle(sc: SectorScreen) -> bool:
 
 
 ## A fight's hand is up and yours to play: the band settled, END TURN live.
-func _hand_settled(sc: SectorScreen) -> bool:
+static func hand_settled(sc: SectorScreen) -> bool:
 	if sc == null or not sc.fighting() or sc._hand == null or not sc._hand.is_visible_in_tree():
 		return false
 	if sc._hold or sc._opening:
 		return false
 	return sc._end_button != null and sc._end_button.is_visible_in_tree() and not sc._end_button.disabled
-
-
-## What a card in a fight keeps off: the HUD, END TURN, the hand, the hulls and
-## the words over them.
-func _fight_avoid(sc: SectorScreen, hud: Rect2) -> Array:
-	var avoid: Array = [hud, sc._end_button.get_global_rect()]
-	# the fight log's LOG button, and the log while it is open (`FightLog`)
-	avoid.append_array(FightLog.rects(sc))
-	var ship := sc._view.ship_view()
-	if ship != null:
-		avoid.append(_ship_box(ship))
-	# your name, hull and chips under it
-	if sc._self_plate != null and sc._self_plate.is_visible_in_tree():
-		avoid.append(sc._self_plate.get_global_rect())
-	for i in 8:
-		var sl := sc._view.slot(i)
-		if sl == null or not sl.is_visible_in_tree():
-			continue
-		avoid.append(sl.get_global_transform() * sl.ink_rect())
-		var ir := sl.intent_rect_global()
-		if ir.size.x > 0.0:
-			avoid.append(ir)
-	return avoid
 
 
 ## The wreck's (or an event reward's) window, if one is open on LOCAL.
@@ -2111,24 +936,55 @@ func visible_transfer(sc: SectorScreen) -> TransferView:
 	return null
 
 
-## A third of the tank or less. See `RunState.fuel_low_at`.
-func _fuel_low() -> bool:
-	if Run.hull == null or Run.map.is_empty() or Run.node_at() == null:
-		return false
-	return Run.fuel_low()
+## The escape menu is up. It is Main's (`Main.toggle_menu`), and Main sits above the screens
+## inside the game's picture, not at the scene's root.
+func menu_up() -> bool:
+	var n: Node = Router.content
+	while n != null:
+		if n.get_script() != null and "_menu" in n:
+			return n.get("_menu") != null
+		n = n.get_parent()
+	return false
 
 
-func _hud_rect() -> Rect2:
-	if Router.hud != null and is_instance_valid(Router.hud) and Router.hud.is_visible_in_tree():
-		return Router.hud.get_global_rect()
-	return Rect2()
+# ------------------------------------------------------------------ the pieces
+
+## THE CUE'S RECTANGLE: the mint outline the game draws round a pointed-at row or card, at the
+## breath's level; or, for your ship, the ember corners. Over the picture, under the escape menu.
+class CueMark extends Control:
+	var rect := Rect2()
+	var level := 0.0
+	var brackets := false
+
+	func _init() -> void:
+		name = "CueMark"
+		top_level = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		focus_mode = Control.FOCUS_NONE
+		z_index = 48
+		position = Vector2.ZERO
+
+	func light_rect(r: Rect2, k: float) -> void:
+		if r == rect and is_equal_approx(k, level):
+			return
+		rect = r
+		level = k
+		size = get_viewport_rect().size
+		queue_redraw()
+
+	func _draw() -> void:
+		if level <= 0.0 or not rect.has_area():
+			return
+		if brackets:
+			AimTarget.draw_brackets(self, rect.grow(3.0), 7.0, Color(UITheme.FLARE, level))
+			return
+		MarkOutline.draw_rect_mark(self, rect, float(UITheme.MARK_PX), Color(UITheme.MARK, level))
 
 
-## The global box round the visible ones of `nodes`.
-func _union(nodes: Array) -> Rect2:
-	var r := Rect2()
-	for c in nodes:
-		if c is Control and (c as Control).is_visible_in_tree() and (c as Control).size.x > 0.0:
-			var g := (c as Control).get_global_rect()
-			r = g if r.size == Vector2.ZERO else r.merge(g)
-	return r
+## The player's input as the game's view sees it (a real hand or a film's pushed one).
+class InputWatch extends Node:
+	func _init() -> void:
+		name = "CueInputWatch"
+
+	func _input(e: InputEvent) -> void:
+		Hints.note_input(e)

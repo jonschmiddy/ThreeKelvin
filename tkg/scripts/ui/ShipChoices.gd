@@ -27,6 +27,10 @@ const PIN_SLACK := 24.0
 const ROW_H := 11.0
 const FILL := Color(0.039, 0.063, 0.094)
 const WHITE := Color(1, 1, 1)
+## The danger tags' red (the low hull's own glow, `LowHull`).
+const DANGER := Color("#e0563f")
+## One pulse of a danger tag, s.
+const PULSE_S := 1.2
 
 var drawer: LocalEventDrawer = null
 var event_tag: EventTag = null
@@ -68,6 +72,10 @@ var _said: Array[String] = []
 ## A science site has no one talking: an empty text stands in for the event tag's, so the page runs
 ## the way an event's does.
 var _quiet: SignalText = null
+## What the idle tags were laid from (`_idle_key`), and the dock they name.
+var _tags_key := ""
+var _dock_key := Vector2i(-1, -1)
+var _dock_at: Dictionary[String, Variant] = {}
 
 
 ## One choice on the ship: the part, its box, its label, the box you can click, and what it does.
@@ -88,6 +96,9 @@ class Mark:
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# (the hold's and the danger tags follow the ship and the gauges as they change)
+	for s: Signal in [Sig.ship_changed, Sig.resources_changed]:
+		s.connect(_retag)
 
 
 # --------------------------------------------------------------- the pages
@@ -299,15 +310,128 @@ func drawn_rects() -> Array[Rect2]:
 func idle() -> void:
 	_clear(&"idle")
 	event_tag = null
+	_danger_tags()
+	_hold_tag()
 	_bridge()
 	_arrive(false)
+	_tags_key = _idle_key()
 
 
-## BRIDGE: SCAN SECTOR, LOCAL zooming out to the sector map (as SECTOR does). Why: docs/why/ShipChoices.md#scan-sector
+## BRIDGE: SCAN SECTOR, LOCAL zooming out to the sector map (as SECTOR does); PLOT A JUMP, the
+## starchart, when nothing is left here (the tutorial's screen fix 1, Dec 8).
+## Why: docs/why/ShipChoices.md#scan-sector
 func _bridge() -> void:
 	if not LocalEventDrawer.jump_open():
 		return
+	if not open_event_here():
+		_mark(&"bridge", "%s: PLOT A JUMP" % ShipParts.word_of(&"bridge"), "", UITheme.COLD, "PlotJump",
+			func() -> void: Router.show_starchart())
+		return
 	_mark(&"bridge", "%s: SCAN SECTOR" % ShipParts.word_of(&"bridge"), "", UITheme.COLD, "ScanSector", drawer.scan_sector)
+
+
+## An event still open to take in this system (SCAN SECTOR has somewhere to go).
+static func open_event_here() -> bool:
+	var n: MapGen.MapNode = Run.node_at()
+	if n == null:
+		return false
+	OptionTable.ensure(n)
+	var lay := SystemLayout.of(n)
+	for i in n.options.size():
+		if lay.place_of(i) >= 0 and EncounterDrawer.option_state(n, i).kind == &"open":
+			return true
+	return false
+
+
+## HOLD: FIT THE NEW PART, while a part in the hold fits a free mount: it opens your ship.
+func _hold_tag() -> void:
+	if Hints.fitting_part() == null:
+		return
+	_mark(&"hold", "%s: FIT THE NEW PART" % ShipParts.word_of(&"hold"), "", UITheme.COLD, "FitPart", func() -> void:
+		if drawer != null and drawer.screen != null and drawer.screen.has_method(&"open_cutaway"):
+			drawer.screen.call(&"open_cutaway"))
+
+
+## THE DANGER TAGS, every run (rule 7, "danger must be obvious"): the tank under a third, the hull
+## under a quarter. Red and pulsing; a click opens the chart on the nearest dock.
+func _danger_tags() -> void:
+	if Run.hull == null or Run.map.is_empty() or Run.node_at() == null:
+		return
+	if Run.fuel_low():
+		_danger(&"engines", "%s: FUEL LOW" % ShipParts.word_of(&"engines"), dock_line(), "FuelLow")
+	if Run.hp * 4 < Run.max_hp():
+		_danger(&"plating", "%s: HULL LOW" % ShipParts.word_of(&"plating"), "REPAIR AT A DOCK", "HullLow")
+
+
+func _danger(p: StringName, verb: String, second: String, nm: String) -> void:
+	var m := _mark(p, verb, second, DANGER, nm, _to_dock)
+	m.tag.danger = true
+	m.tag.size = m.tag.want()
+
+
+## The starchart, on the nearest dock the tank can reach.
+func _to_dock() -> void:
+	var d := _dock()
+	if d.is_empty():
+		Router.show_starchart()
+		return
+	StarchartScreen.open_on((d.node as MapGen.MapNode).index)
+
+
+## The engines tag's second line: the nearest dock the tank can reach, and its jumps.
+func dock_line() -> String:
+	return dock_words(_dock())
+
+
+## The engines tag's second line for `Run.nearest_dock`'s answer `d`.
+static func dock_words(d: Dictionary) -> String:
+	if d.is_empty():
+		return "NO DOCK IN REACH"
+	var j := int(d.jumps)
+	if j == 0:
+		return "DOCK HERE"
+	return "DOCK %d JUMP%s: %s" % [j, "" if j == 1 else "S", MapGen.star_name(d.node)]
+
+
+## `Run.nearest_dock`, worked out once per place and tank.
+func _dock() -> Dictionary[String, Variant]:
+	var k := Vector2i(Run.at, Run.fuel)
+	if k != _dock_key:
+		_dock_key = k
+		_dock_at.assign(Run.nearest_dock())
+	return _dock_at
+
+
+## What the idle tags are drawn from: a change lays them again.
+func _idle_key() -> String:
+	var fit := Hints.fitting_part()
+	return "%s|%s|%s|%s" % [Run.fuel_low(), Run.hp * 4 < Run.max_hp() if Run.hull != null else false,
+		fit.get_instance_id() if fit != null else 0, open_event_here()]
+
+
+## The ship or a gauge changed: at rest, the tags are laid again if what they say changed.
+func _retag() -> void:
+	if mode != &"idle" or not is_inside_tree() or Run.hull == null or Run.map.is_empty():
+		return
+	if _idle_key() != _tags_key:
+		idle.call_deferred()
+
+
+## The tag named `nm` on your ship now, or null.
+func tag_named(nm: String) -> Tag:
+	for m in _marks:
+		if m.tag != null and String(m.tag.name) == nm and m.tag.is_visible_in_tree():
+			return m.tag
+	return null
+
+
+## The tutorial's cue on tag `nm` (0..1, the pointing look's light): the tag and its part's brackets.
+func set_cue(nm: String, k: float) -> void:
+	for m in _marks:
+		if m.tag != null and String(m.tag.name) == nm and not is_equal_approx(m.tag.cue, k):
+			m.tag.cue = k
+			m.tag.queue_redraw()
+			queue_redraw()
 
 
 func _clear(m: StringName) -> void:
@@ -450,6 +574,8 @@ func _process(delta: float) -> void:
 		for m in _marks:
 			m.tag.modulate.a = _in * _on_ship
 		queue_redraw()
+	if mode == &"idle" and _on_ship > 0.0:
+		_pulse_danger()
 	_hull = _hull_now()
 	# (a tumbling subject's box changes every frame: nothing that can be clicked follows it closely)
 	var pin := _pin_now()
@@ -461,6 +587,17 @@ func _process(delta: float) -> void:
 		_lay()
 		queue_redraw()
 	_settle_on_ship(delta)
+
+
+## The danger tags and their brackets pulse, a frame at a time.
+func _pulse_danger() -> void:
+	var any := false
+	for m in _marks:
+		if m.tag.danger:
+			m.tag.queue_redraw()
+			any = true
+	if any:
+		queue_redraw()
 
 
 ## NOTHING OF OURS ON A MOVING SHIP (Jon, Nov 15: SCAN SECTOR sat at the screen's edge, then rode in
@@ -990,8 +1127,12 @@ func _draw() -> void:
 		var live := _part_rect(m.part, hull) if hull.has_area() else m.rect
 		m.drawn = live
 		var hot := k == _hover and _on_ship > 0.0
-		var a := (HOT_A if hot else DIM_A) * _in
-		draw_brackets(self, live.grow((1.0 - _in) * SETTLE_PX), Color(UITheme.MARK, a))
+		var a := (HOT_A if hot else lerpf(DIM_A, HOT_A, m.tag.cue)) * _in
+		var bc := UITheme.MARK
+		if m.tag.danger and not hot:
+			bc = DANGER
+			a = (0.55 + 0.4 * Tag.pulse()) * _in
+		draw_brackets(self, live.grow((1.0 - _in) * SETTLE_PX), Color(bc, a))
 		if _on_ship > 0.0:
 			_draw_leader(m, Color(UITheme.MARK, (0.8 if hot else 0.4) * _in * _on_ship))
 
@@ -1085,6 +1226,15 @@ class Tag extends Control:
 	var rows: Array = []
 	var icon: Dictionary = {}
 	var edge := UITheme.MARK
+	## The tutorial's cue on it (0..1): the pointing look's light, breathing (`Hints`).
+	var cue := 0.0
+	## A danger tag: red, its edge pulsing, on every run.
+	var danger := false
+
+	## A danger tag's pulse now, 0..1 (the game's clock, so a film plays it at true speed).
+	static func pulse() -> float:
+		return 0.5 - 0.5 * cos(TAU * GameClock.now() / ShipChoices.PULSE_S)
+
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		focus_mode = Control.FOCUS_NONE
@@ -1144,20 +1294,28 @@ class Tag extends Control:
 			ShipChoices.draw_brackets(self, r, Color(UITheme.MARK, ShipChoices.HOT_A if hot else ShipChoices.DIM_A))
 			draw_string(f, Vector2(6, b0), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, UITheme.HOT)
 			return
-		draw_rect(r, Color(ShipChoices.FILL, 0.92 if hot else 0.75))
-		if hot:
-			var e := Color(UITheme.MARK, 0.9)
+		var lit := 1.0 if hot else cue
+		draw_rect(r, Color(ShipChoices.FILL, 0.92 if danger else lerpf(0.75, 0.92, lit)))
+		if lit > 0.0 or danger:
+			var e := Color(UITheme.MARK, 0.9 * lit)
+			if danger and not hot:
+				e = Color(ShipChoices.DANGER, 0.5 + 0.5 * pulse())
 			draw_rect(Rect2(0, 0, size.x, 1), e)
 			draw_rect(Rect2(0, size.y - 1, size.x, 1), e)
 			draw_rect(Rect2(0, 0, 1, size.y), e)
 			draw_rect(Rect2(size.x - 1, 0, 1, size.y), e)
-		var vi := ShipChoices.WHITE if hot else Color(ink, 0.8 if live else 0.5)
+		var vi := ShipChoices.WHITE if hot else Color(ink, 0.8 if live else 0.5).lerp(ShipChoices.WHITE, cue)
+		if danger and not hot:
+			vi = ShipChoices.DANGER.lightened(0.15)
 		draw_string(f, Vector2(6, b0), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, vi)
 		var y := b0
 		if cost != "":
 			# the price and the odds stay legible on a dim label: danger is read at a glance
 			y += LINE
-			draw_string(f, Vector2(6, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, Color(cost_ink, 1.0 if hot else 0.85))
+			var ci := Color(cost_ink, 1.0 if hot else 0.85)
+			if danger:
+				ci = UITheme.ICE if hot else Color(UITheme.ICE, 0.9)
+			draw_string(f, Vector2(6, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, ci)
 		if note != "":
 			y += LINE
 			draw_string(f, Vector2(6, y), note, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, UITheme.WARN)

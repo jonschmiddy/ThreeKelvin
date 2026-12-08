@@ -2383,7 +2383,7 @@ func _on_mine_hover(on: bool) -> void:
 			_mine_hit.mouse_default_cursor_shape = Control.CURSOR_ARROW
 
 
-## Rect2() until the deck is up and still; the first-visit hints (`Hints.DECK_HINTS`) point at it.
+## Rect2() until the deck is up and still.
 ## Why: docs/why/StationScreen.md#deck-subject
 func deck_subject(tab: StringName) -> Rect2:
 	var page: Control = _pages.get(tab)

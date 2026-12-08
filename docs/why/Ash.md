@@ -192,3 +192,17 @@ her list at all, a shield raised under her leaves her speaking, and her
 portrait (top_level, z 50) draws over the shield's layer. AshTest checks
 both in every fight and prints how much of her box the oval takes.
 ```
+
+## Remarks
+
+Jon, Dec 8 (the tutorial rebuild): A.S.H. teaches nothing. The things she used to teach are shown by
+the game itself (`Hints`: the ship's tags and the stall cues). She keeps her introduction and her
+quips, and says one remark after each first, once a profile: the first jump's fuel, the first win's
+wreck, the first part fitted, the first dock, the first overheat, and the shakedown slip's handover
+and sign-off. The words are the walkthrough page's drafts, text only until she is re-voiced.
+
+A remark is not a quip. It skips the quiet between lines and a fight's one-line rule, since it is
+about something the player just did. It waits up to `REMARK_WAIT_S` for room and is then dropped,
+never said late about something long past. Off LOCAL it stands where her teaching lines stood
+(`teach`, `tut_spot`), so the dock's remark shows at the station and the jump's on whatever screen
+the player is on.

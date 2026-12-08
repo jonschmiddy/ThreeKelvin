@@ -96,7 +96,8 @@ func run(tree: SceneTree) -> void:
 					what = "left alone" if d.find_child("ChooseAgain", true, false) != null else "?"
 				elif d.find_child("TheyAreFiring", true, false) != null:
 					what = "they are firing"
-				elif d.find_child("ScanSector", true, false) != null:
+				# (the bridge's way on: PLOT A JUMP in its place when nothing is left here, Dec 8)
+				elif d.find_child("ScanSector", true, false) != null or d.find_child("PlotJump", true, false) != null:
 					what = "scan sector"
 				# A READING IS NEVER A FIGHT: its result reads, then the bridge's SCAN SECTOR
 				if OptionTable.is_science(o) and what != "scan sector" and what != "dead":

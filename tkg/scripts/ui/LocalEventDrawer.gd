@@ -492,6 +492,13 @@ func drawn_rects() -> Array[Rect2]:
 	return out
 
 
+## The ship's tags drawn now, or null (the tutorial's cues light them).
+func ship_choices() -> ShipChoices:
+	if _ship == null or not is_instance_valid(_ship) or not is_visible_in_tree():
+		return null
+	return _ship
+
+
 func _on_ship() -> ShipChoices:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if _ship == null:

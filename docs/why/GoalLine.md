@@ -83,3 +83,21 @@ is still going. The count is the lead ship's in co-op
 (`CustodianBadge.count`), so it can rise by more than one, or while you
 sit still: it plays from the count last shown to the count now.
 ```
+
+## The shakedown slip
+
+Jon, Dec 8 (scope C of the tutorial rebuild): idea 2's slip goes on top of idea 1, in place of the
+goal line's old steps ("Open STARCHART. Pick a star in range, then JUMP." and the event step, which
+A.S.H. used to say first). One work order from the yard: five lines under GOAL on LOCAL (JUMP,
+FIGHT, SALVAGE, FIT A PART, DOCK) that tick in any order as the player does each. Nothing is pushed:
+pointing at a line shows its one sentence beside the slip and lights its door (the HUD tab, the
+wreck, the hold's tag or the bay: `Hints._slip_door`, steady, the pointing look itself).
+
+The whole slip shows only on LOCAL. On the map, the chart or in a fight a tick shows as one line
+under GOAL for `Hints.NEWS_S` seconds of the goal line showing, so a tick made on the way is still
+seen. The fifth tick stamps SIGNED OFF for `Hints.SIGNED_S` and the slip never shows again on that
+profile (kept in the hints file, `slip_signed`). REPLAY TUTORIAL hands it over afresh. TUTORIAL OFF
+hides it. It changes nothing in idea 1: the cues and tags run as they would without it.
+
+The room it keeps (`stack_rect`) is the slip's while it can show on LOCAL, and one line under GOAL
+elsewhere, so a tick arriving never lands on A.S.H.

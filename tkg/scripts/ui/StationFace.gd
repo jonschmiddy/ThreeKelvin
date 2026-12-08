@@ -699,16 +699,21 @@ func _hover_step(delta: float) -> void:
 		hover_of.position = r.position
 		hover_of.size = r.size
 	var want := 1.0 if hover_of.lit() else 0.0
-	if want != hover:
+	var cue := hover_of.cue if hover_of.live() else 0.0
+	if want != hover or cue != _cue:
 		hover = move_toward(hover, want, delta / HOVER_S)
+		_cue = cue
 		queue_redraw()
 		if _glow != null:
 			_glow.queue_redraw()
 
 
-## The hover's light now, eased so the fade starts and ends soft.
+## The hover's light now, eased so the fade starts and ends soft; or the tutorial's cue on it.
 func hover_k() -> float:
-	return _ease(hover)
+	return maxf(_ease(hover), _cue)
+
+
+var _cue := 0.0
 
 
 ## The back wall behind the word: the interior's lit picture, or the side's own bay.
