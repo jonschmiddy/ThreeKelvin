@@ -367,8 +367,10 @@ func _click(cs: ChassisSelect, at: Vector2) -> void:
 
 
 func _band_says(cs: ChassisSelect, needle: String) -> bool:
+	# (a stacked label, SELECT over A SHIP, reads as one line)
 	for l in _labels(cs._band):
-		if l.text.contains(needle):
+		if l.text.replace("
+", " ").contains(needle):
 			return true
 	return false
 

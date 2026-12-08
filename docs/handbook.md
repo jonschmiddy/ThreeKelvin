@@ -46,8 +46,8 @@ shows the star chart's view-mode buttons. Turn it off to see the game a player s
 DROP.** Solari joined on Oct 17 with its 25 parts. `STARTABLE` is still all seven, so run
 start still offers seven manufacturers and their attribute signatures still differ. The
 combination is intentional and has a cost worth stating plainly: a ship of one of the other
-five never finds a second part of its own, so their 3+/5+ set bonuses are **unreachable
-while the loot is narrowed**. When the pool was Korvan alone it cost six points of win rate
+five never finds a second part of its own (their 3+/5+ set bonuses were **unreachable
+while the loot was narrowed**, until the sets were removed on Dec 7). When the pool was Korvan alone it cost six points of win rate
 (measured; see Current state). Adding a manufacturer back is one line.
 
 **The whole-map reveal was deleted rather than gated.** Dev mode should not include not
@@ -484,19 +484,21 @@ explored and rejected. Nothing was taken from them.
 Korvan/Solari mirror each other (manage heat vs. surf it); Probate/Redline mirror each
 other (melt it down vs. repurpose it).
 
-*Names, colours, taglines and set bonuses are defined once, in `Database.gd`'s
-`_seed_manufacturers()`. The line above carries playstyle only — if it ever
+*Names, colours and taglines are defined once, in `Database.gd`'s
+`_seed_manufacturers()`, and each manufacturer's hull bonus in `MANUFACTURER_HULLS` and
+`_seed_perks()`. The line above carries playstyle only — if it ever
 disagrees with the code, the code is right.*
 
 **Each one builds a chassis in all three weight classes**, and you pick both at run
 start — manufacturer *and* light/medium/heavy. Two genuinely different questions: the
-manufacturer is who you are (which cards, which set bonus, which attribute signature), the
+manufacturer is who you are (which cards, which hull bonus, which attribute signature), the
 weight is how much ship (hull, hardpoints, hand size, evasion). Picking Redline does
 not force a paper hull; it means a Redline heavy is the fastest heavy in the game.
 
-The hull sets four of the six attributes and counts as one toward its own set bonus.
+The hull sets four of the six attributes and carries its manufacturer's one bonus (Dec 7:
+Korvan's Hold Fire, Solari's Meltdown, Probate's Hoard; the set bonuses are gone).
 Three unbranded salvage frames still exist for hulls you find; they belong to nobody
-and count for nobody, which is what keeps taking one a real cost.
+and carry no manufacturer's bonus, which is what keeps taking one a real cost.
 
 **Hulls are authored as baseline + signature**, not as 21 stat blocks — `WEIGHT_BASE`
 holds what a weight class is, `MANUFACTURER_HULLS` holds one row of deltas per manufacturer. Writing
@@ -634,8 +636,8 @@ Implemented: fifteen-shell galaxy with seventeen cosmetic galaxy types, three-ax
 and distance-priced fuel, a market that prices goods and services off the place you are
 standing in, raw materials and a station fabricator, full combat (charge, salvo, brace, heat, drones, feedback, adapt,
 pacify), loot with rolled affixes, install/scrap/swap, stations with all services and
-inspections, 135 authored encounters (`OptionTable`), set bonuses for all seven
-manufacturers, twenty-four hulls with a chassis-select at run start, the six attributes,
+inspections, 135 authored encounters (`OptionTable`), a hull bonus for each flown
+manufacturer, twenty-four hulls with a chassis-select at run start, the six attributes,
 hull, module and enemy sprite art, headless simulator, suspend save/resume, flight record,
 launcher screen, A.S.H. and the first-run tutorial, co-op over a relay.
 

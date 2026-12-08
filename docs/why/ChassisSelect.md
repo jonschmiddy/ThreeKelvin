@@ -9,11 +9,12 @@ Which ship you fly out in: a manufacturer, then a weight class.
 
 The first screen of a run, and the first time the game asks you for anything.
 It exists because hulls now have manufacturers: a chassis sets four of your six
-attributes, decides which cards your starting modules grant, and counts as
-one toward its own set bonus.
+attributes, decides which cards your starting modules grant, and carries its
+manufacturer's one bonus (Hold Fire, Meltdown, Hoard; Dec 7, when the set
+bonuses went).
 
 TWO AXES, and they are genuinely different questions. The manufacturer is
-who you are — which cards, which set bonus, which attribute signature. The
+who you are — which cards, which hull bonus, which attribute signature. The
 weight class is how much ship — hull, hardpoints, hand size, evasion. Every
 manufacturer builds all three, so picking Redline does not force you into a paper
 hull; it means a Redline heavy is still the fastest heavy in the game.
@@ -663,8 +664,9 @@ for most, twelve for Cygnet's light, nine for Verity's (its parts grant one each
 Of three options (B1 in the band, B2 on the ship, B3 a dossier plate that had to
 sit over another ship) Jon picked B2, with B1's parts list "without the little
 box to the left". `YardInfo` draws it: the band's left column is the hull's name,
-the manufacturer's emblem and name and, once picked, its identity line (while
-only pointed at, CLICK TO PICK stands there instead, so the column fits). The slogan
+the manufacturer's emblem and name and, while only pointed at, CLICK TO PICK
+(the identity line that stood there once picked went on Dec 7, Jon's "B, Nothing":
+`docs/why/YardBand.md#picked-band`). The slogan
 left the band in the launch text cut (Jon's 2A, Nov 28); it stays in the data for the
 station banners' tooltip;
 the hardpoint column is FITTED, each part's name and slot, the mounts left, the

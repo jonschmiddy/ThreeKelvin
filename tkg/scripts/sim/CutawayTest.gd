@@ -476,10 +476,10 @@ func _check_layouts() -> void:
 		_ok("%s: the hold is above the attributes (Jon: hold on top)" % wname,
 			cut._hold.get_global_rect().end.y <= cut._attrs.get_global_rect().position.y)
 		# THE REFIT SCREEN'S PIECES, here now
-		_ok("%s: the mounts line carries the hand and the deck (%s)" % [wname, cut._mount_line.text.replace("
-", " / ")],
-			cut._mount_line.text.contains("A TURN") and cut._mount_line.text.contains("IN THE DECK"))
-		_ok("%s: the perks and set chips are in the left panel (%d pieces)" % [wname, cut._perks.get_child_count()],
+		_ok("%s: the mounts line carries the cards and the hand on one line, inside the panel (%s)" % [wname, cut._mount_line.text],
+			cut._mount_line.text.contains("CARDS · ") and cut._mount_line.text.ends_with("A TURN")
+			and cut._mount_line.get_line_count() == 1 and left.encloses(cut._mount_line.get_global_rect()))
+		_ok("%s: the perks are in the left panel (%d pieces)" % [wname, cut._perks.get_child_count()],
 			cut._perks.get_child_count() > 0 and left.encloses(cut._perks.get_global_rect()))
 		_ok("%s: MALFUNCTIONS · 2 IN YOUR DECK is in it (%s)" % [wname, cut._dross.text],
 			cut._dross.is_visible_in_tree() and cut._dross.text.contains("2") and left.encloses(cut._dross.get_global_rect()))
@@ -579,29 +579,37 @@ func _check_layouts() -> void:
 
 
 ## THE HULL'S PERKS, ONE ROW EACH (Jon's B, Dec 6): the name left, where it comes from right (the sale panel's
-## words, `Widgets.perk_source`), the set chips and MALFUNCTIONS kept, the hover the box's; on a light, a medium A,
-## a heavy and the heavy S's four, nothing on the left panel over anything else. Why: docs/why/ShipScreen.md#perk-corner
+## words, `Widgets.perk_source`), what it does under it (Jon, Dec 7), no set chips, MALFUNCTIONS kept, the hover
+## the box's; Korvan's light, medium A, heavy and heavy S, then Solari's and Probate's heavy S (the deepest holds,
+## four perks), nothing on the left panel over anything else and DONE on screen. Why: docs/why/ShipScreen.md#perk-corner
 func _check_perk_rows() -> void:
-	for c in [["light C", HullData.Weight.LIGHT, 0], ["medium A", HullData.Weight.MEDIUM, 2],
-			["heavy C", HullData.Weight.HEAVY, 0], ["heavy S", HullData.Weight.HEAVY, 3]]:
+	# (the last two at LOCAL's own height, 491, as `CutawayShot` prints it; headless type sets a line taller)
+	for c in [["light C", HullData.Weight.LIGHT, 0, &"korvan", 459], ["medium A", HullData.Weight.MEDIUM, 2, &"korvan", 459],
+			["heavy C", HullData.Weight.HEAVY, 0, &"korvan", 459], ["heavy S", HullData.Weight.HEAVY, 3, &"korvan", 459],
+			["solari heavy S", HullData.Weight.HEAVY, 3, &"solari", 491],
+			["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491]]:
 		var wname: String = c[0]
+		var mid: StringName = c[3]
 		seed_run(4242)
-		Run.start_new_run(&"korvan", int(c[1]))
-		Run.fit_chassis(&"korvan", c[1] as HullData.Weight, int(c[2]))
+		Run.start_new_run(mid, int(c[1]))
+		Run.fit_chassis(mid, c[1] as HullData.Weight, int(c[2]))
 		Run.cargo.clear()
 		var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
 		Run.dross = junk
 		var host := Control.new()
-		host.size = Vector2(960, 459)
+		host.size = Vector2(960, int(c[4]))
 		_tree.root.add_child(host)
 		var cut := CutawayView.open_over(host, null)
 		for i in 4:
 			await _tree.process_frame
 		var perks := Run.hull.perks()
 		var rows: Array[HBoxContainer] = []
+		var rules: Array[Label] = []
 		for k in cut._perks.get_children():
 			if k is HBoxContainer and k.get_child_count() == 2 and k.get_child(0) is Label:
 				rows.append(k as HBoxContainer)
+			elif k is Label:
+				rules.append(k as Label)
 		var said: Array[String] = []
 		var want: Array[String] = []
 		for i in rows.size():
@@ -616,9 +624,31 @@ func _check_perk_rows() -> void:
 			right_end = right_end and src.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and r.mouse_filter == Control.MOUSE_FILTER_IGNORE 				and src.mouse_filter == Control.MOUSE_FILTER_IGNORE and absf(src.get_global_rect().end.x - cut._perks.get_global_rect().end.x) < 0.5
 		_ok("%s: the sources sit at the panel's right edge, the rows pass the pointer to the box's one hover" % wname,
 			right_end and cut._perks.mouse_filter == Control.MOUSE_FILTER_STOP and cut._perks.tooltip_text != "")
-		var chips := cut._perks.find_children("*", "Control", true, false).filter(func(k: Node) -> bool: return k is HudBar.SetChip)
-		_ok("%s: the set chip row and MALFUNCTIONS kept (%d chips; %s)" % [wname, chips.size(), cut._dross.text],
-			not chips.is_empty() and cut._dross.is_visible_in_tree())
+		_ok("%s: its own bonus first, a row and its rule all the box holds, MALFUNCTIONS kept (%d of %d + %d; %s)" % [wname,
+			cut._perks.get_child_count(), rows.size(), rules.size(), cut._dross.text], perks[0] == DB.hull_bonus(mid)
+			and cut._perks.get_child_count() == rows.size() * 2 and rules.size() == rows.size() and cut._dross.is_visible_in_tree())
+		# WHAT EACH DOES (Jon, Dec 7: "a small description of the perk underneath its name"): the rule under its own
+		# row, wrapped inside the box; where the panel is short, hidden from the last perk up (`RULE_AIR`)
+		var under := rules.size() == perks.size()
+		var shown := 0
+		var tail_hidden := true
+		for i in mini(rules.size(), perks.size()):
+			var rl := rules[i]
+			under = under and rl.text == String(DB.hull_perks[perks[i]].text).to_upper() 				and rl.get_index() == rows[i].get_index() + 1 and rl.autowrap_mode == TextServer.AUTOWRAP_WORD 				and rl.mouse_filter == Control.MOUSE_FILTER_IGNORE
+			if rl.visible:
+				shown += 1
+				tail_hidden = tail_hidden and shown == i + 1
+				under = under and cut._perks.get_global_rect().grow(0.5).encloses(rl.get_global_rect()) 					and rl.get_global_rect().size.x <= cut._perks.get_global_rect().size.x + 0.5 					and absf(rl.size.y - CutawayView.rule_height(rl, rl.size.x)) < 0.5
+		var all_wanted := int(c[2]) < 3
+		_ok("%s: each perk's rule under its row, wrapped inside the panel, %d of %d shown (%s)" % [wname, shown,
+			rules.size(), rules.map(func(l: Label) -> String: return l.text.left(16))],
+			under and tail_hidden and (shown == rules.size() or not all_wanted))
+		if shown < rules.size():
+			_ok("%s: a rule is hidden only where the gaps would fall under %d px (%d)" % [wname, CutawayView.RULE_AIR,
+				cut._gap_a.gap], cut._gap_a.gap >= CutawayView.RULE_AIR and cut._gap_a.gap - CutawayView.RULE_AIR
+				< int(CutawayView.rule_height(rules[shown], rules[0].size.x)) + 1)
+		_ok("%s: the left panel is the view's height and DONE is on screen (%d of %d)" % [wname, left.size.y, host.size.y],
+			left.end.y <= host.get_global_rect().end.y + 0.5 and left.encloses(cut._done.get_global_rect()))
 		var clash := _panel_clash(cut)
 		_ok("%s: nothing on the left panel overlaps or leaves it (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
 			clash.is_empty())
@@ -629,7 +659,7 @@ func _check_perk_rows() -> void:
 		await _settle()
 
 
-## Every word (its ink, not its box), button, set chip, gauge row and the hold on the left panel, pairwise: what
+## Every word (its ink, not its box), button, gauge row and the hold on the left panel, pairwise: what
 ## overlaps, and what leaves the panel.
 func _panel_clash(cut: CutawayView) -> Array[String]:
 	var pr := cut._hold_panel.get_global_rect()
@@ -639,7 +669,7 @@ func _panel_clash(cut: CutawayView) -> Array[String]:
 		var k := c as Control
 		if not k.is_visible_in_tree() or k.size.x <= 0.0 or k.size.y <= 0.0 or cut._hold.is_ancestor_of(k):
 			continue
-		if not (k is Label or k is Button or k is HudBar.SetChip or k is AttrBlock.Cells or k is HoldGrid):
+		if not (k is Label or k is Button or k is AttrBlock.Cells or k is HoldGrid):
 			continue
 		var r := k.get_global_rect()
 		if k is Label:
@@ -738,8 +768,7 @@ func _routine_row_on(cut: CutawayView, wname: String, bought: int) -> void:
 		rr.size.x, dr.size.x, cut._tail.size.x],
 		rr.position.y >= cut._perks.get_global_rect().end.y and (beside or rr.end.y <= dr.position.y))
 	var crossed: PackedStringArray = []
-	var pieces := {"name": cut._name, "class": cut._class, "hold count": cut._hold_label,
-		"hold": cut._hold, "attributes": cut._attrs, "mounts": cut._mount_line, "perks": cut._perks,
+	var pieces := {"name": cut._name, "class": cut._class, "hold": cut._hold, "attributes": cut._attrs, "mounts": cut._mount_line, "perks": cut._perks,
 		"malfunctions": cut._dross, "keys": cut._keys, "DONE": cut._done}
 	for nm in pieces:
 		var c: Control = pieces[nm]

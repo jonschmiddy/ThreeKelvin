@@ -119,7 +119,7 @@ func run(tree: SceneTree) -> void:
 		Run.stow(LootGen.roll_module(4 + i, &"", true))
 	for seeded in [&"exotic", &"exotic", &"relic"]:
 		Run.stow(MaterialData.of(MaterialTable.by_id(seeded)))
-	# Four of the berth's own parts: the set chip appears at three and a fresh run counts one.
+	# Four of the berth's own parts (`sets=N` for another count), so the shelf is judged beside a used ship.
 	var want := 4
 	for a2 in OS.get_cmdline_user_args():
 		if (a2 as String).begins_with("sets="):
@@ -136,7 +136,7 @@ func run(tree: SceneTree) -> void:
 				continue
 			Run.install_module(md.duplicate(true) as ModuleData)
 			fitted += 1
-		print("  %d %s parts fitted · set count %d" % [fitted,
+		print("  %d %s parts fitted · %d of the ship" % [fitted,
 			DB.short_name(DB.manufacturer_name(berth)), Run.manufacturer_count(berth)])
 
 	# Refits to a frame with its own starter kit, as a run starts it.

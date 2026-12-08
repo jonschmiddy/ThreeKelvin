@@ -753,6 +753,7 @@ func run_version_test() -> void:
 	_moored_versions()
 	_hive_versions()
 	_hoard_versions()
+	_own_perk_versions()
 	_damaged_saves()
 
 	# THE ONE BEFORE STILL READS (VERSION 30): a 29 save is this shape without
@@ -959,28 +960,64 @@ func _hoard_versions() -> void:
 		String(Run.hull.perk_id) if SaveGame.load_into_run() else "refused")
 
 
-## CYGNET 5'S DRONES (VERSION 44, Nov 14): kept drones round-trip, a 43 save (none)
-## loads with none, and a new run starts with none.
+## CYGNET 5'S DRONES (VERSION 44 to 49): gone with the set bonuses (VERSION 50, Jon, Dec 7). A 49 save
+## that kept some loads, and this build writes no `hive_drones` and puts none out.
 func _hive_versions() -> void:
-	Run.start_new_run(&"korvan", 1)
-	Run.hive_drones.assign([5, 3, 3])
+	Run.start_new_run(&"cygnet", 1)
 	SaveGame.save()
-	var s44 := _read_save()
-	Run.hive_drones.clear()
-	check("a 44 save keeps Cygnet 5's drones and loads them back", "[5, 3, 3]",
-		str(Run.hive_drones) if SaveGame.load_into_run() else "refused")
-	s44["version"] = 43
-	s44.erase("hive_drones")
-	var w := FileAccess.open(SaveGame.path, FileAccess.WRITE)
-	if w != null:
-		w.store_string(JSON.stringify(s44, "", true, true))
-		w.close()
-	Run.hive_drones.assign([9])
-	check("a 43 save (none) loads with no drones kept", "[]",
-		str(Run.hive_drones) if SaveGame.load_into_run() else "refused")
-	Run.hive_drones.assign([9])
-	Run.start_new_run(&"korvan", 1)
-	check("a new run keeps no drones", 0, Run.hive_drones.size())
+	var s50 := _read_save()
+	check("this build writes no kept drones", false, s50.has("hive_drones"))
+	s50["hive_drones"] = [5, 3, 3]
+	s50["version"] = 49
+	_write(s50)
+	check("a 49 save with Cygnet 5's drones loads, the drones dropped", "loaded",
+		"loaded" if SaveGame.load_into_run() else "refused")
+	var cb := Combat.new()
+	cb.plan(DB.enemies[&"cutter"], 1)
+	cb.begin(null)
+	check("and its next fight starts with no drones out", 0, cb.drones.size())
+
+
+## OWN PERKS (VERSION 50, Jon, Dec 7): Korvan's hulls carry Hold Fire where they carried Baffled Vents,
+## Solari's Meltdown where they carried Overspec Reactor. A 49 save's ship and the one you are moving out
+## of load with them; a 50 save and a found hull keep what they were saved with; a grade ladder is untouched.
+func _own_perk_versions() -> void:
+	for row: Array in [[&"korvan", &"baffled_vents", &"hold_fire"], [&"solari", &"overspec_reactor", &"meltdown"]]:
+		var mf: StringName = row[0]
+		Run.start_new_run(mf, 1)
+		Run.fit_chassis(mf, HullData.Weight.HEAVY, 3)
+		var ladder := str(Run.hull.tier_perks)
+		check("a new %s ship's own perk is %s" % [mf, row[2]], String(row[2]), String(Run.hull.perk_id))
+		# (the old hull is saved only while the pad holds something of it)
+		Run.pad.append(MaterialData.of(MaterialTable.by_id(&"exotic")))
+		Run.old_hull = DB.at_tier(DB.hull_for(mf, HullData.Weight.LIGHT) as HullData, 1)
+		Run.found_hull = DB.at_tier(DB.hull_for(mf, HullData.Weight.MEDIUM) as HullData, 0)
+		Run.found_hull.perk_id = row[1]
+		SaveGame.save()
+		var sv := _read_save()
+		sv["hull"]["perk_id"] = String(row[1])
+		sv["old_hull"]["perk_id"] = String(row[1])
+		_write(sv)
+		check("a 50 %s save keeps what it says" % mf, "%s %s %s" % [row[1], row[1], row[1]],
+			"%s %s %s" % [Run.hull.perk_id, Run.old_hull.perk_id, Run.found_hull.perk_id]
+			if SaveGame.load_into_run() else "refused")
+		sv["version"] = 49
+		_write(sv)
+		check("a 49 %s save: the ship and the old one load with %s, the ladder kept, the found hull left" % [mf, row[2]],
+			"%s %s %s %s" % [row[2], row[2], ladder, row[1]],
+			"%s %s %s %s" % [Run.hull.perk_id, Run.old_hull.perk_id, str(Run.hull.tier_perks), Run.found_hull.perk_id]
+			if SaveGame.load_into_run() else "refused")
+	Run.start_new_run(&"probate", 1)
+	Run.hull.perk_id = &"baffled_vents"
+	SaveGame.save()
+	var p49 := _read_save()
+	p49["version"] = 49
+	_write(p49)
+	check("a 49 save's Probate ship with a rolled Baffled Vents keeps it", "baffled_vents",
+		String(Run.hull.perk_id) if SaveGame.load_into_run() else "refused")
+	Run.pad.clear()
+	Run.old_hull = null
+	Run.found_hull = null
 
 
 ## SCIENCE (VERSION 42, Phase 12): this build writes 47 (DATA left at 45, Nov 28). A 44 save with
@@ -989,8 +1026,8 @@ func _hive_versions() -> void:
 ## the board its seed and seat deal; a malformed one is mended, not refused; and a new run after
 ## a used one starts clean.
 func _science_versions() -> void:
-	check("this build writes VERSION 49 (42's science, 43's mooring, 44's drones, 45 no DATA, 46 scrap, 47 patches, 48 scrap piles, 49 Hoard)",
-		49, SaveGame.VERSION)
+	check("this build writes VERSION 50 (42's science, 43's mooring, 44's drones, 45 no DATA, 46 scrap, 47 patches, 48 scrap piles, 49 Hoard, 50 Hold Fire and Meltdown)",
+		50, SaveGame.VERSION)
 	Run.start_new_run(&"korvan", 1)
 	var dealt := Run.board.duplicate()
 	check("a new run is dealt a whole board", 9, dealt.size())

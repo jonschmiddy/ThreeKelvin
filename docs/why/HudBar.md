@@ -434,25 +434,6 @@ on and hoping the next state overwrites them is how a tab stays amber after
 you have left the page it belongs to.
 ```
 
-## Set chip
-
-Above `class SetChip extends Control:`:
-
-```text
-ONE MANUFACTURER'S SET BONUS, LIT. Sixteen pixels square, which is not a
-rounded number -- it is the size the build plan's Phase 9 gate names. "Every
-emblem legible at 16px" was written as a test OF this chip, and until now the
-chip it was written for did not exist, so the gate had never been run against
-anything.
-
-The bonuses have been live in the sim the whole time: `Run.has_set` decides
-whether Solari plasma gains damage, whether Cygnet drones act twice, whether
-Redline negates the first attack. A player could be three modules into an
-identity, having it applied to every card they play, and be told nowhere.
-The only place set bonuses appeared was the chassis picker, which is the one
-screen you are not on while it matters.
-```
-
 ## Fuel bar
 
 Above `class FuelBar extends Control:`:

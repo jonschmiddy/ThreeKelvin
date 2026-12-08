@@ -214,7 +214,7 @@ These were settled deliberately. Each has a reason. If a change would contradict
 say so and ask rather than quietly working around it. The reasons are in `docs/rulings.md`.
 
 - **Hulls ARE built by a manufacturer** — seven branded chassis, plus three unbranded salvage frames
-- **Set bonuses are the class system** (3+ / 5+ modules from one manufacturer), **and the hull counts as one**
+- **Each manufacturer's hulls carry one bonus; there are no set bonuses** (Jon, Dec 7): Korvan's Hold Fire, Solari's Meltdown, Probate's Hoard, as the hull's own perk
 - **Korvan draws on the shared cards; the other six grant their own** (Jon, Oct 15)
 - **You launch with one branded weapon and generic yard stock**
 - **A gauge is the chassis PLUS everything bolted to it** — `Run.max_hp()`, `heat_cap()`, `dissipation()`, `dodge()`, `initiative()`, `fuel_factor()` all sum `installed`

@@ -175,7 +175,7 @@ static func _heat() -> int:
 	var run := _run()
 	return int(run.heat) if run != null else 0
 
-## The turns this card waits once played; no set shortens it since Stockpile (Nov 16).
+## The turns this card waits once played; nothing shortens it (Nov 16).
 ## `Combat.charge_turns_for` asks here, so a later rule has one door.
 func charge_turns_now() -> int:
 	return charge_turns

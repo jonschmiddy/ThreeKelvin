@@ -174,7 +174,7 @@ day somebody adds a field and does not think of this file. The five left out
 are the ones that are not the card's behaviour: `name` (the thing under
 test), `copies` and `rarity` (how much of it you get and what it is worth —
 the same card at two grades is still one card, and Range Finding was exactly
-that), `lane` (a label for set bonuses), `source_rarity`, which is not a
+that), `lane` (a label), `source_rarity`, which is not a
 property of the card at all — it is stamped on at grant time with the grade of
 the part that handed it over, so one shared card carries seven of them — and
 `shared` itself.

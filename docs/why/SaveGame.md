@@ -389,6 +389,14 @@ rolled, not authored. The one case this reads wrong: a ship flown out of a
 Probate derelict whose reroll was Salvage Rack, saved by a main build between
 select-tarps (Dec 3, Probate hulls in the loot) and this one. OLDEST_READ
 stays at 29.
+50: set bonuses are gone (Jon, Dec 7). Korvan's hulls' own perk is Hold Fire,
+where it was Baffled Vents, and Solari's is Meltdown, where it was Overspec
+Reactor; the hull you fly and the one you are moving out of load with them
+from a 49 save or older, as 49 did for Hoard (`_flown_from`, its
+`OWN_PERK_FROM` rows). The same one wrong case: a flown Korvan or Solari
+derelict whose reroll happened to be the old perk. `hive_drones` (Cygnet's
+5-set, 44) is no longer written; an older save's is ignored, and with it the
+drones a Cygnet ship had kept. OLDEST_READ stays at 29.
 ```
 
 ## Saving
@@ -504,9 +512,10 @@ and that is not a style choice: the restore loop below coerces every listed
 field to int or float, so a StringName in that list would come back as 0.
 
 It is written at all — rather than inherited from the frame matched by name —
-because who built your hull decides a set bonus. The name lookup happens to
-resolve it today, but its fallback is hull_frames[1], an UNBRANDED frame, so
-any save whose hull name stopped matching would silently cost you a set piece
+because who built your hull decided a set bonus (and, since Dec 7, which
+of its own perks an old save's hull is given, `_flown_from`). The name lookup
+happens to resolve it today, but its fallback is hull_frames[1], an UNBRANDED
+frame, so any save whose hull name stopped matching would silently lose it
 and nothing would report it.
 ```
 

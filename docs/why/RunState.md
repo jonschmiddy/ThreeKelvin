@@ -1105,12 +1105,18 @@ Above `func manufacturer_count(id: StringName) -> int:`:
 ```text
 Modules from this manufacturer, PLUS the hull if it built one.
 
-The hull counting is what makes choosing a chassis a build decision instead
-of a stat decision: a Korvan hull puts you one module from Standard Issue,
-and swapping to a found Redline frame costs you that piece. It is also the
+The hull counting is what made choosing a chassis a build decision instead
+of a stat decision: a Korvan hull put you one module from Standard Issue,
+and swapping to a found Redline frame cost you that piece. It is also the
 price of the reversal — hull swaps are no longer identity-neutral, which the
 old "hulls have no manufacturer" ruling existed to guarantee.
 ```
+
+Dec 7: Jon removed the set bonuses this counted toward. Nothing in the rules
+reads the count now; the dev flags (`-- ship`, `-- station`) and the ship
+sheets print it as a tally of what the ship is built from. A hull's
+manufacturer still matters through its own perk (`DB.hull_bonus`: Hold Fire,
+Meltdown, Hoard), which a hull swap takes with it.
 
 ## Attributes
 

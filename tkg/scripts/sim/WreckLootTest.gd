@@ -203,18 +203,14 @@ func _bounds() -> void:
 						exotic += 1
 				if _credits(got) != 0 or _parts(got) != 0 or exotic != Combat.FAUNA_EXOTIC:
 					fauna_bad += 1
-				var calyx := Combat.roll_wreck(n, t2, k, 1, false, true)
-				if calyx.size() != Combat.FAUNA_EXOTIC + 1:
-					fauna_bad += 1
-		h._ok("%s: %d exotic in the body (one more with the calyx set), no money, no parts (%d wrong)"
+		h._ok("%s: %d exotic in the body, no money, no parts (%d wrong)"
 			% [id, Combat.FAUNA_EXOTIC, fauna_bad], fauna_bad == 0)
 	_kill_totes(plain)
 
 
 ## EVERY KILL LEAVES ITS SCRAP (Jon, Dec 3: 1C): a tote last in the wreck, 5 a ship and 10 the
-## Hellbender, times the party's pay; none from a creature; Lien's own tote after it, only on the
-## set holder's machine, so every slot before it is the same for the whole party. Company Rates
-## (+50% credits) is gone: the purse is the same whoever rolls it.
+## Hellbender, times the party's pay; none from a creature. Company Rates (+50% credits) and Lien
+## (Dec 7) are gone: the wreck is the same whoever rolls it.
 ## Why: docs/why/Combat.md#kill-scrap
 func _kill_totes(plain: Array[MapGen.MapNode]) -> void:
 	var bad := PackedStringArray()
@@ -232,22 +228,8 @@ func _kill_totes(plain: Array[MapGen.MapNode]) -> void:
 						bad.append("%s x%d at %d/%d: %s" % [id, players, n.index, k, str(_totes(got))])
 	h._ok("every ship's wreck ends in its tote, 5 a ship and 10 the Hellbender, times the party's pay (%s)"
 		% ", ".join(bad.slice(0, 3)), bad.is_empty())
-	var whale := Combat.roll_wreck(plain[0], DB.enemies[&"whale"], 0, 1.0, 7)
-	h._ok("a creature leaves no scrap, Lien or not (%s)" % str(_totes(whale)), _totes(whale).is_empty())
-	var cut: EnemyTemplate = DB.enemies[&"sentinel"]
-	var same := 0
-	var cr0 := 0
-	var cr1 := 0
-	for k in 32:
-		var plain_roll := Combat.roll_wreck(plain[0], cut, k)
-		var lien_roll := Combat.roll_wreck(plain[0], cut, k, 1.0, 12)
-		cr0 += _credits(plain_roll)
-		cr1 += _credits(lien_roll)
-		var head := _says(plain_roll)
-		if _says(lien_roll.slice(0, plain_roll.size())) == head and _totes(lien_roll) == _totes(plain_roll) + [10, 2]:
-			same += 1
-	h._ok("Lien 12: the same wreck, slot for slot, then its own totes of 10 and 2 (%d of 32)" % same, same == 32)
-	h._ok("and no set pays more credits now (%d, %d)" % [cr0, cr1], cr0 == cr1 and cr0 > 0)
+	var whale := Combat.roll_wreck(plain[0], DB.enemies[&"whale"], 0, 1.0)
+	h._ok("a creature leaves no scrap (%s)" % str(_totes(whale)), _totes(whale).is_empty())
 
 
 ## A real fight won: each wreck holds its own template's roll at its own place,

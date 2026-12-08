@@ -1,7 +1,7 @@
 class_name LootGen
 extends RefCounted
 
-## Region biasing makes set bonuses reachable by route choice, not luck.
+## Region biasing makes a manufacturer's parts reachable by route choice, not luck.
 
 ## THE RARITY GATES, IN TIERS (`MapGen.tier`, 1-5), not in danger. Materials read
 ## the same numbers (`MaterialTable.TIER_MIN`), so the two ladders cannot drift.

@@ -86,7 +86,7 @@ static func _deepest_shell() -> int:
 			deepest = maxi(deepest, (Run.map[i] as MapGen.MapNode).layer)
 	return deepest
 
-## Installed modules only: cargo is not committed to, and set bonuses count installed parts.
+## Installed modules only: cargo is not committed to; what is fitted is the build.
 static func _manufacturer_tally() -> Array:
 	var counts: Dictionary = {}
 	for m in Run.installed:

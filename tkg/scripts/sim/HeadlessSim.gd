@@ -679,7 +679,6 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 
 	var mrow: Dictionary = by_manufacturer.get(started_as, {
 		"runs": 0, "wins": 0, "fire": 0, "heat": 0, "event": 0, "stranded": 0,
-		"set3": 0,
 	})
 	mrow.runs += 1
 	mrow.wins += 1 if Run.won else 0
@@ -693,9 +692,6 @@ func _play_one(manufacturer: StringName = &"", w: int = -1, index: int = 0) -> v
 			mrow.stranded += 1
 		else:
 			mrow.event += 1
-	# Did this run ever hold three of its own manufacturer at the end?
-	if started_as != &"" and Run.manufacturer_count(started_as) >= 3:
-		mrow.set3 += 1
 	by_manufacturer[started_as] = mrow
 	scrap_end += Run.scrap_total()
 	for raw in Run.installed:
@@ -1318,14 +1314,14 @@ func _report_manufacturers() -> void:
 		return
 	print("---")
 	print("by starting manufacturer (deaths: enemy fire / overheated / events / stranded):")
-	print("  %-10s %5s %6s %6s %6s %6s %6s %8s" % ["started", "runs", "win%", "fire", "heat", "event", "strand", "set3 end"])
+	print("  %-10s %5s %6s %6s %6s %6s %6s" % ["started", "runs", "win%", "fire", "heat", "event", "strand"])
 	var keys := by_manufacturer.keys()
 	keys.sort()
 	for k in keys:
 		var v: Dictionary = by_manufacturer[k]
-		print("  %-10s %5d %5.0f%% %6d %6d %6d %6d %8d" % [str(k), int(v.runs),
+		print("  %-10s %5d %5.0f%% %6d %6d %6d %6d" % [str(k), int(v.runs),
 			100.0 * float(v.wins) / maxf(1.0, float(v.runs)), int(v.fire), int(v.heat),
-			int(v.event), int(v.stranded), int(v.set3)])
+			int(v.event), int(v.stranded)])
 	print("flashpoint: %d cards played, %d hits resolved over capacity" % [flash_played, flash_fired])
 	print("branded parts on board at run end: %s" % str(aboard_by_manufacturer))
 

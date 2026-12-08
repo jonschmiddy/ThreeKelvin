@@ -49,7 +49,7 @@ func _shot(tree: SceneTree, weight_name: String) -> void:
 				continue
 			Run.install_module(md.duplicate(true) as ModuleData)
 			fitted += 1
-		print("  %d fitted · set count %d" % [fitted,
+		print("  %d fitted · %d of the hull's manufacturer" % [fitted,
 			Run.manufacturer_count(Run.hull.manufacturer)])
 	# `fit=` bolts on one named part, as `-- ship` takes, so a live state can be photographed.
 	for a3 in OS.get_cmdline_user_args():
@@ -61,13 +61,13 @@ func _shot(tree: SceneTree, weight_name: String) -> void:
 			continue
 		Run.install_module((DB.modules[pid] as ModuleData).duplicate(true) as ModuleData)
 
-	# `strip` is the dragged-everything-into-the-hold state, which showed a stray set chip.
+	# `strip` is the dragged-everything-into-the-hold state.
 	if "strip" in OS.get_cmdline_user_args():
 		Run.installed.clear()
-		print("  stripped · set count %d · installed %d" % [
+		print("  stripped · %d of the hull's manufacturer · installed %d" % [
 			Run.manufacturer_count(Run.hull.manufacturer), Run.installed.size()])
 
-	# `mixed` is the only way to photograph the chip's greyed state.
+	# `mixed` fits one part from each of three other manufacturers.
 	if "mixed" in OS.get_cmdline_user_args():
 		var others := 0
 		for oid in DB.manufacturers:
@@ -134,18 +134,9 @@ func _shot(tree: SceneTree, weight_name: String) -> void:
 		if (a2 as String).begins_with("name="):
 			Run.ship_name = (a2 as String).substr(5)
 			print("  named '%s'" % Run.ship_name)
-	# `tips` prints the chip tooltips: a screenshot cannot show one, so ask for the wording.
+	# `tips` prints the perk corner's tooltip: a screenshot cannot show one, so ask for the wording.
 	if "tips" in OS.get_cmdline_user_args():
-		for oid in DB.manufacturers:
-			var n := Run.manufacturer_count(oid)
-			if n < 1:
-				continue
-			var f := 0
-			for inst in Run.installed:
-				if inst.manufacturer == oid:
-					f += 1
-			print("--- chip hover ---
-%s" % Widgets.set_tip(oid, n, f))
+		print("--- perk hover ---\n%s" % Widgets.perk_tip(Run.hull))
 
 	Router.show_ship()
 	# Waits for the animation, not a frame count: a fixed 200 took five minutes headless.
@@ -170,21 +161,13 @@ func _shot(tree: SceneTree, weight_name: String) -> void:
 	if "tippanel" in OS.get_cmdline_user_args():
 		var sc3 := Router.current as ShipScreen
 		if sc3 != null:
-			for oid in DB.manufacturers:
-				var n := Run.manufacturer_count(oid)
-				if n < 1:
-					continue
-				var f := 0
-				for inst in Run.installed:
-					if inst.manufacturer == oid:
-						f += 1
-				var plate := PanelContainer.new()
-				plate.add_theme_stylebox_override("panel",
-					UITheme.bevel(UITheme.PANEL2, 6, 8))
-				plate.add_child(Widgets.set_readout(oid, n, f))
-				plate.position = Vector2(250, 150 + 130 * sc3.get_child_count())
-				plate.set_as_top_level(true)
-				sc3.add_child(plate)
+			var plate := PanelContainer.new()
+			plate.add_theme_stylebox_override("panel",
+				UITheme.bevel(UITheme.PANEL2, 6, 8))
+			plate.add_child(Widgets.perk_readout(Run.hull))
+			plate.position = Vector2(250, 150)
+			plate.set_as_top_level(true)
+			sc3.add_child(plate)
 			for i in 6:
 				await RenderingServer.frame_post_draw
 

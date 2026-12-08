@@ -299,11 +299,13 @@ func _opening_turn() -> void:
 		var h2 := cb.hand.size()
 		var add_e := 1 if owned else 0
 		var add_h := 2 if owned else 0
+		# (turn 1 played nothing, so a Korvan hull's Hold Fire pays turn 2: Jon, Dec 7)
+		var quiet := Combat.HOLD_FIRE if Run.hull.has_perk(&"hold_fire") else 0
 		_ok("%s: turn 1 energy %d of %d, hand %d of %d; turn 2 energy %d, hand %d" % [
 			"WARM START and FIRST LOOK" if owned else "without them", e1, Run.reactor(), h1,
 			Run.hand_size(), e2, h2],
 			e1 == Run.reactor() + add_e and h1 == Run.hand_size() + add_h
-			and e2 == Run.reactor() and h2 <= Run.hand_size() and cb.turn == 2)
+			and e2 == Run.reactor() + quiet and h2 <= Run.hand_size() and cb.turn == 2)
 	# A ship joining on the party's turn seven has a first turn of its own.
 	_used()
 	_own([&"warm_start", &"first_look"])
@@ -330,9 +332,10 @@ func _cold_open() -> void:
 
 
 func _patch_crew() -> void:
-	# [owned, calyx three, how far down, what it mends]
+	# [owned, three Calyx parts, how far down, what it mends]: Calyx's three mends nothing since the
+	# set bonuses went (Jon, Dec 7)
 	for row in [[true, false, 10, 3], [true, false, 1, 1], [false, false, 10, 0],
-			[true, true, 10, 6], [false, true, 10, 3]]:
+			[true, true, 10, 3], [false, true, 10, 0]]:
 		_used()
 		_own([&"patch_crew"] if row[0] else [])
 		if row[1]:

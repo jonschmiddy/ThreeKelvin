@@ -33,11 +33,11 @@ static func deck() -> Array[CardData]:
 
 # ------------------------------------------------------------------ the band
 
-## The left column: the hull's name, the manufacturer's emblem and name, its slogan and
-## (picked) how its parts play, or (pointed at) what a click does; the weight.
+## The left column: the hull's name, the manufacturer's emblem and name, (pointed at) what a click
+## does, and the weight. Picked, nothing under the name (Jon's "B, Nothing", Dec 7): the weight closes up.
+## Why: docs/why/YardBand.md#picked-band
 static func left_column(band: YardBand, m: ManufacturerData, chosen: bool) -> void:
 	var x := YardBand.COL_L
-	var w := YardBand.COL_A - YardBand.COL_L - 12
 	band.word(Run.hull.name.to_upper(), UITheme.FS_HEAD, x, YardBand.ROW0, YardBand.MINT)
 	var y := YardBand.ROW0 + 24
 	var em := Emblem.new()
@@ -46,11 +46,7 @@ static func left_column(band: YardBand, m: ManufacturerData, chosen: bool) -> vo
 	band.add_word_node(em)
 	band.word(m.name.to_upper(), UITheme.FS_SMALL, x + 14, y, m.colour)
 	y += 13
-	if chosen:
-		var how := band.word(m.identity.to_upper(), UITheme.FS_SMALL, x, y + 2, YardBand.ICE)
-		_wrap(how, w)
-		y = bottom(how)
-	else:
+	if not chosen:
 		band.word("CLICK TO PICK", UITheme.FS_SMALL, x, y + 2, YardBand.MINT_DIM)
 		y += 14
 	var weight := band.word("%s HULL" % HullData.weight_name(Run.hull.weight).to_upper(), UITheme.FS_SMALL, x, y + 1, YardBand.COLD)
@@ -127,6 +123,31 @@ static func lines(s: String, w: int) -> int:
 		else:
 			line = t
 	return n
+
+
+## The emblem at `px` times its 11 px, on its field; an empty ??? box with no manufacturer (a locked set).
+class BigEmblem extends Control:
+	const BLANK := Color("#16202e")
+	var manufacturer: ManufacturerData = null
+	var px := 2
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_px(px)
+
+	func set_px(p: int) -> void:
+		px = p
+		size = Vector2(11 * p, 11 * p)
+
+	func _draw() -> void:
+		var side := 11.0 * px
+		if manufacturer == null:
+			draw_rect(Rect2(0, 0, side, side), BLANK, true)
+			draw_rect(Rect2(0.5, 0.5, side - 1.0, side - 1.0), YardBand.COLD, false, 1.0)
+			return
+		draw_rect(Rect2(0, 0, side, side), manufacturer.field, true)
+		CardView.draw_emblem(self, manufacturer.id, Vector2(side / 2.0, side / 2.0), float(px), manufacturer.colour,
+			manufacturer.field)
 
 
 class Emblem extends Control:

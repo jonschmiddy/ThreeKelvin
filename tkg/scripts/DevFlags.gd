@@ -570,7 +570,7 @@ func _station() -> bool:
 			continue
 		Run.install_module(md.duplicate(true) as ModuleData)
 		fitted += 1
-	print("[station] %s berth · %d fitted · set count %d" % [
+	print("[station] %s berth · %d fitted · %d of the ship" % [
 		DB.manufacturer_name(here.manufacturer), fitted,
 		Run.manufacturer_count(here.manufacturer)])
 

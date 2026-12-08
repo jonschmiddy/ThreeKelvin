@@ -208,10 +208,10 @@ see once at the start of a run and never again.
 
 Built like `perk_readout` and for the same reasons: no plate of its own, the
 strings wrapped by `tip()` rather than by a label, and the manufacturer's own
-colour on the name alone. The set bonuses come last and carry a live count
-when there is a run to count -- at a station the flag is a BERTH, so what you
-want to know standing under it is who they are and how close their kit is to
-paying out on your ship.
+colour on the name alone. The set bonuses came last, with a live count,
+until Jon removed them (Dec 7); now the last line is the one bonus that
+manufacturer's hulls carry (`DB.hull_bonus`: Hold Fire, Meltdown, Hoard),
+and nothing for a manufacturer whose hulls carry none.
 ```
 
 Inside `manufacturer_readout()`, above `box.add_child(UITheme.hsep())`:
@@ -301,7 +301,7 @@ hover readout's cards beside it bob a pixel each (`ModuleIcon.BobCard`).
 
 ## Perk tooltip
 
-Above `static func set_tip(id: StringName, have: int, fitted: int) -> String:`:
+Above `static func perk_tip(h: HullData) -> String:`:
 
 ```text
 Every perk on a hull, in ONE tooltip, grouped by where it came from.
@@ -317,21 +317,9 @@ that then shows only one section reads as a hull whose perks failed to load.
 Saying "none, and B/A/S each add one more" turns the same blank into the
 ladder explaining itself — which is the one moment a player is looking
 straight at the thing an upgrade would change.
-WHAT A SET CHIP SAYS ON HOVER. Both tiers, always, each marked with whether
-it is running.
-
-BOTH, because a set bonus does not replace the one below it -- `has_set(id, 3)`
-and `has_set(id, 5)` are independent thresholds, so a ship at five is running
-Standard Issue AND Full Broadside. Naming only the higher one hid a bonus that
-was still applying; naming only the lower one hid the thing being worked
-toward. There are exactly two, so there is no reason to show one.
-
-THE HULL'S SHARE IS NAMED. `Run.manufacturer_count` includes the hull, so a
-player who fitted one part and sees two pips is owed the reason in the same
-breath as the count.
 ```
 
-Above `static func set_readout(id: StringName, have: int, fitted: int) -> VBoxContainer:`:
+Above `static func perk_readout(h: HullData) -> VBoxContainer:`:
 
 ```text
 How wide the perk tooltip is. Named because two things need to agree on it:

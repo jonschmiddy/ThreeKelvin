@@ -32,7 +32,7 @@ const OWNERS := {
 		s5 = [
 			["mark", "KORVAN", "IT FIRES. EVERY TIME."],
 			["big", "ROUNDS FIRED.", "NO MISFIRES.", "71,204 SO FAR."],
-			["big", "STOCKPILE", "A TURN WITH NO SHOT.", "1 MORE ENERGY NEXT TURN."],
+			["big", "HOLD FIRE", "A TURN WITH NO SHOT.", "2 MORE ENERGY NEXT TURN."],
 			["big", "THE FRAMES WERE", "DRAWN FOR A WAR.", "THE WAR ENDED. THEY STILL FIT."],
 			LIGHTENED,
 		],
@@ -49,8 +49,8 @@ const OWNERS := {
 		s5 = [
 			["big", "NOW HIRING", "FURNACE HANDS.", "ASK AT ANY SOLARI LAB."],
 			["big", "RUN HOT.", "HIT HARDER.", "MORE DAMAGE FOR EVERY FEW HEAT."],
-			["big", "HEAT BLAST SET", "VENTS HIT.", "THREE SOLARI PARTS FITTED."],
-			["big", "IGNITION SET", "OVERHEAT HALVED.", "FIVE SOLARI PARTS FITTED."],
+			["big", "MELTDOWN", "OVERHEAT BURNS YOU.", "IT BURNS EVERY ENEMY TOO."],
+			["big", "ON EVERY HULL", "WE BUILD.", "NO PARTS NEEDED."],
 			LIGHTENED,
 		],
 		s6_route = true, s6_heat = true, s6_mark = "sun",
@@ -100,7 +100,7 @@ const OWNERS := {
 			["mark", "VERITY", "MADE ONCE, MADE PROPERLY."],
 			["big", "WE REPAIR", "WHAT WE SOLD YOU.", "FOR AS LONG AS IT FLIES."],
 			["big", "FEWER THAN 400", "HULLS IN 200 YEARS.", "EACH ONE SIGNED."],
-			["big", "BESPOKE SET", "CARDS COST 1 LESS.", "THREE VERITY PARTS FITTED."],
+			["big", "EVERY PART", "MADE TO ORDER.", "ASK AT ANY VERITY ATELIER."],
 			LIGHTENED,
 		],
 		s6_route = true, s6_core = Color("#efe6cf"), s6_mark = "tick",

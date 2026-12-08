@@ -11,7 +11,7 @@ camera pushes in on it -- the scene itself, LOCAL's or the yard's, zoomed onto
 your ship (Jon: "can we actually just zoom into the scene?"),
 every fitted part lifts off its mount on a dotted leader line to a labelled
 tag, empty mounts show as rings, and the LEFT PANEL slides in: the ship's
-name (and a pencil to rename it), its hold, its numbers, perks, set bonuses
+name (and a pencil to rename it), its hold, its numbers, perks
 and any malfunctions, the R and F keys, and DONE. Point at a module anywhere -- the hold,
 the hull, the popup -- and the MODULES page's own popup for it shows beside
 it. SECTOR LOOT on LOCAL's bottom bar (left showing under the cutaway) opens

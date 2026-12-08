@@ -198,8 +198,8 @@ REMOVING IT MOVES THE OVERHEAT CHECK ONE STEP CLOSER to the heat you just
 generated, which is the intended effect: the burn now measures what you
 did rather than what survived a free refund. Do not compensate by
 softening overheat -- it is deliberately a linear 1:1 hull burn with no
-cliff and no cap, and Solari's 5-set halving it is a set bonus that should
-stay worth having.
+cliff and no cap. (Solari's 5-set halved it until Dec 7; now Solari's hulls
+turn the same burn on the enemy, Meltdown below.)
 ```
 
 ## Pacifying fauna
@@ -597,11 +597,10 @@ POSITIONAL, as every wreck has been: `Rng.derive(&"wreck", node.index * 64 +
 index)`, where `index` is this wreck's place among the system's wrecks. So
 every machine in a party rolls the same wreck the same way without a byte on
 the wire, and one wreck's roll never moves another's. `core_body` is keyed
-the same way. `lien` and `calyx` are this machine's set bonuses and are the
-one input that is not the place's: a party member with the set sees one more
-tote, or one more exotic, last in the wreck, so every slot before it is the
-same on every machine. (It was `probate`, Company Rates' bigger chit, until
-Dec 3.) A ship's wreck ends in its kill tote: see Kill scrap below.
+the same way. Nothing in it is this machine's own: Lien's tote and
+Symbiosis's exotic, the set bonuses that were, went with the sets (Dec 7), as
+Company Rates' bigger chit did on Dec 3. A ship's wreck ends in its kill
+tote: see Kill scrap below.
 ```
 
 ## Wreck credit scale
@@ -795,13 +794,11 @@ for each of its hits that gets through the target's block and brace to a
 live hull (1A: per hit). `damage_enemy` is where that is known, so a card
 passes the pay (`cut_pay`) and the hit loop counts it; a hit on a hull
 already at 0 pays nothing (the lead's call, Dec 3: no overkill farming), and
-drones, Feedback, Heat Blast and Evoke pass none.
+drones, Feedback, Meltdown and Evoke pass none.
 
 What a Cut pays: 1, plus "Your Cuts pay N more" this turn (`cut_more_turn`,
-cleared in `begin_turn`), plus the fight's (`cut_more_fight`), plus Deep Cuts,
-Probate's 3-set (Jon, Dec 3: "Cuts pay 1 more scrap.", `DEEP_CUTS`). Deep
-Cuts about doubles a Probate deck's Cut income; Jon chose it knowing that,
-and the balance step measures it.
+cleared in `begin_turn`), plus the fight's (`cut_more_fight`). Deep Cuts,
+Probate's 3-set (+1 a Cut), went with the set bonuses (Dec 7).
 
 THE SCRAP GOES INTO THE HOLD AS THE CUT LANDS (Jon, Dec 4: "the scrap
 IMMEDIATELY goes into the hold once the cut lands"; until then it was owed
@@ -814,14 +811,13 @@ SECTOR LOOT as small totes, however the fight ended (a flee keeps what was
 cut, 2A, and its overflow waits all the same). Once, even if `_finish` runs
 twice. A card's +scrap goes the same way.
 
-So the pile is the hold, at every moment of the fight. A pile card, Hoard
-and Lien read `Run.scrap_total()`, which counts the totes in the hold and
+So the pile is the hold, at every moment of the fight. A pile card and Hoard
+read `Run.scrap_total()`, which counts the totes in the hold and
 nothing else: scrap that did not fit is not "scrap you hold" until the player
 makes room and takes it. A Spend takes from the totes (small before big), so
 it can empty a tote and free its cell for a later Cut. A card pays its Spend
-before its hits, so a card that spends and Cuts frees the room first. Deep
-Cuts, Dibs and Mark the Seams are in `cut_pay`, before the hold sees the
-number.
+before its hits, so a card that spends and Cuts frees the room first. Dibs
+and Mark the Seams are in `cut_pay`, before the hold sees the number.
 
 Not saved: combat is outside the save, and a mid-fight SAVE & EXIT keeps the
 save from before the fight and restarts it, hold and all. So no VERSION.
@@ -841,7 +837,7 @@ player, so a race only moves a point between two ships' holds.
 
 ## Kill scrap
 
-Above `const DEEP_CUTS := 1`:
+Above `const HOARD_PER := 5` (Probate's numbers):
 
 ```text
 EVERY KILL LEAVES ITS SCRAP AS A TOTE (Jon, Dec 3: 1C), for any ship to take:
@@ -860,12 +856,9 @@ the wreck and not on the system's floor: the floor pile is each machine's own
 and is made at whatever slot it happens to be, so a claim on it would name
 different things on different machines.
 
-LIEN (Probate's 5-set, "Kills pay 1 more scrap for every 10 you hold") is a
-tote of its own, after the kill's, and only on the machine of the player who
-holds the set (`lien_now`): the way Calyx's extra exotic was always paid, so
-the shared totes keep their slots on every machine. Company Rates, the old
-3-set (+50% credits from wrecks), is gone, which also made a wreck's chit the
-same on every machine.
+Company Rates, the old 3-set (+50% credits from wrecks), is gone, which made
+a wreck's chit the same on every machine; Lien (the 5-set's tote of a tenth
+of the scrap aboard, after the kill's) went with the set bonuses on Dec 7.
 
 The numbers are starting values (Jon, Dec 3); the sim tunes them.
 ```
@@ -883,4 +876,74 @@ an opening shield, not armour. Keyed on the hull's perk, so it needs no
 Probate part: any Probate hull has it. It was the plan's 3-set until Jon's
 reshuffle the same night put Deep Cuts there. Not a perk a derelict can roll
 (`DB.loose_perks`, the lead's call): it is Probate's hulls' own.
+```
+
+Dec 7: the model for Korvan's and Solari's bonuses below, once the set
+bonuses were gone.
+
+## Set bonuses removed
+
+Jon, Dec 7: the 3-part and 5-part set bonuses were "too complicated" and are
+gone, all fourteen, for all seven manufacturers. Each manufacturer gets one
+always-on bonus that comes with its hull instead, on the slot the game already
+had for it, `HullData.perk_id` (the frame's own perk, `own = true` in
+`DB.hull_perks`, so no derelict rolls it and a found hull of that make does not
+carry it; `DB.hull_bonus` names it): Korvan's Hold Fire, Solari's Meltdown and
+Probate's Hoard (unchanged). Redline, Cygnet, Verity and Calyx are unmade
+(COMING SOON) and get none for now; their hulls keep their generic perks.
+
+What went with the sets: Korvan's Stockpile (+1 energy after a turn with no
+shot, now Hold Fire's +2) and Payday (+2 energy when a Korvan charge lands);
+Solari's Heat Blast (a vent hit for half the heat shed) and Ignition (overheat
+burn halved); Probate's Deep Cuts (+1 a Cut) and Lien (a kill's tote of a tenth
+of the scrap aboard); Redline's Chop Shop (+1 card a turn) and Ghost Protocol
+(the fight's first enemy attack negated); Verity's Bespoke (its cards 1 energy
+less) and Provenance (+1 energy a turn); Cygnet's Swarm Logic (a drone's first
+attack twice) and Hive Mind (three drones kept into the next fight, the save's
+`hive_drones`); Calyx's Cultivar (3 hull repaired after a win) and Symbiosis
+(one more exotic from a creature). Korvan's and Solari's hulls lose the
+generic own perk the bonus replaced (Baffled Vents, Overspec Reactor), which
+their grade ladders (`DB.TIER_PERKS`, unchanged) do not deal either.
+
+`RunState.manufacturer_count` stays, as the dev sheets' tally; nothing in the
+rules reads it. `docs/why/HullBonusTest.md` has the test that replaced
+SetBonusTest.
+
+## Hold Fire
+
+Above Hold Fire in `begin_turn` (and its row in `DB.hull_perks`):
+
+```text
+KORVAN'S HULL PERK (Jon, Dec 7): "A turn you don't attack gives +2 energy
+next turn." Stockpile's trigger, the 3-set it replaces, at +2 (`HOLD_FIRE`)
+and keyed on the hull's perk rather than a part count: `peaceful_turns`,
+counted in `end_turn` from `attacks_this_turn`. A landed charge is an attack,
+on the turn it lands (it resolves in `begin_turn`, after this check, so the
+quiet turn it was played on still pays). A Feed, drones, Feedback and
+Meltdown are not attacks. Never on a fight's first turn. The sim pilot holds
+fire for it with a charge loading or in hand (`Policy._hold_fire`).
+```
+
+## Meltdown
+
+Above `func _meltdown(burn: int) -> bool:`:
+
+```text
+SOLARI'S HULL PERK (Jon, Dec 7, the name his pick): "When you overheat,
+every enemy takes the same damage." The burn `_overheat` just took off your
+hull hits every living enemy for the same amount, one hit each through
+`damage_enemy`, so an enemy's Block and Brace take it first as they take any
+hit, a wreck is not hit, and in a party the host redoes the mitigation and
+decides the kill (`Shared hits`). It replaces Ignition, the 5-set that halved
+the burn, so a Solari ship's own burn is full again.
+
+YOUR BURN FIRST. Overheat is predictable self-damage (the ruling), so it is
+taken whole before the enemies are hit: if it kills you, the fight ends as a
+death and no enemy is hit. If the hits kill the last enemy, `_victory` ends
+the fight and `_overheat` returns true, so `end_turn` (and the stun's
+`_overheat` in the party path) stops before the enemy acts, the same way a
+charge or a drone ending the fight does.
+
+Not an attack: it does not count toward Hold Fire, Salvo or lock-on, and it
+does not Cut. It does close a hail, as every hit does (`struck`).
 ```

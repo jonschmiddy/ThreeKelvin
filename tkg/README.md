@@ -77,8 +77,8 @@ These were settled during design and prototyping. Don't re-litigate them without
 
 | Ruling | Why |
 |---|---|
-| **Hulls ARE built by a manufacturer** — seven branded chassis × three weights × four grades, plus three unbranded salvage frames | REVERSED from "hulls have no manufacturer". Every manufacturer attribute signature (thermal capacity, dodge, hull mass) is a chassis property, so the old ruling was unimplementable. The hull counts as one toward its own set, and swapping now moves your set count — an accepted cost. |
-| **Set bonuses are the class system** (3+ / 5+ modules from one manufacturer) | Identity is *assembled mid-run*, not chosen at the start. Every drop is a commitment-vs-flexibility question. |
+| **Hulls ARE built by a manufacturer** — seven branded chassis × three weights × four grades, plus three unbranded salvage frames | REVERSED from "hulls have no manufacturer". Every manufacturer attribute signature (thermal capacity, dodge, hull mass) is a chassis property, so the old ruling was unimplementable. Swapping hulls moves your hull's bonus with it — an accepted cost. |
+| **Each manufacturer's hulls carry one bonus; there are no set bonuses** (Jon, Dec 7) | The sets were too complicated. The bonus comes with the chassis (Korvan's Hold Fire, Solari's Meltdown, Probate's Hoard); the parts you find still decide your cards. |
 | **Charge fires automatically** when ready | Tension lives in *when you start* charging, not in a release button. |
 | **Overheat = predictable self-damage**, 1 hull per point over cap, no cliff, no cap on heat | Heat becomes a second health bar you can choose to spend. Since repairs cost credits, overheating burns money. |
 | **The deck only reshuffles at the start of your turn** | Without this, zero-cost draw cards (Emergency Vent, Jury-Rig, Foresight) loop forever once the discard recycles. Also makes deck size strategically meaningful. |
