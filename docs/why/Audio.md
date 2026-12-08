@@ -848,3 +848,21 @@ loot pickup whenever the hold gained a cell, so a Cut that happened to start a n
 that topped one up made nothing. Jon, Dec 7 ("2-6 in" on the Before the Tutorial page): a card's +scrap plays
 the hold's padded drop (`hold_stow`, his Dec 6 pick), a Cut gets a sound of its own, and in a fight the poll
 stays quiet, since only scrap fills the hold there and the card or the Cut has already been heard.
+
+Jon, Dec 8, on the Probate Sounds page (three ideas each, heard over films of the real scenes): Cut B, Patch B,
+Hoard A, and Probate's hangar keeps the air it has (TODAY; Korvan's `k_air_1`). The takes are ElevenLabs
+(`tk-scratch/probate-sounds-dec7/`: prompts and every take in `NOTES.md` and `takes/gen.json`, the kept files
+built by `tools/build.py takes` into `final/`), trimmed, edge-faded and levelled; nothing is levelled in code.
+- `scrap_cut` (Cut B, "a handful of heavy steel scrap chunks dropped into a steel bin", 0.5 s, momentary max
+  -14 LUFS, between the guns and the hit): on the volley's landing, with its "+N SCRAP"
+  (`SectorScreen._on_volley_landed` emits `Sig.cut_landed`). Once a volley, however many hits cut; 90 ms limit.
+  A hold too full for it still plays it: the scrap is won, and waits in SECTOR LOOT.
+- `patch_weld` (Patch B, a plate's thud then a gas torch along the seam, 1.4 s, -22 like the old `svc_repair`):
+  one file built on `PatchLayer`'s beats, the thud at the drop's half and the torch from `DROP_S`, so it starts
+  where the plate thuds (`_step_job`, beside `_grit`). The weld is cut at 1.35 s, the bead and its hold; a
+  queued patch starts after the bead, so two can overlap by the hold.
+- Hoard A is free: the Block card's full take, `shield_block_2` alone (`exact`), as `Combat._hoard` gives the
+  block (`Sig.hoarded`). The shield draws two frames later. The thin take, `shield_block`, would have been
+  half the Hoards.
+
+The generator does not make `scrap_cut` or `patch_weld`, so `build.py`'s `HELD_SFX` does not need them.

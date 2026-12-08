@@ -469,6 +469,7 @@ func _hoard() -> void:
 	if b > 0:
 		block += b
 		log_line("Hoard: +%d block." % b, &"good")
+		Sig.hoarded.emit(b)
 
 
 ## Scrap won in this fight (a Cut, a card's +scrap) goes into the hold now: tops up the totes,

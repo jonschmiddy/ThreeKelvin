@@ -50,6 +50,10 @@ signal combat_hit(to_player: bool, who: int, dealt: int, absorbed: int, missed: 
 signal hull_burned(amount: int, cause: StringName)
 ## Emitted when the tracer arrives, not when the maths ran, so sound lands with the hit (F1, F2).
 signal hit_landed(amount: int, to_player: bool, who: int, absorbed: int)
+## A volley's Cuts paid this scrap, as it lands with its "+N SCRAP" (after `hit_landed`).
+signal cut_landed(scrap: int)
+## Hoard opened this fight with this block (Probate's hull perk).
+signal hoarded(block: int)
 
 # Emitted by NetSession only. It never touches a screen: it says what happened.
 signal party_state_changed(state: int)   ## NetSession.State as an int

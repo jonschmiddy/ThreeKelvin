@@ -299,6 +299,8 @@ func _cutaway_clicks() -> void:
 	cut._mounts.gui_input.emit(_motion(p))
 	h._ok("pointing at a hole: hover, and a hand", layer.hover == s and cut._mounts.extra_cursor.call(p))
 	var hp := Run.hp
+	Audio.taping = true
+	Audio.tape.clear()
 	cut._mounts.gui_input.emit(_press(p))
 	h._ok("a click patches it at once (+5 hull, -5 scrap)", Run.hp == hp + 5 and s.plated and layer.busy())
 	h._ok("the HUD's figures start where they were", SectorScreen.shown_hull == hp or Router.hud == null)
@@ -310,6 +312,11 @@ func _cutaway_clicks() -> void:
 		await _tree.process_frame
 		t += 1
 	h._ok("the welds finish (%d frames)" % t, not layer.busy() and SectorScreen.shown_hull == -1)
+	# each plate's thud and torch, once a patch (Jon, Dec 8). Why: docs/why/Audio.md#probate-sounds
+	var welds := Audio.tape.filter(func(r: Array) -> bool: return StringName(r[6]) == Audio.PATCH_SFX).size()
+	h._ok("each patch plays its weld once (%d for 2)" % welds, welds == 2)
+	Audio.taping = false
+	Audio.tape.clear()
 	# a part: its own press, never a patch
 	var part_p := Vector2.INF
 	for d in cut._mounts.drawn_rects():

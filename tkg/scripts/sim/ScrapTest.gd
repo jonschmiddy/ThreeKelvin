@@ -807,8 +807,15 @@ func _sounds() -> void:
 	Audio.tape.clear()
 	Sig.card_played.emit(_card({scrap_gain = 2}))
 	h._ok("a card's +scrap sets a tote down (%s)" % ", ".join(_heard()), _heard().any(func(s: String) -> bool: return s.begins_with("hold_stow")))
+	# Hoard's block opens a Probate fight with the Block card's full take; Korvan's opens without it.
+	Audio.tape.clear()
+	_war(&"korvan")
+	h._ok("a Korvan fight opens with no Hoard sound", _asked(Audio.HOARD_SFX) == 0)
+	Audio.tape.clear()
 	# (the loot pickup is rate limited to one in 200 ms, so each check waits past it)
 	var cb := _war()
+	h._ok("Hoard's block opens a Probate fight with its sound (%d block, %s)" % [cb.block, ", ".join(_heard())],
+		cb.block > 0 and _asked(Audio.HOARD_SFX) == 1)
 	Sig.resources_changed.emit()
 	await _tree.create_timer(0.3).timeout
 	Audio.tape.clear()
@@ -822,8 +829,39 @@ func _sounds() -> void:
 	Run.place_in_hold(ScrapPile.of(3))
 	Sig.resources_changed.emit()
 	h._ok("out of a fight it still does (%s)" % ", ".join(_heard()), _heard().any(func(s: String) -> bool: return s.begins_with("loot_drop")))
+	await _cut_heard()
 	Audio.taping = false
 	Audio.tape.clear()
+
+
+## Through the real fight screen: a Cut volley's scrap is heard as it lands, once; a plain hit makes none.
+func _cut_heard() -> void:
+	_used(&"probate")
+	for m: MapGen.MapNode in Run.map:
+		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
+			Run.at = m.index
+			break
+	Run.map[Run.at].visited = true
+	SectorScreen._approached_at = Run.at
+	Router.show_local()
+	await Harness.frames(_tree, 12)
+	Router.start_combat(DB.enemies[&"cutter"], [], false, false)
+	await Harness.frames(_tree, 20)
+	var fight := Router.combat
+	if not h._ok("a fight screen opens", fight != null and Router.current is SectorScreen):
+		return
+	_soak(fight)
+	Audio.tape.clear()
+	var got := _hit(fight, _card({damage = 6, hits = 3, cut = true}))
+	await Harness.frames(_tree, 10)
+	h._ok("a Cut volley lands with its scrap sound, once (cut %d; %s)" % [got[1], ", ".join(_heard())],
+		got[1] > 0 and _asked(Audio.CUT_SFX) == 1)
+	Audio.tape.clear()
+	_hit(fight, _card({damage = 4}))
+	await Harness.frames(_tree, 10)
+	h._ok("a plain hit makes none (%s)" % ", ".join(_heard()), _asked(Audio.CUT_SFX) == 0)
+	fight._finish(&"fled", "")
+	await Harness.frames(_tree, 10)
 
 
 func _heard() -> Array[String]:
@@ -831,6 +869,11 @@ func _heard() -> Array[String]:
 	for row in Audio.tape:
 		out.append(str((row as Array)[0]))
 	return out
+
+
+## How many times `name` was asked for (a round robin's take is in `_heard`).
+func _asked(name: StringName) -> int:
+	return Audio.tape.filter(func(r: Array) -> bool: return StringName(r[6]) == name).size()
 
 
 ## The seven Probate parts in the game take their new cards (the parts page, Nov 30): name, energy,

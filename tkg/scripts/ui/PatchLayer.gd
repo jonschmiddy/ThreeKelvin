@@ -254,6 +254,8 @@ func _step_job(delta: float) -> void:
 	if was < DROP_S * 0.5 and _job_t >= DROP_S * 0.5:
 		refresh()
 		_grit(_job)
+		# the plate's thud, then the torch along the bead (Jon, Dec 8). Why: docs/why/Audio.md#probate-sounds
+		Audio.play(Audio.PATCH_SFX, 0.03)
 	if _job_t >= DROP_S and _job_t < DROP_S + WELD_S:
 		_sparks(_tip(_job, (_job_t - DROP_S) / WELD_S))
 	if was < DROP_S + WELD_S and _job_t >= DROP_S + WELD_S:

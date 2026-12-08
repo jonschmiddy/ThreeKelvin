@@ -3934,6 +3934,8 @@ func _on_volley_landed(id: int) -> void:
 			_start_death(who)
 		_show_slot(who)
 	Sig.hit_landed.emit(int(q.dealt), q.to_player, who, int(q.absorbed))
+	if int(q.get("cut", 0)) > 0:
+		Sig.cut_landed.emit(int(q.cut))
 	if int(q.dealt) >= 10:
 		_hitstop()
 	_check_ending()

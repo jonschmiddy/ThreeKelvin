@@ -135,6 +135,9 @@ func _connect_signals() -> void:
 	# Play on the frame the shot arrives: `damage_dealt` fires 8 to 17 frames early.
 	# Why: docs/why/Audio.md#hit-sound-timing
 	Sig.hit_landed.connect(_on_hit_landed)
+	# A Cut's scrap is heard as it lands with its "+N SCRAP"; Hoard as its block opens the fight.
+	Sig.cut_landed.connect(func(_n: int) -> void: play(CUT_SFX, 0.05, 90))
+	Sig.hoarded.connect(_on_hoarded)
 	# Release of a charged card is a heavy shot; Jon asked for separate charge and release sounds.
 	# Why: docs/why/Audio.md#charge-sounds
 	Sig.charge_fired.connect(func(_n: String) -> void: play(&"shot_heavy", 0.05))
@@ -1366,6 +1369,15 @@ func _on_hit_landed(amount: int, to_player: bool, _who: int, absorbed: int) -> v
 		# Your shot landing on THEM: distance runs cold, so it is small and
 		# dry. limit_ms keeps multi-hit turns from machine-gunning it.
 		play(&"impact_enemy", 0.08, 90)
+
+## Probate's three sounds, Jon's Dec 8 picks. Why: docs/why/Audio.md#probate-sounds
+const CUT_SFX := &"scrap_cut"
+const PATCH_SFX := &"patch_weld"
+const HOARD_SFX := &"shield_block_2"
+
+func _on_hoarded(_block: int) -> void:
+	# the Block card's full take alone (`exact`): its other take is the thin one
+	play(HOARD_SFX, 0.06, 0, 0.0, 1.0, 0.0, true)
 
 func _on_combat_ended(result: StringName, _summary: String) -> void:
 	# No sting for winning: Jon cut it; a fanfare over the reward was the game applauding itself.
