@@ -566,6 +566,20 @@ func end_turn() -> void:
 	turn += 1
 	begin_turn()
 
+## The hull END TURN would cost now, as END TURN shows it (Heat A, Jon, Dec 8): 0 under the
+## cap; past it, the overheat burn with the junk in hand, as `end_turn` takes them.
+func end_turn_hull() -> int:
+	var stuck := 0
+	var heat := Run.heat
+	for c in hand:
+		stuck += (c as CardData).hand_damage
+		heat += (c as CardData).hand_heat
+	if brace > 0:
+		heat += 1
+	var burn := heat - Run.heat_cap()
+	return 0 if burn <= 0 else burn + stuck
+
+
 ## The end of a turn's overheat burn. True when it killed the ship (the fight
 ## is finished). Also run once when a stun clears, for the turn sat out.
 func _overheat() -> bool:

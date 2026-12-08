@@ -1676,8 +1676,10 @@ func _refresh_hand() -> void:
 			else ("%d SHIPS" % names.size() if names.size() > 1 else "..."))
 	else:
 		# Text set here too: refresh restored a newline each time, so the button measured 24.
+		# Past the cap it says the hull the turn's end will burn (Heat A, Jon, Dec 8).
 		# Why: docs/why/SectorScreen.md#hand-layout
-		_end_button.text = "END TURN"
+		var burn := combat.end_turn_hull()
+		_end_button.text = "END TURN" if burn <= 0 else "END TURN\n-%d HULL" % burn
 	if not combat.stunned:
 		_end_button.tooltip_text = Widgets.tip(END_TIP)
 	_end_button.disabled = combat.finished or combat.waiting or combat.stunned
@@ -4534,6 +4536,7 @@ func _lose_ship() -> bool:
 func _process(_delta: float) -> void:
 	_shield_hum()
 	_sync_dim()
+	_sync_spend()
 	if _wake_t >= 0.0:
 		_wake_step(_delta)
 	# A breakup draws where the hull was; the hull's slot keeps its slow bob, so
@@ -4547,6 +4550,17 @@ func _process(_delta: float) -> void:
 	# hand lowering), until a camera move carries it (`_death_handoff` B).
 	if loss != null and is_instance_valid(loss) and _view != null:
 		ShipLoss.place(loss, _view, _view.ship_view())
+
+
+## A card held: its energy cells blink on the gauge (`BoxGauge.set_spend`); none held, none.
+func _sync_spend() -> void:
+	if _energy == null:
+		return
+	var v := _aim_view if _aim_view != null else _grab_view
+	var n := 0
+	if v != null and is_instance_valid(v) and v.card != null and fighting():
+		n = v.card.energy
+	_energy.set_spend(n)
 
 
 ## Ends once nothing is in the air; the core's guard hands off on the `won` branch.

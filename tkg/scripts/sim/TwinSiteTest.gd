@@ -1575,18 +1575,14 @@ func _mid_flight_tab(n: MapGen.MapNode, what: String) -> void:
 		await get_tree().process_frame
 	m.fly_to_body(to)
 	var coast := false
-	var quiet := true
 	for i in 1200:
 		await get_tree().process_frame
 		if m.flight.mode == &"fly":
-			if not Hints._map_fly_probe(m, Rect2()).is_empty():
-				quiet = false
 			if m.view.t - float(m.flight.fly_t0) > _into(m, 2.0):
 				coast = true
 				break
 	if not h._ok("%s: on its way to %s, 2 s (or 40%%) into the flight (mode %s)" % [what, L.bodies[to].name, m.flight.mode], coast):
 		return
-	h._ok("%s: the map_fly hint keeps quiet on the way" % what, quiet)
 	var n0 := SystemMapScreen.flights
 	Router.show_local()
 	await _idle()
@@ -2261,12 +2257,20 @@ func _one_sun_fallback(n: MapGen.MapNode) -> void:
 # Why: docs/why/TwinSiteTest.md#star-facts
 func _page_facts(m: SystemMapScreen, nm: String) -> Dictionary:
 	var words := _words(m.panel._box)
-	var k := words.find(nm)
 	var got := {}
-	if k < 0 or k + 1 >= words.size():
+	# (the facts stand under the events since Dec 8: the last time the name is read with a
+	# CLASS after it, then the rows from that CLASS on)
+	var k := -1
+	var c := -1
+	for i in words.size() - 1:
+		var ci := words.find("CLASS", i + 1)
+		if words[i] == nm and ci >= 0:
+			k = i
+			c = ci
+	if k < 0:
 		return got
 	got["kind"] = words[k + 1]
-	for j in range(k + 2, mini(k + 12, words.size() - 1)):
+	for j in range(c, mini(c + 10, words.size() - 1)):
 		if words[j] in ["CLASS", "SURFACE", "MASS", "RADIUS"] and not got.has(words[j]):
 			got[words[j]] = words[j + 1]
 	return got

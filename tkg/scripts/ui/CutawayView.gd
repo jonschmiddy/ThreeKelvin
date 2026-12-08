@@ -1144,7 +1144,8 @@ func _refresh() -> void:
 	_name.text = Run.display_name().to_upper()
 	_class.text = _class_line()
 	_class.add_theme_color_override("font_color", _accent())
-	_attrs.setup(Run.attributes(), _accent())
+	# the real hull beside its pips, as the yard prints it (tutorial stranger fixes, Dec 8)
+	_attrs.setup(Run.attributes(), _accent(), true)
 	var fitted := 0
 	var mounts := 0
 	var cards := 0

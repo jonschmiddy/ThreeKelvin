@@ -127,6 +127,12 @@ func setup() -> void:
 func apply_focus() -> void:
 	if focus.is_empty():
 		return
+	if focus.has("star"):
+		_selected = int(focus.star)
+		focus = {}
+		if is_inside_tree():
+			_refresh()
+		return
 	var id := int(focus.get("id", -1))
 	_plot = bool(focus.get("route", false))
 	focus = {}
@@ -138,6 +144,14 @@ func apply_focus() -> void:
 	if is_inside_tree():
 		_refresh()
 	_frame_focus(place)
+
+
+## The chart, opened on star `index` picked (a danger tag's DOCK line, `ShipChoices`).
+static func open_on(index: int) -> void:
+	focus = {star = index}
+	Router.show_starchart()
+	if Router.current is StarchartScreen:
+		(Router.current as StarchartScreen).apply_focus()
 
 
 ## Waits until the chart has its size and remembered view, a frame or two after build.
@@ -659,6 +673,9 @@ static func jump_word(t: MapGen.MapNode, here: MapGen.MapNode) -> String:
 func _lock_jump() -> void:
 	_jump.disabled = true
 	_jump_to.text = ""
+	# the grey plate names the step while a star can be reached (tutorial screen fix 2, Dec 8)
+	if _selected < 0 and _anywhere_to_go():
+		_jump.text = "PICK A STAR"
 	_berth_lock()
 
 
@@ -741,6 +758,8 @@ func _fill_neighbours(here: MapGen.MapNode) -> void:
 	# No IN RANGE count over the list (Jon, Nov 22: "You can remove the In range").
 	# Why: docs/why/StarchartScreen.md#neighbour-count-hint
 	_say("")
+	# DANGER and FUEL over the list's two bars (tutorial screen fix 2, Dec 8)
+	_neigh.add_child(ListHeads.new())
 	for n in near:
 		_neigh.add_child(_neighbour_row(n))
 	# Nothing set here: `custom_minimum_size` is a demand, and pushed JUMP off screen.
@@ -1301,6 +1320,23 @@ func _on_jump() -> void:
 ## Shape carries the type and tint the region, so no word sits under each node.
 ## MicroGauge is the heat and energy gauges shrunk to fit beside a star's name.
 ## Why: docs/why/StarchartScreen.md#glyph-and-gauge
+## The list's two heads, each right-aligned over its bar's column.
+class ListHeads extends Control:
+	func _init() -> void:
+		name = "ListHeads"
+		custom_minimum_size = Vector2(0, 11)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var f := UITheme.pixel_font()
+		var fs := UITheme.FS_SMALL
+		var y := f.get_ascent(fs) + 1.0
+		var w_fuel := f.get_string_size("FUEL", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w_dg := f.get_string_size("DANGER", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(f, Vector2(roundf(size.x - w_fuel), y), "FUEL", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.COLD)
+		draw_string(f, Vector2(roundf(size.x - (MicroGauge.STEP * MapGen.DANGER_MAX - 1) - 4.0 - w_dg), y), "DANGER", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.COLD)
+
+
 class MicroGauge extends Control:
 	enum Mode { DANGER, FUEL, UNAFFORDABLE }
 
