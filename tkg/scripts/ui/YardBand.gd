@@ -31,13 +31,12 @@ const LOCK_DIM := Color8(107, 125, 148)
 ## The hardpoints, in the hull picker's order.
 const SLOTS := [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]
 ## Nothing picked (Jon's G, Dec 7): every block centres on the band's middle row; the badge at the left
-## column, its name stacked to the emblem's right, the lore and the bonus from TEXT_X.
+## column, its name stacked to the emblem's right, the lore and the bonus midway to SELECT A SHIP.
 ## Why: docs/why/YardBand.md#rest-band
 const MID_Y := 465.0
 const BADGE_PX := 4
 const NAME_X := COL_L + 11 * BADGE_PX + 10
 const NAME_PITCH := 18
-const TEXT_X := 262
 const TEXT_W := 450
 const PITCH := 12
 ## The air between the lore and the bonus.
@@ -134,7 +133,7 @@ func show_rest(m: ManufacturerData = null) -> void:
 	if m == null:
 		return
 	var right := _badge(m)
-	var x := maxi(TEXT_X, right + 16)
+	var ask_l := _ask()
 	var lore := "
 ".join(m.lore).to_upper()
 	var bonus: Dictionary = DB.hull_perks.get(DB.hull_bonus(m.id), {})
@@ -144,13 +143,20 @@ func show_rest(m: ManufacturerData = null) -> void:
 ") + 1
 	var h := (n_lore + n_bonus) * PITCH + (LORE_GAP if n_lore > 0 and n_bonus > 0 else 0)
 	var y := int(MID_Y - h / 2.0)
+	var made: Array[Label] = []
 	if n_lore > 0:
-		lines(lore, UITheme.FS_SMALL, x, y, PITCH, ICE)
+		made.append(lines(lore, UITheme.FS_SMALL, 0, y, PITCH, ICE))
 		y += n_lore * PITCH + LORE_GAP
 	if n_bonus > 0:
-		word(str(bonus.name).to_upper(), UITheme.FS_SMALL, x, y, m.colour)
-		lines(rule, UITheme.FS_SMALL, x, y + PITCH, PITCH, ICE)
-	_ask()
+		made.append(lines(str(bonus.name).to_upper(), UITheme.FS_SMALL, 0, y, PITCH, m.colour))
+		made.append(lines(rule, UITheme.FS_SMALL, 0, y + PITCH, PITCH, ICE))
+	# the same air either side of the text (Jon, Dec 7: "more evenly horizontally distributed")
+	var w := 0.0
+	for l in made:
+		w = maxf(w, l.size.x)
+	var x := right + maxi(16, floori((ask_l - right - w) / 2.0))
+	for l in made:
+		l.position.x = x
 
 
 ## The emblem, large, and the name stacked in two lines to its right, both on the middle row; the name's right edge.
@@ -165,8 +171,8 @@ func _badge(m: ManufacturerData) -> int:
 	return NAME_X + int(ceilf(l.size.x))
 
 
-## SELECT A SHIP in bold where LAUNCH will stand, a one-font-pixel shadow under it.
-func _ask() -> void:
+## SELECT A SHIP in bold where LAUNCH will stand, a one-font-pixel shadow under it; its left edge.
+func _ask() -> int:
 	var f := UITheme.bold_font()
 	var s := "SELECT
 A SHIP"
@@ -177,6 +183,7 @@ A SHIP"
 	l.add_theme_color_override(&"font_shadow_color", Color(0.0, 0.0, 0.0, 0.6))
 	l.add_theme_constant_override(&"shadow_offset_x", 0)
 	l.add_theme_constant_override(&"shadow_offset_y", 3)
+	return int(l.position.x)
 
 
 ## Lines of `s` (split on newlines) as one label at `pitch`, sized to its widest line.

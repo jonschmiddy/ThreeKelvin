@@ -25,7 +25,10 @@ the band. A manufacturer with neither (an unmade one, only reachable in develope
 mode) draws its badge alone.
 
 Every block centres on the band's middle row (`MID_Y`), as SELECT A SHIP does on
-the right. Stacked lines are one label each with its line spacing set to the pitch,
+the right. The lore and the bonus stand midway between the name and SELECT A SHIP,
+the same air on either side (Jon, Dec 7: "more evenly horizontally distributed"; they
+had started 16 px after the name, which left a wide hole before SELECT A SHIP).
+Stacked lines are one label each with its line spacing set to the pitch,
 so the box tests (`YardInfoFit`, `YardFrontTest`) see one box, not lines whose boxes
 overlap by their leading.
 

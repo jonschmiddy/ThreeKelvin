@@ -476,9 +476,9 @@ func _check_layouts() -> void:
 		_ok("%s: the hold is above the attributes (Jon: hold on top)" % wname,
 			cut._hold.get_global_rect().end.y <= cut._attrs.get_global_rect().position.y)
 		# THE REFIT SCREEN'S PIECES, here now
-		_ok("%s: the mounts line carries the hand and the deck (%s)" % [wname, cut._mount_line.text.replace("
-", " / ")],
-			cut._mount_line.text.contains("A TURN") and cut._mount_line.text.contains("IN THE DECK"))
+		_ok("%s: the mounts line carries the cards and the hand on one line, inside the panel (%s)" % [wname, cut._mount_line.text],
+			cut._mount_line.text.contains("CARDS · ") and cut._mount_line.text.ends_with("A TURN")
+			and cut._mount_line.get_line_count() == 1 and left.encloses(cut._mount_line.get_global_rect()))
 		_ok("%s: the perks are in the left panel (%d pieces)" % [wname, cut._perks.get_child_count()],
 			cut._perks.get_child_count() > 0 and left.encloses(cut._perks.get_global_rect()))
 		_ok("%s: MALFUNCTIONS · 2 IN YOUR DECK is in it (%s)" % [wname, cut._dross.text],
@@ -768,8 +768,7 @@ func _routine_row_on(cut: CutawayView, wname: String, bought: int) -> void:
 		rr.size.x, dr.size.x, cut._tail.size.x],
 		rr.position.y >= cut._perks.get_global_rect().end.y and (beside or rr.end.y <= dr.position.y))
 	var crossed: PackedStringArray = []
-	var pieces := {"name": cut._name, "class": cut._class, "hold count": cut._hold_label,
-		"hold": cut._hold, "attributes": cut._attrs, "mounts": cut._mount_line, "perks": cut._perks,
+	var pieces := {"name": cut._name, "class": cut._class, "hold": cut._hold, "attributes": cut._attrs, "mounts": cut._mount_line, "perks": cut._perks,
 		"malfunctions": cut._dross, "keys": cut._keys, "DONE": cut._done}
 	for nm in pieces:
 		var c: Control = pieces[nm]

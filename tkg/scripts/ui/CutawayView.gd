@@ -43,7 +43,6 @@ var _mounts: MountPoints
 var _panel: PanelContainer
 var _panel_box: VBoxContainer
 var _hold: HoldGrid
-var _hold_label: Label
 var _name: Label
 var _class: Label
 var _attrs: AttrBlock
@@ -848,7 +847,7 @@ func _build_left() -> void:
 	# to stand in the content area's height)
 	hc.add_theme_constant_override("separation", 1)
 	_hold_panel.add_child(hc)
-	# Name and pencil open refit's prompt; name, manufacturer and count sit close so gaps get room.
+	# Name and pencil open refit's prompt; name and manufacturer sit close so gaps get room.
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	hc.add_child(head)
@@ -864,8 +863,6 @@ func _build_left() -> void:
 	name_row.add_child(pencil)
 	_class = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
 	head.add_child(_class)
-	_hold_label = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
-	head.add_child(_hold_label)
 	_hold = HoldGrid.new()
 	_hold.dropped.connect(_on_hold_drop)
 	hc.add_child(_hold)
@@ -1144,8 +1141,6 @@ func _refresh() -> void:
 		return
 	_hold.refresh()
 	_quiet(_hold)
-	var g := Run.hold_grid()
-	_hold_label.text = "HOLD · %d OF %d" % [Run.cargo_used(), g.x * g.y]
 	_name.text = Run.display_name().to_upper()
 	_class.text = _class_line()
 	_class.add_theme_color_override("font_color", _accent())
@@ -1158,8 +1153,8 @@ func _refresh() -> void:
 		fitted += Run.slots_used(slot)
 	for m in Run.installed:
 		cards += m.resolved_cards().size()
-	_mount_line.text = "MOUNTS %d OF %d · %d CARDS\n%d CARDS A TURN · %d IN THE DECK" % [
-		fitted, mounts, cards, Run.hand_size(), Run.deck_size()]
+	# one line, and no hold count over the hold (Jon, Dec 7: "to make more room on the left panel")
+	_mount_line.text = "MOUNTS %d OF %d · %d CARDS · %d CARDS A TURN" % [fitted, mounts, cards, Run.hand_size()]
 	_attrs.add_theme_constant_override("separation", 0)
 	ShipScreen.fill_perks(_perks, false, true)
 	ShipScreen.fill_routines(_routines)
