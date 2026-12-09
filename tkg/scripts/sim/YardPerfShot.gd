@@ -20,6 +20,15 @@ func _run() -> void:
 	DevMode.enabled = DevMode.available and not OS.get_cmdline_user_args().has("nodev")
 	seed(7)
 	YardScene.pin_clock = 6.0
+	# (`ahead`: the title's work done first, the rooms built and drawn behind it, `YardAhead`)
+	if OS.get_cmdline_user_args().has("ahead"):
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 60000:
+			var a := YardAhead._node
+			if a != null and a._rooms.is_empty() and a._yard == null:
+				break
+			await tree.process_frame
+		print("yardperfshot: the title's work done in %.1f s" % [(Time.get_ticks_msec() - t0) / 1000.0])
 	Router.new_run(4242)
 	await Harness.frames(tree, 120)
 	var cs := Router.current as ChassisSelect

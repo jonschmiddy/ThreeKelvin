@@ -40,6 +40,8 @@ func run() -> void:
 	_whole_run()
 	print("\n=== the science board ===")
 	_board()
+	print("\n=== the next run's seed, rolled early ===")
+	_next_master()
 
 	print("")
 	if fails == 0:
@@ -114,6 +116,27 @@ func _same_seed() -> void:
 		"%s/%d/%d" % [Run.hull.manufacturer, int(Run.hull.weight), Run.hull.max_hull], hull1)
 	check("the seed is on the run where the save can find it", Run.galaxy_seed, SEED_A)
 	print("  %s — %d systems, identical twice" % [Run.galaxy_name, Run.map.size()])
+
+
+# --- the next run's seed, rolled early (the title bakes its hulls with it) ---
+
+func _next_master() -> void:
+	Rng._next = 0
+	var s := Rng.next_master()
+	ok("an early seed is positive", s > 0)
+	check("asked twice, the early seed stays", Rng.next_master(), s)
+	check("NEW RUN takes the early seed", Rng.roll_master(), s)
+	check("and uses it up", Rng._next, 0)
+	Rng.forced = SEED_B
+	check("`-- seed N` wins over an early seed", Rng.next_master(), SEED_B)
+	check("and NEW RUN gets it", Rng.roll_master(), SEED_B)
+	Rng.forced = 0
+	build_world(SEED_A)
+	var want := world_print() + map_print()
+	Rng._next = SEED_A
+	Run.start_new_run()
+	check("a run from an early seed is that seed's run", world_print() + map_print(), want)
+	check("its seed is the early one", Run.galaxy_seed, SEED_A)
 
 
 # --- 2. different seeds ---------------------------------------------------

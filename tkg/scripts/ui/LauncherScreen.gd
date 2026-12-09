@@ -587,6 +587,7 @@ func _process(_delta: float) -> void:
 		if _sky.sky_drawn() or _warm_wait > WARM_AFTER:
 			_warm_wait = -1
 			ShaderWarm.start()
+			YardAhead.start()
 	# The galaxy turns by itself at `TITLE_TURN` times the chart's speed; nothing to do here.
 
 ## Written into Run legitimately, and static so returning does not roll a new galaxy.

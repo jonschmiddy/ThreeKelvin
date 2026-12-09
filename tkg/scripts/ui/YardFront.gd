@@ -157,17 +157,23 @@ func show_set(m: StringName, open: bool, tier: int = 0) -> void:
 		_ghost.set_source(_sharp_set)
 
 
+## A room alone, with no stands: a yard drawn off the screen builds and draws it so (`YardAhead`).
+func show_room(rid: StringName) -> void:
+	if room == null or room.id != rid:
+		_set_room(rid)
+	cloth.attach(room)
+
+
 ## The room behind the stands: its `under` first, its `above` straight after the stand sets.
 func _set_room(rid: StringName) -> void:
-	if room != null:
-		if room.atmos != null:
-			for n: CanvasItem in [room.atmos.ghost_lit, room.atmos.ghost_wake]:
-				if is_instance_valid(n):
-					n.queue_free()
-		room.under.queue_free()
-		room.above.queue_free()
-	room = ShipRoom.make(rid)
-	room.build()
+	if room != null and room.under.get_parent() == self:
+		_let_go(false)
+	# built once a session, often behind the title (`YardAhead`), and kept; taken from a yard on its way out
+	room = ShipRoom.kept(rid)
+	var was := room.under.get_parent() as YardFront
+	if was != null:
+		was._let_go(true)
+	room.park()
 	# the pick light's twin is drawn straight after the hover's sharp copy (the copy's own children are its mounts)
 	if room.atmos != null:
 		var at := _ghost.get_index() + 1
@@ -238,6 +244,19 @@ func _exit_tree() -> void:
 	# (another yard may already be showing its room: leave only our own)
 	if room != null and HangarSound.shared().room == room:
 		HangarSound.shared().show_room(null, null)
+	# the room is kept for the next yard, not freed with this one (unless the game is closing)
+	if room != null and room.under.get_parent() == self and ShipRoom.keeping():
+		_let_go(true)
+
+
+## The room off this yard, kept for the next: the banners' shade on its wall is this yard's, so it comes off first.
+func _let_go(free_shade: bool) -> void:
+	var sh: ColorRect = cloth._shade if cloth != null else null
+	if sh != null and is_instance_valid(sh) and sh.get_parent() == room.under:
+		room.under.remove_child(sh)
+		if free_shade:
+			sh.queue_free()
+	room.park()
 
 
 func _on_hover(w: HullData.Weight, on: bool) -> void:

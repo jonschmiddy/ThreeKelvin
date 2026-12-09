@@ -53,12 +53,30 @@ func _seat(base: int) -> int:
 	return base if seat == 0 else _mix(base, seat)
 
 
-## The master seed: `-- seed N` if given, else fresh from the global generator.
+## The next run's seed when it was rolled early (`next_master`), or 0.
+var _next: int = 0
+
+
+## The master seed: `-- seed N` if given, else the one rolled early, else fresh from the global generator.
 func roll_master() -> int:
 	if forced != 0:
 		return forced
+	if _next != 0:
+		var s := _next
+		_next = 0
+		return s
 	# Positive, because it is shown to the player and typed back in.
 	return randi() & 0x7FFFFFFF
+
+
+## The seed the next `roll_master` gives, rolled now if need be: the title bakes the next run's
+## hulls with it (`YardAhead`). Why: docs/why/ChassisSelect.md#baked-behind-the-title
+func next_master() -> int:
+	if forced != 0:
+		return forced
+	if _next == 0:
+		_next = randi() & 0x7FFFFFFF
+	return _next
 
 
 ## For things with a place, not a turn: seeded from position so all ships find the same.

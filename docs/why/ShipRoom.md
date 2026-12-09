@@ -162,3 +162,15 @@ its spike, 52 rows higher: one short stand, one tall. A pair's two seats are now
 (15) rows of each other where any clear pair allows it, the widest any approved Korvan or Solari set
 has (Korvan's light, 296 and 281); only where none does is any clear pair taken. Every approved set
 already stood within it, so none moved. `YardSeatTest` holds every hull to the bound.
+
+## kept-for-the-session
+
+Jon, Dec 9: "lags a TON when loading a new manufacturer the first time". Each time a banner's click
+changed rooms, the room was built again: 30 to 200 ms of loading its pictures, reading its JSON and
+building its life and air (Probate's hook line alone about 90 ms), on the click. Now each room is built
+once a session (`ShipRoom.kept`, keyed by GRAPHICS LOW and the air's switch, which its build reads) and
+parked when another room shows, its nodes out of the tree, so a parked room neither ticks nor draws.
+Shown again, it goes on from its own clock where it was left instead of from its first frame; its
+pick light is let go when it is parked. `YardAhead` builds each room the hull pick can show behind
+the title, so a first click builds none either. Kept, the three rooms off the screen hold about
+18 MB of memory and 62 MB of video memory (`YardLagBench`, Dec 9), about 6 and 21 MB a room.

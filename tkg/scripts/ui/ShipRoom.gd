@@ -103,6 +103,70 @@ static func make(room_id: StringName) -> ShipRoom:
 	return r
 
 
+## Rooms built once and kept for the session, by id and what their build reads (`kept`).
+static var _kept := {}
+static var _keeper: Keeper = null
+
+
+## The room `room_id`, built the first time it is asked for and kept for the session: a room is 30 to 200 ms
+## of loading and building, paid on a banner's click each time its room changed (Jon, Dec 9: "lags a TON").
+## Shown again, it goes on from where it was left. Why: docs/why/ShipRoom.md#kept-for-the-session
+static func kept(room_id: StringName) -> ShipRoom:
+	var key := "%s|%s|%s" % [room_id, DisplaySettings.graphics_low, RoomAtmosDials.on()]
+	var r: ShipRoom = _kept.get(key)
+	if r == null:
+		r = make(room_id)
+		r.build()
+		_kept[key] = r
+		if _keeper == null:
+			_keeper = Keeper.new()
+			_keeper.name = "ShipRoomsKept"
+			(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_keeper)
+	return r
+
+
+## Whether rooms are kept: not once the game is closing (the keeper leaves the tree first).
+static func keeping() -> bool:
+	return _keeper != null and is_instance_valid(_keeper)
+
+
+## Whether `room_id` is built and kept.
+static func is_kept(room_id: StringName) -> bool:
+	return _kept.has("%s|%s|%s" % [room_id, DisplaySettings.graphics_low, RoomAtmosDials.on()])
+
+
+## Every node a room shows outside its own two layers (its air's twins of the pick light), with them.
+func nodes() -> Array[CanvasItem]:
+	var out: Array[CanvasItem] = [under, above]
+	if atmos != null:
+		for n: CanvasItem in [atmos.ghost_lit, atmos.ghost_wake]:
+			if n != null:
+				out.append(n)
+	return out
+
+
+## Taken off the screen, kept for its next showing: what it lit and stood is let go.
+func park() -> void:
+	for n in nodes():
+		if is_instance_valid(n) and n.get_parent() != null:
+			n.get_parent().remove_child(n)
+	extra = []
+	sets = []
+	if atmos != null:
+		atmos.pick(null, 0.0)
+
+
+## Frees the kept rooms not on the screen when the game closes (those on it go with it).
+class Keeper extends Node:
+	func _exit_tree() -> void:
+		for r: ShipRoom in ShipRoom._kept.values():
+			for n in r.nodes():
+				if is_instance_valid(n) and n.get_parent() == null:
+					n.free()
+		ShipRoom._kept.clear()
+		ShipRoom._keeper = null
+
+
 static func tex(room_id: StringName, file: String) -> Texture2D:
 	var p := (DIR % String(room_id)) + file
 	return load(p) as Texture2D if ResourceLoader.exists(p) else null

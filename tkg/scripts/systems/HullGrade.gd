@@ -30,6 +30,14 @@ static func bake(src: Image, grade: int, look: int, seed_in: int = 7, hull: Stri
 	return bake_mix(src, grade, [look], seed_in, hull)
 
 
+## A Solari bake's picture up to its marks, by hull, grade, idea, looks and source (`bake_mix`): no
+## seed reaches it, so every run after the first reuses it. Off for a sheet comparing with it.
+## Why: docs/why/HullGrade.md#held-for-the-session
+static var own_held := true
+static var _held := {}
+static var _held_lock := Mutex.new()
+
+
 ## Fixed pass order (paint, age, light), each stepping along ramps read off the SOURCE.
 ## Why: docs/why/HullGrade.md#mixed-looks
 static func bake_mix(src: Image, grade: int, looks: Array, seed_in: int = 7, hull: String = "") -> Image:
@@ -41,19 +49,38 @@ static func bake_mix(src: Image, grade: int, looks: Array, seed_in: int = 7, hul
 	var r := _Ramps.new(img, hull.get_slice("/", 0) if hull != "" else "korvan")
 	var at := places(hull)
 	var base := img.duplicate() as Image
+	# on Solari a chosen idea is the whole of the wear (docs/why/SolariScars.md#solari-wear)
+	var dr := solari_drama if r.mf == "solari" else drama
+	var own := r.mf == "solari" and dr >= HullScars.Idea.HEAT
+	# with no paint or age, nothing before the marks reads the seed: that much is kept for the session
+	var held := ""
+	if own and own_held:
+		held = "%s|%d|%d|%s|%d" % [hull, grade, dr, str(looks), hash(base.get_data())]
+		_held_lock.lock()
+		var was: Image = _held.get(held)
+		_held_lock.unlock()
+		if was != null:
+			img = was.duplicate() as Image
+			return _finish(img, base, r, grade, looks, seed_in, at)
 	# the silhouette first, then the yard's paint, the age over it, the marks,
 	# then the lights shining through the grime
 	if Look.KIT in looks:
 		_kit(img, r, grade, seed_in, at)
-	# on Solari a chosen idea is the whole of the wear (docs/why/SolariScars.md#solari-wear)
-	var dr := solari_drama if r.mf == "solari" else drama
-	var own := r.mf == "solari" and dr >= HullScars.Idea.HEAT
 	if Look.PAINT in looks and not own:
 		_paint(img, r, grade, seed_in)
 	if Look.WEAR in looks:
 		if not own:
 			_wear(img, r, AGE[grade], seed_in)
 		HullScars.scar(img, base, r, grade, dr, hull, at)
+	if held != "":
+		_held_lock.lock()
+		_held[held] = img.duplicate() as Image
+		_held_lock.unlock()
+	return _finish(img, base, r, grade, looks, seed_in, at)
+
+
+## The marks and the lights, the passes after the wear.
+static func _finish(img: Image, base: Image, r: _Ramps, grade: int, looks: Array, seed_in: int, at: Dictionary) -> Image:
 	# after the age: the S clean-up wipes lone pixels, and a stencil is made of them
 	if Look.MARKS in looks:
 		_marks(img, r, grade, seed_in, at)
@@ -895,6 +922,16 @@ static func _collect(ck: String) -> Image:
 	_ahead.erase(ck)
 	WorkerThreadPool.wait_for_task_completion(int(a[0]))
 	return (a[1] as Array)[0]
+
+
+## One bake started ahead that is done, made its texture now so no click pays for it; false when none is.
+static func take_done() -> bool:
+	for ck: String in _ahead.keys():
+		var a: Array = _ahead[ck]
+		if WorkerThreadPool.is_task_completed(int(a[0])):
+			graded_tex(a[2], false, int(a[3]))
+			return true
+	return false
 
 
 ## Every bake still out, waited for and kept: none may outlive the screen that asked.

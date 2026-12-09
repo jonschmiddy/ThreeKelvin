@@ -2,7 +2,7 @@ extends Node
 
 ## The hull pick's first-visit hitches, on the wall clock (Jon, Dec 9: "lags a TON when loading
 ## a new manufacturer the first time"). Manual, not in the gate: times, never asserts.
-## `-- sheet=YardLagBench [laps=2] [settle=1.2] [enter=4] [runs=1] [via=title] [wins=korvan,...] [asrelease] [baketime] [out=<json>]` through
+## `-- sheet=YardLagBench [laps=2] [settle=1.2] [enter=4] [title=3] [extra=4] [runs=1] [via=title] [wins=korvan,...] [asrelease] [baketime] [out=<json>]` through
 ## `tools/dev/render.sh`, WITHOUT --fixed-fps (a fixed clock hides the stall). Vsync and the cap off.
 ## Why: docs/tests.md
 
@@ -32,6 +32,11 @@ func _run() -> void:
 		tree.quit(1)
 		return
 	tree.root.gui_disable_input = true
+	# (`cold`: every shader given an unused uniform of this run's own, so the driver's cache has none of them
+	# and each compiles from nothing where it is first drawn, as on a first launch)
+	if OS.get_cmdline_user_args().has("cold"):
+		_cold("res://shaders")
+		print("yardlag: %d shaders made cold" % _held.size())
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	tree.process_frame.connect(func() -> void: _mark.proc = Time.get_ticks_usec())
@@ -42,15 +47,28 @@ func _run() -> void:
 	for m in Harness.arg("wins", "").split(",", false):
 		Run.start_new_run(StringName(m))
 		RunHistory.record(RunHistory.Outcome.WON, "yardlag")
+	# (`extra=4`: four more sets of three bakes, Korvan's and Probate's hulls under other names,
+	# standing in for manufacturers not yet drawn: seven open makes twenty-one)
+	for i in int(Harness.arg("extra", "0")):
+		for w: HullData.Weight in [HullData.Weight.HEAVY, HullData.Weight.MEDIUM, HullData.Weight.LIGHT]:
+			var x := DB.hull_for(&"korvan" if i % 2 == 0 else &"probate", w).duplicate() as HullData
+			x.name += " stand-in %d" % i
+			ChassisSelect.extra.append(x)
+	YardAhead.rooms_off = Harness.arg("rooms") == "0"
+	# (the run's seed rolled early, as the title does, but known: the title bakes with it)
+	Rng._next = 4242
 	# the title as a player sees it first, its own warm-up included
-	await _watch("title", 3.0, Callable())
+	await _watch("title", float(Harness.arg("title", "3")), Callable())
 	# (`runs=2`: a second NEW RUN in the same session, every shader it draws already compiled)
 	for run in int(Harness.arg("runs", "1")):
 		var pre := "" if run == 0 else "run%d " % [run + 1]
 		# (`via=title`: back to the title first, as a player starting over does)
 		if run > 0 and Harness.arg("via") == "title":
-			await _watch(pre + "title", 3.0, func() -> void: Router.show_launcher())
-		await _watch(pre + "enter", float(Harness.arg("enter", "4")), func() -> void: Router.new_run(4242 + run))
+			Rng._next = 4242 + run
+			await _watch(pre + "title", float(Harness.arg("title", "3")), func() -> void: Router.show_launcher())
+		elif run > 0:
+			Rng._next = 4242 + run
+		await _watch(pre + "enter", float(Harness.arg("enter", "4")), func() -> void: Router.new_run())
 		var cs := Router.current as ChassisSelect
 		if cs == null or not cs._yard.ready_hall:
 			print("yardlag: no banner shipyard")
@@ -60,6 +78,7 @@ func _run() -> void:
 		await _laps(cs, pre)
 	print("yardlag: caches: user://shader_cache %d files; LOCALAPPDATA/NVIDIA there: %s" % [_count("user://shader_cache"),
 		DirAccess.dir_exists_absolute(OS.get_environment("LOCALAPPDATA") + "/NVIDIA")])
+	await _kept_memory()
 	var outp := Harness.arg("out")
 	if outp != "":
 		var f := FileAccess.open(outp, FileAccess.WRITE)
@@ -92,9 +111,10 @@ var _bake_left := -1
 ## When each hull bake ahead is handed out and when the last is done (`ChassisSelect._bake_ahead`).
 func _note_bakes(now: int) -> void:
 	var cs := Router.current as ChassisSelect
-	if cs == null:
+	var title := get_tree().root.get_node_or_null("YardAhead") as YardAhead
+	if cs == null and title == null:
 		return
-	var left := cs._to_bake.size() + (0 if HullGrade.ahead_idle() else 1)
+	var left := HullGrade._ahead.size() + (cs._to_bake.size() if cs != null else 0) + (title._list.size() if title != null else 0)
 	if left != _bake_left:
 		_bake_left = left
 		print("    bakes: %d to go at %.2f s" % [left, now / 1000000.0])
@@ -104,6 +124,7 @@ func _note_bakes(now: int) -> void:
 ## the act's own time, the first frame's length, the worst frame and its script and draw halves.
 func _watch(label: String, secs: float, act: Callable) -> Dictionary:
 	await get_tree().process_frame
+	var c0 := _compiles()
 	var t0 := Time.get_ticks_usec()
 	var act_ms := 0.0
 	if act.is_valid():
@@ -135,7 +156,10 @@ func _watch(label: String, secs: float, act: Callable) -> Dictionary:
 		"worst": worst[0], "worst_script": worst[1], "worst_draw": worst[2], "over33": over, "excess": excess,
 		"p50": lens[lens.size() / 2] if not lens.is_empty() else 0.0, "frames": frames.size(),
 		"head": frames.slice(0, int(Harness.arg("head", "40"))).map(func(f: Array) -> Array: return [snappedf(float(f[0]), 0.1), snappedf(float(f[1]), 0.1), snappedf(float(f[2]), 0.1)])}
+	var c1 := _compiles()
+	r["compiles"] = [c1[0] - c0[0], c1[1] - c0[1]]
 	_rows.append(r)
+	print("    compiles: %d programs into user://shader_cache, %d pipelines counted" % r.compiles)
 	print("  yardlag %-16s act %7.1f | first frame %7.1f | worst %7.1f (script %6.1f draw %6.1f) | %2d over 33 ms, %7.1f ms past 16.7 | p50 %5.2f, %d frames" % [
 		label, act_ms, r.first, r.worst, r.worst_script, r.worst_draw, over, excess, r.p50, r.frames])
 	return r
@@ -156,6 +180,57 @@ func _bake_times() -> void:
 			var u := Time.get_ticks_usec()
 			HullGrade.bake_mix(full, 0, HullGrade.SHIPPED, 7, key)
 			print("    bake %s %d %s: %.1f ms" % [m, w, full.get_size(), (Time.get_ticks_usec() - u) / 1000.0])
+
+
+## What the rooms kept for the session hold: memory before and after freeing every one not on the screen.
+func _kept_memory() -> void:
+	var on := (Router.current as ChassisSelect)._yard.room if Router.current is ChassisSelect else null
+	var m0 := _mem()
+	var n := 0
+	for k: String in ShipRoom._kept.keys():
+		var r: ShipRoom = ShipRoom._kept[k]
+		if r == on:
+			continue
+		for x in r.nodes():
+			if is_instance_valid(x) and x.get_parent() == null:
+				x.free()
+		ShipRoom._kept.erase(k)
+		n += 1
+	for i in 10:
+		await get_tree().process_frame
+	var m1 := _mem()
+	print("yardlag: %d kept rooms off the screen hold %.1f MB of memory and %.1f MB of video memory (textures %.1f MB)" % [n,
+		(m0[0] - m1[0]) / 1048576.0, (m0[1] - m1[1]) / 1048576.0, (m0[2] - m1[2]) / 1048576.0])
+
+
+static func _mem() -> Array[float]:
+	return [float(OS.get_static_memory_usage()), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)]
+
+
+## Programs in the shader cache (one written a compile) and the renderer's own pipeline count.
+static func _compiles() -> Array[int]:
+	var p := 0
+	for i: int in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH,
+			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW,
+			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		p += int(RenderingServer.get_rendering_info(i))
+	return [_count("user://shader_cache"), p]
+
+
+var _held: Array[Shader] = []
+
+
+func _cold(dir: String) -> void:
+	var tag := "%d_%d" % [Time.get_unix_time_from_system(), randi() % 100000]
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gdshader"):
+			var sh := load(dir.path_join(f)) as Shader
+			if sh != null:
+				sh.code += "\nuniform float cold_%s;\n" % tag
+				_held.append(sh)
+	for d in DirAccess.get_directories_at(dir):
+		_cold(dir.path_join(d))
 
 
 static func _count(dir: String) -> int:

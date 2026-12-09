@@ -183,6 +183,23 @@ checks a worker's bake equals the main thread's, byte for byte.
 ```
 
 
+## Held for the session
+
+Above `static var own_held := true`:
+
+```text
+Jon, Dec 9: "lags a TON when loading a new manufacturer the first time". A
+Solari hull is the dearest bake (1.0 to 1.8 s on the main thread), nearly all
+of it the heat and patina passes (`HullScars.scar`, `SolariScars`). On Solari
+a chosen idea is the whole of the wear: paint and age are skipped, and the
+kit and the scars read no seed. So everything up to the marks is the same in
+every run and is kept for the session, keyed by hull, grade, idea, looks and
+the source's bytes; only the marks and lights (a few ms) are made per run.
+About 0.2 MB a hull. `own_held = false` bakes it all, and `-- sheet=YardPerfTest`
+checks the kept picture equals a fresh one, byte for byte.
+```
+
+
 ## Painted light
 
 Solari's Nov 20 hulls carry their light painted in: the furnace's glow disc, the line

@@ -27,6 +27,7 @@ func _run() -> void:
 		return _finish()
 	_handed_out(cs)
 	_same_bakes()
+	_held_same()
 	await _ahead(cs)
 	_maps(cs)
 	_finish()
@@ -70,6 +71,23 @@ func _same_bakes() -> void:
 			got != null and got.get_size() == want.get_size() and got.get_data() == want.get_data())
 
 
+## A Solari bake whose picture up to the marks was kept for the session is a fresh bake, byte for
+## byte, for a new seed as for the first (docs/why/HullGrade.md#held-for-the-session).
+func _held_same() -> void:
+	for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.HEAVY]:
+		var x := DB.at_tier(DB.hull_for(&"solari", w), 0)
+		var key := HullGrade.key_for(x)
+		if key == "":
+			continue
+		for s: int in [3301, 3302]:
+			var kept := HullGrade.bake_mix(HullGrade._full(x), 0, HullGrade.SHIPPED, s, key)
+			HullGrade.own_held = false
+			var fresh := HullGrade.bake_mix(HullGrade._full(x), 0, HullGrade.SHIPPED, s, key)
+			HullGrade.own_held = true
+			h._ok("%s seed %d: the kept picture is a fresh bake's" % [key, s],
+				kept.get_size() == fresh.get_size() and kept.get_data() == fresh.get_data())
+
+
 ## Every open banner's hulls are baked ahead, and a banner's click bakes none on the main thread.
 func _ahead(cs: ChassisSelect) -> void:
 	var t0 := Time.get_ticks_msec()
@@ -98,11 +116,16 @@ func _ahead(cs: ChassisSelect) -> void:
 	cs._select(0)
 
 
-## A room is built when the banner changes rooms and never on a pick, and every set,
-## open or locked, stands its three berths on two posts each.
+## A room is built once a session, the first time a banner shows it, and never on a pick; every
+## set, open or locked, stands its three berths on two posts each.
 func _maps(cs: ChassisSelect) -> void:
 	var y := cs._yard
 	var builds0 := ShipRoom.builds
+	var fresh := {}
+	for m: StringName in DB.STARTABLE:
+		for o: bool in [true, false]:
+			if not ShipRoom.is_kept(ShipRoom.id_for(m, o)):
+				fresh[ShipRoom.id_for(m, o)] = true
 	var changes := 0
 	var last := y.room.id if y.room != null else &""
 	var was_dev := DevMode.enabled
@@ -121,8 +144,8 @@ func _maps(cs: ChassisSelect) -> void:
 			h._ok("%s %s: in the %s room, %d posts" % [m, "hulls" if open else "tarps", y.room.id, posts],
 				y.room.id == ShipRoom.id_for(m, open) and posts == 6)
 	DevMode.enabled = was_dev
-	h._ok("a room was built once a room change (%d for %d)" % [ShipRoom.builds - builds0, changes],
-		ShipRoom.builds - builds0 == changes)
+	h._ok("a room was built once a session (%d built, %d new, %d room changes)" % [ShipRoom.builds - builds0, fresh.size(), changes],
+		ShipRoom.builds - builds0 == fresh.size())
 	var before := ShipRoom.builds
 	y.set_picked(int(HullData.Weight.MEDIUM))
 	y.set_picked(-1)

@@ -658,6 +658,34 @@ sooner. Leaving the yard still waits for every bake out, now possibly several:
 only a ship launched or a title reached in the first 2 to 3 s waits on them.
 ```
 
+## Baked behind the title
+
+Above `class_name YardAhead`:
+
+```text
+Jon, Dec 9: "lags a TON when loading a new manufacturer the first time". Even
+handed out together, the bakes were still running for the first 2 to 3.5 s of
+the hall, and a click then waited on them. The run's seed is now rolled when
+the title shows (`Rng.next_master`; NEW RUN takes the same one with
+`roll_master`, and `-- seed N` still wins), and the open hulls bake on workers
+behind the title, one handed out a frame so the title's frames stay smooth.
+The hull pick finds them in `HullGrade._tex` under the same keys it would have
+baked. A co-op guest flies the host's seed, so its bakes miss and are made at
+the hull pick as before; a loaded save never reaches the hull pick.
+
+Then, one step a quiet frame (`ShaderWarm.held`, never while the map's shaders
+compile), a yard is set up off the screen and shows each room the hull pick
+can show, each built once and kept (docs/why/ShipRoom.md#kept-for-the-session).
+That moves three costs off the hall: the yard's first setup (its cloth about
+0.6 s, its banners 0.1 s, once a session), each room's build (0.13 to 0.23 s),
+and on a first launch the shaders' compiles (YardLagBench `cold`: the way in
+drew 1.5 s of them, Solari's first click 0.3 s). The title pays them instead,
+in frames nobody is touching it: a 0.7 s frame for the setup, 0.13 to 0.23 s
+for each room. The yard shows no hull there: a hull on its stands would bake
+on the main thread. High priority bakes were tried: they took every thread,
+and the way in waited 14 s for a task queued behind them.
+```
+
 ## Ship map in bytes
 
 Above `func _rebake() -> void:`:

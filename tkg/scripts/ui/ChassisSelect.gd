@@ -78,12 +78,24 @@ func setup() -> void:
 ## three here, 0.6 s. Twenty-one side by side starved the first three.
 ## Why: docs/why/ChassisSelect.md#hulls-baked-ahead
 func _bake_ahead() -> void:
+	_to_bake = hulls_to_bake(_tier)
+	HullGrade.bake_ahead(_to_bake.slice(0, 3), _bake_seed)
+	_to_bake = _to_bake.slice(3)
+
+
+## Hulls a bench adds to the bakes, standing in for manufacturers not yet drawn (`YardLagBench extra=`).
+static var extra: Array[HullData] = []
+
+
+## Every open banner's hulls at a grade, in banner order, heaviest first.
+static func hulls_to_bake(tier: int) -> Array[HullData]:
+	var out: Array[HullData] = []
 	for m: StringName in DB.STARTABLE:
 		if Unlocks.flyable(m):
 			for w: HullData.Weight in [HullData.Weight.HEAVY, HullData.Weight.MEDIUM, HullData.Weight.LIGHT]:
-				_to_bake.append(DB.at_tier(DB.hull_for(m, w), _tier))
-	HullGrade.bake_ahead(_to_bake.slice(0, 3), _bake_seed)
-	_to_bake = _to_bake.slice(3)
+				out.append(DB.at_tier(DB.hull_for(m, w), tier))
+	out.append_array(extra)
+	return out
 
 
 static func _bake_seed(h: HullData) -> int:

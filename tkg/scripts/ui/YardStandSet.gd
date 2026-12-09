@@ -270,14 +270,20 @@ func _place_posts(under: PackedInt32Array, tuck: int, over: Image) -> void:
 			x1 = x
 			if x0 < 0:
 				x0 = x
-	var clear := _candidates(under, x0, x1, old, true)
+	# each column's seat worked out once, not once a pair (a click spent 40 ms a tarp on it)
+	var seats := PackedInt32Array()
+	seats.resize(under.size())
+	seats.fill(-1)
+	for c in range(maxi(0, x0 + END_IN), mini(under.size(), x1 - END_IN + 1)):
+		seats[c] = seat_at(under, c)
+	var clear := _candidates(under, seats, x0, x1, old, true)
 	behind_gun = false
-	var best := _best_pair(clear, under, old, true)
+	var best := _best_pair(clear, seats, old, true)
 	if best[0] < 0:
-		best = _best_pair(_candidates(under, x0, x1, old, false), under, old, true)
+		best = _best_pair(_candidates(under, seats, x0, x1, old, false), seats, old, true)
 		behind_gun = best[0] >= 0
 	if best[0] < 0:
-		best = _best_pair(clear, under, old, false)
+		best = _best_pair(clear, seats, old, false)
 	if best[0] < 0:
 		# no pair at all: say which hull and span, and stand it at the old spots
 		push_error("ship room: no pair of posts clears the %s's belly guns %s" % [HullData.weight_name(weight), guns])
@@ -289,11 +295,11 @@ func _place_posts(under: PackedInt32Array, tuck: int, over: Image) -> void:
 
 ## The columns a post may stand on: solid hull 12 in from its ends, clear of the belly guns unless
 ## `clear` is off; the flat ones where they can hold a pair.
-func _candidates(under: PackedInt32Array, x0: int, x1: int, old: Array, clear: bool) -> Array[int]:
+func _candidates(under: PackedInt32Array, seats: PackedInt32Array, x0: int, x1: int, old: Array, clear: bool) -> Array[int]:
 	var cands: Array[int] = []
 	var flat: Array[int] = []
 	for c in range(x0 + END_IN, x1 - END_IN + 1):
-		if (not clear or _clear(c)) and seat_at(under, c) >= 0:
+		if (not clear or _clear(c)) and seats[c] >= 0:
 			cands.append(c)
 			if roughness(under, c) <= FLAT:
 				flat.append(c)
@@ -304,18 +310,27 @@ func _candidates(under: PackedInt32Array, x0: int, x1: int, old: Array, clear: b
 
 
 ## [cost, a, b]: the pair of `cands` far enough apart nearest the old posts, both seats within LEVEL
-## rows when `level`; cost -1 when there is none.
-func _best_pair(cands: Array[int], under: PackedInt32Array, old: Array, level: bool) -> PackedInt32Array:
-	var spread0 := float(old[1] - old[0])
+## rows when `level`; cost -1 when there is none. `seats` is `seat_at` by column.
+func _best_pair(cands: Array[int], seats: PackedInt32Array, old: Array, level: bool) -> PackedInt32Array:
+	var need := maxf(2.0 * POST_HALF + 4.0, MIN_SPREAD * float(old[1] - old[0]))
+	var o0: int = old[0]
+	var o1: int = old[1]
 	var best := PackedInt32Array([-1, -1, -1])
-	for a in cands:
-		for b in cands:
-			if float(b - a) < maxf(2.0 * POST_HALF + 4.0, MIN_SPREAD * spread0):
+	var bc := -1
+	var n := cands.size()
+	for i in n:
+		var a := cands[i]
+		var sa := seats[a]
+		var ca := absi(a - o0)
+		for j in n:
+			var b := cands[j]
+			if float(b - a) < need:
 				continue
-			if level and absi(seat_at(under, a) - seat_at(under, b)) > LEVEL:
+			if level and absi(sa - seats[b]) > LEVEL:
 				continue
-			var cost := absi(a - old[0]) + absi(b - old[1])
-			if best[0] < 0 or cost < best[0]:
+			var cost := ca + absi(b - o1)
+			if bc < 0 or cost < bc:
+				bc = cost
 				best = PackedInt32Array([cost, a, b])
 	return best
 
