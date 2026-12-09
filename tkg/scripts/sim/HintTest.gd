@@ -29,6 +29,7 @@ func run(tree: SceneTree) -> void:
 	await _chart()
 	await _map(n)
 	await _local_tab(n)
+	await _loot(n)
 	await _part(n)
 	await _fight()
 	await _heat()
@@ -166,6 +167,98 @@ func _danger(n: MapGen.MapNode) -> void:
 	Run.hp = hp
 	Sig.resources_changed.emit()
 	await _local(n)
+
+
+# ------------------------------------------------------------------ SECTOR LOOT
+
+## SECTOR LOOT's door (Jon, Dec 8: "the tutorial could have it glow or something"): under a wreck
+## with parts left, over HOLD: FIT THE NEW PART; lit in the cue look on the door; its press is done;
+## the pile opened twice unprompted retires it; a danger tag outranks it; the LOCAL tab's row too.
+func _loot(n: MapGen.MapNode) -> void:
+	Hints.reset()
+	var pile := Run.sector_jetsam(n, true)
+	pile.items.append(CreditChit.of(30))
+	var wreck := Run.new_wreck(n, DB.enemies[&"cutter"])
+	wreck.items.append(CreditChit.of(40))
+	var gun: ModuleData = null
+	for x in Run.installed:
+		if x.slot == ModuleData.Slot.WEAPON:
+			gun = x
+	if gun != null:
+		Run.uninstall_module(gun)
+	var sc := await _local(n)
+	_ok("loose things, a wreck with parts and a part to fit: the wreck's row (%s)" % await _row(), Hints.candidate() == &"wreck")
+	wreck.items.clear()
+	sc = await _local(n)
+	await _stall(0.1)
+	_ok("the wreck emptied: SECTOR LOOT's row, over HOLD: FIT THE NEW PART (%s)" % Hints.candidate(),
+		Hints.candidate() == &"loot" and Hints.fitting_part() != null)
+	await _stall(5.8)
+	_ok("5.9 s: not lit yet", Hints.lit() == &"")
+	await _stall(0.4)
+	var door := LocalTag.word_on(sc, "SectorLoot")
+	var mk: Hints.CueMark = Hints._mark
+	_ok("6 s: the door lit in the cue look, round the door (%s, %s)" % [Hints.lit(), mk.rect if mk != null else Rect2()],
+		Hints.lit() == &"loot" and door != null and mk != null and mk.rect == door.get_global_rect() and mk.level > 0.0)
+	var ch := Hints.ship_choices(sc)
+	var others := 0.0
+	for nm: String in ["ScanSector", "PlotJump", "FitPart"]:
+		var t := ch.tag_named(nm) if ch != null else null
+		if t != null:
+			others = maxf(others, t.cue)
+	_ok("one cue at a time: no tag lit (%.2f)" % others, others == 0.0)
+	# (the press is the player's input, as `InputWatch` sees a real click)
+	var mm := InputEventMouseMotion.new()
+	mm.relative = Vector2(3, 0)
+	Hints.note_input(mm)
+	door.pressed.emit()
+	await Harness.frames(_tree, 10)
+	await _stall(0.1)
+	_ok("its press: out, and not counted toward retiring it (%d)" % Hints.unprompted(&"loot"),
+		Hints.lit() == &"" and Hints.unprompted(&"loot") == 0)
+	Hints.note_input(mm)
+	await _shut_pile(sc)
+	# DANGER OUTRANKS IT
+	Run.fuel = 3
+	Sig.resources_changed.emit()
+	sc = await _local(n)
+	await _stall(7.0)
+	_ok("danger up: the door stays dark (%s)" % Hints.lit(), Hints.lit() == &"")
+	Run.fuel = Run.fuel_cap()
+	Sig.resources_changed.emit()
+	# THE LOCAL TAB: on the sector map, LOCAL's next row is SECTOR LOOT
+	_ok("from the map, LOCAL's next is SECTOR LOOT (%s)" % Hints.local_next(), Hints.local_next() == &"loot")
+	# DONE TWICE BEFORE IT LIT: retired, and HOLD: FIT THE NEW PART lights in its place
+	for i in 2:
+		sc = await _local(n)
+		# (a hand on the mouse: the stall starts again, so the door is not lit when it is pressed)
+		Hints.note_input(mm)
+		await _stall(0.1)
+		_ok("opened by hand, not lit (%s)" % Hints.lit(), Hints.lit() == &"")
+		sc._open_loose()
+		await Harness.frames(_tree, 10)
+		await _stall(0.1)
+		await _shut_pile(sc)
+	_ok("the pile opened twice before it lit: retired (%d)" % Hints.unprompted(&"loot"), Hints.retired(&"loot"))
+	sc = await _local(n)
+	await _stall(6.3)
+	_ok("retired: the next row down lights instead (%s)" % Hints.lit(), Hints.lit() == &"hold")
+	pile.items.clear()
+	if gun != null:
+		Run.install_module(gun)
+	Hints.reset()
+	await _local(n)
+
+
+func _shut_pile(sc: SectorScreen) -> void:
+	if sc._transfer != null:
+		sc._transfer._done.pressed.emit()
+	for i in 120:
+		await _tree.process_frame
+		if sc._transfer == null:
+			break
+	await Harness.frames(_tree, 4)
+	await _stall(0.1)
 
 
 # ------------------------------------------------------------------ the chart and the map

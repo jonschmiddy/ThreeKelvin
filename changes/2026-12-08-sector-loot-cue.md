@@ -1,0 +1,1 @@
+- **Added** — the tutorial lights SECTOR LOOT when you sit on LOCAL for 6 seconds with loot left in the system.

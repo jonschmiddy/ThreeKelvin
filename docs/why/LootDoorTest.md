@@ -14,6 +14,8 @@ hides it, and DONE brings it back. An opened wreck with three things left counts
 An open event, your ship open and a fight each hide it; everything taken, it goes.
 
 On a Probate heavy with both danger tags up (fuel and hull low), the door again stands clear of them.
+Then the stall cue on the real clock: six seconds idle on LOCAL with a loose thing, the door lit, and its
+press puts the cue out. `HintTest` steps the cue's rule itself (its rank, retiring, danger).
 
 `shots=<dir>` saves a still at each case for a window run: the jettisoned part, the wreck's leftovers,
-and the heavy with its danger tags.
+the heavy with its danger tags, and the door lit.

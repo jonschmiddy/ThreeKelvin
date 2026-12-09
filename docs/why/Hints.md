@@ -49,6 +49,18 @@ fights the hand's own motion. The game never aims, plays or moves anything by it
 The part's cue, once picked up, stays out until your ship is shut and opened again; the card's, for the
 rest of the profile's first fight.
 
+## SECTOR LOOT
+
+Jon, Dec 8, on the new SECTOR LOOT door at LOCAL's bottom middle: "and the tutorial could have it glow
+or something." So it is a stall row like the others: after 6 seconds idle on LOCAL with anything loose
+in the system's pile, the door lights in the cue look (`CueMark` round its box, mint, breathing). One
+cue at a time; the pile's view opening is done (lit, it goes out; unlit, it counts toward retiring it,
+twice); TUTORIAL OFF and a danger tag keep it dark.
+
+Its rank is just under the wreck row (a wreck with parts left is still the first thing to see) and over
+HOLD: FIT THE NEW PART. The order for LOCAL is wreck, SECTOR LOOT, the hold, the bay, then the bridge's
+two. The LOCAL tab reads the same order from the sector map (`local_next`).
+
 ## The LOCAL tab
 
 Jon, Dec 8, yes to the gap the first-run film showed at 3:44: you arrive in a system with a station,

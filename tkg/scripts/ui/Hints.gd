@@ -11,7 +11,7 @@ const STALL_S := 6.0
 ## One breath of a lit cue, s (look A: it breathes until it is used, Jon, Dec 8).
 const BREATH_S := 1.8
 ## The cue rule's stall rows, highest first (the page's rows 3 and 5 to 11).
-const CUES: Array[StringName] = [&"card", &"part", &"wreck", &"hold", &"dock", &"event", &"local", &"scan", &"plot", &"star"]
+const CUES: Array[StringName] = [&"card", &"part", &"wreck", &"loot", &"hold", &"dock", &"event", &"local", &"scan", &"plot", &"star"]
 ## A cue retires once its thing was done this many times before it lit; kept in the profile.
 const RETIRE_AT := 2
 ## A.S.H.'s remarks after a first (the page's drafts; text only until her re-voice).
@@ -55,6 +55,8 @@ var _was_screen: Object = null
 var _was_sel := -1
 var _was_mode: StringName = &""
 var _was_open := -1
+## SECTOR LOOT's view was open at the last poll.
+var _was_loot := false
 var _was_place := Vector2i(-9, -9)
 var _was_fit: Array[int] = []
 var _was_grab := false
@@ -317,7 +319,7 @@ func _pick() -> Cue:
 		if not local_idle(sc) or danger_now():
 			return null
 		# (a retired row steps aside for the next one down)
-		for c: Cue in [_wreck_cue(sc), _tag_cue(sc, &"hold", "FitPart"), _bay_cue(sc),
+		for c: Cue in [_wreck_cue(sc), _loot_cue(sc), _tag_cue(sc, &"hold", "FitPart"), _bay_cue(sc),
 				_tag_cue(sc, &"scan", "ScanSector"), _tag_cue(sc, &"plot", "PlotJump")]:
 			if c != null and not retired(c.id):
 				return c
@@ -406,6 +408,18 @@ static func wreck_slot(sc: SectorScreen) -> EnemySlot:
 	return null
 
 
+## Row 5's next (Jon, Dec 8: "the tutorial could have it glow or something"): loose things in the
+## system's pile, the SECTOR LOOT door at LOCAL's bottom middle (`LootDoor`).
+## Why: docs/why/Hints.md#sector-loot
+func _loot_cue(sc: SectorScreen) -> Cue:
+	var d := LocalTag.word_on(sc, "SectorLoot")
+	if d == null:
+		return null
+	var q := Cue.new(&"loot", &"rect")
+	q.rect = d.get_global_rect()
+	return q
+
+
 ## Rows 6, 9, 10: a tag on your ship (HOLD: FIT THE NEW PART, BRIDGE: SCAN SECTOR or PLOT A JUMP).
 func _tag_cue(sc: SectorScreen, id: StringName, nm: String) -> Cue:
 	var ch := ship_choices(sc)
@@ -471,8 +485,10 @@ func local_next() -> StringName:
 		if Run.jetsam_left(n, raw as MapGen.Jetsam) > 0:
 			wreck = true
 			break
-	var bay := n.type == MapGen.NodeType.STATION and not Router.final_loot and not Router.docked 		and ZoomLadder.chosen() and Router.at_station(n) and not (Run.hellbender_alive() and Run.hellbender_at == n.index)
-	for row: Array in [[&"wreck", wreck], [&"hold", fitting_part() != null], [&"dock", bay]]:
+	var bay := n.type == MapGen.NodeType.STATION and not Router.final_loot and not Router.docked \
+		and ZoomLadder.chosen() and Router.at_station(n) and not (Run.hellbender_alive() and Run.hellbender_at == n.index)
+	var loot := LootDoor.count_at(n) > 0
+	for row: Array in [[&"wreck", wreck], [&"loot", loot], [&"hold", fitting_part() != null], [&"dock", bay]]:
 		if bool(row[1]) and not retired(StringName(row[0])):
 			return StringName(row[0])
 	return &""
@@ -592,6 +608,7 @@ func _track() -> void:
 	_track_map(cur as SystemMapScreen)
 	_track_fight(cur as SectorScreen)
 	_track_wrecks()
+	_track_loot(cur as SectorScreen)
 	_track_fit(cur)
 	_track_part(cur)
 	_was_fuel = Run.fuel
@@ -646,6 +663,16 @@ func _track_wrecks() -> void:
 		_kill_due = false
 	_was_place = place
 	_was_open = op
+
+
+## The system's pile opened (SECTOR LOOT's door, or anything else that opens it).
+func _track_loot(sc: SectorScreen) -> void:
+	# (SECTOR LOOT's view is the pile and the opened wrecks as one, `MapGen.PileView`; a wreck's own is not)
+	var open := sc != null and sc._transfer != null and is_instance_valid(sc._transfer) \
+		and sc._transfer._jetsam is MapGen.PileView
+	if open and not _was_loot:
+		_did(&"loot")
+	_was_loot = open
 
 
 ## A part from the hold fitted (a new part on the ship while your ship is open).

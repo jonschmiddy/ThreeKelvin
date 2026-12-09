@@ -2,7 +2,7 @@ extends Node
 
 ## SECTOR LOOT AT ONE FIXED SPOT (Jon, Dec 8, pick C): the door at LOCAL's bottom middle whenever the
 ## system has loose things, twice a tag's size; hidden with none, in the salvage view, a fight, an
-## open event and your ship open; nothing else on it.
+## open event and your ship open; nothing else on it; lit by the stall cue.
 ##   tools/dev/godot.sh --headless --fixed-fps 60 --path tkg -- sheet=LootDoorTest [shots=<dir>]
 ## Why: docs/why/LootDoorTest.md#test-purpose
 
@@ -28,6 +28,7 @@ func _run() -> void:
 	Hints.reset()
 	await _medium()
 	await _heavy()
+	await _cue()
 	Hints.reset()
 	Hints.forced = false
 	h.verdict("lootdoortest")
@@ -113,6 +114,41 @@ func _heavy() -> void:
 	Run.fuel = Run.fuel_cap()
 	Run.hp = Run.max_hp()
 	Sig.resources_changed.emit()
+
+
+## The stall cue: 6 s idle on LOCAL with loose things, the door lit in the cue look; its press is
+## done and puts it out. (HintTest steps the rule itself; this lights it on the real clock.)
+func _cue() -> void:
+	print("  [CUE]")
+	Rng.forced = 4242
+	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	var n := _system()
+	if n == null:
+		return
+	Run.sector_jetsam(n, true).items.append(CreditChit.of(40))
+	Hints.reset()
+	var sc := await _local(n)
+	var lit := false
+	for i in 60 * 9:
+		await _tree.process_frame
+		if Hints.lit() == &"loot":
+			lit = true
+			break
+	_ok("6 s on LOCAL, loose things: SECTOR LOOT's door is lit (%s)" % Hints.lit(), lit)
+	# (the still at the breath's peak)
+	for i in 120:
+		await _tree.process_frame
+		if Hints._mark != null and Hints._mark.level > 0.95:
+			break
+	await _shot("d_cue_lit")
+	var door := LocalTag.word_on(sc, "SectorLoot")
+	if door != null:
+		door.pressed.emit()
+	await Harness.frames(_tree, 10)
+	_ok("its press: out (%s)" % Hints.lit(), Hints.lit() == &"")
+	if sc._transfer != null:
+		sc._transfer._done.pressed.emit()
+		await Harness.frames(_tree, 60)
 
 
 # ------------------------------------------------------------------ checks
