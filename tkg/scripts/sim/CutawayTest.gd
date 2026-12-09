@@ -644,6 +644,9 @@ func _check_perk_rows() -> void:
 				and r.tooltip_text == Widgets.tip(String(DB.hull_perks[perks[i]].text)) and r.tooltip_text != "" \
 				and (r.get_child(0) as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE
 		_ok("%s: each perk's rule is its row's hover, the rule alone" % wname, hovers)
+		_ok("%s: the perks do not scroll: no bar, the section as tall as its rows (%d of %d)" % [wname,
+			cut._perk_scroll.size.y, cut._perks.size.y], not cut._perk_scroll.get_v_scroll_bar().visible
+			and absf(cut._perk_scroll.size.y - cut._perks.get_combined_minimum_size().y) < 0.5)
 		# no rule hidden: every perk's row is on the panel, and no rule is printed on it
 		var printed: Array[String] = []
 		for l in cut._hold_panel.find_children("*", "Label", true, false):
@@ -675,6 +678,68 @@ func _check_perk_rows() -> void:
 		host.queue_free()
 		await _settle()
 	await _check_name_plate()
+	await _check_perk_scroll()
+
+
+## THE PERKS' SAFETY NET (Jon, Dec 9: "if it gets SUPER long or busy .. we can have a scroll section for the
+## perks?"): a hull forced to eight perks at Probate's heavy S scrolls them under the wheel, the theme's bar showing;
+## every row reachable, whole in view and its hover its rule. Why: docs/why/CutawayView.md#left-panel
+func _check_perk_scroll() -> void:
+	seed_run(4242)
+	Run.start_new_run(&"probate", int(HullData.Weight.HEAVY))
+	Run.fit_chassis(&"probate", HullData.Weight.HEAVY, 3)
+	var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
+	Run.dross = junk
+	var more: Array[StringName] = []
+	for pid: StringName in DB.hull_perks:
+		if pid != Run.hull.perk_id and more.size() < 7:
+			more.append(pid)
+	Run.hull.tier_perks = more
+	var host := Control.new()
+	host.size = Vector2(960, 491)
+	_tree.root.add_child(host)
+	var cut := CutawayView.open_over(host, null)
+	for i in 4:
+		await _tree.process_frame
+	var perks := Run.hull.perks()
+	var sc := cut._perk_scroll
+	var bar := sc.get_v_scroll_bar()
+	var left := cut._hold_panel.get_global_rect()
+	_ok("eight perks: every one a row (%d of %d), the section scrolls with its bar showing (%d of %d px shown)" % [
+		cut._perks.get_child_count(), perks.size(), sc.size.y, cut._perks.size.y], perks.size() == 8
+		and cut._perks.get_child_count() == 8 and bar.visible and sc.size.y < cut._perks.size.y)
+	_ok("eight perks: the panel still the view's height, DONE on it, the gaps %d px each" % cut._gap_a.gap,
+		left.end.y <= host.get_global_rect().end.y + 0.5 and left.encloses(cut._done.get_global_rect())
+		and cut._gap_a.gap >= CutawayView.SCROLL_AT and cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
+	# the wheel moves it: a wheel-down pushed at the first row's middle (the row stops the pointer, the wheel passes)
+	var at := (cut._perks.get_child(0) as Control).get_global_rect().get_center()
+	var was := sc.scroll_vertical
+	var wd := InputEventMouseButton.new()
+	wd.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wd.pressed = true
+	wd.position = at
+	wd.global_position = at
+	wd.factor = 1.0
+	GameShell.input_target(_tree).notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+	_tree.root.push_input(wd)
+	for i in 3:
+		await _tree.process_frame
+	_ok("the wheel over a perk row scrolls the section (%d to %d)" % [was, sc.scroll_vertical], sc.scroll_vertical > was)
+	var unreached: Array[String] = []
+	for i in perks.size():
+		var row := cut._perks.get_child(i) as Control
+		sc.ensure_control_visible(row)
+		for f in 2:
+			await _tree.process_frame
+		var rr := row.get_global_rect()
+		if not sc.get_global_rect().grow(0.5).encloses(rr) or row.mouse_filter != Control.MOUSE_FILTER_STOP \
+				or row.tooltip_text != Widgets.tip(String(DB.hull_perks[perks[i]].text)):
+			unreached.append((row.get_child(0) as Label).text)
+	_ok("each of the eight rows scrolls whole into view, its hover its rule (%s)" % [unreached if not unreached.is_empty()
+		else "all"], unreached.is_empty())
+	cut.queue_free()
+	host.queue_free()
+	await _settle()
 
 
 ## DONE's row, the panel's last.

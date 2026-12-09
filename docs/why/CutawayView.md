@@ -176,6 +176,14 @@ That way all the sections get more space. Way more space to breathe." and
   panel leaves beside the pencil and cuts it with dots, so the name never
   widens the panel.
 
+A SAFETY NET for the perks (Jon, Dec 9: "if it gets SUPER long or busy .. we
+can have a scroll section for the perks?"): the rows sit in a `ScrollContainer`
+(`_perk_scroll`) as tall as all of them, so on every real hull (four perks at
+most) nothing scrolls and no bar shows. Only where the rows would leave the
+three gaps under `SCROLL_AT` px each does `_fit_gaps` shorten it; the rest then
+scroll under the wheel with the theme's thin `VScrollBar`, every row still
+there and still its hover. `-- cutawaytest perks` forces eight.
+
 The ship for sale (`YardSaleView`) shares the perk rows, so its rules moved
 to the rows' hovers too, its name is FS_HEAD beside FOR SALE, and its spare
 height goes into its three ruled gaps.

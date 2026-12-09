@@ -78,6 +78,8 @@ var _shown: Variant = null
 ## The rename prompt (ShipScreen's own), while it is up.
 var _rename: Control = null
 var _perks: PerkBox
+## The perks' scroller: as tall as every row, so it never scrolls on a real hull; past the panel, it scrolls.
+var _perk_scroll: ScrollContainer
 var _routines: RoutineBox
 var _dross: Label
 ## The row the routines and the malfunctions share (`_build_left`).
@@ -887,9 +889,17 @@ func _build_left() -> void:
 	_gap_b = Rule.new()
 	hc.add_child(_gap_b)
 	# THE HULL'S PERKS, as the refit screen shows them (the same builder, `ShipScreen.fill_perks`)
+	# A SAFETY NET (Jon, Dec 9: "if it gets SUPER long or busy .. we can have a scroll section for the perks?"):
+	# more rows than the panel holds scroll under the wheel, with the theme's thin bar only then (`_fit_gaps`).
+	# Why: docs/why/CutawayView.md#left-panel
+	_perk_scroll = ScrollContainer.new()
+	_perk_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_perk_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	hc.add_child(_perk_scroll)
 	_perks = PerkBox.new()
 	_perks.add_theme_constant_override("separation", 1)
-	hc.add_child(_perks)
+	_perks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_perk_scroll.add_child(_perks)
 	# (a hull swap changes its rows, and the gaps with them)
 	_perks.minimum_size_changed.connect(_fit_gaps)
 	# THE RUN'S ROUTINES (science) and the malfunctions, the two one-line facts
@@ -1021,6 +1031,8 @@ class Rule extends Control:
 ## no hole at its foot. `GAP_MIN` is only the floor `CutawayTest` holds them to; `_fit_gaps` does not apply it.
 ## Why: docs/why/CutawayView.md#left-panel
 const GAP_MIN := 8
+## Below this each, the gaps stop shrinking and the perks scroll instead (no real hull comes near it).
+const SCROLL_AT := 2
 var _fitting := false
 
 
@@ -1031,9 +1043,16 @@ func _fit_gaps() -> void:
 	var gaps: Array[Rule] = [_gap_a, _gap_b, _gap_c]
 	for g in gaps:
 		g.gap = 0
-	var spare := maxi(0, int(size.y - _hold_panel.get_combined_minimum_size().y))
+	# every row's height first; only where that leaves the gaps under SCROLL_AT does the scroller give some back
+	var rows_h := _perks.get_combined_minimum_size().y
+	_perk_scroll.custom_minimum_size.y = rows_h
+	var spare := int(size.y - _hold_panel.get_combined_minimum_size().y)
+	if spare < SCROLL_AT * gaps.size():
+		var one: float = (_perks.get_child(0) as Control).get_combined_minimum_size().y if _perks.get_child_count() > 0 else 0.0
+		_perk_scroll.custom_minimum_size.y = maxf(one, rows_h + spare - SCROLL_AT * gaps.size())
+		spare = int(size.y - _hold_panel.get_combined_minimum_size().y)
 	for g in gaps:
-		g.gap = spare / gaps.size()
+		g.gap = maxi(0, spare) / gaps.size()
 	if _hold_panel.size.y > size.y:
 		_hold_panel.size = Vector2(_hold_panel.size.x, size.y)
 	_fitting = false
