@@ -25,10 +25,28 @@ func _run() -> void:
 	var cs := Router.current as ChassisSelect
 	if not h._ok("NEW RUN opens the hull pick on the hall", cs != null and cs._yard.ready_hall):
 		return _finish()
+	_handed_out(cs)
 	_same_bakes()
 	await _ahead(cs)
 	_maps(cs)
 	_finish()
+
+
+## Four frames into the hall every open banner's hulls are baked or on a worker, none waiting
+## its turn: one at a time, a click on Probate in its first 8 s froze for its bakes (Jon, Dec 9).
+func _handed_out(cs: ChassisSelect) -> void:
+	var waiting: Array[String] = []
+	for m: StringName in DB.STARTABLE:
+		if not Unlocks.flyable(m):
+			continue
+		for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
+			var x := DB.at_tier(DB.hull_for(m, w), cs._tier)
+			var key := HullGrade.key_for(x)
+			var ck := "%s|%d|0|%d" % [key, x.tier, ChassisSelect._bake_seed(x)]
+			if key != "" and not HullGrade._tex.has(ck) and not HullGrade._ahead.has(ck):
+				waiting.append(ck)
+	h._ok("four frames in, every open banner's hulls are baked or baking (waiting %s)" % [waiting],
+		waiting.is_empty() and cs._to_bake.is_empty())
 
 
 ## A worker's bake is the main thread's, byte for byte, with three manufacturers baking at once.

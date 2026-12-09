@@ -634,6 +634,30 @@ A click on a banner not yet baked waits for the bake in flight and bakes the
 rest itself, as before. Leaving the yard waits for the one in flight.
 ```
 
+Above `func _process(_dt: float) -> void:` (Dec 9):
+
+```text
+Jon, Dec 9: "lags a TON when loading a new manufacturer the first time". The
+bakes had grown: on the PC (`-- sheet=YardLagBench baketime`) a Korvan hull
+takes 0.3 to 0.6 s, a Probate one 0.3 to 1.1 s and a Solari one 1.0 to 1.8 s on
+the main thread, and more on a busy worker. One at a time behind the hall, the
+last of Solari's and Probate's six was handed out about 6 s in and done about
+8 s in, so a first click on Solari froze for 0.5 to 1.8 s and on Probate for
+1.0 to 2.4 s while the main thread waited for, or did, their bakes. Every new
+run pays it again (the bake is seeded by the run), shaders already compiled or
+not: a second NEW RUN in one session froze as long.
+
+Now the first three still go alone (Korvan's, with the hall), and the moment
+they are in, all the rest are handed out together. The pool runs a few low
+priority tasks at once, so they are done about 2 to 3.5 s after the hall comes
+up instead of 8, and a first click on either costs what a second does
+(YardLagBench, median of three on the PC: Solari 1059 -> 241 ms, Probate
+1474 -> 294 ms worst frame). All of them at once from the start was tried
+again: the way in grew 1.4 -> 1.6 to 1.8 s and the last bake was done no
+sooner. Leaving the yard still waits for every bake out, now possibly several:
+only a ship launched or a title reached in the first 2 to 3 s waits on them.
+```
+
 ## Ship map in bytes
 
 Above `func _rebake() -> void:`:
