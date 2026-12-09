@@ -91,12 +91,12 @@ static func cloth_2d(bx: PackedFloat32Array, n: int) -> ArrayMesh:
 	return m
 
 
-## The rig's pixels as one quad each (UV = (1000 b + pixel, corner)): part 2 the two chains (16 rows each),
-## part 1 the rod (56 x 4, its bent ends a row lower and three deep).
+## The rig's pixels as one quad each (UV = (1000 b + pixel, corner)): part 2 the two chains (rows 0-33 each, the
+## shader leaving out those above the room's ceiling), part 1 the rod (56 x 4, its bent ends a row lower and three deep).
 static func rig_2d(bx: PackedFloat32Array, n: int, part: int) -> ArrayMesh:
 	var ids := PackedInt32Array()
 	if part == 2:
-		for k in 32:
+		for k in 68:
 			ids.append(k)
 	else:
 		for xo in 56:

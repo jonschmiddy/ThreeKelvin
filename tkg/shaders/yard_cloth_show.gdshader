@@ -12,6 +12,8 @@ uniform sampler2D state : filter_nearest;
 #include "res://shaders/yard_cloth.gdshaderinc"
 uniform float bx[7];
 uniform vec3 rig[7];
+// the row the chains hang from: the room's ceiling (`ShipRoom.banner_top`)
+uniform float top = 18.0;
 uniform int hover = -1;
 uniform vec4 mark = vec4(0.72, 0.96, 0.85, 1.0);
 uniform float expo = 1.0;
@@ -78,8 +80,8 @@ vec4 rig_at(ivec2 p, int b) {
 	float rs = sign(rod) * floor(abs(rod) + 0.5);
 	float x = float(p.x);
 	vec3 c = vec3(-1.0);
-	if (p.y >= 18 && p.y < 34) {
-		float o = floor(rs * float(p.y - 18) / 15.0 + 0.5);
+	if (float(p.y) >= top && p.y < 34) {
+		float o = floor(rs * (float(p.y) - top) / (33.0 - top) + 0.5);
 		if (x == bx[b] + 6.0 + o || x == bx[b] + 42.0 + o) {
 			c = (p.y % 2 == 1) ? vec3(92.0, 86.0, 72.0) : vec3(150.0, 140.0, 116.0);
 		}

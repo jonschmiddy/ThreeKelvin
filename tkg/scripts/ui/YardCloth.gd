@@ -227,6 +227,9 @@ func attach(r: ShipRoom) -> void:
 			_shade.get_parent().remove_child(_shade)
 		r.under.add_child(_shade)
 	_to_end()
+	# the chains run up to this room's ceiling
+	for m: ShaderMaterial in _wall_mats + [_show_mat]:
+		m.set_shader_parameter(&"top", float(r.banner_top()))
 	if r.id != room_id:
 		_relight(r.id)
 

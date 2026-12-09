@@ -1,0 +1,1 @@
+- **Fixed** — the banners' chains run all the way up to the ceiling in every ship-select room.

@@ -164,3 +164,13 @@ light is now worked out each frame from the same levels (`YardCloth.levels`, `Ya
 and stepped in tenths, and sent only when a step changes: with the lamp out every banner's rig takes the room's
 ambient alone, as dark as the rest, and it follows the lamp through each flicker and stutter back on.
 `YardBannerTest` checks it over the lamp's whole 30 s cycle.
+
+## chains
+
+Jon, Dec 8: "The strings holding up the banners do not go all the way to the ceiling." The page's strip had a
+gantry at row 18 (`YardBanner.TRUSS_Y`) for the chains to hang from; no room draws it, so they ended in mid-air 16
+rows over the rod. They now run up from the rod to the room's ceiling (`ShipRoom.banner_top`): the frame's top in
+the Old hangar, Solari's casting bed and Probate's line (their lamps' cords run off the top of the frame too), and
+the underside of Korvan's ceiling beam (row 9, `ShipRoomKorvan.BEAM_FOOT`). Each chain still leans with the rod's
+swing, the whole swing at the rod and none at its top, and its shadow on the wall runs as high
+(`yard_cloth_wall`'s chains are rows 0-33, the ones over the ceiling left out).

@@ -10,6 +10,8 @@ const LIGHT_TEX := 8
 const DYN_TEX := 4
 ## The deck's row under the lift's welder, where his sparks die (the lift's feet).
 const LIFT_FLOOR := 345.0
+## The first row under the ceiling beam the depot's lamps and the banners hang from.
+const BEAM_FOOT := 9
 
 var _mats: Array[ShaderMaterial] = []
 var _room_mat: ShaderMaterial
@@ -31,6 +33,11 @@ func hull_amb() -> float:
 
 func band_colour() -> Color:
 	return Color8(14, 16, 22)
+
+
+## The chains hang from the ceiling beam: its last row is 8. Why: docs/why/YardBanner.md#chains
+func banner_top() -> int:
+	return BEAM_FOOT
 
 
 func _build() -> void:
