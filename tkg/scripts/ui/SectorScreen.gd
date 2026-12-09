@@ -1703,10 +1703,17 @@ func _refresh_hand() -> void:
 ## END TURN says what the turn's end costs, hull then heat, and its hover a row per cause, both
 ## from `Combat.end_turn_costs` (Heat A, Jon, Dec 8). Why: docs/why/SectorScreen.md#hand-layout
 func _show_end_cost() -> void:
-	_end_button.costs = combat.end_turn_costs()
-	_end_button.text = end_words(_end_button.costs)
-	# (three lines pack 2 px closer to stay in the tall button; two keep their look)
-	_end_button.add_theme_constant_override("line_spacing", -2 if _end_button.text.count("\n") >= 2 else 0)
+	set_end_words(combat.end_turn_costs())
+
+
+## END TURN's words and hover for `costs` (also a harness's, to try the longest).
+func set_end_words(costs: Array[Combat.EndCost]) -> void:
+	_end_button.costs = costs
+	var words := end_words(costs)
+	# (three lines pack 2 px closer to stay in the tall button; two keep their look. Spacing
+	# first: three lines at the old spacing grew the button to 35 and its rail with it.)
+	_end_button.add_theme_constant_override("line_spacing", -2 if words.count("\n") >= 2 else 0)
+	_end_button.text = words
 
 # --------------------------------------------------------------------- input
 
@@ -2984,19 +2991,22 @@ func _on_card_dropped(index: int, view: CardView) -> void:
 	if hand_index >= 0 and combat.can_play(view.card):
 		combat.play(hand_index, index)
 
-# ------------------------------------------------------------ dim the rest (C2)
-## ONE MOVE LEFT, EVERYTHING ELSE STEPS BACK (stripped-down UI C2, Jon, Nov 9): nothing in
-## the hand playable on your turn, the screen dims to `UITheme.DIM` round END TURN, which
-## lights ember. Dim, never move (dont-move-what-can-be-clicked).
-## Why: docs/why/SectorScreen.md#dim-the-rest
-var _dim: DimScrim = null
-var _dim_on := false
+# ------------------------------------------------------------ END TURN, the only move
+## ONE MOVE LEFT (stripped-down UI C2, Jon, Nov 9): nothing in the hand playable on your turn,
+## END TURN alone changes its look and nothing else on screen does (the dim round it is gone,
+## Dec 8). SOLID: the ember plate, dark text. LIT: the stall cue's breathing mark round it.
+## Why: docs/why/SectorScreen.md#end-turn-the-only-move
+enum EndLook { SOLID, LIT }
+## SOLID in the game; a film or a harness sets LIT to show the other look.
+static var end_look := EndLook.SOLID
+var _only_on := false
+var _only_t := 0.0
 var _end_rest: Dictionary = {}
 
 
 ## Whether END TURN is the only move now: your turn, nothing in the hand you can play, no
 ## card held, nothing asked, nothing playing out, no panel over the board.
-func dim_wanted() -> bool:
+func only_move() -> bool:
 	if not fighting() or combat == null or combat.finished or combat.stunned or combat.waiting:
 		return false
 	if combat.choosing > 0 or combat.asking_at >= 0 or _hold or _opening or _playing \
@@ -3014,20 +3024,17 @@ func dim_wanted() -> bool:
 
 
 ## Asked every frame: the state it reads changes from a dozen places and none of them moves.
-func _sync_dim() -> void:
-	var want := dim_wanted()
-	if want == _dim_on:
-		return
-	_dim_on = want
-	if _dim == null:
-		var layer := CanvasLayer.new()
-		# Under the pause menu's layer (10), over the HUD and the goal line.
-		layer.layer = 5
-		add_child(layer)
-		_dim = DimScrim.new()
-		layer.add_child(_dim)
-	_dim.show_dim(want, _end_button)
-	_light_end_turn(want)
+func _sync_only_move(delta: float) -> void:
+	var want := only_move()
+	if want != _only_on:
+		_only_on = want
+		_only_t = 0.0
+		_light_end_turn(want and end_look == EndLook.SOLID)
+		if _end_button != null:
+			_end_button.cue = 0.0
+	if _only_on and end_look == EndLook.LIT:
+		_only_t += delta
+		_end_button.cue = Hints.breath(_only_t)
 
 
 ## END TURN as the one lit thing: the ember plate (`Widgets.commit`'s pressed look), its
@@ -3053,9 +3060,9 @@ func _light_end_turn(on: bool) -> void:
 		_end_button.add_theme_color_override("font_hover_color", _end_rest["ink_hover"])
 
 
-## Whether the screen is dimmed round END TURN now (for the harness).
-func dimmed() -> bool:
-	return _dim_on
+## Whether END TURN wears its only-move look now (for the harness).
+func end_lit() -> bool:
+	return _only_on
 
 
 ## Floats in a layer above the hand, created on first use and click-through.
@@ -4619,7 +4626,7 @@ func _lose_ship() -> bool:
 
 func _process(_delta: float) -> void:
 	_shield_hum()
-	_sync_dim()
+	_sync_only_move(_delta)
 	_sync_spend()
 	if _wake_t >= 0.0:
 		_wake_step(_delta)

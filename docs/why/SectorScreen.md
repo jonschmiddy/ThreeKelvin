@@ -2102,30 +2102,36 @@ view back ("I really liked the old view for pointing a card at an enemy"),
 so the class above is the one from main, moved to `AimLine.gd` unchanged.
 The armed card's frame went orange (FLARE) with it, at his word.
 
-## Dim the rest
+## END TURN, the only move
 
-Above `var _dim: DimScrim = null`:
+Above `enum EndLook { SOLID, LIT }`:
 
 ```text
 STRIPPED-DOWN UI C2 (Jon, Nov 9, from Shroom and Gloom): when one move is
-the only one that makes sense, everything else steps back and that one
-lights. In a fight the case is the end of your turn: nothing in the hand you
-can pay for, no card held, nothing being asked. Then the whole screen, HUD
-and goal line included, dims to UITheme.DIM round END TURN, which goes to
-the ember plate every commit button wears, dark text on it. A move coming
-back (a new turn, a drawn card you can play) lifts it.
+the only one that makes sense, that one lights. In a fight the case is the
+end of your turn: nothing in the hand you can pay for, no card held,
+nothing being asked, nothing playing out, no panel over the board. A move
+coming back (a new turn, a drawn card you can play) puts it back.
 
-HOW IT IS DRAWN. A CanvasLayer at 5 (under the pause menu's 10, over the
-HUD) holds one Control that ignores the mouse and paints VOID at alpha 0.6
-in four rects round END TURN's global box: the hole IS the button, so a
-click there is a click on it and nothing was moved or re-parented
-(dont-move-what-can-be-clicked). The box is read every frame, since the
-band breathes and the button with it. It fades over 0.25 s (reduced motion:
-at once), and the state is read every frame in _process rather than hooked
-at the dozen places it changes, which is cheap (a hand) and cannot miss one.
+THE DIM IS GONE (Jon, Dec 8). Until then the whole screen, HUD and goal
+line included, dimmed round END TURN. It hid the board at the moment you
+want to read it (what the enemy is about to do, your hull and heat), so
+now only END TURN changes and nothing else on screen does. Two looks, one
+switch (`end_look`, static so a film or a harness can set it):
 
-The old A.S.H. line for this moment (the endturn lesson) still plays; the
-dim is the in-world cue the tutorial pass (B1-B3) can later lean on.
+  SOLID (the game's): the ember plate every commit button wears when
+  pressed, with dark text (VOID on EMBER, about 6:1). The button's own
+  margins are kept, so it does not grow, and its one to three lines (END
+  TURN, then a hull cost, then a heat cost) sit where they did at 68x32.
+
+  LIT: the stall cue's look, a 2 px MARK outline breathing dark to full
+  and back (`Hints.breath`, 1.8 s), drawn by the button just outside its
+  own box. The plate and the words are untouched; the rail's 4 px gaps and
+  the hand panel's 3 px padding leave room for it.
+
+The state is read every frame in _process rather than hooked at the dozen
+places it changes, which is cheap (a hand) and cannot miss one. Nothing
+moves or is re-parented (dont-move-what-can-be-clicked).
 ```
 
 THE READOUT IS GONE FROM THE HAND (Nov 9, stripped-down UI T2, Jon's pick):

@@ -1,0 +1,1 @@
+- **Changed** — when you have no card you can play, the screen no longer dims. Only END TURN changes: it turns orange with dark text.

@@ -238,6 +238,7 @@ func _run() -> void:
 				_aim(sc, v, to)
 				await _secs(0.8)
 		"fight_noenergy":
+			SectorScreen.end_look = SectorScreen.EndLook.LIT if _arg("look") == "lit" else SectorScreen.EndLook.SOLID
 			var sc := await _fight()
 			sc.combat.energy = 0
 			Sig.hand_changed.emit()

@@ -7,6 +7,20 @@ extends Button
 ## What ending the turn costs, cause by cause (`Combat.end_turn_costs`), set with the words.
 ## Empty, the hover is the plain `SectorScreen.END_TIP` text.
 var costs: Array[Combat.EndCost] = []
+## The only-move look LIT (`SectorScreen.EndLook`): the stall cue's mark round the button, at
+## this strength (0 none). Drawn just outside it, so the words keep their plate.
+var cue := 0.0:
+	set(v):
+		if not is_equal_approx(v, cue):
+			cue = v
+			queue_redraw()
+
+
+func _draw() -> void:
+	if cue <= 0.0:
+		return
+	var px := float(UITheme.MARK_PX)
+	MarkOutline.draw_rect_mark(self, Rect2(-Vector2(px, px), size + Vector2(px, px) * 2.0), px, Color(UITheme.MARK, cue))
 
 
 ## Godot asks for a tooltip only when `tooltip_text` is set, so the text is trigger and fallback.
