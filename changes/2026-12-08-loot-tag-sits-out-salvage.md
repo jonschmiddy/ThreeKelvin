@@ -1,0 +1,1 @@
+- **Fixed** — the SECTOR LOOT tag no longer pops up or changes count while you take parts from a wreck. It hides while a salvage view is open and comes back when you press DONE.

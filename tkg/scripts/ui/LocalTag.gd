@@ -163,7 +163,8 @@ func _wrap() -> void:
 func _process(_d: float) -> void:
 	var hide := line == "" or (events != null and is_instance_valid(events) and events.page != &"") \
 		or ShipChoices.covered(events) \
-		or (screen != null and screen.has_method(&"fighting") and bool(screen.call(&"fighting")))
+		or (screen != null and screen.has_method(&"fighting") and bool(screen.call(&"fighting"))) \
+		or _container_open()
 	visible = not hide
 	if hide:
 		return
@@ -174,6 +175,12 @@ func _process(_d: float) -> void:
 		_lay_key = key
 		_place()
 		queue_redraw()
+
+
+## A wreck's or the pile's salvage view is open: the tag sits out the whole view, so SECTOR LOOT
+## never pops in or counts down while parts are taken. Why: docs/why/ShipChoices.md#quiet-tag
+func _container_open() -> bool:
+	return screen != null and screen.has_method(&"has_open_container") and bool(screen.call(&"has_open_container"))
 
 
 func _inv() -> Transform2D:

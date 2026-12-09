@@ -64,6 +64,13 @@ running...") are unnecessary. A tag shows only when it carries something to do: 
 FIGHT, SECTOR LOOT, a pulsar's FLY THE BEAM, ENGAGE, the docking hint until the first dock, the
 death card's SUMMARY and the Custodian's salvage. Everything else says nothing.
 
+The tag sits out a salvage view (Jon, Dec 8: the SECTOR LOOT bar over a wreck popped in as he took
+parts). Opening a wreck marks it opened, and an opened wreck counts toward SECTOR LOOT, so the tag's
+door appeared at the first part taken and its count moved with every part after. Holding the tag as
+it stood would leave a stale count and a live door under the view; hiding it for the whole view
+means nothing changes while the view is up, and it comes back, counted, on DONE. The pile's own
+view does the same.
+
 ## Scan sector
 
 Jon, Nov 15, playing it: "when an encounter ends the player is just awkwardly sitting in LOCAL",
