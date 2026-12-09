@@ -23,7 +23,22 @@ class Grid extends RefCounted:
 
 ## The atlas of the hall's cloths (48 px a banner; alpha 255 cloth, 128 a painted mark, 192 an accent
 ## thread, 0 none) and, beside it, each pixel's field colour (the rims' colour).
+## Every yard's atlas and meshes, by what they are made from: the same each time the hall is built, so a
+## session makes them once, and the title's yard made off the screen (`YardAhead`) makes them for the hall.
+## Why: docs/why/YardBanner.md#made-once-a-session
+static var _kept := {}
+
+
 static func atlas(banners: Array[YardBanner], n: int) -> Array[ImageTexture]:
+	var key := "atlas|%d" % n
+	for b in n:
+		key += "|" + str(YardBanner.cloth_key(banners[b].manufacturer, banners[b].open, banners[b].shape))
+	if not _kept.has(key):
+		_kept[key] = _atlas(banners, n)
+	return _kept[key]
+
+
+static func _atlas(banners: Array[YardBanner], n: int) -> Array[ImageTexture]:
 	var img := Image.create(CW * 7, CH, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var fld := Image.create(CW * 7, CH, false, Image.FORMAT_RGBA8)
@@ -55,6 +70,13 @@ static func made(bn: YardBanner) -> YardClothTex.Made:
 ## its own at the cut (UV.x + 16 seen from the left, + 32 from the right, `tk_place`), so no triangle spans it.
 ## Why: docs/why/YardBanner.md#feet
 static func cloth_3d(bx: PackedFloat32Array, n: int, cuts: PackedVector2Array) -> ArrayMesh:
+	var key := "3d|%s|%d|%s" % [bx, n, cuts]
+	if not _kept.has(key):
+		_kept[key] = _cloth_3d(bx, n, cuts)
+	return _kept[key]
+
+
+static func _cloth_3d(bx: PackedFloat32Array, n: int, cuts: PackedVector2Array) -> ArrayMesh:
 	var g := grid(bx, n, cuts)
 	var verts := PackedVector3Array()
 	for p: Vector2 in g.verts:
@@ -71,6 +93,13 @@ static func cloth_3d(bx: PackedFloat32Array, n: int, cuts: PackedVector2Array) -
 
 
 static func cloth_2d(bx: PackedFloat32Array, n: int, cuts: PackedVector2Array) -> ArrayMesh:
+	var key := "2d|%s|%d|%s" % [bx, n, cuts]
+	if not _kept.has(key):
+		_kept[key] = _cloth_2d(bx, n, cuts)
+	return _kept[key]
+
+
+static func _cloth_2d(bx: PackedFloat32Array, n: int, cuts: PackedVector2Array) -> ArrayMesh:
 	var g := grid(bx, n, cuts)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
@@ -129,6 +158,13 @@ static func strand(cuts: PackedVector2Array, b: int, i: int, j: int) -> bool:
 ## The rig's pixels as one quad each (UV = (1000 b + pixel, corner)): part 2 the two chains (rows 0-33 each, the
 ## shader leaving out those above the room's ceiling), part 1 the rod (56 x 4, its bent ends a row lower and three deep).
 static func rig_2d(bx: PackedFloat32Array, n: int, part: int) -> ArrayMesh:
+	var key := "rig|%s|%d|%d" % [bx, n, part]
+	if not _kept.has(key):
+		_kept[key] = _rig_2d(bx, n, part)
+	return _kept[key]
+
+
+static func _rig_2d(bx: PackedFloat32Array, n: int, part: int) -> ArrayMesh:
 	var ids := PackedInt32Array()
 	if part == 2:
 		for k in 68:

@@ -258,3 +258,12 @@ moves at one rate, a full dim in `DIM_T` (0.3 s). Nothing dims until a banner is
 the hall opens on Korvan's room with none chosen), the one pointed at has its full light back, with its ring
 and shove, so a dimmed banner still reads as clickable, and a locked one chosen in the Old hangar dims the rest
 the same way. `YardBannerTest` checks the shares (`YardCloth.gains`).
+
+## made-once-a-session
+
+Jon, Dec 9 ("lags a TON"), round 3 of the hull pick's lag. Each banner's cloth was already made once a
+session (`YardClothMesh.made`), but every hall built its atlas from them again (about 25 ms) and its four
+meshes (about 35 ms), the same each time: they depend only on the banners' cloth keys and on `bx`, `n` and
+the feet's cuts. Both are now kept by what they are made from (`YardClothMesh._kept`), and only read after:
+the atlas's two textures are shader inputs and the meshes go straight onto `MeshInstance`s. With the yard
+the title sets up off the screen (`YardAhead`), a session's first hall finds them made too.
