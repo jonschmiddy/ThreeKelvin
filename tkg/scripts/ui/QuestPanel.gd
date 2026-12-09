@@ -126,6 +126,31 @@ func _process(_d: float) -> void:
 		QuestPanel.close()
 
 
+func _input(e: InputEvent) -> void:
+	var hud := Router.hud
+	if hud != null and is_instance_valid(hud) and QuestPanel.away(e, self, hud.quests_tab_rect(), hud.comms_tab_rect()):
+		get_viewport().set_input_as_handled()
+		QuestPanel.close()
+
+
+## A CLICK AWAY SHUTS IT (Jon, Dec 8), and is used up: it presses nothing under the table.
+## Its own tab still toggles it, the other table's tab swaps them, and right-click and Esc shut it.
+## Why: docs/why/QuestPanel.md#click-away
+static func away(e: InputEvent, panel: Control, own_tab: Rect2, other_tab: Rect2) -> bool:
+	var k := e as InputEventKey
+	if k != null:
+		return k.pressed and not k.echo and k.keycode == KEY_ESCAPE
+	var mb := e as InputEventMouseButton
+	if mb == null or not mb.pressed:
+		return false
+	if mb.button_index == MOUSE_BUTTON_RIGHT:
+		return true
+	if mb.button_index != MOUSE_BUTTON_LEFT and mb.button_index != MOUSE_BUTTON_MIDDLE:
+		return false
+	var at := panel.get_canvas_transform().affine_inverse() * mb.position
+	return not (panel.get_global_rect().has_point(at) or own_tab.has_point(at) or other_tab.has_point(at))
+
+
 func _build() -> void:
 	add_theme_stylebox_override("panel", UITheme.bevel(UITheme.PANEL, 6, 8))
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -139,7 +164,7 @@ func _build() -> void:
 	_sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_sub)
-	# No CLOSE: the icon that opened it shuts it, as does Esc (Jon, Nov 28, 6A).
+	# No CLOSE: the icon that opened it shuts it, as do Esc and a click away (Jon, Nov 28, 6A; Dec 8).
 	col.add_child(head)
 	_cols = HBoxContainer.new()
 	_cols.name = "Columns"

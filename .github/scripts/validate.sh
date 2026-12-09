@@ -766,6 +766,13 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet tagcleartest 600 \
 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=TagClearTest
 }
 
+unit_popupawaytest() {
+step "A click away shuts the QUESTS and COMMS tables and presses nothing under them"
+# Jon, Dec 8: only the buttons shut them. A click away, a right-click and
+# Esc shut them now, and the shutting click does not reach END TURN or a card.
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet popupawaytest 600 	"a click away shuts the table and nothing under it is pressed" 	"a click away left the table open, or pressed what was under it" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=PopupAwayTest
+}
+
 unit_ashteachcosttest() {
 step "A.S.H. speaking on the chart costs a frame nothing"
 # Jon, Oct 20: the chart "SUPER laggy and unresponsive" while she taught its

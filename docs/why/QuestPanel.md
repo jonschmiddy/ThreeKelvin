@@ -28,3 +28,23 @@ open ones, newest first, greyed a little, each with what it paid; a finished
 row still opens its note and SHOW ON STARCHART, and has no PLOT ROUTE. No
 heading when nothing is finished.
 ```
+
+## Click away
+
+Above `static func away(...)` (Jon, Dec 8: "Have it so clicking away from the quests and comms popup closes the popup. Right now only clicking the buttons close it."):
+
+```text
+A press of the left or middle button outside the open table shuts it, and so
+does any right-click and Esc. The press is used up (set as handled in
+`_input`, before any control sees it), so the click that shuts the table does
+not also press what was under the pointer: a card, END TURN, a node on the
+map. You see the screen again, then act on it.
+
+Two places are not "away": the table's own HUD tab, which toggles it as it
+always did (the tab shuts it; it is not shut by the press and then opened
+again by the tab), and the other table's tab, which opens that one, and
+opening one shuts the other. Esc shuts the table and does not also open the
+escape menu; a second Esc does. The wheel is not a click and shuts nothing.
+
+COMMS uses the same rule (`CommsPanel._input`). `-- sheet=PopupAwayTest`.
+```

@@ -1,0 +1,1 @@
+- **Changed** — a click anywhere outside the QUESTS or COMMS popup closes it. That click does nothing else. Right-click and Esc close it too.
