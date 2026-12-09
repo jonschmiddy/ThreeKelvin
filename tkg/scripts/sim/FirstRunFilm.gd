@@ -6,6 +6,8 @@ extends Node
 
 ## How long the bot watches a lit cue before it does the thing.
 const LOOK_S := 2.5
+## A co-op host's answer to the last END TURN, s: a LAN round trip and a frame's poll at each end.
+const LAN_S := 0.1
 ## How long it sits still waiting for a cue before it does the row itself.
 const STALL_MAX_S := 9.0
 
@@ -978,17 +980,28 @@ func _scene_coop() -> void:
 	Sig.player_combat_state_changed.emit()
 	_mark("harness_no_brace")
 	await _wait(2.0)
-	await _click(sc._end_button, "END TURN")
-	_mark("pressed", {hull = Run.hp, heat = Run.heat, waiting = cb.waiting})
-	await _rest(Vector2(780, 400))
-	await _wait(2.5)
 	var pick := 0
 	var e: Combat.EnemyState = cb.enemies[0]
 	for i in e.template.loop.size():
 		if (e.template.loop[i] as IntentData).damage > 0:
 			pick = i
 			break
-	_mark("harness_swing")
+	var shot := [-1.0, -1.0]
+	var watch := func() -> void:
+		var flying := sc._view != null and sc._view.fx.in_flight()
+		if flying and shot[0] < 0.0:
+			shot[0] = _t
+		elif not flying and shot[0] >= 0.0 and shot[1] < 0.0:
+			shot[1] = _t
+	get_tree().process_frame.connect(watch)
+	await _click(sc._end_button, "END TURN")
+	var pressed := _t
+	_mark("pressed", {hull = Run.hp, heat = Run.heat, waiting = cb.waiting})
+	# THE HOST ANSWERS (the partner already ended): END TURN's RPC to the host, the host's swing
+	# at once (`NetSession._apply_end_turn` -> `_swing`, no tick), the swing and the turn's push
+	# back; a LAN's few ms each way and a frame's poll at each end.
+	await _wait(LAN_S)
+	_mark("harness_swing", {after_press = snappedf(_t - pressed, 0.01)})
 	cb._on_swing(Run.at, 0, SharedFight.Pick.LOOP, pick)
 	cb.block = 0
 	cb.turn += 1
@@ -996,7 +1009,9 @@ func _scene_coop() -> void:
 	cb.waiting = false
 	cb.begin_turn()
 	await _until(func() -> bool: return not sc._hold and not sc._playing, 10.0)
-	_mark("enemy_done", {hull = Run.hp})
+	get_tree().process_frame.disconnect(watch)
+	_mark("enemy_done", {hull = Run.hp, fired = snappedf(shot[0] - pressed, 0.01), landed = snappedf(shot[1] - pressed, 0.01)})
+	await _rest(Vector2(780, 400))
 	await _wait(3.0)
 	cb.shared = null
 	cb.shared_at = -1
