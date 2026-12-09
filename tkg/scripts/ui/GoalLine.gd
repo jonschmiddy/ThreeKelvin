@@ -1,21 +1,16 @@
 class_name GoalLine
 extends Control
 
-## The goal always shows, with the next tutorial step while one is pending, under the HUD.
+## The goal always shows, under the HUD.
 ## It ignores the mouse and hides over moves and popups.
 ## Why: docs/why/GoalLine.md#goal-line
 
 const GOAL := "GOAL: REACH THE CORE"
-## Every step's line as shown (`step`), for the room the step keeps (`stack_rect`).
-const STEP_TEXTS: Array[String] = ["Open STARCHART. Pick a star in range, then JUMP.",
-	"Pick a star in range, then JUMP.", "Open SECTOR. Click an event, then GO.", "Click an event, then GO."]
 ## Placed from the screens' corner (Jon, Oct 20): below the top plate, 4 px into the picture.
 const AT := Vector2(16.0, 47.0)
 ## ITS PLACE ON LOCAL (Jon, Oct 20, "snug:B"): snug under the HUD, 4 px into the
 ## screens' area as it is 4 px into the map's picture, at the same left.
 const AT_LOCAL := Vector2(16.0, 4.0)
-## Between the goal's line and the step's, px.
-const GAP := 1.0
 ## One line's height with its backing, px (where it cannot be measured).
 const LINE_H := 13.0
 ## The backing's padding round the goal's words, px (`_backed`).
@@ -27,31 +22,19 @@ const CAP_H := 5.0
 const INK_TAIL := 1.0
 ## Blank columns between the goal's last letter and the badge (Jon, Nov 4).
 const BADGE_GAP := 6.0
-## THE STEP'S LINE COMING BACK after she has said it: how long, s, and the
-## settle up into its place, px.
-const APPEAR_S := 0.45
-const APPEAR_DY := 3.0
 ## The fade in and out, s (none under reduced motion or headless).
 const FADE_S := 0.2
 
 var _panel: PanelContainer
-var _step_panel: PanelContainer
 var _goal: Label
-var _step: Label
 ## the Custodian's badge, on the goal's line
 var _badge: CustodianBadge
-## The HUD tab the step names (&"chart" / &"sector"), or &"".
-var cue: StringName = &""
 var _want := false
 var _tw: Tween = null
 var _backed: StyleBoxFlat
 ## WHERE IT STANDS between LOCAL's place (0) and the place below the map's and
 ## the chart's top plate (1); -1 before it has been placed.
 var drop := -1.0
-## the step's line held back while she says it (`_step_held`), and when it
-## started coming back (GameClock s; -1 not coming back)
-var step_held := false
-var _appear_t0 := -1.0
 
 
 func _init() -> void:
@@ -73,59 +56,9 @@ func _init() -> void:
 	_goal = UITheme.body(GOAL, UITheme.EMBER, UITheme.FS_SMALL)
 	_goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_goal)
-	# THE STEP, its own line on the same backing, directly under the goal
-	_step_panel = PanelContainer.new()
-	_step_panel.add_theme_stylebox_override("panel", _backed)
-	_step_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_step_panel)
-	_step = UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
-	_step.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_step_panel.add_child(_step)
-	# THE CUSTODIAN'S BADGE, after the goal's words (placed in `refresh`; after
-	# the step's panel, so the goal's and the step's labels stay the first two)
+	# THE CUSTODIAN'S BADGE, after the goal's words (placed in `refresh`)
 	_badge = CustodianBadge.new()
 	add_child(_badge)
-
-
-## Marks a step done the first time it sees it; `id` is the line A.S.H. says.
-static func step() -> Dictionary:
-	if Run.hull == null or not Hints.enabled():
-		return {}
-	var cur := Router.current
-	# Not in a fight: the named tabs are locked there, so a step could not be done.
-	if in_fight(cur):
-		return {}
-	if not Hints.seen(&"step_jump"):
-		if Run.jumps >= 1:
-			Hints.mark_seen(&"step_jump")
-		elif cur is StarchartScreen:
-			return {text = "Pick a star in range, then JUMP.", tab = &"", id = &"step_jump_chart"}
-		else:
-			return {text = "Open STARCHART. Pick a star in range, then JUMP.", tab = &"chart", id = &"step_jump"}
-	if Run.jumps >= 1 and not Hints.seen(&"step_event"):
-		var sc := cur as SectorScreen
-		if sc != null and sc._events != null and is_instance_valid(sc._events) and sc._events.page != &"":
-			Hints.mark_seen(&"step_event")
-			return {}
-		if _open_events() > 0:
-			if cur is SystemMapScreen:
-				return {text = "Click an event, then GO.", tab = &"", id = &"step_event_map"}
-			return {text = "Open SECTOR. Click an event, then GO.", tab = &"sector", id = &"step_event"}
-	return {}
-
-
-## How many events here are still open to take.
-static func _open_events() -> int:
-	var n := Run.node_at()
-	if n == null:
-		return 0
-	OptionTable.ensure(n)
-	var k := 0
-	for i in n.options.size():
-		var kind: StringName = EncounterDrawer.option_state(n, i).kind
-		if kind == &"open" or kind == &"left":
-			k += 1
-	return k
 
 
 func _process(_d: float) -> void:
@@ -136,17 +69,6 @@ func _process(_d: float) -> void:
 func refresh() -> void:
 	var cur := Router.current
 	var want := shows_on(cur)
-	var st := step() if want else {}
-	_step.text = String(st.get("text", ""))
-	_step.visible = _step.text != ""
-	# SAID ONCE, NOT TWICE: held back while she has it to say or says it, and
-	# coming back slowly once she is done
-	var held := _step.visible and _step_held()
-	if step_held and not held and _step.visible:
-		_appear_t0 = GameClock.now() if Router.animating() else -1.0
-	step_held = held
-	_step_panel.visible = _step.visible and not held
-	cue = StringName(st.get("tab", &""))
 	drop = drop_now(cur, drop)
 	if want:
 		var sz := _panel.get_combined_minimum_size()
@@ -163,10 +85,6 @@ func refresh() -> void:
 			sz =Vector2(maxf(sz.x, at.x + CustodianBadge.MAX_W), maxf(sz.y, at.y + CustodianBadge.BOX_H))
 		size = sz
 		position = fixed_at()
-		if _step.visible:
-			var ssz := _step_panel.get_combined_minimum_size()
-			_step_panel.size = ssz
-			_step_panel.position = step_at(cur) - position + Vector2(0.0, _appear())
 	_fade(want)
 	# The badge plays its arrival once the line is fully up, from the last count shown.
 	# A departure skipped on its first frame would commit the jump mid fade.
@@ -179,7 +97,6 @@ func refresh() -> void:
 		Run.custodian_seen = g
 		pending = false
 	_badge.refresh(visible and (want or modulate.a > 0.0), pending, seen)
-	queue_redraw()
 
 
 ## Badge sits BADGE_GAP columns after the goal's last ink column, on the capitals' middle.
@@ -193,30 +110,6 @@ static func badge_at() -> Vector2:
 ## The badge (tests and the tooltip read it).
 func badge() -> CustodianBadge:
 	return _badge
-
-
-## A.S.H. has the step on the goal line to say, or is saying it (`Hints`): its
-## line waits for her.
-static func _step_held() -> bool:
-	if not Hints.enabled() or not Hints.by_ash():
-		return false
-	if Hints.step_up != &"" and Ash.lesson_up() and Ash.lesson == Hints.step_up:
-		return true
-	return Hints._step_now() != &""
-
-
-## The step's line coming back: its alpha set here, and how far under its place
-## it stands this frame (whole px).
-func _appear() -> float:
-	if _appear_t0 < 0.0:
-		_step_panel.modulate.a = 1.0
-		return 0.0
-	var u := clampf((GameClock.now() - _appear_t0) / APPEAR_S, 0.0, 1.0)
-	var e := 1.0 - pow(1.0 - u, 3.0)
-	_step_panel.modulate.a = e
-	if u >= 1.0:
-		_appear_t0 = -1.0
-	return roundf(APPEAR_DY * (1.0 - e))
 
 
 ## Where the goal stands: LOCAL's place, the map's place, or between them with the plate.
@@ -265,13 +158,8 @@ static func drop_now(cur: Control, was: float) -> float:
 	return rest_drop(cur)
 
 
-## Where the step's line goes (global): directly under the goal, on all three.
-func step_at(_cur: Control = null) -> Vector2:
-	return fixed_at() + Vector2(0, _line_h() + GAP)
-
-
-## The goal's line as the step's line under it keeps off it: the goal's words,
-## and the badge on them, which is 2 px taller (`CustodianBadge.BOX_H`).
+## The goal's line: the goal's words, and the badge on them, which is 2 px taller
+## (`CustodianBadge.BOX_H`).
 static func _line_h() -> float:
 	var h := _goal_h()
 	if CustodianBadge.enabled():
@@ -279,7 +167,7 @@ static func _line_h() -> float:
 	return h
 
 
-## One line of words on its backing (the goal's, and the step's).
+## One line of words on its backing (the goal's).
 static func _goal_h() -> float:
 	var g: GoalLine = Router.hud.goal if Router.hud != null and is_instance_valid(Router.hud) else null
 	if g != null and is_instance_valid(g) and g._panel.size.y > 0.0:
@@ -287,22 +175,15 @@ static func _goal_h() -> float:
 	return LINE_H
 
 
-## Room is kept whether or not a step is pending, so a step arriving never lands on A.S.H.
+## The room the goal's line keeps (global), with the badge at its widest (S0's box), so nothing
+## that keeps off it moves as the jumps go by.
 static func stack_rect(cur: Control) -> Rect2:
 	if cur == null or not is_instance_valid(cur) or not (cur is SectorScreen or cur is SystemMapScreen or cur is StarchartScreen):
 		return Rect2()
-	var font := UITheme.pixel_font()
-	var w := font.get_string_size(GOAL, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
-	# the badge on the goal's line, at its widest (S0's box)
+	var w := UITheme.pixel_font().get_string_size(GOAL, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
 	var bw := badge_at().x + CustodianBadge.MAX_W if CustodianBadge.enabled() else 0.0
-	# (in a fight there is no step: the goal's line alone, `step`; A.S.H.
-	# stands after it, so after the badge)
-	if in_fight(cur):
-		return Rect2(fixed_at(), Vector2(maxf(ceilf(w) + 10.0, bw), _line_h()))
-	for t: String in STEP_TEXTS:
-		w = maxf(w, font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x)
 	# (the backing's 5 px each side)
-	return Rect2(fixed_at(), Vector2(maxf(ceilf(w) + 10.0, bw), _line_h() + GAP + _goal_h()))
+	return Rect2(fixed_at(), Vector2(maxf(ceilf(w) + 10.0, bw), _line_h()))
 
 
 static func in_fight(cur: Control) -> bool:
@@ -310,12 +191,7 @@ static func in_fight(cur: Control) -> bool:
 	return sc != null and is_instance_valid(sc) and sc.fighting()
 
 
-## The step's line as drawn (global), or empty.
-func step_rect() -> Rect2:
-	return Rect2(position + _step_panel.position, _step_panel.size) if visible and _step_panel.visible else Rect2()
-
-
-## Static, so `Hints.step_due` can ask before the line's own `_process` has come up.
+## Static, so the hints can ask before the line's own `_process` has come up.
 static func shows_on(cur: Control) -> bool:
 	if Run.hull == null or Run.dead or cur == null or not is_instance_valid(cur):
 		return false
@@ -456,14 +332,3 @@ func _fade(on: bool) -> void:
 ## The rect it covers, global; empty while it is not up.
 func rect() -> Rect2:
 	return Rect2(position, size) if visible and modulate.a > 0.0 else Rect2()
-
-
-## A 1 px outline in the step's colour; the tab is a real button, so no hover or click here.
-func _draw() -> void:
-	if cue == &"" or Router.hud == null:
-		return
-	var t: Rect2 = Router.hud.tab_rect(cue)
-	if t.size == Vector2.ZERO:
-		return
-	var r := Rect2(t.position - position, t.size).grow(1.0)
-	draw_rect(r, UITheme.ICE, false, 1.0)

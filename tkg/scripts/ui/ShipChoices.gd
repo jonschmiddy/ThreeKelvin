@@ -17,8 +17,11 @@ const FS := UITheme.FS_SMALL
 ## The goal line's row under the HUD, and the screen's edge, kept clear.
 const TOP := 18.0
 const EDGE := 8.0
-## A label's stand-off from the hull; labels in a row, apart.
+## A label's stand-off from the ship as drawn (`ShipView.drawn_rect`: its turrets and flame too), and
+## the air past it (Jon, Dec 8: "a little more space"); labels in a row, apart.
+## Why: docs/why/ShipChoices.md#clear-of-the-ship
 const LEAD := 14.0
+const AIR := 4.0
 const GAP := 6.0
 ## The event tag's tick to whoever talks, at its shortest.
 const TICK := 10.0
@@ -27,6 +30,10 @@ const PIN_SLACK := 24.0
 const ROW_H := 11.0
 const FILL := Color(0.039, 0.063, 0.094)
 const WHITE := Color(1, 1, 1)
+## The danger tags' red (the low hull's own glow, `LowHull`).
+const DANGER := Color("#e0563f")
+## One pulse of a danger tag, s.
+const PULSE_S := 1.2
 
 var drawer: LocalEventDrawer = null
 var event_tag: EventTag = null
@@ -43,6 +50,9 @@ var _marks: Array[Mark] = []
 ## The reward stack's plain lines (nothing to press): [text, ink, position].
 var _rows: Array = []
 var _hull := Rect2()
+## The ship as drawn, held still: what every label stands clear of (`_hull` is its hull alone, where
+## the parts sit).
+var _drawn := Rect2()
 var _bow_left := false
 var _pin := Rect2()
 var _key := ""
@@ -68,6 +78,12 @@ var _said: Array[String] = []
 ## A science site has no one talking: an empty text stands in for the event tag's, so the page runs
 ## the way an event's does.
 var _quiet: SignalText = null
+## What the idle tags were laid from (`_idle_key`), and the dock they name.
+var _tags_key := ""
+## The SECTOR LOOT door here with GAP round it while it shows (`LootDoor`): nothing of ours lands on it.
+var _door := Rect2()
+var _dock_key := Vector2i(-1, -1)
+var _dock_at: Dictionary[String, Variant] = {}
 
 
 ## One choice on the ship: the part, its box, its label, the box you can click, and what it does.
@@ -88,6 +104,9 @@ class Mark:
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# (the hold's and the danger tags follow the ship and the gauges as they change)
+	for s: Signal in [Sig.ship_changed, Sig.resources_changed]:
+		s.connect(_retag)
 
 
 # --------------------------------------------------------------- the pages
@@ -299,15 +318,128 @@ func drawn_rects() -> Array[Rect2]:
 func idle() -> void:
 	_clear(&"idle")
 	event_tag = null
+	_danger_tags()
+	_hold_tag()
 	_bridge()
 	_arrive(false)
+	_tags_key = _idle_key()
 
 
-## BRIDGE: SCAN SECTOR, LOCAL zooming out to the sector map (as SECTOR does). Why: docs/why/ShipChoices.md#scan-sector
+## BRIDGE: SCAN SECTOR, LOCAL zooming out to the sector map (as SECTOR does); PLOT A JUMP, the
+## starchart, when nothing is left here (the tutorial's screen fix 1, Dec 8).
+## Why: docs/why/ShipChoices.md#scan-sector
 func _bridge() -> void:
 	if not LocalEventDrawer.jump_open():
 		return
+	if not open_event_here():
+		_mark(&"bridge", "%s: PLOT A JUMP" % ShipParts.word_of(&"bridge"), "", UITheme.COLD, "PlotJump",
+			func() -> void: Router.show_starchart())
+		return
 	_mark(&"bridge", "%s: SCAN SECTOR" % ShipParts.word_of(&"bridge"), "", UITheme.COLD, "ScanSector", drawer.scan_sector)
+
+
+## An event still open to take in this system (SCAN SECTOR has somewhere to go).
+static func open_event_here() -> bool:
+	var n: MapGen.MapNode = Run.node_at()
+	if n == null:
+		return false
+	OptionTable.ensure(n)
+	var lay := SystemLayout.of(n)
+	for i in n.options.size():
+		if lay.place_of(i) >= 0 and EncounterDrawer.option_state(n, i).kind == &"open":
+			return true
+	return false
+
+
+## HOLD: FIT THE NEW PART, while a part in the hold fits a free mount: it opens your ship.
+func _hold_tag() -> void:
+	if Hints.fitting_part() == null:
+		return
+	_mark(&"hold", "%s: FIT THE NEW PART" % ShipParts.word_of(&"hold"), "", UITheme.COLD, "FitPart", func() -> void:
+		if drawer != null and drawer.screen != null and drawer.screen.has_method(&"open_cutaway"):
+			drawer.screen.call(&"open_cutaway"))
+
+
+## THE DANGER TAGS, every run (rule 7, "danger must be obvious"): the tank under a third, the hull
+## under a quarter. Red and pulsing; a click opens the chart on the nearest dock.
+func _danger_tags() -> void:
+	if Run.hull == null or Run.map.is_empty() or Run.node_at() == null:
+		return
+	if Run.fuel_low():
+		_danger(&"engines", "%s: FUEL LOW" % ShipParts.word_of(&"engines"), dock_line(), "FuelLow")
+	if Run.hp * 4 < Run.max_hp():
+		_danger(&"plating", "%s: HULL LOW" % ShipParts.word_of(&"plating"), "REPAIR AT A DOCK", "HullLow")
+
+
+func _danger(p: StringName, verb: String, second: String, nm: String) -> void:
+	var m := _mark(p, verb, second, DANGER, nm, _to_dock)
+	m.tag.danger = true
+	m.tag.size = m.tag.want()
+
+
+## The starchart, on the nearest dock the tank can reach.
+func _to_dock() -> void:
+	var d := _dock()
+	if d.is_empty():
+		Router.show_starchart()
+		return
+	StarchartScreen.open_on((d.node as MapGen.MapNode).index)
+
+
+## The engines tag's second line: the nearest dock the tank can reach, and its jumps.
+func dock_line() -> String:
+	return dock_words(_dock())
+
+
+## The engines tag's second line for `Run.nearest_dock`'s answer `d`.
+static func dock_words(d: Dictionary) -> String:
+	if d.is_empty():
+		return "NO DOCK IN REACH"
+	var j := int(d.jumps)
+	if j == 0:
+		return "DOCK HERE"
+	return "DOCK %d JUMP%s: %s" % [j, "" if j == 1 else "S", MapGen.star_name(d.node)]
+
+
+## `Run.nearest_dock`, worked out once per place and tank.
+func _dock() -> Dictionary[String, Variant]:
+	var k := Vector2i(Run.at, Run.fuel)
+	if k != _dock_key:
+		_dock_key = k
+		_dock_at.assign(Run.nearest_dock())
+	return _dock_at
+
+
+## What the idle tags are drawn from: a change lays them again.
+func _idle_key() -> String:
+	var fit := Hints.fitting_part()
+	return "%s|%s|%s|%s" % [Run.fuel_low(), Run.hp * 4 < Run.max_hp() if Run.hull != null else false,
+		fit.get_instance_id() if fit != null else 0, open_event_here()]
+
+
+## The ship or a gauge changed: at rest, the tags are laid again if what they say changed.
+func _retag() -> void:
+	if mode != &"idle" or not is_inside_tree() or Run.hull == null or Run.map.is_empty():
+		return
+	if _idle_key() != _tags_key:
+		idle.call_deferred()
+
+
+## The tag named `nm` on your ship now, or null.
+func tag_named(nm: String) -> Tag:
+	for m in _marks:
+		if m.tag != null and String(m.tag.name) == nm and m.tag.is_visible_in_tree():
+			return m.tag
+	return null
+
+
+## The tutorial's cue on tag `nm` (0..1, the pointing look's light): the tag and its part's brackets.
+func set_cue(nm: String, k: float) -> void:
+	for m in _marks:
+		if m.tag != null and String(m.tag.name) == nm and not is_equal_approx(m.tag.cue, k):
+			m.tag.cue = k
+			m.tag.queue_redraw()
+			queue_redraw()
 
 
 func _clear(m: StringName) -> void:
@@ -450,17 +582,39 @@ func _process(delta: float) -> void:
 		for m in _marks:
 			m.tag.modulate.a = _in * _on_ship
 		queue_redraw()
+	if mode == &"idle" and _on_ship > 0.0:
+		_pulse_danger()
 	_hull = _hull_now()
+	_drawn = _drawn_now()
 	# (a tumbling subject's box changes every frame: nothing that can be clicked follows it closely)
 	var pin := _pin_now()
+	_door = _door_now()
 	if pin.has_area() != _pin.has_area() or pin.position.distance_to(_pin.position) > PIN_SLACK 			or pin.end.distance_to(_pin.end) > PIN_SLACK:
 		_pin = pin
-	var key := "%s|%s|%s|%s|%s" % [_hull, _pin, size, event_tag.size if event_tag != null else Vector2.ZERO, showing]
+	var key := "%s|%s|%s|%s|%s|%s|%s" % [_hull, _drawn, _pin, size, event_tag.size if event_tag != null else Vector2.ZERO, showing, _door]
 	if key != _key:
 		_key = key
 		_lay()
 		queue_redraw()
 	_settle_on_ship(delta)
+
+
+## The SECTOR LOOT door as it stands, here, GAP round it; `Rect2()` while it is not up.
+## Why: docs/why/ShipChoices.md#sector-loot-door
+func _door_now() -> Rect2:
+	var g := LootDoor.rect_on(drawer.screen if drawer != null else null)
+	return (get_global_transform().affine_inverse() * g).grow(GAP) if g.has_area() else Rect2()
+
+
+## The danger tags and their brackets pulse, a frame at a time.
+func _pulse_danger() -> void:
+	var any := false
+	for m in _marks:
+		if m.tag.danger:
+			m.tag.queue_redraw()
+			any = true
+	if any:
+		queue_redraw()
 
 
 ## NOTHING OF OURS ON A MOVING SHIP (Jon, Nov 15: SCAN SECTOR sat at the screen's edge, then rode in
@@ -521,6 +675,17 @@ func _hull_now() -> Rect2:
 	var b := xf * r.end
 	_bow_left = b.x < a.x
 	return Rect2(a, b - a).abs()
+
+
+## Your ship as drawn, held still (`ShipView.drawn_rect`), here; the hull alone with no view.
+func _drawn_now() -> Rect2:
+	var view := _view()
+	var sv := view.ship_view() if view != null else null
+	if sv == null or not sv.is_visible_in_tree():
+		return _hull
+	var r := sv.drawn_rect()
+	var xf := get_global_transform().affine_inverse() * sv.get_global_transform()
+	return Rect2(xf * r.position, Vector2.ZERO).expand(xf * r.end).merge(_hull)
 
 
 ## Part `p`'s box here: on the point this hull's picture declares for it (`HullParts`), sized as
@@ -586,7 +751,7 @@ func _lay() -> void:
 	var room := Rect2(Vector2(EDGE, TOP), size - Vector2(EDGE * 2.0, TOP + EDGE))
 	var taken: Array[Rect2] = []
 	if _hull.has_area():
-		taken.append(_hull)
+		taken.append(_drawn)
 		_lay_tags(room)
 		for m in _marks:
 			if m.part != &"":
@@ -620,18 +785,18 @@ func _lay_tags(room: Rect2) -> void:
 		var c := m.rect.get_center()
 		m.side = ShipParts.side_of(m.part, _bow_left)
 		if m.side == &"left" or m.side == &"right":
-			var x := _hull.position.x - LEAD - w.x if m.side == &"left" else _hull.end.x + LEAD
+			var x := _drawn.position.x - LEAD - AIR - w.x if m.side == &"left" else _drawn.end.x + LEAD + AIR
 			var r := Rect2(Vector2(x, c.y - w.y * 0.5), w)
 			# (no room beside the hull, or whoever talks is there: it stands under it instead)
-			if room.encloses(r) and not (_pin.has_area() and r.intersects(_pin)):
+			if room.encloses(r) and not (_pin.has_area() and r.intersects(_pin)) and not r.intersects(_door):
 				m.tag.position = r.position.round()
 				continue
 			m.side = &"down"
 		if m.side == &"up":
-			m.tag.position = Vector2(c.x - w.x * 0.5, _hull.position.y - LEAD - w.y)
+			m.tag.position = Vector2(c.x - w.x * 0.5, _drawn.position.y - LEAD - AIR - w.y)
 			up.append(m)
 		else:
-			m.tag.position = Vector2(c.x - w.x * 0.5, _hull.end.y + LEAD)
+			m.tag.position = Vector2(c.x - w.x * 0.5, _drawn.end.y + LEAD + AIR)
 			down.append(m)
 		m.tag.position = clamp_into(Rect2(m.tag.position, w), room).position.round()
 	_spread(up, room, -1.0)
@@ -657,7 +822,7 @@ func _free(m: Mark, room: Rect2) -> void:
 		lanes.append([m.side, k])
 		lanes.append([other, k])
 	for lane: Array in lanes:
-		var y := _hull.position.y - LEAD - w.y if lane[0] == &"up" else _hull.end.y + LEAD
+		var y := _drawn.position.y - LEAD - AIR - w.y if lane[0] == &"up" else _drawn.end.y + LEAD + AIR
 		y += (-1.0 if lane[0] == &"up" else 1.0) * float(lane[1]) * (w.y + 4.0)
 		for k in range(0, 60):
 			for sgn: float in [1.0, -1.0]:
@@ -669,7 +834,8 @@ func _free(m: Mark, room: Rect2) -> void:
 
 
 func _clear_at(m: Mark, r: Rect2, room: Rect2) -> bool:
-	if not room.encloses(r) or r.intersects(_hull) or (_pin.has_area() and r.intersects(_pin)):
+	if not room.encloses(r) or r.intersects(_drawn.grow(AIR)) or (_pin.has_area() and r.intersects(_pin)) \
+			or r.intersects(_door):
 		return false
 	if event_tag != null and event_tag.is_inside_tree() and r.intersects(event_tag.get_rect()):
 		return false
@@ -711,7 +877,7 @@ func _dodge(m: Mark, room: Rect2) -> void:
 	moves.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
 	for dx in moves:
 		var r := Rect2(t.position + Vector2(dx, 0.0), t.size)
-		if not room.encloses(r):
+		if not room.encloses(r) or r.intersects(_door):
 			continue
 		var clear := true
 		for o in _marks:
@@ -764,7 +930,7 @@ func _lay_stack(room: Rect2, taken: Array[Rect2]) -> void:
 	if loot.is_empty() and _rows.is_empty():
 		return
 	var cx := _hull.get_center().x
-	var y := _hull.position.y - 10.0
+	var y := _drawn.position.y - 10.0
 	if event_tag != null:
 		cx = _off_event_tag(loot, cx, y, room)
 	# (over the labels standing over the hull, the bridge's among them: nothing under another)
@@ -801,14 +967,16 @@ func _lay_stack(room: Rect2, taken: Array[Rect2]) -> void:
 func _lay_event_tag(room: Rect2, taken: Array[Rect2]) -> void:
 	# (labels can give way to the event tag, `_free`; the ships, the HUD and the goal line cannot)
 	var soft := taken.duplicate()
-	var keep: Array[Rect2] = [_hull]
+	var keep: Array[Rect2] = [_drawn]
 	if Router.hud != null and Router.hud.goal != null and Router.hud.goal.is_visible_in_tree():
 		keep.append(get_global_transform().affine_inverse() * UiRect.of(Router.hud.goal))
 	keep.append_array(_others)
+	if _door.has_area():
+		keep.append(_door)
 	var at := _pin
 	if not at.has_area():
 		# no one talks: over your ship and what is on it
-		at = _hull
+		at = _drawn
 		for t in taken:
 			at = at.merge(t)
 	keep.append(at)
@@ -990,8 +1158,12 @@ func _draw() -> void:
 		var live := _part_rect(m.part, hull) if hull.has_area() else m.rect
 		m.drawn = live
 		var hot := k == _hover and _on_ship > 0.0
-		var a := (HOT_A if hot else DIM_A) * _in
-		draw_brackets(self, live.grow((1.0 - _in) * SETTLE_PX), Color(UITheme.MARK, a))
+		var a := (HOT_A if hot else lerpf(DIM_A, HOT_A, m.tag.cue)) * _in
+		var bc := UITheme.MARK
+		if m.tag.danger and not hot:
+			bc = DANGER
+			a = (0.55 + 0.4 * Tag.pulse()) * _in
+		draw_brackets(self, live.grow((1.0 - _in) * SETTLE_PX), Color(bc, a))
 		if _on_ship > 0.0:
 			_draw_leader(m, Color(UITheme.MARK, (0.8 if hot else 0.4) * _in * _on_ship))
 
@@ -1085,6 +1257,17 @@ class Tag extends Control:
 	var rows: Array = []
 	var icon: Dictionary = {}
 	var edge := UITheme.MARK
+	## The tutorial's cue on it (0..1): the pointing look's light, breathing (`Hints`).
+	var cue := 0.0
+	## A danger tag: red, its edge pulsing, on every run.
+	var danger := false
+	## The SECTOR LOOT door (`LootDoor`): a loot word at twice the size, every pixel doubled.
+	var big := false
+
+	## A danger tag's pulse now, 0..1 (the game's clock, so a film plays it at true speed).
+	static func pulse() -> float:
+		return 0.5 - 0.5 * cos(TAU * GameClock.now() / ShipChoices.PULSE_S)
+
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		focus_mode = Control.FOCUS_NONE
@@ -1101,7 +1284,8 @@ class Tag extends Control:
 			lines.append(note)
 		var top := ShipChoices.ink_of(lines[0]).x
 		var bot := ShipChoices.ink_of(lines[lines.size() - 1]).y
-		return floorf((size.y - top - float(lines.size() - 1) * LINE - bot) * 0.5)
+		var h := size.y / (2.0 if big else 1.0)
+		return floorf((h - top - float(lines.size() - 1) * LINE - bot) * 0.5)
 
 	const LINE := 11.0
 
@@ -1118,7 +1302,7 @@ class Tag extends Control:
 			w = maxf(w, f.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS).x)
 		var extra := 11.0 if note != "" else 0.0
 		if loot:
-			return Vector2(ceilf(w) + 12.0, 16.0)
+			return Vector2(ceilf(w) + 12.0, 16.0) * (2.0 if big else 1.0)
 		return Vector2(ceilf(w) + 12.0, (27.0 if cost != "" else 16.0) + extra)
 
 	func _gui_input(e: InputEvent) -> void:
@@ -1141,23 +1325,35 @@ class Tag extends Control:
 		var r := Rect2(Vector2.ZERO, size)
 		var b0 := baseline()
 		if loot:
-			ShipChoices.draw_brackets(self, r, Color(UITheme.MARK, ShipChoices.HOT_A if hot else ShipChoices.DIM_A))
+			# (big: the same look drawn at 2x, so the 8 px face lands on FS_HEAD's 16 and every line is 2 px)
+			var k := 2.0 if big else 1.0
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
+			ShipChoices.draw_brackets(self, Rect2(r.position, r.size / k), Color(UITheme.MARK, ShipChoices.HOT_A if hot else ShipChoices.DIM_A))
 			draw_string(f, Vector2(6, b0), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, UITheme.HOT)
+			draw_set_transform(Vector2.ZERO)
 			return
-		draw_rect(r, Color(ShipChoices.FILL, 0.92 if hot else 0.75))
-		if hot:
-			var e := Color(UITheme.MARK, 0.9)
+		var lit := 1.0 if hot else cue
+		draw_rect(r, Color(ShipChoices.FILL, 0.92 if danger else lerpf(0.75, 0.92, lit)))
+		if lit > 0.0 or danger:
+			var e := Color(UITheme.MARK, 0.9 * lit)
+			if danger and not hot:
+				e = Color(ShipChoices.DANGER, 0.5 + 0.5 * pulse())
 			draw_rect(Rect2(0, 0, size.x, 1), e)
 			draw_rect(Rect2(0, size.y - 1, size.x, 1), e)
 			draw_rect(Rect2(0, 0, 1, size.y), e)
 			draw_rect(Rect2(size.x - 1, 0, 1, size.y), e)
-		var vi := ShipChoices.WHITE if hot else Color(ink, 0.8 if live else 0.5)
+		var vi := ShipChoices.WHITE if hot else Color(ink, 0.8 if live else 0.5).lerp(ShipChoices.WHITE, cue)
+		if danger and not hot:
+			vi = ShipChoices.DANGER.lightened(0.15)
 		draw_string(f, Vector2(6, b0), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, vi)
 		var y := b0
 		if cost != "":
 			# the price and the odds stay legible on a dim label: danger is read at a glance
 			y += LINE
-			draw_string(f, Vector2(6, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, Color(cost_ink, 1.0 if hot else 0.85))
+			var ci := Color(cost_ink, 1.0 if hot else 0.85)
+			if danger:
+				ci = UITheme.ICE if hot else Color(UITheme.ICE, 0.9)
+			draw_string(f, Vector2(6, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, ci)
 		if note != "":
 			y += LINE
 			draw_string(f, Vector2(6, y), note, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, UITheme.WARN)

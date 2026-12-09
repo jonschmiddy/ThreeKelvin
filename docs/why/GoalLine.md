@@ -5,23 +5,16 @@ The reasoning behind `tkg/scripts/ui/GoalLine.gd`, moved out of the code verbati
 Above `const GOAL := "GOAL: REACH THE CORE"`:
 
 ```text
-THE GOAL, ALWAYS, AND THE NEXT STEP WHILE ONE IS PENDING (tutorial direction
-B, "learn by doing", Jon Oct 17). Two quiet lines under the HUD:
+THE GOAL, ALWAYS (tutorial direction B, "learn by doing", Jon Oct 17). One
+quiet line under the HUD:
 
   GOAL: REACH THE CORE
-  Open STARCHART. Pick a star in range, then JUMP.
 
-The second line only while a step is pending, with the HUD tab it names
-outlined (`cue`). The tour that used to say the goal once, for three seconds,
-is gone; this says it for as long as a run lasts.
-
-THE STEPS, each done once per profile (`Hints.STEPS`, `[hints] step_*`,
-cleared by REPLAY TUTORIAL), and only where the hints are on (`Hints.enabled`,
-so never under a harness that did not ask):
-  step_jump   no jump made yet: open STARCHART, pick a star, JUMP. Done at the
-              first jump.
-  step_event  after it, in a system with an event open: click one, then GO.
-              Done when an event's band is up on LOCAL.
+The tour that used to say the goal once, for three seconds, is gone; this
+says it for as long as a run lasts. Nothing stands under it now: the steps
+that did (Oct 17) gave way to the shakedown slip (Dec 8), and Jon removed the
+slip the same day ("Remove the shakedown list"). The ship's stall cues
+(`Hints`) do that job.
 
 HOSTED BY THE HUD (`HudBar`) and drawn beside it, in the HUD's own column
 after the screens, so it is over the picture and under the escape menu. It
@@ -36,20 +29,11 @@ only with the top plate ("Can we make it smooth animation as it drops down
 or up"): on a move between LOCAL and the map or the chart it slides down or
 up as the plate slides on or off, on the plate's own curve (`drop`, read off
 its `PanelSlide`), in whole pixels; between the map and the chart it stays.
-The step's line, while one is pending, directly under it (`step_at`), and
-A.S.H.'s box under both, the three as one group.
-
-SAID ONCE, NOT TWICE (Jon, Oct 20, "twice:hide"): while A.S.H. has a step to
-say, or is saying it, the step's line is not shown; when she has finished it
-comes back as the quiet reminder, "slowly pop in all smooth like": a fade
-over `APPEAR_S` with a small settle up from `APPEAR_DY` px, eased, in whole
-pixels, on the game's clock. Its room is kept all the while (`stack_rect`),
-so nothing moves when it comes back; a step changing while she talks keeps
-it hidden until she is done with that one too. Both have the
-step's dim backing: they stand over the picture. The two lines' room is kept
-whether a step is pending or not (`stack_rect`), so A.S.H., who keeps off it,
-is never sent away by a step arriving. `-- sheet=GoalTest` holds both clear
-of everything on every screen they show on (`avoid_rects` lists what that is).
+A.S.H.'s box under it, the two as one group. It has a dim backing: it
+stands over the picture. Its room (`stack_rect`) is the line with the badge
+at its widest, so A.S.H., who keeps off it, never moves as the jumps go by.
+`-- sheet=GoalTest` holds it clear of everything on every screen it shows on
+(`avoid_rects` lists what that is).
 
 IT IS NOT A CONTROL, and does not look like one: no plate, no edge, no hover,
 no hand; it ignores the mouse, so a click goes through it. It stays up
@@ -64,7 +48,7 @@ capitals' middle (`badge_at`): the eye that wakes as the boss at the core
 grows. It is part of the line: it shows when the line shows, fades and slides
 with it, and its room is the line's (`size`, `stack_rect`), so what keeps off
 the goal keeps off the badge. It is 15 px tall to the goal's 13, so the
-step's line stands 2 px lower than it did (`_line_h`). Its arrival plays
+line's room is 15 px (`_line_h`). Its arrival plays
 here, once a rise in its count: on the first frame the line is fully up
 after it (`RunState.custodian_seen`), and until then it holds the count last
 shown.

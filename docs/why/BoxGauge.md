@@ -86,3 +86,12 @@ glance — rounding up hid the first 10% of damage behind a full-looking bar.
 The floor of one means a ship on 1 of 40 still draws a cell, because an empty
 gauge has to mean destroyed and nothing else.
 ```
+
+## Spend blink
+
+Dec 8 (tutorial rebuild, the stranger's-eye fixes Jon kept): while a card is
+held, the ENERGY cells it will spend blink, the top ones of the lit cells, so
+the cost on the card and the cells it takes read as one thing. The blink is
+driven by `_process` delta while a spend is set, and only then; set to 0 when
+the card is put down or played (`SectorScreen._sync_spend`). Every run,
+TUTORIAL OFF too: it is the gauge's own look, not a cue.

@@ -91,5 +91,5 @@ look's icons come out lighter but not loud (checked at 2x), and a per-look ink w
 KEY, which redraws only when built, a step behind a change in Settings.
 An aside on the evidence: stills filmed with --write-movie through render.sh came out
 softer again than the game (a DockFilm frame's sharpest edges about half a root capture's), so
-the tube is judged on root-texture captures (MapFlyShot) and the shader's own maths.
+the tube is judged on root-texture captures (MapFlyShot, since retired) and the shader's own maths.
 ```

@@ -147,11 +147,66 @@ hold in a panel to the left?", "The hold AND the stats can go in the left
 panel maybe?", "maybe we don't need the bottom drawer?", "no right panel",
 "the hold on top and the attributes on the bottom"): the ship's name, its
 hold at the hold's own cell size -- every row of every hull's hold on screen
--- its numbers, then DONE. The cutaway's full
-height (it ends above LOCAL's bottom bar, whose SECTOR LOOT opens this
-system's own pile in a popup here); it slides in from the left with the
-push-in.
+-- its numbers, then DONE. From the cutaway's top down to DONE, never past
+LOCAL's bottom bar (whose SECTOR LOOT opens this system's own pile in a popup
+here); it slides in from the left with the push-in.
 ```
+
+Dec 9 (Jon: "Let's remove the descriptions of each of the perks to a hover.
+That way all the sections get more space. Way more space to breathe." and
+"double the size of the ship name and the ship renaming icon"):
+
+- THE PERKS are rows only: name, where it comes from, and the rule on the
+  row's own hover (`Widgets.perk_row`, `ShipScreen.fill_perks`). No rule is
+  ever hidden for room any more, so `RULE_AIR`, `perk_rules` and
+  `rule_height` are gone.
+- THE GAPS: three now, `_gap_a` under the hold, `_gap_b` over the perks
+  and `_gap_c` over DONE. `_fit_gaps` gives each a third of the panel's spare
+  height, so the spacer over DONE takes only the 0 to 2 px a third leaves
+  (capped at 14 px since, below).
+- R TO ROTATE shows only while a part is in hand, picked up or dragged
+  (Jon, Dec 9: "Just have it so when a player is holding and dragging a
+  module have it show 'R TO ROTATE'"; `keys_now`). R still turns a hold part
+  under the pointer too, with no line for it. The key is `Keys.describe`'s,
+  so a rebinding shows. There is no flip key any more (Jon, Dec 9: "You can
+  remove F actually. Since we have it coded in to flip."): parts are drawn
+  facing the right way, and `ModuleData.flipped` stays only so old saves
+  draw as they were. The line lies over the gap under the hold grid with
+  the gap's rule hidden under it (`Rule.lay`, `_sync_cover`), so nothing
+  moves when it comes. The toasts ("NO ROOM IN THE HOLD FOR ...", "STORED
+  ...") use the same spot and win over it while they last.
+- THE NAME is FS_HEAD, twice the panel's FS_BODY, and the pencil's mark
+  is as tall as its capitals, ten pixels redrawn at that size
+  (`NameEdit.follow`), its box 34x22 to hit. The widest hull name, MEDIUM FRAME, is 125 px of the panel's 260.
+  A name of your own can be 24 letters (`ShipScreen.NAME_MAX`), wider than
+  the panel at this size: `_fit_name` sizes the name to what the rest of the
+  panel leaves beside the pencil and cuts it with dots, so the name never
+  widens the panel.
+
+A SAFETY NET for the perks (Jon, Dec 9: "if it gets SUPER long or busy .. we
+can have a scroll section for the perks?"): the rows sit in a `ScrollContainer`
+(`_perk_scroll`) as tall as all of them, so on every real hull (four perks at
+most) nothing scrolls and no bar shows. Only where the rows would leave the
+three gaps under `SCROLL_AT` px each does `_fit_gaps` shorten it; the rest then
+scroll under the wheel with the theme's thin `VScrollBar`, every row still
+there and still its hover. `-- cutawaytest perks` forces eight.
+
+THE PANEL ENDS UNDER DONE (Jon, Dec 9, asked "Is it possible to dynamically
+scale the sections so there aren't lots of dead space in between the
+sections?" and shown three ideas, picked B: "panel shrinks to fit: tight 14 px
+gaps, and the panel ends right under DONE"). The gaps share the spare height
+up to `GAP_CAP` (14 px) each and `_panel_h` makes the panel no taller than
+what it holds, so below DONE is the sky. In the game's type at LOCAL's 491 px:
+Korvan light C 14 px gaps and a 331 px panel, medium C 14 and 371, the fullest
+(Probate's heavy S, a malfunction lodged) 11 px and the view's full height, as
+before. The two he passed on: A, the sections growing (taller gauge rows, perk
+rows further apart), still left 29 px gaps on a light; C, the hold's cells at
+60 px, only fits a light's four columns.
+
+The ship for sale (`YardSaleView`) shares the perk rows, so its rules moved
+to the rows' hovers too, its name is FS_HEAD beside FOR SALE, and its spare
+height goes into its three ruled gaps up to `GAP_CAP`, the panel ending under
+TAKE IT.
 
 ## Cutaway popup
 
@@ -260,3 +315,38 @@ just before the scrim takes a fresh copy of everything drawn under the cutaway.
 The view is also unseen until `_measure` has placed it: for the one frame between its build and its first
 measure, its left panel and its copy of the ship stood at the screen's corner, which a 30 fps film caught.
 
+## The deck
+
+Jon, Dec 8: a deck viewer on your ship's zoomed view. It is the yard's: the same
+stack of three card backs in the manufacturer's colours (`DeckStack`) and the
+same fan of cards at the hand's size (`DeckStrip`), moved out of `YardInfo` so
+both screens draw one thing.
+
+THE DECK BLOCK (Jon, Dec 9: "Maybe we get rid of R turns F flips? And we just
+combine both of these into that section?"): under the gauges, `DECK_AIR` px
+below them, the stack at the left and, `DECK_SEP` px beside it, the mounts
+line broken into three short lines (MOUNTS 9 OF 9 / 19 CARDS / 4 CARDS A
+TURN). The row under the hold grid that held the stack and the keys' line is
+gone; its height went back into the gaps. Jon was shown two stacks and
+picked B ("the emblem on the cards is tuff"): ship select's (24x34 backs, the
+emblem, 41 px), without its own "N CARDS" line (`DeckStack.count` off), as the
+lines beside it count them; A was the `small` look. At LOCAL's 491 px the
+fullest panel (Probate's heavy S fitted, a malfunction lodged) keeps 11 px
+gaps with it, every perk row shown. DONE
+stands alone at the panel's foot. The count is
+the mounts line's "N CARDS", the deck a fight deals from (`DeckBuilder.build`:
+every fitted part's cards and one card per malfunction). It and ship select's
+stack read one count, `Run.deck_size`. Since Dec 8 nothing in it is free: the
+chassis's two Snap Shots are gone (Jon: "Only cards come from modules. None are
+just given for free.").
+
+POINTED AT, the deck fans over the ship's picture, right of the panel at rest
+(12 px in from it and from the right edge), in the middle of the view's height,
+over everything else in the view and taking no clicks. Thirteen cards across
+the picture's 676 px step 43 px apart: each card's left side and name show, as
+the yard's floor shows its ten. It goes when the pointer leaves.
+
+IT FOLLOWS THE SHIP: `_refresh` runs on every fit, lift, store and take, and
+hands the stack and the strip the deck again; the strip lays itself out again
+the next time it shows (at once if it is showing). `-- cutawaytest deck` checks
+it.

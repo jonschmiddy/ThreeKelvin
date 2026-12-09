@@ -420,7 +420,8 @@ ANOTHER MANUFACTURER'S CARD COSTS A HEAT ON A PROBATE HULL (Jon, Nov 29, 4A). Th
 card belongs to its part's manufacturer (`ModuleData.resolved_cards` stamps
 it, a shared card included: a Patch off a Korvan part is Korvan's). An
 unbranded or yard part's card carries no manufacturer and is never foreign;
-nor is a malfunction or the chassis's Snap Shot.
+nor is a malfunction. (The chassis's two free Snap Shots are gone, Dec 8: every
+card comes from a part.)
 
 One door, `heat_now`, read by everything that charges or shows a card's heat:
 the resolver's heat and Flashpoint test, `net_heat` and `shown_heat` (the

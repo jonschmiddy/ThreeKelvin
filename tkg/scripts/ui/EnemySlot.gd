@@ -432,6 +432,8 @@ func _gui_input(e: InputEvent) -> void:
 		var on := _dead and opened.is_valid() and _on_hull(mm.position)
 		if on != _wreck_on:
 			_wreck_on = on
+			if mark != null and is_instance_valid(mark):
+				(mark.material as ShaderMaterial).set_shader_parameter("col", Color(UITheme.FLARE, 1.0 if on else _cue))
 			sync_mark()
 		return
 	if not _dead:
@@ -926,7 +928,21 @@ func aimable(c: CardData) -> bool:
 ## The outline shows on an openable wreck under the pointer (C1: a wreck used to change
 ## only the cursor); the aim keeps its brackets.
 func mark_wanted() -> bool:
-	return _wreck_on and _dead and opened.is_valid()
+	return (_wreck_on or _cue > 0.0) and _dead and opened.is_valid()
+
+
+## The tutorial's cue on this wreck (0..1, `Hints`): the hover's ember corners, breathing.
+func set_cue(k: float) -> void:
+	if k == _cue:
+		return
+	_cue = k
+	sync_mark()
+	if mark != null and is_instance_valid(mark):
+		var a := 1.0 if _wreck_on else k
+		(mark.material as ShaderMaterial).set_shader_parameter("col", Color(UITheme.FLARE, a))
+
+
+var _cue := 0.0
 
 
 ## The pointer's last place on this slot, for the wreck's outline.

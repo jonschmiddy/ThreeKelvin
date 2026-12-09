@@ -1094,6 +1094,17 @@ under each and the same label line, so the two sides mirror. The left keeps
 ENERGY, TURN and DRAW exactly as they were (pick 3: "I like it as it was");
 the slack above the draw pile is the difference between the two top blocks.
 
+Dec 8 (Jon, Heat A, then "END TURN -3 HULL +2 HEAT or something"): END TURN
+says what ending the turn costs, a line each, hull first: END TURN, -N HULL,
++N HEAT, a part that is 0 left out (`end_words`, from `Combat.end_turn_costs`).
+Two lines fit the 32 as they are, and Jon liked that look, so it is kept. Three
+needed 35, so only then the button's `line_spacing` drops by 2, which brings
+them to 31 and the button stays 32 (`HintTest` measures all four states).
+Its hover is a small table, a row per cause (Overheat, Brace, each held card by
+its own name) and its amount with the signs in one column, over the usual
+sentence. Spaces cannot line the signs up in the pixel font, so it is a custom
+tooltip with a GridContainer (`EndTurnButton.table`), in the perk hover's look.
+
 Inside `_build_hand()`, above `var left := VBoxContainer.new()`:
 
 ```text
@@ -1782,6 +1793,23 @@ number. It holds what the SCREEN shows back until the eye has been shown why:
     finished (`_check_ending`), lowering the hand into LOCAL's band.
 ```
 
+## The beat
+
+Jon, Dec 8, after the tutorial films: "Once you press end turn. Give a short beat before the enemy
+ships attack." `TURN_BEAT_S` (0.6 s to start) sits in the playback, never in `Combat`, which still
+resolves the whole turn on the click. The order on screen: your own costs at once, together (each burn
+its own stacked line, `_show_burns`; the HUD's heat jumps to what the junk and Brace added, the heat
+END TURN said); then the beat; then the enemy's first move. A turn with no enemy move after your costs
+(an overheat that kills you) has no beat. A failed exit's turn keeps its old pacing: its panel's
+CONTINUE was the pause.
+
+In a shared fight END TURN charges you at once (nothing is held, as before), and the enemy's turn comes
+later over the wire, one swing at a time, each already taken off `Run` as it arrives (`Combat._on_swing`).
+The first shot at you starts the hold (`_hold_shared`), showing the hull and heat your END TURN left
+(`_shared_pre`); once the turn has moved on (`combat.waiting` false, at most `SHARED_WAIT_S`) it plays
+as END TURN's does, the beat first. A partner's shots while you wait are not held. Nothing new crosses
+the wire. `-- sheet=TurnBeatTest` holds both.
+
 ## Exit buttons
 
 Above `func _ask_exit(title: String, ink: Color, edge: Color, said: String,`:
@@ -2074,30 +2102,30 @@ view back ("I really liked the old view for pointing a card at an enemy"),
 so the class above is the one from main, moved to `AimLine.gd` unchanged.
 The armed card's frame went orange (FLARE) with it, at his word.
 
-## Dim the rest
+## END TURN, the only move
 
-Above `var _dim: DimScrim = null`:
+Above `var _only_on := false`:
 
 ```text
 STRIPPED-DOWN UI C2 (Jon, Nov 9, from Shroom and Gloom): when one move is
-the only one that makes sense, everything else steps back and that one
-lights. In a fight the case is the end of your turn: nothing in the hand you
-can pay for, no card held, nothing being asked. Then the whole screen, HUD
-and goal line included, dims to UITheme.DIM round END TURN, which goes to
-the ember plate every commit button wears, dark text on it. A move coming
-back (a new turn, a drawn card you can play) lifts it.
+the only one that makes sense, that one lights. In a fight the case is the
+end of your turn: nothing in the hand you can pay for, no card held,
+nothing being asked, nothing playing out, no panel over the board. A move
+coming back (a new turn, a drawn card you can play) puts it back.
 
-HOW IT IS DRAWN. A CanvasLayer at 5 (under the pause menu's 10, over the
-HUD) holds one Control that ignores the mouse and paints VOID at alpha 0.6
-in four rects round END TURN's global box: the hole IS the button, so a
-click there is a click on it and nothing was moved or re-parented
-(dont-move-what-can-be-clicked). The box is read every frame, since the
-band breathes and the button with it. It fades over 0.25 s (reduced motion:
-at once), and the state is read every frame in _process rather than hooked
-at the dozen places it changes, which is cheap (a hand) and cannot miss one.
+THE DIM IS GONE (Jon, Dec 8). Until then the whole screen, HUD and goal
+line included, dimmed round END TURN. It hid the board at the moment you
+want to read it (what the enemy is about to do, your hull and heat), so
+now only END TURN changes and nothing else on screen does. It wears the
+ember plate every commit button wears when pressed, with dark text (VOID on
+EMBER, about 6:1). The button's own margins are kept, so it does not grow,
+and its one to three lines (END TURN, then a hull cost, then a heat cost)
+sit where they did at 68x32. Jon, Dec 9, picked this look (A, solid orange)
+over B (the stall cue's breathing mark round the button), and B is gone.
 
-The old A.S.H. line for this moment (the endturn lesson) still plays; the
-dim is the in-world cue the tutorial pass (B1-B3) can later lean on.
+The state is read every frame in _process rather than hooked at the dozen
+places it changes, which is cheap (a hand) and cannot miss one. Nothing
+moves or is re-parented (dont-move-what-can-be-clicked).
 ```
 
 THE READOUT IS GONE FROM THE HAND (Nov 9, stripped-down UI T2, Jon's pick):

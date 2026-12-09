@@ -32,56 +32,48 @@ func _run() -> void:
 	var g := _goal()
 	if not _ok("the goal line exists, hosted by the HUD", g != null):
 		return _finish()
-	_check(g, "LOCAL at launch", "Open STARCHART. Pick a star in range, then JUMP.")
-	_ok("LOCAL at launch: the STARCHART tab is outlined (cue %s)" % g.get("cue"),
-		g.get("cue") == &"chart" and Router.hud.tab_rect(&"chart").size != Vector2.ZERO)
+	_check(g, "LOCAL at launch")
 	_not_pressable(g)
 
-	# ---- the chart
+	# ---- the chart and the start system's map
 	Router.show_starchart()
 	await Harness.frames(_tree, 40)
-	_check(g, "the chart", "Pick a star in range, then JUMP.")
-	_ok("the chart: no tab outlined (you are on it)", g.get("cue") == &"")
-
-	# ---- the start system's map: the jump is still the step
+	_check(g, "the chart")
 	Router.show_system()
 	await Harness.frames(_tree, 40)
-	_check(g, "the start system's map", "Open STARCHART. Pick a star in range, then JUMP.")
+	_check(g, "the start system's map")
 
-	# ---- the first jump, to a neighbour with an event open
+	# ---- the first jump
 	var to := _neighbour_with_events()
 	if not _ok("a neighbour in range with an event in it", to != null):
 		return _finish()
 	Router.commit_jump(to.index, true)
 	await Harness.frames(_tree, 60)
 	_ok("jumped (%d jump, on %s)" % [Run.jumps, _name(Router.current)], Run.jumps == 1)
-	_ok("the jump step is done for good", Hints.seen(&"step_jump"))
 	Router.show_system()
 	await Harness.frames(_tree, 40)
-	_check(g, "the map after the first jump", "Click an event, then GO.")
+	_check(g, "the map after the first jump")
 	Router.show_local()
 	await Harness.frames(_tree, 40)
-	_check(g, "LOCAL after the first jump", "Open SECTOR. Click an event, then GO.")
-	_ok("LOCAL after the first jump: the SECTOR tab is outlined", g.get("cue") == &"sector")
+	_check(g, "LOCAL after the first jump")
 
-	# ---- an event's band up on LOCAL: that step is done; the line keeps off it
+	# ---- an event's band up on LOCAL: the line keeps off the band
 	var sc := Router.current as SectorScreen
 	var oi := _open_event(Run.node_at())
 	if _ok("an event to open here", sc != null and oi >= 0):
 		sc._events.open(oi)
 		await Harness.frames(_tree, 30)
-		_check(g, "LOCAL with an event's band up", "")
-		_ok("the event step is done for good", Hints.seen(&"step_event"))
+		_check(g, "LOCAL with an event's band up")
 		sc._events.not_now()
 		await Harness.frames(_tree, 20)
-		_check(g, "LOCAL after NOT NOW", "")
+		_check(g, "LOCAL after NOT NOW")
 
 	# ---- a fight
 	Router.start_combat(DB.enemies[&"cutter"], [], false, false)
 	await Harness.frames(_tree, 60)
 	sc = Router.current as SectorScreen
 	if _ok("a fight is up", sc != null and sc.fighting()):
-		_check(g, "a fight", "")
+		_check(g, "a fight")
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
@@ -106,13 +98,12 @@ func _run() -> void:
 		main.toggle_menu(false)
 		await Harness.frames(_tree, 5)
 
-	# ---- steps off under a harness that did not ask for hints; GOAL stays
+	# ---- under a harness that did not ask for hints, GOAL stays
 	Hints.forced = false
 	Hints.reset()
 	Router.show_local()
 	await Harness.frames(_tree, 40)
-	_ok("hints off: GOAL still shows, with no step under it (step \"%s\")" % _step_text(g),
-		g.visible and _goal_text(g) == "GOAL: REACH THE CORE" and _step_text(g) == "")
+	_ok("hints off: GOAL still shows", g.visible and _goal_text(g) == "GOAL: REACH THE CORE")
 	_finish()
 
 
@@ -128,17 +119,13 @@ func _goal_text(g: Control) -> String:
 	return (ls[0] as Label).text if ls.size() > 0 else ""
 
 
-func _step_text(g: Control) -> String:
-	var ls := g.find_children("*", "Label", true, false)
-	return (ls[1] as Label).text if ls.size() > 1 and (ls[1] as Label).visible else ""
-
-
-## Up, saying GOAL and `step`, and clear of everything on this screen.
-func _check(g: Control, where: String, step: String) -> void:
+## Up, saying GOAL with nothing under it, clear of everything here.
+func _check(g: Control, where: String) -> void:
 	if not _ok("%s: the goal line is up" % where, g.is_visible_in_tree() and g.modulate.a > 0.99):
 		return
-	_ok("%s: GOAL: REACH THE CORE, and the step \"%s\" (has \"%s\")" % [where, step, _step_text(g)],
-		_goal_text(g) == "GOAL: REACH THE CORE" and _step_text(g) == step)
+	var room := GoalLine.stack_rect(Router.current)
+	_ok("%s: GOAL: REACH THE CORE, nothing under it (%s in its room %s)" % [where, g.size, room],
+		_goal_text(g) == "GOAL: REACH THE CORE" and g.size.y <= room.size.y)
 	var r := Rect2(g.global_position, g.size)
 	var screen := g.get_viewport_rect()
 	_ok("%s: inside the picture (%s)" % [where, r], screen.encloses(r) and r.size.x > 10.0)
@@ -164,21 +151,6 @@ func _check(g: Control, where: String, step: String) -> void:
 		_ok("%s: below the top plate (top %.0f, the plate's bottom %.0f), 4 px into the picture's top left (%s)" % [where,
 			r.position.y, bar.get_global_rect().end.y if bar != null else -1.0, pr.position],
 			bar != null and r.position.y >= bar.get_global_rect().end.y and r.position == pr.position + Vector2(4, 4) and pr.encloses(r))
-	# and the step's line, while one is pending, boxed the same, directly under
-	# the goal on every screen
-	var sr: Rect2 = g.call("step_rect") if g.has_method("step_rect") else Rect2()
-	if sr.size != Vector2.ZERO:
-		_ok("%s: the step's line directly under the goal (%s, the goal %s)" % [where, sr.position, r],
-			sr.position == Vector2(r.position.x, r.end.y + 1.0))
-		var shits: Array[String] = []
-		for pair in boxes(Router.current):
-			var b2: Rect2 = pair[1]
-			if b2.size.x > 0.0 and b2.size.y > 0.0 and sr.intersects(b2):
-				shits.append("%s %s" % [pair[0], b2])
-		var inner2: Control = Router.current.get("_chart") if Router.current is StarchartScreen else (Router.current.get("_frame") if Router.current is SystemMapScreen else null)
-		if inner2 != null and sr.intersects(inner2.get_parent_control().get_global_rect()) and not inner2.get_global_rect().encloses(sr):
-			shits.append("the picture's frame")
-		_ok("%s: the step's line clear of everything (%s)" % [where, "nothing under it" if shits.is_empty() else ", ".join(shits)], shits.is_empty() and screen.encloses(sr))
 	var hits: Array[String] = []
 	# the map's and the chart's frame: off it, or wholly inside its picture
 	var inner: Control = null

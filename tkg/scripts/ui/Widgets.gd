@@ -167,8 +167,8 @@ static func hull_row(h: HullData, label: String, price: int,
 			buttons.add_child(_btn("LEAVE IT", on_action.bind("leave_hull", h)))
 	return panel
 
-static func _btn(text: String, action: Callable, click: bool = true) -> Button:
-	var b := Button.new()
+static func _btn(text: String, action: Callable, click: bool = true, into: Button = null) -> Button:
+	var b := into if into != null else Button.new()
 	b.text = text
 	# The reticle closes on `CURSOR_POINTING_HAND`; Godot's Button default is the plain arrow.
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -185,9 +185,10 @@ static func _btn(text: String, action: Callable, click: bool = true) -> Button:
 	return b
 
 ## `click` false for a button whose action already makes its own sound, so the
-## two do not stack: the HUD's page tabs, which the screen change answers.
-static func button(text: String, action: Callable, click: bool = true) -> Button:
-	return _btn(text, action, click)
+## two do not stack: the HUD's page tabs, which the screen change answers. `into`: a Button
+## of a class of its own to set up (END TURN's `EndTurnButton`), not a new one.
+static func button(text: String, action: Callable, click: bool = true, into: Button = null) -> Button:
+	return _btn(text, action, click, into)
 
 ## THE BUTTON THAT COMMITS, in ember: the station's BUY and UNDOCK, the system
 ## map's GO. Every state is set: disabled, or a GO that cannot go looks like one
@@ -543,12 +544,15 @@ static func perk_source(h: HullData, pid: StringName) -> String:
 
 
 ## One perk on one row: its name left in amber, where it comes from right in muted ink. Both let the pointer
-## through, so the hover stays the caller's. The sale panel and your cutaway share it.
+## through to the row. The sale panel and your cutaway share it, and there the row's hover is the perk's rule
+## and nothing else (Jon, Dec 9: "remove the descriptions of each of the perks to a hover").
+## Why: docs/why/ShipScreen.md#perk-corner
 static func perk_row(h: HullData, pid: StringName) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pd: Dictionary = DB.hull_perks.get(pid, {})
+	row.mouse_filter = Control.MOUSE_FILTER_STOP
+	row.tooltip_text = tip(str(pd.get("text", "")))
 	var nm := UITheme.body(str(pd.get("name", "")).to_upper(), UITheme.EMBER, UITheme.FS_SMALL)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(nm)

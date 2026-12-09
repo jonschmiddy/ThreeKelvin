@@ -93,8 +93,10 @@ func _local_layout() -> void:
 	_ok("as released: LOCAL has no shelf under the view (no quiet strip, no line on a bar)",
 		sc.get("_quiet_holder") == null and sc.get("_drawer") == null and sc.find_child("HereLine", true, false) == null)
 	var ov := d.get("_ship") as ShipChoices if d != null else null
-	_ok("as released: the event drawer is your ship's (%s), SCAN SECTOR on the bridge" % ov,
-		ov != null and ov.find_child("ScanSector", false, false) != null)
+	# (PLOT A JUMP in its place when nothing is left here, Dec 8)
+	_ok("as released: the event drawer is your ship's (%s), the way on on the bridge" % ov,
+		ov != null and (ov.find_child("ScanSector", false, false) != null
+			or ov.find_child("PlotJump", false, false) != null))
 	if n == null:
 		return
 	# (an event of its own to open, the first one on the table)

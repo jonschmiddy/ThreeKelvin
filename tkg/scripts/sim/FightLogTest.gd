@@ -218,9 +218,8 @@ func _run() -> void:
 	var f := sc._fight_log
 	_ok("default: LOG is up and not pressed", f.button.is_visible_in_tree() and not f.button.button_pressed)
 	_ok("default: the log is hidden", not f.panel.is_visible_in_tree())
-	_ok("default: A.S.H., the goal line and the hints keep off LOG",
-		Ash.avoid_rects(sc).has(f.button.get_global_rect()) and GoalLine.avoid_rects(sc).has(f.button.get_global_rect())
-		and Hints._fight_avoid(sc, Router.hud.get_global_rect()).has(f.button.get_global_rect()))
+	_ok("default: A.S.H. and the goal line keep off LOG",
+		Ash.avoid_rects(sc).has(f.button.get_global_rect()) and GoalLine.avoid_rects(sc).has(f.button.get_global_rect()))
 
 	# 2. IT RECORDS WHILE HIDDEN
 	await _play_turn()
@@ -257,8 +256,7 @@ func _run() -> void:
 			moved.append(k)
 	_ok("clicked: nothing that can be clicked moved (%d checked)%s" % [before.size(), "" if moved.is_empty() else ": " + ", ".join(moved)],
 		moved.is_empty() and before.size() == after.size())
-	_ok("open: A.S.H., the goal line and the hints keep off the log",
-		Ash.avoid_rects(sc).has(f.panel.get_global_rect()) and Hints._fight_avoid(sc, Router.hud.get_global_rect()).has(f.panel.get_global_rect()))
+	_ok("open: A.S.H. keeps off the log", Ash.avoid_rects(sc).has(f.panel.get_global_rect()))
 	await _play_turn()
 	_ok("open: a new turn's lines come in (%s)" % f.shown_text().get_slice("\n", f.shown_text().count("\n")),
 		f.shown_text().contains("TURN 3"))

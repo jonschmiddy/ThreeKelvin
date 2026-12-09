@@ -1214,7 +1214,7 @@ func _goal_line() -> void:
 					stray += 1
 					if stray_why == "":
 						stray_why = "frame %d at %s, the plate %s" % [frames, r.position, "k %.3f -> %s" % [ps.k, GoalLine.place_at(ps.k)] if ps != null else "not sliding"]
-			# never on the plate or the HUD (the goal and the step's line)
+			# never on the plate or the HUD
 			var plate := Rect2()
 			var ps2 := GoalLine.plate_slide()
 			if ps2 != null:
@@ -1225,19 +1225,15 @@ func _goal_line() -> void:
 				if bar != null and bar.is_visible_in_tree() and bar.modulate.a > 0.0:
 					plate = bar.get_global_rect()
 			var hud := Router.hud.get_global_rect()
-			var sr: Rect2 = (gl as GoalLine).step_rect()
-			for x: Rect2 in [r, sr]:
-				if x.size == Vector2.ZERO:
-					continue
-				var hit := ""
-				if plate.size != Vector2.ZERO and x.intersects(plate):
-					hit = "the plate %s" % plate
-				elif x.intersects(hud):
-					hit = "the HUD"
-				if hit != "":
-					over += 1
-					if over_why == "":
-						over_why = "%s on %s at frame %d" % [x, hit, frames]
+			var hit := ""
+			if plate.size != Vector2.ZERO and r.intersects(plate):
+				hit = "the plate %s" % plate
+			elif r.intersects(hud):
+				hit = "the HUD"
+			if hit != "":
+				over += 1
+				if over_why == "":
+					over_why = "%s on %s at frame %d" % [r, hit, frames]
 			prev = r
 			if _settled() and i > 5:
 				break

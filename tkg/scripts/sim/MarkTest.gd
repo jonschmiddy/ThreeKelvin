@@ -190,21 +190,21 @@ func _fight() -> void:
 		sc._aim_view == null and not card.armed and not card.marked and not sc._aim_line.visible
 		and sc.combat.hand.has(card.card) and not slot._hot)
 
-	# C2: out of moves, everything but END TURN steps back
-	await _dim(sc, v)
+	# C2: out of moves, END TURN alone lights; nothing else on screen changes
+	await _only_move(sc, v)
 	# the wreck: outlined under the pointer once it can be opened
 	await _wreck(sc, v)
 
 
-## DIM THE REST (C2): with nothing playable on your turn the screen dims round END TURN, which
-## lights ember; nothing moves; a move coming back lifts it.
-func _dim(sc: SectorScreen, v: EncounterView) -> void:
-	print("
---- dim the rest")
+## END TURN, THE ONLY MOVE (C2; the dim gone, Jon, Dec 8): with nothing playable on your turn
+## END TURN alone changes, to the ember plate with dark text (Jon, Dec 9: A); no glass over the
+## screen, nothing moves; a move coming back puts it back.
+func _only_move(sc: SectorScreen, v: EncounterView) -> void:
+	print("\n--- END TURN, the only move")
 	var boxes_before: Array[Rect2] = _boxes(sc, v)
 	_rails(sc)
-	_ok("with a card to play, nothing is dimmed", not sc.dimmed())
-	# out of energy: dimmed exactly when no card in the hand is free
+	_ok("with a card to play, END TURN is plain", not sc.end_lit())
+	# out of energy: lit exactly when no card in the hand is free
 	var energy0 := sc.combat.energy
 	sc.combat.energy = 0
 	Sig.player_combat_state_changed.emit()
@@ -213,37 +213,94 @@ func _dim(sc: SectorScreen, v: EncounterView) -> void:
 	for c: CardData in sc.combat.hand:
 		if sc.combat.can_play(c):
 			free += 1
-	_ok("out of energy with %d free card(s) in hand: dimmed %s" % [free, str(sc.dimmed())], sc.dimmed() == (free == 0))
-	# an empty hand: END TURN is the one move
+	_ok("out of energy with %d free card(s) in hand: lit %s" % [free, str(sc.end_lit())], sc.end_lit() == (free == 0))
+	# an empty hand: END TURN is the one move. Every node there was before it lit, to find a glass.
 	var hand0: Array = sc.combat.hand.duplicate()
 	sc.combat.hand.clear()
 	Sig.hand_changed.emit()
+	await _frames(3)
+	var before := _all_nodes()
+	var mods := _shades(sc)
 	await _tree.create_timer(0.6).timeout
-	_ok("nothing in hand: the screen dims round END TURN", sc.dimmed() and sc._dim != null and sc._dim.visible
-		and sc._dim.alpha > sc._dim.ALPHA - 0.01)
-	_ok("the hole is END TURN's own box", sc._dim.hole == _end_button(sc).get_global_rect())
-	_ok("the glass takes no clicks", sc._dim.mouse_filter == Control.MOUSE_FILTER_IGNORE)
-	var nb := _end_button(sc).get_theme_stylebox("normal") as StyleBoxFlat
-	_ok("END TURN lights ember", nb != null and nb.bg_color == UITheme.EMBER
-		and _end_button(sc).get_theme_color("font_color") == UITheme.VOID and not _end_button(sc).disabled)
+	var b := _end_button(sc)
+	var nb := b.get_theme_stylebox("normal") as StyleBoxFlat
+	_ok("END TURN on the ember plate with dark text",
+		sc.end_lit() and nb != null and nb.bg_color == UITheme.EMBER
+		and b.get_theme_color("font_color") == UITheme.VOID and not b.disabled)
+	await _legible(sc, "lit")
+	var added := _all_nodes().filter(func(n: Node) -> bool: return not before.has(n))
+	_ok("no glass: not one node added while it lit (%d)" % added.size(), added.is_empty())
+	_ok("nothing else on screen changed shade (the screen, the hand's panel, the board)", _shades(sc) == mods)
 	_ok("nothing clickable moved", _boxes(sc, v) == boxes_before)
 	sc._playing = true
 	await _frames(3)
-	_ok("while the turn plays out, no dim", not sc.dimmed())
+	_ok("while the turn plays out, END TURN is plain", not sc.end_lit() and _end_button(sc).get_theme_color("font_color") != UITheme.VOID)
 	sc._playing = false
-	await _frames(3)
-	_ok("and back once it has", sc.dimmed())
 	# the hand and the energy back: a move again
 	sc.combat.hand.assign(hand0)
 	sc.combat.energy = energy0
 	Sig.hand_changed.emit()
 	Sig.player_combat_state_changed.emit()
 	await _tree.create_timer(0.6).timeout
-	var nb2 := _end_button(sc).get_theme_stylebox("normal") as StyleBoxFlat
-	_ok("a move comes back: the dim lifts and END TURN is plain again", not sc.dimmed()
-		and (sc._dim == null or not sc._dim.visible) and nb2 != null and nb2.bg_color != UITheme.EMBER
-		and _end_button(sc).get_theme_color("font_color") != UITheme.VOID)
+	var nb3 := b.get_theme_stylebox("normal") as StyleBoxFlat
+	_ok("a move comes back: END TURN is plain again", not sc.end_lit()
+		and nb3 != null and nb3.bg_color != UITheme.EMBER and b.get_theme_color("font_color") != UITheme.VOID)
 	_ok("and still nothing moved", _boxes(sc, v) == boxes_before)
+
+
+## END TURN's one, two and three lines (the longest costs) in look `tag`: the button stays its
+## 68x32, its words need no more than that, and the ink stands off the plate (4.5:1 or more).
+func _legible(sc: SectorScreen, tag: String) -> void:
+	var b := _end_button(sc)
+	var keep: Array[Combat.EndCost] = b.costs.duplicate()
+	var size0 := b.size
+	var bad: Array[String] = []
+	var sets: Array = [[], [Combat.EndCost.new("a", 12, 0)], [Combat.EndCost.new("a", 12, 0), Combat.EndCost.new("b", 0, 10)]]
+	for rows: Array in sets:
+		var typed: Array[Combat.EndCost] = []
+		typed.assign(rows)
+		sc.set_end_words(typed)
+		await _frames(2)
+		var need := b.get_minimum_size()
+		if not b.size.is_equal_approx(Vector2(68, 32)) or need.x > b.size.x + 0.5 or need.y > b.size.y + 0.5:
+			bad.append("%d line(s) need %s in %s" % [b.text.count("\n") + 1, need, b.size])
+	var plate := (b.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+	var ratio := _contrast(b.get_theme_color("font_color"), plate)
+	var typed0: Array[Combat.EndCost] = []
+	typed0.assign(keep)
+	sc.set_end_words(typed0)
+	_ok("%s: END TURN's one to three lines fit its 68x32 and read %.1f:1 on its plate (%s)" % [tag, ratio, "; ".join(bad) if not bad.is_empty() else "fit"],
+		bad.is_empty() and size0.is_equal_approx(Vector2(68, 32)) and ratio >= 4.5)
+
+
+static func _contrast(a: Color, b: Color) -> float:
+	var la := _lum(a) + 0.05
+	var lb := _lum(b) + 0.05
+	return maxf(la, lb) / minf(la, lb)
+
+
+static func _lum(c: Color) -> float:
+	var l := c.srgb_to_linear()
+	return 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+
+
+func _all_nodes() -> Array[Node]:
+	var out: Array[Node] = []
+	var stack: Array[Node] = [_tree.root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		out.append(n)
+		stack.append_array(n.get_children())
+	return out
+
+
+## The shades a dim would change: the screen's (the HUD is in it), the hand's panel's, the board's.
+func _shades(sc: SectorScreen) -> Array[Color]:
+	var out: Array[Color] = []
+	for c: CanvasItem in [sc, sc._hand_wrap, sc._view]:
+		out.append(c.modulate)
+		out.append(c.self_modulate)
+	return out
 
 
 func _end_button(sc: SectorScreen) -> Button:

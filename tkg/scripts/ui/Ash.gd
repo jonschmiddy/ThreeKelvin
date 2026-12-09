@@ -197,7 +197,7 @@ func intro_holds() -> bool:
 		return true
 	# THE BEAT after it, before the first lesson (less the step's own settle)
 	if _intro_end >= 0.0:
-		if GameClock.now() - _intro_end < INTRO_BEAT_S - Hints.SETTLE_S:
+		if GameClock.now() - _intro_end < INTRO_BEAT_S:
 			return true
 		_intro_end = -1.0
 	if not waiting.has(&"launch") or intro_said() or lesson != &"" or _next() != &"launch":
@@ -205,8 +205,6 @@ func intro_holds() -> bool:
 	if up and portrait.phase != AshPortrait.Phase.GONE:
 		return false
 	if now - _last_end < COOLDOWN_S or (_fight != null and _fight_lines >= 1):
-		return false
-	if Hints.card != null and is_instance_valid(Hints.card):
 		return false
 	if _screen_only(true) != "":
 		return false
@@ -269,6 +267,7 @@ func arm(kind: StringName) -> void:
 ## The ship is gone: so is she, and everything she was going to say.
 func _lost() -> void:
 	waiting.clear()
+	_remarks.clear()
 	if portrait != null and portrait.phase != AshPortrait.Phase.GONE:
 		portrait.cut()
 	_clear_lesson()
@@ -277,6 +276,7 @@ func _lost() -> void:
 ## Off (Settings): nothing waiting, nothing up.
 func _quiet() -> void:
 	waiting.clear()
+	_remarks.clear()
 	if portrait != null:
 		portrait.cut()
 	_clear_lesson()
@@ -440,6 +440,8 @@ func poll(delta: float) -> void:
 		return
 	if portrait != null and portrait.phase == AshPortrait.Phase.GOING:
 		return
+	if _remark_step():
+		return
 	if waiting.is_empty():
 		held_by = ""
 		return
@@ -547,7 +549,7 @@ func _must_go(r: Rect2) -> String:
 
 ## Hints, drags and click-opened panels are not stay blocks; `_must_go` asks if they cover her.
 func _stay_block() -> String:
-	if lesson != &"" or Hints.lesson != &"":
+	if lesson != &"":
 		return "hint"
 	if Hints.menu_up() or ZoomLadder.busy():
 		return "screen"
@@ -586,29 +588,13 @@ func _dragging(sc: SectorScreen) -> bool:
 	return sc._grab_view != null or sc._aim_view != null or sc.get_viewport().gui_is_dragging()
 
 
-## Hints win: she does not start a line the next hint would cut short.
+## Her own remark up, or the beat after her introduction: she does not start a line over them.
 func _hint_up(starting: bool = true) -> bool:
-	if Hints.card != null and is_instance_valid(Hints.card):
+	if lesson != &"":
 		return true
-	# her own teaching line, or one of a goal step's on its way (`Hints.step_due`)
-	if lesson != &"" or Hints.lesson != &"":
-		return true
-	# Her introduction goes first, so it does not wait for hints; the beat after holds everything.
+	# (the beat after her introduction holds her other lines: one thing at a time)
 	if starting and intro_holds():
-		# (the beat after it: her other lines wait too, one thing at a time)
 		return _intro_end >= 0.0
-	if starting and Hints.step_due():
-		return true
-	if Hints._cand != &"":
-		return true
-	if not starting or not Hints.enabled():
-		return false
-	if Hints._quiet > 0.0:
-		return true
-	# (one the pacing holds back is not due: her lines need not wait for it)
-	for id in Hints.ORDER:
-		if not Hints.seen(id) and not Hints.resting(id) and Hints.pace_ok(id) and not Hints.probe(id).is_empty():
-			return true
 	return false
 
 
@@ -688,6 +674,53 @@ func host_node() -> Node:
 	if Router.hud == null or not is_instance_valid(Router.hud):
 		return null
 	return Router.hud.get_parent()
+
+
+# ------------------------------------------------------------------ her remarks
+
+## HER REMARKS AFTER A FIRST (Jon, Dec 8): she teaches nothing now; once a profile she says what
+## just happened (`Hints.REMARKS`), as text until her re-voice. A remark skips the quiet and the
+## fight's one-line rule, waits up to REMARK_WAIT_S for room, and stands on the map, the chart and
+## the station too, where her teaching lines used to stand. Why: docs/why/Ash.md#remarks
+const REMARK_WAIT_S := 30.0
+var _remarks: Array[Dictionary] = []
+
+
+## Remark `id` with `line` (`Hints._first`), said when there is room.
+func remark(id: StringName, line: String) -> void:
+	if not enabled():
+		return
+	_remarks.append({kind = StringName("remark_" + String(id)), line = line, at = now})
+
+
+## The remark waiting, said if the screen has room; true if she spoke.
+func _remark_step() -> bool:
+	while not _remarks.is_empty() and now - float(_remarks[0].at) > REMARK_WAIT_S:
+		print("[ash] remark %s dropped: no room for %.0f s" % [_remarks[0].kind, REMARK_WAIT_S])
+		_remarks.pop_front()
+	if _remarks.is_empty() or lesson != &"" or intro_holds():
+		return false
+	if portrait != null and is_instance_valid(portrait) and portrait.speaking():
+		return false
+	var r := _remarks[0]
+	var cur := Router.current
+	if cur is SectorScreen:
+		if _screen_only(true) != "":
+			return false
+		var spot := _spot(String(r.line))
+		if spot.is_empty():
+			return false
+		_remarks.pop_front()
+		_say(StringName(r.kind), String(r.line), spot)
+		return true
+	if Hints.menu_up() or ZoomLadder.busy():
+		return false
+	if not (cur is SystemMapScreen or cur is StarchartScreen or cur is StationScreen):
+		return false
+	if not teach(StringName(r.kind), String(r.line), &"", Rect2(), {held = false}):
+		return false
+	_remarks.pop_front()
+	return true
 
 
 # ------------------------------------------------------------------ the place
@@ -801,15 +834,10 @@ static func avoid_rects(cur: Control) -> Array:
 		out.append(hud)
 		# the band under the HUD, kept clear as it always was on LOCAL
 		out.append(Rect2(hud.position.x, hud.end.y, hud.size.x, GOAL_BAND))
-		# The goal and its step as drawn plus reserved room, so a step arriving never lands on her.
+		# The goal as drawn plus its room.
 		if Router.hud.has_method("goal_rect"):
 			out.append(Router.hud.call("goal_rect"))
-		var gl: Variant = Router.hud.get("goal")
-		if gl is GoalLine and is_instance_valid(gl):
-			out.append((gl as GoalLine).step_rect())
 		out.append(GoalLine.stack_rect(cur))
-	if Hints.card != null and is_instance_valid(Hints.card) and Hints.card.visible:
-		out.append(Hints.card.get_global_rect())
 	if cur == null or not is_instance_valid(cur):
 		return out
 	if cur.has_method("ladder_side"):
@@ -824,6 +852,9 @@ static func avoid_rects(cur: Control) -> Array:
 	var d := sc._events
 	if d != null and is_instance_valid(d):
 		out.append_array(d.drawn_rects())
+	var door := LootDoor.rect_on(sc)
+	if door.has_area():
+		out.append(door)
 	for c: Control in [sc._hand_wrap, sc._end_button, sc._flee_button, sc._hail_button]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree():
 			out.append(c.get_global_rect())
@@ -1023,13 +1054,13 @@ func lesson_up() -> bool:
 
 
 ## Her teaching line is up and still being SPOKEN: coming up or typing, not yet
-## holding (the soft lock's window, `Hints.soft_lock`).
+## holding.
 func lesson_speaking() -> bool:
 	return lesson_up() and (portrait.phase == AshPortrait.Phase.UP or portrait.phase == AshPortrait.Phase.TYPING)
 
 
 ## Teaching line `lid` was the last she said and it ended of itself, after its
-## reading time (an information line, `Hints.INFO`), not sent off.
+## reading time (a remark), not sent off.
 func ended_of_itself(lid: StringName) -> bool:
 	return portrait != null and is_instance_valid(portrait) and portrait._natural \
 		and portrait.kind == StringName("tut_" + String(lid))
@@ -1096,7 +1127,7 @@ func _lesson_must_go() -> String:
 ## (off the outline on the picture): the cutaway keeps its exploded ship above them when its
 ## room allows. Why: docs/why/CutawayView.md#ash-band
 static func cutaway_band() -> float:
-	return AshPortrait.size_for(AshTutorLines.fill(&"cutaway", Hints.values(&"cutaway"))).y + EDGE * 2.0
+	return AshPortrait.size_for(AshTutorLines.fill(&"cutaway", {})).y + EDGE * 2.0
 
 
 ## The first spot clear of everything inside the view; empty if there is none.

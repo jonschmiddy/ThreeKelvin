@@ -406,7 +406,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_close_rename()
 		get_viewport().set_input_as_handled()
 		return
-	# Z, F and R are bindings (`Keys`); Escape is not.
+	# Z and R are bindings (`Keys`); Escape is not.
 	if k.is_action_pressed(&"ship_zoom"):
 		_set_zoom(not _zoomed)
 		get_viewport().set_input_as_handled()
@@ -415,11 +415,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_set_zoom(false)
 		get_viewport().set_input_as_handled()
 		return
-	# F mirrors a part on the ship and R turns one in the hold: two verbs, two places.
-	if k.is_action_pressed(&"part_flip"):
-		if _flip_pointed():
-			get_viewport().set_input_as_handled()
-		return
+	# R turns a part in the hand or in the hold. No flip key (Jon, Dec 9: "You can remove F actually. Since we
+	# have it coded in to flip."): parts are drawn facing the right way.
 	if not k.is_action_pressed(&"hold_turn"):
 		return
 	if _turn_carried() or _turn_in_hold(_storage.get_global_mouse_position()):
@@ -607,10 +604,10 @@ static func fill_perks(box: Control, right: bool, inline: bool = false) -> void:
 		if pd.is_empty():
 			continue
 		if inline:
-			# One row a perk, its source at the right, as the sale panel's (Jon's B, Dec 6).
+			# One row a perk, its source at the right, as the sale panel's (Jon's B, Dec 6); its rule is
+			# the row's own hover, not a line under it (Jon, Dec 9: "all the sections get more space").
 			# Why: docs/why/ShipScreen.md#perk-corner
 			box.add_child(Widgets.perk_row(Run.hull, pid))
-			box.add_child(_perk_rule(str(pd.text)))
 		else:
 			names.append(str(pd.name).to_upper())
 	for nm in names:
@@ -621,21 +618,15 @@ static func fill_perks(box: Control, right: bool, inline: bool = false) -> void:
 		# corner, grouped by origin, rather than four hovers to read four perks.
 		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(lab)
+	# Inline, each row has its own hover and the box none, so the gap between two rows shows nothing.
+	if inline:
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.tooltip_text = ""
+		return
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	# The tooltip text is the trigger; the full text stays so a failed panel build still
 	# reads.
 	box.tooltip_text = Widgets.tip(Widgets.perk_tip(Run.hull))
-
-
-## What a perk does, under its row in the cutaway (Jon, Dec 7): small, muted, wrapped to the panel.
-## Why: docs/why/ShipScreen.md#perk-corner
-static func _perk_rule(text: String) -> Label:
-	var l := UITheme.body(text.to_upper(), UITheme.CHILL, UITheme.FS_SMALL)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	# its lines at the rows' pitch, not the label's looser one (as the yard's perk line)
-	l.add_theme_constant_override(&"line_spacing", YardInfo.PERK_SPACING)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
 
 
 ## THE RUN'S ROUTINES (science), into `box` (cleared first): one line, "ROUTINES · 4 OF 9", the
@@ -749,26 +740,6 @@ func _on_clip_input(event: InputEvent) -> void:
 		(_clip.size.y - _view.size.y) * 0.5) + _pan).floor()
 	if _mountpts != null:
 		_mountpts.refresh()
-
-## Drawing only, no revalidation: a flipped gun keeps its mount, energy and damage.
-func _flip_pointed() -> bool:
-	if _mountpts == null:
-		return false
-	return flip_at(_mountpts, _mountpts.get_local_mouse_position())
-
-
-## F, shared with LOCAL's cutaway: the fitted part at `at` (the mounts' own
-## coordinates) mirrored. Whether there was one.
-static func flip_at(mounts: MountPoints, at: Vector2) -> bool:
-	var m := mounts.part_under(at)
-	if m == null:
-		return false
-	m.flipped = not m.flipped
-	# F on a mounted part is the same gesture as R in the hold, so it makes
-	# the same sound (Jon asked).
-	Audio.play(&"hold_turn", 0.10)
-	mounts.refresh()
-	return true
 
 func _turn_carried() -> bool:
 	return turn_carried(get_viewport())
@@ -1126,6 +1097,12 @@ class NameEdit extends Button:
 	## otherwise.
 	## Why: docs/why/ShipScreen.md#name-plate
 	var _drop: float = 0.0
+	## The name it follows (`follow`): the mark then as tall as that name's capitals, their top and bottom its own,
+	## redrawn at that size (Jon, Dec 9: "the text change icon can be the same height as the name").
+	## Why: docs/why/ShipScreen.md#name-plate
+	var caps_of: Label = null
+	## How far under `get_ascent` the capitals' ink ends.
+	const CAP_SINK := 1.0
 
 	func _init() -> void:
 		focus_mode = Control.FOCUS_NONE
@@ -1143,21 +1120,42 @@ class NameEdit extends Button:
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
 
+	## Beside `name`, its mark the height of its capitals; the box keeps `hit` to click.
+	func follow(name: Label, hit: Vector2) -> void:
+		caps_of = name
+		custom_minimum_size = hit
+		name.item_rect_changed.connect(queue_redraw)
+		item_rect_changed.connect(queue_redraw)
+
+	## The mark's square, in this box's own pixels.
+	func art_rect() -> Rect2:
+		if caps_of == null:
+			return Rect2(Vector2((size.x - ART) * 0.5, (size.y - ART) * 0.5 + _drop).floor(), Vector2(ART, ART))
+		var f := caps_of.get_theme_font(&"font")
+		var fs := caps_of.get_theme_font_size(&"font_size")
+		var cap := roundf(float(fs) * CAP_RATIO)
+		# the capitals stand on the baseline, `get_ascent` below the label's top and one pixel more (Silkscreen's
+		# ink, measured in a still: the mark sat a row above the letters without it)
+		var base := caps_of.global_position.y - global_position.y + f.get_ascent(fs) + CAP_SINK
+		return Rect2(Vector2(PAD_X, roundf(base - cap)), Vector2(cap, cap))
+
 	func _draw() -> void:
 		# Grey until pointed at: it is an action, so rest stays out of the masthead and lights
 		# ember on hover.
 		var hot := is_hovered()
 		var edge := UITheme.ICE if hot else UITheme.COLD.darkened(REST_DIM)
 		var mark := UITheme.EMBER if hot else UITheme.COLD.darkened(REST_DIM)
-		var o := Vector2((size.x - ART) * 0.5,
-			(size.y - ART) * 0.5 + _drop).floor()
+		var r := art_rect()
+		var o := r.position
+		var a := r.size.x
 		# Four rects, not an unfilled `draw_rect`: its float width can land on half a pixel.
-		draw_rect(Rect2(o, Vector2(ART, 1)), edge, true)
-		draw_rect(Rect2(o + Vector2(0, ART - 1), Vector2(ART, 1)), edge, true)
-		draw_rect(Rect2(o, Vector2(1, ART)), edge, true)
-		draw_rect(Rect2(o + Vector2(ART - 1, 0), Vector2(1, ART)), edge, true)
+		draw_rect(Rect2(o, Vector2(a, 1)), edge, true)
+		draw_rect(Rect2(o + Vector2(0, a - 1), Vector2(a, 1)), edge, true)
+		draw_rect(Rect2(o, Vector2(1, a)), edge, true)
+		draw_rect(Rect2(o + Vector2(a - 1, 0), Vector2(1, a)), edge, true)
 		# Two unequal bars read as a name over its subtitle, not a gauge; the pair sits centred as
-		# a block.
+		# a block (at ten, one row higher: 3 and 5).
 		# Why: docs/why/ShipScreen.md#name-plate
-		draw_rect(Rect2(o + Vector2(2, 4), Vector2(7, 1)), mark, true)
-		draw_rect(Rect2(o + Vector2(2, 6), Vector2(5, 1)), mark, true)
+		var y := 4.0 if a >= ART else 3.0
+		draw_rect(Rect2(o + Vector2(2, y), Vector2(a - 4, 1)), mark, true)
+		draw_rect(Rect2(o + Vector2(2, y + 2), Vector2(a - 6, 1)), mark, true)

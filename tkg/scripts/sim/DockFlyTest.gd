@@ -762,14 +762,14 @@ func _only_at_station() -> void:
 	_clean("dockplace", await _local())
 
 
-## LOCAL at the station: its side, DOCK, the bar, the fuel hint. DOCK, or null.
+## LOCAL at the station: its side, DOCK, the bar, the engines tag's dock line. DOCK, or null.
 func _at_dock(what: String) -> DockMouth:
 	var loc := Router.current as SectorScreen
 	var dk: DockMouth = loc.find_child("DockMouth", true, false) as DockMouth if loc != null else null
 	_ok("%s: the station's side and DOCK (%s, face %s)" % [what, dk != null, loc != null and loc._face != null],
 		loc != null and dk != null and loc._face != null and Router.at_station())
 	_ok("%s: its bar says a station is here" % what, _bar_has(loc, "A STATION HERE"))
-	_ok("%s: the fuel hint: \"%s\"" % [what, Hints.fuel_dock_line()], Hints.fuel_dock_line() == "Refuel here before you leave.")
+	_ok("%s: the engines tag would say: \"%s\"" % [what, ShipChoices.dock_words(Run.nearest_dock())], ShipChoices.dock_words(Run.nearest_dock()) == "DOCK HERE")
 	await Harness.frames(_tree, 1)
 	return dk
 
@@ -823,7 +823,7 @@ func _no_dock(what: String) -> void:
 	_ok("%s: no DOCK button" % what, loc.find_child("DockMouth", true, false) == null)
 	_ok("%s: no station side, no ring" % what, loc._face == null and loc._view._area.place_name() == &"")
 	_ok("%s: the bar says to fly to the station" % what, _bar_has(loc, "FLY TO THE STATION TO DOCK"))
-	_ok("%s: the fuel hint: \"%s\"" % [what, Hints.fuel_dock_line()], Hints.fuel_dock_line() == "Fly to the station here to refuel.")
+	_ok("%s: the engines tag would say: \"%s\"" % [what, ShipChoices.dock_words(Run.nearest_dock())], ShipChoices.dock_words(Run.nearest_dock()) == "DOCK HERE")
 	Router.show_station()
 	await Harness.frames(_tree, 20)
 	_ok("%s: docking refused, still on LOCAL" % what, Router.current == loc and not Router.docked)

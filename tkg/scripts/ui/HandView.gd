@@ -32,6 +32,11 @@ var _tweens: Dictionary = {}
 
 ## Slower than `ItemIcon.FOLLOW`'s 16 on purpose: a card should feel carried.
 const CARD_FOLLOW := 9.0
+## Whether the hand is sliding `v` to its place now (a card's cue holds its hop meanwhile).
+func moving(v: CardView) -> bool:
+	return _tweens.has(v) and is_instance_valid(_tweens[v]) and (_tweens[v] as Tween).is_running()
+
+
 ## A carried card is driven per frame, not tweened: the tween wins on its first frame and snaps.
 var _carry: CardView = null
 var _carry_to: Vector2 = Vector2.ZERO

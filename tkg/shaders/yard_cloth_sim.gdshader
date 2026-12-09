@@ -6,7 +6,8 @@ render_mode unshaded, blend_disabled;
 // forces, Verlet with its damping) and swings the rod by the cloth's moment; mode 1 relaxes every constraint
 // at once (Jacobi, OMEGA x the sum of its constraints' corrections); mode 2 relaxes, then holds each node
 // within its tether of the rod and in front of the wall; mode 3, first each frame, puts the bake in where the
-// state is not yet written (alpha not 165), so the first step integrates from it.
+// state is not yet written (alpha not 165), so the first step integrates from it. No link crosses a banner's
+// cuts (its foot, `cuts`), and across a cut a stop keeps the tails from passing through each other.
 
 #include "res://shaders/yard_cloth.gdshaderinc"
 
@@ -26,6 +27,9 @@ const float DAMP = 0.996;
 const ivec2 OFF[12] = ivec2[12](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1, 1), ivec2(-1, -1),
 	ivec2(1, -1), ivec2(-1, 1), ivec2(2, 0), ivec2(-2, 0), ivec2(0, 2), ivec2(0, -2));
 const float KB[12] = float[12](1.0, 1.0, 1.0, 1.0, -0.06, -0.06, -0.06, -0.06, 0.22, 0.22, 0.22, 0.22);
+// a stop: two tails' nodes no nearer than this share of their rest distance, pushed apart at this stiffness
+const float STOP_K = 0.8;
+const float STOP_S = 1.0;
 
 // the state's node and rod, read straight from the screen texture (a screen sampler cannot be passed on)
 float rodv(int b) {
@@ -39,10 +43,6 @@ vec3 node(int i, int j, int b, float rod) {
 	int y = j + NY * b;
 	return vec3(tk_dec(texelFetch(prev, ivec2(i, y), 0)), tk_dec(texelFetch(prev, ivec2(i + NX, y), 0)),
 		tk_dec(texelFetch(prev, ivec2(i + 2 * NX, y), 0)));
-}
-
-bool strand(int i, int j) {
-	return i == 6 && j >= 23;
 }
 
 float slack(float v) {
@@ -104,6 +104,29 @@ float rod_step(int b) {
 	return rod + (target - rod) * 0.02;
 }
 
+// the stops on a node near a cut: never a pull, only a push apart where two tails come too near
+vec3 stops(int i, int j, int b, float rod, vec3 P) {
+	vec3 D = vec3(0.0);
+	if (!tk_near_cut(b, i, j)) {
+		return D;
+	}
+	for (int j2 = max(1, j - 1); j2 <= min(NY - 1, j + 1); j2++) {
+		for (int i2 = max(0, i - 4); i2 <= min(NX - 1, i + 4); i2++) {
+			if (!tk_stop(b, i, j, i2, j2)) {
+				continue;
+			}
+			float vm = (tk_v(j) + tk_v(j2)) * 0.5;
+			float r = STOP_K * length(vec2((tk_u(i2) - tk_u(i)) * slack(vm), tk_v(j2) - tk_v(j)));
+			vec3 d = node(i2, j2, b, rod) - P;
+			float len = max(length(d), 1e-6);
+			if (len < r) {
+				D += d * ((len - r) / len * STOP_S / 2.0);
+			}
+		}
+	}
+	return D;
+}
+
 vec3 relax(int i, int j, int b, float rod) {
 	vec3 P = node(i, j, b, rod);
 	vec3 D = vec3(0.0);
@@ -120,19 +143,16 @@ vec3 relax(int i, int j, int b, float rod) {
 			if (i2 < 0 || i2 >= NX || j2 < 0 || j2 >= NY) {
 				continue;
 			}
-			// the forked foot's two flaps hang free of each other, and the centre strand hangs alone
-			if (min(j, j2) >= 23 && ((i < 6 && i2 > 6) || (i > 6 && i2 < 6))) {
-				continue;
-			}
-			if (strand(i, j) != strand(i2, j2) && i != i2) {
-				continue;
-			}
 		} else {
 			// the page's grid wraps its shear at the right edge: each row's two edges are tied across
 			if (i != 0 && i != NX - 1) {
 				continue;
 			}
 			i2 = NX - 1 - i;
+		}
+		// the foot's tails hang free of each other, and a cut's own column hangs alone
+		if (tk_cross(b, i, j, i2, j2)) {
+			continue;
 		}
 		vec3 Q = node(i2, j2, b, rod);
 		float vb = tk_v(j2);
@@ -145,7 +165,7 @@ vec3 relax(int i, int j, int b, float rod) {
 		}
 		D += d * ((len - r) / len * stiff(k, vm) / (j2 == 0 ? 1.0 : 2.0));
 	}
-	return P + omega * D;
+	return P + omega * (D + stops(i, j, b, rod, P));
 }
 
 // one texel of the integration step

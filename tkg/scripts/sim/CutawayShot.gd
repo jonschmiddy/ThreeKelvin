@@ -135,6 +135,12 @@ func _run() -> void:
 	if Harness.arg("scrapover") != "":
 		var free := Run.cargo_slots() - Run.cargo_used()
 		Run.store_scrap(Run.scrap_room() + free * ScrapPile.SMALL_CAP + int(Harness.arg("scrapover")))
+	# `dross=N`: N malfunctions lodged in the deck, as a fight leaves them (the panel's MALFUNCTIONS line)
+	if Harness.arg("dross") != "":
+		var junk: Array[StringName] = []
+		for i in int(Harness.arg("dross")):
+			junk.append(DB.MALFUNCTIONS[i % DB.MALFUNCTIONS.size()][0])
+		Run.dross = junk
 	# `orbit`: parked in orbit of the system's first world, as the sector map
 	# leaves you, so LOCAL draws it near (the layer that zooms with the ship)
 	if "orbit" in _args:
@@ -185,6 +191,67 @@ func _run() -> void:
 		return
 	await _frames(40)
 	_still("02_open")
+	print("cutawayshot: left panel %dx%d, gaps %d %d %d, name %s" % [cut._hold_panel.size.x, cut._hold_panel.size.y, cut._gap_a.gap, cut._gap_b.gap, cut._gap_c.gap, cut._name.text])
+	print("cutawayshot: name at %s, pencil %s, its mark %s" % [cut._name.get_global_rect(), cut._pencil.get_global_rect(), cut._pencil.art_rect()])
+	# `toast`: the hold's "no room" toast, over the gap under the hold grid, for `02_toast`
+	if "toast" in _args:
+		cut._toast("NO ROOM IN THE HOLD FOR MINING LASER", true)
+		await _frames(10)
+		_still("02_toast")
+		tree.quit()
+		return
+	# `inhand`: a part in the hold picked up by a real drag (pushed through the window), for `02_in_hand` (R/F's line)
+	if "inhand" in _args:
+		var icon: Control = null
+		for c in cut._hold.get_children():
+			if c is ModuleIcon and (c as ModuleIcon).held_item() is ModuleData:
+				icon = c as Control
+				break
+		var box0 := GameShell.input_target(tree).get_parent() as Control
+		var from := icon.get_global_rect().get_center()
+		var wfrom := box0.get_global_transform_with_canvas() * from if box0 != null else from
+		tree.root.notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		press.button_mask = MOUSE_BUTTON_MASK_LEFT
+		press.position = wfrom
+		press.global_position = wfrom
+		tree.root.push_input(press)
+		await _frames(1)
+		for i in 16:
+			var mm := InputEventMouseMotion.new()
+			mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+			mm.position = wfrom + Vector2(3 * (i + 1), -2 * (i + 1))
+			mm.global_position = mm.position
+			mm.relative = Vector2(3, -2)
+			tree.root.push_input(mm)
+			await _frames(1)
+		await _frames(10)
+		print("cutawayshot: in hand %s, keys shown %s (%s)" % [cut._carrying(), cut._keys.visible, cut._keys.text])
+		_still("02_in_hand")
+		tree.quit()
+		return
+	# `hoverperk=I`: the pointer on the panel's perk row I, held past the tooltip's delay, for its hover
+	if Harness.arg("hoverperk") != "":
+		var rows := cut._perks.get_children()
+		var row := rows[clampi(int(Harness.arg("hoverperk")), 0, rows.size() - 1)] as Control
+		var at := row.get_global_rect().get_center()
+		# (the window never had the pointer: told it came in, then moved over the row through the window, as a hand's)
+		var box := GameShell.input_target(tree).get_parent() as Control
+		var wat := box.get_global_transform_with_canvas() * at if box != null else at
+		tree.root.notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+		await _frames(2)
+		for i in 12:
+			var mv := InputEventMouseMotion.new()
+			mv.position = wat + Vector2(12 - i, 0)
+			mv.global_position = mv.position
+			mv.relative = Vector2(-1, 0)
+			tree.root.push_input(mv)
+			await _frames(1)
+		await _frames(60)
+		print("cutawayshot: perk hover on %s at %s: %s" % [(row.get_child(0) as Label).text, at, row.tooltip_text.replace("\n", " ")])
+		_still("02_perk_hover")
 	# `takeshot`: the cutaway, then the wreck's transfer screen, and stop
 	if "takeshot" in _args:
 		cut.close_now()

@@ -434,23 +434,13 @@ func _screens() -> void:
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
-	# A STEP PENDING (hints on, no jump made): its line under the goal, clear of
-	# the badge, and the badge drawn at its tallest (FULL) clear of it too
-	Hints.forced = true
-	Hints.set_process(false)
-	Hints.reset()
-	await Harness.frames(_tree, 20)
+	# the badge drawn at its tallest (FULL) inside the line's room, so what keeps off it keeps off the badge
 	var g := _goal()
-	var sr := g.step_rect()
+	var st := GoalLine.stack_rect(Router.current)
 	var tall := CustodianBadge.frame(35, 0.0, -1.0).get_used_rect()
 	var bt := g.position + _badge().position
-	_ok("with a step pending, its line %s stands under the badge's tallest ink (rows %d to %d) with a blank row between" % [sr,
-		int(bt.y) + tall.position.y, int(bt.y) + tall.end.y - 1], sr.size != Vector2.ZERO and sr.position.y >= bt.y + float(tall.end.y) + 1.0
-		and sr.position == Vector2(g.position.x, g.position.y + g.size.y + GoalLine.GAP))
-	Hints.forced = false
-	Hints.set_process(true)
-	Hints.reset()
-	await Harness.frames(_tree, 5)
+	_ok("the badge's tallest ink (rows %d to %d) inside the line's room %s" % [int(bt.y) + tall.position.y,
+		int(bt.y) + tall.end.y - 1, st], st.size != Vector2.ZERO and bt.y + float(tall.end.y) <= st.end.y)
 
 
 func _fit_every_jump(which: String) -> void:
@@ -498,8 +488,8 @@ func _fit_every_jump(which: String) -> void:
 			var r: Rect2 = pair[1]
 			if r.size.x > 0.0 and r.size.y > 0.0 and u.intersects(r):
 				bad.append("%d: over %s %s" % [j, pair[0], r])
-		if u.end.y >= g.step_at().y:
-			bad.append("%d: ink to row %.0f touches the step's place at %.0f" % [j, u.end.y - 1.0, g.step_at().y])
+		if u.end.y > GoalLine.stack_rect(cur).end.y:
+			bad.append("%d: ink to row %.0f below the line's room at %.0f" % [j, u.end.y - 1.0, GoalLine.stack_rect(cur).end.y])
 		for s: Dictionary in Ash.survey_boxes(cur):
 			if String(s.name).begins_with("top") and (s.rect as Rect2).intersects(u):
 				bad.append("%d: A.S.H.'s spot %s %s" % [j, s.name, s.rect])
@@ -770,7 +760,7 @@ func _hover_and_mouse() -> void:
 				bad.append("%d: %s off the screen" % [j, tr])
 			# (the badge's box at this jump and the goal's words: the line's room is
 			# kept for S0's wider box, empty past the eye from the wake on)
-			var keep: Array = [["the badge", b.box_rect()], ["the goal", g._panel.get_global_rect()], ["the step", g.step_rect()]]
+			var keep: Array = [["the badge", b.box_rect()], ["the goal", g._panel.get_global_rect()]]
 			keep.append_array(GoalTestScript.boxes(Router.current))
 			if Ash.portrait != null and Ash.portrait.is_visible_in_tree():
 				keep.append(["A.S.H.", Ash.portrait.get_global_rect()])

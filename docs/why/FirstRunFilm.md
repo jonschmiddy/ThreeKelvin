@@ -2,21 +2,34 @@ The reasoning behind `tkg/scripts/sim/FirstRunFilm.gd`, moved out of the code ve
 
 ## First run film
 
-Above `const READ_WPS := 4.0   # 240 words a minute, a quick adult reader`:
+At the top of the file:
 
 ```text
-A NEW PLAYER'S FIRST RUN, filmed: from the title screen to the first
-fight won and its wreck looted, clicked the way a new player clicks. Made for
-the tutorial audit (Oct 17) and kept as the sheet that re-films it, so a
-change to how the game teaches itself is measured against the same seed and
-the same bot. Run under the movie writer for a film with sound:
-  godot --path . --resolution 1920x1080 --write-movie <dir>/film.avi --fixed-fps 30
-      -- sheet=FirstRunFilm welcome hints asrelease out=<dir> [seed=N]
-Prints `mark <name> <frame> <game_s>` at each teaching moment and writes
-`<out>/marks.json`: FIRST CONTROL (the ship stopped, the controls yours), the
-first card, every click and which only put something away. Reading pauses are
-modelled at READ_WPS words a second: the welcome note skimmed, each hint and
-the goal line read in full, then the click the player was going to make
-anyway. The pointer is a software arrow (CombatClip's), since pushed events
-move no hardware cursor. Needs a window.
+A NEW PLAYER'S FIRST MINUTES, filmed for Jon's Dec 8 tutorial picks (idea 1, the
+ship shows you). Dev only: a window and the movie
+writer, at true speed (one game frame a film frame):
+  tools/dev/render.sh --path tkg --windowed --resolution 1920x1080 --fixed-fps 30
+      --write-movie <dir>/film.avi -- sheet=FirstRunFilm scene=<s> out=<dir> [seed=N]
+
+scene=first: a fresh profile from the title (the letter skimmed and shut) to the
+first dock. The bot parks the pointer and sits still; when a cue lights it
+watches LOOK_S, then does the lit thing (the bridge's tag, the chart's row, the
+map's event, the first fight's card, the wreck, the hold's tag and its part,
+the bay). With nothing to light after the fight and a part fitted, it jumps to
+a station.
+scene=off: the same with TUTORIAL OFF: it waits as long and nothing lights.
+scene=fight, heat, hull: one moment each from a fast launch (the first
+fight's card cue and the energy blink; END TURN's hull cost past the cap; your
+ship's stats and their HULL row).
+scene=beat, salvage, deck, coop (Jon's Dec 8 changes): END TURN as the only
+move (the ember plate, Jon's A of Dec 9), then
+pressed with heat past the cap: your cost, the beat, the shots; a wreck's
+parts taken one by one with LOCAL's tag gone for the whole view (the harness
+puts the wreck and a pile there); your ship's deck by DONE spread over the
+picture (the harness lodges a malfunction); a shared fight whose host is the
+harness (one window flies one ship): the swing held, the beat, the shots.
+Prints `mark <name> <frame> <game_s>` and writes `<out>/marks.json`. What the
+harness does that a player cannot (a part put in the hold, the ship moved to a
+station) is its own mark. The pointer is drawn (pushed events
+move no hardware cursor).
 ```

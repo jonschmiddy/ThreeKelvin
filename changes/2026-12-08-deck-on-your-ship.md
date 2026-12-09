@@ -1,0 +1,1 @@
+- **Added** — your ship's zoomed view shows your deck: a small stack by DONE. Point at it to see every card, malfunctions too. It changes as you fit or remove parts.

@@ -19,11 +19,10 @@ every 3 px of her box, about 1,500 points, and each of those rebuilt the
 visible set over every system (0.8 ms): 1.2 s a check. It asks the systems
 near her box once now (`MapChart.nodes_near`), 1 ms.
 
-THE CLAIM, in the order a first run meets it: a run under way (her
-introduction heard, the launch's step said), the chart opened with nothing
-left to teach there, and its frames timed; then the hints reset, the chart
-opened again, and every frame timed while she says its list's line, types
-it and holds it, and while she says the goal's step after it. No frame over
+THE CLAIM: a run under way (her introduction heard), the chart opened and
+its frames timed with her silent; then one of her remarks (the first jump's,
+Dec 8: she teaches nothing now, she remarks after a first, on the chart too)
+and every frame timed while she says it, types it and holds it. No frame over
 MAX_MS, and the mean within MEAN_SLACK of the chart with her silent.
 THE SAME ANSWER: `covers` finds exactly the system the old point-by-point
 scan found, on her box, on every spot she can stand in, and on boxes swept

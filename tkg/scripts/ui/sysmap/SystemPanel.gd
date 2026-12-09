@@ -492,6 +492,10 @@ func _list() -> void:
 			_box.add_child(_card(pair[0], pair[1]))
 	if filter >= 0 and shown.is_empty() and not all.is_empty():
 		_eyebrow("NO EVENTS HERE", DIM)
+	# what you can do here comes first, the star's facts under it (tutorial screen fix 3, Dec 8)
+	if not narrowed:
+		_gap(6)
+		_head_facts()
 	if not narrowed:
 		_satellites()
 	# No SECTOR LOOT button with nothing on the floor (Jon): only pressable things look pressable.
@@ -597,6 +601,15 @@ func _star_head() -> void:
 	_name(v.star_name())
 	_class(v.star_class())
 	_blurb(MapGen.place_line(v.node))
+	_rule()
+
+
+## The star's facts, under the events (`_list`): one star's, or each of a pair's.
+func _head_facts() -> void:
+	var v = screen.view
+	if v.layout != null and v.layout.twin:
+		_twin_facts()
+		return
 	var sf: Dictionary = SystemViewS.star_facts_of(null, v.kind, -1, v.node.index)
 	_row("CLASS", sf.cls)
 	_row("SURFACE", sf.temp)
@@ -605,6 +618,19 @@ func _star_head() -> void:
 	# Always shown (Jon): with nothing selected the star is the focus; locked if it has an event.
 	_way_there(-1)
 	_rule()
+
+
+## The first open event's card in the list, its body and beacon, or [] (the tutorial's cue).
+func first_open_card() -> Array[Variant]:
+	for key: Variant in _cards:
+		var card := _cards[key] as EventCard
+		if card == null or not is_instance_valid(card) or card.finished:
+			continue
+		for pair in _events():
+			var bc = pair[1]
+			if bc != null and not bc.dock and not bc.core and not bc.hellbender and _key(bc) == key and _pair_open(pair):
+				return [card, pair[0], bc]
+	return []
 
 
 ## The two-suns page names the system BINARY (Jon, Nov 1) and shows each star's facts as drawn.
@@ -636,6 +662,13 @@ func _twin_head() -> void:
 	_name(MapGen.star_name(v.node))
 	_class(MapGen.BINARY)
 	_blurb(MapGen.place_line(v.node))
+	_rule()
+
+
+## Each of a pair's facts, under the events.
+func _twin_facts() -> void:
+	var v = screen.view
+	var L: SystemLayout = v.layout
 	for s: int in L.stars():
 		_gap(2)
 		_wrap(screen.overlay.star_name_of(s), UITheme.ICE, UITheme.FS_SMALL)

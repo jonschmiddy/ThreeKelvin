@@ -432,46 +432,28 @@ func _events_scaled() -> void:
 
 func _hint() -> void:
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
-	Hints.forced = true
-	Hints.set_process(false)
-	Hints.set_process_input(false)
-	Hints.reset()
-	for id in Hints.ORDER:
-		if id != &"fuel":
-			Hints.mark_seen(id)
 	_ok("low is a third of the tank: %d of %d" % [Run.fuel_low_at(), Run.fuel_cap()],
 		Run.fuel_low_at() == 15)
-	Router.show_starchart()
-	await Harness.frames(_tree, 40)
 	Run.fuel = 16
-	await _poll(1.5)
-	_ok("16 of 45: no fuel hint", Hints.card == null and Hints.probe(&"fuel").is_empty())
+	var tag := await _engines_tag()
+	_ok("16 of 45: no ENGINES: FUEL LOW tag on your ship", tag == null)
 	Run.fuel = 15
-	await _poll(1.5)
-	var up := Hints.card != null and is_instance_valid(Hints.card) and Hints.card.id == &"fuel"
-	_ok("15 of 45: the fuel hint shows on the chart", up)
-	var line := Hints.fuel_dock_line()
-	var drawn: Array = []
-	if up:
-		for l in Hints.card.find_children("*", "Label", true, false):
-			drawn.append((l as Label).text)
-	_ok("the card reads %s" % [drawn],
-		drawn == ["Fuel is low. Run dry and the run ends.", line])
+	tag = await _engines_tag()
+	var line := ShipChoices.dock_words(Run.nearest_dock())
+	_ok("15 of 45: ENGINES: FUEL LOW on your ship, red, every run (%s / %s)" % [
+		tag.verb if tag != null else "none", tag.cost if tag != null else ""],
+		tag != null and tag.danger and tag.verb.ends_with("FUEL LOW") and tag.cost == line)
 	# the dock it names, against a search written here
 	var mine := _my_nearest_dock()
 	if mine.is_empty():
-		_ok("no dock in reach on 15: it says what to do", line.begins_with("No dock in reach."))
+		_ok("no dock in reach on 15: it says so", line == "NO DOCK IN REACH")
 	else:
-		var want := "Nearest dock: %s, %d jump%s." % [MapGen.star_name(mine.node), int(mine.jumps),
-			"" if int(mine.jumps) == 1 else "s"]
 		var game := Run.nearest_dock()
 		_ok("it names the nearest dock in reach (%s; this test's search: %d jumps, the game's: %d)"
 			% [line, int(mine.jumps), int(game.get("jumps", -1))],
 			not game.is_empty() and int(game.jumps) == int(mine.jumps)
 			and (game.node as MapGen.MapNode).type == MapGen.NodeType.STATION
-			and line == "Nearest dock: %s, %d jump%s." % [MapGen.star_name(game.node),
-				int(game.jumps), "" if int(game.jumps) == 1 else "s"]
-			and line == want)
+			and line == _want_line(mine))
 	# A DOCK ONE JUMP OFF AND ONE FURTHER, wherever the map has them: the line
 	# names it, with the jumps, and agrees with this test's own search
 	var cases := {1: false, 2: false}
@@ -493,34 +475,45 @@ func _hint() -> void:
 			continue
 		cases[k] = true
 		var g := Run.nearest_dock()
-		var j := int(m.jumps)
-		var want_line := "Nearest dock: %s, %d jump%s." % [MapGen.star_name(g.get("node", n)), j, "" if j == 1 else "s"]
-		_ok("%d jump%s from a dock: \"%s\" (this test's search: %s, %d jumps)" % [j, "" if j == 1 else "s",
-			Hints.fuel_dock_line(), MapGen.star_name(m.node), j],
-			not g.is_empty() and int(g.jumps) == j and int(g.fuel) == int(m.fuel)
+		var got := ShipChoices.dock_words(g)
+		_ok("%d jump%s from a dock: \"%s\" (this test's search: %s, %d jumps)" % [k, "" if k == 1 else "s",
+			got, MapGen.star_name(m.node), k],
+			not g.is_empty() and int(g.jumps) == k and int(g.fuel) == int(m.fuel)
 			and (g.node as MapGen.MapNode).type == MapGen.NodeType.STATION
-			and Hints.fuel_dock_line() == want_line)
+			and got == "DOCK %d JUMP%s: %s" % [k, "" if k == 1 else "S", MapGen.star_name(g.node)])
 	_ok("found a dock one jump off and one further off to name", cases[1] and cases[2])
 	_hint_unflyable()
 	# with nothing in the tank there is no dock in reach
 	Run.fuel = 0
-	_ok("an empty tank: \"%s\"" % Hints.fuel_dock_line(),
-		Hints.fuel_dock_line() == "No dock in reach. Make short jumps and look for one.")
-	# in a station's system: refuel here at the station itself, and elsewhere in
-	# its system fly to it (the dock is only offered there, dock:A)
+	_ok("an empty tank: \"%s\"" % ShipChoices.dock_words(Run.nearest_dock()),
+		ShipChoices.dock_words(Run.nearest_dock()) == "NO DOCK IN REACH")
+	# in a station's system the dock is here
 	var st := _a_station()
 	if st != null:
 		Run.at = st.index
 		Run.chart_from(st)
 		Run.fuel = 10
-		ParkedShips.spots.erase(st.index)
-		_ok("in a station's system, not at the station: \"%s\"" % Hints.fuel_dock_line(),
-			Hints.fuel_dock_line() == "Fly to the station here to refuel.")
-		Router.park_at_station(st)
-		_ok("at the station: \"%s\"" % Hints.fuel_dock_line(), Hints.fuel_dock_line() == "Refuel here before you leave.")
-	Hints._close(false)
-	Hints.forced = false
+		_ok("in a station's system: \"%s\"" % ShipChoices.dock_words(Run.nearest_dock()),
+			ShipChoices.dock_words(Run.nearest_dock()) == "DOCK HERE")
 	Run.fuel = 45
+
+
+## The engines' danger tag on your ship on LOCAL now, or null.
+func _engines_tag() -> ShipChoices.Tag:
+	Sig.resources_changed.emit()
+	Router.show_local()
+	await Harness.frames(_tree, 40)
+	var sc := Router.current as SectorScreen
+	var ch := Hints.ship_choices(sc) if sc != null else null
+	return ch.tag_named("FuelLow") if ch != null else null
+
+
+## The engines tag's line for this test's own search's answer.
+static func _want_line(mine: Dictionary) -> String:
+	if mine.is_empty():
+		return "NO DOCK IN REACH"
+	var j := int(mine.jumps)
+	return "DOCK HERE" if j == 0 else "DOCK %d JUMP%s: %s" % [j, "" if j == 1 else "S", MapGen.star_name(mine.node)]
 
 
 ## Jon, Oct 18: a heavy frame reaches past its dish, so the chart showed unflyable docks.
@@ -542,23 +535,15 @@ func _hint_unflyable() -> void:
 		var bad: MapGen.MapNode = chart.node
 		var mine := _my_nearest_dock()
 		var game := Run.nearest_dock()
-		var line := Hints.fuel_dock_line()
-		var want := "No dock in reach. Make short jumps and look for one."
-		if not mine.is_empty():
-			var j := int(mine.jumps)
-			want = "Nearest dock: %s, %d jump%s." % [MapGen.star_name(mine.node), j, "" if j == 1 else "s"]
+		var line := ShipChoices.dock_words(game)
+		var want := _want_line(mine)
 		_ok("the chart's route names %s, 1 jump, which the ship cannot fly to (can_jump_to %s)"
 			% [MapGen.star_name(bad), Run.can_jump_to(bad)], not Run.can_jump_to(bad))
-		_ok("the hint names the dock it can reach: \"%s\" (this test's search: %s)"
+		_ok("the engines tag names the dock it can reach: \"%s\" (this test's search: %s)"
 			% [line, "none" if mine.is_empty() else "%s, %d jumps" % [MapGen.star_name(mine.node), int(mine.jumps)]],
 			line == want and not (not game.is_empty() and game.node == bad and int(game.jumps) == 1)
 			and (mine.is_empty() == game.is_empty())
 			and (mine.is_empty() or (int(game.jumps) == int(mine.jumps) and int(game.fuel) == int(mine.fuel))))
-		var v := Hints.values(&"fuel")
-		_ok("A.S.H.'s fields agree: %s" % [v],
-			(mine.is_empty() and not v.has("name"))
-			or (not mine.is_empty() and String(v.get("name", "")) == MapGen.star_name(game.node)
-				and int(v.get("jumps", -1)) == int(game.jumps)))
 		if not mine.is_empty():
 			# and that dock really is flown to, hop by hop on the game's rule
 			var path := _fly_to_dock(int(mine.jumps))
@@ -605,14 +590,6 @@ func _fly_to_dock(jumps: int) -> String:
 		said.append(MapGen.star_name(next))
 		_hop(next)
 	return "%s, %d left, %s" % [said, Run.fuel, "dock" if Run.node_at().type == MapGen.NodeType.STATION else "no dock"]
-
-
-func _poll(secs: float) -> void:
-	var t := 0.0
-	while t < secs:
-		Hints.poll(1.0 / 30.0)
-		await _tree.process_frame
-		t += 1.0 / 30.0
 
 
 ## Written apart from `Run.nearest_dock` so the two can disagree. `by_chart` is the old buggy rule.
@@ -680,9 +657,9 @@ func _hud() -> void:
 	DevMode.enabled = false
 	Sig.dev_mode_changed.emit()
 	await Harness.frames(_tree, 4)
-	# with hints off, as in a party, the readout still warns
-	Hints.forced = false
-	_ok("hints are off here, as in a party", not Hints.enabled())
+	# with the tutorial off, the readout still warns
+	Hints.set_tutorial(false)
+	_ok("the tutorial is off here", not Hints.enabled())
 	for pair in [[15, 1], [1, 2]]:
 		Run.fuel = pair[0]
 		hud.refresh()
@@ -692,6 +669,7 @@ func _hud() -> void:
 			v.get_theme_color("font_color") == HudBar.FUEL_INK[pair[1]] and HudBar.fuel_state() == pair[1])
 	Run.fuel = 45
 	hud.refresh()
+	Hints.set_tutorial(true)
 	await _worst(hud)
 
 

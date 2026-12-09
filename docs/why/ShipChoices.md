@@ -53,7 +53,8 @@ full-screen layer, and the event hints point at the labels (`choices_rect`, `sho
 With no shelf, the shelf's quiet one-liners need a home too (the mockup's "with no shelf at all"):
 a system's or station's line pins to the place as a name tag (the station's mouth, the world you
 orbit, the event's subject, else the star), with its doors as bracketed words (OPEN IT, JOIN FIGHT,
-SECTOR LOOT, a pulsar's FLY THE BEAM, the Hellbender's ENGAGE). The way to the sector map is the
+a pulsar's FLY THE BEAM, the Hellbender's ENGAGE; SECTOR LOOT has its own spot since Dec 8, see
+below). The way to the sector map is the
 HUD's SECTOR tab, so the shelf's own button is not repeated. "The ship is lost" is a card in the
 middle with SUMMARY; SALVAGE THE CUSTODIAN is a bracket on its body with the word under it. The tag
 has no frame (Jon, Nov 15): it is not pressable, only its bracketed words are. At a station it pins
@@ -61,8 +62,15 @@ to the station. Rebuilt only when what it says changes, so its words can be clic
 
 Jon, Nov 15, playing it: the quiet one-liners with nothing to do ("Open space, with the reactor
 running...") are unnecessary. A tag shows only when it carries something to do: OPEN IT, JOIN
-FIGHT, SECTOR LOOT, a pulsar's FLY THE BEAM, ENGAGE, the docking hint until the first dock, the
+FIGHT, a pulsar's FLY THE BEAM, ENGAGE, the docking hint until the first dock, the
 death card's SUMMARY and the Custodian's salvage. Everything else says nothing.
+
+The tag sits out a salvage view (Jon, Dec 8: the SECTOR LOOT bar over a wreck popped in as he took
+parts). Opening a wreck marks it opened, and an opened wreck counts toward SECTOR LOOT, so the tag's
+door appeared at the first part taken and its count moved with every part after. Holding the tag as
+it stood would leave a stale count and a live door under the view; hiding it for the whole view
+means nothing changes while the view is up, and it comes back, counted, on DONE. The pile's own
+view does the same.
 
 ## Scan sector
 
@@ -93,3 +101,36 @@ had been on screen through its own arrival, so the event's start blacked the who
 frame. It no longer does; the cut from the map with no zoom ladder still fades in from black. `ShipChoicesTest` watches a first arrival and a
 GO frame by frame.
 
+## SECTOR LOOT door
+
+Jon, Dec 8, picked C of three places for SECTOR LOOT on LOCAL: "one fixed spot: always at the bottom
+middle of the screen whenever there's loot", and on top of it, "Make it bigger, so it's hard to miss."
+On the quiet tag it moved with whatever the tag pinned to, and sat beside OPEN IT or the dock hint.
+
+`LootDoor` is its own node on LOCAL. It shows whenever the system's pile (`Run.sector_loot`: its floor
+and the opened wrecks) has anything loose (`LootDoor.count_at`), centred, its foot `FOOT` (16 px) above
+LOCAL's bottom, and its press opens the pile (`_open_loose`). The look is the loot word's own (MARK
+brackets, HOT words) drawn at exactly 2x (`ShipChoices.Tag.big`): every pixel doubled, the 8 px face
+landing on FS_HEAD's 16, the brackets 2 px. It hides when the tag hid it: the salvage view, a fight, an
+open event (its choices and result stand on your ship then), your ship open (`covered`), a run over
+and the Custodian's body waiting.
+
+Nothing else lands on it. Your ship's tags (`_lay_tags`, `_free`, `_dodge`), the event tag and the
+reward stack keep `GAP` off it (`_door`), LOCAL's tag steps up over it, and A.S.H.'s keep-out list
+holds it (`Ash.avoid_rects`). It keeps its node name, SectorLoot, so `LocalTag.word_on` still finds it.
+`-- sheet=LootDoorTest` checks it.
+
+## Clear of the ship
+
+Jon, Dec 8, on a Korvan medium: "Can there be a little more space btween BRIDGE: SCAN SECTOR and the
+ship? It's blocking the ship lol". The labels stood `LEAD` (14 px) off `ShipView.ship_rect`, the hull's
+own ink. The guns and pods `MountPoints` draws stand off that ink: the medium's turret rises about 10 px
+over it, so the BRIDGE tag sat on the turret. Raising `LEAD` would only have hidden that.
+
+`ShipView.drawn_rect` is the ship as drawn: the hull's ink, every part bolted to it
+(`MountPoints.parts_rect`) and the engines' cruise flame (`flame_reach`), with the bob taken out so
+nothing laid off it twitches. Every label now stands `LEAD` plus `AIR` (4 px, his "a little more space")
+off that, over it, under it or beside it, and `_free`'s lanes and `_clear_at` use it too. So do the
+reward stack over the ship and the event tag's keep-out. The parts' own boxes still sit on the hull
+(`_hull`), and "has the ship stopped" still watches the hull. The tutorial cue's light is drawn inside
+a tag's box, so it clears the ship as the tag does. `-- sheet=TagClearTest` checks every flyable hull.

@@ -39,7 +39,6 @@ uniform float key_tol = 0.03;
 // has it too), left out where they stood -- one goal, never a second carried
 // off with the picture (texels, as the picture was)
 uniform vec4 cut = vec4(0.0);
-uniform vec4 cut2 = vec4(0.0);
 // and where the picture held runs past the map's own (its cloud, cloud:A), the
 // screen's side bar and toolbar there, standing still where they were
 // (`_calm_cover`), not carried with it
@@ -84,9 +83,6 @@ vec4 held_texel(vec2 t) {
 	// hole, no notch; the sky there is the sky round it)
 	if (cut.z > 0.0 && tc.x >= cut.x && tc.y >= cut.y && tc.x < cut.x + cut.z && tc.y < cut.y + cut.w) {
 		tc.y = 2.0 * (cut.y + cut.w) - tc.y;
-	}
-	if (cut2.z > 0.0 && tc.x >= cut2.x && tc.y >= cut2.y && tc.x < cut2.x + cut2.z && tc.y < cut2.y + cut2.w) {
-		tc.y = 2.0 * (cut2.y + cut2.w) - tc.y;
 	}
 	vec4 h = texelFetch(old_lin, ivec2(tc), 0);
 	if ((cut3.z > 0.0 && tc.x >= cut3.x && tc.y >= cut3.y && tc.x < cut3.x + cut3.z && tc.y < cut3.y + cut3.w)

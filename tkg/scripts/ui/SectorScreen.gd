@@ -104,7 +104,7 @@ var _discard_pile: PileView
 ## The discard also holds discarded cards and the hand at END TURN, not just played ones.
 ## Why: docs/why/SectorScreen.md#discard-tooltip
 const DISCARD_TIP := "DISCARD\n\nCards you played or discarded, and the rest of your hand at END TURN; click to look."
-var _end_button: Button
+var _end_button: EndTurnButton
 ## The line in the empty drawer while this ship is stunned (`Combat.stunned`).
 var _stun_note: Label
 const STUN_NOTE := "Stunned. You act after the enemy's turn."
@@ -172,7 +172,9 @@ func setup(c: Combat = null) -> void:
 		# JOIN FIGHT is rebuilt only when its answer changes, not on every partner push.
 		elif Router.join_state() != _join_shown:
 			_refresh())
-	Sig.turn_started.connect(func(_t): _refresh())
+	Sig.turn_started.connect(func(_t) -> void:
+		_shared_pre.clear()
+		_refresh())
 	Sig.combat_ended.connect(_on_combat_ended)
 	# `combat_hit` drives the shot-by-shot playback; see the end of this file.
 	Sig.combat_hit.connect(_on_hit)
@@ -846,10 +848,12 @@ func _sync_bleed() -> void:
 
 # -------------------------------------------------------------------- drawer
 
-## LOCAL's one line and its doors, as a tag pinned to the place (`LocalTag`).
+## LOCAL's one line and its doors, as a tag pinned to the place (`LocalTag`); SECTOR LOOT at the
+## bottom middle (`LootDoor`).
 func _rebuild_drawer(n: MapGen.MapNode) -> void:
 	_join_shown = Router.join_state()
 	LocalTag.fill_on(self, n, _events)
+	LootDoor.fill_on(self, n, _events)
 
 
 ## Counts only events at the ship's place, not the whole system's (Jon, Oct 21).
@@ -1115,7 +1119,7 @@ func _build_hand() -> Control:
 
 	# END TURN twice FLEE's height, the button pressed every turn (Jon, Nov 28, 2); the piles
 	# stay level on the rails' bottoms. Why: docs/why/SectorScreen.md#hand-layout
-	_end_button = Widgets.button("END TURN", _on_end_turn)
+	_end_button = Widgets.button("END TURN", _on_end_turn, true, EndTurnButton.new()) as EndTurnButton
 	_end_button.custom_minimum_size = Vector2(PileView.W, END_H)
 	_end_button.tooltip_text = Widgets.tip(END_TIP)
 	# Own stylebox: the default bevel padding made END TURN 28 against FLEE's 16.
@@ -1636,6 +1640,21 @@ func _refresh_enemy() -> void:
 ## How many contacts this screen has drawn (each one's wreck is warmed once).
 var _foes_seen := 0
 
+## END TURN's words: a line each for the hull and the heat the turn's end costs, hull first
+## (Jon, Dec 8: "END TURN -3 HULL +2 HEAT"), the sums of `costs`; a part that is 0 is left out.
+static func end_words(costs: Array[Combat.EndCost]) -> String:
+	var hull := 0
+	var heat := 0
+	for r in costs:
+		hull += r.hull
+		heat += r.heat
+	var lines: PackedStringArray = ["END TURN"]
+	if hull > 0:
+		lines.append("-%d HULL" % hull)
+	if heat > 0:
+		lines.append("+%d HEAT" % heat)
+	return "\n".join(lines)
+
 func _refresh_hand() -> void:
 	if not fighting():
 		return
@@ -1657,6 +1676,7 @@ func _refresh_hand() -> void:
 	# WAITING names who, as a silent grey button reads as a hang.
 	if _stun_note != null:
 		_stun_note.visible = combat.stunned and not combat.finished
+	_end_button.costs = []  # (STUNNED and WAIT cost nothing to press)
 	if combat.stunned:
 		# STUNNED, greyed, and the tooltip says what it means (Jon, Nov 5)
 		_end_button.text = "STUNNED"
@@ -1676,11 +1696,26 @@ func _refresh_hand() -> void:
 			else ("%d SHIPS" % names.size() if names.size() > 1 else "..."))
 	else:
 		# Text set here too: refresh restored a newline each time, so the button measured 24.
-		# Why: docs/why/SectorScreen.md#hand-layout
-		_end_button.text = "END TURN"
+		_show_end_cost()
 	if not combat.stunned:
 		_end_button.tooltip_text = Widgets.tip(END_TIP)
 	_end_button.disabled = combat.finished or combat.waiting or combat.stunned
+
+
+## END TURN says what the turn's end costs, hull then heat, and its hover a row per cause, both
+## from `Combat.end_turn_costs` (Heat A, Jon, Dec 8). Why: docs/why/SectorScreen.md#hand-layout
+func _show_end_cost() -> void:
+	set_end_words(combat.end_turn_costs())
+
+
+## END TURN's words and hover for `costs` (also a harness's, to try the longest).
+func set_end_words(costs: Array[Combat.EndCost]) -> void:
+	_end_button.costs = costs
+	var words := end_words(costs)
+	# (three lines pack 2 px closer to stay in the tall button; two keep their look. Spacing
+	# first: three lines at the old spacing grew the button to 35 and its rail with it.)
+	_end_button.add_theme_constant_override("line_spacing", -2 if words.count("\n") >= 2 else 0)
+	_end_button.text = words
 
 # --------------------------------------------------------------------- input
 
@@ -2958,19 +2993,18 @@ func _on_card_dropped(index: int, view: CardView) -> void:
 	if hand_index >= 0 and combat.can_play(view.card):
 		combat.play(hand_index, index)
 
-# ------------------------------------------------------------ dim the rest (C2)
-## ONE MOVE LEFT, EVERYTHING ELSE STEPS BACK (stripped-down UI C2, Jon, Nov 9): nothing in
-## the hand playable on your turn, the screen dims to `UITheme.DIM` round END TURN, which
-## lights ember. Dim, never move (dont-move-what-can-be-clicked).
-## Why: docs/why/SectorScreen.md#dim-the-rest
-var _dim: DimScrim = null
-var _dim_on := false
+# ------------------------------------------------------------ END TURN, the only move
+## ONE MOVE LEFT (stripped-down UI C2, Jon, Nov 9): nothing in the hand playable on your turn,
+## END TURN alone changes its look and nothing else on screen does (the dim round it is gone,
+## Dec 8): the ember plate, dark text (Jon, Dec 9: A, solid orange).
+## Why: docs/why/SectorScreen.md#end-turn-the-only-move
+var _only_on := false
 var _end_rest: Dictionary = {}
 
 
 ## Whether END TURN is the only move now: your turn, nothing in the hand you can play, no
 ## card held, nothing asked, nothing playing out, no panel over the board.
-func dim_wanted() -> bool:
+func only_move() -> bool:
 	if not fighting() or combat == null or combat.finished or combat.stunned or combat.waiting:
 		return false
 	if combat.choosing > 0 or combat.asking_at >= 0 or _hold or _opening or _playing \
@@ -2988,20 +3022,11 @@ func dim_wanted() -> bool:
 
 
 ## Asked every frame: the state it reads changes from a dozen places and none of them moves.
-func _sync_dim() -> void:
-	var want := dim_wanted()
-	if want == _dim_on:
-		return
-	_dim_on = want
-	if _dim == null:
-		var layer := CanvasLayer.new()
-		# Under the pause menu's layer (10), over the HUD and the goal line.
-		layer.layer = 5
-		add_child(layer)
-		_dim = DimScrim.new()
-		layer.add_child(_dim)
-	_dim.show_dim(want, _end_button)
-	_light_end_turn(want)
+func _sync_only_move(_delta: float) -> void:
+	var want := only_move()
+	if want != _only_on:
+		_only_on = want
+		_light_end_turn(want)
 
 
 ## END TURN as the one lit thing: the ember plate (`Widgets.commit`'s pressed look), its
@@ -3027,9 +3052,9 @@ func _light_end_turn(on: bool) -> void:
 		_end_button.add_theme_color_override("font_hover_color", _end_rest["ink_hover"])
 
 
-## Whether the screen is dimmed round END TURN now (for the harness).
-func dimmed() -> bool:
-	return _dim_on
+## Whether END TURN wears its only-move look now (for the harness).
+func end_lit() -> bool:
+	return _only_on
 
 
 ## Floats in a layer above the hand, created on first use and click-through.
@@ -3111,11 +3136,16 @@ func _on_end_turn() -> void:
 	# The turn plays out on screen: it is held, caught as it happens, then shown in order.
 	# Why: docs/why/SectorScreen.md#turn-playback
 	if combat.is_shared():
+		# (your costs show as they happen; the enemy's turn is held as it comes: `_hold_shared`)
 		combat.end_turn()
+		_shared_pre.clear()
+		if combat.waiting and not combat.finished:
+			_shared_pre.assign([Run.hp, Run.heat])
 		return
+	var heat := Run.heat + combat.end_turn_heat()
 	_begin_hold()
 	combat.end_turn()
-	_play_turn()
+	_play_turn(heat, true)
 
 ## Both exits ask first: each spends a run's progress, and the odds live on the panel.
 ## Why: docs/why/SectorScreen.md#exit-buttons
@@ -3692,6 +3722,44 @@ func _end_hold() -> void:
 	_check_ending()
 
 
+## A SHORT BEAT BEFORE THE ENEMY ATTACKS (Jon, Dec 8: "Once you press end turn. Give a short beat
+## before the enemy ships attack."), s: your costs show at once, then this, then the enemy's first move.
+## Why: docs/why/SectorScreen.md#the-beat
+const TURN_BEAT_S := 0.6
+## A shared fight's hull and heat once your END TURN has charged you, while the enemy's turn is
+## still to come over the wire; empty when none is.
+var _shared_pre: Array[int] = []
+
+
+## A shared fight's enemy turn arriving (its first shot at you): held from here, as END TURN's is,
+## from the hull and heat your END TURN left, and played with the beat once the turn has come in.
+func _hold_shared() -> void:
+	var pre := _shared_pre.duplicate()
+	_shared_pre.clear()
+	_begin_hold()
+	shown_hull = pre[0]
+	shown_heat = pre[1]
+	_sync_hull()
+	_play_shared()
+
+
+## The longest a shared fight's held turn waits for the rest of it to come in, s.
+const SHARED_WAIT_S := 3.0
+
+
+## The swings come one by one, then the turn moves on (`Combat._on_fight_changed`): all of it in,
+## or the fight gone solo or over, before the playback starts.
+func _play_shared() -> void:
+	var t := 0.0
+	while combat != null and combat.is_shared() and combat.waiting and not combat.finished and t < SHARED_WAIT_S:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		t += get_process_delta_time()
+	if _hold and not _playing:
+		_play_turn(-1, true)
+
+
 ## How low the replay of a turn may show your hull: where the turn left it. Each hit takes its whole `dealt`, until
 ## BLACK BOX (science) holds a killing hit at 1: 5 hull against a 6 hit drew "0 / 47" for a ship that lived. Dead, it
 ## is 0 as before. Never above the number on show, so a hit can only ever take the shown hull down.
@@ -3715,14 +3783,25 @@ func _wait_s(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
 
-## Replay what END TURN caught: burns, then each enemy in turn, then anything of
-## yours that went off as the next turn started (drones, a charge).
-func _play_turn() -> void:
+## Replay what END TURN caught: your burns and heat at once (`heat`, the heat they leave; -1 as
+## it was), the beat when `beat`, then each enemy in turn, then anything of yours that went off as the
+## next turn started (drones, a charge).
+func _play_turn(heat: int = -1, beat: bool = false) -> void:
 	if _playing or not _hold:
 		return
 	_playing = true
 	var steps := _turn_steps()
 	_queue.clear()
+	var burns: Array = steps.filter(func(st: Dictionary) -> bool: return st.k == &"burn")
+	steps = steps.filter(func(st: Dictionary) -> bool: return st.k != &"burn")
+	_show_burns(burns)
+	if heat >= 0 and shown_heat >= 0:
+		shown_heat = heat
+		_sync_hull()
+	if beat and not steps.is_empty():
+		await _wait_s(TURN_BEAT_S)
+	elif not burns.is_empty():
+		await _wait_s(0.45)
 	var opened := {}
 	for st in steps:
 		if not is_inside_tree() or combat == null:
@@ -3735,9 +3814,6 @@ func _play_turn() -> void:
 			if L0 != null:
 				L0.expire_block()
 		match st.k:
-			&"burn":
-				_show_burn(int(st.amount), st.cause)
-				await _wait_s(0.45)
 			&"hit":
 				# A creature winds up before it fires (Jon, Oct 13); ships keep their pacing.
 				if st.to_player and _fauna_winds_up(int(st.who)):
@@ -3814,19 +3890,26 @@ func _show_act(who: int, it: IntentData) -> void:
 		_view.fx.pop(_pop_at(true, -1), "+%d DROSS" % it.dross, HitText.colour(&"hurt"), true, 0.25)
 
 
-## Hull you burned yourself, on your own ship, as the hull goes (audit item 9).
-func _show_burn(amount: int, cause: StringName) -> void:
-	if _view == null or _view.fx == null:
+## Hull you burned yourself, on your own ship, as the hull goes (audit item 9): each burn
+## ({amount, cause}) its own line, stacked, all at once.
+func _show_burns(burns: Array) -> void:
+	if burns.is_empty() or _view == null or _view.fx == null:
 		return
-	var at := _ship_pt()
-	_view.fx.pop(_pop_at(true, -1), "-%d %s" % [amount,
-		"OVERHEAT" if cause == &"overheat" else "JUNK"], HitText.colour(&"hurt"), true)
-	_view.fx.flash(at, true, true)
+	var at := _pop_at(true, -1, burns.size())
+	var total := 0
+	var hot := false
+	for i in burns.size():
+		var b: Dictionary = burns[i]
+		hot = hot or b.cause == &"overheat"
+		total += int(b.amount)
+		_view.fx.pop(at - Vector2(0, HitText.LINE * i), "-%d %s" % [int(b.amount),
+			"OVERHEAT" if b.cause == &"overheat" else "JUNK"], HitText.colour(&"hurt"), true)
+	_view.fx.flash(_ship_pt(), true, true)
 	_flash_hit(_view.ship_view())
 	if shown_hull >= 0:
-		shown_hull = _shown_less(amount)
+		shown_hull = _shown_less(total)
 		_sync_hull()
-	Audio.play(&"overheat" if cause == &"overheat" else &"impact_hull", 0.03)
+	Audio.play(&"overheat" if hot else &"impact_hull", 0.03)
 
 
 func _on_burn(amount: int, cause: StringName) -> void:
@@ -3835,12 +3918,14 @@ func _on_burn(amount: int, cause: StringName) -> void:
 	if _hold:
 		_queue.append({k = &"burn", amount = amount, cause = cause})
 		return
-	_show_burn(amount, cause)
+	_show_burns([{amount = amount, cause = cause}])
 
 
 func _on_hit(to_player: bool, who: int, dealt: int, absorbed: int, missed: int, hits: int) -> void:
 	if not fighting() or _view == null or _view.fx == null:
 		return
+	if to_player and not _hold and _shared_pre.size() == 2 and combat.is_shared():
+		_hold_shared()
 	var kind := CombatFx.Kind.HOSTILE
 	var pre := -1
 	if not to_player:
@@ -4533,7 +4618,8 @@ func _lose_ship() -> bool:
 
 func _process(_delta: float) -> void:
 	_shield_hum()
-	_sync_dim()
+	_sync_only_move(_delta)
+	_sync_spend()
 	if _wake_t >= 0.0:
 		_wake_step(_delta)
 	# A breakup draws where the hull was; the hull's slot keeps its slow bob, so
@@ -4547,6 +4633,17 @@ func _process(_delta: float) -> void:
 	# hand lowering), until a camera move carries it (`_death_handoff` B).
 	if loss != null and is_instance_valid(loss) and _view != null:
 		ShipLoss.place(loss, _view, _view.ship_view())
+
+
+## A card held: its energy cells blink on the gauge (`BoxGauge.set_spend`); none held, none.
+func _sync_spend() -> void:
+	if _energy == null:
+		return
+	var v := _aim_view if _aim_view != null else _grab_view
+	var n := 0
+	if v != null and is_instance_valid(v) and v.card != null and fighting():
+		n = v.card.energy
+	_energy.set_spend(n)
 
 
 ## Ends once nothing is in the air; the core's guard hands off on the `won` branch.

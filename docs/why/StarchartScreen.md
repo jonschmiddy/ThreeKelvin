@@ -1045,6 +1045,6 @@ star's hover tag (`MapChart.survey_lines`).
 
 ONE CALL, for Jon: the mockup also dropped the IN RANGE list for a count.
 The list stays here, because it is the one place the reachable stars' danger
-and fuel sit side by side, and the tutorial's chart and fuel lessons point at
-its rows (`Hints`, `HintActs`). Dropping it is a tutorial change (B1-B3).
+and fuel sit side by side, and the tutorial's star cue lights its easiest
+row (`Hints._star_cue`). Dropping it is a tutorial change.
 ```

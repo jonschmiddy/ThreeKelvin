@@ -33,6 +33,14 @@ const GUST_X0 := 102.0
 ## Loaded only with a renderer: headless (the tests) the cloth's shaders are never compiled.
 const SH := "res://shaders/yard_cloth_%s.gdshader"
 const HUNG := "res://art/sprites/station/shiprooms/banner/hung.png"
+## The chosen banner (Jon, Dec 9: "should we dim the other banners and highlight the selected one?", then B,
+## "YES!"): once a banner is clicked the other six take `DIM` of the room's light, inside the stepped light (a
+## flat multiply broke the steps), and the chosen one `LIFT`, its lamp turned up. A pointed-at one has its full.
+## Why: docs/why/YardBanner.md#chosen
+const DIM := 0.4
+const LIFT := 1.4
+## A full dim (1 to `DIM`) takes this long; the light moves at one rate both ways.
+const DIM_T := 0.3
 
 var yard: YardFront = null
 var banners: Array[YardBanner] = []
@@ -48,6 +56,8 @@ var last_us := 0
 var _gpu := false
 var _n := 0
 var _bx := PackedFloat32Array()
+## Each banner's foot's cuts (`cut_uniform`): the solver's links, the meshes and the stops all read them.
+var _cuts := PackedVector2Array()
 var _sim: SubViewport
 var _groups: Array[Node2D] = []
 var _integ: Array[ShaderMaterial] = []
@@ -71,6 +81,8 @@ var _rc := PackedVector4Array()
 var _lf := PackedFloat32Array()
 var _rig := PackedVector3Array()
 var _air := YardClothAir.new()
+## Each banner's share of the room's light now (`gains` eased), and its wall shadow's strength at full light.
+var _gain := PackedFloat32Array()
 var _sh := {}
 
 
@@ -82,7 +94,10 @@ func setup(y: YardFront) -> void:
 	_bx.resize(7)
 	for i in _n:
 		_bx[i] = float(banners[i].hall_x)
+	_cuts = cut_uniform(banners, _n)
 	_air.setup(_bx, _n)
+	_gain.resize(7)
+	_gain.fill(1.0)
 	_gpu = DisplayServer.get_name() != "headless"
 	if not _gpu:
 		return
@@ -106,6 +121,7 @@ func setup(y: YardFront) -> void:
 	_shade_mat = ShaderMaterial.new()
 	_shade_mat.shader = _sh["shade"]
 	_shade_mat.set_shader_parameter(&"mask", _wall_vp.get_texture())
+	_set_gain()
 
 
 func _viewport(sz: Vector2i, keep: bool) -> SubViewport:
@@ -157,7 +173,22 @@ func _sim_mat(mode: int) -> ShaderMaterial:
 	m.set_shader_parameter(&"mode", mode)
 	m.set_shader_parameter(&"omega", OMEGA)
 	m.set_shader_parameter(&"hung", load(HUNG))
+	m.set_shader_parameter(&"cuts", _cuts)
 	return m
+
+
+## Each banner's foot's cuts as the shaders read them: three a banner, (node column, first node row), column 0
+## none. Why: docs/why/YardBanner.md#feet
+static func cut_uniform(bs: Array[YardBanner], n: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(7 * YardFeet.MAX_CUTS)
+	for b in n:
+		var k := 0
+		for c: Array in YardFeet.cuts(bs[b].shape):
+			if k < YardFeet.MAX_CUTS:
+				out[b * YardFeet.MAX_CUTS + k] = Vector2(c[0], c[1])
+				k += 1
+	return out
 
 
 ## The lit cloth over the field colour each pixel shows (the rims' colour), one orthographic 3D render.
@@ -172,7 +203,7 @@ func _build_lit(tex: Array) -> void:
 	cam.near = 1.0
 	cam.far = 300.0
 	_lit_vp.add_child(cam)
-	var mesh := YardClothMesh.cloth_3d(_bx, _n)
+	var mesh := YardClothMesh.cloth_3d(_bx, _n, _cuts)
 	_lit_mat = _lit_material(0, tex)
 	_field_mat = _lit_material(1, tex)
 	for k in 2:
@@ -192,13 +223,14 @@ func _lit_material(mode: int, tex: Array) -> ShaderMaterial:
 	m.set_shader_parameter(&"atlas", tex[0])
 	m.set_shader_parameter(&"field", tex[1])
 	m.set_shader_parameter(&"bx", _bx)
+	m.set_shader_parameter(&"cuts", _cuts)
 	return m
 
 
 ## The shadow on the wall: chains first, then the rod and the cloth over them (the page's max).
 func _build_wall(atlas: Texture2D) -> void:
 	_wall_vp = _viewport(WALL, false)
-	var meshes := [YardClothMesh.rig_2d(_bx, _n, 2), YardClothMesh.rig_2d(_bx, _n, 1), YardClothMesh.cloth_2d(_bx, _n)]
+	var meshes := [YardClothMesh.rig_2d(_bx, _n, 2), YardClothMesh.rig_2d(_bx, _n, 1), YardClothMesh.cloth_2d(_bx, _n, _cuts)]
 	for k in 3:
 		var m := ShaderMaterial.new()
 		m.shader = _sh["wall"]
@@ -206,6 +238,7 @@ func _build_wall(atlas: Texture2D) -> void:
 		m.set_shader_parameter(&"state", _sim.get_texture())
 		m.set_shader_parameter(&"atlas", atlas)
 		m.set_shader_parameter(&"bx", _bx)
+		m.set_shader_parameter(&"cuts", _cuts)
 		_wall_mats.append(m)
 		var mi := MeshInstance2D.new()
 		mi.mesh = meshes[k]
@@ -254,6 +287,7 @@ func _relight(id: StringName) -> void:
 	_rig = PackedVector3Array(_room.rig)
 	_rig.resize(7)
 	_frame_light()
+	_set_gain()
 
 
 func _process(delta: float) -> void:
@@ -279,6 +313,14 @@ func _process(delta: float) -> void:
 		if banners[i].hover:
 			hv = i
 	_show_mat.set_shader_parameter(&"hover", hv)
+	var share := gains(_n, yard.chosen, hv)
+	var moved := false
+	for i in _n:
+		var g := move_toward(_gain[i], share[i], delta * (1.0 - DIM) / DIM_T)
+		moved = moved or g != _gain[i]
+		_gain[i] = g
+	if moved:
+		_set_gain()
 	last_us = Time.get_ticks_usec() - t0
 
 
@@ -327,6 +369,36 @@ func _frame_light() -> void:
 			changed = true
 	if changed:
 		_show_mat.set_shader_parameter(&"rig", _rig)
+
+
+## Each banner's share of the room's light: all of it until a banner is chosen, then `DIM` for the rest, the
+## chosen one's `LIFT`, and the one pointed at never below full, so it still reads as clickable.
+static func gains(n: int, chosen: int, hover: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(7)
+	out.fill(1.0)
+	if chosen < 0:
+		return out
+	for i in n:
+		if i == chosen:
+			out[i] = LIFT
+		elif i != hover:
+			out[i] = DIM
+	return out
+
+
+## The light's shares to the cloth, its rims and rig, and its wall shadow (a dimmer banner throws a fainter one).
+func _set_gain() -> void:
+	_lit_mat.set_shader_parameter(&"gain", _gain)
+	_show_mat.set_shader_parameter(&"gain", _gain)
+	if _room == null:
+		return
+	var ss := PackedFloat32Array()
+	ss.resize(7)
+	for b in _n:
+		ss[b] = clampf(roundf(_room.sh_s[b] * 255.0 * _gain[b]), 0.0, 255.0)
+	for m in _wall_mats:
+		m.set_shader_parameter(&"ss", ss)
 
 
 ## Each of `r`'s lights' level at the cloth's clock `t`: a furnace's flicker, and every lamp's launch stutter and,

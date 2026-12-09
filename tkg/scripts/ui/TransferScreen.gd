@@ -397,36 +397,16 @@ func _on_drop(payload: Dictionary, at: Vector2i) -> void:
 
 ## R turns what you carry, as on the refit screen: a 3x1 spine must stand on end to fit.
 ## The old grid is not turnable: it is a source you empty, and repacking it has no outcome.
-## Why: docs/why/TransferScreen.md#turn-and-flip-keys
+## Why: docs/why/TransferScreen.md#turn-key
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:
 		return
-	# R turns in the hold, F mirrors on the hull, as on the refit screen: learn it once.
-	if k.is_action_pressed(&"part_flip"):
-		if _flip_pointed():
-			get_viewport().set_input_as_handled()
-		return
+	# R turns, as on the refit screen: learn it once. (No flip key since Jon, Dec 9.)
 	if not k.is_action_pressed(&"hold_turn"):
 		return
 	if _turn_carried() or _turn_in_new_hold():
 		get_viewport().set_input_as_handled()
-
-
-## New ship only: a key silently doing nothing on half the screen is worse than doing nothing.
-## Why: docs/why/TransferScreen.md#turn-and-flip-keys
-func _flip_pointed() -> bool:
-	if _newpts == null:
-		return false
-	var m := _newpts.part_under(_newpts.get_local_mouse_position())
-	if m == null:
-		return false
-	m.flipped = not m.flipped
-	# F on a mounted part is the same gesture as R in the hold, so it makes
-	# the same sound (Jon asked).
-	Audio.play(&"hold_turn", 0.10)
-	_newpts.refresh()
-	return true
 
 
 ## Turn the part currently in the hand. Works from either side, because a thing

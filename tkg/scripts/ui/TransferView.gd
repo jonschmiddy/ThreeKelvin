@@ -509,7 +509,7 @@ func _side_of(at: Vector2, data: Variant) -> int:
 ## Why: docs/why/TransferView.md#rotate-key
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	# TURN PART, a binding (`Keys`); R out of the box.
+	# ROTATE PART, a binding (`Keys`); R out of the box.
 	if key == null or not key.is_action_pressed(&"hold_turn"):
 		return
 	var carried: Variant = get_viewport().gui_get_drag_data()

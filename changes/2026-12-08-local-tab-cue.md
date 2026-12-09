@@ -1,0 +1,1 @@
+- **Added** — with the tutorial on, when the sector map has nothing to point at and something waits on LOCAL (a wreck, a new part, the station's bay), the LOCAL tab lights after a short wait.

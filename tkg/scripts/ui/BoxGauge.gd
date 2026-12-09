@@ -45,6 +45,7 @@ func setup(m: Mode, c: int, v: int) -> void:
 
 func set_value(v: int) -> void:
 	value = maxi(0, v)
+	_spend = mini(_spend, value)
 	_ratio = clampf(float(value) / float(maxi(1, cap)), 0.0, 1.0)
 	_cells = _cells_for(value)
 	custom_minimum_size = Vector2(_width(), CELL.y)
@@ -123,9 +124,33 @@ func flash_station() -> void:
 
 func _process(delta: float) -> void:
 	_flash -= delta
+	_blink_t += delta
 	queue_redraw()
-	if _flash <= 0.0:
+	if _flash <= 0.0 and _spend <= 0:
 		set_process(false)
+
+
+## ENERGY: the cells a held card will spend blink, the top `n` of the lit ones (Dec 8).
+## Why: docs/why/BoxGauge.md#spend-blink
+func set_spend(n: int) -> void:
+	n = clampi(n, 0, value)
+	if n == _spend:
+		return
+	_spend = n
+	_blink_t = 0.0
+	queue_redraw()
+	if n > 0:
+		set_process(true)
+
+
+## Whether the spend's cells are dark this frame (the blink's off half).
+func spend_dark() -> bool:
+	return _spend > 0 and fmod(_blink_t, BLINK_S) >= BLINK_S * 0.55
+
+
+const BLINK_S := 0.5
+var _spend := 0
+var _blink_t := 0.0
 
 ## Hull rounds down with a floor of one cell, so full means full and empty means destroyed.
 ## Why: docs/why/BoxGauge.md#rounding
@@ -149,7 +174,7 @@ func _fill_for(i: int) -> int:
 	if i >= _cells:
 		return 0
 	if mode == Mode.ENERGY:
-		return 2
+		return 0 if i >= _cells - _spend and spend_dark() else 2
 	if mode == Mode.HULL:
 		# Whole-bar colour, not per cell; 0.35 matches the hull figure's amber threshold.
 		if _ratio < 0.35:

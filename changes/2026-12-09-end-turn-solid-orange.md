@@ -1,0 +1,1 @@
+- **Changed** — with no energy left, END TURN turns solid orange. The other look (a breathing outline) is gone.

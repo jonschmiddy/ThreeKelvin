@@ -76,6 +76,14 @@ func _process(_d: float) -> void:
 		b.disabled = not can
 
 
+## A click away, right-click or Esc shuts it, as the quests table (`QuestPanel.away`).
+func _input(e: InputEvent) -> void:
+	var hud := Router.hud
+	if hud != null and is_instance_valid(hud) and QuestPanel.away(e, self, hud.comms_tab_rect(), hud.quests_tab_rect()):
+		get_viewport().set_input_as_handled()
+		CommsPanel.close()
+
+
 func _build() -> void:
 	add_theme_stylebox_override("panel", UITheme.bevel(UITheme.PANEL, 6, 8))
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -89,7 +97,7 @@ func _build() -> void:
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sub)
-	# No CLOSE: the icon that opened it shuts it, as does Esc (Jon, Nov 28, 6A).
+	# No CLOSE: the icon that opened it shuts it, as do Esc and a click away (Jon, Nov 28, 6A; Dec 8).
 	col.add_child(head)
 	col.add_child(UITheme.hsep())
 	_rows = VBoxContainer.new()

@@ -43,6 +43,66 @@ float tk_sstep(float a, float b, float v) {
 	return u * u * (3.0 - 2.0 * u);
 }
 
+// Each banner's foot (`YardFeet`, docs/why/YardBanner.md#feet): up to three cuts, (node column, first node row),
+// column 0 none. From that row down no link crosses the column, whose own nodes hang alone (a strand).
+uniform vec2 cuts[21];
+
+bool tk_strand(int i, int j, int b) {
+	for (int k = 0; k < 3; k++) {
+		vec2 C = cuts[b * 3 + k];
+		if (C.x > 0.5 && i == int(C.x + 0.5) && j >= int(C.y + 0.5)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// Does the link between nodes (i, j) and (i2, j2) cross one of banner b's cuts?
+bool tk_cross(int b, int i, int j, int i2, int j2) {
+	for (int k = 0; k < 3; k++) {
+		vec2 C = cuts[b * 3 + k];
+		if (C.x < 0.5) {
+			continue;
+		}
+		int c = int(C.x + 0.5);
+		int j0 = int(C.y + 0.5);
+		if (min(j, j2) >= j0 && ((i < c && i2 > c) || (i > c && i2 < c))) {
+			return true;
+		}
+		if ((i == c && j >= j0) != (i2 == c && j2 >= j0) && i != i2) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// Is node (i, j) within two columns of one of banner b's cuts, at or past its first row (a stop's candidate)?
+bool tk_near_cut(int b, int i, int j) {
+	for (int k = 0; k < 3; k++) {
+		vec2 C = cuts[b * 3 + k];
+		if (C.x > 0.5 && abs(i - int(C.x + 0.5)) <= 2 && j >= int(C.y + 0.5) - 1) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// Two nodes either side of a cut, each within two columns of it, a row apart at most: a stop keeps them apart.
+bool tk_stop(int b, int i, int j, int i2, int j2) {
+	if (abs(j - j2) > 1 || tk_strand(i, j, b) || tk_strand(i2, j2, b)) {
+		return false;
+	}
+	for (int k = 0; k < 3; k++) {
+		vec2 C = cuts[b * 3 + k];
+		int c = int(C.x + 0.5);
+		if (C.x > 0.5 && min(j, j2) >= int(C.y + 0.5) && min(i, i2) < c && max(i, i2) > c && abs(i - c) <= 2
+				&& abs(i2 - c) <= 2) {
+			return true;
+		}
+	}
+	return false;
+}
+
 #ifdef STATE
 float tk_rod(int b) {
 	return tk_dec(texelFetch(STATE, ivec2(0, NY * b), 0));
@@ -58,12 +118,38 @@ vec3 tk_node(int i, int j, int b, float rod) {
 		tk_dec(texelFetch(STATE, ivec2(i + 2 * NX, y), 0)));
 }
 
-// The cloth's normal at a node: across the row cross down the column, as the page projects it.
+// The cloth's normal at a node: across the row cross down the column, as the page projects it; a tail's edge
+// beside a cut takes its own side only.
 vec3 tk_normal(int i, int j, int b, float rod) {
-	vec3 t = tk_node(min(NX - 1, i + 1), j, b, rod) - tk_node(max(0, i - 1), j, b, rod);
+	int il = max(0, i - 1);
+	int ir = min(NX - 1, i + 1);
+	il = tk_strand(il, j, b) ? i : il;
+	ir = tk_strand(ir, j, b) ? i : ir;
+	vec3 t = tk_node(ir, j, b, rod) - tk_node(il, j, b, rod);
 	vec3 d = tk_node(i, min(NY - 1, j + 1), b, rod) - tk_node(i, max(0, j - 1), b, rod);
 	vec3 n = cross(t, d);
 	float l = length(n);
 	return l > 0.0 ? n / l : n;
+}
+
+// A mesh vertex's place (`YardClothMesh`): UV.x is its node's column, plus 16 where it stands for a cut's column
+// seen from the tail on its left, 32 from the right. That tail's own edge carries on past its last node by as
+// much again (or, a tail one node wide, flat), so each tail is whole to the cut and no triangle spans it.
+// Why: docs/why/YardBanner.md#feet
+int tk_anchor(int i, int side) {
+	return side == 0 ? i : (side == 1 ? i - 1 : i + 1);
+}
+
+vec3 tk_place(int i, int j, int b, float rod, int side) {
+	if (side == 0) {
+		return tk_node(i, j, b, rod);
+	}
+	int a = tk_anchor(i, side);
+	int a2 = side == 1 ? i - 2 : i + 2;
+	vec3 A = tk_node(a, j, b, rod);
+	if (a2 >= 0 && a2 < NX && !tk_strand(a2, j, b)) {
+		return 2.0 * A - tk_node(a2, j, b, rod);
+	}
+	return A + vec3(tk_u(i) - tk_u(a), 0.0, 0.0);
 }
 #endif

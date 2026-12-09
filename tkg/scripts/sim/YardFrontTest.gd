@@ -134,7 +134,7 @@ func _pick(cs: ChassisSelect) -> void:
 	var parts := true
 	for p: ModuleData in Run.installed:
 		parts = parts and _band_says(cs, p.name.to_upper())
-	var stack := Harness.first(cs._band, func(n: Node) -> bool: return n is YardInfo.DeckStack) as YardInfo.DeckStack
+	var stack := Harness.first(cs._band, func(n: Node) -> bool: return n is DeckStack) as DeckStack
 	_ok("the band spells the fitted parts and the hand out, the stack the deck", parts
 		and _band_says(cs, "HAND SIZE %d" % Run.hand_size()) and stack != null and stack.n == Run.deck_size())
 	var block := Harness.first(cs._band, func(n: Node) -> bool: return n is AttrBlock) as AttrBlock

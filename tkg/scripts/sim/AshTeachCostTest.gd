@@ -61,72 +61,51 @@ func _run() -> void:
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	Ash.mark_intro(true)
 	print("a run under way: %d systems" % Run.map.size())
-	# THE USED STATE: her launch step said on LOCAL, the ship's hint seen
+	# THE USED STATE: her introduction heard, on LOCAL, nothing waiting
 	Hints.reset()
-	Hints.mark_seen(&"ship")
-	Hints.mark_seen(&"said_step_jump")
 	Router.show_local()
 	await Harness.frames(_tree, 60)
 	Ash.waiting.clear()
 	if Ash.portrait != null:
 		Ash.portrait.cut()
 	await Harness.frames(_tree, 4)
-	_ok("on: she teaches, the hints are on", Ash.teaches() and Hints.enabled() and Hints.by_ash())
+	_ok("on: she speaks, the tutorial is on", Ash.teaches() and Hints.enabled())
 
-	# THE CHART WITH NOTHING LEFT TO TEACH THERE (the deep tutorial's chart
-	# lessons too: its strip, a job's ring, a mark, a blocked JUMP)
-	Hints.mark_seen(&"chart")
-	Hints.mark_seen(&"said_step_jump_chart")
-	for id: StringName in [&"layers", &"contract_track", &"quest", &"jump_blocked"]:
-		Hints.mark_seen(id)
+	# THE CHART WITH HER SILENT
 	Router.show_starchart()
 	await Harness.frames(_tree, 40)
 	var quiet := await _time(240, func() -> bool: return true)
 	var base := _mean(quiet)
-	_ok("the chart with her silent: nothing taught (%s), mean %.2f ms (median %.2f), most %.2f ms" % [Ash.lesson, base, _median(quiet), _most(quiet)],
+	_ok("the chart with her silent: nothing said (%s), mean %.2f ms (median %.2f), most %.2f ms" % [Ash.lesson, base, _median(quiet), _most(quiet)],
 		Ash.lesson == &"" and not quiet.is_empty())
 
-	# HER LINE ON ITS LIST: opened again with it unsaid, every frame timed from
-	# the frame she starts while she types it and holds it
-	Hints.mark_seen(&"chart", false)
-	Hints.mark_seen(&"said_step_jump_chart", false)
-	Router.show_local()
-	await Harness.frames(_tree, 30)
-	Router.show_starchart()
+	# A REMARK OF HERS ON THE CHART (the first jump's, as a first run says it
+	# when the chart is up): every frame timed from the frame she starts
+	Ash.remark(&"jump", String(Hints.REMARKS[&"jump"]) % 3)
+	var want := &"remark_jump"
 	var waited := 0
 	# (the frame she starts on timed too: where she stands is found then, every
 	# spot asked what it covers -- 2.3 s on that one frame before)
 	var first_ms := 0.0
 	var tick := Time.get_ticks_usec()
-	while Ash.lesson != &"chart" and waited < 300:
+	while Ash.lesson != want and waited < 300:
 		await _tree.process_frame
 		var now := Time.get_ticks_usec()
 		first_ms = (now - tick) / 1000.0
 		tick = now
 		waited += 1
-	if not _ok("she says the chart's list (%s, after %d frames)" % [Ash.lesson, waited], Ash.lesson == &"chart"):
+	if not _ok("she says her remark on the chart (%s, after %d frames)" % [Ash.lesson, waited], Ash.lesson == want):
 		_finish()
 		return
 	_ok("  the frame she starts on: %.2f ms, under %.0f ms" % [first_ms, MAX_MS], first_ms < MAX_MS)
 	var typed := {at = -1}
-	var list := await _time(300, func() -> bool:
+	var said := await _time(300, func() -> bool:
 		if typed.at < 0 and Ash.portrait.phase == AshPortrait.Phase.HOLDING:
 			typed.at = 1
-		return Ash.lesson == &"chart")
-	_judge("her line on the chart's list", list, base)
-	_ok("  and it typed out and held while timed", typed.at > 0 and Ash.lesson == &"chart")
+		return Ash.lesson == want)
+	_judge("her remark on the chart", said, base)
+	_ok("  and it typed out and held while timed", typed.at > 0)
 	_same_answer()
-	# ITS ACTION DONE (stood in for: `Hints.spend`): then the goal's step in her
-	# voice, no subject of its own
-	await Harness.frames(_tree, 2)
-	Hints.spend()
-	waited = 0
-	while Ash.lesson != &"step_jump_chart" and waited < 400:
-		await _tree.process_frame
-		waited += 1
-	if _ok("then she says the step (%s, after %d frames)" % [Ash.lesson, waited], Ash.lesson == &"step_jump_chart"):
-		var step := await _time(600, func() -> bool: return Ash.lesson == &"step_jump_chart")
-		_judge("the step's line", step, base)
 	_finish()
 
 

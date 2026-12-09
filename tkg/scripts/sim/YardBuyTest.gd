@@ -341,22 +341,24 @@ func _figures(lv: String, st: StationScreen, sale: YardSaleView) -> void:
 	h._ok("%s: TAKE IT lit (credits %d)" % [lv, Run.credits], sale.key.on and not sale.key.disabled)
 
 
-## Its perks under COMES WITH IT, one row each with its name and where it comes from (`Widgets.perk_source`), the
-## sentence under each.
+## Its perks under COMES WITH IT, one row each with its name and where it comes from (`Widgets.perk_source`), what
+## each does the row's own hover, as on your own ship's panel (Jon, Dec 9). Why: docs/why/YardSaleView.md#perks-say-where-from
 func _perks_say(lv: String, sale: YardSaleView, hull: HullData) -> void:
 	var box := sale._perk_box
 	var perks := hull.perks()
 	var head := box.get_child(0) as HBoxContainer if box.get_child_count() > 0 else null
 	var miss: Array[String] = []
 	for i in perks.size():
-		var row := box.get_child(1 + 2 * i) as HBoxContainer if box.get_child_count() > 1 + 2 * i else null
-		var want := [String(DB.hull_perks[perks[i]].name).to_upper(), Widgets.perk_source(hull, perks[i])]
-		var got := [(row.get_child(0) as Label).text, (row.get_child(1) as Label).text] if row != null else []
+		var row := box.get_child(1 + i) as HBoxContainer if box.get_child_count() > 1 + i else null
+		var rule := Widgets.tip(String(DB.hull_perks[perks[i]].text))
+		var want := [String(DB.hull_perks[perks[i]].name).to_upper(), Widgets.perk_source(hull, perks[i]), rule]
+		var got := [(row.get_child(0) as Label).text, (row.get_child(1) as Label).text,
+			row.tooltip_text if row.mouse_filter == Control.MOUSE_FILTER_STOP else "(no hover)"] if row != null else []
 		if got != want:
 			miss.append("%s: %s" % [want, got])
 	var src := ", ".join(perks.map(func(pid: StringName) -> String: return Widgets.perk_source(hull, pid)))
-	h._ok("%s: its perks under COMES WITH IT, each saying where it comes from (%s; %s)" % [lv, src, miss], miss.is_empty()
-		and box.get_child_count() == (2 * perks.size() + 1 if not perks.is_empty() else 0)
+	h._ok("%s: its perks under COMES WITH IT, each saying where it comes from, its rule the row's hover (%s; %s)" % [lv,
+		src, miss], miss.is_empty() and box.get_child_count() == (perks.size() + 1 if not perks.is_empty() else 0)
 		and (perks.is_empty() or (head != null and (head.get_child(0) as Label).text == "COMES WITH IT")))
 
 
@@ -528,6 +530,7 @@ func _tall_hold() -> void:
 		return
 	_fits("heavy %s" % tall.name, sale)
 	h._ok("its hold drawn at %d px a cell" % sale.hold_box.cell, sale.hold_box.cell in YardSaleView.HOLD_CELLS)
+	_no_hole("heavy %s" % tall.name, sale)
 	await _esc()
 	await _until(func() -> bool: return st._sale == null)
 
@@ -592,6 +595,23 @@ func _own_says(lv: String, sale: YardSaleView) -> void:
 		and got == ["HOLD FIRE", "KORVAN HULL"])
 	h._ok("%s: the COMES WITH IT line holds its words alone (%d)" % [lv, head.get_child_count() if head != null else -1],
 		head != null and head.get_child_count() == 1 and (head.get_child(0) as Label).text == "COMES WITH IT")
+
+
+## The spare shared by the ruled gaps up to `CutawayView.GAP_CAP` each, under 3 px over the deal, and the panel ending
+## under TAKE IT (Jon, Dec 9: "B, panel shrinks to fit").
+func _no_hole(lv: String, sale: YardSaleView) -> void:
+	var hc := sale._hold_panel.get_child(0) as VBoxContainer
+	var sp: Control = null
+	for c in hc.get_children():
+		if c is Control and not (c is CutawayView.Rule) and (c as Control).size_flags_vertical == Control.SIZE_EXPAND_FILL:
+			sp = c as Control
+	var gaps := sale._rules.map(func(g: CutawayView.Rule) -> int: return g.gap)
+	var tall := sale._hold_panel.size.y
+	var need := minf(sale.size.y, sale._hold_panel.get_combined_minimum_size().y)
+	h._ok("%s: the spare height in its ruled gaps (%s, at most %d), %d px left over the deal, the panel %d tall for %d" % [lv,
+		gaps, CutawayView.GAP_CAP, sp.size.y if sp != null else -1, tall, need], sp != null and sp.size.y < 3.0
+		and gaps.size() == 3 and gaps[0] == gaps[1] and gaps[1] == gaps[2] and int(gaps[0]) <= CutawayView.GAP_CAP
+		and absf(tall - need) <= 0.5)
 
 
 func _close(st: StationScreen) -> void:

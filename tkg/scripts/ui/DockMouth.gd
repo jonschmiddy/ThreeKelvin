@@ -6,9 +6,9 @@ extends Control
 ## The bar's DOCK is gone. Pressable only while docking is offered, so only then does it look it.
 ## Why: docs/why/DockMouth.md#the-mouth-is-the-button
 
-## The first-timer's line until the first dock by the mouth. Jon has not ruled: one const either way.
-## Why: docs/why/DockMouth.md#the-hint-line
-const HINT := true
+## The first-timer's line until the first dock by the mouth: off since the tutorial's bay cue
+## (Dec 8) points at the bay itself. Why: docs/why/DockMouth.md#the-hint-line
+const HINT := false
 const HINT_LINE := "A STATION HERE · CLICK ITS BAY TO DOCK"
 const HINT_KEY := "dock_by_mouth"
 static var _docked := -1
@@ -19,6 +19,8 @@ var screen: SectorScreen = null
 ## The pointer on the mouth (the GUI's own enter and exit).
 var over := false
 var _down := false
+## The tutorial's cue on the bay (0..1, `Hints`): the hover's light, breathing.
+var cue := 0.0
 
 
 func _init() -> void:

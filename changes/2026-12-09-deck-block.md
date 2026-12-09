@@ -1,0 +1,2 @@
+- **Changed** — your ship's panel: the deck's stack of cards, with its manufacturer's emblem, now sits beside the mounts and card counts. While you hold a part, "R TO ROTATE" shows under the hold.
+- **Changed** — the F key that flipped a part is gone, and so is its row in Controls. Parts already face the right way. R to rotate is now called ROTATE PART in Controls.

@@ -34,7 +34,6 @@ func _run() -> void:
 	await _moments()
 	await _limits()
 	await _loss()
-	await _hints()
 	await _boxes_everywhere()
 	await _switch()
 	_finish()
@@ -411,18 +410,6 @@ func _voice() -> void:
 	else:
 		bad.append("a drag (never spoke)")
 	Run.heat = 0
-	sc = await _local()
-	Ash.arm(&"launch")
-	await _said_after()
-	if await _voice_up():
-		Audio.tape.clear()
-		Hints._cand = &"wreck"
-		Ash.poll(0.0)
-		await Harness.frames(_tree, 3)
-		Hints._cand = &""
-		(kept if Audio.voice_now != "" and _taped("ash/stop").is_empty() else bad).append("a hint coming due")
-	else:
-		bad.append("a hint (never spoke)")
 	# the ship lost
 	sc = await _local()
 	Ash.arm(&"launch")
@@ -447,7 +434,7 @@ func _voice() -> void:
 	else:
 		bad.append("Settings off (never spoke)")
 	_ok("a cut stops her voice, faded over %d ms (%s; and goes on through %s%s)" % [Audio.VOICE_CUT_MS, ", ".join(cuts),
-		", ".join(kept), "" if bad.is_empty() else "; NOT " + ", ".join(bad)], bad.is_empty() and cuts.size() == 3 and kept.size() == 2)
+		", ".join(kept), "" if bad.is_empty() else "; NOT " + ", ".join(bad)], bad.is_empty() and cuts.size() == 3 and kept.size() == 1)
 	# SETTINGS OFF: no voice at all
 	Audio.tape.clear()
 	sc = await _local()
@@ -591,17 +578,8 @@ func _exits() -> void:
 	sc._grab_view = null
 	sc._grab_mode = 0
 	Run.heat = 0
-	sc = await _local()
-	Ash.arm(&"launch")
-	await _said_after()
-	await _voice_up()
-	Hints._cand = &"wreck"
-	p = Ash.portrait
-	await _until_gone(p)
-	Hints._cand = &""
-	(played if p._natural and not p.rev_log.is_empty() else cut_short).append("a hint coming due")
-	_ok("through a drag and a hint coming due she plays out and powers down of herself (%s%s)" % [", ".join(played),
-		"" if cut_short.is_empty() else "; CUT: " + ", ".join(cut_short)], cut_short.is_empty() and played.size() == 2)
+	_ok("through a drag she plays out and powers down of herself (%s%s)" % [", ".join(played),
+		"" if cut_short.is_empty() else "; CUT: " + ", ".join(cut_short)], cut_short.is_empty() and played.size() == 1)
 	sc = await _local()
 	Ash.arm(&"launch")
 	await _said_after()
@@ -1118,95 +1096,6 @@ func _loss() -> void:
 	Run.dead = false
 
 
-# ------------------------------------------------------------------ hints
-
-func _hints() -> void:
-	print("hints win")
-	Hints.forced = true
-	Hints.set_process(false)
-	Hints.reset()
-	# after the first jump (the first screen of a run is the goal line's), a
-	# wreck lying here: the wreck's, the loot's and the ship's hints are due
-	var sc := await _local(HullData.Weight.MEDIUM, [[&"cutter", 0]])
-	Run.jumps = 1
-	Ash.arm(&"haul")
-	var press := InputEventMouseButton.new()
-	press.pressed = true
-	press.button_index = MOUSE_BUTTON_LEFT
-	# A new run's LOCAL with every hint unseen: she
-	# says the hints herself; a bark is any other line.
-	var shown: Array[String] = []
-	var over := 0
-	var said_with_due := false
-	var said := false
-	for i in 1800:
-		Hints.poll(1.0 / 60.0)
-		await _tree.process_frame
-		var card_up := (Hints.card != null and is_instance_valid(Hints.card)) or Hints.lesson != &""
-		var up := Ash.portrait != null and Ash.portrait.visible and Ash.portrait.speaking() \
-			and not String(Ash.portrait.kind).begins_with("tut_")
-		if card_up and up:
-			over += 1
-		if card_up and Hints._up_t > 0.5:
-			shown.append(String(Hints.card.id) if Hints.card != null else String(Hints.lesson))
-			# (its action, stood in for: no click spends it now)
-			Hints.spend()
-		if up and not said:
-			said = true
-			# (due: one the pacing would start now; the rest of a visit's
-			# lessons wait for the next visit, and her lines need not)
-			for id in Hints.ORDER:
-				if not Hints.seen(id) and Hints.pace_ok(id) and not Hints.probe(id).is_empty():
-					said_with_due = true
-			break
-	_ok("hints came first on a fresh LOCAL (%s)" % ", ".join(shown), shown.size() > 0)
-	_ok("never up with a hint card on screen (%d frames)" % over, over == 0)
-	_ok("she speaks once the hints here are done (%s)" % ("up" if said else "no"), said and not said_with_due)
-	# A HINT COMING DUE WHILE SHE TALKS WAITS FOR HER (Jon, Oct 22: a quip
-	# "plays out and ends on its own"; it used to send her off)
-	if said:
-		var p := Ash.portrait
-		var k := p.kind
-		# Your ship's hint is due at once, but one new lesson a visit (`Hints.pace_ok`).
-		for id in Hints.ORDER:
-			Hints.mark_seen(id, id != &"ship")
-		Hints._front_last = &""
-		_ok("a hint is due here while she talks", not Hints.probe(&"ship").is_empty() and p.speaking())
-		var under := 0
-		var natural := false
-		for i in 900:
-			Hints.poll(1.0 / 60.0)
-			await _tree.process_frame
-			if p.speaking() and p.kind == k and Hints.lesson != &"":
-				under += 1
-			if not p.speaking() or p.kind != k:
-				natural = p._natural or p.kind != k
-				break
-		_ok("a hint coming due while she talks waits: she ends of herself (%s), never under a lesson (%d frames)" % [natural, under],
-			natural and under == 0 and not (p.speaking() and p.kind == k))
-		var next := false
-		for i in 120:
-			Hints.poll(1.0 / 60.0)
-			await _tree.process_frame
-			if Hints.lesson == &"ship" or (Hints.card != null and Hints.card.id == &"ship"):
-				next = true
-				break
-		_ok("then the hint is said", next)
-		Hints.spend()
-	Run.jumps = 0
-	# and in a fight: the hand's hints come before her heat line
-	sc = await _fight(HullData.Weight.MEDIUM, &"cutter")
-	Run.heat = Run.heat_cap() + 2
-	Ash.arm(&"hot")
-	await Harness.frames(_tree, 3)
-	_ok("in a fight with hints due, her heat line waits (held by %s)" % Ash.held_by,
-		Ash.held_by == "hint" and not Ash.portrait.speaking())
-	Run.heat = 0
-	Hints.forced = false
-	Hints.reset()
-	Hints.set_process(true)
-
-
 # ------------------------------------------------------------------ the box test
 
 ## The screens she speaks on: [name, setup Callable].
@@ -1370,27 +1259,6 @@ func _hits(r: Rect2, boxes: Array, v: Rect2) -> Array[String]:
 	return out
 
 
-## The step's line under the goal, gathered so a step never lands on her; no step shows in a fight.
-func _step_boxes(goal: Control, fight: bool = false) -> Array:
-	var out: Array = []
-	if goal == null or not goal.visible or goal.modulate.a <= 0.0:
-		return out
-	var g := Rect2(goal.global_position, goal.size)
-	for pc in goal.find_children("*", "PanelContainer", false, false):
-		var p := pc as Control
-		# (the goal's own words stand at the line's corner; the line's room is
-		# wider and taller, for the Custodian's badge on it)
-		if p.visible and p.get_global_rect().position != g.position:
-			out.append(["the step's line", p.get_global_rect()])
-	var w := UITheme.pixel_font().get_string_size("Open STARCHART. Pick a star in range, then JUMP.",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x + 10.0
-	if not fight:
-		out.append(["the step's place", Rect2(g.position.x, g.end.y + 1.0, w, g.size.y)])
-	elif not out.is_empty():
-		_ok("in a fight, no step's line under the goal (%s)" % out[0][1], false)
-	return out
-
-
 ## Everything she must not cover, [what, global rect], gathered here.
 func _boxes(sc: SectorScreen) -> Array:
 	var hud := Router.hud.get_global_rect()
@@ -1398,9 +1266,6 @@ func _boxes(sc: SectorScreen) -> Array:
 	var goal := Router.hud.get_parent().get_node_or_null("GoalLine") as Control
 	if goal != null and goal.visible and goal.modulate.a > 0.0:
 		out.append(["the goal line", Rect2(goal.global_position, goal.size)])
-	out.append_array(_step_boxes(goal, sc is SectorScreen and (sc as SectorScreen).fighting()))
-	if Hints.card != null and is_instance_valid(Hints.card):
-		out.append(["hint card", Hints.card.get_global_rect()])
 	if sc._events != null:
 		for r: Rect2 in sc._events.drawn_rects():
 			out.append(["the event on your ship", r])

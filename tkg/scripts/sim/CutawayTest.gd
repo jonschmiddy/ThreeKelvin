@@ -38,6 +38,10 @@ func run(tree: SceneTree) -> void:
 	if "perks" in OS.get_cmdline_user_args():
 		await _check_perk_rows()
 		return _finish()
+	# `-- cutawaytest deck`: the deck by DONE alone (10d)
+	if "deck" in OS.get_cmdline_user_args():
+		await _check_deck()
+		return _finish()
 	# `-- cutawaytest local`: the real LOCAL and its fight alone (11)
 	if "local" in OS.get_cmdline_user_args():
 		await _check_local()
@@ -243,8 +247,8 @@ func run(tree: SceneTree) -> void:
 		_ok("a full hold refuses the swap and nothing moves",
 			Run.installed == before_fit and Run.cargo == before_hold and Run.module_at(w, rm) == resident)
 
-	# 8b. R TURNS A PART IN THE HOLD, F FLIPS ONE ON THE HULL (the refit
-	# screen's own calls), and the pencil opens the refit screen's own prompt
+	# 8b. R TURNS A PART IN THE HOLD (the refit screen's own call; no F since Jon, Dec 9), and the pencil opens the
+	# refit screen's own prompt
 	Run.cargo.clear()
 	var long := _module_of(w, Vector2i(2, 1))
 	if long == null:
@@ -259,14 +263,21 @@ func run(tree: SceneTree) -> void:
 		_ok("R turns a part in the cutaway's hold (%s)" % long.name, long.turned != was_turned and Run.cargo.has(long))
 	# 8c. AND A MATERIAL, in the hold and in the hand off the loot popup
 	await _check_turn_material()
+	# NO FLIP KEY (Jon, Dec 9: "You can remove F actually"): no binding, and F over a fitted part changes nothing
 	var fitted := Run.installed[0]
 	var was_flipped := fitted.flipped
+	var fk := InputEventKey.new()
+	fk.keycode = KEY_F
+	fk.physical_keycode = KEY_F
+	fk.pressed = true
 	for sp in _cut._mounts.spots():
 		if sp.held == fitted:
 			var pr := _cut._mounts.part_rect(fitted, sp.slot, _cut._mounts.part_drawn_at(sp), _cut._mounts.part_mag())
-			ShipScreen.flip_at(_cut._mounts, pr.get_center())
-	_ok("F mirrors a part on the cutaway's hull", fitted.flipped != was_flipped)
-	fitted.flipped = was_flipped
+			_cut._point(_cut._mounts.get_global_transform() * pr.get_center())
+	_cut._input(fk)
+	_ok("no flip key: no part_flip binding, and F over a fitted part leaves it as it was",
+		not InputMap.has_action(&"part_flip") and not Keys.actions().has(&"part_flip")
+		and fitted.flipped == was_flipped)
 	_cut.open_rename()
 	await _settle()
 	_ok("the pencil opens the refit screen's rename prompt over the cutaway", _cut._rename != null and is_instance_valid(_cut._rename))
@@ -315,6 +326,8 @@ func run(tree: SceneTree) -> void:
 	await _check_plumes()
 	# 10c. what a carried part can go on: every mount marked is a drop that lands
 	await _check_swap_marks()
+	# 10d. the deck by DONE, spread over the picture while pointed at
+	await _check_deck()
 	# 11. the real LOCAL: a wreck in the sky behind is not opened from in here,
 	# and outside it opens its own screen; in a fight your ship is a dead button
 	await _check_local()
@@ -451,9 +464,11 @@ func _check_layouts() -> void:
 		mp.queue_redraw()
 		await _tree.process_frame
 
-		# THE LEFT PANEL: full height, every hold cell and button on it, on screen
-		_ok("%s: the left panel is the content area's full height (%d of %d)" % [wname, left.size.y, view.size.y],
-			is_equal_approx(left.size.y, view.size.y) and is_equal_approx(left.position.y, view.position.y))
+		# THE LEFT PANEL: from the top, ending under DONE (Jon, Dec 9: "B, panel shrinks to fit"), every hold cell and
+		# button on it, on screen
+		var hug := minf(view.size.y, cut._hold_panel.get_combined_minimum_size().y)
+		_ok("%s: the left panel starts at the top and ends under DONE (%d tall, %d for its contents, %d the view)" % [wname,
+			left.size.y, hug, view.size.y], absf(left.size.y - hug) <= 0.5 and is_equal_approx(left.position.y, view.position.y))
 		_ok("%s: the left panel's contents fit it (%d of %d tall)" % [wname, cut._hold_panel.get_combined_minimum_size().y, left.size.y],
 			cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
 		# AIR BETWEEN THE BLOCKS (Jon: "increase the vertical space between the
@@ -476,9 +491,11 @@ func _check_layouts() -> void:
 		_ok("%s: the hold is above the attributes (Jon: hold on top)" % wname,
 			cut._hold.get_global_rect().end.y <= cut._attrs.get_global_rect().position.y)
 		# THE REFIT SCREEN'S PIECES, here now
-		_ok("%s: the mounts line carries the cards and the hand on one line, inside the panel (%s)" % [wname, cut._mount_line.text],
-			cut._mount_line.text.contains("CARDS · ") and cut._mount_line.text.ends_with("A TURN")
-			and cut._mount_line.get_line_count() == 1 and left.encloses(cut._mount_line.get_global_rect()))
+		var said := cut._mount_line.text.split("\n")
+		_ok("%s: the deck block's lines are the mounts, the deck's cards and the hand, inside the panel (%s)" % [wname,
+			" / ".join(said)], said.size() == 3 and said[0].begins_with("MOUNTS ") and said[1].ends_with(" CARDS")
+			and said[2].ends_with(" CARDS A TURN") and cut._mount_line.get_line_count() == 3
+			and left.encloses(cut._mount_line.get_global_rect()))
 		_ok("%s: the perks are in the left panel (%d pieces)" % [wname, cut._perks.get_child_count()],
 			cut._perks.get_child_count() > 0 and left.encloses(cut._perks.get_global_rect()))
 		_ok("%s: MALFUNCTIONS · 2 IN YOUR DECK is in it (%s)" % [wname, cut._dross.text],
@@ -497,8 +514,7 @@ func _check_layouts() -> void:
 		_ok("%s: a drag ending leaves a card's mouse filter and fade alone" % wname,
 			dcv.mouse_filter == Control.MOUSE_FILTER_IGNORE and is_equal_approx(dcv.modulate.a, 0.34))
 		cut._show(null)
-		_ok("%s: the R and F keys are named at the foot (%s)" % [wname, cut._keys.text],
-			cut._keys.is_visible_in_tree() and left.encloses(cut._keys.get_global_rect()))
+		await _check_keys(wname, cut)
 		var dr := cut._done.get_global_rect()
 		_ok("%s: DONE (\"%s\", no ESC on it) is on screen at the foot of the left panel" % [wname, cut._done.text],
 			cut._done.text == "DONE" and cut._done.is_visible_in_tree() and view.encloses(dr) and left.encloses(dr) and dr.end.y >= left.end.y - 40.0)
@@ -578,16 +594,21 @@ func _check_layouts() -> void:
 		widths.heavy >= widths.medium)
 
 
-## THE HULL'S PERKS, ONE ROW EACH (Jon's B, Dec 6): the name left, where it comes from right (the sale panel's
-## words, `Widgets.perk_source`), what it does under it (Jon, Dec 7), no set chips, MALFUNCTIONS kept, the hover
-## the box's; Korvan's light, medium A, heavy and heavy S, then Solari's and Probate's heavy S (the deepest holds,
-## four perks), nothing on the left panel over anything else and DONE on screen. Why: docs/why/ShipScreen.md#perk-corner
+## THE HULL'S PERKS, ONE ROW EACH (Jon's B, Dec 6): name left, source right (`Widgets.perk_source`), the rule the
+## row's own hover and nowhere else (Jon, Dec 9), MALFUNCTIONS kept; the freed height in three equal gaps, no hole
+## under DONE; Korvan's light C to heavy S, Solari's heavy S, Probate's heavy A and S, a malfunction lodged in each;
+## nothing on the left panel over anything else and DONE on screen. Why: docs/why/ShipScreen.md#perk-corner
 func _check_perk_rows() -> void:
-	# (the last two at LOCAL's own height, 491, as `CutawayShot` prints it; headless type sets a line taller)
-	for c in [["light C", HullData.Weight.LIGHT, 0, &"korvan", 459], ["medium A", HullData.Weight.MEDIUM, 2, &"korvan", 459],
-			["heavy C", HullData.Weight.HEAVY, 0, &"korvan", 459], ["heavy S", HullData.Weight.HEAVY, 3, &"korvan", 459],
-			["solari heavy S", HullData.Weight.HEAVY, 3, &"solari", 491],
-			["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491]]:
+	# (the last three at LOCAL's own height, 491, as `CutawayShot` prints it; headless type sets a line taller, so the
+	# fullest, Probate's heavy S fitted with a malfunction, 12 px gaps in the game (`CutawayShot`), has 3 here: the floors
+	# of the full ones are the headless ones, over `CutawayView.SCROLL_AT`, where the perks would start to scroll)
+	for c in [["light C", HullData.Weight.LIGHT, 0, &"korvan", 459, CutawayView.GAP_MIN + 2],
+			["medium A", HullData.Weight.MEDIUM, 2, &"korvan", 459, CutawayView.GAP_MIN + 2],
+			["heavy C", HullData.Weight.HEAVY, 0, &"korvan", 459, CutawayView.GAP_MIN + 2],
+			["heavy S", HullData.Weight.HEAVY, 3, &"korvan", 459, 5],
+			["solari heavy S", HullData.Weight.HEAVY, 3, &"solari", 491, CutawayView.GAP_MIN + 2],
+			["probate heavy A", HullData.Weight.HEAVY, 2, &"probate", 491, 6],
+			["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491, CutawayView.SCROLL_AT + 1]]:
 		var wname: String = c[0]
 		var mid: StringName = c[3]
 		seed_run(4242)
@@ -604,12 +625,9 @@ func _check_perk_rows() -> void:
 			await _tree.process_frame
 		var perks := Run.hull.perks()
 		var rows: Array[HBoxContainer] = []
-		var rules: Array[Label] = []
 		for k in cut._perks.get_children():
 			if k is HBoxContainer and k.get_child_count() == 2 and k.get_child(0) is Label:
 				rows.append(k as HBoxContainer)
-			elif k is Label:
-				rules.append(k as Label)
 		var said: Array[String] = []
 		var want: Array[String] = []
 		for i in rows.size():
@@ -621,39 +639,346 @@ func _check_perk_rows() -> void:
 		var right_end := true
 		for r in rows:
 			var src := r.get_child(1) as Label
-			right_end = right_end and src.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and r.mouse_filter == Control.MOUSE_FILTER_IGNORE 				and src.mouse_filter == Control.MOUSE_FILTER_IGNORE and absf(src.get_global_rect().end.x - cut._perks.get_global_rect().end.x) < 0.5
-		_ok("%s: the sources sit at the panel's right edge, the rows pass the pointer to the box's one hover" % wname,
-			right_end and cut._perks.mouse_filter == Control.MOUSE_FILTER_STOP and cut._perks.tooltip_text != "")
-		_ok("%s: its own bonus first, a row and its rule all the box holds, MALFUNCTIONS kept (%d of %d + %d; %s)" % [wname,
-			cut._perks.get_child_count(), rows.size(), rules.size(), cut._dross.text], perks[0] == DB.hull_bonus(mid)
-			and cut._perks.get_child_count() == rows.size() * 2 and rules.size() == rows.size() and cut._dross.is_visible_in_tree())
-		# WHAT EACH DOES (Jon, Dec 7: "a small description of the perk underneath its name"): the rule under its own
-		# row, wrapped inside the box; where the panel is short, hidden from the last perk up (`RULE_AIR`)
-		var under := rules.size() == perks.size()
-		var shown := 0
-		var tail_hidden := true
-		for i in mini(rules.size(), perks.size()):
-			var rl := rules[i]
-			under = under and rl.text == String(DB.hull_perks[perks[i]].text).to_upper() 				and rl.get_index() == rows[i].get_index() + 1 and rl.autowrap_mode == TextServer.AUTOWRAP_WORD 				and rl.mouse_filter == Control.MOUSE_FILTER_IGNORE
-			if rl.visible:
-				shown += 1
-				tail_hidden = tail_hidden and shown == i + 1
-				under = under and cut._perks.get_global_rect().grow(0.5).encloses(rl.get_global_rect()) 					and rl.get_global_rect().size.x <= cut._perks.get_global_rect().size.x + 0.5 					and absf(rl.size.y - CutawayView.rule_height(rl, rl.size.x)) < 0.5
-		var all_wanted := int(c[2]) < 3
-		_ok("%s: each perk's rule under its row, wrapped inside the panel, %d of %d shown (%s)" % [wname, shown,
-			rules.size(), rules.map(func(l: Label) -> String: return l.text.left(16))],
-			under and tail_hidden and (shown == rules.size() or not all_wanted))
-		if shown < rules.size():
-			_ok("%s: a rule is hidden only where the gaps would fall under %d px (%d)" % [wname, CutawayView.RULE_AIR,
-				cut._gap_a.gap], cut._gap_a.gap >= CutawayView.RULE_AIR and cut._gap_a.gap - CutawayView.RULE_AIR
-				< int(CutawayView.rule_height(rules[shown], rules[0].size.x)) + 1)
-		_ok("%s: the left panel is the view's height and DONE is on screen (%d of %d)" % [wname, left.size.y, host.size.y],
-			left.end.y <= host.get_global_rect().end.y + 0.5 and left.encloses(cut._done.get_global_rect()))
+			right_end = right_end and src.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT \
+				and src.mouse_filter == Control.MOUSE_FILTER_IGNORE and absf(src.get_global_rect().end.x - cut._perks.get_global_rect().end.x) < 0.5
+		_ok("%s: the sources sit at the panel's right edge" % wname, right_end)
+		_ok("%s: its own bonus first, the rows all the box holds, MALFUNCTIONS kept (%d of %d; %s)" % [wname,
+			cut._perks.get_child_count(), rows.size(), cut._dross.text], perks[0] == DB.hull_bonus(mid)
+			and cut._perks.get_child_count() == rows.size() and cut._dross.is_visible_in_tree())
+		# WHAT EACH DOES: the row's own hover, its rule and nothing else, in the game's tooltip (`Widgets.tip`); the
+		# row's words let the pointer through to it, and the box has no hover of its own to show between two rows
+		var hovers := rows.size() == perks.size() and cut._perks.mouse_filter == Control.MOUSE_FILTER_IGNORE \
+			and cut._perks.tooltip_text == ""
+		for i in mini(rows.size(), perks.size()):
+			var r := rows[i]
+			hovers = hovers and r.mouse_filter == Control.MOUSE_FILTER_STOP \
+				and r.tooltip_text == Widgets.tip(String(DB.hull_perks[perks[i]].text)) and r.tooltip_text != "" \
+				and (r.get_child(0) as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE
+		_ok("%s: each perk's rule is its row's hover, the rule alone" % wname, hovers)
+		_ok("%s: the perks do not scroll: no bar, the section as tall as its rows (%d of %d)" % [wname,
+			cut._perk_scroll.size.y, cut._perks.size.y], not cut._perk_scroll.get_v_scroll_bar().visible
+			and absf(cut._perk_scroll.size.y - cut._perks.get_combined_minimum_size().y) < 0.5)
+		# no rule hidden: every perk's row is on the panel, and no rule is printed on it
+		var printed: Array[String] = []
+		for l in cut._hold_panel.find_children("*", "Label", true, false):
+			for pid in perks:
+				var rule := String(DB.hull_perks[pid].text).to_upper()
+				if (l as Label).is_visible_in_tree() and rule.length() > 8 and (l as Label).text.to_upper().contains(rule.left(24)):
+					printed.append(rule.left(16))
+		var all_on := true
+		for r in rows:
+			all_on = all_on and r.is_visible_in_tree() and left.encloses(r.get_global_rect())
+		_ok("%s: every perk's row on the panel, no rule printed under it (%s)" % [wname, printed if not printed.is_empty() else "none"],
+			all_on and rows.size() == perks.size() and printed.is_empty())
+		# THE FREED HEIGHT (Jon, Dec 9: "way more space to breathe"): three equal gaps take it all, DONE at the foot
+		var gaps := [cut._gap_a.gap, cut._gap_b.gap, cut._gap_c.gap]
+		var hc := cut._hold_panel.get_child(0) as VBoxContainer
+		var sp := hc.get_child(hc.get_child_count() - 2) as Control
+		_ok("%s: the three gaps are equal, %d to %d px (%s), the space over DONE under 3 px (%d)" % [wname,
+			int(c[5]), CutawayView.GAP_CAP, gaps, sp.size.y], gaps[0] == gaps[1] and gaps[1] == gaps[2]
+			and gaps[0] >= int(c[5]) and gaps[0] <= CutawayView.GAP_CAP and sp.size.y < 3.0
+			and sp.size_flags_vertical == Control.SIZE_EXPAND_FILL and _foot_of(cut) == hc.get_child(hc.get_child_count() - 1))
+		var hug := minf(host.size.y, cut._hold_panel.get_combined_minimum_size().y)
+		_ok("%s: the left panel ends under DONE and DONE is on screen (%d tall, %d for its contents, %d the view)" % [wname,
+			left.size.y, hug, host.size.y], left.end.y <= host.get_global_rect().end.y + 0.5
+			and left.encloses(cut._done.get_global_rect()) and absf(left.size.y - hug) <= 0.5)
 		var clash := _panel_clash(cut)
 		_ok("%s: nothing on the left panel overlaps or leaves it (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
 			clash.is_empty())
 		_ok("%s: the left panel's contents fit it (%d of %d tall)" % [wname, cut._hold_panel.get_combined_minimum_size().y, left.size.y],
 			cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
+		cut.queue_free()
+		host.queue_free()
+		await _settle()
+	await _check_name_plate()
+	await _check_perk_scroll()
+
+
+## THE PERKS' SAFETY NET (Jon, Dec 9: "if it gets SUPER long or busy .. we can have a scroll section for the
+## perks?"): a hull forced to eight perks at Probate's heavy S scrolls them under the wheel, the theme's bar showing;
+## every row reachable, whole in view and its hover its rule. Why: docs/why/CutawayView.md#left-panel
+func _check_perk_scroll() -> void:
+	seed_run(4242)
+	Run.start_new_run(&"probate", int(HullData.Weight.HEAVY))
+	Run.fit_chassis(&"probate", HullData.Weight.HEAVY, 3)
+	var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
+	Run.dross = junk
+	var more: Array[StringName] = []
+	for pid: StringName in DB.hull_perks:
+		if pid != Run.hull.perk_id and more.size() < 7:
+			more.append(pid)
+	Run.hull.tier_perks = more
+	var host := Control.new()
+	host.size = Vector2(960, 491)
+	_tree.root.add_child(host)
+	var cut := CutawayView.open_over(host, null)
+	for i in 4:
+		await _tree.process_frame
+	var perks := Run.hull.perks()
+	var sc := cut._perk_scroll
+	var bar := sc.get_v_scroll_bar()
+	var left := cut._hold_panel.get_global_rect()
+	_ok("eight perks: every one a row (%d of %d), the section scrolls with its bar showing (%d of %d px shown)" % [
+		cut._perks.get_child_count(), perks.size(), sc.size.y, cut._perks.size.y], perks.size() == 8
+		and cut._perks.get_child_count() == 8 and bar.visible and sc.size.y < cut._perks.size.y)
+	_ok("eight perks: the panel still the view's height, DONE on it, the gaps %d px each" % cut._gap_a.gap,
+		left.end.y <= host.get_global_rect().end.y + 0.5 and left.encloses(cut._done.get_global_rect())
+		and cut._gap_a.gap >= CutawayView.SCROLL_AT and cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
+	# the wheel moves it: a wheel-down pushed at the first row's middle (the row stops the pointer, the wheel passes)
+	var at := (cut._perks.get_child(0) as Control).get_global_rect().get_center()
+	var was := sc.scroll_vertical
+	var wd := InputEventMouseButton.new()
+	wd.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wd.pressed = true
+	wd.position = at
+	wd.global_position = at
+	wd.factor = 1.0
+	GameShell.input_target(_tree).notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+	_tree.root.push_input(wd)
+	for i in 3:
+		await _tree.process_frame
+	_ok("the wheel over a perk row scrolls the section (%d to %d)" % [was, sc.scroll_vertical], sc.scroll_vertical > was)
+	var unreached: Array[String] = []
+	for i in perks.size():
+		var row := cut._perks.get_child(i) as Control
+		sc.ensure_control_visible(row)
+		for f in 2:
+			await _tree.process_frame
+		var rr := row.get_global_rect()
+		if not sc.get_global_rect().grow(0.5).encloses(rr) or row.mouse_filter != Control.MOUSE_FILTER_STOP \
+				or row.tooltip_text != Widgets.tip(String(DB.hull_perks[perks[i]].text)):
+			unreached.append((row.get_child(0) as Label).text)
+	_ok("each of the eight rows scrolls whole into view, its hover its rule (%s)" % [unreached if not unreached.is_empty()
+		else "all"], unreached.is_empty())
+	cut.queue_free()
+	host.queue_free()
+	await _settle()
+
+
+## R'S HINT AND THE TOASTS (Jon, Dec 9: "when a player is holding and dragging a module have it show 'R TO
+## ROTATE'"): gone at rest, on a hold part and on a fitted part; a part in hand (a real drag's payload) lays R TO ROTATE
+## over the gap under the hold grid and hides its rule, nothing else moving; the drag over, gone; a toast in the same
+## spot.
+func _check_keys(wname: String, cut: CutawayView) -> void:
+	var gap := cut._gap_a.get_global_rect()
+	var at_rest := cut._attrs.get_global_rect()
+	var r_says := "%s TO ROTATE" % Keys.describe(&"hold_turn")
+	var calm := cut._attrs.get_global_rect().get_center()
+	var spots: Array[Vector2] = [calm]
+	for d in cut._mounts.drawn_rects():
+		if d.kind == "part":
+			spots.append(cut._mounts.get_global_transform() * (d.rect as Rect2).get_center())
+			break
+	for ic in cut._hold.get_children():
+		if ic is ItemIcon and (ic as ItemIcon).held_item() != null:
+			spots.append((ic as Control).get_global_rect().get_center())
+			break
+	var said: PackedStringArray = []
+	for at in spots:
+		cut._point(at)
+		await _tree.process_frame
+		if cut._keys.visible:
+			said.append(cut._keys.text)
+	cut._point(calm)
+	await _tree.process_frame
+	_ok("%s: with nothing in hand no line and no toast, at rest, on a fitted part or a hold part (%d spots; %s)" % [wname,
+		spots.size(), ", ".join(said) if not said.is_empty() else "nothing"], said.is_empty() and not cut._keys.visible
+		and not cut._say.visible and not cut._gap_a._covered and spots.size() == 3)
+	var part: HoldItem = Run.cargo[0] if not Run.cargo.is_empty() else Run.installed[0]
+	cut.force_drag({module = part, origin = &"cargo"}, Control.new())
+	for i in 3:
+		await _tree.process_frame
+	var kr := cut._keys.get_global_rect()
+	_ok("%s: a part in hand shows \"%s\" over the gap under the grid, its rule hidden, nothing moved (%s in %s)" % [wname,
+		cut._keys.text, kr, gap], cut._carrying() and cut._keys.is_visible_in_tree() and cut._gap_a._covered
+		and absf(kr.get_center().y - gap.get_center().y) <= 1.0 and kr.position.x >= gap.position.x - 0.5
+		and kr.end.x <= gap.end.x + 0.5 and cut._gap_a.get_global_rect() == gap and cut._attrs.get_global_rect() == at_rest
+		and cut._keys.text == r_says)
+	cut._point(spots[spots.size() - 1])
+	await _tree.process_frame
+	_ok("%s: carried over anything it still says only \"%s\" (%s)" % [wname, r_says, cut._keys.text], cut._keys.text == r_says)
+	cut._point(calm)
+	cut.get_viewport().gui_cancel_drag()
+	for i in 3:
+		await _tree.process_frame
+	_ok("%s: put down, the line goes and the rule is back" % wname, not cut._keys.visible and not cut._gap_a._covered)
+	cut._toast("NO ROOM IN THE HOLD FOR A TEST", true)
+	await _tree.process_frame
+	var sr := cut._say.get_global_rect()
+	_ok("%s: a toast stands in the same spot (%s)" % [wname, sr], cut._say.is_visible_in_tree() and not cut._keys.visible
+		and absf(sr.get_center().y - gap.get_center().y) <= 1.0 and cut._gap_a._covered
+		and cut._attrs.get_global_rect() == at_rest)
+	cut._say_until = 0
+	await _tree.process_frame
+	_ok("%s: and goes when its time is up" % wname, not cut._say.visible and not cut._gap_a._covered)
+
+
+## DONE's row, the panel's last.
+func _foot_of(cut: CutawayView) -> Node:
+	return cut._done.get_parent()
+
+
+## THE NAME AND ITS PENCIL AT TWICE THEIR SIZE (Jon, Dec 9: "double the size of the ship name and the ship renaming
+## icon"): FS_HEAD, the pencil's art at a whole 2x, every hull's name whole beside it, a long name of your own cut
+## short without widening the panel, and the pencil's press still opening the rename prompt.
+## Why: docs/why/CutawayView.md#left-panel
+func _check_name_plate() -> void:
+	seed_run(4242)
+	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM, 0)
+	var host := Control.new()
+	host.size = Vector2(960, 459)
+	_tree.root.add_child(host)
+	var cut := CutawayView.open_over(host, null)
+	for i in 4:
+		await _tree.process_frame
+	var pen := cut._pencil
+	# the mark as tall as the name's capitals, their top and bottom its own (Jon, Dec 9: "the same height as the
+	# name"), on whole pixels; its box no smaller than the 2x one's, to hit
+	var nf := cut._name.get_theme_font(&"font")
+	var nfs := cut._name.get_theme_font_size(&"font_size")
+	var base := cut._name.global_position.y + nf.get_ascent(nfs) + ShipScreen.NameEdit.CAP_SINK
+	var cap := roundf(float(nfs) * ShipScreen.NameEdit.CAP_RATIO)
+	var art := pen.art_rect()
+	var art_g := Rect2(pen.global_position + art.position, art.size)
+	_ok("the name is set at twice the small type (%d); the pencil's mark %s, the capitals %d px from %d to %d" % [nfs,
+		art_g, int(cap), int(base - cap), int(base)], nfs == UITheme.FS_BODY * 2 and UITheme.FS_BODY * 2 == UITheme.FS_HEAD
+		and pen.caps_of == cut._name and is_equal_approx(art_g.size.y, cap) and is_equal_approx(art_g.size.x, cap)
+		and is_equal_approx(art_g.position.y, base - cap) and is_equal_approx(art_g.end.y, base)
+		and art_g.position == art_g.position.round() and art_g.position.x > cut._name.get_global_rect().end.x)
+	_ok("its box is still the size it was to hit (%s)" % pen.size, pen.size.x >= CutawayView.PENCIL_HIT.x
+		and pen.size.y >= CutawayView.PENCIL_HIT.y)
+	# every hull's own name, whole, the pencil after it, both inside the panel
+	var cut_short: Array[String] = []
+	var widest := ""
+	var widest_w := 0.0
+	var f := cut._name.get_theme_font(&"font")
+	var fs := cut._name.get_theme_font_size(&"font_size")
+	for frame in DB.hull_frames:
+		Run.transfer_to_hull((frame as HullData).duplicate() as HullData)
+		Sig.ship_changed.emit()
+		await _settle()
+		var w := f.get_string_size(cut._name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if w > widest_w:
+			widest_w = w
+			widest = cut._name.text
+		var left := cut._hold_panel.get_global_rect()
+		if w > cut._name.size.x + 0.5 or not left.encloses(pen.get_global_rect()) \
+				or pen.get_global_rect().position.x < cut._name.get_global_rect().end.x:
+			cut_short.append(cut._name.text)
+	_ok("every hull's name is whole beside its pencil (%d hulls; the widest %s, %d px; %s)" % [DB.hull_frames.size(), widest,
+		widest_w, cut_short if not cut_short.is_empty() else "none cut"], cut_short.is_empty() and DB.hull_frames.size() > 0)
+	# a name of your own at the cap, the widest letters: cut short at the panel's edge, the panel no wider
+	var panel_w := cut._hold_panel.size.x
+	Run.ship_name = "W".repeat(ShipScreen.NAME_MAX)
+	Sig.ship_changed.emit()
+	await _settle()
+	var lr := cut._hold_panel.get_global_rect()
+	_ok("a name of your own at %d letters is cut short, the panel no wider (%d to %d px) and the pencil on it" % [
+		ShipScreen.NAME_MAX, panel_w, cut._hold_panel.size.x], is_equal_approx(cut._hold_panel.size.x, panel_w)
+		and lr.encloses(pen.get_global_rect()) and cut._name.size.x < f.get_string_size(cut._name.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, fs).x)
+	Run.ship_name = ""
+	Sig.ship_changed.emit()
+	await _settle()
+	pen.pressed.emit()
+	await _settle()
+	_ok("the doubled pencil still opens the rename prompt", cut._rename != null and is_instance_valid(cut._rename))
+	cut.queue_free()
+	host.queue_free()
+	await _settle()
+
+
+## Every fitted part's cards, and nothing else (no chassis basics, Jon, Dec 8).
+func _grants() -> int:
+	var n := 0
+	for m: ModuleData in Run.installed:
+		n += m.grant_count()
+	return n
+
+
+## THE DECK (Jon, Dec 8; Dec 9, its block): the stack beside the mounts' lines under the gauges, and pointed at,
+## the deck a fight deals from (`DeckBuilder.build`: the parts' cards and a malfunction, nothing free) fanned over
+## the picture right of the panel, every card on screen; it follows a part lifted off and put back, and goes
+## when the pointer leaves. Korvan's light at 459 and Probate's heavy S (the fullest panel) at LOCAL's 491.
+## Why: docs/why/CutawayView.md#the-deck
+func _check_deck() -> void:
+	for c in [["light", HullData.Weight.LIGHT, 0, &"korvan", 459], ["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491]]:
+		var wname: String = c[0]
+		seed_run(4242)
+		Run.start_new_run(c[3], int(c[1]))
+		Run.fit_chassis(c[3], c[1] as HullData.Weight, int(c[2]))
+		Run.cargo.clear()
+		var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
+		Run.dross = junk
+		var host := Control.new()
+		host.size = Vector2(960, int(c[4]))
+		_tree.root.add_child(host)
+		var cut := CutawayView.open_over(host, null)
+		for i in 4:
+			await _tree.process_frame
+		var st := cut._deck_stack
+		var strip := cut._deck_strip
+		var want := DeckBuilder.build().size()
+		var left := cut._hold_panel.get_global_rect()
+		var grid := cut._hold.get_global_rect()
+		var block := st.get_parent().get_parent() as Control
+		var lines := cut._mount_line.get_global_rect()
+		_ok("%s: the deck block under the gauges, its stack at the left and the lines beside it, %d px over it (%s, %s)" % [wname,
+			int(block.get_global_rect().position.y - cut._attrs.get_global_rect().end.y), st.get_global_rect(), lines],
+			st.is_visible_in_tree() and not st.small and not st.count and block.name == "DeckBlock"
+			and block.get_index() == cut._attrs.get_index() + 1 and cut._mount_line.get_parent() == st.get_parent()
+			and lines.position.x >= st.get_global_rect().end.x + CutawayView.DECK_SEP - 0.5 and left.encloses(st.get_global_rect())
+			and st.get_global_rect().position.y >= cut._attrs.get_global_rect().end.y + CutawayView.DECK_AIR - 0.5
+			and cut._done.get_parent().get_child_count() == 1 and cut._gap_a.get_index() == cut._hold.get_index() + 1)
+		_ok("%s: it and the mounts' lines count the deck a fight deals, the malfunction in it (%d, %s)" % [wname, want,
+			cut._mount_line.text.replace("\n", " / ")], st.n == want and strip.count() == want
+			and cut._mount_line.text.contains("\n%d CARDS\n" % want) and want == Run.deck_size() and want == _grants() + 1)
+		var clash := _panel_clash(cut)
+		_ok("%s: nothing on the left panel overlaps or leaves it with the stack in (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
+			clash.is_empty() and cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
+		_ok("%s: the deck is put away at rest" % wname, not strip.visible)
+		st.mouse_entered.emit()
+		await _settle()
+		var cards: Array[Rect2] = []
+		var junk_shown := 0
+		for k in strip.get_children():
+			if k is CardView:
+				cards.append((k as Control).get_global_rect())
+				if (k as CardView).card.name == DB.malfunction(junk[0]).name:
+					junk_shown += 1
+		var view := host.get_global_rect()
+		var placed := cards.size() == want
+		for r in cards:
+			placed = placed and view.encloses(r) and r.position.x >= left.end.x + 0.5
+		_ok("%s: pointed at, the deck is fanned right of the panel, every card on screen (%d cards, %s to %s)" % [wname, cards.size(),
+			cards[0].position if not cards.is_empty() else Vector2.ZERO, cards[-1].end if not cards.is_empty() else Vector2.ZERO],
+			strip.visible and placed and junk_shown == 1)
+		_ok("%s: over everything else in the view, taking no clicks" % wname,
+			strip.get_index() == cut.get_child_count() - 1 and strip.mouse_filter == Control.MOUSE_FILTER_IGNORE
+			and cards.size() > 0 and (strip.get_child(0) as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE)
+		# a part lifted off and stored, then put back on: the deck follows, open or not
+		var part: ModuleData = null
+		for m: ModuleData in Run.installed:
+			if m.grant_count() > 0:
+				part = m
+				break
+		var slot := part.slot
+		var at := part.mount
+		cut._on_lift(part)
+		await cut._on_hold_drop({module = part, origin = &"hull"}, _free_cell(part))
+		await _settle()
+		var less := DeckBuilder.build().size()
+		_ok("%s: a part taken off, its %d cards leave the deck (%d -> %d, stack %d, spread %d)" % [wname, part.grant_count(), want, less, st.n, strip.get_child_count()],
+			less == want - part.grant_count() and st.n == less and strip.count() == less and strip.get_child_count() == less
+			and cut._mount_line.text.contains("\n%d CARDS\n" % less))
+		await cut._on_mount_drop({module = part, origin = &"cargo"}, slot, at)
+		await _settle()
+		_ok("%s: fitted again, they come back (%d, stack %d, spread %d)" % [wname, DeckBuilder.build().size(), st.n, strip.get_child_count()],
+			Run.installed.has(part) and st.n == want and strip.count() == want and strip.get_child_count() == want)
+		st.mouse_exited.emit()
+		await _settle()
+		_ok("%s: the pointer gone, the deck is put away" % wname, not strip.visible)
 		cut.queue_free()
 		host.queue_free()
 		await _settle()
@@ -841,7 +1166,7 @@ func _routines_after_swap() -> void:
 		await _tree.process_frame
 	var names_before := Run.owned_routines().map(func(id): return str(DB.routines[id].name))
 	var tip_before := cut._routines.tooltip_text
-	var perks_before := cut._perks.tooltip_text
+	var perks_before := _perk_tips(cut)
 	var line_before := (cut._routines.get_child(0) as Label).text if cut._routines.get_child_count() > 0 else ""
 	var other := DB.hull_for(&"solari", HullData.Weight.HEAVY)
 	if not _ok("a Solari heavy to swap into", other != null):
@@ -859,7 +1184,7 @@ func _routines_after_swap() -> void:
 		names_before.size() == 4 and names_after == names_before and line_after == line_before
 		and line_after == "ROUTINES · 4 OF 9" and cut._routines.tooltip_text == tip_before and miss == "")
 	_ok("and the perks changed with the hull (%s)" % Run.hull.manufacturer,
-		Run.hull.manufacturer == &"solari" and cut._perks.tooltip_text != perks_before)
+		Run.hull.manufacturer == &"solari" and _perk_tips(cut) != perks_before)
 	cut.queue_free()
 	host.queue_free()
 	await _settle()
@@ -2014,3 +2339,11 @@ func _module_of(s: ModuleData.Slot, want: Vector2i = Vector2i.ZERO) -> ModuleDat
 			continue
 		return m.duplicate(true) as ModuleData
 	return null
+
+
+## The perk rows' hovers, one string.
+func _perk_tips(cut: CutawayView) -> String:
+	var out: PackedStringArray = []
+	for r in cut._perks.get_children():
+		out.append((r as Control).tooltip_text)
+	return "|".join(out)

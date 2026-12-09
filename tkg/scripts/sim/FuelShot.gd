@@ -1,9 +1,7 @@
 extends Node
 
-## Every other hint is marked seen first so nothing else comes up.
+## The tutorial's cues off, so nothing else comes up.
 ## Why: docs/why/FuelShot.md#fuel-shot
-
-const HINT_S := 0.6
 
 var _out := ""
 
@@ -41,27 +39,12 @@ func _shot(name: String, crop: bool = false) -> void:
 		c.save_png("%s/%s_crop.png" % [_out, name])
 
 
-func _hint(name: String) -> void:
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 10000:
-		await RenderingServer.frame_post_draw
-		if Hints.card != null and is_instance_valid(Hints.card) and Hints.card.id == &"fuel":
-			await _secs(HINT_S)
-			_shot(name)
-			print("  fuelshot: %s reads \"%s\" / \"%s\"" % [name, Hints.lines(&"fuel")[0], Hints.fuel_dock_line()])
-			Hints.spend()
-			await _secs(Hints.GAP_S + 0.3)
-			return
-	print("  [fuelshot] MISSING %s" % name)
-
-
 func _run() -> void:
 	var tree := get_tree()
 	DirAccess.make_dir_recursive_absolute(_out)
 	await tree.process_frame
 	Hints.reset()
-	for id in Hints.ORDER:
-		Hints.mark_seen(id)
+	Hints.set_tutorial(false)
 	Rng.forced = 4242
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	# a system with a dock in sight, so the hint has one to name
@@ -88,14 +71,12 @@ func _run() -> void:
 		Router.hud.refresh()
 		await _secs(0.8)
 		_shot(pair[1], true)
-	# the hint, on LOCAL and on the chart
-	Hints.mark_seen(&"fuel", false)
+	# the danger tag on your ship: ENGINES: FUEL LOW, the dock it names
 	Run.fuel = 15
+	Sig.resources_changed.emit()
 	Router.hud.refresh()
-	await _hint("hint_local")
-	Hints.mark_seen(&"fuel", false)
-	Router.show_starchart()
-	await _secs(2.5)
-	await _hint("hint_chart")
+	await _secs(1.5)
+	_shot("tag_local")
+	Hints.set_tutorial(true)
 	Hints.reset()
 	tree.quit()

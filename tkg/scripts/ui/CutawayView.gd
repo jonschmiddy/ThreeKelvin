@@ -78,14 +78,21 @@ var _shown: Variant = null
 ## The rename prompt (ShipScreen's own), while it is up.
 var _rename: Control = null
 var _perks: PerkBox
+## The perks' scroller: as tall as every row, so it never scrolls on a real hull; past the panel, it scrolls.
+var _perk_scroll: ScrollContainer
 var _routines: RoutineBox
 var _dross: Label
 ## The row the routines and the malfunctions share (`_build_left`).
 var _tail: HFlowContainer
 var _keys: Label
-## The two gaps between the left panel's blocks (`Rule`, `_fit_gaps`).
+## THE DECK (Jon, Dec 8): its stack under the hold, spread over the picture while pointed at.
+## Why: docs/why/CutawayView.md#the-deck
+var _deck_stack: DeckStack
+var _deck_strip: DeckStrip
+## The three gaps between the left panel's blocks (`Rule`, `_fit_gaps`).
 var _gap_a: Rule = null
 var _gap_b: Rule = null
+var _gap_c: Rule = null
 var _say_until := 0
 ## What the push-in's scale was chosen from, for the harnesses.
 var fit_note := ""
@@ -199,7 +206,7 @@ func _measure() -> void:
 	_refresh()
 	# the left panel: as wide as the hold (or the ship's numbers), the whole height
 	_hold_w = ceilf(_hold_panel.get_combined_minimum_size().x)
-	_hold_panel.size = Vector2(_hold_w, size.y)
+	_hold_panel.size = Vector2(_hold_w, _panel_h())
 	_hold_panel.position = Vector2(-_hold_w, 0)
 	_choose_scale()
 	# FROM LOCAL'S OWN HULL: its art origin on screen and its scale
@@ -585,9 +592,7 @@ func _process(delta: float) -> void:
 		if t <= 0.0 and _goal <= 0.0:
 			_finish_close()
 			return
-	if _say != null and _say.visible and GameClock.now_ms() > _say_until:
-		_say.visible = false
-		_keys.visible = true
+	_sync_cover()
 
 
 ## The camera, the backdrop, the parts and the left panel at progress `t`.
@@ -727,6 +732,7 @@ class StandLayer extends Control:
 
 
 func _finish_close() -> void:
+	_last_gp = Vector2.INF
 	for i in scenes.size():
 		if is_instance_valid(scenes[i]) and i < _scene_was.size():
 			var w: Array = _scene_was[i]
@@ -851,16 +857,22 @@ func _build_left() -> void:
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	hc.add_child(head)
+	# The name and its pencil at twice their old size, whole pixels (Jon, Dec 9: "double the size of the
+	# ship name and the ship renaming icon"), room the perks' rules gave back.
+	# Why: docs/why/CutawayView.md#left-panel
 	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 2)
+	name_row.add_theme_constant_override("separation", 2 * NAME_K)
 	head.add_child(name_row)
-	_name = UITheme.body("", UITheme.ICE, UITheme.FS_BODY)
+	_name = UITheme.body("", UITheme.ICE, UITheme.FS_BODY * NAME_K)
+	# (a long name of your own is cut with dots at the panel's edge, the pencil kept beside it: `_fit_name`)
+	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_row.add_child(_name)
-	var pencil := ShipScreen.NameEdit.new()
-	# (no taller than the name: the panel has no rows to spare on a heavy)
-	pencil.custom_minimum_size.y = 13.0
-	pencil.pressed.connect(open_rename)
-	name_row.add_child(pencil)
+	_pencil = ShipScreen.NameEdit.new()
+	# its mark the name's capitals' height (Jon, Dec 9: "It's too big rn"), its box still the 2x one's to hit
+	_pencil.follow(_name, PENCIL_HIT)
+	_pencil.pressed.connect(open_rename)
+	name_row.add_child(_pencil)
 	_class = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
 	head.add_child(_class)
 	_hold = HoldGrid.new()
@@ -869,18 +881,26 @@ func _build_left() -> void:
 	# Three blocks with air between them (Jon), gaps as tall as the panel has room for.
 	_gap_a = Rule.new()
 	hc.add_child(_gap_a)
+	_build_keys(_gap_a)
 	_attrs = AttrBlock.new()
 	_attrs.custom_minimum_size.x = 196
 	hc.add_child(_attrs)
-	_mount_line = UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
-	hc.add_child(_mount_line)
+	_build_deck_block(hc)
 	_gap_b = Rule.new()
 	hc.add_child(_gap_b)
 	# THE HULL'S PERKS, as the refit screen shows them (the same builder, `ShipScreen.fill_perks`)
+	# A SAFETY NET (Jon, Dec 9: "if it gets SUPER long or busy .. we can have a scroll section for the perks?"):
+	# more rows than the panel holds scroll under the wheel, with the theme's thin bar only then (`_fit_gaps`).
+	# Why: docs/why/CutawayView.md#left-panel
+	_perk_scroll = ScrollContainer.new()
+	_perk_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_perk_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	hc.add_child(_perk_scroll)
 	_perks = PerkBox.new()
 	_perks.add_theme_constant_override("separation", 1)
-	hc.add_child(_perks)
-	# (each perk's rule wraps to the panel, so its height too is known only once laid out)
+	_perks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_perk_scroll.add_child(_perks)
+	# (a hull swap changes its rows, and the gaps with them)
 	_perks.minimum_size_changed.connect(_fit_gaps)
 	# THE RUN'S ROUTINES (science) and the malfunctions, the two one-line facts
 	# with their detail on hover, in one row that wraps: side by side where the
@@ -903,32 +923,134 @@ func _build_left() -> void:
 	_dross = UITheme.body("", UITheme.LEAVE, UITheme.FS_SMALL)
 	_dross.mouse_filter = Control.MOUSE_FILTER_STOP
 	_tail.add_child(_dross)
+	# DONE set apart by the third gap; the spacer takes only what the three cannot split evenly
+	_gap_c = Rule.new()
+	hc.add_child(_gap_c)
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hc.add_child(sp)
-	# Keys beside DONE give a panel line back to the gaps; the toast cuts short, not wraps.
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 6)
-	hc.add_child(foot)
-	var said := VBoxContainer.new()
-	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	said.alignment = BoxContainer.ALIGNMENT_CENTER
-	foot.add_child(said)
+	_build_foot(hc)
+
+
+## The name's scale over the panel's small type: 2, so FS_HEAD.
+const NAME_K := 2
+## The pencil's box: as big as when its mark was drawn at 2x, so it is as easy to hit.
+const PENCIL_HIT := Vector2(34, 22)
+var _pencil: ShipScreen.NameEdit = null
+
+
+## The name as wide as it reads, or as wide as the rest of the panel leaves beside the pencil: the name never
+## widens the panel.
+func _fit_name() -> void:
+	if _name == null or _pencil == null:
+		return
+	var row := _name.get_parent() as HBoxContainer
+	var head := row.get_parent()
+	var inner := 0.0
+	for c in _hold_panel.get_child(0).get_children():
+		if c != head and c is Control and (c as Control).visible:
+			inner = maxf(inner, (c as Control).get_combined_minimum_size().x)
+	var f := _name.get_theme_font(&"font")
+	var want := ceilf(f.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _name.get_theme_font_size(&"font_size")).x)
+	var room := inner - _pencil.get_combined_minimum_size().x - row.get_theme_constant(&"separation")
+	var w := minf(want, maxf(room, 1.0))
+	if not is_equal_approx(_name.custom_minimum_size.x, w):
+		_name.custom_minimum_size.x = w
+
+
+## THE DECK BLOCK (Jon, Dec 9: "Maybe we get rid of R turns F flips? And we just combine both of these into that
+## section?"): under the gauges, the deck's stack at the left and the mounts, the deck's cards and the hand beside it
+## in short lines; pointing at the stack spreads the deck. Ship select's stack, its emblem on the backs (Jon picked
+## B: "the emblem on the cards is tuff"), without its count: the lines beside it count the cards.
+## Why: docs/why/CutawayView.md#the-deck
+func _build_deck_block(hc: VBoxContainer) -> void:
+	var pad := MarginContainer.new()
+	pad.name = "DeckBlock"
+	pad.add_theme_constant_override("margin_top", DECK_AIR)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hc.add_child(pad)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", DECK_SEP)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(row)
+	_deck_stack = DeckStack.new()
+	_deck_stack.count = false
+	_deck_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_deck_stack.mouse_entered.connect(_spread_deck.bind(true))
+	_deck_stack.mouse_exited.connect(_spread_deck.bind(false))
+	row.add_child(_deck_stack)
+	_deck_strip = DeckStrip.new()
+	add_child(_deck_strip)
+	_mount_line = UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
+	_mount_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_mount_line)
+
+
+## Air over the deck block, and between its stack and its lines.
+const DECK_AIR := 6
+const DECK_SEP := 8
+
+
+## The key's line and the toasts over the gap under the hold grid, drawn there only while one shows (`_sync_cover`),
+## so nothing moves when either comes. R TO ROTATE only while a part is in hand: `keys_now`.
+func _build_keys(gap: Rule) -> void:
 	_say = UITheme.body("", UITheme.TRACTOR, UITheme.FS_SMALL)
 	_say.visible = false
 	_say.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_say.custom_minimum_size.x = 1
-	said.add_child(_say)
+	_say.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.add_child(_say)
 	_keys = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
+	_keys.visible = false
 	_keys.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_keys.custom_minimum_size.x = 1
-	said.add_child(_keys)
-	# DONE alone; Esc still closes (Jon, Nov 9, stripped-down UI 7).
+	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.add_child(_keys)
+
+
+## Where R acts: where `_point` last saw the pointer, else the window's own.
+func _pointer() -> Vector2:
+	return _last_gp if _last_gp != Vector2.INF else _hold.get_global_mouse_position()
+
+
+## The toast while it lasts, else R's hint while a part is in hand, else the gap's own rule.
+func _sync_cover() -> void:
+	if _say == null:
+		return
+	if _say.visible and GameClock.now_ms() > _say_until:
+		_say.visible = false
+	var line := "" if _say.visible or _goal <= 0.0 else keys_now()
+	if _keys.text != line:
+		_keys.text = line
+	var keys := line != ""
+	if _keys.visible != keys:
+		_keys.visible = keys
+	_gap_a.lay()
+
+
+## The hint while a part is in hand, the only time it shows (Jon, Dec 9: "when a player is holding and dragging a
+## module have it show 'R TO ROTATE'"); R still turns a hold part under the pointer too, unannounced.
+func keys_now() -> String:
+	return "%s TO ROTATE" % Keys.describe(&"hold_turn") if _carrying() else ""
+
+
+## The panel's foot: DONE alone, at the right; Esc still closes (Jon, Nov 9, stripped-down UI 7).
+func _build_foot(hc: VBoxContainer) -> void:
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	hc.add_child(foot)
 	_done = Widgets.button("DONE", close)
 	_done.custom_minimum_size = Vector2(0, 22)
 	foot.add_child(_done)
+
+
+## The deck spread over the ship's picture, right of the panel at rest, in the middle of the
+## view's height, over everything else drawn; or put away.
+func _spread_deck(on: bool) -> void:
+	if on:
+		var x0 := _hold_panel.size.x + 12.0
+		_deck_strip.area = Rect2(x0, roundf((size.y - CardView.CARD_H) / 2.0), size.x - x0 - 12.0, CardView.CARD_H)
+		move_child(_deck_strip, -1)
+	_deck_strip.show_deck(on)
 
 
 ## A GAP BETWEEN TWO BLOCKS OF THE LEFT PANEL: `gap` px tall, a one-pixel rule
@@ -944,18 +1066,41 @@ class Rule extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(0, gap)
 
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			lay()
+
+	## A line laid over the gap (`_build_keys`): its width, centred on the gap's height, the rule hidden under it.
+	func lay() -> void:
+		var shown := false
+		for c in get_children():
+			var k := c as Control
+			if k == null:
+				continue
+			var h := k.get_combined_minimum_size().y
+			k.position = Vector2(0, floorf((size.y - h) * 0.5))
+			k.size = Vector2(size.x, h)
+			shown = shown or k.visible
+		if shown != _covered:
+			_covered = shown
+			queue_redraw()
+
+	var _covered := false
+
 	func _draw() -> void:
+		if _covered:
+			return
 		var y := floorf(size.y * 0.5)
 		draw_rect(Rect2(0, y, size.x, 1), UITheme.LINE)
 
 
-## Gaps share the spare height, half each, clamped to 0..`GAP_MAX`. `GAP_MIN` is only the floor
-## `CutawayTest` holds them to; `_fit_gaps` does not apply it.
-const GAP_MAX := 14
+## The three gaps share the spare height evenly, up to `GAP_CAP` each, and the panel ends under DONE (Jon, Dec 9: "B,
+## panel shrinks to fit: tight 14 px gaps"). `GAP_MIN` is only the floor `CutawayTest` holds them to.
+## Why: docs/why/CutawayView.md#left-panel
+const GAP_CAP := 14
 const GAP_MIN := 8
-## Below this much air a gap, the perks' rules go to the box's hover, the last perk's first.
-## Why: docs/why/ShipScreen.md#perk-corner
-const RULE_AIR := 4
+## Below this each, the gaps stop shrinking and the perks scroll instead (no real hull comes near it).
+const SCROLL_AT := 2
 var _fitting := false
 
 
@@ -963,53 +1108,29 @@ func _fit_gaps() -> void:
 	if _gap_a == null or size.y <= 0.0 or _fitting:
 		return
 	_fitting = true
-	_gap_a.gap = 0
-	_gap_b.gap = 0
-	# (a rule's own minimum is one word a line until it has the panel's width: its lines are counted here)
-	var rules := perk_rules()
-	var w := _hold_panel.get_child(0).get_combined_minimum_size().x as float
-	var sep := _perks.get_theme_constant(&"separation")
-	var need := _hold_panel.get_combined_minimum_size().y
-	for r in rules:
-		if r.visible:
-			need -= r.get_combined_minimum_size().y
-		else:
-			need += sep
-		need += rule_height(r, w)
-	var spare := int(size.y - need)
-	var shown := rules.size()
-	while shown > 0 and spare < RULE_AIR * 2:
-		shown -= 1
-		spare += int(rule_height(rules[shown], w)) + sep
-	# (only what changes: a toggle is a new minimum, and that calls this again)
-	for i in rules.size():
-		if rules[i].visible != (i < shown):
-			rules[i].visible = i < shown
-	var g := clampi(spare / 2, 0, GAP_MAX)
-	_gap_a.gap = g
-	_gap_b.gap = g
-	# The panel grew to the rules' first one-word-a-line measure and kept it (DONE went under the
-	# screen): back to the view's height.
-	if _hold_panel.size.y > size.y:
-		_hold_panel.size = Vector2(_hold_panel.size.x, size.y)
+	var gaps: Array[Rule] = [_gap_a, _gap_b, _gap_c]
+	for g in gaps:
+		g.gap = 0
+	# every row's height first; only where that leaves the gaps under SCROLL_AT does the scroller give some back
+	var rows_h := _perks.get_combined_minimum_size().y
+	_perk_scroll.custom_minimum_size.y = rows_h
+	var spare := int(size.y - _hold_panel.get_combined_minimum_size().y)
+	if spare < SCROLL_AT * gaps.size():
+		var one: float = (_perks.get_child(0) as Control).get_combined_minimum_size().y if _perks.get_child_count() > 0 else 0.0
+		_perk_scroll.custom_minimum_size.y = maxf(one, rows_h + spare - SCROLL_AT * gaps.size())
+		spare = int(size.y - _hold_panel.get_combined_minimum_size().y)
+	var g0 := mini(maxi(0, spare) / gaps.size(), GAP_CAP)
+	for g in gaps:
+		g.gap = g0
+	_hold_panel.size = Vector2(_hold_panel.size.x, _panel_h())
 	_fitting = false
 
 
-## The perks' rules (`ShipScreen.fill_perks`, inline), in order.
-func perk_rules() -> Array[Label]:
-	var out: Array[Label] = []
-	for k in _perks.get_children():
-		if k is Label:
-			out.append(k as Label)
-	return out
-
-
-## A rule's height wrapped at `w`, as its label will lay it out.
-static func rule_height(r: Label, w: float) -> float:
-	var f := r.get_theme_font(&"font")
-	var fs := r.get_theme_font_size(&"font_size")
-	var n := f.get_multiline_string_size(r.text, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y / f.get_height(fs)
-	return roundf(n) * (f.get_height(fs) + r.get_theme_constant(&"line_spacing")) - r.get_theme_constant(&"line_spacing")
+## The panel ends under DONE (Jon, Dec 9: "B, panel shrinks to fit"): no taller than its contents, nor the view.
+func _panel_h() -> float:
+	if _hold_panel == null:
+		return size.y
+	return minf(size.y, _hold_panel.get_combined_minimum_size().y)
 
 
 # --------------------------------------------------------------- the popup
@@ -1142,19 +1263,25 @@ func _refresh() -> void:
 	_hold.refresh()
 	_quiet(_hold)
 	_name.text = Run.display_name().to_upper()
+	_fit_name()
 	_class.text = _class_line()
 	_class.add_theme_color_override("font_color", _accent())
-	_attrs.setup(Run.attributes(), _accent())
+	# the real hull beside its pips, as the yard prints it (tutorial stranger fixes, Dec 8)
+	_attrs.setup(Run.attributes(), _accent(), true)
 	var fitted := 0
 	var mounts := 0
-	var cards := 0
 	for slot in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
 		mounts += Run.slots_for(slot)
 		fitted += Run.slots_used(slot)
-	for m in Run.installed:
-		cards += m.resolved_cards().size()
+	# the deck a fight deals from (`DeckBuilder.build`: every part's cards, the malfunctions), counted
+	# where ship select counts it (`Run.deck_size`)
+	var deck := DeckBuilder.build()
+	_deck_stack.manufacturer = DB.manufacturers.get(Run.hull.manufacturer) as ManufacturerData
+	_deck_stack.n = Run.deck_size()
+	_deck_stack.queue_redraw()
+	_deck_strip.set_cards(deck)
 	# one line, and no hold count over the hold (Jon, Dec 7: "to make more room on the left panel")
-	_mount_line.text = "MOUNTS %d OF %d · %d CARDS · %d CARDS A TURN" % [fitted, mounts, cards, Run.hand_size()]
+	_mount_line.text = "MOUNTS %d OF %d\n%d CARDS\n%d CARDS A TURN" % [fitted, mounts, Run.deck_size(), Run.hand_size()]
 	_attrs.add_theme_constant_override("separation", 0)
 	ShipScreen.fill_perks(_perks, false, true)
 	ShipScreen.fill_routines(_routines)
@@ -1162,7 +1289,6 @@ func _refresh() -> void:
 	_dross.visible = Run.dross_count() > 0
 	# (an empty row would still take the panel's separation)
 	_tail.visible = _routines.visible or _dross.visible
-	_keys.text = "%s TURNS · %s FLIPS" % [Keys.describe(&"hold_turn"), Keys.describe(&"part_flip")]
 	_fit_gaps()
 	_fill_popup()
 	_layout(k, _room)
@@ -1199,8 +1325,8 @@ func _toast(s: String, bad: bool = false) -> void:
 	_say.text = s
 	_say.add_theme_color_override("font_color", UITheme.BAD if bad else UITheme.TRACTOR)
 	_say.visible = true
-	_keys.visible = false
 	_say_until = GameClock.now_ms() + 1800
+	_sync_cover()
 
 
 # --------------------------------------------------------------- moving parts
@@ -1320,14 +1446,9 @@ func _input(e: InputEvent) -> void:
 		return
 	if key != null and key.pressed and not key.echo and key.is_action_pressed(&"hold_turn"):
 		# R: the part in the hand, else the one under the pointer in the hold
-		if ShipScreen.turn_carried(get_viewport()) or ShipScreen.turn_in_hold(_hold, _hold.get_global_mouse_position()):
+		if ShipScreen.turn_carried(get_viewport()) or ShipScreen.turn_in_hold(_hold, _pointer()):
 			get_viewport().set_input_as_handled()
 			_quiet(_hold)
-		return
-	if key != null and key.pressed and not key.echo and key.is_action_pressed(&"part_flip"):
-		# F: the fitted part under the pointer, mirrored
-		if ShipScreen.flip_at(_mounts, _mounts.get_local_mouse_position()):
-			get_viewport().set_input_as_handled()
 		return
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
 		# a popup first, then the cutaway

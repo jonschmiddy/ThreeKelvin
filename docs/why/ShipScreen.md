@@ -467,7 +467,7 @@ Inside `_unhandled_key_input()`, above `if _rename != null:`:
 
 ```text
 THE RENAME PROMPT SWALLOWS THE LOT. Its shade stops the mouse but not the
-keyboard, so without this Z zoomed the ship and F flipped a part behind a
+keyboard, so without this Z zoomed the ship and R turned a part behind a
 panel the player thought they were typing into -- and the focused field
 only protects the letters it consumes itself, which is not Z once the
 focus has moved to SET or CANCEL.
@@ -595,6 +595,16 @@ that and kept it, DONE under the screen) and, while the two gaps would fall
 under `RULE_AIR` px each, hides the rules from the last perk up; the box's
 hover still says every one. The hull's own bonus is the first row, so it is
 the last rule to go.
+
+Dec 9: Jon did not pick between keeping the rules and hiding them. "Let's
+remove the descriptions of each of the perks to a hover. That way all the
+sections get more space." Each row now carries its own rule as its hover
+(`Widgets.perk_row`: the row takes the pointer, its words let it through, the
+text through `Widgets.tip` like every plain tooltip), and the box has no hover
+of its own, so the gap between two rows shows nothing and the hover is the rule
+alone. `_perk_rule` and the rule-hiding in `CutawayView._fit_gaps` are gone;
+no rule is hidden on any hull or grade. The refit screen's corner (`inline`
+false) keeps its one box hover.
 
 ## Pan clamp
 
@@ -877,6 +887,17 @@ sat on top of the row's own separation, so the mark floated twelve pixels
 clear of the word it belongs to and read as the next thing along rather
 than as part of the line. Three here against the row's four.
 ```
+
+Dec 9: your ship's panel in LOCAL's cutaway (and the shipyard's) sets its name
+in FS_HEAD, twice its old FS_BODY (Jon: "double the size of the ship name and
+the ship renaming icon"). The pencil was first drawn at 2x, 22 px, and Jon
+found it too big ("the text change icon can be the same height as the name").
+`NameEdit.follow(name, hit)` now redraws the mark, not scaled, as tall as that
+name's capitals (FS_HEAD's are ten), its top and bottom theirs: the capitals
+stand on the baseline, `get_ascent` below the label's top (`art_rect`). At ten
+the two bars sit one row higher, 3 and 5. The box keeps the 2x mark's 34x22
+(`CutawayView.PENCIL_HIT`), so it is as easy to hit. This screen's own header
+keeps the eleven-pixel mark.
 
 Inside `_on_hold_drop()`, above `const REST_DIM := 0.34`:
 

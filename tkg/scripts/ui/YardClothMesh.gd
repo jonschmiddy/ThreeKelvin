@@ -14,6 +14,13 @@ const CH := YardBanner.CLOTH
 static var _made := {}
 
 
+## The banners' grid: vertices at rest (frame px), their UVs, the triangles.
+class Grid extends RefCounted:
+	var verts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+
+
 ## The atlas of the hall's cloths (48 px a banner; alpha 255 cloth, 128 a painted mark, 192 an accent
 ## thread, 0 none) and, beside it, each pixel's field colour (the rims' colour).
 static func atlas(banners: Array[YardBanner], n: int) -> Array[ImageTexture]:
@@ -37,58 +44,86 @@ static func atlas(banners: Array[YardBanner], n: int) -> Array[ImageTexture]:
 
 ## A banner's cloth in its material, made once a session.
 static func made(bn: YardBanner) -> YardClothTex.Made:
-	var key := YardBanner.cloth_key(bn.manufacturer, bn.open)
+	var key := YardBanner.cloth_key(bn.manufacturer, bn.open, bn.shape)
 	if not _made.has(key):
-		_made[key] = YardClothTex.make(bn.cloth, key)
+		_made[key] = YardClothTex.make(bn.cloth, YardBanner.look_key(bn.manufacturer, bn.open), bn.shape)
 	return _made[key]
 
 
-## Every banner's grid as triangles (the page's eachTri), UV = (i, j + 25 b) naming the node.
-static func cloth_3d(bx: PackedFloat32Array, n: int) -> ArrayMesh:
+## Every banner's grid as triangles (the page's eachTri), UV = (i, j + 25 b) naming the node; `cuts` is each
+## banner's three (`YardCloth.cut_uniform`). Where a cut parts the tails, each tail's cells end on a vertex of
+## its own at the cut (UV.x + 16 seen from the left, + 32 from the right, `tk_place`), so no triangle spans it.
+## Why: docs/why/YardBanner.md#feet
+static func cloth_3d(bx: PackedFloat32Array, n: int, cuts: PackedVector2Array) -> ArrayMesh:
+	var g := grid(bx, n, cuts)
 	var verts := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	for b in n:
-		for j in NY:
-			for i in NX:
-				verts.append(Vector3(bx[b] + i * 4.0, -(38.0 + j * 100.0 / 24.0), 0.0))
-				uvs.append(Vector2(i, j + NY * b))
+	for p: Vector2 in g.verts:
+		verts.append(Vector3(p.x, -p.y, 0.0))
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = verts
-	a[Mesh.ARRAY_TEX_UV] = uvs
-	a[Mesh.ARRAY_INDEX] = _tris(n)
+	a[Mesh.ARRAY_TEX_UV] = g.uvs
+	a[Mesh.ARRAY_INDEX] = g.idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	m.custom_aabb = AABB(Vector3(-200, -600, -200), Vector3(1400, 800, 400))
 	return m
 
 
-static func _tris(n: int) -> PackedInt32Array:
-	var idx := PackedInt32Array()
-	for b in n:
-		for j in NY - 1:
-			for i in NX - 1:
-				var p := b * NX * NY + j * NX + i
-				idx.append_array([p, p + 1, p + NX, p + 1, p + NX + 1, p + NX])
-	return idx
-
-
-static func cloth_2d(bx: PackedFloat32Array, n: int) -> ArrayMesh:
-	var verts := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	for b in n:
-		for j in NY:
-			for i in NX:
-				verts.append(Vector2(bx[b] + i * 4.0, 38.0 + j * 100.0 / 24.0))
-				uvs.append(Vector2(i, j + NY * b))
+static func cloth_2d(bx: PackedFloat32Array, n: int, cuts: PackedVector2Array) -> ArrayMesh:
+	var g := grid(bx, n, cuts)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = verts
-	a[Mesh.ARRAY_TEX_UV] = uvs
-	a[Mesh.ARRAY_INDEX] = _tris(n)
+	a[Mesh.ARRAY_VERTEX] = g.verts
+	a[Mesh.ARRAY_TEX_UV] = g.uvs
+	a[Mesh.ARRAY_INDEX] = g.idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
+
+
+## The grid's vertices at rest (frame px), their UVs and the triangles: one vertex a node, and a vertex a side
+## for each node of a cut's column from its first row down.
+static func grid(bx: PackedFloat32Array, n: int, cuts: PackedVector2Array) -> Grid:
+	var g := Grid.new()
+	var verts := g.verts
+	var uvs := g.uvs
+	var idx := g.idx
+	for b in n:
+		var at := {}
+		for j in NY:
+			for i in NX:
+				for side in 3:
+					if side > 0 and not strand(cuts, b, i, j):
+						continue
+					at[Vector3i(i, j, side)] = verts.size()
+					verts.append(Vector2(bx[b] + i * 4.0, 38.0 + j * 100.0 / 24.0))
+					uvs.append(Vector2(i + 16 * side, j + NY * b))
+		for j in NY - 1:
+			for i in NX - 1:
+				# the cell's own vertex at each corner: a cut's column seen from this cell's side
+				var c := PackedInt32Array()
+				for k in 4:
+					var ci := i + (k & 1)
+					var cj := j + (k >> 1)
+					var side := 0
+					if strand(cuts, b, ci, cj):
+						side = 1 if ci == i + 1 else 2
+					c.append(at[Vector3i(ci, cj, side)])
+				idx.append_array([c[0], c[1], c[2], c[1], c[3], c[2]])
+	g.verts = verts
+	g.uvs = uvs
+	g.idx = idx
+	return g
+
+
+## Is node (i, j) of banner b on a cut's column, at or below its first row (`tk_strand`)?
+static func strand(cuts: PackedVector2Array, b: int, i: int, j: int) -> bool:
+	for k in YardFeet.MAX_CUTS:
+		var c := cuts[b * YardFeet.MAX_CUTS + k]
+		if c.x > 0.5 and i == roundi(c.x) and j >= roundi(c.y):
+			return true
+	return false
 
 
 ## The rig's pixels as one quad each (UV = (1000 b + pixel, corner)): part 2 the two chains (rows 0-33 each, the

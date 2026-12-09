@@ -71,10 +71,6 @@ func fill(n: MapGen.MapNode) -> void:
 				and events.deferred.is_empty() and LocalEventDrawer.pending.is_empty() \
 				and (events.put_off or EncounterDrawer.option_state(n, LocalEventDrawer.bar_option(n)).kind == &"left"):
 			doors.append(["OPEN IT", events.open.bind(LocalEventDrawer.bar_option(n))])
-		var pile := Run.sector_loot(n)
-		var loose := Run.jetsam_left(n, pile) if pile != null else 0
-		if loose > 0:
-			doors.append(["SECTOR LOOT · %d" % loose, screen.call.bind(&"_open_loose")])
 		if line == "" and not doors.is_empty():
 			line = " "
 	else:
@@ -123,11 +119,11 @@ static func word_name(verb: String) -> String:
 	return out
 
 
-## Door `nm` (`word_name`) on screen `on`'s tag, shown; else null.
+## Door `nm` (`word_name`) on screen `on`'s tag or its SECTOR LOOT door (`LootDoor`), shown; else null.
 static func word_on(on: Control, nm: String) -> ShipChoices.Tag:
 	for c in on.get_children():
-		if c is LocalTag and (c as LocalTag).is_visible_in_tree():
-			var w := (c as LocalTag).find_child(nm, false, false) as ShipChoices.Tag
+		if (c is LocalTag or c is LootDoor) and (c as Control).is_visible_in_tree():
+			var w := (c as Control).find_child(nm, false, false) as ShipChoices.Tag
 			if w != null and w.is_visible_in_tree():
 				return w
 	return null
@@ -163,17 +159,24 @@ func _wrap() -> void:
 func _process(_d: float) -> void:
 	var hide := line == "" or (events != null and is_instance_valid(events) and events.page != &"") \
 		or ShipChoices.covered(events) \
-		or (screen != null and screen.has_method(&"fighting") and bool(screen.call(&"fighting")))
+		or (screen != null and screen.has_method(&"fighting") and bool(screen.call(&"fighting"))) \
+		or _container_open()
 	visible = not hide
 	if hide:
 		return
 	_body = _body_now()
 	_pin = _body if _body.has_area() else _pin_now()
-	var key := "%s|%s|%s" % [_pin, size, get_parent_area_size()]
+	var key := "%s|%s|%s|%s" % [_pin, size, get_parent_area_size(), LootDoor.rect_on(screen)]
 	if key != _lay_key:
 		_lay_key = key
 		_place()
 		queue_redraw()
+
+
+## A wreck's or the pile's salvage view is open: the tag sits out the whole view, so SECTOR LOOT
+## never pops in or counts down while parts are taken. Why: docs/why/ShipChoices.md#quiet-tag
+func _container_open() -> bool:
+	return screen != null and screen.has_method(&"has_open_container") and bool(screen.call(&"has_open_container"))
 
 
 func _inv() -> Transform2D:
@@ -256,6 +259,10 @@ func _place() -> void:
 	elif _pin.has_area():
 		p = Vector2(_pin.get_center().x - size.x * 0.5, _pin.position.y - 12.0 - size.y)
 	position = ShipChoices.clamp_into(Rect2(p, size), room).position.round()
+	# (never on the SECTOR LOOT door: over it)
+	var door := _inv() * LootDoor.rect_on(screen)
+	if door.has_area() and Rect2(position, size).intersects(door.grow(ShipChoices.GAP)):
+		position.y = maxf(room.position.y, door.position.y - ShipChoices.GAP - size.y)
 
 
 func _draw() -> void:

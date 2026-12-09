@@ -686,7 +686,25 @@ func _set_marked(on: bool) -> void:
 	queue_redraw()
 
 
+## THE FIRST FIGHT'S CUE (Jon, Dec 8): lit in the hover look and hopping until picked up
+## (`CueHop`, the one look the hold's new part wears too).
+var cued := false
+## The pointer on the card (the cue's hop stands still under it).
+var _over := false
+
+
+func set_cued(on: bool) -> void:
+	if cued == on:
+		return
+	cued = on
+	CueHop.light(self, on, UITheme.MARK_PX * _s, func() -> float: return _base_y,
+		func() -> bool:
+			var hand := get_parent() as HandView
+			return hand == null or held or armed or _over or hand.moving(self))
+
+
 func _on_hover_in() -> void:
+	_over = true
 	emitted_hover(true)
 	if not playable:
 		return
@@ -694,6 +712,7 @@ func _on_hover_in() -> void:
 	_animate_lift(-8.0)
 
 func _on_hover_out() -> void:
+	_over = false
 	emitted_hover(false)
 	_set_marked(armed)
 	_animate_lift(0.0)
