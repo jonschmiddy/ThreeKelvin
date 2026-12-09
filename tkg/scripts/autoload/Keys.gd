@@ -30,8 +30,7 @@ const ACTIONS := [
 	{"id": &"next_screen", "group": GENERAL, "label": "NEXT SCREEN", "key": KEY_TAB},
 	{"id": &"fullscreen", "group": GENERAL, "label": "FULLSCREEN", "key": KEY_F11},
 
-	{"id": &"hold_turn", "group": HOLD, "label": "TURN PART", "key": KEY_R},
-	{"id": &"part_flip", "group": HOLD, "label": "FLIP PART", "key": KEY_F},
+	{"id": &"hold_turn", "group": HOLD, "label": "ROTATE PART", "key": KEY_R},
 	{"id": &"ship_zoom", "group": HOLD, "label": "ZOOM SHIP", "key": KEY_Z},
 
 	{"id": &"ship_thrust", "group": SECTOR, "label": "THRUST", "key": KEY_W},

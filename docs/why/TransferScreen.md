@@ -174,7 +174,7 @@ a shaft in EMBER, the ink this game uses for the thing you are meant to act
 on.
 ```
 
-## Turn and flip keys
+## Turn key
 
 Above `func _unhandled_key_input(event: InputEvent) -> void:`:
 
@@ -193,16 +193,9 @@ the parts were already in, and rearranging a hold you are walking away from
 is work with no outcome.
 ```
 
-Above `func _flip_pointed() -> bool:`:
-
-```text
-Mirror whatever is bolted to the NEW ship under the pointer.
-
-THE NEW SHIP ONLY. The old hull is a frame you are stripping -- which way its
-guns face is a fact about a ship that is about to stop being yours, and a key
-that silently did nothing on one half of the screen would be worse than one
-that does nothing at all.
-```
+There was a flip key too (F, mirroring a part on the new ship). Jon took it out on Dec 9 ("You can remove F
+actually. Since we have it coded in to flip."): the game draws each part facing the right way on its own.
+`ModuleData.flipped` stays, so a save with a flipped part still draws it as it was.
 
 ## Mount drops
 

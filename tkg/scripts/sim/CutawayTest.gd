@@ -247,8 +247,8 @@ func run(tree: SceneTree) -> void:
 		_ok("a full hold refuses the swap and nothing moves",
 			Run.installed == before_fit and Run.cargo == before_hold and Run.module_at(w, rm) == resident)
 
-	# 8b. R TURNS A PART IN THE HOLD, F FLIPS ONE ON THE HULL (the refit
-	# screen's own calls), and the pencil opens the refit screen's own prompt
+	# 8b. R TURNS A PART IN THE HOLD (the refit screen's own call; no F since Jon, Dec 9), and the pencil opens the
+	# refit screen's own prompt
 	Run.cargo.clear()
 	var long := _module_of(w, Vector2i(2, 1))
 	if long == null:
@@ -263,14 +263,21 @@ func run(tree: SceneTree) -> void:
 		_ok("R turns a part in the cutaway's hold (%s)" % long.name, long.turned != was_turned and Run.cargo.has(long))
 	# 8c. AND A MATERIAL, in the hold and in the hand off the loot popup
 	await _check_turn_material()
+	# NO FLIP KEY (Jon, Dec 9: "You can remove F actually"): no binding, and F over a fitted part changes nothing
 	var fitted := Run.installed[0]
 	var was_flipped := fitted.flipped
+	var fk := InputEventKey.new()
+	fk.keycode = KEY_F
+	fk.physical_keycode = KEY_F
+	fk.pressed = true
 	for sp in _cut._mounts.spots():
 		if sp.held == fitted:
 			var pr := _cut._mounts.part_rect(fitted, sp.slot, _cut._mounts.part_drawn_at(sp), _cut._mounts.part_mag())
-			ShipScreen.flip_at(_cut._mounts, pr.get_center())
-	_ok("F mirrors a part on the cutaway's hull", fitted.flipped != was_flipped)
-	fitted.flipped = was_flipped
+			_cut._point(_cut._mounts.get_global_transform() * pr.get_center())
+	_cut._input(fk)
+	_ok("no flip key: no part_flip binding, and F over a fitted part leaves it as it was",
+		not InputMap.has_action(&"part_flip") and not Keys.actions().has(&"part_flip")
+		and fitted.flipped == was_flipped)
 	_cut.open_rename()
 	await _settle()
 	_ok("the pencil opens the refit screen's rename prompt over the cutaway", _cut._rename != null and is_instance_valid(_cut._rename))
@@ -748,61 +755,35 @@ func _check_perk_scroll() -> void:
 	await _settle()
 
 
-## THE KEYS' LINE AND THE TOASTS (Jon, Dec 9: "Turns and Flips: Yes"): each key only while it works. Gone at rest; a
-## part in hand (a real drag's payload) lays R TURNS over the gap under the hold grid and hides its rule, nothing else
-## moving; the drag over, gone; the pointer on a fitted part F FLIPS, on a hold part that turns R TURNS, carrying over a
-## fitted part both; a toast in the same spot.
+## R'S HINT AND THE TOASTS (Jon, Dec 9: "when a player is holding and dragging a module have it show 'R TO
+## ROTATE'"): gone at rest, on a hold part and on a fitted part; a part in hand (a real drag's payload) lays R TO ROTATE
+## over the gap under the hold grid and hides its rule, nothing else moving; the drag over, gone; a toast in the same
+## spot.
 func _check_keys(wname: String, cut: CutawayView) -> void:
 	var gap := cut._gap_a.get_global_rect()
 	var at_rest := cut._attrs.get_global_rect()
-	var r_says := "%s TURNS" % Keys.describe(&"hold_turn")
-	var f_says := "%s FLIPS" % Keys.describe(&"part_flip")
+	var r_says := "%s TO ROTATE" % Keys.describe(&"hold_turn")
 	var calm := cut._attrs.get_global_rect().get_center()
-	cut._point(calm)
-	await _tree.process_frame
-	_ok("%s: at rest no keys' line and no toast, the gap's rule drawn" % wname, not cut._keys.visible and not cut._say.visible
-		and not cut._gap_a._covered)
-	# a fitted part on the hull, where it is drawn, and a hold part that is not square
-	var on_part := Vector2.INF
-	var on_gun := Vector2.INF
+	var spots: Array[Vector2] = [calm]
 	for d in cut._mounts.drawn_rects():
 		if d.kind == "part":
-			var c := (d.rect as Rect2).get_center()
-			var m := cut._mounts.part_under(c)
-			var gun := m != null and cut._mounts.gun_for(m, m.slot) != null
-			if gun and on_gun == Vector2.INF:
-				on_gun = cut._mounts.get_global_transform() * c
-			elif not gun and on_part == Vector2.INF:
-				on_part = cut._mounts.get_global_transform() * c
-	var on_turner := Vector2.INF
+			spots.append(cut._mounts.get_global_transform() * (d.rect as Rect2).get_center())
+			break
 	for ic in cut._hold.get_children():
 		if ic is ItemIcon and (ic as ItemIcon).held_item() != null:
-			var fp := (ic as ItemIcon).held_item().footprint()
-			if fp.x != fp.y:
-				on_turner = (ic as Control).get_global_rect().get_center()
-				break
-	if on_part != Vector2.INF:
-		cut._point(on_part)
+			spots.append((ic as Control).get_global_rect().get_center())
+			break
+	var said: PackedStringArray = []
+	for at in spots:
+		cut._point(at)
 		await _tree.process_frame
-		_ok("%s: the pointer on a fitted part shows \"%s\" alone (%s)" % [wname, f_says, cut._keys.text],
-			cut._keys.is_visible_in_tree() and cut._keys.text == f_says and cut._gap_a._covered
-			and cut._attrs.get_global_rect() == at_rest)
-	else:
-		_ok("%s: a fitted part that is not a drawn gun to point at" % wname, false)
-	if on_gun != Vector2.INF:
-		# (a gun drawn on its mount faces its side whatever F does, so F does not offer itself)
-		cut._point(on_gun)
-		await _tree.process_frame
-		_ok("%s: the pointer on a drawn gun shows no F (%s)" % [wname, cut._keys.text if cut._keys.visible else "nothing"],
-			not cut._keys.text.contains("FLIPS"))
-	if on_turner != Vector2.INF:
-		cut._point(on_turner)
-		await _tree.process_frame
-		_ok("%s: the pointer on a hold part that turns shows \"%s\" alone (%s)" % [wname, r_says, cut._keys.text],
-			cut._keys.is_visible_in_tree() and cut._keys.text == r_says)
+		if cut._keys.visible:
+			said.append(cut._keys.text)
 	cut._point(calm)
 	await _tree.process_frame
-	_ok("%s: moved away, the line goes" % wname, not cut._keys.visible and not cut._gap_a._covered)
+	_ok("%s: with nothing in hand no line and no toast, at rest, on a fitted part or a hold part (%d spots; %s)" % [wname,
+		spots.size(), ", ".join(said) if not said.is_empty() else "nothing"], said.is_empty() and not cut._keys.visible
+		and not cut._say.visible and not cut._gap_a._covered and spots.size() == 3)
 	var part: HoldItem = Run.cargo[0] if not Run.cargo.is_empty() else Run.installed[0]
 	cut.force_drag({module = part, origin = &"cargo"}, Control.new())
 	for i in 3:
@@ -813,12 +794,10 @@ func _check_keys(wname: String, cut: CutawayView) -> void:
 		and absf(kr.get_center().y - gap.get_center().y) <= 1.0 and kr.position.x >= gap.position.x - 0.5
 		and kr.end.x <= gap.end.x + 0.5 and cut._gap_a.get_global_rect() == gap and cut._attrs.get_global_rect() == at_rest
 		and cut._keys.text == r_says)
-	if on_part != Vector2.INF:
-		cut._point(on_part)
-		await _tree.process_frame
-		_ok("%s: carrying over a fitted part shows both (%s)" % [wname, cut._keys.text],
-			cut._keys.text == "%s · %s" % [r_says, f_says])
-		cut._point(calm)
+	cut._point(spots[spots.size() - 1])
+	await _tree.process_frame
+	_ok("%s: carried over anything it still says only \"%s\" (%s)" % [wname, r_says, cut._keys.text], cut._keys.text == r_says)
+	cut._point(calm)
 	cut.get_viewport().gui_cancel_drag()
 	for i in 3:
 		await _tree.process_frame

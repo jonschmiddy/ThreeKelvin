@@ -406,7 +406,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_close_rename()
 		get_viewport().set_input_as_handled()
 		return
-	# Z, F and R are bindings (`Keys`); Escape is not.
+	# Z and R are bindings (`Keys`); Escape is not.
 	if k.is_action_pressed(&"ship_zoom"):
 		_set_zoom(not _zoomed)
 		get_viewport().set_input_as_handled()
@@ -415,11 +415,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_set_zoom(false)
 		get_viewport().set_input_as_handled()
 		return
-	# F mirrors a part on the ship and R turns one in the hold: two verbs, two places.
-	if k.is_action_pressed(&"part_flip"):
-		if _flip_pointed():
-			get_viewport().set_input_as_handled()
-		return
+	# R turns a part in the hand or in the hold. No flip key (Jon, Dec 9: "You can remove F actually. Since we
+	# have it coded in to flip."): parts are drawn facing the right way.
 	if not k.is_action_pressed(&"hold_turn"):
 		return
 	if _turn_carried() or _turn_in_hold(_storage.get_global_mouse_position()):
@@ -743,26 +740,6 @@ func _on_clip_input(event: InputEvent) -> void:
 		(_clip.size.y - _view.size.y) * 0.5) + _pan).floor()
 	if _mountpts != null:
 		_mountpts.refresh()
-
-## Drawing only, no revalidation: a flipped gun keeps its mount, energy and damage.
-func _flip_pointed() -> bool:
-	if _mountpts == null:
-		return false
-	return flip_at(_mountpts, _mountpts.get_local_mouse_position())
-
-
-## F, shared with LOCAL's cutaway: the fitted part at `at` (the mounts' own
-## coordinates) mirrored. Whether there was one.
-static func flip_at(mounts: MountPoints, at: Vector2) -> bool:
-	var m := mounts.part_under(at)
-	if m == null:
-		return false
-	m.flipped = not m.flipped
-	# F on a mounted part is the same gesture as R in the hold, so it makes
-	# the same sound (Jon asked).
-	Audio.play(&"hold_turn", 0.10)
-	mounts.refresh()
-	return true
 
 func _turn_carried() -> bool:
 	return turn_carried(get_viewport())

@@ -164,19 +164,17 @@ That way all the sections get more space. Way more space to breathe." and
   and `_gap_c` over DONE. `_fit_gaps` gives each a third of the panel's spare
   height, so the spacer over DONE takes only the 0 to 2 px a third leaves
   (capped at 14 px since, below).
-- THE KEYS' LINE leaves the panel at rest; each key shows only while it
-  works (Jon, Dec 9: "Turns and Flips: Yes"). `keys_now` asks what `_input`
-  would do: R TURNS with a part in hand, or the pointer on a hold part that
-  is not square (`turn_in_hold`; a square one would not change); F FLIPS with
-  the pointer on a part fitted on the hull (`flip_at`), hand or no hand, so
-  carrying over a fitted part shows both; but not on a gun drawn on its
-  mount (`MountPoints.gun_for`), which faces its side whatever its flag
-  says, so F there changes nothing you can see. R and F act where the line
-  looks (`_pointer`: where `_point` last saw the pointer), so the two agree. The keys are `Keys.describe`'s,
-  so a rebinding shows. The line lies over the gap under the hold grid with
+- R TO ROTATE shows only while a part is in hand, picked up or dragged
+  (Jon, Dec 9: "Just have it so when a player is holding and dragging a
+  module have it show 'R TO ROTATE'"; `keys_now`). R still turns a hold part
+  under the pointer too, with no line for it. The key is `Keys.describe`'s,
+  so a rebinding shows. There is no flip key any more (Jon, Dec 9: "You can
+  remove F actually. Since we have it coded in to flip."): parts are drawn
+  facing the right way, and `ModuleData.flipped` stays only so old saves
+  draw as they were. The line lies over the gap under the hold grid with
   the gap's rule hidden under it (`Rule.lay`, `_sync_cover`), so nothing
   moves when it comes. The toasts ("NO ROOM IN THE HOLD FOR ...", "STORED
-  ...") use the same spot and win over the keys while they last.
+  ...") use the same spot and win over it while they last.
 - THE NAME is FS_HEAD, twice the panel's FS_BODY, and the pencil's mark
   is as tall as its capitals, ten pixels redrawn at that size
   (`NameEdit.follow`), its box 34x22 to hit. The widest hull name, MEDIUM FRAME, is 125 px of the panel's 260.
@@ -328,7 +326,7 @@ THE DECK BLOCK (Jon, Dec 9: "Maybe we get rid of R turns F flips? And we just
 combine both of these into that section?"): under the gauges, `DECK_AIR` px
 below them, the stack at the left and, `DECK_SEP` px beside it, the mounts
 line broken into three short lines (MOUNTS 9 OF 9 / 19 CARDS / 4 CARDS A
-TURN). The row under the hold grid that held the stack and R/F's line is
+TURN). The row under the hold grid that held the stack and the keys' line is
 gone; its height went back into the gaps. Jon was shown two stacks and
 picked B ("the emblem on the cards is tuff"): ship select's (24x34 backs, the
 emblem, 41 px), without its own "N CARDS" line (`DeckStack.count` off), as the

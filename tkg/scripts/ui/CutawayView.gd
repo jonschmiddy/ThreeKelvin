@@ -992,8 +992,8 @@ const DECK_AIR := 6
 const DECK_SEP := 8
 
 
-## The keys' line and the toasts over the gap under the hold grid, drawn there only while one shows (`_sync_cover`),
-## so nothing moves when either comes. Each key only while it works (Jon, Dec 9: "Turns and Flips: Yes"): `keys_now`.
+## The key's line and the toasts over the gap under the hold grid, drawn there only while one shows (`_sync_cover`),
+## so nothing moves when either comes. R TO ROTATE only while a part is in hand: `keys_now`.
 func _build_keys(gap: Rule) -> void:
 	_say = UITheme.body("", UITheme.TRACTOR, UITheme.FS_SMALL)
 	_say.visible = false
@@ -1007,12 +1007,12 @@ func _build_keys(gap: Rule) -> void:
 	gap.add_child(_keys)
 
 
-## Where R and F act and `keys_now` looks: where `_point` last saw the pointer, else the window's own.
+## Where R acts: where `_point` last saw the pointer, else the window's own.
 func _pointer() -> Vector2:
 	return _last_gp if _last_gp != Vector2.INF else _hold.get_global_mouse_position()
 
 
-## The toast while it lasts, else the keys that work right now, else the gap's own rule.
+## The toast while it lasts, else R's hint while a part is in hand, else the gap's own rule.
 func _sync_cover() -> void:
 	if _say == null:
 		return
@@ -1027,23 +1027,10 @@ func _sync_cover() -> void:
 	_gap_a.lay()
 
 
-## What R and F would do now, as `_input` does them: R turns the part in hand or a hold part under the pointer that
-## is not square (a square one would not change); F flips the fitted part under the pointer, hand or no hand, if
-## the flip shows: a gun drawn on its mount (`MountPoints.gun_for`) faces its side whatever its flag says. The
-## pointer is where `_point` last saw it.
+## The hint while a part is in hand, the only time it shows (Jon, Dec 9: "when a player is holding and dragging a
+## module have it show 'R TO ROTATE'"); R still turns a hold part under the pointer too, unannounced.
 func keys_now() -> String:
-	var said: PackedStringArray = []
-	var gp := _last_gp
-	var ic: ItemIcon = null if _carrying() or gp == Vector2.INF else _hold.item_at(gp)
-	var held: HoldItem = ic.held_item() if ic != null else null
-	if _carrying() or (held != null and held.footprint().x != held.footprint().y):
-		said.append("%s TURNS" % Keys.describe(&"hold_turn"))
-	var fit: ModuleData = null
-	if gp != Vector2.INF and _mounts != null:
-		fit = _mounts.part_under(_mounts.get_global_transform().affine_inverse() * gp)
-	if fit != null and _mounts.gun_for(fit, fit.slot) == null:
-		said.append("%s FLIPS" % Keys.describe(&"part_flip"))
-	return " · ".join(said)
+	return "%s TO ROTATE" % Keys.describe(&"hold_turn") if _carrying() else ""
 
 
 ## The panel's foot: DONE alone, at the right; Esc still closes (Jon, Nov 9, stripped-down UI 7).
@@ -1458,15 +1445,10 @@ func _input(e: InputEvent) -> void:
 			_rename = null
 		return
 	if key != null and key.pressed and not key.echo and key.is_action_pressed(&"hold_turn"):
-		# R: the part in the hand, else the one under the pointer in the hold (where `keys_now` looks)
+		# R: the part in the hand, else the one under the pointer in the hold
 		if ShipScreen.turn_carried(get_viewport()) or ShipScreen.turn_in_hold(_hold, _pointer()):
 			get_viewport().set_input_as_handled()
 			_quiet(_hold)
-		return
-	if key != null and key.pressed and not key.echo and key.is_action_pressed(&"part_flip"):
-		# F: the fitted part under the pointer, mirrored (where `keys_now` looks)
-		if ShipScreen.flip_at(_mounts, _mounts.get_global_transform().affine_inverse() * _pointer()):
-			get_viewport().set_input_as_handled()
 		return
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
 		# a popup first, then the cutaway

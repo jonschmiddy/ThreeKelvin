@@ -63,7 +63,7 @@ func run(tree: SceneTree) -> void:
 func _defaults() -> void:
 	var want := {
 		&"next_screen": KEY_TAB, &"fullscreen": KEY_F11,
-		&"hold_turn": KEY_R, &"part_flip": KEY_F, &"ship_zoom": KEY_Z,
+		&"hold_turn": KEY_R, &"ship_zoom": KEY_Z,
 		&"ship_thrust": KEY_W, &"ship_brake": KEY_S, &"ship_left": KEY_A, &"ship_right": KEY_D,
 		&"map_up": KEY_UP, &"map_down": KEY_DOWN, &"map_left": KEY_LEFT, &"map_right": KEY_RIGHT,
 		&"map_location": KEY_L, &"event_prev": KEY_BRACKETLEFT, &"event_next": KEY_BRACKETRIGHT,
@@ -99,7 +99,7 @@ func _clashes() -> void:
 		_ids(Keys.clashes(&"ship_brake", KEY_W)) == "ship_thrust")
 	_ok("TAB anywhere clashes with NEXT SCREEN",
 		_ids(Keys.clashes(&"chart_up", KEY_TAB)) == "next_screen")
-	_ok("R on THRUST clashes with TURN PART (the salvage drawer opens over the map)",
+	_ok("R on THRUST clashes with ROTATE PART (the salvage drawer opens over the map)",
 		_ids(Keys.clashes(&"ship_thrust", KEY_R)) == "hold_turn")
 	_ok("F on the chart clashes with nothing (the hold and the chart never meet)",
 		Keys.clashes(&"chart_up", KEY_F).is_empty())
@@ -127,6 +127,20 @@ func _ship_screen() -> void:
 	var page := _page()
 	if not _ok("Settings is open in the pause menu, with CONTROLS", page != null):
 		return
+	# `controlsshot=<png>` (with a window): Settings' CONTROLS as it opens, every group and row, for a look
+	var shot := Harness.arg("controlsshot")
+	if shot != "":
+		# (scrolled to CONTROLS: Settings opens at DISPLAY)
+		var up: Node = page.get_parent()
+		while up != null and not (up is ScrollContainer):
+			up = up.get_parent()
+		if up != null:
+			var sc := up as ScrollContainer
+			sc.scroll_vertical = int(page.get_global_rect().position.y - sc.get_global_rect().position.y) + sc.scroll_vertical
+			await Harness.frames(_tree, 3)
+		await RenderingServer.frame_post_draw
+		page.get_viewport().get_texture().get_image().save_png(shot)
+		print("bindtest: controls at ", shot)
 	page.listen(&"ship_zoom", 0)
 	await _press(KEY_ESCAPE)
 	_ok("ESC while waiting for a key cancels the wait", not page.listening())
@@ -170,6 +184,17 @@ func _persistence() -> void:
 	cfg.save(SCRATCH)
 	Keys.load_keys()
 	_ok("a file binding ESC is ignored and BRAKE keeps S", Keys.slots(&"ship_brake") == [KEY_S, 0])
+	# A file saved before the flip key went (Jon, Dec 9: "You can remove F actually") still loads: its part_flip
+	# skipped, nothing bound to F, the rest as saved.
+	cfg.set_value(Keys.SECTION, "part_flip", [KEY_G, 0])
+	cfg.save(SCRATCH)
+	Keys.load_keys()
+	_ok("a saved part_flip is skipped: no such action, ZOOM SHIP still X",
+		not InputMap.has_action(&"part_flip") and not Keys.actions().has(&"part_flip")
+		and Keys.slots(&"ship_zoom") == [KEY_X, 0] and Keys.clashes(&"ship_zoom", KEY_G).is_empty())
+	cfg.erase_section_key(Keys.SECTION, "part_flip")
+	cfg.save(SCRATCH)
+	Keys.load_keys()
 
 
 func _settings_clash() -> void:

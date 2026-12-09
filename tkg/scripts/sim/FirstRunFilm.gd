@@ -956,9 +956,9 @@ func _scene_deck() -> void:
 	await _wait(2.5)
 
 
-## THE KEYS, EACH WHILE IT WORKS (Jon, Dec 9: "Turns and Flips: Yes"): your ship opened, no line at rest; a long part
-## in the hold picked up, R TURNS over the gap under the grid; R turns it and back; set down where it was, the line
-## goes; then the pointer on a fitted part, F FLIPS; F mirrors it; the pointer away, the line goes.
+## R TO ROTATE (Jon, Dec 9: "when a player is holding and dragging a module have it show 'R TO ROTATE'"): your ship
+## opened, no line at rest; a long part in the hold picked up, R TO ROTATE over the gap under the grid; R turns it and
+## back; set down where it was, the line goes.
 func _scene_rf() -> void:
 	var sc := await _launch(false)
 	var long: ModuleData = null
@@ -1011,30 +1011,10 @@ func _scene_rf() -> void:
 	await _wait(0.3)
 	_mark("set_down", {carrying = cut._carrying(), keys = cut._keys.visible, in_hold = Run.cargo.has(long)})
 	await _wait(1.2)
-	# the biggest fitted part that is not a gun drawn on its mount (that faces its side whatever F does), where it is drawn
-	var fit: ModuleData = null
-	var best := 0.0
-	var on_part := Vector2.ZERO
-	for d in cut._mounts.drawn_rects():
-		var r: Rect2 = d.rect
-		var m: ModuleData = cut._mounts.part_under(r.get_center()) if d.kind == "part" else null
-		if m != null and cut._mounts.gun_for(m, m.slot) == null and r.get_area() > best:
-			best = r.get_area()
-			on_part = (cut._mounts.get_global_transform() * r.get_center()).round()
-			fit = m
-	if fit == null:
-		_mark("no_fitted_part")
-		return
-	await _glide(on_part, 0.8)
-	await _wait(1.2)
-	_mark("on_part", {part = fit.name, keys = cut._keys.text})
-	_key(&"part_flip")
-	_mark("key", {action = "part_flip", flipped = fit.flipped})
-	await _wait(1.6)
 	await _glide(Vector2(560, 120), 0.6)
 	await _wait(0.3)
 	_mark("away", {keys = cut._keys.visible})
-	await _wait(1.0)
+	await _wait(1.5)
 
 
 ## A key pressed and let go, as the game's binding for `action` sends it.

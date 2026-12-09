@@ -467,7 +467,7 @@ Inside `_unhandled_key_input()`, above `if _rename != null:`:
 
 ```text
 THE RENAME PROMPT SWALLOWS THE LOT. Its shade stops the mouse but not the
-keyboard, so without this Z zoomed the ship and F flipped a part behind a
+keyboard, so without this Z zoomed the ship and R turned a part behind a
 panel the player thought they were typing into -- and the focused field
 only protects the letters it consumes itself, which is not Z once the
 focus has moved to SET or CANCEL.
