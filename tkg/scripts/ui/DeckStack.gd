@@ -2,8 +2,8 @@ class_name DeckStack
 extends Control
 
 ## The deck as a small stack of card backs in its manufacturer's colours; pointing at it spreads it
-## (`DeckStrip`). The yard's, by LAUNCH (`YardInfo`), with its count under it; your ship's, by DONE
-## (`CutawayView`), `small`, as tall as DONE, its count on the panel's mounts line.
+## (`DeckStrip`). The yard's, by LAUNCH (`YardInfo`), with its count under it; your ship's, in its panel's deck
+## block (`CutawayView`), `small` or full, no count of its own: the lines beside it count the cards.
 ## Why: docs/why/ChassisSelect.md#what-a-ship-comes-with
 
 ## Backs for a hull no manufacturer built.
@@ -19,13 +19,21 @@ var small := false:
 		queue_redraw()
 
 
+## The "N CARDS" line under the full stack; off where a line beside it counts them (your ship's deck block).
+var count := true:
+	set(v):
+		count = v
+		_size()
+		queue_redraw()
+
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	_size()
 
 
 func _size() -> void:
-	size = Vector2(24, 22) if small else Vector2(44, 52)
+	size = Vector2(24, 22) if small else Vector2(44, 52 if count else 41)
 	custom_minimum_size = size
 
 
@@ -41,5 +49,7 @@ func _draw() -> void:
 		return
 	if manufacturer != null:
 		CardView.draw_emblem(self, manufacturer.id, Vector2(26.5, 21.5), 1.0, manufacturer.colour, manufacturer.field)
+	if not count:
+		return
 	draw_string(UITheme.pixel_font(), Vector2(0, 50), "%d CARDS" % n, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		UITheme.FS_SMALL, YardBand.MINT)

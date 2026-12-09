@@ -192,6 +192,45 @@ func _run() -> void:
 	await _frames(40)
 	_still("02_open")
 	print("cutawayshot: left panel %dx%d, gaps %d %d %d, name %s" % [cut._hold_panel.size.x, cut._hold_panel.size.y, cut._gap_a.gap, cut._gap_b.gap, cut._gap_c.gap, cut._name.text])
+	# `toast`: the hold's "no room" toast, over the gap under the hold grid, for `02_toast`
+	if "toast" in _args:
+		cut._toast("NO ROOM IN THE HOLD FOR MINING LASER", true)
+		await _frames(10)
+		_still("02_toast")
+		tree.quit()
+		return
+	# `inhand`: a part in the hold picked up by a real drag (pushed through the window), for `02_in_hand` (R/F's line)
+	if "inhand" in _args:
+		var icon: Control = null
+		for c in cut._hold.get_children():
+			if c is ModuleIcon and (c as ModuleIcon).held_item() is ModuleData:
+				icon = c as Control
+				break
+		var box0 := GameShell.input_target(tree).get_parent() as Control
+		var from := icon.get_global_rect().get_center()
+		var wfrom := box0.get_global_transform_with_canvas() * from if box0 != null else from
+		tree.root.notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		press.button_mask = MOUSE_BUTTON_MASK_LEFT
+		press.position = wfrom
+		press.global_position = wfrom
+		tree.root.push_input(press)
+		await _frames(1)
+		for i in 16:
+			var mm := InputEventMouseMotion.new()
+			mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+			mm.position = wfrom + Vector2(3 * (i + 1), -2 * (i + 1))
+			mm.global_position = mm.position
+			mm.relative = Vector2(3, -2)
+			tree.root.push_input(mm)
+			await _frames(1)
+		await _frames(10)
+		print("cutawayshot: in hand %s, keys shown %s (%s)" % [cut._carrying(), cut._keys.visible, cut._keys.text])
+		_still("02_in_hand")
+		tree.quit()
+		return
 	# `hoverperk=I`: the pointer on the panel's perk row I, held past the tooltip's delay, for its hover
 	if Harness.arg("hoverperk") != "":
 		var rows := cut._perks.get_children()

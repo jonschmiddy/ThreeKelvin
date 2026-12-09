@@ -230,6 +230,8 @@ func _run() -> void:
 			await _scene_deck()
 		"coop":
 			await _scene_coop()
+		"rf":
+			await _scene_rf()
 	await _wait(1.0)
 	_finish()
 
@@ -952,6 +954,81 @@ func _scene_deck() -> void:
 		_mark("harness_unhover")
 	_mark("put_away", {shown = cut._deck_strip.visible})
 	await _wait(2.5)
+
+
+## R/F'S LINE (Jon, Dec 9: "I'm curious what this would look like"): your ship opened, no line at rest; a long part
+## in the hold picked up, the line over the gap under the grid; R twice and F once turn and flip it; set down where
+## it was, the line goes; then a "no room" toast in the same spot.
+func _scene_rf() -> void:
+	var sc := await _launch(false)
+	var long: ModuleData = null
+	for id in DB.modules:
+		var m: ModuleData = DB.modules[id]
+		if not m.starter_only and m.size == Vector2i(2, 1):
+			long = m.duplicate(true) as ModuleData
+			break
+	if long != null and Run.place_in_hold(long):
+		_mark("harness_part", {part = long.name})
+	await _wait(1.0)
+	await _click_at(sc._view.ship_view().get_global_rect().get_center(), "your ship")
+	await _until(func() -> bool: return sc._cutaway != null and sc._cutaway.t >= 0.98, 6.0)
+	var cut := sc._cutaway
+	await _glide(Vector2(560, 120), 0.5)
+	await _wait(2.0)
+	_mark("at_rest", {keys = cut._keys.visible})
+	var ic: Control = null
+	for c in cut._hold.get_children():
+		if c is ItemIcon and (c as ItemIcon).held_item() == long:
+			ic = c as Control
+	if ic == null:
+		_mark("no_part_icon")
+		return
+	var at := ic.get_global_rect().get_center().round()
+	await _glide(at, 0.8)
+	await _wait(0.3)
+	_push(at, true, true)
+	await _wait(0.1)
+	await _glide(at + Vector2(14, -10), 0.35)
+	# (the carried ghost follows the window's own pointer, which a film does not move: pinned to the film's)
+	var ghost := ItemIcon.carried
+	if ghost != null and is_instance_valid(ghost):
+		_mark("harness_ghost", {vp = str(ghost.get_viewport()), target = str(GameShell.input_target(get_tree())),
+			scale = str(ghost.get_global_transform_with_canvas().get_scale())})
+		(ghost.get_parent() as Node).set_process(false)
+		var pin := func() -> void:
+			if is_instance_valid(ghost):
+				ghost.global_position = (_ptr - ghost.size * 0.5).round()
+		get_tree().process_frame.connect(pin)
+	_mark("in_hand", {carrying = cut._carrying(), keys = cut._keys.visible})
+	await _wait(1.2)
+	for act: StringName in [&"hold_turn", &"hold_turn", &"part_flip"]:
+		_key(act)
+		_mark("key", {action = String(act), turned = long.turned, flipped = long.flipped})
+		await _wait(1.0)
+	await _glide(at, 0.5)
+	await _wait(0.2)
+	_push(at, false, true)
+	await _wait(0.3)
+	_mark("set_down", {carrying = cut._carrying(), keys = cut._keys.visible, in_hold = Run.cargo.has(long)})
+	await _wait(1.8)
+	# (no loot dropped here: the toast a full hold gives is called as the drop calls it)
+	cut._toast("NO ROOM IN THE HOLD FOR %s" % long.name.to_upper(), true)
+	_mark("harness_toast", {shown = cut._say.visible})
+	await _wait(2.4)
+
+
+## A key pressed and let go, as the game's binding for `action` sends it.
+func _key(action: StringName) -> void:
+	var evs := InputMap.action_get_events(action)
+	for e in evs:
+		if e is InputEventKey:
+			var dn := (e as InputEventKey).duplicate() as InputEventKey
+			dn.pressed = true
+			GameShell.input_target(get_tree()).push_input(dn)
+			var up := dn.duplicate() as InputEventKey
+			up.pressed = false
+			GameShell.input_target(get_tree()).push_input(up)
+			return
 
 
 ## The fight's next roll lands a hit (your ship's dodge would miss it): the film shows the swing land.

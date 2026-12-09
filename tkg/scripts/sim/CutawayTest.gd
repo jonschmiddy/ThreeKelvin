@@ -482,9 +482,11 @@ func _check_layouts() -> void:
 		_ok("%s: the hold is above the attributes (Jon: hold on top)" % wname,
 			cut._hold.get_global_rect().end.y <= cut._attrs.get_global_rect().position.y)
 		# THE REFIT SCREEN'S PIECES, here now
-		_ok("%s: the mounts line carries the cards and the hand on one line, inside the panel (%s)" % [wname, cut._mount_line.text],
-			cut._mount_line.text.contains("CARDS · ") and cut._mount_line.text.ends_with("A TURN")
-			and cut._mount_line.get_line_count() == 1 and left.encloses(cut._mount_line.get_global_rect()))
+		var said := cut._mount_line.text.split("\n")
+		_ok("%s: the deck block's lines are the mounts, the deck's cards and the hand, inside the panel (%s)" % [wname,
+			" / ".join(said)], said.size() == 3 and said[0].begins_with("MOUNTS ") and said[1].ends_with(" CARDS")
+			and said[2].ends_with(" CARDS A TURN") and cut._mount_line.get_line_count() == 3
+			and left.encloses(cut._mount_line.get_global_rect()))
 		_ok("%s: the perks are in the left panel (%d pieces)" % [wname, cut._perks.get_child_count()],
 			cut._perks.get_child_count() > 0 and left.encloses(cut._perks.get_global_rect()))
 		_ok("%s: MALFUNCTIONS · 2 IN YOUR DECK is in it (%s)" % [wname, cut._dross.text],
@@ -503,8 +505,7 @@ func _check_layouts() -> void:
 		_ok("%s: a drag ending leaves a card's mouse filter and fade alone" % wname,
 			dcv.mouse_filter == Control.MOUSE_FILTER_IGNORE and is_equal_approx(dcv.modulate.a, 0.34))
 		cut._show(null)
-		_ok("%s: the R and F keys are named at the foot (%s)" % [wname, cut._keys.text],
-			cut._keys.is_visible_in_tree() and left.encloses(cut._keys.get_global_rect()))
+		await _check_keys(wname, cut)
 		var dr := cut._done.get_global_rect()
 		_ok("%s: DONE (\"%s\", no ESC on it) is on screen at the foot of the left panel" % [wname, cut._done.text],
 			cut._done.text == "DONE" and cut._done.is_visible_in_tree() and view.encloses(dr) and left.encloses(dr) and dr.end.y >= left.end.y - 40.0)
@@ -589,15 +590,16 @@ func _check_layouts() -> void:
 ## under DONE; Korvan's light C to heavy S, Solari's heavy S, Probate's heavy A and S, a malfunction lodged in each;
 ## nothing on the left panel over anything else and DONE on screen. Why: docs/why/ShipScreen.md#perk-corner
 func _check_perk_rows() -> void:
-	# (the last three at LOCAL's own height, 491, as `CutawayShot` prints it; headless type sets a line taller, so
-	# Probate's heavy S, 15 px gaps in the game (`CutawayShot ... dross=1`), has 7 here: its floor is the headless one)
+	# (the last three at LOCAL's own height, 491, as `CutawayShot` prints it; headless type sets a line taller, so the
+	# fullest, Probate's heavy S fitted with a malfunction, 12 px gaps in the game (`CutawayShot`), has 3 here: the floors
+	# of the full ones are the headless ones, over `CutawayView.SCROLL_AT`, where the perks would start to scroll)
 	for c in [["light C", HullData.Weight.LIGHT, 0, &"korvan", 459, CutawayView.GAP_MIN + 2],
 			["medium A", HullData.Weight.MEDIUM, 2, &"korvan", 459, CutawayView.GAP_MIN + 2],
 			["heavy C", HullData.Weight.HEAVY, 0, &"korvan", 459, CutawayView.GAP_MIN + 2],
-			["heavy S", HullData.Weight.HEAVY, 3, &"korvan", 459, CutawayView.GAP_MIN + 2],
+			["heavy S", HullData.Weight.HEAVY, 3, &"korvan", 459, 5],
 			["solari heavy S", HullData.Weight.HEAVY, 3, &"solari", 491, CutawayView.GAP_MIN + 2],
-			["probate heavy A", HullData.Weight.HEAVY, 2, &"probate", 491, CutawayView.GAP_MIN + 2],
-			["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491, CutawayView.GAP_MIN - 2]]:
+			["probate heavy A", HullData.Weight.HEAVY, 2, &"probate", 491, 6],
+			["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491, CutawayView.SCROLL_AT + 1]]:
 		var wname: String = c[0]
 		var mid: StringName = c[3]
 		seed_run(4242)
@@ -742,6 +744,38 @@ func _check_perk_scroll() -> void:
 	await _settle()
 
 
+## R/F'S LINE AND THE TOASTS (Jon, Dec 9): gone at rest; a part in hand (a real drag's payload) lays the keys over the
+## gap under the hold grid and hides its rule, nothing else moving; the drag over, gone; a toast in the same spot.
+func _check_keys(wname: String, cut: CutawayView) -> void:
+	var gap := cut._gap_a.get_global_rect()
+	var at_rest := cut._attrs.get_global_rect()
+	_ok("%s: at rest no R/F line and no toast, the gap's rule drawn" % wname, not cut._keys.visible and not cut._say.visible
+		and not cut._gap_a._covered)
+	var part: HoldItem = Run.cargo[0] if not Run.cargo.is_empty() else Run.installed[0]
+	cut.force_drag({module = part, origin = &"cargo"}, Control.new())
+	for i in 3:
+		await _tree.process_frame
+	var kr := cut._keys.get_global_rect()
+	_ok("%s: a part in hand shows \"%s\" over the gap under the grid, its rule hidden, nothing moved (%s in %s)" % [wname,
+		cut._keys.text, kr, gap], cut._carrying() and cut._keys.is_visible_in_tree() and cut._gap_a._covered
+		and absf(kr.get_center().y - gap.get_center().y) <= 1.0 and kr.position.x >= gap.position.x - 0.5
+		and kr.end.x <= gap.end.x + 0.5 and cut._gap_a.get_global_rect() == gap and cut._attrs.get_global_rect() == at_rest
+		and cut._keys.text.ends_with("FLIPS"))
+	cut.get_viewport().gui_cancel_drag()
+	for i in 3:
+		await _tree.process_frame
+	_ok("%s: put down, the line goes and the rule is back" % wname, not cut._keys.visible and not cut._gap_a._covered)
+	cut._toast("NO ROOM IN THE HOLD FOR A TEST", true)
+	await _tree.process_frame
+	var sr := cut._say.get_global_rect()
+	_ok("%s: a toast stands in the same spot (%s)" % [wname, sr], cut._say.is_visible_in_tree() and not cut._keys.visible
+		and absf(sr.get_center().y - gap.get_center().y) <= 1.0 and cut._gap_a._covered
+		and cut._attrs.get_global_rect() == at_rest)
+	cut._say_until = 0
+	await _tree.process_frame
+	_ok("%s: and goes when its time is up" % wname, not cut._say.visible and not cut._gap_a._covered)
+
+
 ## DONE's row, the panel's last.
 func _foot_of(cut: CutawayView) -> Node:
 	return cut._done.get_parent()
@@ -818,7 +852,7 @@ func _grants() -> int:
 	return n
 
 
-## THE DECK (Jon, Dec 8): a small stack right under the hold grid with R/F's line beside it, and pointed at,
+## THE DECK (Jon, Dec 8; Dec 9, its block): the stack beside the mounts' lines under the gauges, and pointed at,
 ## the deck a fight deals from (`DeckBuilder.build`: the parts' cards and a malfunction, nothing free) fanned over
 ## the picture right of the panel, every card on screen; it follows a part lifted off and put back, and goes
 ## when the pointer leaves. Korvan's light at 459 and Probate's heavy S (the fullest panel) at LOCAL's 491.
@@ -843,17 +877,18 @@ func _check_deck() -> void:
 		var want := DeckBuilder.build().size()
 		var left := cut._hold_panel.get_global_rect()
 		var grid := cut._hold.get_global_rect()
-		var keys := cut._keys.get_global_rect()
-		_ok("%s: the deck's stack and R/F's line stand right under the hold grid, in the panel (%s, keys %s, grid %s)" % [wname,
-			st.get_global_rect(), keys, grid],
-			st.is_visible_in_tree() and st.small and left.encloses(st.get_global_rect()) and left.encloses(keys)
-			and st.get_parent() == cut._keys.get_parent().get_parent()
-			and st.get_parent().get_index() == cut._hold.get_index() + 1
-			and st.get_global_rect().position.y >= grid.end.y and st.get_global_rect().position.y <= grid.end.y + 3.0
-			and keys.position.y >= grid.end.y and cut._done.get_parent().get_child_count() == 1)
-		_ok("%s: it and the mounts line count the deck a fight deals, the malfunction in it (%d, %s)" % [wname, want, cut._mount_line.text],
-			st.n == want and strip.count() == want and cut._mount_line.text.contains("· %d CARDS ·" % want) and want == Run.deck_size()
-			and want == _grants() + 1)
+		var block := st.get_parent().get_parent() as Control
+		var lines := cut._mount_line.get_global_rect()
+		_ok("%s: the deck block under the gauges, its stack at the left and the lines beside it, %d px over it (%s, %s)" % [wname,
+			int(block.get_global_rect().position.y - cut._attrs.get_global_rect().end.y), st.get_global_rect(), lines],
+			st.is_visible_in_tree() and not st.small and not st.count and block.name == "DeckBlock"
+			and block.get_index() == cut._attrs.get_index() + 1 and cut._mount_line.get_parent() == st.get_parent()
+			and lines.position.x >= st.get_global_rect().end.x + CutawayView.DECK_SEP - 0.5 and left.encloses(st.get_global_rect())
+			and st.get_global_rect().position.y >= cut._attrs.get_global_rect().end.y + CutawayView.DECK_AIR - 0.5
+			and cut._done.get_parent().get_child_count() == 1 and cut._gap_a.get_index() == cut._hold.get_index() + 1)
+		_ok("%s: it and the mounts' lines count the deck a fight deals, the malfunction in it (%d, %s)" % [wname, want,
+			cut._mount_line.text.replace("\n", " / ")], st.n == want and strip.count() == want
+			and cut._mount_line.text.contains("\n%d CARDS\n" % want) and want == Run.deck_size() and want == _grants() + 1)
 		var clash := _panel_clash(cut)
 		_ok("%s: nothing on the left panel overlaps or leaves it with the stack in (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
 			clash.is_empty() and cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
@@ -891,7 +926,7 @@ func _check_deck() -> void:
 		var less := DeckBuilder.build().size()
 		_ok("%s: a part taken off, its %d cards leave the deck (%d -> %d, stack %d, spread %d)" % [wname, part.grant_count(), want, less, st.n, strip.get_child_count()],
 			less == want - part.grant_count() and st.n == less and strip.count() == less and strip.get_child_count() == less
-			and cut._mount_line.text.contains("· %d CARDS ·" % less))
+			and cut._mount_line.text.contains("\n%d CARDS\n" % less))
 		await cut._on_mount_drop({module = part, origin = &"cargo"}, slot, at)
 		await _settle()
 		_ok("%s: fitted again, they come back (%d, stack %d, spread %d)" % [wname, DeckBuilder.build().size(), st.n, strip.get_child_count()],

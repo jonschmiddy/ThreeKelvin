@@ -592,9 +592,7 @@ func _process(delta: float) -> void:
 		if t <= 0.0 and _goal <= 0.0:
 			_finish_close()
 			return
-	if _say != null and _say.visible and GameClock.now_ms() > _say_until:
-		_say.visible = false
-		_keys.visible = true
+	_sync_cover()
 
 
 ## The camera, the backdrop, the parts and the left panel at progress `t`.
@@ -877,15 +875,14 @@ func _build_left() -> void:
 	_hold = HoldGrid.new()
 	_hold.dropped.connect(_on_hold_drop)
 	hc.add_child(_hold)
-	_build_deck_row(hc)
 	# Three blocks with air between them (Jon), gaps as tall as the panel has room for.
 	_gap_a = Rule.new()
 	hc.add_child(_gap_a)
+	_build_keys(_gap_a)
 	_attrs = AttrBlock.new()
 	_attrs.custom_minimum_size.x = 196
 	hc.add_child(_attrs)
-	_mount_line = UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
-	hc.add_child(_mount_line)
+	_build_deck_block(hc)
 	_gap_b = Rule.new()
 	hc.add_child(_gap_b)
 	# THE HULL'S PERKS, as the refit screen shows them (the same builder, `ShipScreen.fill_perks`)
@@ -957,36 +954,64 @@ func _fit_name() -> void:
 		_name.custom_minimum_size.x = w
 
 
-## Under the hold grid (Jon, Dec 8: "The small stack of cards isn't in a good spot. R turns F flips
-## should also be below the hold grid."): the deck's stack, then the toast over the R/F keys.
+## THE DECK BLOCK (Jon, Dec 9: "Maybe we get rid of R turns F flips? And we just combine both of these into that
+## section?"): under the gauges, the deck's stack at the left and the mounts, the deck's cards and the hand beside it
+## in short lines; pointing at the stack spreads the deck. Ship select's stack, its emblem on the backs (Jon picked
+## B: "the emblem on the cards is tuff"), without its count: the lines beside it count the cards.
 ## Why: docs/why/CutawayView.md#the-deck
-func _build_deck_row(hc: VBoxContainer) -> void:
+func _build_deck_block(hc: VBoxContainer) -> void:
+	var pad := MarginContainer.new()
+	pad.name = "DeckBlock"
+	pad.add_theme_constant_override("margin_top", DECK_AIR)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hc.add_child(pad)
 	var row := HBoxContainer.new()
-	row.name = "DeckRow"
-	row.add_theme_constant_override("separation", 6)
-	hc.add_child(row)
+	row.add_theme_constant_override("separation", DECK_SEP)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(row)
 	_deck_stack = DeckStack.new()
-	_deck_stack.small = true
+	_deck_stack.count = false
 	_deck_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_deck_stack.mouse_entered.connect(_spread_deck.bind(true))
 	_deck_stack.mouse_exited.connect(_spread_deck.bind(false))
 	row.add_child(_deck_stack)
 	_deck_strip = DeckStrip.new()
 	add_child(_deck_strip)
-	var said := VBoxContainer.new()
-	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	said.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(said)
+	_mount_line = UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
+	_mount_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_mount_line)
+
+
+## Air over the deck block, and between its stack and its lines.
+const DECK_AIR := 6
+const DECK_SEP := 8
+
+
+## R/F's line and the toasts over the gap under the hold grid, drawn there only while one shows (`_sync_cover`): the
+## keys while a part is in hand, the only time they do anything (Jon, Dec 9), so nothing moves when either comes.
+func _build_keys(gap: Rule) -> void:
 	_say = UITheme.body("", UITheme.TRACTOR, UITheme.FS_SMALL)
 	_say.visible = false
 	_say.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_say.custom_minimum_size.x = 1
-	said.add_child(_say)
+	_say.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.add_child(_say)
 	_keys = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
+	_keys.visible = false
 	_keys.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_keys.custom_minimum_size.x = 1
-	said.add_child(_keys)
+	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.add_child(_keys)
+
+
+## The toast while it lasts, else R/F's keys while a part is in hand, else the gap's own rule.
+func _sync_cover() -> void:
+	if _say == null:
+		return
+	if _say.visible and GameClock.now_ms() > _say_until:
+		_say.visible = false
+	var keys := not _say.visible and _carrying()
+	if _keys.visible != keys:
+		_keys.visible = keys
+	_gap_a.lay()
 
 
 ## The panel's foot: DONE alone, at the right; Esc still closes (Jon, Nov 9, stripped-down UI 7).
@@ -1022,7 +1047,30 @@ class Rule extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(0, gap)
 
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			lay()
+
+	## A line laid over the gap (`_build_keys`): its width, centred on the gap's height, the rule hidden under it.
+	func lay() -> void:
+		var shown := false
+		for c in get_children():
+			var k := c as Control
+			if k == null:
+				continue
+			var h := k.get_combined_minimum_size().y
+			k.position = Vector2(0, floorf((size.y - h) * 0.5))
+			k.size = Vector2(size.x, h)
+			shown = shown or k.visible
+		if shown != _covered:
+			_covered = shown
+			queue_redraw()
+
+	var _covered := false
+
 	func _draw() -> void:
+		if _covered:
+			return
 		var y := floorf(size.y * 0.5)
 		draw_rect(Rect2(0, y, size.x, 1), UITheme.LINE)
 
@@ -1206,7 +1254,7 @@ func _refresh() -> void:
 	_deck_stack.queue_redraw()
 	_deck_strip.set_cards(deck)
 	# one line, and no hold count over the hold (Jon, Dec 7: "to make more room on the left panel")
-	_mount_line.text = "MOUNTS %d OF %d · %d CARDS · %d CARDS A TURN" % [fitted, mounts, Run.deck_size(), Run.hand_size()]
+	_mount_line.text = "MOUNTS %d OF %d\n%d CARDS\n%d CARDS A TURN" % [fitted, mounts, Run.deck_size(), Run.hand_size()]
 	_attrs.add_theme_constant_override("separation", 0)
 	ShipScreen.fill_perks(_perks, false, true)
 	ShipScreen.fill_routines(_routines)
@@ -1251,8 +1299,8 @@ func _toast(s: String, bad: bool = false) -> void:
 	_say.text = s
 	_say.add_theme_color_override("font_color", UITheme.BAD if bad else UITheme.TRACTOR)
 	_say.visible = true
-	_keys.visible = false
 	_say_until = GameClock.now_ms() + 1800
+	_sync_cover()
 
 
 # --------------------------------------------------------------- moving parts

@@ -167,6 +167,13 @@ That way all the sections get more space. Way more space to breathe." and
   leaves and the panel has no hole at its foot. In the game's own type at
   LOCAL's 491 px: Korvan light C 71 px each, medium C 58, Probate heavy C 31,
   heavy S fitted 19, the same with a malfunction lodged 15 (the fullest).
+- R/F'S LINE leaves the panel at rest (Jon, Dec 9): it shows only while a
+  part is in hand (`_carrying`), laid over the gap under the hold grid with
+  the gap's rule hidden under it (`Rule.lay`, `_sync_cover`), so nothing
+  moves when it comes. The toasts ("NO ROOM IN THE HOLD FOR ...", "STORED
+  ...") use the same spot and win over the keys while they last. F flips a
+  part fitted on the hull under the pointer, not the one in hand, so while a
+  part is carried only R does anything.
 - THE NAME is FS_HEAD, twice the panel's FS_BODY, and the pencil is
   `NameEdit.new(2)`: its eleven art pixels drawn through a whole 2x transform
   from a whole-pixel corner, so it stays crisp, its box as tall as the mark
@@ -302,11 +309,18 @@ stack of three card backs in the manufacturer's colours (`DeckStack`) and the
 same fan of cards at the hand's size (`DeckStrip`), moved out of `YardInfo` so
 both screens draw one thing.
 
-THE STACK sits right under the hold grid, with the R/F keys beside it (Jon,
-Dec 8: "The small stack of cards isn't in a good spot. R turns F flips should
-also be below the hold grid."), in its `small` look: three 14x20 backs, 22 px
-tall, no emblem and no count under it. DONE stands alone at the panel's foot.
-The count is
+THE DECK BLOCK (Jon, Dec 9: "Maybe we get rid of R turns F flips? And we just
+combine both of these into that section?"): under the gauges, `DECK_AIR` px
+below them, the stack at the left and, `DECK_SEP` px beside it, the mounts
+line broken into three short lines (MOUNTS 9 OF 9 / 19 CARDS / 4 CARDS A
+TURN). The row under the hold grid that held the stack and R/F's line is
+gone; its height went back into the gaps. Jon was shown two stacks and
+picked B ("the emblem on the cards is tuff"): ship select's (24x34 backs, the
+emblem, 41 px), without its own "N CARDS" line (`DeckStack.count` off), as the
+lines beside it count them; A was the `small` look. At LOCAL's 491 px the
+fullest panel (Probate's heavy S fitted, a malfunction lodged) keeps 11 px
+gaps with it, every perk row shown. DONE
+stands alone at the panel's foot. The count is
 the mounts line's "N CARDS", the deck a fight deals from (`DeckBuilder.build`:
 every fitted part's cards and one card per malfunction). It and ship select's
 stack read one count, `Run.deck_size`. Since Dec 8 nothing in it is free: the
