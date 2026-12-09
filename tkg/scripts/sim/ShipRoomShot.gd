@@ -2,7 +2,7 @@ extends Node
 
 ## The ship-select rooms as a player meets them, to lay beside the approved films:
 ## `room=korvan|solari|old|probate at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
-## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md. Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1` `dress=`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
+## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md. Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1` `dress=` `dim=A|B`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
 ## The room's air: `atmos=off` or `atmos=haze:0,metal:100` (`RoomAtmosDials`); `frames=N [from=S]` a still a frame.
 ## `batch=<json>` many clips in one run (`_batch`). `hover=light|medium|heavy [hover_at=S]` points at a ship (the pick light). `hulldbg=1..4`: Korvan's depot lights its hulls with one source switched off (ship_room_korvan.gdshader `dbg`).
 
@@ -28,6 +28,9 @@ func _run() -> void:
 		DisplaySettings.set_look(DisplaySettings.Look.FLAT)
 	var room := Harness.arg("room", "korvan")
 	_dress(Harness.arg("dress"))
+	# `dim=A|B`: the chosen banner's look (`YardCloth.dim_look`)
+	if Harness.arg("dim") != "":
+		YardCloth.dim_look = StringName(Harness.arg("dim"))
 	var cs := await _pick_screen()
 	# Solari's casting bed needs Solari open: a won Korvan flight on the scratch record opens it
 	if room == "solari" and cs != null and not Unlocks.unlocked(&"solari"):
@@ -226,6 +229,9 @@ func _drive() -> void:
 		var e: Array = _events[_ev]
 		_ev += 1
 		var at := _yard.get_global_transform_with_canvas() * Vector2(float(e[2]), float(e[3]))
+		# a pushed pointer never enters a control (the window has no mouse), so the banner pointed at is set here
+		for b in _yard.banners:
+			b.hover = e[1] != "leave" and b._has_point(b.get_global_transform_with_canvas().affine_inverse() * at)
 		if e[1] == "leave":
 			_yard.cloth.leave()
 			continue

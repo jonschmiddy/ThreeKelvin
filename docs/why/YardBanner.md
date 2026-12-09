@@ -249,3 +249,19 @@ are `tk-scratch/banner-shapes/tools/stress.py`.
 
 **Films.** `ShipRoomShot dress=korvan:guidon,korvan:stepped,...` hangs the hall's banners, left to right, as those
 manufacturers with those feet (`YardBanner.dress`), to lay a manufacturer's feet side by side.
+
+## chosen
+
+Jon, Dec 9: "When a manufacturer is selected... should we dim the other banners and highlight the selected one?"
+Until then only the room behind said which was chosen. A flat multiply over the cloth broke its light's steps
+(why the hover's brightening went, `#cloth`), so the dim is a share of the room's light, `gain`, taken inside
+`yard_cloth_lit`'s `light_at` before the light is stepped: a dimmed banner's light falls a whole step at a time
+with the same dither, and its glints dim with it. The same share takes its rims and its rig (`yard_cloth_show`:
+the rims before their quarter steps) and its wall shadow's strength (`ss`, the lamp on it fainter). Two looks
+behind one switch, `YardCloth.dim_look`: A, the six others at `DIM` (0.4) and the chosen one at full; B, the same
+and the chosen one at `LIFT` (1.4), its lamp turned up, still stepped and with no bloom. B hangs until Jon picks: his
+ask was both halves, dim the others and highlight the chosen one. The light moves at one
+rate, a full dim in `DIM_T` (0.3 s). Nothing dims until a banner is clicked (`YardFront.chosen`; the hall opens
+on Korvan's room with none chosen), the one pointed at has its full light back, with its ring and shove, so a
+dimmed banner still reads as clickable, and a locked one chosen in the Old hangar dims the rest the same way.
+`YardBannerTest` checks the shares (`YardCloth.gains`); `ShipRoomShot dim=A|B` films either.

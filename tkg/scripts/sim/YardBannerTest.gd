@@ -3,7 +3,8 @@ extends Node
 ## The ship-select banners' row and rigs (Jon, Dec 8, on the locked hall): seven banners evenly spaced and centred
 ## on the frame, so on the screen at every window size; the Old hangar's lamp, its cone and its pool over the
 ## middle one; each room's chains run up to its ceiling; the chains and rods dark with the lamp out; each
-## manufacturer's own foot, its tails parted (Jon, Dec 9). Why: docs/why/YardBanner.md#centred,
+## manufacturer's own foot, its tails parted, and a chosen one's others dimmed (Jon, Dec 9).
+## Why: docs/why/YardBanner.md#centred, docs/why/YardBanner.md#chosen,
 ## docs/why/YardBanner.md#chains, docs/why/YardBanner.md#rig-light, docs/why/YardBanner.md#feet
 
 const ROOMS: Array[StringName] = [&"korvan", &"solari", &"probate", &"old"]
@@ -26,8 +27,37 @@ func _run() -> void:
 	_chains()
 	_rig()
 	_feet()
+	_chosen()
 	h.verdict("yardbannertest")
 	get_tree().quit(h.code())
+
+
+## A chosen banner's others dim inside the room's light (Jon, Dec 9): none before a click, the six others at
+## `DIM` after, the chosen one full (A) or lifted (B), and the one pointed at full so it still reads as clickable.
+func _chosen() -> void:
+	var y := YardFront.new()
+	add_child(y)
+	y.setup()
+	var none := y.chosen == -1 and YardCloth.gains(7, y.chosen, -1, &"A") == _all(1.0)
+	h._ok("the hall opens with no banner chosen and every banner in its full light", none)
+	y.banners[2].pressed.emit()
+	var a := YardCloth.gains(7, y.chosen, -1, &"A")
+	var b := YardCloth.gains(7, y.chosen, 5, &"B")
+	var want_a := _all(YardCloth.DIM)
+	want_a[2] = 1.0
+	var want_b := want_a.duplicate()
+	want_b[2] = YardCloth.LIFT
+	want_b[5] = 1.0
+	h._ok("a clicked banner is chosen (%d); the others dim to %.1f, it keeps its light (A) or lifts to %.1f (B), the one pointed at full (%s; %s)"
+		% [y.chosen, YardCloth.DIM, YardCloth.LIFT, a, b], y.chosen == 2 and a == want_a and b == want_b and YardCloth.LIFT > 1.0)
+	y.queue_free()
+
+
+func _all(v: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(7)
+	out.fill(v)
+	return out
 
 
 func _mid() -> float:

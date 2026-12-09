@@ -17,6 +17,8 @@ uniform float top = 18.0;
 uniform int hover = -1;
 uniform vec4 mark = vec4(0.72, 0.96, 0.85, 1.0);
 uniform float expo = 1.0;
+// each banner's share of the room's light (`YardCloth.gains`): its rims and rig dim with its cloth
+uniform float gain[7];
 // each rim light: (x, y, z or a direction, 1 a point), (colour, its rim x this frame's flicker), (1 / reach^2, 1 behind)
 uniform int nr = 0;
 uniform vec4 rp[8];
@@ -33,7 +35,7 @@ bool cov(ivec2 p) {
 	return p.x >= 0 && p.y >= 0 && p.x < 960 && p.y < 160 && at(p).a > 0.5;
 }
 
-vec3 rims(ivec2 p, vec3 col) {
+vec3 rims(ivec2 p, vec3 col, float g) {
 	bool n[4];
 	bool f[4];
 	for (int s = 0; s < 4; s++) {
@@ -65,7 +67,7 @@ vec3 rims(ivec2 p, vec3 col) {
 		if (depth == 0 || (depth == 2 && tk_bay(p + ivec2(1, 0)) < 0.5)) {
 			continue;
 		}
-		float kk = (rk[k].y > 0.5 ? 0.35 + 0.65 * max(0.0, face) : max(0.0, face)) * att * rc[k].w * (depth == 2 ? 0.5 : 1.0);
+		float kk = (rk[k].y > 0.5 ? 0.35 + 0.65 * max(0.0, face) : max(0.0, face)) * att * rc[k].w * (depth == 2 ? 0.5 : 1.0) * g;
 		kk = floor(kk / 0.25 + tk_bay(p) * 0.5) * 0.25;
 		if (kk > 0.0) {
 			col += fld * rc[k].rgb * kk * expo;
@@ -95,7 +97,7 @@ vec4 rig_at(ivec2 p, int b) {
 			c = r == 0 ? vec3(104.0, 115.0, 134.0) : (r == 3 ? vec3(40.0, 44.0, 52.0) : vec3(67.0, 74.0, 86.0));
 		}
 	}
-	return c.r < 0.0 ? vec4(0.0) : vec4(c * rig[b] / 255.0, 1.0);
+	return c.r < 0.0 ? vec4(0.0) : vec4(min(c * rig[b] * gain[b] / 255.0, vec3(1.0)), 1.0);
 }
 
 void fragment() {
@@ -105,7 +107,7 @@ void fragment() {
 	if (c.a > 0.5) {
 		vec3 col = c.rgb;
 		if (nr > 0 && p.x > 0 && p.y > 0 && p.x < 959 && p.y < 159) {
-			col = rims(p, col);
+			col = rims(p, col, gain[b]);
 		}
 		COLOR = vec4(min(col, vec3(1.0)), 1.0);
 	} else {

@@ -33,6 +33,8 @@ var sets: Dictionary = {}
 var manufacturer: StringName = &""
 var locked: bool = false
 var picked: int = -1
+## The banner last clicked, or -1: the hall opens on Korvan's room with none chosen, so none is dimmed.
+var chosen: int = -1
 var hover_w: int = -1
 var ready_hall: bool = false
 
@@ -77,7 +79,9 @@ func setup() -> void:
 		# its ships stand only once drawn (Jon, Dec 3), and outside developer mode so does its name
 		var m: StringName = DB.STARTABLE[i]
 		b.setup(i, m, Unlocks.named(m), int(BANNER_X[i % BANNER_X.size()]), Unlocks.flyable(m))
-		b.pressed.connect(func() -> void: banner_pressed.emit(i))
+		b.pressed.connect(func() -> void:
+			chosen = i
+			banner_pressed.emit(i))
 		banners.append(b)
 		add_child(b)
 	cloth = YardCloth.new()

@@ -23,6 +23,8 @@ uniform vec4 lk[16];
 uniform vec4 lv[16];
 uniform vec3 amb = vec3(0.3);
 uniform float expo = 1.0;
+// each banner's share of the room's light (`YardCloth.gains`): a chosen manufacturer's others dim, before the steps
+uniform float gain[7];
 
 const float QSTEP = 0.1;
 // tapestry (`YardClothTex`): folds x1.8, light wrapped 0.15 further, darks deepened by a 1.05 power, glints past 0.05
@@ -63,7 +65,7 @@ float quant(float c, ivec2 p, bool whole) {
 }
 
 // the page's lightAt: (light, glint); q 1 stepped with dither, 2 whole steps
-vec4 light_at(vec3 w, vec3 n, float v, ivec2 p, int q) {
+vec4 light_at(vec3 w, vec3 n, float v, ivec2 p, int q, float g) {
 	vec3 col = amb;
 	float glint = -1.0;
 	for (int k = 0; k < nl; k++) {
@@ -86,6 +88,7 @@ vec4 light_at(vec3 w, vec3 n, float v, ivec2 p, int q) {
 			glint = max(glint, (n.x * l.x + n.y * l.y + n.z * hz - hz) / hl);
 		}
 	}
+	col *= g;
 	float e = expo;
 	float Y = 0.3 * col.r + 0.59 * col.g + 0.11 * col.b;
 	float Ye = Y * expo;
@@ -117,14 +120,17 @@ void fragment() {
 		float ln = length(n);
 		n = ln > 0.0 ? n / ln : n;
 		ivec2 p = ivec2(floor(pg.xy));
-		vec4 L = light_at(vec3(vec2(p) + 0.5, pg.z), n, float(tv), p, ink ? 2 : 1);
+		float g = gain[bi];
+		vec4 L = light_at(vec3(vec2(p) + 0.5, pg.z), n, float(tv), p, ink ? 2 : 1, g);
 		vec3 c = tx.rgb * L.rgb;
+		// a dimmed banner's glints dim with its light
+		float gk = min(1.0, g);
 		if (gold && L.a > SPEC) {
 			// the accent thread flashes
-			c += (vec3(1.0, 244.0 / 255.0, 225.0 / 255.0) - c) * vec3(0.35, 0.3, 0.25);
+			c += (vec3(1.0, 244.0 / 255.0, 225.0 / 255.0) - c) * vec3(0.35, 0.3, 0.25) * gk;
 		} else if (ink && L.a > SPEC) {
 			// the mark catches the lamp
-			c += (vec3(1.0, 235.0 / 255.0, 200.0 / 255.0) - c) * vec3(0.34, 0.34 * 0.76, 0.34 * 0.4);
+			c += (vec3(1.0, 235.0 / 255.0, 200.0 / 255.0) - c) * vec3(0.34, 0.34 * 0.76, 0.34 * 0.4) * gk;
 		}
 		ALBEDO = clamp(c, 0.0, 1.0);
 	}

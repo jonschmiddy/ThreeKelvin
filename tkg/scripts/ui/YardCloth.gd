@@ -33,6 +33,16 @@ const GUST_X0 := 102.0
 ## Loaded only with a renderer: headless (the tests) the cloth's shaders are never compiled.
 const SH := "res://shaders/yard_cloth_%s.gdshader"
 const HUNG := "res://art/sprites/station/shiprooms/banner/hung.png"
+## THE PICK (Jon, Dec 9: "should we dim the other banners and highlight the selected one?"): once a banner is
+## clicked the other six take `DIM` of the room's light, inside the stepped light (a flat multiply broke the
+## steps); &"B" also lifts the chosen one to `LIFT`, its lamp turned up (my pick, pending Jon's). A pointed-at
+## banner has its full light.
+## Why: docs/why/YardBanner.md#chosen
+static var dim_look := &"B"
+const DIM := 0.4
+const LIFT := 1.4
+## A full dim (1 to `DIM`) takes this long; the light moves at one rate both ways.
+const DIM_T := 0.3
 
 var yard: YardFront = null
 var banners: Array[YardBanner] = []
@@ -73,6 +83,8 @@ var _rc := PackedVector4Array()
 var _lf := PackedFloat32Array()
 var _rig := PackedVector3Array()
 var _air := YardClothAir.new()
+## Each banner's share of the room's light now (`gains` eased), and its wall shadow's strength at full light.
+var _gain := PackedFloat32Array()
 var _sh := {}
 
 
@@ -86,6 +98,8 @@ func setup(y: YardFront) -> void:
 		_bx[i] = float(banners[i].hall_x)
 	_cuts = cut_uniform(banners, _n)
 	_air.setup(_bx, _n)
+	_gain.resize(7)
+	_gain.fill(1.0)
 	_gpu = DisplayServer.get_name() != "headless"
 	if not _gpu:
 		return
@@ -109,6 +123,7 @@ func setup(y: YardFront) -> void:
 	_shade_mat = ShaderMaterial.new()
 	_shade_mat.shader = _sh["shade"]
 	_shade_mat.set_shader_parameter(&"mask", _wall_vp.get_texture())
+	_set_gain()
 
 
 func _viewport(sz: Vector2i, keep: bool) -> SubViewport:
@@ -274,6 +289,7 @@ func _relight(id: StringName) -> void:
 	_rig = PackedVector3Array(_room.rig)
 	_rig.resize(7)
 	_frame_light()
+	_set_gain()
 
 
 func _process(delta: float) -> void:
@@ -299,6 +315,14 @@ func _process(delta: float) -> void:
 		if banners[i].hover:
 			hv = i
 	_show_mat.set_shader_parameter(&"hover", hv)
+	var share := gains(_n, yard.chosen, hv, dim_look)
+	var moved := false
+	for i in _n:
+		var g := move_toward(_gain[i], share[i], delta * (1.0 - DIM) / DIM_T)
+		moved = moved or g != _gain[i]
+		_gain[i] = g
+	if moved:
+		_set_gain()
 	last_us = Time.get_ticks_usec() - t0
 
 
@@ -347,6 +371,36 @@ func _frame_light() -> void:
 			changed = true
 	if changed:
 		_show_mat.set_shader_parameter(&"rig", _rig)
+
+
+## Each banner's share of the room's light: all of it until a banner is chosen, then `DIM` for the rest, the
+## chosen one's full (or `LIFT` in B), and the one pointed at never below full, so it still reads as clickable.
+static func gains(n: int, chosen: int, hover: int, look: StringName) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(7)
+	out.fill(1.0)
+	if chosen < 0:
+		return out
+	for i in n:
+		if i == chosen:
+			out[i] = LIFT if look == &"B" else 1.0
+		elif i != hover:
+			out[i] = DIM
+	return out
+
+
+## The light's shares to the cloth, its rims and rig, and its wall shadow (a dimmer banner throws a fainter one).
+func _set_gain() -> void:
+	_lit_mat.set_shader_parameter(&"gain", _gain)
+	_show_mat.set_shader_parameter(&"gain", _gain)
+	if _room == null:
+		return
+	var ss := PackedFloat32Array()
+	ss.resize(7)
+	for b in _n:
+		ss[b] = clampf(roundf(_room.sh_s[b] * 255.0 * _gain[b]), 0.0, 255.0)
+	for m in _wall_mats:
+		m.set_shader_parameter(&"ss", ss)
 
 
 ## Each of `r`'s lights' level at the cloth's clock `t`: a furnace's flicker, and every lamp's launch stutter and,
