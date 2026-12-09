@@ -147,10 +147,9 @@ hold in a panel to the left?", "The hold AND the stats can go in the left
 panel maybe?", "maybe we don't need the bottom drawer?", "no right panel",
 "the hold on top and the attributes on the bottom"): the ship's name, its
 hold at the hold's own cell size -- every row of every hull's hold on screen
--- its numbers, then DONE. The cutaway's full
-height (it ends above LOCAL's bottom bar, whose SECTOR LOOT opens this
-system's own pile in a popup here); it slides in from the left with the
-push-in.
+-- its numbers, then DONE. From the cutaway's top down to DONE, never past
+LOCAL's bottom bar (whose SECTOR LOOT opens this system's own pile in a popup
+here); it slides in from the left with the push-in.
 ```
 
 Dec 9 (Jon: "Let's remove the descriptions of each of the perks to a hover.
@@ -161,19 +160,23 @@ That way all the sections get more space. Way more space to breathe." and
   row's own hover (`Widgets.perk_row`, `ShipScreen.fill_perks`). No rule is
   ever hidden for room any more, so `RULE_AIR`, `perk_rules` and
   `rule_height` are gone.
-- THE GAPS: three now, `_gap_a` under the deck row, `_gap_b` over the perks
+- THE GAPS: three now, `_gap_a` under the hold, `_gap_b` over the perks
   and `_gap_c` over DONE. `_fit_gaps` gives each a third of the panel's spare
-  height, no cap, so the spacer over DONE takes only the 0 to 2 px a third
-  leaves and the panel has no hole at its foot. In the game's own type at
-  LOCAL's 491 px: Korvan light C 71 px each, medium C 58, Probate heavy C 31,
-  heavy S fitted 19, the same with a malfunction lodged 15 (the fullest).
-- R/F'S LINE leaves the panel at rest (Jon, Dec 9): it shows only while a
-  part is in hand (`_carrying`), laid over the gap under the hold grid with
+  height, so the spacer over DONE takes only the 0 to 2 px a third leaves
+  (capped at 14 px since, below).
+- THE KEYS' LINE leaves the panel at rest; each key shows only while it
+  works (Jon, Dec 9: "Turns and Flips: Yes"). `keys_now` asks what `_input`
+  would do: R TURNS with a part in hand, or the pointer on a hold part that
+  is not square (`turn_in_hold`; a square one would not change); F FLIPS with
+  the pointer on a part fitted on the hull (`flip_at`), hand or no hand, so
+  carrying over a fitted part shows both; but not on a gun drawn on its
+  mount (`MountPoints.gun_for`), which faces its side whatever its flag
+  says, so F there changes nothing you can see. R and F act where the line
+  looks (`_pointer`: where `_point` last saw the pointer), so the two agree. The keys are `Keys.describe`'s,
+  so a rebinding shows. The line lies over the gap under the hold grid with
   the gap's rule hidden under it (`Rule.lay`, `_sync_cover`), so nothing
   moves when it comes. The toasts ("NO ROOM IN THE HOLD FOR ...", "STORED
-  ...") use the same spot and win over the keys while they last. F flips a
-  part fitted on the hull under the pointer, not the one in hand, so while a
-  part is carried only R does anything.
+  ...") use the same spot and win over the keys while they last.
 - THE NAME is FS_HEAD, twice the panel's FS_BODY, and the pencil's mark
   is as tall as its capitals, ten pixels redrawn at that size
   (`NameEdit.follow`), its box 34x22 to hit. The widest hull name, MEDIUM FRAME, is 125 px of the panel's 260.
@@ -190,23 +193,22 @@ three gaps under `SCROLL_AT` px each does `_fit_gaps` shorten it; the rest then
 scroll under the wheel with the theme's thin `VScrollBar`, every row still
 there and still its hover. `-- cutawaytest perks` forces eight.
 
-SPACING, three ideas on trial (Jon, Dec 9: "Is it possible to dynamically
+THE PANEL ENDS UNDER DONE (Jon, Dec 9, asked "Is it possible to dynamically
 scale the sections so there aren't lots of dead space in between the
-sections?"): `CutawayView.spacing` picks one, "" (today, the default) until he
-does. All three cap the gaps at `GAP_CAP` (14 px) where the panel has height to
-spare; the fullest panel (Probate's heavy S with a malfunction, 11 px gaps in
-the game's type) is the same in all of them. A: `_spread` hands the spare round
-the sections a pixel at a time (`_grow_step`: taller gauge rows through
-`AttrBlock.grow`, taller perk rows, more air over the deck block), then the hold
-as C does. B: `_panel_h` ends the panel under DONE. C: `_grow_hold` scales the
-hold's cells to 60 px (`HOLD_GROWN`), whole pixels, only where they fit the
-panel's width, which is a light hull's four columns alone. The hold sits in
-`_hold_box`, a plain Control, because a container resets its child's scale;
-`_fit_hold_box` gives the holder the scaled size.
+sections?" and shown three ideas, picked B: "panel shrinks to fit: tight 14 px
+gaps, and the panel ends right under DONE"). The gaps share the spare height
+up to `GAP_CAP` (14 px) each and `_panel_h` makes the panel no taller than
+what it holds, so below DONE is the sky. In the game's type at LOCAL's 491 px:
+Korvan light C 14 px gaps and a 331 px panel, medium C 14 and 371, the fullest
+(Probate's heavy S, a malfunction lodged) 11 px and the view's full height, as
+before. The two he passed on: A, the sections growing (taller gauge rows, perk
+rows further apart), still left 29 px gaps on a light; C, the hold's cells at
+60 px, only fits a light's four columns.
 
 The ship for sale (`YardSaleView`) shares the perk rows, so its rules moved
 to the rows' hovers too, its name is FS_HEAD beside FOR SALE, and its spare
-height goes into its three ruled gaps.
+height goes into its three ruled gaps up to `GAP_CAP`, the panel ending under
+TAKE IT.
 
 ## Cutaway popup
 

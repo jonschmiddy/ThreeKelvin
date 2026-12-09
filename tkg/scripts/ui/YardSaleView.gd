@@ -277,7 +277,8 @@ func _fill_deal() -> void:
 
 
 ## The largest hold cell that leaves the whole panel inside the screen's height, with the full gaps if it can;
-## what height is left is shared by the ruled gaps, so the panel has no hole over the deal (Jon, Dec 9).
+## what height is left is shared by the ruled gaps up to `CutawayView.GAP_CAP` each, and the panel ends under TAKE
+## IT, as your own ship's ends under DONE (Jon, Dec 9: "B, panel shrinks to fit").
 func _fit_hold() -> void:
 	var avail := size.y if size.y > 0.0 else get_viewport_rect().size.y
 	for gap: int in [10, 4, 3]:
@@ -288,7 +289,9 @@ func _fit_hold() -> void:
 			var spare := int(avail - _hold_panel.get_combined_minimum_size().y)
 			if spare >= 0:
 				for g in _rules:
-					g.gap = gap + spare / _rules.size()
+					g.gap = mini(gap + spare / _rules.size(), maxi(gap, GAP_CAP))
+				if _hold_panel.size.x > 0.0:
+					_hold_panel.size = Vector2(_hold_panel.size.x, _panel_h())
 				return
 
 

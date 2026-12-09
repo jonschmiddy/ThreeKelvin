@@ -457,9 +457,11 @@ func _check_layouts() -> void:
 		mp.queue_redraw()
 		await _tree.process_frame
 
-		# THE LEFT PANEL: full height, every hold cell and button on it, on screen
-		_ok("%s: the left panel is the content area's full height (%d of %d)" % [wname, left.size.y, view.size.y],
-			is_equal_approx(left.size.y, view.size.y) and is_equal_approx(left.position.y, view.position.y))
+		# THE LEFT PANEL: from the top, ending under DONE (Jon, Dec 9: "B, panel shrinks to fit"), every hold cell and
+		# button on it, on screen
+		var hug := minf(view.size.y, cut._hold_panel.get_combined_minimum_size().y)
+		_ok("%s: the left panel starts at the top and ends under DONE (%d tall, %d for its contents, %d the view)" % [wname,
+			left.size.y, hug, view.size.y], absf(left.size.y - hug) <= 0.5 and is_equal_approx(left.position.y, view.position.y))
 		_ok("%s: the left panel's contents fit it (%d of %d tall)" % [wname, cut._hold_panel.get_combined_minimum_size().y, left.size.y],
 			cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
 		# AIR BETWEEN THE BLOCKS (Jon: "increase the vertical space between the
@@ -665,12 +667,14 @@ func _check_perk_rows() -> void:
 		var gaps := [cut._gap_a.gap, cut._gap_b.gap, cut._gap_c.gap]
 		var hc := cut._hold_panel.get_child(0) as VBoxContainer
 		var sp := hc.get_child(hc.get_child_count() - 2) as Control
-		_ok("%s: the three gaps are equal and at least %d px (%s), the space over DONE under 3 px (%d)" % [wname,
-			int(c[5]), gaps, sp.size.y], gaps[0] == gaps[1] and gaps[1] == gaps[2]
-			and gaps[0] >= int(c[5]) and sp.size.y < 3.0
+		_ok("%s: the three gaps are equal, %d to %d px (%s), the space over DONE under 3 px (%d)" % [wname,
+			int(c[5]), CutawayView.GAP_CAP, gaps, sp.size.y], gaps[0] == gaps[1] and gaps[1] == gaps[2]
+			and gaps[0] >= int(c[5]) and gaps[0] <= CutawayView.GAP_CAP and sp.size.y < 3.0
 			and sp.size_flags_vertical == Control.SIZE_EXPAND_FILL and _foot_of(cut) == hc.get_child(hc.get_child_count() - 1))
-		_ok("%s: the left panel is the view's height and DONE is on screen (%d of %d)" % [wname, left.size.y, host.size.y],
-			left.end.y <= host.get_global_rect().end.y + 0.5 and left.encloses(cut._done.get_global_rect()))
+		var hug := minf(host.size.y, cut._hold_panel.get_combined_minimum_size().y)
+		_ok("%s: the left panel ends under DONE and DONE is on screen (%d tall, %d for its contents, %d the view)" % [wname,
+			left.size.y, hug, host.size.y], left.end.y <= host.get_global_rect().end.y + 0.5
+			and left.encloses(cut._done.get_global_rect()) and absf(left.size.y - hug) <= 0.5)
 		var clash := _panel_clash(cut)
 		_ok("%s: nothing on the left panel overlaps or leaves it (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
 			clash.is_empty())
@@ -681,7 +685,6 @@ func _check_perk_rows() -> void:
 		await _settle()
 	await _check_name_plate()
 	await _check_perk_scroll()
-	await _check_spacing()
 
 
 ## THE PERKS' SAFETY NET (Jon, Dec 9: "if it gets SUPER long or busy .. we can have a scroll section for the
@@ -745,13 +748,61 @@ func _check_perk_scroll() -> void:
 	await _settle()
 
 
-## R/F'S LINE AND THE TOASTS (Jon, Dec 9): gone at rest; a part in hand (a real drag's payload) lays the keys over the
-## gap under the hold grid and hides its rule, nothing else moving; the drag over, gone; a toast in the same spot.
+## THE KEYS' LINE AND THE TOASTS (Jon, Dec 9: "Turns and Flips: Yes"): each key only while it works. Gone at rest; a
+## part in hand (a real drag's payload) lays R TURNS over the gap under the hold grid and hides its rule, nothing else
+## moving; the drag over, gone; the pointer on a fitted part F FLIPS, on a hold part that turns R TURNS, carrying over a
+## fitted part both; a toast in the same spot.
 func _check_keys(wname: String, cut: CutawayView) -> void:
 	var gap := cut._gap_a.get_global_rect()
 	var at_rest := cut._attrs.get_global_rect()
-	_ok("%s: at rest no R/F line and no toast, the gap's rule drawn" % wname, not cut._keys.visible and not cut._say.visible
+	var r_says := "%s TURNS" % Keys.describe(&"hold_turn")
+	var f_says := "%s FLIPS" % Keys.describe(&"part_flip")
+	var calm := cut._attrs.get_global_rect().get_center()
+	cut._point(calm)
+	await _tree.process_frame
+	_ok("%s: at rest no keys' line and no toast, the gap's rule drawn" % wname, not cut._keys.visible and not cut._say.visible
 		and not cut._gap_a._covered)
+	# a fitted part on the hull, where it is drawn, and a hold part that is not square
+	var on_part := Vector2.INF
+	var on_gun := Vector2.INF
+	for d in cut._mounts.drawn_rects():
+		if d.kind == "part":
+			var c := (d.rect as Rect2).get_center()
+			var m := cut._mounts.part_under(c)
+			var gun := m != null and cut._mounts.gun_for(m, m.slot) != null
+			if gun and on_gun == Vector2.INF:
+				on_gun = cut._mounts.get_global_transform() * c
+			elif not gun and on_part == Vector2.INF:
+				on_part = cut._mounts.get_global_transform() * c
+	var on_turner := Vector2.INF
+	for ic in cut._hold.get_children():
+		if ic is ItemIcon and (ic as ItemIcon).held_item() != null:
+			var fp := (ic as ItemIcon).held_item().footprint()
+			if fp.x != fp.y:
+				on_turner = (ic as Control).get_global_rect().get_center()
+				break
+	if on_part != Vector2.INF:
+		cut._point(on_part)
+		await _tree.process_frame
+		_ok("%s: the pointer on a fitted part shows \"%s\" alone (%s)" % [wname, f_says, cut._keys.text],
+			cut._keys.is_visible_in_tree() and cut._keys.text == f_says and cut._gap_a._covered
+			and cut._attrs.get_global_rect() == at_rest)
+	else:
+		_ok("%s: a fitted part that is not a drawn gun to point at" % wname, false)
+	if on_gun != Vector2.INF:
+		# (a gun drawn on its mount faces its side whatever F does, so F does not offer itself)
+		cut._point(on_gun)
+		await _tree.process_frame
+		_ok("%s: the pointer on a drawn gun shows no F (%s)" % [wname, cut._keys.text if cut._keys.visible else "nothing"],
+			not cut._keys.text.contains("FLIPS"))
+	if on_turner != Vector2.INF:
+		cut._point(on_turner)
+		await _tree.process_frame
+		_ok("%s: the pointer on a hold part that turns shows \"%s\" alone (%s)" % [wname, r_says, cut._keys.text],
+			cut._keys.is_visible_in_tree() and cut._keys.text == r_says)
+	cut._point(calm)
+	await _tree.process_frame
+	_ok("%s: moved away, the line goes" % wname, not cut._keys.visible and not cut._gap_a._covered)
 	var part: HoldItem = Run.cargo[0] if not Run.cargo.is_empty() else Run.installed[0]
 	cut.force_drag({module = part, origin = &"cargo"}, Control.new())
 	for i in 3:
@@ -761,7 +812,13 @@ func _check_keys(wname: String, cut: CutawayView) -> void:
 		cut._keys.text, kr, gap], cut._carrying() and cut._keys.is_visible_in_tree() and cut._gap_a._covered
 		and absf(kr.get_center().y - gap.get_center().y) <= 1.0 and kr.position.x >= gap.position.x - 0.5
 		and kr.end.x <= gap.end.x + 0.5 and cut._gap_a.get_global_rect() == gap and cut._attrs.get_global_rect() == at_rest
-		and cut._keys.text.ends_with("FLIPS"))
+		and cut._keys.text == r_says)
+	if on_part != Vector2.INF:
+		cut._point(on_part)
+		await _tree.process_frame
+		_ok("%s: carrying over a fitted part shows both (%s)" % [wname, cut._keys.text],
+			cut._keys.text == "%s · %s" % [r_says, f_says])
+		cut._point(calm)
 	cut.get_viewport().gui_cancel_drag()
 	for i in 3:
 		await _tree.process_frame
@@ -775,49 +832,6 @@ func _check_keys(wname: String, cut: CutawayView) -> void:
 	cut._say_until = 0
 	await _tree.process_frame
 	_ok("%s: and goes when its time is up" % wname, not cut._say.visible and not cut._gap_a._covered)
-
-
-## THE SPACING IDEAS (Jon, Dec 9: "dynamically scale the sections"), each on Korvan's light and medium and the fullest
-## Probate: nothing on the panel over anything else, DONE on it; B's gaps at most `GAP_CAP` and the panel ending under
-## DONE; A and C no hole over DONE; C's hold half as big again only where it fits. Why: docs/why/CutawayView.md#left-panel
-func _check_spacing() -> void:
-	for idea: StringName in [&"A", &"B", &"C"]:
-		CutawayView.spacing = idea
-		for c in [["light", HullData.Weight.LIGHT, 0, &"korvan"], ["medium", HullData.Weight.MEDIUM, 0, &"korvan"],
-				["fullest", HullData.Weight.HEAVY, 3, &"probate"]]:
-			var wname := "%s %s" % [idea, c[0]]
-			seed_run(4242)
-			Run.start_new_run(c[3], int(c[1]))
-			Run.fit_chassis(c[3], c[1] as HullData.Weight, int(c[2]))
-			var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
-			Run.dross = junk
-			var host := Control.new()
-			host.size = Vector2(960, 491)
-			_tree.root.add_child(host)
-			var cut := CutawayView.open_over(host, null)
-			for i in 4:
-				await _tree.process_frame
-			var left := cut._hold_panel.get_global_rect()
-			var clash := _panel_clash(cut)
-			var hc := cut._hold_panel.get_child(0) as VBoxContainer
-			var sp := hc.get_child(hc.get_child_count() - 2) as Control
-			var grown := cut._hold.scale.x > 1.0
-			var hold_fits := cut._hold.custom_minimum_size.x * cut._hold.scale.x <= left.size.x - 20.0
-			var ok := clash.is_empty() and left.encloses(cut._done.get_global_rect()) and sp.size.y < 3.0 and hold_fits \
-				and cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5
-			if idea == &"B":
-				ok = ok and cut._gap_a.gap <= CutawayView.GAP_CAP and left.size.y <= host.size.y + 0.5
-			# (a light's four columns at 60 px are 240, the panel's own width in the game's type; headless type sets
-			# the panel narrower, so the hold grows here only where it fits that)
-			var room := cut._hold.custom_minimum_size.x * CutawayView.HOLD_GROWN <= hc.get_combined_minimum_size().x
-			if idea == &"C":
-				ok = ok and (grown == room or c[0] != "light") and (not grown or c[0] == "light")
-			_ok("%s: gaps %d px, panel %d tall, hold %s, nothing over anything (%s)" % [wname, cut._gap_a.gap, left.size.y,
-				"grown" if grown else "as it was", clash.slice(0, 3) if not clash.is_empty() else "clear"], ok)
-			cut.queue_free()
-			host.queue_free()
-			await _settle()
-	CutawayView.spacing = &""
 
 
 ## DONE's row, the panel's last.
@@ -937,7 +951,7 @@ func _check_deck() -> void:
 			and block.get_index() == cut._attrs.get_index() + 1 and cut._mount_line.get_parent() == st.get_parent()
 			and lines.position.x >= st.get_global_rect().end.x + CutawayView.DECK_SEP - 0.5 and left.encloses(st.get_global_rect())
 			and st.get_global_rect().position.y >= cut._attrs.get_global_rect().end.y + CutawayView.DECK_AIR - 0.5
-			and cut._done.get_parent().get_child_count() == 1 and cut._gap_a.get_index() == cut._hold_box.get_index() + 1 and cut._hold.get_parent() == cut._hold_box)
+			and cut._done.get_parent().get_child_count() == 1 and cut._gap_a.get_index() == cut._hold.get_index() + 1)
 		_ok("%s: it and the mounts' lines count the deck a fight deals, the malfunction in it (%d, %s)" % [wname, want,
 			cut._mount_line.text.replace("\n", " / ")], st.n == want and strip.count() == want
 			and cut._mount_line.text.contains("\n%d CARDS\n" % want) and want == Run.deck_size() and want == _grants() + 1)

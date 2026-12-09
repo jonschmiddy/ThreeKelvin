@@ -597,7 +597,8 @@ func _own_says(lv: String, sale: YardSaleView) -> void:
 		head != null and head.get_child_count() == 1 and (head.get_child(0) as Label).text == "COMES WITH IT")
 
 
-## The panel's height all used: the spare shared by the ruled gaps (Jon, Dec 9), so under 3 px stands over the deal.
+## The spare shared by the ruled gaps up to `CutawayView.GAP_CAP` each, under 3 px over the deal, and the panel ending
+## under TAKE IT (Jon, Dec 9: "B, panel shrinks to fit").
 func _no_hole(lv: String, sale: YardSaleView) -> void:
 	var hc := sale._hold_panel.get_child(0) as VBoxContainer
 	var sp: Control = null
@@ -605,8 +606,12 @@ func _no_hole(lv: String, sale: YardSaleView) -> void:
 		if c is Control and not (c is CutawayView.Rule) and (c as Control).size_flags_vertical == Control.SIZE_EXPAND_FILL:
 			sp = c as Control
 	var gaps := sale._rules.map(func(g: CutawayView.Rule) -> int: return g.gap)
-	h._ok("%s: the spare height in its ruled gaps (%s), %d px left over the deal" % [lv, gaps, sp.size.y if sp != null else -1],
-		sp != null and sp.size.y < 3.0 and gaps.size() == 3 and gaps[0] == gaps[1] and gaps[1] == gaps[2])
+	var tall := sale._hold_panel.size.y
+	var need := minf(sale.size.y, sale._hold_panel.get_combined_minimum_size().y)
+	h._ok("%s: the spare height in its ruled gaps (%s, at most %d), %d px left over the deal, the panel %d tall for %d" % [lv,
+		gaps, CutawayView.GAP_CAP, sp.size.y if sp != null else -1, tall, need], sp != null and sp.size.y < 3.0
+		and gaps.size() == 3 and gaps[0] == gaps[1] and gaps[1] == gaps[2] and int(gaps[0]) <= CutawayView.GAP_CAP
+		and absf(tall - need) <= 0.5)
 
 
 func _close(st: StationScreen) -> void:

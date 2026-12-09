@@ -73,4 +73,6 @@ of 491 even at 16 px cells and 4 px gaps; `_fit_hold` now tries 3 px gaps last, 
 Dec 9: as on your own ship's panel (Jon: "Let's remove the descriptions of each of the perks to a hover"), each
 perk's sentence is its row's hover (`Widgets.perk_row`), not a line under it, and `PERK_W` is gone. The name is
 FS_HEAD, as yours is. The height the sentences gave back would have stood empty over the deal, so `_fit_hold` now
-shares what is left over between the three ruled gaps (`YardBuyTest`: 13 px each on the tallest heavy).
+shares what is left over between the three ruled gaps (`YardBuyTest`: 13 px each on the tallest heavy). Then Jon
+picked B for your own ship's panel (Dec 9: "panel shrinks to fit"), and the sale panel follows it: the gaps stop at
+`CutawayView.GAP_CAP` (14 px) and the panel ends under TAKE IT (`_panel_h`).

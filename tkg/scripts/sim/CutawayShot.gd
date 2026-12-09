@@ -135,8 +135,6 @@ func _run() -> void:
 	if Harness.arg("scrapover") != "":
 		var free := Run.cargo_slots() - Run.cargo_used()
 		Run.store_scrap(Run.scrap_room() + free * ScrapPile.SMALL_CAP + int(Harness.arg("scrapover")))
-	# `spacing=A|B|C`: the left panel's spacing idea (`CutawayView.spacing`, Jon, Dec 9)
-	CutawayView.spacing = StringName(Harness.arg("spacing", ""))
 	# `dross=N`: N malfunctions lodged in the deck, as a fight leaves them (the panel's MALFUNCTIONS line)
 	if Harness.arg("dross") != "":
 		var junk: Array[StringName] = []

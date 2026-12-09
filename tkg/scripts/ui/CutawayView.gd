@@ -732,6 +732,7 @@ class StandLayer extends Control:
 
 
 func _finish_close() -> void:
+	_last_gp = Vector2.INF
 	for i in scenes.size():
 		if is_instance_valid(scenes[i]) and i < _scene_was.size():
 			var w: Array = _scene_was[i]
@@ -876,14 +877,7 @@ func _build_left() -> void:
 	head.add_child(_class)
 	_hold = HoldGrid.new()
 	_hold.dropped.connect(_on_hold_drop)
-	# (in a plain box, not straight in the column: a container sets its children's scale back to one, and
-	# `spacing` C, and A's last step, draw the hold half as big again)
-	_hold_box = Control.new()
-	_hold_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hc.add_child(_hold_box)
-	_hold_box.add_child(_hold)
-	_hold.minimum_size_changed.connect(_fit_hold_box)
-	_hold_box.resized.connect(_fit_hold_box)
+	hc.add_child(_hold)
 	# Three blocks with air between them (Jon), gaps as tall as the panel has room for.
 	_gap_a = Rule.new()
 	hc.add_child(_gap_a)
@@ -972,14 +966,12 @@ func _fit_name() -> void:
 ## Why: docs/why/CutawayView.md#the-deck
 func _build_deck_block(hc: VBoxContainer) -> void:
 	var pad := MarginContainer.new()
-	_deck_pad = pad
 	pad.name = "DeckBlock"
 	pad.add_theme_constant_override("margin_top", DECK_AIR)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hc.add_child(pad)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", DECK_SEP)
-	_deck_row = row
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(row)
 	_deck_stack = DeckStack.new()
@@ -1000,8 +992,8 @@ const DECK_AIR := 6
 const DECK_SEP := 8
 
 
-## R/F's line and the toasts over the gap under the hold grid, drawn there only while one shows (`_sync_cover`): the
-## keys while a part is in hand, the only time they do anything (Jon, Dec 9), so nothing moves when either comes.
+## The keys' line and the toasts over the gap under the hold grid, drawn there only while one shows (`_sync_cover`),
+## so nothing moves when either comes. Each key only while it works (Jon, Dec 9: "Turns and Flips: Yes"): `keys_now`.
 func _build_keys(gap: Rule) -> void:
 	_say = UITheme.body("", UITheme.TRACTOR, UITheme.FS_SMALL)
 	_say.visible = false
@@ -1015,16 +1007,43 @@ func _build_keys(gap: Rule) -> void:
 	gap.add_child(_keys)
 
 
-## The toast while it lasts, else R/F's keys while a part is in hand, else the gap's own rule.
+## Where R and F act and `keys_now` looks: where `_point` last saw the pointer, else the window's own.
+func _pointer() -> Vector2:
+	return _last_gp if _last_gp != Vector2.INF else _hold.get_global_mouse_position()
+
+
+## The toast while it lasts, else the keys that work right now, else the gap's own rule.
 func _sync_cover() -> void:
 	if _say == null:
 		return
 	if _say.visible and GameClock.now_ms() > _say_until:
 		_say.visible = false
-	var keys := not _say.visible and _carrying()
+	var line := "" if _say.visible or _goal <= 0.0 else keys_now()
+	if _keys.text != line:
+		_keys.text = line
+	var keys := line != ""
 	if _keys.visible != keys:
 		_keys.visible = keys
 	_gap_a.lay()
+
+
+## What R and F would do now, as `_input` does them: R turns the part in hand or a hold part under the pointer that
+## is not square (a square one would not change); F flips the fitted part under the pointer, hand or no hand, if
+## the flip shows: a gun drawn on its mount (`MountPoints.gun_for`) faces its side whatever its flag says. The
+## pointer is where `_point` last saw it.
+func keys_now() -> String:
+	var said: PackedStringArray = []
+	var gp := _last_gp
+	var ic: ItemIcon = null if _carrying() or gp == Vector2.INF else _hold.item_at(gp)
+	var held: HoldItem = ic.held_item() if ic != null else null
+	if _carrying() or (held != null and held.footprint().x != held.footprint().y):
+		said.append("%s TURNS" % Keys.describe(&"hold_turn"))
+	var fit: ModuleData = null
+	if gp != Vector2.INF and _mounts != null:
+		fit = _mounts.part_under(_mounts.get_global_transform().affine_inverse() * gp)
+	if fit != null and _mounts.gun_for(fit, fit.slot) == null:
+		said.append("%s FLIPS" % Keys.describe(&"part_flip"))
+	return " · ".join(said)
 
 
 ## The panel's foot: DONE alone, at the right; Esc still closes (Jon, Nov 9, stripped-down UI 7).
@@ -1088,9 +1107,10 @@ class Rule extends Control:
 		draw_rect(Rect2(0, y, size.x, 1), UITheme.LINE)
 
 
-## The three gaps share the spare height evenly (Jon, Dec 9: "way more space to breathe"), no cap, so the panel has
-## no hole at its foot. `GAP_MIN` is only the floor `CutawayTest` holds them to; `_fit_gaps` does not apply it.
+## The three gaps share the spare height evenly, up to `GAP_CAP` each, and the panel ends under DONE (Jon, Dec 9: "B,
+## panel shrinks to fit: tight 14 px gaps"). `GAP_MIN` is only the floor `CutawayTest` holds them to.
 ## Why: docs/why/CutawayView.md#left-panel
+const GAP_CAP := 14
 const GAP_MIN := 8
 ## Below this each, the gaps stop shrinking and the perks scroll instead (no real hull comes near it).
 const SCROLL_AT := 2
@@ -1104,8 +1124,6 @@ func _fit_gaps() -> void:
 	var gaps: Array[Rule] = [_gap_a, _gap_b, _gap_c]
 	for g in gaps:
 		g.gap = 0
-	if spacing != &"":
-		_unspread()
 	# every row's height first; only where that leaves the gaps under SCROLL_AT does the scroller give some back
 	var rows_h := _perks.get_combined_minimum_size().y
 	_perk_scroll.custom_minimum_size.y = rows_h
@@ -1114,105 +1132,18 @@ func _fit_gaps() -> void:
 		var one: float = (_perks.get_child(0) as Control).get_combined_minimum_size().y if _perks.get_child_count() > 0 else 0.0
 		_perk_scroll.custom_minimum_size.y = maxf(one, rows_h + spare - SCROLL_AT * gaps.size())
 		spare = int(size.y - _hold_panel.get_combined_minimum_size().y)
-	if spacing != &"" and spare >= SCROLL_AT * gaps.size():
-		spare = _spread(spare, gaps.size())
-	var g0 := maxi(0, spare) / gaps.size()
-	# (B caps them and ends the panel; A and C give the gaps what the sections could not take, so no hole)
-	if spacing == &"B":
-		g0 = mini(g0, GAP_CAP)
+	var g0 := mini(maxi(0, spare) / gaps.size(), GAP_CAP)
 	for g in gaps:
 		g.gap = g0
-	if _hold_panel.size.y > size.y or spacing == &"B":
-		_hold_panel.size = Vector2(_hold_panel.size.x, _panel_h())
+	_hold_panel.size = Vector2(_hold_panel.size.x, _panel_h())
 	_fitting = false
 
 
-## THE SPACING IDEAS (Jon, Dec 9: "Is it possible to dynamically scale the sections so there aren't lots of dead
-## space in between the sections?"): one switch till he picks. "" the even gaps; A the sections grow; B the panel
-## ends under its last section; C the hold grows. Why: docs/why/CutawayView.md#left-panel
-static var spacing := &""
-## The gaps' cap: what A and C keep while they grow the sections, and B's always.
-const GAP_CAP := 14
-## How far A grows each section: the gauges' rows (each a pixel taller and a pixel apart a step), the perks' rows,
-## the deck block's air.
-const GROW_ATTRS := 6
-const GROW_PERKS := 6
-const GROW_DECK := 10
-## The hold half as big again: 60 px cells, three of the art's pixels to one.
-const HOLD_GROWN := 1.5
-var _hold_box: Control = null
-var _deck_pad: MarginContainer = null
-var _deck_row: HBoxContainer = null
-
-
-## The panel's height: the view's, or in B no more than its contents.
+## The panel ends under DONE (Jon, Dec 9: "B, panel shrinks to fit"): no taller than its contents, nor the view.
 func _panel_h() -> float:
-	if spacing == &"B" and _hold_panel != null:
-		return minf(size.y, _hold_panel.get_combined_minimum_size().y)
-	return size.y
-
-
-## As much as the idea gives while the gaps keep `GAP_CAP` each; what is left over.
-func _spread(spare: int, n: int) -> int:
-	var budget := GAP_CAP * n
-	if spacing == &"A":
-		var steps := {&"attrs": 0, &"perks": 0, &"deck": 0}
-		var tops := {&"attrs": GROW_ATTRS, &"perks": GROW_PERKS, &"deck": GROW_DECK}
-		var moved := true
-		while moved:
-			moved = false
-			for kind: StringName in [&"attrs", &"perks", &"deck"]:
-				if int(steps[kind]) >= int(tops[kind]):
-					continue
-				_grow_step(kind, int(steps[kind]) + 1)
-				var now := int(size.y - _hold_panel.get_combined_minimum_size().y)
-				if now < budget:
-					_grow_step(kind, int(steps[kind]))
-					steps[kind] = tops[kind]
-					continue
-				steps[kind] = int(steps[kind]) + 1
-				spare = now
-				moved = true
-	if spacing == &"A" or spacing == &"C":
-		if spare - budget >= int(_hold.custom_minimum_size.y * (HOLD_GROWN - 1.0)) \
-				and _hold.custom_minimum_size.x * HOLD_GROWN <= _hold_panel.get_child(0).get_combined_minimum_size().x:
-			_grow_hold(true)
-			spare = int(size.y - _hold_panel.get_combined_minimum_size().y)
-	return spare
-
-
-## Every section at its own size again.
-func _unspread() -> void:
-	_grow_hold(false)
-	_attrs.grow(0)
-	_attrs.add_theme_constant_override(&"separation", 0)
-	_perks.add_theme_constant_override(&"separation", 1)
-	_deck_pad.add_theme_constant_override(&"margin_top", DECK_AIR)
-
-
-func _grow_step(kind: StringName, n: int) -> void:
-	match kind:
-		&"attrs":
-			_attrs.grow(n)
-			_attrs.add_theme_constant_override(&"separation", n)
-		&"perks":
-			_perks.add_theme_constant_override(&"separation", 1 + n)
-		&"deck":
-			_deck_pad.add_theme_constant_override(&"margin_top", DECK_AIR + n)
-
-
-## The hold drawn half as big again from its corner (its input follows the scale), its pad taking the room.
-func _grow_hold(on: bool) -> void:
-	_hold.scale = Vector2.ONE * (HOLD_GROWN if on else 1.0)
-	_fit_hold_box()
-
-
-## The hold as wide as the panel's column (its empty right still the hold's), its box as tall as it is drawn.
-func _fit_hold_box() -> void:
-	var s := _hold.scale.x
-	_hold_box.custom_minimum_size = Vector2(_hold.custom_minimum_size.x * s, _hold.custom_minimum_size.y * s)
-	_hold.position = Vector2.ZERO
-	_hold.size = Vector2(maxf(_hold.custom_minimum_size.x, _hold_box.size.x / s), _hold.custom_minimum_size.y)
+	if _hold_panel == null:
+		return size.y
+	return minf(size.y, _hold_panel.get_combined_minimum_size().y)
 
 
 # --------------------------------------------------------------- the popup
@@ -1343,7 +1274,6 @@ func _refresh() -> void:
 	if Run.hull == null:
 		return
 	_hold.refresh()
-	_fit_hold_box()
 	_quiet(_hold)
 	_name.text = Run.display_name().to_upper()
 	_fit_name()
@@ -1372,7 +1302,6 @@ func _refresh() -> void:
 	_dross.visible = Run.dross_count() > 0
 	# (an empty row would still take the panel's separation)
 	_tail.visible = _routines.visible or _dross.visible
-	_keys.text = "%s TURNS · %s FLIPS" % [Keys.describe(&"hold_turn"), Keys.describe(&"part_flip")]
 	_fit_gaps()
 	_fill_popup()
 	_layout(k, _room)
@@ -1529,14 +1458,14 @@ func _input(e: InputEvent) -> void:
 			_rename = null
 		return
 	if key != null and key.pressed and not key.echo and key.is_action_pressed(&"hold_turn"):
-		# R: the part in the hand, else the one under the pointer in the hold
-		if ShipScreen.turn_carried(get_viewport()) or ShipScreen.turn_in_hold(_hold, _hold.get_global_mouse_position()):
+		# R: the part in the hand, else the one under the pointer in the hold (where `keys_now` looks)
+		if ShipScreen.turn_carried(get_viewport()) or ShipScreen.turn_in_hold(_hold, _pointer()):
 			get_viewport().set_input_as_handled()
 			_quiet(_hold)
 		return
 	if key != null and key.pressed and not key.echo and key.is_action_pressed(&"part_flip"):
-		# F: the fitted part under the pointer, mirrored
-		if ShipScreen.flip_at(_mounts, _mounts.get_local_mouse_position()):
+		# F: the fitted part under the pointer, mirrored (where `keys_now` looks)
+		if ShipScreen.flip_at(_mounts, _mounts.get_global_transform().affine_inverse() * _pointer()):
 			get_viewport().set_input_as_handled()
 		return
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
