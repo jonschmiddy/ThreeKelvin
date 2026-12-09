@@ -189,7 +189,14 @@ salvage strips, a file tab, a breaker's three teeth; Redline a raked slant, two 
 round tailored hem, a scalloped hem, a hanging wax seal; Cygnet a swarm of four tails, a wing's feathers, a hive
 cell; Calyx three sepals, roots, a grown edge trimmed straight.
 Jon picked, Dec 9: Korvan "Use today" (the page's fork, its tails now free), Solari C (the star ray), Probate
-A, Redline A, Cygnet A, which he kept after a warning that it and Probate's torn both read as teeth.
+A, Redline A, Cygnet A, which he kept after a warning that it and Probate's torn both read as teeth. Verity and
+Calyx: "REDO" (no reason given), so the second round takes each a new way, none like the five kept: Verity a plain
+hem with its corners cut at 45 degrees (nothing surplus), three corded tassels that swing on their own, one long
+ribbon off a corner cut in a V; Calyx a grown foot with a bite taken out of it (the clause about feeding a hull),
+the cloth drawn in to a neck and swelling into a seed pod, open pores in a soft foot. The rejected six are gone
+from the code. Probate's torn, "I want more tattered": three versions of the one idea, rags (six, three of the
+rips right through), frayed (deep rips, the ends running out into threads) and burnt (holes eaten through the
+lower cloth). A hole is only the mask's: the cloth's links run under it, so a hole moves with its cloth.
 
 **The silhouette** (`YardFeet.inside`, one mask a foot, built once a session) is what every picture of the banner
 reads: the flat cloth, its outline and Korvan's trim (`YardBanner`), the click area (`on_cloth`, so the moving
@@ -217,9 +224,15 @@ are held apart by a stop: never a pull, only a push apart (stiffness 1, half to 
 0.8 of their rest distance (`stops` in `yard_cloth_sim`). Measured in the reference (below) with the pointer
 sweeping hard through the tails of seven feet for 30 s: without stops no two edges crossed at one depth, but
 three rows of the torn strips crossed (at different depths); with them none did, the narrowest gap 0.08 px.
+The second round (rags, frayed, burnt, tassels, ribbon, with torn and the swarm): none crossed at one depth;
+five rows crossed at different depths, a tail swinging in front of its neighbour.
 
-The grid stayed 13 x 25. Every cut sits on a node column, and the narrowest tail (Calyx's roots, Cygnet's swarm)
-has two columns of its own. A finer grid would change the approved movement everywhere, not only at the foot.
+The grid stayed 13 x 25. Every cut sits on a node column, and the narrowest tail (Cygnet's swarm, Probate's
+rags) has two columns of its own. A finer grid would change the approved movement everywhere, not only at the
+foot. Tried for the rags, in the reference: five cuts, so tails a single node wide, passed through each other 43
+times in 30 s of hard sweeps (a one-node tail's edges are 3 px past its node, beyond what a stop between nodes
+can hold). Three cuts and two rips that split a piece without a cut read as six rags and none passed, so three
+cuts stays the most a foot has and nothing needed a finer grid.
 The cost, `ShipRoomShot perf=1` in Korvan's room at 1920 x 1080 (Dec 9, against c2fd78e3): the state's GPU time
 0.24 to 0.36 ms a frame (the cut tests and stops), lit and wall unchanged, the whole frame's median unchanged
 (2.7 ms). A fresh profile's first visit makes seven locked cloths rather than one, about 25 ms each, once.

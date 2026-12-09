@@ -169,7 +169,7 @@ func _rig() -> void:
 	h._ok("and lit again with it (%d lit frames brighter)" % on_ok, on_ok * 2 > frames)
 
 
-## Each manufacturer's own foot (Jon, Dec 9): seven different feet, three ideas each, every one whole above row 74 (the
+## Each manufacturer's own foot (Jon, Dec 9): seven different feet, three ideas a round, every one whole above row 74 (the
 ## name and emblem), its cuts parting real gaps, its tails' triangles their own, and the bake hung for these feet.
 func _feet() -> void:
 	var masks := {}
@@ -181,8 +181,8 @@ func _feet() -> void:
 		var seen := {}
 		for s: StringName in ids:
 			seen[YardFeet.mask(s)] = true
-		ideas_ok = ideas_ok and ids.size() == 3 and seen.size() == 3 and (f in ids or f == YardFeet.TODAY)
-	h._ok("every manufacturer has three different feet to pick from, and its pick is one (or today's)", ideas_ok)
+		ideas_ok = ideas_ok and ids.size() >= 3 and ids.size() % 3 == 0 and seen.size() == ids.size() and (f in ids or f == YardFeet.TODAY)
+	h._ok("every manufacturer has different feet to pick from, three a round, and its pick is one (or today's)", ideas_ok)
 	h._ok("the seven picks are seven different feet (%d)" % masks.size(), masks.size() == DB.STARTABLE.size())
 	var bad := PackedStringArray()
 	for s: StringName in YardFeet.CUTS:

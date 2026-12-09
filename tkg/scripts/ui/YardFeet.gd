@@ -7,25 +7,26 @@ extends RefCounted
 ## Why: docs/why/YardBanner.md#feet
 
 ## THE PICK: one line a manufacturer. Any foot in `CUTS` goes; `IDEAS` holds each one's. Jon, Dec 9: Korvan
-## today's fork (its tails now free), Solari C, Probate A, Redline A, Cygnet A.
+## today's fork (its tails now free), Solari C, Probate A, Redline A, Cygnet A; Verity and Calyx redone.
 const FOOT := {
 	&"korvan": &"guidon",
 	&"solari": &"starray",
 	&"probate": &"torn",
 	&"redline": &"raked",
-	&"verity": &"seal",
+	&"verity": &"tassels",
 	&"cygnet": &"swarm",
-	&"calyx": &"roots",
+	&"calyx": &"pod",
 }
-## Each manufacturer's three ideas, from its own world (docs/why/YardBanner.md#feet).
+## Each manufacturer's ideas, from its own world (docs/why/YardBanner.md#feet); Probate's last three are its
+## torn made more tattered (Jon, Dec 9: "I want more tattered").
 const IDEAS := {
 	&"korvan": [&"swallowtail", &"stepped", &"streamer"],
 	&"solari": [&"flames", &"drip", &"starray"],
-	&"probate": [&"torn", &"filetab", &"jaw"],
+	&"probate": [&"torn", &"filetab", &"jaw", &"rags", &"frayed", &"burnt"],
 	&"redline": [&"raked", &"twin", &"saw"],
-	&"verity": [&"roundhem", &"scallop", &"seal"],
+	&"verity": [&"bevel", &"tassels", &"ribbon"],
 	&"cygnet": [&"swarm", &"feathers", &"hexcell"],
-	&"calyx": [&"sepals", &"roots", &"trimmed"],
+	&"calyx": [&"bite", &"pod", &"pores"],
 }
 ## The banner every manufacturer hung until Dec 9: the navy guidon's shallow fork.
 const TODAY := &"guidon"
@@ -42,18 +43,21 @@ const CUTS := {
 	&"torn": [[3, 20], [8, 19]],
 	&"filetab": [],
 	&"jaw": [[4, 21], [8, 21]],
+	&"rags": [[3, 18], [6, 20], [9, 19]],
+	&"frayed": [[3, 19], [8, 18]],
+	&"burnt": [[3, 19], [6, 20], [9, 18]],
 	&"raked": [],
 	&"twin": [[2, 21], [10, 21]],
 	&"saw": [],
-	&"roundhem": [],
-	&"scallop": [],
-	&"seal": [[4, 21], [8, 21]],
+	&"bevel": [],
+	&"tassels": [[4, 20], [8, 20]],
+	&"ribbon": [[9, 20]],
 	&"swarm": [[3, 21], [6, 21], [9, 21]],
 	&"feathers": [[4, 20], [8, 20]],
 	&"hexcell": [],
-	&"sepals": [[4, 21], [8, 21]],
-	&"roots": [[3, 20], [6, 20], [9, 20]],
-	&"trimmed": [],
+	&"bite": [],
+	&"pod": [],
+	&"pores": [],
 }
 const MAX_CUTS := 3
 const W := 48
@@ -123,14 +127,12 @@ static func _px(s: StringName, x: int, r: int) -> bool:
 			return r <= 84 or (x <= 7 and r <= 99 - (x >> 1)) or (x >= 40 and r <= 95 - ((x - 40) >> 1))
 		&"saw":
 			return r <= 84 + int(floorf((x % 12) * 15.0 / 11.0))
-		&"roundhem":
-			var e := (x - 23.5) / 24.0
-			return r <= int(floorf(76.0 + 23.0 * sqrt(maxf(0.0, 1.0 - e * e))))
-		&"scallop":
-			var e := ((x % 12) - 5.5) / 6.0
-			return r <= int(floorf(89.0 + 9.0 * sqrt(maxf(0.0, 1.0 - e * e))))
-		&"seal":
-			return r <= 84 or (absf(x - 23.5) <= 2.0 and r <= 88) or (x - 23.5) ** 2 + (r - 92) ** 2 <= 7.3 ** 2
+		&"bevel":
+			return r <= 99 - maxi(0, 16 - m)
+		&"tassels":
+			return _tassels(x, r)
+		&"ribbon":
+			return r <= 82 or (x >= 37 and r <= mini(99, 94 + absi(x - 42)))
 		&"swarm":
 			for g in [12, 24, 36]:
 				if x >= g - 2 and x <= g + 1:
@@ -140,15 +142,18 @@ static func _px(s: StringName, x: int, r: int) -> bool:
 			return _feathers(x, r)
 		&"hexcell":
 			return r <= (95 if m >= 16 else int(floorf(80.0 + m * 15.0 / 16.0)))
-		&"sepals":
-			return _sepals(x, r)
-		&"roots":
-			return _roots(x, r)
-		&"trimmed":
-			if x < 24:
-				var e := ((x % 12) - 5.5) / 6.0
-				return r <= int(floorf(86.0 + (11.0 if x < 12 else 8.0) * sqrt(maxf(0.0, 1.0 - e * e))))
-			return r <= 88
+		&"bite":
+			return _bite(x, r)
+		&"pod":
+			return _pod(x, r)
+		&"pores":
+			return _pores(x, r)
+		&"rags":
+			return _rags(x, r)
+		&"frayed":
+			return _frayed(x, r)
+		&"burnt":
+			return _burnt(x, r)
 	# the guidon, the page's own fork: full width to ten rows from the foot, then two flaps meeting at the notch
 	if r <= H - 10:
 		return true
@@ -198,25 +203,94 @@ static func _feathers(x: int, r: int) -> bool:
 	return r <= 80
 
 
-## A flower's calyx: three rounded sepals, the middle one longest.
-static func _sepals(x: int, r: int) -> bool:
-	for s: Array in [[0, 14, 95], [17, 30, 99], [33, 47, 95]]:
-		if x >= s[0] and x <= s[1]:
-			var a := (int(s[1]) - int(s[0]) + 1) / 2.0
-			var e := (x + 0.5 - (int(s[0]) + int(s[1]) + 1) / 2.0) / a
-			return r <= int(floorf(82.0 + (int(s[2]) - 82) * sqrt(maxf(0.0, 1.0 - e * e))))
-	return r <= 82
-
-
-## Four roots grown down out of a wavy foot, each its own length, thinning at the tip.
-static func _roots(x: int, r: int) -> bool:
-	if r <= 80 + _rnd(1.5 * sin(x / 3.0)):
+## A flat hem with three corded tassels, each a tail of its own: cord, knot, then a skirt that flares and frays.
+static func _tassels(x: int, r: int) -> bool:
+	if r <= 82:
 		return true
-	var k := 0
-	for t: Array in [[5.5, 99], [17.5, 92], [29.5, 97], [41.5, 89]]:
-		if r <= t[1]:
-			var px := _rnd(float(t[0]) + 1.4 * sin((r - 80) / 5.0 + k * 1.7) - 0.5) + 0.5
-			if absf(x - px) <= (2.0 if r < int(t[1]) - 2 else 1.0):
-				return true
-		k += 1
+	for t: Array in [[8, 97], [24, 99], [40, 97]]:
+		var c: int = t[0]
+		if r > int(t[1]):
+			continue
+		# the cord two wide, the knot four, then the skirt a pixel wider each side every three rows
+		var k := -1 if r <= 86 else maxi(0, floori((r - 89) / 3.0))
+		if x >= c - 2 - k and x <= c + 1 + k:
+			return r < int(t[1]) or posmod(x - c, 2) == 0
 	return false
+
+
+## A grown, softly uneven foot with one round bite taken out of it.
+static func _bite(x: int, r: int) -> bool:
+	if r > 96 + _rnd(1.5 * sin(x / 4.0 + 0.7)):
+		return false
+	var d := Vector2(x + 0.5 - 30.0, r + 0.5 - 98.0)
+	return d.length() > 13.0 + 1.2 * cos(11.0 * atan2(d.y, d.x))
+
+
+## The cloth draws in to a neck and swells into a seed pod.
+static func _pod(x: int, r: int) -> bool:
+	if r <= 74:
+		return true
+	var shoulder := 8.0 + 16.0 * pow(maxf(0.0, 1.0 - (r - 74) / 8.0), 2.0) if r <= 82 else 0.0
+	var e := (r + 0.5 - 90.5) / 9.5
+	var bulb := 13.0 * sqrt(maxf(0.0, 1.0 - e * e))
+	return absf(x + 0.5 - 24.0) <= maxf(shoulder, bulb)
+
+
+## A soft rounded foot breathing through a few open pores.
+static func _pores(x: int, r: int) -> bool:
+	if r > 95 + _rnd(2.0 * sin(x / 5.0)):
+		return false
+	for p: Array in [[11.5, 85.5, 3.1], [27.5, 81.5, 3.7], [37.0, 90.0, 2.9], [20.0, 92.0, 2.3], [5.5, 92.5, 1.9]]:
+		if Vector2(x + 0.5 - float(p[0]), r + 0.5 - float(p[1])).length_squared() <= float(p[2]) * float(p[2]):
+			return false
+	return true
+
+
+## A rip at pixel p (a cut column's gap is 4c - 1 and 4c), opening a pixel every `slope` rows down from `top`.
+static func _rip(x: int, r: int, p: float, top: int, slope: int) -> bool:
+	if r <= top:
+		return false
+	var w := floori(float(r - top) / slope)
+	return x >= p - 1 - (w >> 1) and x <= p + ((w + 1) >> 1)
+
+
+## The torn edge's jag, a few pixels up and down.
+static func _ragged(x: int, r: int, base: int, seed: int) -> bool:
+	return r <= base - [0, 2, 1, 3, 0, 2, 4, 1][((x >> 1) + seed) % 8]
+
+
+## Torn into six rags, each its own length, the rips running up nearly to the name: three right through, so four
+## pieces swing on their own, and two that split a piece.
+static func _rags(x: int, r: int) -> bool:
+	for t: Array in [[12.0, 74, 5], [24.0, 80, 5], [36.0, 76, 5], [7.0, 81, 6], [43.0, 78, 6]]:
+		if _rip(x, r, t[0], t[1], t[2]):
+			return false
+	for t: Array in [[0, 6, 93], [7, 11, 98], [12, 23, 87], [24, 35, 97], [36, 42, 90], [43, 47, 96]]:
+		if x >= int(t[0]) and x <= int(t[1]):
+			return _ragged(x, r, t[2], t[0])
+	return false
+
+
+## Three strips ripped deep, their ends fraying out into loose threads.
+static func _frayed(x: int, r: int) -> bool:
+	if _rip(x, r, 12.0, 76, 4) or _rip(x, r, 32.0, 74, 4):
+		return false
+	var base := 90 if x < 12 else (93 if x < 32 else 86)
+	if _ragged(x, r, base, 5):
+		return true
+	var n := int(YardClothTex.hash01(x, 11) * 10.0)
+	return n >= 3 and r <= base + n and posmod(x + (1 if base == 93 else 0), 2) == 0
+
+
+## Torn strips with burn holes through the lower cloth, each hole's edge eaten unevenly.
+static func _burnt(x: int, r: int) -> bool:
+	if _rip(x, r, 12.0, 77, 5) or _rip(x, r, 24.0, 82, 5) or _rip(x, r, 36.0, 74, 5):
+		return false
+	var i := 0
+	for b: Array in [[7.5, 84.5, 2.8], [20.0, 78.5, 2.2], [27.5, 88.5, 3.4], [41.0, 79.5, 2.0], [16.5, 92.5, 1.8]]:
+		var d := Vector2(x + 0.5 - float(b[0]), r + 0.5 - float(b[1]))
+		if d.length() <= float(b[2]) + 0.8 * sin(3.0 * atan2(d.y, d.x) + i):
+			return false
+		i += 1
+	var base: int = [95, 89, 98, 92][mini(3, floori(x / 12.0))]
+	return _ragged(x, r, base, 7) and r <= base - int(YardClothTex.hash01(x, 29) * 4.0)
