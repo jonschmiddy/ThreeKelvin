@@ -218,6 +218,9 @@ three rows of the torn strips crossed (at different depths); with them none did,
 
 The grid stayed 13 x 25. Every cut sits on a node column, and the narrowest tail (Calyx's roots, Cygnet's swarm)
 has two columns of its own. A finer grid would change the approved movement everywhere, not only at the foot.
+The cost, `ShipRoomShot perf=1` in Korvan's room at 1920 x 1080 (Dec 9, against c2fd78e3): the state's GPU time
+0.24 to 0.36 ms a frame (the cut tests and stops), lit and wall unchanged, the whole frame's median unchanged
+(2.7 ms). A fresh profile's first visit makes seven locked cloths rather than one, about 25 ms each, once.
 
 **The reference.** `ref.js` (`tk-scratch/shipselect/port/banner/ref/`, the originals kept as `*.pre-shapes`) takes
 a banner's `cuts` and then builds its links by this rule and adds the stops; with none it is the page's own
