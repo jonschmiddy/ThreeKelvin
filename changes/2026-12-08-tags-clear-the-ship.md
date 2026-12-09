@@ -1,0 +1,1 @@
+- **Fixed** — the tags on your ship (like BRIDGE: SCAN SECTOR) no longer sit on its guns. They stand a little further off the whole ship.

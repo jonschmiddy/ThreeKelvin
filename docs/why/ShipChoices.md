@@ -100,3 +100,17 @@ had been on screen through its own arrival, so the event's start blacked the who
 frame. It no longer does; the cut from the map with no zoom ladder still fades in from black. `ShipChoicesTest` watches a first arrival and a
 GO frame by frame.
 
+## Clear of the ship
+
+Jon, Dec 8, on a Korvan medium: "Can there be a little more space btween BRIDGE: SCAN SECTOR and the
+ship? It's blocking the ship lol". The labels stood `LEAD` (14 px) off `ShipView.ship_rect`, the hull's
+own ink. The guns and pods `MountPoints` draws stand off that ink: the medium's turret rises about 10 px
+over it, so the BRIDGE tag sat on the turret. Raising `LEAD` would only have hidden that.
+
+`ShipView.drawn_rect` is the ship as drawn: the hull's ink, every part bolted to it
+(`MountPoints.parts_rect`) and the engines' cruise flame (`flame_reach`), with the bob taken out so
+nothing laid off it twitches. Every label now stands `LEAD` plus `AIR` (4 px, his "a little more space")
+off that, over it, under it or beside it, and `_free`'s lanes and `_clear_at` use it too. So do the
+reward stack over the ship and the event tag's keep-out. The parts' own boxes still sit on the hull
+(`_hull`), and "has the ship stopped" still watches the hull. The tutorial cue's light is drawn inside
+a tag's box, so it clears the ship as the tag does. `-- sheet=TagClearTest` checks every flyable hull.

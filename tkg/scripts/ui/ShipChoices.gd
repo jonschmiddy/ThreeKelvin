@@ -17,8 +17,11 @@ const FS := UITheme.FS_SMALL
 ## The goal line's row under the HUD, and the screen's edge, kept clear.
 const TOP := 18.0
 const EDGE := 8.0
-## A label's stand-off from the hull; labels in a row, apart.
+## A label's stand-off from the ship as drawn (`ShipView.drawn_rect`: its turrets and flame too), and
+## the air past it (Jon, Dec 8: "a little more space"); labels in a row, apart.
+## Why: docs/why/ShipChoices.md#clear-of-the-ship
 const LEAD := 14.0
+const AIR := 4.0
 const GAP := 6.0
 ## The event tag's tick to whoever talks, at its shortest.
 const TICK := 10.0
@@ -47,6 +50,9 @@ var _marks: Array[Mark] = []
 ## The reward stack's plain lines (nothing to press): [text, ink, position].
 var _rows: Array = []
 var _hull := Rect2()
+## The ship as drawn, held still: what every label stands clear of (`_hull` is its hull alone, where
+## the parts sit).
+var _drawn := Rect2()
 var _bow_left := false
 var _pin := Rect2()
 var _key := ""
@@ -577,11 +583,12 @@ func _process(delta: float) -> void:
 	if mode == &"idle" and _on_ship > 0.0:
 		_pulse_danger()
 	_hull = _hull_now()
+	_drawn = _drawn_now()
 	# (a tumbling subject's box changes every frame: nothing that can be clicked follows it closely)
 	var pin := _pin_now()
 	if pin.has_area() != _pin.has_area() or pin.position.distance_to(_pin.position) > PIN_SLACK 			or pin.end.distance_to(_pin.end) > PIN_SLACK:
 		_pin = pin
-	var key := "%s|%s|%s|%s|%s" % [_hull, _pin, size, event_tag.size if event_tag != null else Vector2.ZERO, showing]
+	var key := "%s|%s|%s|%s|%s|%s" % [_hull, _drawn, _pin, size, event_tag.size if event_tag != null else Vector2.ZERO, showing]
 	if key != _key:
 		_key = key
 		_lay()
@@ -660,6 +667,17 @@ func _hull_now() -> Rect2:
 	return Rect2(a, b - a).abs()
 
 
+## Your ship as drawn, held still (`ShipView.drawn_rect`), here; the hull alone with no view.
+func _drawn_now() -> Rect2:
+	var view := _view()
+	var sv := view.ship_view() if view != null else null
+	if sv == null or not sv.is_visible_in_tree():
+		return _hull
+	var r := sv.drawn_rect()
+	var xf := get_global_transform().affine_inverse() * sv.get_global_transform()
+	return Rect2(xf * r.position, Vector2.ZERO).expand(xf * r.end).merge(_hull)
+
+
 ## Part `p`'s box here: on the point this hull's picture declares for it (`HullParts`), sized as
 ## `ShipParts` sizes it; on `ShipParts`' fractions of the hull for a picture with none.
 func _part_rect(p: StringName, hull: Rect2 = Rect2()) -> Rect2:
@@ -723,7 +741,7 @@ func _lay() -> void:
 	var room := Rect2(Vector2(EDGE, TOP), size - Vector2(EDGE * 2.0, TOP + EDGE))
 	var taken: Array[Rect2] = []
 	if _hull.has_area():
-		taken.append(_hull)
+		taken.append(_drawn)
 		_lay_tags(room)
 		for m in _marks:
 			if m.part != &"":
@@ -757,7 +775,7 @@ func _lay_tags(room: Rect2) -> void:
 		var c := m.rect.get_center()
 		m.side = ShipParts.side_of(m.part, _bow_left)
 		if m.side == &"left" or m.side == &"right":
-			var x := _hull.position.x - LEAD - w.x if m.side == &"left" else _hull.end.x + LEAD
+			var x := _drawn.position.x - LEAD - AIR - w.x if m.side == &"left" else _drawn.end.x + LEAD + AIR
 			var r := Rect2(Vector2(x, c.y - w.y * 0.5), w)
 			# (no room beside the hull, or whoever talks is there: it stands under it instead)
 			if room.encloses(r) and not (_pin.has_area() and r.intersects(_pin)):
@@ -765,10 +783,10 @@ func _lay_tags(room: Rect2) -> void:
 				continue
 			m.side = &"down"
 		if m.side == &"up":
-			m.tag.position = Vector2(c.x - w.x * 0.5, _hull.position.y - LEAD - w.y)
+			m.tag.position = Vector2(c.x - w.x * 0.5, _drawn.position.y - LEAD - AIR - w.y)
 			up.append(m)
 		else:
-			m.tag.position = Vector2(c.x - w.x * 0.5, _hull.end.y + LEAD)
+			m.tag.position = Vector2(c.x - w.x * 0.5, _drawn.end.y + LEAD + AIR)
 			down.append(m)
 		m.tag.position = clamp_into(Rect2(m.tag.position, w), room).position.round()
 	_spread(up, room, -1.0)
@@ -794,7 +812,7 @@ func _free(m: Mark, room: Rect2) -> void:
 		lanes.append([m.side, k])
 		lanes.append([other, k])
 	for lane: Array in lanes:
-		var y := _hull.position.y - LEAD - w.y if lane[0] == &"up" else _hull.end.y + LEAD
+		var y := _drawn.position.y - LEAD - AIR - w.y if lane[0] == &"up" else _drawn.end.y + LEAD + AIR
 		y += (-1.0 if lane[0] == &"up" else 1.0) * float(lane[1]) * (w.y + 4.0)
 		for k in range(0, 60):
 			for sgn: float in [1.0, -1.0]:
@@ -806,7 +824,7 @@ func _free(m: Mark, room: Rect2) -> void:
 
 
 func _clear_at(m: Mark, r: Rect2, room: Rect2) -> bool:
-	if not room.encloses(r) or r.intersects(_hull) or (_pin.has_area() and r.intersects(_pin)):
+	if not room.encloses(r) or r.intersects(_drawn.grow(AIR)) or (_pin.has_area() and r.intersects(_pin)):
 		return false
 	if event_tag != null and event_tag.is_inside_tree() and r.intersects(event_tag.get_rect()):
 		return false
@@ -901,7 +919,7 @@ func _lay_stack(room: Rect2, taken: Array[Rect2]) -> void:
 	if loot.is_empty() and _rows.is_empty():
 		return
 	var cx := _hull.get_center().x
-	var y := _hull.position.y - 10.0
+	var y := _drawn.position.y - 10.0
 	if event_tag != null:
 		cx = _off_event_tag(loot, cx, y, room)
 	# (over the labels standing over the hull, the bridge's among them: nothing under another)
@@ -938,14 +956,14 @@ func _lay_stack(room: Rect2, taken: Array[Rect2]) -> void:
 func _lay_event_tag(room: Rect2, taken: Array[Rect2]) -> void:
 	# (labels can give way to the event tag, `_free`; the ships, the HUD and the goal line cannot)
 	var soft := taken.duplicate()
-	var keep: Array[Rect2] = [_hull]
+	var keep: Array[Rect2] = [_drawn]
 	if Router.hud != null and Router.hud.goal != null and Router.hud.goal.is_visible_in_tree():
 		keep.append(get_global_transform().affine_inverse() * UiRect.of(Router.hud.goal))
 	keep.append_array(_others)
 	var at := _pin
 	if not at.has_area():
 		# no one talks: over your ship and what is on it
-		at = _hull
+		at = _drawn
 		for t in taken:
 			at = at.merge(t)
 	keep.append(at)

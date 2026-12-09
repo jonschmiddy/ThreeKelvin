@@ -448,6 +448,25 @@ func fitted_rect_global() -> Rect2:
 	return r
 
 
+## THE SHIP AS DRAWN, HELD STILL (local px): `ship_rect`, every part bolted to it (`MountPoints.parts_rect`:
+## a turret stands above the hull's ink) and its engines' cruise flame (`flame_reach`), with the bob taken
+## out, so what stands clear of your ship (its tags, `ShipChoices`) clears all of it and does not twitch.
+## Why: docs/why/ShipChoices.md#clear-of-the-ship
+func drawn_rect() -> Rect2:
+	var r := ship_rect()
+	var bob := Vector2(0.0, float(_bob_off) * float(_k))
+	var px := float(_k) * (0.5 if _half else 1.0)
+	for b: Rect2 in flame_reach():
+		r = r.merge(Rect2(canvas_to_local(b.position) - bob, b.size * px))
+	for c in get_children():
+		if c is MountPoints:
+			var pr := (c as MountPoints).parts_rect()
+			if pr.size.x > 0.0:
+				var xf := (c as Control).get_transform()
+				r = r.merge(Rect2(xf * pr.position - bob, Vector2.ZERO).expand(xf * pr.end - bob))
+	return r
+
+
 ## Measured off the opaque pixels, with the bob taken out so a box does not twitch.
 func ship_rect() -> Rect2:
 	var whole := Rect2(Vector2.ZERO, size)

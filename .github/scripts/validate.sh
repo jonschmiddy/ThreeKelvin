@@ -756,6 +756,16 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet turnbeattest 300 \
 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=TurnBeatTest
 }
 
+unit_tagcleartest() {
+step "Your ship's tags stand clear of your ship, turrets and flame too"
+# Jon, Dec 8: BRIDGE: SCAN SECTOR sat on a Korvan medium's turret. Every
+# flyable hull idle on LOCAL: no tag within LEAD of the ship as drawn.
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet tagcleartest 600 \
+	"every tag clear of every flyable ship" \
+	"a tag stands on or too near the ship as drawn" \
+	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=TagClearTest
+}
+
 unit_ashteachcosttest() {
 step "A.S.H. speaking on the chart costs a frame nothing"
 # Jon, Oct 20: the chart "SUPER laggy and unresponsive" while she taught its
