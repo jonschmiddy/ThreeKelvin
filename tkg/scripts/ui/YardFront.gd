@@ -283,6 +283,9 @@ func lift_off(w: int, shake: Control, done: Callable) -> ShipLift:
 		s.pin_posts()
 		if o.y <= -12.0 and not s.lifted:
 			s.lifted = true
+			# clear of its posts: the room's air stops casting the hull (only its posts, where they stand)
+			if room != null and room.atmos != null:
+				room.atmos.launched(s, p0)
 	lift = L
 	return L
 

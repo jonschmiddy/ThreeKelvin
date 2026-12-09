@@ -156,10 +156,19 @@ func _launch() -> void:
 	var flame_at := -1.0
 	var jets_f := -1
 	var loop_f := -1
+	# the room's air casts the hull until it is clear of its posts, then its posts alone where they stand
+	var air := cs._yard.room.atmos
+	var ci := air._sets.find(berth) if air != null else -1
+	var aloft := 0
+	var cast_aloft := 0
 	for i in 900:
 		if Router.current != cs:
 			landed_at = _t - t0
 			break
+		if ci >= 0 and berth.lifted:
+			aloft += 1
+			if not _posts_alone(air, ci, berth, Vector2(x0, y0)):
+				cast_aloft += 1
 		if _t - t0 > ShipLift.exit_s() + 0.1 and _left_behind(lift, cs._yard.room.extra):
 			left_lit += 1
 		if flame_at < 0.0 and lift.view._thrust_now() >= 0:
@@ -188,6 +197,9 @@ func _launch() -> void:
 		top <= -40.0 and sunk == ShipLift.SINK_ROWS and smoke >= 20)
 	_ok("no column draws a row into its base or below the floor in any frame (at worst %d rows past the base's top)" % below,
 		below <= 0)
+	# (Jon, Dec 8: Korvan's launch shadows were "CRAZY") Why: docs/why/RoomAtmos.md#launched-hulls
+	_ok("clear of its posts, the hull casts nothing in the room's air, its posts still cast where they stand (%d of %d frames aloft cast the hull)" % [
+		cast_aloft, aloft], ci >= 0 and aloft > 30 and cast_aloft == 0)
 	_ok("the bases never move, on their feet (%d frames moved, %s)" % [bases_moved, bases0],
 		bases_moved == 0 and bases0.size() == 2 and bases0.all(func(r: Rect2) -> bool: return int(r.end.y) == feet))
 	# (Jon's F1: no flicker -- the hall's lamps hold, the engines' light eases)
@@ -421,6 +433,28 @@ func _left_behind(lift: ShipLift, extra: Array) -> bool:
 
 ## How many rows past its base's top the lowest drawn row of a berth's standing columns reaches (0 or less:
 ## none), counting the texture's own rows, so a clip that does not hold still fails.
+## The air's caster `ci` is `s`'s posts alone at its rest corner `rest`: placed there, following nothing, and (its
+## picture read once a caster) nothing inked over the posts' tops and something under them.
+static func _posts_alone(air: RoomAtmos, ci: int, s: YardStandSet, rest: Vector2) -> bool:
+	var c: RoomAtmos.Caster = air._casters[ci]
+	if c.follow != null or c.at() != rest or Vector2(air._cr[ci].x, air._cr[ci].y) != rest:
+		return false
+	if c.has_meta(&"posts_alone"):
+		return bool(c.get_meta(&"posts_alone"))
+	var top := s.post_top - int(rest.y)
+	var over := 0
+	var under := 0
+	for y in c.image.get_height():
+		for x in c.image.get_width():
+			if c.image.get_pixel(x, y).a > 0.0:
+				if y < top:
+					over += 1
+				else:
+					under += 1
+	c.set_meta(&"posts_alone", over == 0 and under > 0)
+	return over == 0 and under > 0
+
+
 static func post_overrun(s: YardStandSet) -> int:
 	var worst := -9999
 	for tr in s._posts:

@@ -574,14 +574,26 @@ func caster_image() -> Image:
 	elif _tarp != null and _tarp.image != null:
 		img.blend_rect(_tarp.image, Rect2i(Vector2i.ZERO, _tarp.image.get_size()),
 			Vector2i(_tarp.position) + Vector2i(4, TARP_LIFT))
+	_cast_posts(img, position)
+	return img
+
+
+## The posts alone, the set's picture as if its corner stood at `corner`: what it casts once a launch has lifted
+## the hull off them (`RoomAtmos.launched`).
+func posts_caster_image(corner: Vector2) -> Image:
+	var img := Image.create(maxi(1, int(size.x)), maxi(1, int(size.y)), false, Image.FORMAT_RGBA8)
+	_cast_posts(img, corner)
+	return img
+
+
+func _cast_posts(img: Image, corner: Vector2) -> void:
 	var src := room.post_image() if room != null else null
 	if src != null and feet > post_top:
 		var post := post_rows(src, feet - post_top)
 		if post.get_format() != Image.FORMAT_RGBA8:
 			post.convert(Image.FORMAT_RGBA8)
 		for px in post_x:
-			img.blend_rect(post, Rect2i(Vector2i.ZERO, post.get_size()), Vector2i(px, post_top) - Vector2i(position))
-	return img
+			img.blend_rect(post, Rect2i(Vector2i.ZERO, post.get_size()), Vector2i(px, post_top) - Vector2i(corner))
 
 
 ## Each post's pieces as they are drawn now (a column sunk by a launch, its base), as (texture, frame rect):

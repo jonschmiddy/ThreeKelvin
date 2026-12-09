@@ -78,8 +78,8 @@ One full-frame pass over a fresh copy of the screen:
 - **Mist:** two banks of flat grain drifting sideways in whole pixels, only on the front of the deck, thin.
 
 The casters are the stand sets' own pictures (`YardStandSet.caster_image`: the hull with its guns, or the settled
-tarp, and its posts), one texture a set, placed where the set stands each frame (a launched hull takes its caster
-with it). The crew and the forklift cast nothing in the air: they are drawn over it, and their own approved
+tarp, and its posts), one texture a set, placed where the set stands each frame (a hull moved on its stands takes its
+caster with it; a launched one casts nothing once clear of its posts, `launched-hulls`). The crew and the forklift cast nothing in the air: they are drawn over it, and their own approved
 contact and wall shadows are theirs.
 
 ## the-early-pass
@@ -328,3 +328,16 @@ shaders, its materials and its textures at exit, and the gate failed `savetest`,
 `yardinfofit` on "RID allocations ... leaked at exit" (Dec 6). The kit holds the room through a `WeakRef`, as
 `ShipRoomSolariFx` does; `room` stays a typed property so nothing that reads it changed. Probate's crew holds its
 life the same way (`ShipRoomProbateCrew.life`), for the same cycle with `ShipRoomProbateLife.crew_life`.
+
+## launched-hulls
+
+Jon, Dec 8: "When launching a korvan ship (not the others) the shadows are CRAZY behind the ship." A set's caster
+is its hull and its posts in one picture, and it followed the set as LAUNCH lifted it, so the posts' columns flew
+up with the hull and both cut volumes out of every beam they crossed. Korvan's ceiling lamps hang 300 to 390 px in
+front of the wall, as deep in the hall as the stands (284 to 369), so a hull rising into them cut each one's beam
+below it: four or five dark hull-and-post shapes thrown down the back wall at once, moving as it climbed. Solari's
+lamps are in its wall (4 px), so a hull never stands in their beams. Now, once the lift has the hull 12 rows clear of its posts (`YardStandSet.lifted`), `RoomAtmos.launched` swaps
+that set's caster for its posts alone, where they stand (`YardStandSet.posts_caster_image`): the posts keep their
+shadows on the deck and in the beams, the hull throws none, in every room. The smoke, the jets' light and the lamps'
+stutter are the launch. The station Shipyard's undock (`YardAtmos`, its ship as a `Caster` following the view) is
+not changed. `ShipLiftTest` checks Korvan's launch frame by frame.
