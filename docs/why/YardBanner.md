@@ -188,6 +188,8 @@ emblem's bars, a navy paying-off streamer; Solari three flames, molten drips, on
 salvage strips, a file tab, a breaker's three teeth; Redline a raked slant, two streamers, a saw-cut edge; Verity a
 round tailored hem, a scalloped hem, a hanging wax seal; Cygnet a swarm of four tails, a wing's feathers, a hive
 cell; Calyx three sepals, roots, a grown edge trimmed straight.
+Jon picked, Dec 9: Korvan "Use today" (the page's fork, its tails now free), Solari C (the star ray), Probate
+A, Redline A, Cygnet A, which he kept after a warning that it and Probate's torn both read as teeth.
 
 **The silhouette** (`YardFeet.inside`, one mask a foot, built once a session) is what every picture of the banner
 reads: the flat cloth, its outline and Korvan's trim (`YardBanner`), the click area (`on_cloth`, so the moving

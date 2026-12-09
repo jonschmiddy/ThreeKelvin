@@ -6,10 +6,11 @@ extends RefCounted
 ## (`YardCloth`). A locked ??? banner keeps its manufacturer's foot in grey (Jon, Dec 9, A).
 ## Why: docs/why/YardBanner.md#feet
 
-## THE PICK: one line a manufacturer. Any foot in `CUTS` goes; `IDEAS` holds each one's three.
+## THE PICK: one line a manufacturer. Any foot in `CUTS` goes; `IDEAS` holds each one's. Jon, Dec 9: Korvan
+## today's fork (its tails now free), Solari C, Probate A, Redline A, Cygnet A.
 const FOOT := {
-	&"korvan": &"swallowtail",
-	&"solari": &"flames",
+	&"korvan": &"guidon",
+	&"solari": &"starray",
 	&"probate": &"torn",
 	&"redline": &"raked",
 	&"verity": &"seal",
