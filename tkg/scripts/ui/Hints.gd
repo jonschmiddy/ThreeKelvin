@@ -11,7 +11,7 @@ const STALL_S := 6.0
 ## One breath of a lit cue, s (look A: it breathes until it is used, Jon, Dec 8).
 const BREATH_S := 1.8
 ## The cue rule's stall rows, highest first (the page's rows 3 and 5 to 11).
-const CUES: Array[StringName] = [&"card", &"part", &"wreck", &"hold", &"dock", &"event", &"scan", &"plot", &"star"]
+const CUES: Array[StringName] = [&"card", &"part", &"wreck", &"hold", &"dock", &"event", &"local", &"scan", &"plot", &"star"]
 ## A cue retires once its thing was done this many times before it lit; kept in the profile.
 const RETIRE_AT := 2
 ## A.S.H.'s remarks after a first (the page's drafts; text only until her re-voice).
@@ -325,6 +325,8 @@ func _pick() -> Cue:
 	var one: Cue = null
 	if cur is SystemMapScreen:
 		one = _event_cue(cur as SystemMapScreen)
+		if one == null:
+			one = _local_cue()
 	elif cur is StarchartScreen:
 		one = _star_cue(cur as StarchartScreen)
 	return one if one != null and not retired(one.id) else null
@@ -441,6 +443,41 @@ func _event_cue(map: SystemMapScreen) -> Cue:
 	return q
 
 
+## Row 8's other half (Jon, Dec 8, yes to gap 1): the sector map with no open event, and LOCAL
+## holding the next thing: the HUD's LOCAL tab.
+## Why: docs/why/Hints.md#the-local-tab
+func _local_cue() -> Cue:
+	if ZoomLadder.busy() or danger_now() or ShipChoices.open_event_here() or local_next() == &"":
+		return null
+	var hud := Router.hud
+	if hud == null or not is_instance_valid(hud) or not hud.is_visible_in_tree() or hud._tab_sector.disabled:
+		return null
+	var r := hud.tab_rect(&"local")
+	if not r.has_area():
+		return null
+	var q := Cue.new(&"local", &"rect")
+	q.rect = r
+	return q
+
+
+## The row LOCAL would light, read from what is so rather than its screen (it is not up): a wreck
+## with parts left, a part to fit, the bay; a retired row steps aside. &"" for none.
+func local_next() -> StringName:
+	var n := Run.node_at() if Run.hull != null and not Run.map.is_empty() else null
+	if n == null or Run.dead:
+		return &""
+	var wreck := false
+	for raw in Run.wrecks_here(n):
+		if Run.jetsam_left(n, raw as MapGen.Jetsam) > 0:
+			wreck = true
+			break
+	var bay := n.type == MapGen.NodeType.STATION and not Router.final_loot and not Router.docked 		and ZoomLadder.chosen() and Router.at_station(n) and not (Run.hellbender_alive() and Run.hellbender_at == n.index)
+	for row: Array in [[&"wreck", wreck], [&"hold", fitting_part() != null], [&"dock", bay]]:
+		if bool(row[1]) and not retired(StringName(row[0])):
+			return StringName(row[0])
+	return &""
+
+
 ## Row 11: the chart with no star picked: the nearest easy star's row.
 func _star_cue(ch: StarchartScreen) -> Cue:
 	if ZoomLadder.busy() or ch._selected >= 0 or ch._neigh == null or not ch._neigh.is_visible_in_tree():
@@ -545,6 +582,8 @@ func _track() -> void:
 			_did(&"plot")
 		elif cur is SystemMapScreen and _last_cand == &"scan":
 			_did(&"scan")
+		elif cur is SectorScreen and _last_cand == &"local":
+			_did(&"local")
 		elif cur is StationScreen:
 			if _last_cand == &"dock":
 				_did(&"dock")

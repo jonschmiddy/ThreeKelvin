@@ -357,6 +357,9 @@ func _act(id: StringName) -> void:
 			await _wreck(sc)
 		&"part":
 			await _fit(sc)
+		&"local":
+			await _click(Router.hud._tab_sector, "LOCAL (lit)")
+			await _until(func() -> bool: return Router.current is SectorScreen, 10.0)
 		&"dock":
 			await _click_at(sc._mouth.get_global_rect().get_center(), "the bay")
 			await _until(func() -> bool: return Router.current is StationScreen, 15.0)

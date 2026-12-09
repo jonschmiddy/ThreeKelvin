@@ -28,6 +28,7 @@ func run(tree: SceneTree) -> void:
 	await _danger(n)
 	await _chart()
 	await _map(n)
+	await _local_tab(n)
 	await _part(n)
 	await _fight()
 	await _heat()
@@ -216,6 +217,99 @@ func _map(n: MapGen.MapNode) -> void:
 	_ok("an open event card to point at", not first.is_empty())
 	await _stall(6.3)
 	_ok("6 s on the map: the first open event lights (%s)" % Hints.lit(), Hints.lit() == &"event")
+
+
+# ------------------------------------------------------------------ the LOCAL tab
+
+## The sector map with no event and the bay waiting on LOCAL: the HUD's LOCAL tab lights after
+## the stall; clicking it uses it and the bay lights next. Dark under danger, with TUTORIAL OFF,
+## with nothing on LOCAL but the bridge; retires as the others do.
+func _local_tab(n: MapGen.MapNode) -> void:
+	Hints.reset()
+	var st: MapGen.MapNode = null
+	for raw in Run.map:
+		if (raw as MapGen.MapNode).type == MapGen.NodeType.STATION:
+			st = raw
+			break
+	if not _ok("a station system to arrive at", st != null):
+		return
+	Run.at = st.index
+	st.visited = true
+	SectorScreen._approached_at = st.index
+	var hud := Router.hud
+	# (arrived alongside the station, as a jump in does; the game's own doors, `DockMouth.live`)
+	Router.park_at_station(st)
+	ZoomLadder.force = 1
+	await _map_up()
+	print("  at the station's bay: %s, doors %s" % [Router.at_station(st), ZoomLadder.chosen()])
+	_ok("arrived: the map has no event of its own, the bay is LOCAL's next thing (%s)" % Hints.local_next(),
+		not ShipChoices.open_event_here() and Hints.local_next() == &"dock")
+	await _stall(5.7)
+	_ok("5.7 s: not lit yet", Hints.lit() == &"")
+	await _stall(0.6)
+	_ok("6 s on the map with nothing to light: the LOCAL tab lights (%s)" % Hints.lit(), Hints.lit() == &"local")
+	var peak := 0.0
+	for i in 20:
+		await _stall(0.1)
+		if Hints._mark != null and Hints._mark.rect == hud.tab_rect(&"local"):
+			peak = maxf(peak, Hints._mark.level)
+	_ok("the tab wears the cue look, breathing (peak %.2f)" % peak, peak > 0.8)
+	hud._tab_sector.pressed.emit()
+	await Harness.frames(_tree, 40)
+	await _stall(0.1)
+	_ok("clicked: LOCAL up, the tab's cue used, not counted toward retiring it",
+		Router.current is SectorScreen and Hints.lit() == &"" and Hints.unprompted(&"local") == 0)
+	await _stall(6.3)
+	_ok("then the bay lights (%s)" % Hints.lit(), Hints.lit() == &"dock")
+
+	# a danger tag up: dark
+	Run.fuel = 3
+	Sig.resources_changed.emit()
+	await _map_up()
+	await _stall(6.3)
+	_ok("a danger tag up: the LOCAL tab stays dark (%s)" % Hints.lit(), Hints.lit() == &"")
+	Run.fuel = Run.fuel_cap()
+	Sig.resources_changed.emit()
+	# TUTORIAL OFF: dark
+	Hints.set_tutorial(false)
+	await _map_up()
+	await _stall(6.3)
+	_ok("TUTORIAL OFF: the LOCAL tab stays dark", Hints.lit() == &"")
+	Hints.set_tutorial(true)
+	# done twice before it lit: retired
+	Hints.reset()
+	for i in 2:
+		await _map_up()
+		await _stall(0.5)
+		hud._tab_sector.pressed.emit()
+		await Harness.frames(_tree, 40)
+		await _stall(0.1)
+	_ok("LOCAL clicked twice before the tab lit: retired (%d)" % Hints.unprompted(&"local"), Hints.retired(&"local"))
+	await _map_up()
+	await _stall(8.0)
+	_ok("retired: 8 s on the map, the tab stays dark (%s)" % Hints.lit(), Hints.lit() != &"local")
+	# a system with nothing left on the map or on LOCAL but the bridge: dark
+	Hints.reset()
+	Run.at = n.index
+	SectorScreen._approached_at = n.index
+	OptionTable.ensure(n)
+	for i in n.options.size():
+		if not n.taken.has(MapGen.OPTION_SITE + i):
+			n.taken.append(MapGen.OPTION_SITE + i)
+		n.results[i] = MapGen.R_DONE
+	await _map_up()
+	await _stall(8.0)
+	_ok("no event and only the bridge on LOCAL (%s): the tab stays dark (%s)" % [Hints.local_next(), Hints.lit()],
+		Hints.local_next() == &"" and Hints.lit() == &"")
+	n.taken.clear()
+	n.results.clear()
+	ZoomLadder.force = -1
+
+
+func _map_up() -> void:
+	Router.show_system()
+	await Harness.frames(_tree, 40)
+	await _stall(0.1)
 
 
 # ------------------------------------------------------------------ the hold's new part
