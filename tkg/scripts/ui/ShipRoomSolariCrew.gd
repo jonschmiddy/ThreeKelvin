@@ -44,6 +44,28 @@ var _belly: Dictionary = {}
 var _sil: Dictionary[StringName, Array] = {}
 var _gspark: ShipRoomSolariFx.Sparks
 var _wspark: ShipRoomSolariFx.Sparks
+## the contact ovals drawn so far, by their arguments: [pixels, shades] (`contact`)
+static var _contacts: Dictionary = {}
+## the fettler's ladder, the same every frame: its rects and colours in drawing order
+var _ladder: Array[Rect2] = []
+var _ladder_c := PackedColorArray()
+## the beam's light by the lamp tech's place and facing (`_beam_rects`)
+var _beam_lit: Dictionary[Array, Runs] = {}
+
+
+## 1-px pixels in drawing order, each one after the last in its row and colour widening the last rect instead.
+## Why: docs/why/ShipRoomSolari.md#fx-cost
+class Runs:
+	var rects: Array[Rect2] = []
+	var cols := PackedColorArray()
+
+	func add(x: int, y: int, c: Color) -> void:
+		var n := rects.size()
+		if n > 0 and cols[n - 1] == c and rects[n - 1].position.y == y and rects[n - 1].end.x == x:
+			rects[n - 1] = Rect2(rects[n - 1].position, rects[n - 1].size + Vector2(1, 0))
+			return
+		rects.append(Rect2(x, y, 1, 1))
+		cols.append(c)
 
 
 func _init(r: ShipRoomSolari) -> void:
@@ -188,17 +210,32 @@ func _frame(ci: CanvasItem, look: StringName, fr: int, flip: bool, x: int, y: in
 
 
 ## kit.contact: an oval under a thing's feet, darkest at the foot, its rim ordered-dithered; it only darkens.
+## Its pixels hang only on its arguments, so each oval is worked out once and drawn again pixel for pixel.
 static func contact(ci: CanvasItem, x0: int, x1: int, feet: int, length: int, dark: float) -> void:
-	var cx := (x0 + x1) / 2.0
-	var rx := maxf(2.0, (x1 - x0) / 2.0 + 3.0)
-	var ry := maxf(2.0, float(length))
-	for dy in range(-1, length + 1):
-		var y := feet + dy
-		for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
-			var r := sqrt(pow((x - cx) / rx, 2.0) + pow((dy + 1) / (ry + 1.0), 2.0))
-			var k := clampf(1.0 - r, 0.0, 1.0)
-			if k > 0.35 or (k > 0.0 and ShipRoom.bayer4(x, y) < k / 0.35):
-				B.px(ci, x, y, Color(1.0 - dark * clampf(0.45 + k, 0.0, 1.0), 0, 0, B.SHADE))
+	var key := [x0, x1, feet, length, dark]
+	var hit: Array = _contacts.get(key, [])
+	if hit.is_empty():
+		var at := PackedVector2Array()
+		var cols := PackedColorArray()
+		var cx := (x0 + x1) / 2.0
+		var rx := maxf(2.0, (x1 - x0) / 2.0 + 3.0)
+		var ry := maxf(2.0, float(length))
+		for dy in range(-1, length + 1):
+			var y := feet + dy
+			for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
+				var r := sqrt(pow((x - cx) / rx, 2.0) + pow((dy + 1) / (ry + 1.0), 2.0))
+				var k := clampf(1.0 - r, 0.0, 1.0)
+				if k > 0.35 or (k > 0.0 and ShipRoom.bayer4(x, y) < k / 0.35):
+					at.append(Vector2(x, y))
+					cols.append(Color(1.0 - dark * clampf(0.45 + k, 0.0, 1.0), 0, 0, B.SHADE))
+		if _contacts.size() > 4096:
+			_contacts.clear()
+		hit = [at, cols]
+		_contacts[key] = hit
+	var pts: PackedVector2Array = hit[0]
+	var cs: PackedColorArray = hit[1]
+	for i in pts.size():
+		ci.draw_rect(Rect2(pts[i], Vector2.ONE), cs[i])
 
 
 ## handlers.shadow: the floor row under feet or a wheel darkened, softer at its ends.
@@ -549,18 +586,24 @@ func _frame_strip(ci: CanvasItem, key: StringName, fr: int, x: int, y: int) -> v
 
 ## The fettler on his ladder at the light hull's nose, grinding in bursts, sparks off the wheel.
 func _fettler(ci: CanvasItem, tl: float) -> void:
-	var rail := Color(120.0 / 255.0, 86.0 / 255.0, 52.0 / 255.0, 0.75)
-	var rung := Color(96.0 / 255.0, 68.0 / 255.0, 42.0 / 255.0, 0.75)
-	var n := 388 - 262
-	for i in n + 1:
-		var y := 388 - i
-		var xc := 296 + (288 - 296) * float(i) / n
-		for side: int in [-5, 5]:
-			var x := int(roundf(xc + side))
-			B.px(ci, x, y, rail)
-			B.px(ci, x + (1 if side > 0 else -1), y, Color8(22, 15, 10))
-		if i % 6 == 3:
-			B.px(ci, int(roundf(xc - 4)), y, rung, int(roundf(xc + 4)) - int(roundf(xc - 4)) + 1)
+	if _ladder.is_empty():
+		var rail := Color(120.0 / 255.0, 86.0 / 255.0, 52.0 / 255.0, 0.75)
+		var rung := Color(96.0 / 255.0, 68.0 / 255.0, 42.0 / 255.0, 0.75)
+		var n := 388 - 262
+		for i in n + 1:
+			var y := 388 - i
+			var xc := 296 + (288 - 296) * float(i) / n
+			for side: int in [-5, 5]:
+				var x := int(roundf(xc + side))
+				_ladder.append(Rect2(x, y, 1, 1))
+				_ladder_c.append(rail)
+				_ladder.append(Rect2(x + (1 if side > 0 else -1), y, 1, 1))
+				_ladder_c.append(Color8(22, 15, 10))
+			if i % 6 == 3:
+				_ladder.append(Rect2(int(roundf(xc - 4)), y, int(roundf(xc + 4)) - int(roundf(xc - 4)) + 1, 1))
+				_ladder_c.append(rung)
+	for k in _ladder.size():
+		ci.draw_rect(_ladder[k], _ladder_c[k])
 	var on := grind_on(tl)
 	var fr := grind_frame(tl)
 	_frame_strip(ci, &"welder", fr, GRIND_X - 16, GRIND_FEET - 38)
@@ -637,6 +680,22 @@ func paint_beam_light(ci: CanvasItem, t: float) -> void:
 		shining = shining or absf(tp.x - sx) < 0.5
 	if not shining:
 		return
+	# (it hangs only on where he stands and faces: worked out once there, then drawn again rect for rect)
+	var key := [tp.x, tp.flip]
+	var hit: Runs = _beam_lit.get(key)
+	if hit == null:
+		if _beam_lit.size() > 64:
+			_beam_lit.clear()
+		hit = _beam_rects(tp)
+		_beam_lit[key] = hit
+	for k in hit.rects.size():
+		ci.draw_rect(hit.rects[k], hit.cols[k])
+
+
+## The beam's light in drawing order, a run of one colour along a row one rect: it is added light under the plain
+## canvas shader, so a run is the same pixels added once each.
+func _beam_rects(tp: Pose) -> Runs:
+	var out := Runs.new()
 	var g := beam_geom(tp)
 	var lx := int(roundf(g.x + g.z * 15.0))
 	var ly := int(roundf(g.y + g.w * 15.0))
@@ -654,7 +713,7 @@ func paint_beam_light(ci: CanvasItem, t: float) -> void:
 			var dd := absf(x - cx) / half
 			var kk := 0.30 if dd < 0.45 else (0.13 if dd < 1.0 else 0.0)
 			if kk > 0.0:
-				B.px(ci, x, y, _lit(kk * (1.0 - 0.45 * u)))
+				out.add(x, y, _lit(kk * (1.0 - 0.45 * u)))
 	for y in range(spy - 9, spy + 2):
 		for x in range(spx - 17, spx + 18):
 			if y > _cover(x):
@@ -662,12 +721,15 @@ func paint_beam_light(ci: CanvasItem, t: float) -> void:
 			var dd := Vector2((x - spx) / 16.0, (y - spy) / 6.5).length()
 			var w := 0.9 if dd < 0.38 else (0.5 if dd < 0.72 else (0.22 if dd < 1.0 else 0.0))
 			if w > 0.0:
-				B.px(ci, x, y, _lit(w * 0.45))
+				out.add(x, y, _lit(w * 0.45))
 	for yy in range(ly - 2, ly + 3):
 		for xx in range(lx - 2, lx + 3):
 			var r := Vector2(xx - lx, yy - ly).length()
 			if r > 0.0 and r <= 2.3:
-				B.px(ci, xx, yy, _lit(0.35 if r < 1.5 else 0.15))
+				out.add(xx, yy, _lit(0.35 if r < 1.5 else 0.15))
+	return out
+
+
 
 
 static func _lit(k: float) -> Color:

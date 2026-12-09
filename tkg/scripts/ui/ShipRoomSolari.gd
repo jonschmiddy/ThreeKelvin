@@ -13,6 +13,7 @@ const ARC := Color(0.72, 0.85, 1.0)
 const MAX_POOLS := 32
 const MAX_HULL_LIGHTS := 20
 const FOOT_ROW := 207
+const BANDS := 15
 enum Mode { ROOM, BACK, HULL, FRONT, POST, AIR, BLOOM }
 const SHADERS := {Mode.AIR: preload("res://shaders/ship_room_solari_air.gdshader"),
 	Mode.BLOOM: preload("res://shaders/ship_room_solari_bloom.gdshader")}
@@ -20,6 +21,28 @@ const SHADERS := {Mode.AIR: preload("res://shaders/ship_room_solari_air.gdshader
 var mats: Dictionary[int, ShaderMaterial] = {}
 var _fields: Image = null
 var _fscale: PackedFloat32Array = PackedFloat32Array()
+## the fields' bytes; per field k each byte's value as get_pixel read it, times fscale[k]; each field's byte offset
+var _fbytes := PackedByteArray()
+var _flut := PackedFloat64Array()
+var _fko := PackedInt32Array()
+var _fw := 0
+## a byte's value as an RGBA8 image's get_pixel gives it, per channel (r, g, b, a: 256 each)
+static var _byte_val := PackedFloat64Array()
+## per field cell, its l3 through the furnaces' terms (which change only with `_pour_w`), good while its tag is `_pw_tag`
+var _l3c := PackedVector3Array()
+var _l3c_tag := PackedInt32Array()
+var _pw_tag := 1
+var _pw_last := PackedFloat32Array()
+## this frame's door, arc, grinder and lamp tech weights out of `_lw`, as `l3_at` reads them
+var _dk := 0
+var _dw := 0.0
+var _ai := -1
+var _aw := 0.0
+var _gw := 0.0
+var _ti := -1
+## this frame's pools by 32-cell column band, each band's in `_pools`' order: those that can reach a cell in it
+var _bands: Array[PackedInt32Array] = []
+var _banded := false
 var _sol: Dictionary = {}
 # this frame's light (set by `_light`, read by the hulls' bounce)
 var _pools: Array[PackedFloat32Array] = []
@@ -80,6 +103,7 @@ func _build() -> void:
 	_fields = ft.get_image() if ft != null else null
 	if _fields != null and _fields.is_compressed():
 		_fields.decompress()
+	_field_lut()
 	for m: int in Mode.values():
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADERS.get(m, preload("res://shaders/ship_room_solari.gdshader"))
@@ -205,6 +229,7 @@ func hull_light(x: float, y: float, r: float, col: Color, s: float) -> void:
 
 func _light() -> void:
 	_pools.clear()
+	_banded = false
 	_hull_lights.clear()
 	var fk := PackedFloat32Array()
 	var lip := PackedFloat32Array()
@@ -225,6 +250,9 @@ func _light() -> void:
 		_pour_w[i] = 0.7 * pk
 		pb.append(0.9 + 0.2 * C.hash1([i, int(t * 10.0)]))
 		_bay_light(i, u, pk, pb[i])
+	if _pour_w != _pw_last:
+		_pw_tag += 1
+		_pw_last = _pour_w.duplicate()
 	var op := 0.85 * roar
 	var tl := fposmod(t, C.LOOP)
 	if tl >= 6.0 and tl < 13.6:
@@ -255,6 +283,12 @@ func _light() -> void:
 	_lw = cl.duplicate()
 	_lw[&"door_k"] = door_k
 	_lw[&"door_w"] = op
+	_dk = int(_lw.get(&"door_k", 0))
+	_dw = float(_lw.get(&"door_w", 0.0))
+	_ai = int(_lw.get(&"arc_i", -1))
+	_aw = float(_lw.get(&"arc_w", 0.0))
+	_gw = float(_lw.get(&"grind_w", 0.0))
+	_ti = int(_lw.get(&"tech_i", -1))
 	for m: ShaderMaterial in mats.values():
 		m.set_shader_parameter(&"t_room", t)
 		m.set_shader_parameter(&"lamp_k", lamp_k)
@@ -380,36 +414,107 @@ func _placed() -> void:
 	_bounce()
 
 
-func _f(c: Vector2i, k: int) -> float:
-	var v := _fields.get_pixel(clampi(c.x, 0, 479), clampi(c.y, 0, 269) + (k / 4) * 270)
-	var ch := [v.r, v.g, v.b, v.a]
-	return float(ch[k % 4]) * _fscale[k]
+## The fields read straight from their bytes: field k's value at a byte is the byte as get_pixel gives it (read off
+## an RGBA8 image of every byte) times fscale[k], as get_pixel per channel read it. Why: docs/why/ShipRoomSolari.md#fx-cost
+func _field_lut() -> void:
+	if _fields == null:
+		return
+	# (fields.png imports as RGBA8; were it ever not, its bytes are read as RGBA8)
+	if _fields.get_format() != Image.FORMAT_RGBA8:
+		_fields.convert(Image.FORMAT_RGBA8)
+	if _byte_val.is_empty():
+		var b := PackedByteArray()
+		for v in 256:
+			b.append_array([v, v, v, v])
+		var li := Image.create_from_data(256, 1, false, Image.FORMAT_RGBA8, b)
+		_byte_val.resize(4 * 256)
+		for v in 256:
+			var px := li.get_pixel(v, 0)
+			_byte_val[v] = px.r
+			_byte_val[256 + v] = px.g
+			_byte_val[512 + v] = px.b
+			_byte_val[768 + v] = px.a
+	_flut.resize(32 * 256)
+	_fko.resize(32)
+	_fw = _fields.get_width()
+	for k in 32:
+		_fko[k] = (k / 4) * 270 * _fw * 4 + k % 4
+		var s := _fscale[k]
+		var ch := (k % 4) * 256
+		for v in 256:
+			_flut[k * 256 + v] = _byte_val[ch + v] * s
+	_fbytes = _fields.get_data()
+	_l3c.resize(480 * 270)
+	_l3c_tag.resize(480 * 270)
+	_l3c_tag.fill(0)
 
 
 ## The light (l3, before stepping) at a frame pixel, as the shader sums it (no walkers' shadows).
+## The fields read off their bytes (`_field_lut`), a cell's furnace terms kept while `_pour_w` holds, and the pools
+## that cannot reach the cell skipped: the same sums in the same order.
 func l3_at(x: int, y: int) -> Vector3:
 	if _fields == null:
 		return Vector3.ZERO
 	var c := Vector2i(x / 2, y / 2)
-	var l3 := Vector3(_f(c, 0), _f(c, 1), _f(c, 2)) + _f(c, 29) * Vector3(1.0, 0.78, 0.5)
-	for i in 6:
-		var v := _f(c, 4 + i) + (0.24 + _pour_w[i]) * _f(c, 10 + i)
-		l3 += v * Vector3(FIRE.r, FIRE.g, FIRE.b)
-	var dk := int(_lw.get(&"door_k", 0))
-	if dk > 0:
-		l3 += _f(c, 16 + dk) * float(_lw.get(&"door_w", 0.0)) * Vector3(1.0, 0.93, 0.78)
-	var ai := int(_lw.get(&"arc_i", -1))
-	if ai >= 0:
-		l3 += _f(c, 22 + ai) * float(_lw.get(&"arc_w", 0.0)) * Vector3(0.72, 0.85, 1.0)
-	if float(_lw.get(&"grind_w", 0.0)) > 0.0:
-		l3 += _f(c, 25) * 0.6 * Vector3(FIRE.r, FIRE.g, FIRE.b)
-	var ti := int(_lw.get(&"tech_i", -1))
-	if ti >= 0:
-		l3 += _f(c, 26 + ti) * 0.5 * Vector3(1.0, 0.92, 0.75)
+	var cy := clampi(c.y, 0, 269)
+	var cx := clampi(c.x, 0, 479)
+	var o := (cy * _fw + cx) * 4
+	var fb := _fbytes
+	var lut := _flut
+	var ko := _fko
+	var cell := cy * 480 + cx
+	var l3: Vector3
+	if _l3c_tag[cell] == _pw_tag:
+		l3 = _l3c[cell]
+	else:
+		l3 = Vector3(lut[fb[o]], lut[256 + fb[o + 1]], lut[512 + fb[o + 2]]) \
+			+ lut[7424 + fb[o + ko[29]]] * Vector3(1.0, 0.78, 0.5)
+		for i in 6:
+			var v := lut[(4 + i) * 256 + fb[o + ko[4 + i]]] + (0.24 + _pour_w[i]) * lut[(10 + i) * 256 + fb[o + ko[10 + i]]]
+			l3 += v * Vector3(FIRE.r, FIRE.g, FIRE.b)
+		_l3c[cell] = l3
+		_l3c_tag[cell] = _pw_tag
+	if _dk > 0:
+		l3 += lut[(16 + _dk) * 256 + fb[o + ko[16 + _dk]]] * _dw * Vector3(1.0, 0.93, 0.78)
+	if _ai >= 0:
+		l3 += lut[(22 + _ai) * 256 + fb[o + ko[22 + _ai]]] * _aw * Vector3(0.72, 0.85, 1.0)
+	if _gw > 0.0:
+		l3 += lut[25 * 256 + fb[o + ko[25]]] * 0.6 * Vector3(FIRE.r, FIRE.g, FIRE.b)
+	if _ti >= 0:
+		l3 += lut[(26 + _ti) * 256 + fb[o + ko[26 + _ti]]] * 0.5 * Vector3(1.0, 0.92, 0.75)
 	var p := Vector2(c.x * 2.0 + 0.5, c.y * 2.0 + 0.5)
-	for q in _pools:
+	if not _banded:
+		_band_pools()
+	for qi in _bands[clampi(c.x >> 5, 0, BANDS - 1)]:
+		var q := _pools[qi]
+		# a cell a radius or more off a pool's middle on either axis gets exactly 0 from it (`_sure`, written out)
+		if (absf(p.x - q[0]) >= q[2] or absf(p.y - q[1]) >= q[3]) \
+				and q[2] > 0.0 and q[3] > 0.0 and (q[1] < FOOT_ROW or q[4] > 0.0):
+			continue
 		l3 += _pool_at(p, q) * Vector3(q[8], q[9], q[10])
 	return l3
+
+
+## Which pools reach each band of 32 cells (64 columns; the end bands run on past the frame): left out only where
+## every column in the band is a radius or more off the pool's middle, so `l3_at`'s own test would skip it there.
+func _band_pools() -> void:
+	_bands.resize(BANDS)
+	for b in BANDS:
+		var lo := -INF if b == 0 else 64.0 * b
+		var hi := INF if b == BANDS - 1 else 64.0 * b + 64.0
+		var ids := PackedInt32Array()
+		for qi in _pools.size():
+			var q := _pools[qi]
+			if not _sure(q) or (q[0] - q[2] < hi and q[0] + q[2] > lo):
+				ids.append(qi)
+		_bands[b] = ids
+	_banded = true
+
+
+## Whether `_pool_at` gives exactly 0 a radius or more off the pool's middle on either axis: its radii (and a floor
+## pool's falloff) above 0, so no division there makes an infinity or a NaN.
+static func _sure(q: PackedFloat32Array) -> bool:
+	return q[2] > 0.0 and q[3] > 0.0 and (q[1] < FOOT_ROW or q[4] > 0.0)
 
 
 func _pool_at(p: Vector2, q: PackedFloat32Array) -> float:

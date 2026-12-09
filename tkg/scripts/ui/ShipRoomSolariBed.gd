@@ -17,6 +17,9 @@ const RAMP: Array = [[0.93, Color8(255, 247, 220)], [0.83, Color8(255, 226, 150)
 const PLATE_ROWS: Array[Color] = [Color8(176, 106, 50), Color8(96, 57, 32), Color8(66, 42, 27)]
 const STREAM: Array[Color] = [Color8(255, 253, 240), Color8(255, 238, 186), Color8(255, 194, 92), Color8(236, 124, 42)]
 const CHALK := Color8(232, 228, 214)
+## RAMP's steps and their burning colours, for `metal`
+static var _ramp_h := PackedFloat64Array()
+static var _ramp_c := PackedColorArray()
 
 var _tex: Dictionary[StringName, Texture2D] = {}
 var _jib: Dictionary = {}
@@ -41,9 +44,13 @@ static func px(ci: CanvasItem, x: int, y: int, c: Color, w: int = 1, h: int = 1)
 
 ## A pixel of metal at heat h: its colour off the stepped ramp, and whether it burns.
 static func metal(h: float) -> Color:
-	for e: Array in RAMP:
-		if h >= float(e[0]):
-			return glow(e[1])
+	if _ramp_h.is_empty():
+		for e: Array in RAMP:
+			_ramp_h.append(float(e[0]))
+			_ramp_c.append(glow(e[1]))
+	for i in _ramp_h.size():
+		if h >= _ramp_h[i]:
+			return _ramp_c[i]
 	if h > 0.08:
 		return glow(Color8(86, 44, 30))
 	return Color8(96, 57, 32)
@@ -84,12 +91,22 @@ static func plate_pixels(j: int, u: float, tl: float, n: int) -> Array[PackedCol
 	return out
 
 
+## A run of one burning colour along a row is one rect: a burning pixel is its own colour wherever it is drawn.
+## Why: docs/why/ShipRoomSolari.md#fx-cost
 static func draw_plate(ci: CanvasItem, pix: Array[PackedColorArray], x0: int, y0: int) -> void:
 	for r in pix.size():
-		for c in 20:
+		var row := pix[r]
+		var c := 0
+		while c < 20:
 			var x := x0 + c
+			var w := 1
 			if x >= 0 and x < ShipRoom.W:
-				px(ci, x, y0 + r, pix[r][c])
+				var col := row[c]
+				if col.a == GLOW:
+					while c + w < 20 and x + w < ShipRoom.W and row[c + w] == col:
+						w += 1
+				px(ci, x, y0 + r, col, w)
+			c += w
 
 
 ## Everything on the bed this frame, in show18's order: stacks, moulds and streams, then the jibs.

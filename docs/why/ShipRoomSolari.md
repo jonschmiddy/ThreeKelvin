@@ -75,6 +75,38 @@ furnaces drift embers up; furnace 2's roar throws embers and spill; a plate land
 The quenching plate's steam rolls up the wall in round, lobed puffs with a denser core and a thinner rim (round 15: never the old dither squares), lit warm from the
 plate below and by the room.
 
+## fx-cost
+
+Dec 9: the room ran near 30 fps on an RTX 3070 because its air cost about 23 ms of GDScript a frame (the steam
+13 ms, the motes 7, the smoke 2.5). Every change since keeps the film's pixels exactly: a 900-frame film of the
+whole loop (`ShipRoomShot room=solari frames=900`) is byte-identical before and after (`tools/dev/golden_diff.py`).
+
+- **Hashes once.** A puff's or mote's hashes hang only on its index, so `ShipRoomSolariFx._tables` works them out
+  once with the same `hash1` calls, kept as doubles (a float32 table would round them). The steam's puff loop runs
+  only over the puffs born by now and younger than the longest life (5.6 s); the tests inside are unchanged. The dust
+  keeps only the motes its own position test could ever pass.
+- **The puffs keep Godot's triangulation.** A puff is a 20-gon `draw_colored_polygon` triangulates. Drawing it as a
+  fan from its middle covers the same polygon in theory, but 6 of 900 frames came out different by a few pixels:
+  the ear-clipper's thin triangles rasterise a pixel twice or not at all here and there, and the film has those. So
+  each puff is triangulated with `Geometry2D.triangulate_polygon`, the same call, and only the drawing changes.
+- **One draw for every puff.** A polygon each was a command each, with its own vertex buffer made and freed every
+  frame (about 7 µs a puff, some 530 puffs a frame). The steam's and smoke's puffs go into one triangle array in
+  their drawing order, each vertex carrying its puff's colour: triangles in one draw blend in order, and a colour
+  the same at every vertex of a triangle is that colour, so each pixel blends as before.
+- **`l3_at` without `get_pixel`.** `_f` read a pixel per channel and built an Array each time (about 25 µs a call,
+  500 calls a frame). The fields are RGBA8, so their bytes are read straight, through a table of each byte's value as
+  `get_pixel` gives it (made by `get_pixel` on an image of every byte) times `fscale[k]`: the same doubles. A cell's
+  sum through the furnaces' terms is kept until `_pour_w` changes (only as a pour steps up or ends). The pools are
+  banded by 64 columns and a pool skipped where every column is a radius or more off its middle, which is exactly
+  where `_pool_at` gives 0 (and adding a zero vector changes nothing).
+- **The bed's burning runs.** A burning pixel (alpha `GLOW`) is drawn its own colour wherever it is
+  (`ship_room_solari.gdshader`, BACK), so a run of one burning colour along a plate row is one rect, the same pixels.
+  The lit pixels stay one rect each: they read the light at their own interpolated position.
+- **The crew's still things worked out once.** A contact oval hangs only on its arguments, the fettler's ladder on
+  nothing, the lamp tech's beam light on where he stands and faces: each is worked out once and its rects drawn again
+  in the same order. The beam's light is added under the plain canvas shader, so a run of one colour along a row is
+  one rect there too.
+
 ## walker-shadows
 
 Round 20 (show20, Jon: "This guy's shadow is weird"): the front-lane walkers had thrown a hard cell-grid wedge from
