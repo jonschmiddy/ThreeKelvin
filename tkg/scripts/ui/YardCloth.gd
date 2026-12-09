@@ -67,6 +67,9 @@ var _fb := PackedVector4Array()
 var _fc := PackedVector4Array()
 var _lv := PackedVector4Array()
 var _rc := PackedVector4Array()
+## Each light's level this frame (`levels`), and the rigs' light it gives (the chains and rods follow the lamps).
+var _lf := PackedFloat32Array()
+var _rig := PackedVector3Array()
 var _air := YardClothAir.new()
 var _sh := {}
 
@@ -245,6 +248,8 @@ func _relight(id: StringName) -> void:
 	YardClothMesh.light_uniforms(_room, _lit_mat, _show_mat, _wall_mats, _n)
 	_lv.resize(16)
 	_rc.resize(8)
+	_rig = PackedVector3Array(_room.rig)
+	_rig.resize(7)
 	_frame_light()
 
 
@@ -298,19 +303,41 @@ func _step(g: int) -> void:
 func _frame_light() -> void:
 	if _room == null:
 		return
-	var k := yard.room.lamp_k if yard.room != null else 1.0
-	if room_id == &"old" and yard.room != null:
-		k *= ShipRoomOld.lamp_at(fmod(yard.room.t, ShipRoomOld.LAMP))
+	_lf = levels(_room, yard.room, t_sim)
 	var ri := 0
 	for i in _room.lights.size():
 		var L := _room.lights[i]
-		var f := YardClothLight.fire_at(L, t_sim) * (k if L.point else 1.0)
+		var f := _lf[i]
 		_lv[i] = Vector4(L.vw.x, L.vw.y, f, 0.0)
 		if L.rim > 0.0 and ri < 8:
 			_rc[ri] = Vector4(L.col.x, L.col.y, L.col.z, L.rim * f)
 			ri += 1
 	_lit_mat.set_shader_parameter(&"lv", _lv)
 	_show_mat.set_shader_parameter(&"rc", _rc)
+	# the chains and rods in the lamps' light as it is now: dark with the Old hangar's lamp out (Jon, Dec 8)
+	# Why: docs/why/YardBanner.md#rig-light
+	var changed := false
+	for b in _n:
+		var v := YardClothLight.rig_at(_room, _bx[b], _lf)
+		if v != _rig[b]:
+			_rig[b] = v
+			changed = true
+	if changed:
+		_show_mat.set_shader_parameter(&"rig", _rig)
+
+
+## Each of `r`'s lights' level at the cloth's clock `t`: a furnace's flicker, and every lamp's launch stutter and,
+## in the Old hangar (`room`), its sodium lamp failing as the room's own does.
+static func levels(r: YardClothLight.Room, room: ShipRoom, t: float) -> PackedFloat32Array:
+	var k := room.lamp_k if room != null else 1.0
+	if room is ShipRoomOld:
+		k *= ShipRoomOld.lamp_at(fmod(room.t, ShipRoomOld.LAMP))
+	var out := PackedFloat32Array()
+	out.resize(r.lights.size())
+	for i in r.lights.size():
+		var L := r.lights[i]
+		out[i] = YardClothLight.fire_at(L, t) * (k if L.point else 1.0)
+	return out
 
 
 func _input(e: InputEvent) -> void:

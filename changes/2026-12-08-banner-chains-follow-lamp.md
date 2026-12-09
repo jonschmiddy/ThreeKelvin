@@ -1,0 +1,1 @@
+- **Fixed** — in the locked hall, the middle banner's chains go dark when the lamp fails and flicker back with it.

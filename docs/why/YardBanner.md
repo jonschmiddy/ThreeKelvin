@@ -153,3 +153,14 @@ window size, up to the shell's half-pixel rounding. The lamp moved to 480 with i
 follows the row reads it from `BANNER_X` (the cloth's meshes, the shown picture's banner per column, the gust's
 start 18 px left of the first banner, the lights' fit). `YardBannerTest` checks the spacing, the centring and the
 lamp over the middle banner.
+
+## rig-light
+
+Jon, Dec 8: "When the light goes off, the strings holding the redline banner are still lit." The cloth took each
+light at its level every frame (`lv`, the Old hangar's lamp failing with the room's, a furnace's flicker, a launch's
+stutter), but the rig (the chains and the rod) took the page's setRoom light once, every light steady
+(`YardClothLight.fit`'s `rig`), so REDLINE's chains under the sodium lamp stayed lit through every outage. The rig's
+light is now worked out each frame from the same levels (`YardCloth.levels`, `YardClothLight.rig_at`), still exposed
+and stepped in tenths, and sent only when a step changes: with the lamp out every banner's rig takes the room's
+ambient alone, as dark as the rest, and it follows the lamp through each flicker and stutter back on.
+`YardBannerTest` checks it over the lamp's whole 30 s cycle.
