@@ -220,6 +220,14 @@ func _run() -> void:
 			await _scene_heat()
 		"hull":
 			await _scene_hull()
+		"beat":
+			await _scene_beat()
+		"salvage":
+			await _scene_salvage()
+		"deck":
+			await _scene_deck()
+		"coop":
+			await _scene_coop()
 	await _wait(1.0)
 	_finish()
 
@@ -808,3 +816,184 @@ func _scene_hull() -> void:
 	_mark("attrs", {rect = str(at)})
 	await _glide(Vector2(at.end.x + 30.0, at.get_center().y).round(), 0.8)
 	await _wait(6.0)
+
+
+# ------------------------------------------------------------------ Dec 8: four more moments
+
+## The cards played till none can be paid for, the pointer resting off them.
+func _spend(sc: SectorScreen, cb: Combat) -> void:
+	var guard := 0
+	while guard < 8:
+		guard += 1
+		var pick := _lit_card(sc, cb)
+		if pick < 0:
+			pick = Policy.new().best_card(cb)
+		if pick < 0:
+			break
+		await _play(sc, cb, pick)
+		await _until(func() -> bool: return Hints.hand_settled(sc), 6.0)
+		await _wait(0.6)
+	await _rest(Vector2(470, 250))
+
+
+## Out of energy: END TURN alone lit, look A (the game's), then look B (the harness flips the
+## switch), then the press: your own cost (the harness sets heat past the cap), the beat, the shots.
+func _scene_beat() -> void:
+	var sc := await _first_fight()
+	var cb: Combat = Router.combat
+	_mark("fight")
+	# (its next move an attack, so the press has shots to show)
+	var e: Combat.EnemyState = cb.enemies[0]
+	for it: IntentData in e.template.loop:
+		if it.damage > 0:
+			e.intent = it
+			break
+	Sig.enemy_changed.emit()
+	_mark("harness_intent", {damage = e.intent.damage})
+	await _spend(sc, cb)
+	Run.heat = Run.heat_cap() + 2
+	Sig.resources_changed.emit()
+	_mark("harness_heat", {heat = Run.heat, cap = Run.heat_cap(), text = sc._end_button.text})
+	await _until(func() -> bool: return sc.end_lit(), 4.0)
+	_mark("look_a", {lit = sc.end_lit()})
+	await _wait(5.0)
+	SectorScreen.end_look = SectorScreen.EndLook.LIT
+	sc._only_on = false
+	_mark("harness_look_b")
+	await _wait(6.0)
+	# (the brace a card gave would soak the shot: taken off, so the hull shows it land)
+	cb.block = 0
+	cb.brace = 0
+	Sig.player_combat_state_changed.emit()
+	_mark("harness_no_brace")
+	var er := sc._end_button.get_global_rect()
+	await _glide(er.get_center().round(), 0.6)
+	await _wait(0.4)
+	_mark("press", {hull = Run.hp, heat = Run.heat, cost = sc._end_button.text})
+	await _click(sc._end_button, "END TURN")
+	_mark("pressed")
+	await _rest(Vector2(780, 400))
+	await _until(func() -> bool: return not sc._hold and not sc._playing, 10.0)
+	_mark("enemy_done", {hull = Run.hp, heat = Run.heat})
+	await _wait(3.0)
+	SectorScreen.end_look = SectorScreen.EndLook.SOLID
+
+
+## A wreck with three parts and a pile with one (both put there by the harness): SECTOR LOOT on
+## LOCAL's tag, then the wreck opened, each part taken, DONE, the tag back counted.
+func _scene_salvage() -> void:
+	await _launch(false)
+	# (the start is no system with a SECTOR LOOT door: the ship moved to the first that is)
+	for raw in Run.map:
+		var m: MapGen.MapNode = raw
+		if m.type == MapGen.NodeType.SYSTEM and not m.cleared and m.region != MapGen.Region.FAUNA:
+			Run.at = m.index
+			m.visited = true
+			SectorScreen._approached_at = m.index
+			break
+	var n := Run.node_at()
+	_mark("harness_moves", {system = MapGen.star_name(n)})
+	var wreck := Run.new_wreck(n, DB.enemies[&"cutter"])
+	var ids := DB.modules.keys()
+	ids.sort()
+	for id in ids:
+		var t: ModuleData = DB.modules[id]
+		if not t.starter_only and wreck.items.size() < 3 and (wreck.items.is_empty() or t.slot != (wreck.items[-1] as ModuleData).slot):
+			wreck.items.append(t.duplicate(true))
+	var pile := Run.sector_jetsam(n, true)
+	pile.items.append(MaterialData.of(MaterialTable.all()[2]))
+	Router.show_local()
+	await _until(func() -> bool:
+		var s := Router.current as SectorScreen
+		return s != null and s.cutaway_ready(), 30.0)
+	var sc := Router.current as SectorScreen
+	_mark("harness_wreck", {parts = wreck.items.size(), pile = pile.items.size()})
+	await _wait(3.0)
+	var door := LocalTag.word_on(sc, "SectorLoot")
+	_mark("tag", {says = door.verb if door != null else "none"})
+	var sl: EnemySlot = sc._view.wreck_slot(wreck)
+	await _click_at(sl.get_global_rect().get_center(), "the wreck")
+	await _until(func() -> bool: return sc._transfer != null and sc._transfer.settled(), 4.0)
+	await _wait(1.5)
+	await _take_loot(sc._transfer)
+	await _wait(1.5)
+	if sc._transfer != null:
+		await _click(Harness.button_with_text(sc._transfer, "DONE"), "DONE (the wreck)")
+	await _until(func() -> bool: return sc._transfer == null, 4.0)
+	await _rest(Vector2(560, 330))
+	await _wait(1.0)
+	door = LocalTag.word_on(sc, "SectorLoot")
+	_mark("tag_back", {says = door.verb if door != null else "none"})
+	await _wait(3.0)
+
+
+## Your ship opened (a malfunction lodged by the harness): the deck's stack by DONE, pointed at,
+## the deck spread over the picture; the pointer away, put back.
+func _scene_deck() -> void:
+	var sc := await _launch(false)
+	var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
+	Run.dross = junk
+	_mark("harness_malfunction", {id = String(junk[0])})
+	await _wait(1.5)
+	await _click_at(sc._view.ship_view().get_global_rect().get_center(), "your ship")
+	await _until(func() -> bool: return sc._cutaway != null and sc._cutaway.t >= 0.98, 6.0)
+	var cut := sc._cutaway
+	await _wait(2.5)
+	_mark("at_rest", {cards = cut._deck_stack.n, line = cut._mount_line.text})
+	await _glide(cut._deck_stack.get_global_rect().get_center().round(), 0.9)
+	await _wait(0.3)
+	if not cut._deck_strip.visible:
+		cut._deck_stack.mouse_entered.emit()
+		_mark("harness_hover", {why = "a pushed pointer did not enter the stack"})
+	_mark("spread", {shown = cut._deck_strip.visible, cards = cut._deck_strip.count()})
+	await _wait(7.0)
+	await _glide(Vector2(560, 120), 0.8)
+	if cut._deck_strip.visible:
+		cut._deck_stack.mouse_exited.emit()
+		_mark("harness_unhover")
+	_mark("put_away", {shown = cut._deck_strip.visible})
+	await _wait(2.5)
+
+
+## A shared fight with the host's half played by the harness (one window cannot fly two ships):
+## END TURN pressed, your cost at once, WAIT while the others finish, then the enemy's swing arrives
+## and is held: the beat, then its shots.
+func _scene_coop() -> void:
+	var sc := await _first_fight()
+	var cb: Combat = Router.combat
+	cb.shared = SharedFight.new()
+	cb.shared.turn = cb.turn
+	cb.shared_at = Run.at
+	_mark("harness_shared")
+	await _spend(sc, cb)
+	Run.heat = Run.heat_cap() + 2
+	Sig.resources_changed.emit()
+	_mark("harness_heat", {heat = Run.heat, cap = Run.heat_cap()})
+	# (the brace a card gave would soak the swing: taken off, so the hull shows it land)
+	cb.block = 0
+	cb.brace = 0
+	Sig.player_combat_state_changed.emit()
+	_mark("harness_no_brace")
+	await _wait(2.0)
+	await _click(sc._end_button, "END TURN")
+	_mark("pressed", {hull = Run.hp, heat = Run.heat, waiting = cb.waiting})
+	await _rest(Vector2(780, 400))
+	await _wait(2.5)
+	var pick := 0
+	var e: Combat.EnemyState = cb.enemies[0]
+	for i in e.template.loop.size():
+		if (e.template.loop[i] as IntentData).damage > 0:
+			pick = i
+			break
+	_mark("harness_swing")
+	cb._on_swing(Run.at, 0, SharedFight.Pick.LOOP, pick)
+	cb.block = 0
+	cb.turn += 1
+	cb.shared.turn = cb.turn
+	cb.waiting = false
+	cb.begin_turn()
+	await _until(func() -> bool: return not sc._hold and not sc._playing, 10.0)
+	_mark("enemy_done", {hull = Run.hp})
+	await _wait(3.0)
+	cb.shared = null
+	cb.shared_at = -1
