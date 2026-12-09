@@ -197,6 +197,8 @@ the cloth drawn in to a neck and swelling into a seed pod, open pores in a soft 
 from the code. Probate's torn, "I want more tattered": three versions of the one idea, rags (six, three of the
 rips right through), frayed (deep rips, the ends running out into threads) and burnt (holes eaten through the
 lower cloth). A hole is only the mask's: the cloth's links run under it, so a hole moves with its cloth.
+Jon picked, Dec 9: "Calyx Bite", "Probate Frayed", "Verity Tassles (Let's iterate on this,, they currently
+look off, but I like the idea)".
 
 **The silhouette** (`YardFeet.inside`, one mask a foot, built once a session) is what every picture of the banner
 reads: the flat cloth, its outline and Korvan's trim (`YardBanner`), the click area (`on_cloth`, so the moving

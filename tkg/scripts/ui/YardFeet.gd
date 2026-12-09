@@ -7,15 +7,15 @@ extends RefCounted
 ## Why: docs/why/YardBanner.md#feet
 
 ## THE PICK: one line a manufacturer. Any foot in `CUTS` goes; `IDEAS` holds each one's. Jon, Dec 9: Korvan
-## today's fork (its tails now free), Solari C, Probate A, Redline A, Cygnet A; Verity and Calyx redone.
+## today's fork (its tails now free), Solari C, Redline A, Cygnet A; then Calyx bite, Probate frayed, Verity tassels.
 const FOOT := {
 	&"korvan": &"guidon",
 	&"solari": &"starray",
-	&"probate": &"torn",
+	&"probate": &"frayed",
 	&"redline": &"raked",
 	&"verity": &"tassels",
 	&"cygnet": &"swarm",
-	&"calyx": &"pod",
+	&"calyx": &"bite",
 }
 ## Each manufacturer's ideas, from its own world (docs/why/YardBanner.md#feet); Probate's last three are its
 ## torn made more tattered (Jon, Dec 9: "I want more tattered").
