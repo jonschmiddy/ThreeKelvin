@@ -681,6 +681,7 @@ func _check_perk_rows() -> void:
 		await _settle()
 	await _check_name_plate()
 	await _check_perk_scroll()
+	await _check_spacing()
 
 
 ## THE PERKS' SAFETY NET (Jon, Dec 9: "if it gets SUPER long or busy .. we can have a scroll section for the
@@ -776,6 +777,49 @@ func _check_keys(wname: String, cut: CutawayView) -> void:
 	_ok("%s: and goes when its time is up" % wname, not cut._say.visible and not cut._gap_a._covered)
 
 
+## THE SPACING IDEAS (Jon, Dec 9: "dynamically scale the sections"), each on Korvan's light and medium and the fullest
+## Probate: nothing on the panel over anything else, DONE on it; B's gaps at most `GAP_CAP` and the panel ending under
+## DONE; A and C no hole over DONE; C's hold half as big again only where it fits. Why: docs/why/CutawayView.md#left-panel
+func _check_spacing() -> void:
+	for idea: StringName in [&"A", &"B", &"C"]:
+		CutawayView.spacing = idea
+		for c in [["light", HullData.Weight.LIGHT, 0, &"korvan"], ["medium", HullData.Weight.MEDIUM, 0, &"korvan"],
+				["fullest", HullData.Weight.HEAVY, 3, &"probate"]]:
+			var wname := "%s %s" % [idea, c[0]]
+			seed_run(4242)
+			Run.start_new_run(c[3], int(c[1]))
+			Run.fit_chassis(c[3], c[1] as HullData.Weight, int(c[2]))
+			var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
+			Run.dross = junk
+			var host := Control.new()
+			host.size = Vector2(960, 491)
+			_tree.root.add_child(host)
+			var cut := CutawayView.open_over(host, null)
+			for i in 4:
+				await _tree.process_frame
+			var left := cut._hold_panel.get_global_rect()
+			var clash := _panel_clash(cut)
+			var hc := cut._hold_panel.get_child(0) as VBoxContainer
+			var sp := hc.get_child(hc.get_child_count() - 2) as Control
+			var grown := cut._hold.scale.x > 1.0
+			var hold_fits := cut._hold.custom_minimum_size.x * cut._hold.scale.x <= left.size.x - 20.0
+			var ok := clash.is_empty() and left.encloses(cut._done.get_global_rect()) and sp.size.y < 3.0 and hold_fits \
+				and cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5
+			if idea == &"B":
+				ok = ok and cut._gap_a.gap <= CutawayView.GAP_CAP and left.size.y <= host.size.y + 0.5
+			# (a light's four columns at 60 px are 240, the panel's own width in the game's type; headless type sets
+			# the panel narrower, so the hold grows here only where it fits that)
+			var room := cut._hold.custom_minimum_size.x * CutawayView.HOLD_GROWN <= hc.get_combined_minimum_size().x
+			if idea == &"C":
+				ok = ok and (grown == room or c[0] != "light") and (not grown or c[0] == "light")
+			_ok("%s: gaps %d px, panel %d tall, hold %s, nothing over anything (%s)" % [wname, cut._gap_a.gap, left.size.y,
+				"grown" if grown else "as it was", clash.slice(0, 3) if not clash.is_empty() else "clear"], ok)
+			cut.queue_free()
+			host.queue_free()
+			await _settle()
+	CutawayView.spacing = &""
+
+
 ## DONE's row, the panel's last.
 func _foot_of(cut: CutawayView) -> Node:
 	return cut._done.get_parent()
@@ -796,13 +840,21 @@ func _check_name_plate() -> void:
 	for i in 4:
 		await _tree.process_frame
 	var pen := cut._pencil
-	_ok("the name is set at twice the small type (%d) and the pencil at a whole 2x (k %d, %s)" % [
-		cut._name.get_theme_font_size(&"font_size"), pen.k, pen.custom_minimum_size],
-		cut._name.get_theme_font_size(&"font_size") == UITheme.FS_BODY * 2 and UITheme.FS_BODY * 2 == UITheme.FS_HEAD
-		and pen.k == 2 and pen.custom_minimum_size == Vector2((ShipScreen.NameEdit.ART + ShipScreen.NameEdit.PAD_X * 2.0) * 2.0,
-		ShipScreen.NameEdit.ART * 2.0))
-	var at := pen.get_global_rect().position
-	_ok("the pencil stands on whole pixels, so its doubled art stays crisp (%s)" % at, at == at.round())
+	# the mark as tall as the name's capitals, their top and bottom its own (Jon, Dec 9: "the same height as the
+	# name"), on whole pixels; its box no smaller than the 2x one's, to hit
+	var nf := cut._name.get_theme_font(&"font")
+	var nfs := cut._name.get_theme_font_size(&"font_size")
+	var base := cut._name.global_position.y + nf.get_ascent(nfs) + ShipScreen.NameEdit.CAP_SINK
+	var cap := roundf(float(nfs) * ShipScreen.NameEdit.CAP_RATIO)
+	var art := pen.art_rect()
+	var art_g := Rect2(pen.global_position + art.position, art.size)
+	_ok("the name is set at twice the small type (%d); the pencil's mark %s, the capitals %d px from %d to %d" % [nfs,
+		art_g, int(cap), int(base - cap), int(base)], nfs == UITheme.FS_BODY * 2 and UITheme.FS_BODY * 2 == UITheme.FS_HEAD
+		and pen.caps_of == cut._name and is_equal_approx(art_g.size.y, cap) and is_equal_approx(art_g.size.x, cap)
+		and is_equal_approx(art_g.position.y, base - cap) and is_equal_approx(art_g.end.y, base)
+		and art_g.position == art_g.position.round() and art_g.position.x > cut._name.get_global_rect().end.x)
+	_ok("its box is still the size it was to hit (%s)" % pen.size, pen.size.x >= CutawayView.PENCIL_HIT.x
+		and pen.size.y >= CutawayView.PENCIL_HIT.y)
 	# every hull's own name, whole, the pencil after it, both inside the panel
 	var cut_short: Array[String] = []
 	var widest := ""
@@ -885,7 +937,7 @@ func _check_deck() -> void:
 			and block.get_index() == cut._attrs.get_index() + 1 and cut._mount_line.get_parent() == st.get_parent()
 			and lines.position.x >= st.get_global_rect().end.x + CutawayView.DECK_SEP - 0.5 and left.encloses(st.get_global_rect())
 			and st.get_global_rect().position.y >= cut._attrs.get_global_rect().end.y + CutawayView.DECK_AIR - 0.5
-			and cut._done.get_parent().get_child_count() == 1 and cut._gap_a.get_index() == cut._hold.get_index() + 1)
+			and cut._done.get_parent().get_child_count() == 1 and cut._gap_a.get_index() == cut._hold_box.get_index() + 1 and cut._hold.get_parent() == cut._hold_box)
 		_ok("%s: it and the mounts' lines count the deck a fight deals, the malfunction in it (%d, %s)" % [wname, want,
 			cut._mount_line.text.replace("\n", " / ")], st.n == want and strip.count() == want
 			and cut._mount_line.text.contains("\n%d CARDS\n" % want) and want == Run.deck_size() and want == _grants() + 1)

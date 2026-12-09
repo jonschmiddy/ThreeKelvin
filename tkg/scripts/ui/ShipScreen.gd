@@ -1120,18 +1120,17 @@ class NameEdit extends Button:
 	## otherwise.
 	## Why: docs/why/ShipScreen.md#name-plate
 	var _drop: float = 0.0
-	## Whole-pixel scale: 1 beside the refit header's FS_HEAD name, 2 beside your cutaway's doubled name
-	## (Jon, Dec 9). Its box is as tall as the mark, so it adds no height to the name's row.
+	## The name it follows (`follow`): the mark then as tall as that name's capitals, their top and bottom its own,
+	## redrawn at that size (Jon, Dec 9: "the text change icon can be the same height as the name").
 	## Why: docs/why/ShipScreen.md#name-plate
-	var k := 1
+	var caps_of: Label = null
+	## How far under `get_ascent` the capitals' ink ends.
+	const CAP_SINK := 1.0
 
-	func _init(scale_k: int = 1) -> void:
-		k = maxi(1, scale_k)
+	func _init() -> void:
 		focus_mode = Control.FOCUS_NONE
 		flat = true
 		custom_minimum_size = Vector2(ART + PAD_X * 2.0, ART + PAD_Y * 2.0)
-		if k > 1:
-			custom_minimum_size = Vector2((ART + PAD_X * 2.0) * k, ART * k)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var f := UITheme.pixel_font()
 		var asc := f.get_ascent(UITheme.FS_HEAD)
@@ -1144,24 +1143,42 @@ class NameEdit extends Button:
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
 
+	## Beside `name`, its mark the height of its capitals; the box keeps `hit` to click.
+	func follow(name: Label, hit: Vector2) -> void:
+		caps_of = name
+		custom_minimum_size = hit
+		name.item_rect_changed.connect(queue_redraw)
+		item_rect_changed.connect(queue_redraw)
+
+	## The mark's square, in this box's own pixels.
+	func art_rect() -> Rect2:
+		if caps_of == null:
+			return Rect2(Vector2((size.x - ART) * 0.5, (size.y - ART) * 0.5 + _drop).floor(), Vector2(ART, ART))
+		var f := caps_of.get_theme_font(&"font")
+		var fs := caps_of.get_theme_font_size(&"font_size")
+		var cap := roundf(float(fs) * CAP_RATIO)
+		# the capitals stand on the baseline, `get_ascent` below the label's top and one pixel more (Silkscreen's
+		# ink, measured in a still: the mark sat a row above the letters without it)
+		var base := caps_of.global_position.y - global_position.y + f.get_ascent(fs) + CAP_SINK
+		return Rect2(Vector2(PAD_X, roundf(base - cap)), Vector2(cap, cap))
+
 	func _draw() -> void:
 		# Grey until pointed at: it is an action, so rest stays out of the masthead and lights
 		# ember on hover.
 		var hot := is_hovered()
 		var edge := UITheme.ICE if hot else UITheme.COLD.darkened(REST_DIM)
 		var mark := UITheme.EMBER if hot else UITheme.COLD.darkened(REST_DIM)
-		var o := Vector2((size.x - ART * k) * 0.5,
-			(size.y - ART * k) * 0.5 + _drop).floor()
-		# drawn at 1x, scaled by a whole number from a whole-pixel corner: crisp at any `k`
-		draw_set_transform(o, 0.0, Vector2(k, k))
-		o = Vector2.ZERO
+		var r := art_rect()
+		var o := r.position
+		var a := r.size.x
 		# Four rects, not an unfilled `draw_rect`: its float width can land on half a pixel.
-		draw_rect(Rect2(o, Vector2(ART, 1)), edge, true)
-		draw_rect(Rect2(o + Vector2(0, ART - 1), Vector2(ART, 1)), edge, true)
-		draw_rect(Rect2(o, Vector2(1, ART)), edge, true)
-		draw_rect(Rect2(o + Vector2(ART - 1, 0), Vector2(1, ART)), edge, true)
+		draw_rect(Rect2(o, Vector2(a, 1)), edge, true)
+		draw_rect(Rect2(o + Vector2(0, a - 1), Vector2(a, 1)), edge, true)
+		draw_rect(Rect2(o, Vector2(1, a)), edge, true)
+		draw_rect(Rect2(o + Vector2(a - 1, 0), Vector2(1, a)), edge, true)
 		# Two unequal bars read as a name over its subtitle, not a gauge; the pair sits centred as
-		# a block.
+		# a block (at ten, one row higher: 3 and 5).
 		# Why: docs/why/ShipScreen.md#name-plate
-		draw_rect(Rect2(o + Vector2(2, 4), Vector2(7, 1)), mark, true)
-		draw_rect(Rect2(o + Vector2(2, 6), Vector2(5, 1)), mark, true)
+		var y := 4.0 if a >= ART else 3.0
+		draw_rect(Rect2(o + Vector2(2, y), Vector2(a - 4, 1)), mark, true)
+		draw_rect(Rect2(o + Vector2(2, y + 2), Vector2(a - 6, 1)), mark, true)

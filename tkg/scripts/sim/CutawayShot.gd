@@ -135,6 +135,8 @@ func _run() -> void:
 	if Harness.arg("scrapover") != "":
 		var free := Run.cargo_slots() - Run.cargo_used()
 		Run.store_scrap(Run.scrap_room() + free * ScrapPile.SMALL_CAP + int(Harness.arg("scrapover")))
+	# `spacing=A|B|C`: the left panel's spacing idea (`CutawayView.spacing`, Jon, Dec 9)
+	CutawayView.spacing = StringName(Harness.arg("spacing", ""))
 	# `dross=N`: N malfunctions lodged in the deck, as a fight leaves them (the panel's MALFUNCTIONS line)
 	if Harness.arg("dross") != "":
 		var junk: Array[StringName] = []
@@ -192,6 +194,7 @@ func _run() -> void:
 	await _frames(40)
 	_still("02_open")
 	print("cutawayshot: left panel %dx%d, gaps %d %d %d, name %s" % [cut._hold_panel.size.x, cut._hold_panel.size.y, cut._gap_a.gap, cut._gap_b.gap, cut._gap_c.gap, cut._name.text])
+	print("cutawayshot: name at %s, pencil %s, its mark %s" % [cut._name.get_global_rect(), cut._pencil.get_global_rect(), cut._pencil.art_rect()])
 	# `toast`: the hold's "no room" toast, over the gap under the hold grid, for `02_toast`
 	if "toast" in _args:
 		cut._toast("NO ROOM IN THE HOLD FOR MINING LASER", true)

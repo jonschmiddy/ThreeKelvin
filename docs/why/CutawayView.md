@@ -174,10 +174,9 @@ That way all the sections get more space. Way more space to breathe." and
   ...") use the same spot and win over the keys while they last. F flips a
   part fitted on the hull under the pointer, not the one in hand, so while a
   part is carried only R does anything.
-- THE NAME is FS_HEAD, twice the panel's FS_BODY, and the pencil is
-  `NameEdit.new(2)`: its eleven art pixels drawn through a whole 2x transform
-  from a whole-pixel corner, so it stays crisp, its box as tall as the mark
-  (22 px). The widest hull name, MEDIUM FRAME, is 125 px of the panel's 260.
+- THE NAME is FS_HEAD, twice the panel's FS_BODY, and the pencil's mark
+  is as tall as its capitals, ten pixels redrawn at that size
+  (`NameEdit.follow`), its box 34x22 to hit. The widest hull name, MEDIUM FRAME, is 125 px of the panel's 260.
   A name of your own can be 24 letters (`ShipScreen.NAME_MAX`), wider than
   the panel at this size: `_fit_name` sizes the name to what the rest of the
   panel leaves beside the pencil and cuts it with dots, so the name never
@@ -190,6 +189,20 @@ most) nothing scrolls and no bar shows. Only where the rows would leave the
 three gaps under `SCROLL_AT` px each does `_fit_gaps` shorten it; the rest then
 scroll under the wheel with the theme's thin `VScrollBar`, every row still
 there and still its hover. `-- cutawaytest perks` forces eight.
+
+SPACING, three ideas on trial (Jon, Dec 9: "Is it possible to dynamically
+scale the sections so there aren't lots of dead space in between the
+sections?"): `CutawayView.spacing` picks one, "" (today, the default) until he
+does. All three cap the gaps at `GAP_CAP` (14 px) where the panel has height to
+spare; the fullest panel (Probate's heavy S with a malfunction, 11 px gaps in
+the game's type) is the same in all of them. A: `_spread` hands the spare round
+the sections a pixel at a time (`_grow_step`: taller gauge rows through
+`AttrBlock.grow`, taller perk rows, more air over the deck block), then the hold
+as C does. B: `_panel_h` ends the panel under DONE. C: `_grow_hold` scales the
+hold's cells to 60 px (`HOLD_GROWN`), whole pixels, only where they fit the
+panel's width, which is a light hull's four columns alone. The hold sits in
+`_hold_box`, a plain Control, because a container resets its child's scale;
+`_fit_hold_box` gives the holder the scaled size.
 
 The ship for sale (`YardSaleView`) shares the perk rows, so its rules moved
 to the rows' hovers too, its name is FS_HEAD beside FOR SALE, and its spare

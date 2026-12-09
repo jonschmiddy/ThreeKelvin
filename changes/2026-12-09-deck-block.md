@@ -1,1 +1,1 @@
-- **Changed** — your ship's panel: the deck's stack of cards, with its maker's emblem, now sits beside the mounts and card counts. "R TURNS · F FLIPS" shows only while you hold a part.
+- **Changed** — your ship's panel: the deck's stack of cards, with its manufacturer's emblem, now sits beside the mounts and card counts. "R TURNS · F FLIPS" shows only while you hold a part.

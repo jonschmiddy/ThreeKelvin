@@ -64,6 +64,12 @@ func setup(rows: Array[Dictionary], accent: Color = UITheme.CHILL,
 		add_child(_build_row(a))
 	set_values(rows)
 
+## Each row's cells `px` taller (`CutawayView.spacing` A, Dec 9); the caller spaces the rows.
+func grow(px: int) -> void:
+	for c in _rows:
+		c.tall = px
+
+
 func _build_row(a: Dictionary) -> Control:
 	# Two boxes: a row in a VBox is panel-wide, so one box made the tooltip fire from empty
 	# space.
@@ -153,6 +159,12 @@ class Cells extends Control:
 	## up.
 	var base: int = 0
 	var accent: Color = UITheme.CHILL
+	## Extra pixels of height on every cell (`AttrBlock.grow`).
+	var tall := 0:
+		set(v):
+			tall = v
+			custom_minimum_size.y = AttrBlock.CELL.y + v
+			queue_redraw()
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(
@@ -166,7 +178,7 @@ class Cells extends Control:
 	func _draw() -> void:
 		# Same optical +1 as BoxGauge: Silkscreen's caps sit high in the line box,
 		# so a mathematically centred cell reads above the label beside it.
-		var y: float = floor((size.y - AttrBlock.CELL.y) * 0.5) + 1.0
+		var y: float = floor((size.y - _cell().y) * 0.5) + (1.0 if tall == 0 else 0.0)
 		var kept := mini(base, value)
 		for i in Run.ATTR_MAX:
 			var pos := Vector2(i * (AttrBlock.CELL.x + AttrBlock.GAP), y)
@@ -177,24 +189,27 @@ class Cells extends Control:
 			elif i < base:
 				_lost(pos)
 			else:
-				draw_rect(Rect2(pos, AttrBlock.CELL), CELL_EMPTY, true)
-				draw_rect(Rect2(pos, AttrBlock.CELL), CELL_EMPTY_RULE, false, 1.0)
+				draw_rect(Rect2(pos, _cell()), CELL_EMPTY, true)
+				draw_rect(Rect2(pos, _cell()), CELL_EMPTY_RULE, false, 1.0)
+
+	func _cell() -> Vector2:
+		return AttrBlock.CELL + Vector2(0, tall)
 
 	## A filled cell with the bevel every countable box in this game wears.
 	func _solid(pos: Vector2, c: Color) -> void:
-		draw_rect(Rect2(pos, AttrBlock.CELL), c, true)
-		draw_rect(Rect2(pos, Vector2(AttrBlock.CELL.x, 1)), c.lightened(0.35), true)
-		draw_rect(Rect2(pos, Vector2(1, AttrBlock.CELL.y)), c.lightened(0.35), true)
-		draw_rect(Rect2(pos + Vector2(0, AttrBlock.CELL.y - 1),
-			Vector2(AttrBlock.CELL.x, 1)), c.darkened(0.45), true)
-		draw_rect(Rect2(pos + Vector2(AttrBlock.CELL.x - 1, 0),
-			Vector2(1, AttrBlock.CELL.y)), c.darkened(0.45), true)
+		draw_rect(Rect2(pos, _cell()), c, true)
+		draw_rect(Rect2(pos, Vector2(_cell().x, 1)), c.lightened(0.35), true)
+		draw_rect(Rect2(pos, Vector2(1, _cell().y)), c.lightened(0.35), true)
+		draw_rect(Rect2(pos + Vector2(0, _cell().y - 1),
+			Vector2(_cell().x, 1)), c.darkened(0.45), true)
+		draw_rect(Rect2(pos + Vector2(_cell().x - 1, 0),
+			Vector2(1, _cell().y)), c.darkened(0.45), true)
 
 	## Lost cell is an empty body plus the one diagonal in the UI. `draw_line` stays crisp
 	## unantialiased.
 	## Why: docs/why/AttrBlock.md#loss-slash
 	func _lost(pos: Vector2) -> void:
-		draw_rect(Rect2(pos, AttrBlock.CELL), CELL_EMPTY, true)
-		draw_rect(Rect2(pos, AttrBlock.CELL), CELL_LOST_RULE, false, 1.0)
-		draw_line(pos + Vector2(1, AttrBlock.CELL.y - 1),
-			pos + Vector2(AttrBlock.CELL.x - 1, 1), AttrBlock.LOSS, 1.0)
+		draw_rect(Rect2(pos, _cell()), CELL_EMPTY, true)
+		draw_rect(Rect2(pos, _cell()), CELL_LOST_RULE, false, 1.0)
+		draw_line(pos + Vector2(1, _cell().y - 1),
+			pos + Vector2(_cell().x - 1, 1), AttrBlock.LOSS, 1.0)

@@ -888,13 +888,16 @@ clear of the word it belongs to and read as the next thing along rather
 than as part of the line. Three here against the row's four.
 ```
 
-Dec 9: `NameEdit.new(k)` scales the whole mark by a whole number. Your ship's
-panel in LOCAL's cutaway (and the shipyard's) sets its name in FS_HEAD, twice
-its old FS_BODY, and the pencil at k 2 (Jon: "double the size of the ship name
-and the ship renaming icon"). The eleven art pixels are drawn at 1x through a
-2x transform from a floored corner, so every edge lands on a whole pixel; the
-pads double with it and the box is as tall as the mark. This screen's own
-header keeps k 1.
+Dec 9: your ship's panel in LOCAL's cutaway (and the shipyard's) sets its name
+in FS_HEAD, twice its old FS_BODY (Jon: "double the size of the ship name and
+the ship renaming icon"). The pencil was first drawn at 2x, 22 px, and Jon
+found it too big ("the text change icon can be the same height as the name").
+`NameEdit.follow(name, hit)` now redraws the mark, not scaled, as tall as that
+name's capitals (FS_HEAD's are ten), its top and bottom theirs: the capitals
+stand on the baseline, `get_ascent` below the label's top (`art_rect`). At ten
+the two bars sit one row higher, 3 and 5. The box keeps the 2x mark's 34x22
+(`CutawayView.PENCIL_HIT`), so it is as easy to hit. This screen's own header
+keeps the eleven-pixel mark.
 
 Inside `_on_hold_drop()`, above `const REST_DIM := 0.34`:
 

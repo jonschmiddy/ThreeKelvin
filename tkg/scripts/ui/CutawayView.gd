@@ -206,7 +206,7 @@ func _measure() -> void:
 	_refresh()
 	# the left panel: as wide as the hold (or the ship's numbers), the whole height
 	_hold_w = ceilf(_hold_panel.get_combined_minimum_size().x)
-	_hold_panel.size = Vector2(_hold_w, size.y)
+	_hold_panel.size = Vector2(_hold_w, _panel_h())
 	_hold_panel.position = Vector2(-_hold_w, 0)
 	_choose_scale()
 	# FROM LOCAL'S OWN HULL: its art origin on screen and its scale
@@ -867,14 +867,23 @@ func _build_left() -> void:
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_row.add_child(_name)
-	_pencil = ShipScreen.NameEdit.new(NAME_K)
+	_pencil = ShipScreen.NameEdit.new()
+	# its mark the name's capitals' height (Jon, Dec 9: "It's too big rn"), its box still the 2x one's to hit
+	_pencil.follow(_name, PENCIL_HIT)
 	_pencil.pressed.connect(open_rename)
 	name_row.add_child(_pencil)
 	_class = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
 	head.add_child(_class)
 	_hold = HoldGrid.new()
 	_hold.dropped.connect(_on_hold_drop)
-	hc.add_child(_hold)
+	# (in a plain box, not straight in the column: a container sets its children's scale back to one, and
+	# `spacing` C, and A's last step, draw the hold half as big again)
+	_hold_box = Control.new()
+	_hold_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hc.add_child(_hold_box)
+	_hold_box.add_child(_hold)
+	_hold.minimum_size_changed.connect(_fit_hold_box)
+	_hold_box.resized.connect(_fit_hold_box)
 	# Three blocks with air between them (Jon), gaps as tall as the panel has room for.
 	_gap_a = Rule.new()
 	hc.add_child(_gap_a)
@@ -932,6 +941,8 @@ func _build_left() -> void:
 
 ## The name's scale over the panel's small type: 2, so FS_HEAD.
 const NAME_K := 2
+## The pencil's box: as big as when its mark was drawn at 2x, so it is as easy to hit.
+const PENCIL_HIT := Vector2(34, 22)
 var _pencil: ShipScreen.NameEdit = null
 
 
@@ -961,12 +972,14 @@ func _fit_name() -> void:
 ## Why: docs/why/CutawayView.md#the-deck
 func _build_deck_block(hc: VBoxContainer) -> void:
 	var pad := MarginContainer.new()
+	_deck_pad = pad
 	pad.name = "DeckBlock"
 	pad.add_theme_constant_override("margin_top", DECK_AIR)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hc.add_child(pad)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", DECK_SEP)
+	_deck_row = row
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(row)
 	_deck_stack = DeckStack.new()
@@ -1091,6 +1104,8 @@ func _fit_gaps() -> void:
 	var gaps: Array[Rule] = [_gap_a, _gap_b, _gap_c]
 	for g in gaps:
 		g.gap = 0
+	if spacing != &"":
+		_unspread()
 	# every row's height first; only where that leaves the gaps under SCROLL_AT does the scroller give some back
 	var rows_h := _perks.get_combined_minimum_size().y
 	_perk_scroll.custom_minimum_size.y = rows_h
@@ -1099,11 +1114,105 @@ func _fit_gaps() -> void:
 		var one: float = (_perks.get_child(0) as Control).get_combined_minimum_size().y if _perks.get_child_count() > 0 else 0.0
 		_perk_scroll.custom_minimum_size.y = maxf(one, rows_h + spare - SCROLL_AT * gaps.size())
 		spare = int(size.y - _hold_panel.get_combined_minimum_size().y)
+	if spacing != &"" and spare >= SCROLL_AT * gaps.size():
+		spare = _spread(spare, gaps.size())
+	var g0 := maxi(0, spare) / gaps.size()
+	# (B caps them and ends the panel; A and C give the gaps what the sections could not take, so no hole)
+	if spacing == &"B":
+		g0 = mini(g0, GAP_CAP)
 	for g in gaps:
-		g.gap = maxi(0, spare) / gaps.size()
-	if _hold_panel.size.y > size.y:
-		_hold_panel.size = Vector2(_hold_panel.size.x, size.y)
+		g.gap = g0
+	if _hold_panel.size.y > size.y or spacing == &"B":
+		_hold_panel.size = Vector2(_hold_panel.size.x, _panel_h())
 	_fitting = false
+
+
+## THE SPACING IDEAS (Jon, Dec 9: "Is it possible to dynamically scale the sections so there aren't lots of dead
+## space in between the sections?"): one switch till he picks. "" the even gaps; A the sections grow; B the panel
+## ends under its last section; C the hold grows. Why: docs/why/CutawayView.md#left-panel
+static var spacing := &""
+## The gaps' cap: what A and C keep while they grow the sections, and B's always.
+const GAP_CAP := 14
+## How far A grows each section: the gauges' rows (each a pixel taller and a pixel apart a step), the perks' rows,
+## the deck block's air.
+const GROW_ATTRS := 6
+const GROW_PERKS := 6
+const GROW_DECK := 10
+## The hold half as big again: 60 px cells, three of the art's pixels to one.
+const HOLD_GROWN := 1.5
+var _hold_box: Control = null
+var _deck_pad: MarginContainer = null
+var _deck_row: HBoxContainer = null
+
+
+## The panel's height: the view's, or in B no more than its contents.
+func _panel_h() -> float:
+	if spacing == &"B" and _hold_panel != null:
+		return minf(size.y, _hold_panel.get_combined_minimum_size().y)
+	return size.y
+
+
+## As much as the idea gives while the gaps keep `GAP_CAP` each; what is left over.
+func _spread(spare: int, n: int) -> int:
+	var budget := GAP_CAP * n
+	if spacing == &"A":
+		var steps := {&"attrs": 0, &"perks": 0, &"deck": 0}
+		var tops := {&"attrs": GROW_ATTRS, &"perks": GROW_PERKS, &"deck": GROW_DECK}
+		var moved := true
+		while moved:
+			moved = false
+			for kind: StringName in [&"attrs", &"perks", &"deck"]:
+				if int(steps[kind]) >= int(tops[kind]):
+					continue
+				_grow_step(kind, int(steps[kind]) + 1)
+				var now := int(size.y - _hold_panel.get_combined_minimum_size().y)
+				if now < budget:
+					_grow_step(kind, int(steps[kind]))
+					steps[kind] = tops[kind]
+					continue
+				steps[kind] = int(steps[kind]) + 1
+				spare = now
+				moved = true
+	if spacing == &"A" or spacing == &"C":
+		if spare - budget >= int(_hold.custom_minimum_size.y * (HOLD_GROWN - 1.0)) \
+				and _hold.custom_minimum_size.x * HOLD_GROWN <= _hold_panel.get_child(0).get_combined_minimum_size().x:
+			_grow_hold(true)
+			spare = int(size.y - _hold_panel.get_combined_minimum_size().y)
+	return spare
+
+
+## Every section at its own size again.
+func _unspread() -> void:
+	_grow_hold(false)
+	_attrs.grow(0)
+	_attrs.add_theme_constant_override(&"separation", 0)
+	_perks.add_theme_constant_override(&"separation", 1)
+	_deck_pad.add_theme_constant_override(&"margin_top", DECK_AIR)
+
+
+func _grow_step(kind: StringName, n: int) -> void:
+	match kind:
+		&"attrs":
+			_attrs.grow(n)
+			_attrs.add_theme_constant_override(&"separation", n)
+		&"perks":
+			_perks.add_theme_constant_override(&"separation", 1 + n)
+		&"deck":
+			_deck_pad.add_theme_constant_override(&"margin_top", DECK_AIR + n)
+
+
+## The hold drawn half as big again from its corner (its input follows the scale), its pad taking the room.
+func _grow_hold(on: bool) -> void:
+	_hold.scale = Vector2.ONE * (HOLD_GROWN if on else 1.0)
+	_fit_hold_box()
+
+
+## The hold as wide as the panel's column (its empty right still the hold's), its box as tall as it is drawn.
+func _fit_hold_box() -> void:
+	var s := _hold.scale.x
+	_hold_box.custom_minimum_size = Vector2(_hold.custom_minimum_size.x * s, _hold.custom_minimum_size.y * s)
+	_hold.position = Vector2.ZERO
+	_hold.size = Vector2(maxf(_hold.custom_minimum_size.x, _hold_box.size.x / s), _hold.custom_minimum_size.y)
 
 
 # --------------------------------------------------------------- the popup
@@ -1234,6 +1343,7 @@ func _refresh() -> void:
 	if Run.hull == null:
 		return
 	_hold.refresh()
+	_fit_hold_box()
 	_quiet(_hold)
 	_name.text = Run.display_name().to_upper()
 	_fit_name()
