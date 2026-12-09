@@ -960,6 +960,17 @@ func _scene_deck() -> void:
 	await _wait(2.5)
 
 
+## The fight's next roll lands a hit (your ship's dodge would miss it): the film shows the swing land.
+func _land_next() -> void:
+	var st := Rng.fight.state
+	for i in 64:
+		if Rng.fight.randf() >= Run.dodge():
+			break
+		st = Rng.fight.state
+	Rng.fight.state = st
+	_mark("harness_hit")
+
+
 ## A shared fight with the host's half played by the harness (one window cannot fly two ships):
 ## END TURN pressed, your cost at once, WAIT while the others finish, then the enemy's swing arrives
 ## and is held: the beat, then its shots.
@@ -994,23 +1005,29 @@ func _scene_coop() -> void:
 		elif not flying and shot[0] >= 0.0 and shot[1] < 0.0:
 			shot[1] = _t
 	get_tree().process_frame.connect(watch)
+	# THE HOST ANSWERS (the partner already ended), timed from END TURN's own press: its RPC to the
+	# host, the host's swing at once (`NetSession._apply_end_turn` -> `_swing`, no tick), the swing
+	# and the turn's push back; a LAN's few ms each way and a frame's poll at each end.
+	var pressed := [-1.0, false]
+	var answer := func() -> void:
+		pressed[0] = _t
+		_mark("pressed", {hull = Run.hp, heat = Run.heat, waiting = cb.waiting})
+		await _wait(LAN_S)
+		_mark("harness_swing", {after_press = snappedf(_t - float(pressed[0]), 0.01)})
+		_land_next()
+		cb._on_swing(Run.at, 0, SharedFight.Pick.LOOP, pick)
+		cb.block = 0
+		cb.turn += 1
+		cb.shared.turn = cb.turn
+		cb.waiting = false
+		cb.begin_turn()
+		pressed[1] = true
+	sc._end_button.pressed.connect(answer, CONNECT_ONE_SHOT)
 	await _click(sc._end_button, "END TURN")
-	var pressed := _t
-	_mark("pressed", {hull = Run.hp, heat = Run.heat, waiting = cb.waiting})
-	# THE HOST ANSWERS (the partner already ended): END TURN's RPC to the host, the host's swing
-	# at once (`NetSession._apply_end_turn` -> `_swing`, no tick), the swing and the turn's push
-	# back; a LAN's few ms each way and a frame's poll at each end.
-	await _wait(LAN_S)
-	_mark("harness_swing", {after_press = snappedf(_t - pressed, 0.01)})
-	cb._on_swing(Run.at, 0, SharedFight.Pick.LOOP, pick)
-	cb.block = 0
-	cb.turn += 1
-	cb.shared.turn = cb.turn
-	cb.waiting = false
-	cb.begin_turn()
-	await _until(func() -> bool: return not sc._hold and not sc._playing, 10.0)
+	await _until(func() -> bool: return bool(pressed[1]) and not sc._hold and not sc._playing, 10.0)
 	get_tree().process_frame.disconnect(watch)
-	_mark("enemy_done", {hull = Run.hp, fired = snappedf(shot[0] - pressed, 0.01), landed = snappedf(shot[1] - pressed, 0.01)})
+	var p0 := float(pressed[0])
+	_mark("enemy_done", {hull = Run.hp, fired = snappedf(shot[0] - p0, 0.01), landed = snappedf(shot[1] - p0, 0.01)})
 	await _rest(Vector2(780, 400))
 	await _wait(3.0)
 	cb.shared = null
