@@ -51,7 +51,13 @@ func _local() -> void:
 	Rng.forced = 4242
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	Router.show_local()
-	await Harness.frames(_tree, 90 if _film else 10)
+	# (the ship flown in and settled: a press during the arrival skips it, and goes no further)
+	for i in 900:
+		var sc := Router.current as SectorScreen
+		if sc != null and sc._phase == SectorScreen.Phase.NONE and not ZoomLadder.busy() and Hints.local_idle(sc):
+			break
+		await _tree.process_frame
+	await Harness.frames(_tree, 45 if _film else 10)
 	var hud := Router.hud
 	var qt: Button = hud._tab_quests
 	var ct: Button = hud._tab_comms
