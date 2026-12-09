@@ -115,10 +115,11 @@ static func flat_cloth(m: StringName, is_open: bool, shape: StringName = YardFee
 			trim = mc[5]
 	var img := Image.create(BW, CLOTH, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
+	var mk := YardFeet.mask(shape)
 	for r in CLOTH:
 		var c: Color = bands[0] if r < HEAD_END else (bands[1] if r < MID_END else bands[2])
 		for x in BW:
-			if YardFeet.inside(shape, x, r):
+			if mk[r * BW + x] != 0:
 				img.set_pixel(x, r, c)
 	if is_open and md != null:
 		_emblem(img, m, ink)
@@ -126,9 +127,9 @@ static func flat_cloth(m: StringName, is_open: bool, shape: StringName = YardFee
 	else:
 		YardClothTex.word(img, "???", UITheme.FS_SMALL, 7, ink)
 		YardClothTex.word(img, "???", UITheme.FS_HEAD, 30, ink)
-	var edge := _outline(img, outline, shape)
+	var edge := _outline(img, outline, mk)
 	if trim:
-		_trim(img, edge, shape, Color8(int(ink.r8 * 0.9), int(ink.g8 * 0.9), int(ink.b8 * 0.9)))
+		_trim(img, edge, mk, Color8(int(ink.r8 * 0.9), int(ink.g8 * 0.9), int(ink.b8 * 0.9)))
 	_cloths[key] = img
 	return img
 
@@ -159,11 +160,11 @@ static func _emblem(img: Image, m: StringName, ink: Color) -> void:
 
 
 ## Korvan's thin orange line just inside its foot's edge.
-static func _trim(img: Image, edge: PackedByteArray, shape: StringName, col: Color) -> void:
+static func _trim(img: Image, edge: PackedByteArray, mk: PackedByteArray, col: Color) -> void:
 	for x in BW:
 		var low := -1
 		for r in CLOTH:
-			if YardFeet.inside(shape, x, r):
+			if mk[r * BW + x] != 0:
 				low = r
 		var rb := low - 1
 		if rb > 60 and edge[rb * BW + x] == 0:
@@ -171,14 +172,15 @@ static func _trim(img: Image, edge: PackedByteArray, shape: StringName, col: Col
 
 
 ## The silhouette's own edge pixels in `col` (not the top, which meets the rod); returns which.
-static func _outline(img: Image, col: Color, shape: StringName) -> PackedByteArray:
+static func _outline(img: Image, col: Color, mk: PackedByteArray) -> PackedByteArray:
 	var e := PackedByteArray()
 	e.resize(BW * CLOTH)
 	for r in range(1, CLOTH):
 		for x in BW:
-			if not YardFeet.inside(shape, x, r):
+			var t := r * BW + x
+			if mk[t] == 0:
 				continue
-			var inner := r + 1 < CLOTH and YardFeet.inside(shape, x, r + 1) and x > 0 and YardFeet.inside(shape, x - 1, r) 				and x < BW - 1 and YardFeet.inside(shape, x + 1, r)
+			var inner := r + 1 < CLOTH and mk[t + BW] != 0 and x > 0 and mk[t - 1] != 0 and x < BW - 1 and mk[t + 1] != 0
 			if not inner:
 				e[r * BW + x] = 1
 				img.set_pixel(x, r, col)
