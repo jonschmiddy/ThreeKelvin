@@ -745,6 +745,17 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet ashtutortest 600 \
 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=AshTutorTest
 }
 
+unit_turnbeattest() {
+step "END TURN: your costs at once, a short beat, then the enemy"
+# Jon, Dec 8: the beat before the enemy attacks, in the screen's playback, solo
+# and in a shared fight (the host's half by hand); hull and heat on screen held
+# until the shot that causes them lands. Frames counted at a fixed 60.
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet turnbeattest 300 \
+	"your costs, the beat, then the enemy's shot" \
+	"END TURN's beat or its held hull and heat failed" \
+	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=TurnBeatTest
+}
+
 unit_ashteachcosttest() {
 step "A.S.H. speaking on the chart costs a frame nothing"
 # Jon, Oct 20: the chart "SUPER laggy and unresponsive" while she taught its

@@ -1793,6 +1793,23 @@ number. It holds what the SCREEN shows back until the eye has been shown why:
     finished (`_check_ending`), lowering the hand into LOCAL's band.
 ```
 
+## The beat
+
+Jon, Dec 8, after the tutorial films: "Once you press end turn. Give a short beat before the enemy
+ships attack." `TURN_BEAT_S` (0.6 s to start) sits in the playback, never in `Combat`, which still
+resolves the whole turn on the click. The order on screen: your own costs at once, together (each burn
+its own stacked line, `_show_burns`; the HUD's heat jumps to what the junk and Brace added, the heat
+END TURN said); then the beat; then the enemy's first move. A turn with no enemy move after your costs
+(an overheat that kills you) has no beat. A failed exit's turn keeps its old pacing: its panel's
+CONTINUE was the pause.
+
+In a shared fight END TURN charges you at once (nothing is held, as before), and the enemy's turn comes
+later over the wire, one swing at a time, each already taken off `Run` as it arrives (`Combat._on_swing`).
+The first shot at you starts the hold (`_hold_shared`), showing the hull and heat your END TURN left
+(`_shared_pre`); once the turn has moved on (`combat.waiting` false, at most `SHARED_WAIT_S`) it plays
+as END TURN's does, the beat first. A partner's shots while you wait are not held. Nothing new crosses
+the wire. `-- sheet=TurnBeatTest` holds both.
+
 ## Exit buttons
 
 Above `func _ask_exit(title: String, ink: Color, edge: Color, said: String,`:

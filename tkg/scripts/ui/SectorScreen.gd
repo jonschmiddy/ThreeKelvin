@@ -172,7 +172,9 @@ func setup(c: Combat = null) -> void:
 		# JOIN FIGHT is rebuilt only when its answer changes, not on every partner push.
 		elif Router.join_state() != _join_shown:
 			_refresh())
-	Sig.turn_started.connect(func(_t): _refresh())
+	Sig.turn_started.connect(func(_t) -> void:
+		_shared_pre.clear()
+		_refresh())
 	Sig.combat_ended.connect(_on_combat_ended)
 	# `combat_hit` drives the shot-by-shot playback; see the end of this file.
 	Sig.combat_hit.connect(_on_hit)
@@ -3135,11 +3137,16 @@ func _on_end_turn() -> void:
 	# The turn plays out on screen: it is held, caught as it happens, then shown in order.
 	# Why: docs/why/SectorScreen.md#turn-playback
 	if combat.is_shared():
+		# (your costs show as they happen; the enemy's turn is held as it comes: `_hold_shared`)
 		combat.end_turn()
+		_shared_pre.clear()
+		if combat.waiting and not combat.finished:
+			_shared_pre.assign([Run.hp, Run.heat])
 		return
+	var heat := Run.heat + combat.end_turn_heat()
 	_begin_hold()
 	combat.end_turn()
-	_play_turn()
+	_play_turn(heat, true)
 
 ## Both exits ask first: each spends a run's progress, and the odds live on the panel.
 ## Why: docs/why/SectorScreen.md#exit-buttons
@@ -3716,6 +3723,44 @@ func _end_hold() -> void:
 	_check_ending()
 
 
+## A SHORT BEAT BEFORE THE ENEMY ATTACKS (Jon, Dec 8: "Once you press end turn. Give a short beat
+## before the enemy ships attack."), s: your costs show at once, then this, then the enemy's first move.
+## Why: docs/why/SectorScreen.md#the-beat
+const TURN_BEAT_S := 0.6
+## A shared fight's hull and heat once your END TURN has charged you, while the enemy's turn is
+## still to come over the wire; empty when none is.
+var _shared_pre: Array[int] = []
+
+
+## A shared fight's enemy turn arriving (its first shot at you): held from here, as END TURN's is,
+## from the hull and heat your END TURN left, and played with the beat once the turn has come in.
+func _hold_shared() -> void:
+	var pre := _shared_pre.duplicate()
+	_shared_pre.clear()
+	_begin_hold()
+	shown_hull = pre[0]
+	shown_heat = pre[1]
+	_sync_hull()
+	_play_shared()
+
+
+## The longest a shared fight's held turn waits for the rest of it to come in, s.
+const SHARED_WAIT_S := 3.0
+
+
+## The swings come one by one, then the turn moves on (`Combat._on_fight_changed`): all of it in,
+## or the fight gone solo or over, before the playback starts.
+func _play_shared() -> void:
+	var t := 0.0
+	while combat != null and combat.is_shared() and combat.waiting and not combat.finished and t < SHARED_WAIT_S:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		t += get_process_delta_time()
+	if _hold and not _playing:
+		_play_turn(-1, true)
+
+
 ## How low the replay of a turn may show your hull: where the turn left it. Each hit takes its whole `dealt`, until
 ## BLACK BOX (science) holds a killing hit at 1: 5 hull against a 6 hit drew "0 / 47" for a ship that lived. Dead, it
 ## is 0 as before. Never above the number on show, so a hit can only ever take the shown hull down.
@@ -3739,14 +3784,25 @@ func _wait_s(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
 
-## Replay what END TURN caught: burns, then each enemy in turn, then anything of
-## yours that went off as the next turn started (drones, a charge).
-func _play_turn() -> void:
+## Replay what END TURN caught: your burns and heat at once (`heat`, the heat they leave; -1 as
+## it was), the beat when `beat`, then each enemy in turn, then anything of yours that went off as the
+## next turn started (drones, a charge).
+func _play_turn(heat: int = -1, beat: bool = false) -> void:
 	if _playing or not _hold:
 		return
 	_playing = true
 	var steps := _turn_steps()
 	_queue.clear()
+	var burns: Array = steps.filter(func(st: Dictionary) -> bool: return st.k == &"burn")
+	steps = steps.filter(func(st: Dictionary) -> bool: return st.k != &"burn")
+	_show_burns(burns)
+	if heat >= 0 and shown_heat >= 0:
+		shown_heat = heat
+		_sync_hull()
+	if beat and not steps.is_empty():
+		await _wait_s(TURN_BEAT_S)
+	elif not burns.is_empty():
+		await _wait_s(0.45)
 	var opened := {}
 	for st in steps:
 		if not is_inside_tree() or combat == null:
@@ -3759,9 +3815,6 @@ func _play_turn() -> void:
 			if L0 != null:
 				L0.expire_block()
 		match st.k:
-			&"burn":
-				_show_burn(int(st.amount), st.cause)
-				await _wait_s(0.45)
 			&"hit":
 				# A creature winds up before it fires (Jon, Oct 13); ships keep their pacing.
 				if st.to_player and _fauna_winds_up(int(st.who)):
@@ -3838,19 +3891,26 @@ func _show_act(who: int, it: IntentData) -> void:
 		_view.fx.pop(_pop_at(true, -1), "+%d DROSS" % it.dross, HitText.colour(&"hurt"), true, 0.25)
 
 
-## Hull you burned yourself, on your own ship, as the hull goes (audit item 9).
-func _show_burn(amount: int, cause: StringName) -> void:
-	if _view == null or _view.fx == null:
+## Hull you burned yourself, on your own ship, as the hull goes (audit item 9): each burn
+## ({amount, cause}) its own line, stacked, all at once.
+func _show_burns(burns: Array) -> void:
+	if burns.is_empty() or _view == null or _view.fx == null:
 		return
-	var at := _ship_pt()
-	_view.fx.pop(_pop_at(true, -1), "-%d %s" % [amount,
-		"OVERHEAT" if cause == &"overheat" else "JUNK"], HitText.colour(&"hurt"), true)
-	_view.fx.flash(at, true, true)
+	var at := _pop_at(true, -1, burns.size())
+	var total := 0
+	var hot := false
+	for i in burns.size():
+		var b: Dictionary = burns[i]
+		hot = hot or b.cause == &"overheat"
+		total += int(b.amount)
+		_view.fx.pop(at - Vector2(0, HitText.LINE * i), "-%d %s" % [int(b.amount),
+			"OVERHEAT" if b.cause == &"overheat" else "JUNK"], HitText.colour(&"hurt"), true)
+	_view.fx.flash(_ship_pt(), true, true)
 	_flash_hit(_view.ship_view())
 	if shown_hull >= 0:
-		shown_hull = _shown_less(amount)
+		shown_hull = _shown_less(total)
 		_sync_hull()
-	Audio.play(&"overheat" if cause == &"overheat" else &"impact_hull", 0.03)
+	Audio.play(&"overheat" if hot else &"impact_hull", 0.03)
 
 
 func _on_burn(amount: int, cause: StringName) -> void:
@@ -3859,12 +3919,14 @@ func _on_burn(amount: int, cause: StringName) -> void:
 	if _hold:
 		_queue.append({k = &"burn", amount = amount, cause = cause})
 		return
-	_show_burn(amount, cause)
+	_show_burns([{amount = amount, cause = cause}])
 
 
 func _on_hit(to_player: bool, who: int, dealt: int, absorbed: int, missed: int, hits: int) -> void:
 	if not fighting() or _view == null or _view.fx == null:
 		return
+	if to_player and not _hold and _shared_pre.size() == 2 and combat.is_shared():
+		_hold_shared()
 	var kind := CombatFx.Kind.HOSTILE
 	var pre := -1
 	if not to_player:

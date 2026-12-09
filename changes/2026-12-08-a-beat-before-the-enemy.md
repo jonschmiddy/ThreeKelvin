@@ -1,0 +1,1 @@
+- **Changed** — after END TURN your own costs (overheat, junk in hand) show at once, then a short beat, then the enemy fires. In co-op the beat comes once every ship has ended its turn.
