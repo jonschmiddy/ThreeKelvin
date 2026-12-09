@@ -54,7 +54,7 @@ class Made extends RefCounted:
 	var field := PackedByteArray()
 
 
-## The cloth in its material; `key` is the cloth's (`YardBanner.cloth_key`), for its damask and accent.
+## The cloth in its material; `key` is whose look it wears (`YardBanner.look_key`), for its damask and accent.
 static func make(src: Image, key: String) -> Made:
 	return tapestry(src, key)
 
@@ -104,10 +104,11 @@ static func tapestry(src: Image, key: String) -> Made:
 	return m
 
 
-## A short fringe under the fork's edge, every other column, one thread and sometimes a second, darker.
+## A short fringe under the foot's edge, every other column, one thread and sometimes a second, darker. (From
+## row 60 rather than the page's 86, so a higher foot has one too; the page's fork has no edge above 90.)
 static func _fringe(s: PackedByteArray, d: PackedByteArray, m: Made, f2: Color) -> void:
 	for x in range(0, W, 2):
-		for y in range(86, H - 1):
+		for y in range(60, H - 1):
 			if s[(y * W + x) * 4 + 3] == 0 or s[((y + 1) * W + x) * 4 + 3] != 0:
 				continue
 			var t1 := (y + 1) * W + x

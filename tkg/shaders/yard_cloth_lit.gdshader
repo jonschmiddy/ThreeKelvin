@@ -37,13 +37,15 @@ varying vec2 tuv;
 varying flat int bi;
 
 void vertex() {
-	int i = int(UV.x + 0.5);
+	int code = int(UV.x + 0.5);
+	int i = code % 16;
+	int side = code / 16;
 	int jj = int(UV.y + 0.5);
 	int b = jj / NY;
 	int j = jj - b * NY;
 	float rod = tk_rod(b);
-	vec3 P = tk_node(i, j, b, rod);
-	nv = tk_normal(i, j, b, rod);
+	vec3 P = tk_place(i, j, b, rod, side);
+	nv = tk_normal(tk_anchor(i, side), j, b, rod);
 	tuv = vec2(tk_u(i), tk_v(j));
 	bi = b;
 	pg = vec3(bx[b] + P.x, CT + P.y, P.z);

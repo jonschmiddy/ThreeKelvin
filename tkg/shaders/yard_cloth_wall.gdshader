@@ -32,11 +32,12 @@ vec2 on_wall(int b, vec3 q) {
 
 void vertex() {
 	if (part == 0) {
-		int i = int(UV.x + 0.5);
+		int code = int(UV.x + 0.5);
+		int i = code % 16;
 		int jj = int(UV.y + 0.5);
 		int b = jj / NY;
 		int j = jj - b * NY;
-		vec3 P = tk_node(i, j, b, tk_rod(b));
+		vec3 P = tk_place(i, j, b, tk_rod(b), code / 16);
 		tuv = vec2(tk_u(i), tk_v(j));
 		bi = b;
 		VERTEX = on_wall(b, vec3(bx[b] + P.x, CT + P.y, P.z));

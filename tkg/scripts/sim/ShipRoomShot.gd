@@ -2,7 +2,7 @@ extends Node
 
 ## The ship-select rooms as a player meets them, to lay beside the approved films:
 ## `room=korvan|solari|old|probate at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
-## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md. Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
+## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md. Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1` `dress=`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
 ## The room's air: `atmos=off` or `atmos=haze:0,metal:100` (`RoomAtmosDials`); `frames=N [from=S]` a still a frame.
 ## `batch=<json>` many clips in one run (`_batch`). `hover=light|medium|heavy [hover_at=S]` points at a ship (the pick light). `hulldbg=1..4`: Korvan's depot lights its hulls with one source switched off (ship_room_korvan.gdshader `dbg`).
 
@@ -27,6 +27,7 @@ func _run() -> void:
 	if Harness.arg("look") == "flat":
 		DisplaySettings.set_look(DisplaySettings.Look.FLAT)
 	var room := Harness.arg("room", "korvan")
+	_dress(Harness.arg("dress"))
 	var cs := await _pick_screen()
 	# Solari's casting bed needs Solari open: a won Korvan flight on the scratch record opens it
 	if room == "solari" and cs != null and not Unlocks.unlocked(&"solari"):
@@ -91,6 +92,9 @@ func _run() -> void:
 		HangarSound.shared().probe()
 	if film > 0.0:
 		var t0 := y.room.t
+		# where the room's clock and the cloth's start in the movie, to cut a loop on them
+		print("shiproomshot: film from frame %d, room clock %.4f, cloth clock %.4f" % [Engine.get_process_frames(), t0,
+			y.cloth.clock])
 		while y.room.t - t0 < film:
 			await get_tree().process_frame
 		print("shiproomshot: filmed %.1f s" % film)
@@ -328,6 +332,18 @@ func _launch_shots(cs: ChassisSelect, room: String) -> void:
 			k += 1
 		await get_tree().process_frame
 	print("shiproomshot: %d launch stills" % k)
+
+
+## `dress=korvan:guidon,korvan:stepped,...`: the hall's banners, left to right, as those manufacturers with those
+## feet (`YardFeet`), to lay a manufacturer's feet side by side; `-` leaves a banner as it is.
+func _dress(arg: String) -> void:
+	YardBanner.dress.clear()
+	var i := 0
+	for d in arg.split(",", false):
+		var p := d.split(":")
+		if p.size() == 2:
+			YardBanner.dress[i] = [StringName(p[0]), StringName(p[1])]
+		i += 1
 
 
 ## A new run's hull pick, once its room is up.

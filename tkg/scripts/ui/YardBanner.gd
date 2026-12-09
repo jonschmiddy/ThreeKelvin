@@ -3,9 +3,9 @@ extends Control
 
 ## One manufacturer's banner on the front door's gantry (Jon's W2 v10, Nov 10):
 ## long cloth on a rod, the name high up, the emblem under it, a forked foot.
-## Clicking it picks the manufacturer. The cloth hangs and moves in `YardCloth` (Jon, Nov 24, the
-## banner page: "The movement is PERFECT"); this is its click target, at rest, and its picture.
-## Why: docs/why/YardBanner.md#cloth
+## Clicking it picks the manufacturer. The cloth hangs and moves in `YardCloth` (Jon, Nov 24, the banner page:
+## "The movement is PERFECT"); this is its click target, at rest, and its picture, with its manufacturer's own
+## foot (`YardFeet`, Jon, Dec 9). Why: docs/why/YardBanner.md#cloth
 
 signal pressed
 
@@ -45,14 +45,18 @@ var index: int = 0
 var manufacturer: StringName = &""
 ## Named and marked, or a ??? cloth.
 var open: bool = true
+## Its foot (`YardFeet`): its manufacturer's, locked or not.
+var shape: StringName = YardFeet.TODAY
 ## The frame x of the rod's left end (the cloth's left edge).
 var hall_x: int = 0
 var hover: bool = false
 ## The flat cloth (bands, marks, outline, trim), 48 x 100, before its material (`YardClothTex`).
 var cloth: Image = null
 
-## Flat cloths by manufacturer and lock: built once a session, not once a visit.
+## Flat cloths by manufacturer, lock and foot: built once a session, not once a visit.
 static var _cloths := {}
+## A film's own hall (`ShipRoomShot dress=`): banner index -> [manufacturer, foot], read as the yard hangs them.
+static var dress := {}
 
 
 func _init() -> void:
@@ -63,6 +67,10 @@ func _init() -> void:
 ## Build the cloth once for this manufacturer, open or locked; `ships` false names a set under tarps.
 func setup(i: int, m: StringName, is_open: bool, x: int, ships: bool = true) -> void:
 	index = i
+	shape = YardFeet.of(m)
+	if dress.has(i):
+		m = dress[i][0]
+		shape = dress[i][1]
 	manufacturer = m
 	open = is_open
 	hall_x = x
@@ -75,14 +83,14 @@ func setup(i: int, m: StringName, is_open: bool, x: int, ships: bool = true) -> 
 		tooltip_text += Widgets.tip("
 
 %s" % Unlocks.lock_line(m))
-	cloth = flat_cloth(m, open)
+	cloth = flat_cloth(m, open, shape)
 
 
 ## The cloth in code (Jon, Nov 24: "weird artifacts"): three flat bands, the emblem and the name (or the
-## ??? marks) in the pixel font, a 1 px outline round the silhouette (forked foot included), Korvan's trim.
+## ??? marks) in the pixel font, a 1 px outline round the silhouette (its foot included), Korvan's trim.
 ## Why: docs/why/YardBanner.md#cloth
-static func flat_cloth(m: StringName, is_open: bool) -> Image:
-	var key := cloth_key(m, is_open)
+static func flat_cloth(m: StringName, is_open: bool, shape: StringName = YardFeet.TODAY) -> Image:
+	var key := cloth_key(m, is_open, shape)
 	if _cloths.has(key):
 		return _cloths[key]
 	var md: ManufacturerData = DB.manufacturers.get(m)
@@ -110,7 +118,7 @@ static func flat_cloth(m: StringName, is_open: bool) -> Image:
 	for r in CLOTH:
 		var c: Color = bands[0] if r < HEAD_END else (bands[1] if r < MID_END else bands[2])
 		for x in BW:
-			if _inside(x, r):
+			if YardFeet.inside(shape, x, r):
 				img.set_pixel(x, r, c)
 	if is_open and md != null:
 		_emblem(img, m, ink)
@@ -118,15 +126,21 @@ static func flat_cloth(m: StringName, is_open: bool) -> Image:
 	else:
 		YardClothTex.word(img, "???", UITheme.FS_SMALL, 7, ink)
 		YardClothTex.word(img, "???", UITheme.FS_HEAD, 30, ink)
-	var edge := _outline(img, outline)
+	var edge := _outline(img, outline, shape)
 	if trim:
-		_trim(img, edge, Color8(int(ink.r8 * 0.9), int(ink.g8 * 0.9), int(ink.b8 * 0.9)))
+		_trim(img, edge, shape, Color8(int(ink.r8 * 0.9), int(ink.g8 * 0.9), int(ink.b8 * 0.9)))
 	_cloths[key] = img
 	return img
 
 
-## Every ??? cloth is the same cloth.
-static func cloth_key(m: StringName, is_open: bool) -> String:
+## A cloth is its manufacturer's (its look: `look_key`) and its foot. Every ??? cloth is the same grey cloth, so
+## the ??? cloths of one foot are one cloth.
+static func cloth_key(m: StringName, is_open: bool, shape: StringName = YardFeet.TODAY) -> String:
+	return "%s/%s" % [look_key(m, is_open), shape]
+
+
+## Whose damask and accent a cloth wears (`YardClothTex`): its manufacturer's, or the ???'s.
+static func look_key(m: StringName, is_open: bool) -> String:
 	return String(m) if is_open else "???"
 
 
@@ -144,12 +158,12 @@ static func _emblem(img: Image, m: StringName, ink: Color) -> void:
 					img.set_pixel(px, py, ink)
 
 
-## Korvan's thin orange line just inside its forked foot's edge.
-static func _trim(img: Image, edge: PackedByteArray, col: Color) -> void:
+## Korvan's thin orange line just inside its foot's edge.
+static func _trim(img: Image, edge: PackedByteArray, shape: StringName, col: Color) -> void:
 	for x in BW:
 		var low := -1
 		for r in CLOTH:
-			if _inside(x, r):
+			if YardFeet.inside(shape, x, r):
 				low = r
 		var rb := low - 1
 		if rb > 60 and edge[rb * BW + x] == 0:
@@ -157,26 +171,18 @@ static func _trim(img: Image, edge: PackedByteArray, col: Color) -> void:
 
 
 ## The silhouette's own edge pixels in `col` (not the top, which meets the rod); returns which.
-static func _outline(img: Image, col: Color) -> PackedByteArray:
+static func _outline(img: Image, col: Color, shape: StringName) -> PackedByteArray:
 	var e := PackedByteArray()
 	e.resize(BW * CLOTH)
 	for r in range(1, CLOTH):
 		for x in BW:
-			if not _inside(x, r):
+			if not YardFeet.inside(shape, x, r):
 				continue
-			var inner := r + 1 < CLOTH and _inside(x, r + 1) and x > 0 and _inside(x - 1, r) 				and x < BW - 1 and _inside(x + 1, r)
+			var inner := r + 1 < CLOTH and YardFeet.inside(shape, x, r + 1) and x > 0 and YardFeet.inside(shape, x - 1, r) 				and x < BW - 1 and YardFeet.inside(shape, x + 1, r)
 			if not inner:
 				e[r * BW + x] = 1
 				img.set_pixel(x, r, col)
 	return e
-
-
-## The forked foot: full width to ten rows from the foot, then two flaps meeting at the notch.
-static func _inside(x: int, r: int) -> bool:
-	if r <= CLOTH - 10:
-		return true
-	var d := float(CLOTH - 1 - r) / 8.0
-	return float(x) <= 24.0 * d or float(x) >= 47.0 - 23.0 * d
 
 
 ## A field's three lighting bands (the banner page's make_cloths): the head lifted 15 % (at most 22 a
@@ -203,16 +209,16 @@ static func even(v: float) -> int:
 ## Only the cloth is the thing, as it hangs at rest: not the chains, the air beside it, or anything
 ## below its foot, which once picked from the floor (Jon, Nov 11). Its moving picture never moves this.
 func _has_point(p: Vector2) -> bool:
-	return on_cloth(p)
+	return on_cloth(p, shape)
 
 
-## Is `p` (in this control) on the cloth at rest, forked foot and all?
-static func on_cloth(p: Vector2) -> bool:
+## Is `p` (in this control) on the cloth at rest, its foot and all?
+static func on_cloth(p: Vector2, foot: StringName = YardFeet.TODAY) -> bool:
 	var r := int(floorf(p.y)) - (ROD_Y - TRUSS_Y + 4)
 	if r < 0 or r >= CLOTH:
 		return false
 	var x := int(floorf(p.x)) - MARGIN
-	return x >= 0 and x < BW and _inside(x, r)
+	return x >= 0 and x < BW and YardFeet.inside(foot, x, r)
 
 
 func _gui_input(e: InputEvent) -> void:
