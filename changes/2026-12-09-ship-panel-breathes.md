@@ -1,0 +1,1 @@
+- **Changed** — your ship's panel: each perk is one line, and resting the pointer on it says what it does. The space that frees is shared out, so the panel has more room. The ship's name and its rename button are twice as big. The ship for sale shows its perks the same way.

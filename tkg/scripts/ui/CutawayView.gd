@@ -83,13 +83,14 @@ var _dross: Label
 ## The row the routines and the malfunctions share (`_build_left`).
 var _tail: HFlowContainer
 var _keys: Label
-## THE DECK (Jon, Dec 8): its stack by DONE, spread over the picture while pointed at.
+## THE DECK (Jon, Dec 8): its stack under the hold, spread over the picture while pointed at.
 ## Why: docs/why/CutawayView.md#the-deck
 var _deck_stack: DeckStack
 var _deck_strip: DeckStrip
-## The two gaps between the left panel's blocks (`Rule`, `_fit_gaps`).
+## The three gaps between the left panel's blocks (`Rule`, `_fit_gaps`).
 var _gap_a: Rule = null
 var _gap_b: Rule = null
+var _gap_c: Rule = null
 var _say_until := 0
 ## What the push-in's scale was chosen from, for the harnesses.
 var fit_note := ""
@@ -855,21 +856,26 @@ func _build_left() -> void:
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	hc.add_child(head)
+	# The name and its pencil at twice their old size, whole pixels (Jon, Dec 9: "double the size of the
+	# ship name and the ship renaming icon"), room the perks' rules gave back.
+	# Why: docs/why/CutawayView.md#left-panel
 	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 2)
+	name_row.add_theme_constant_override("separation", 2 * NAME_K)
 	head.add_child(name_row)
-	_name = UITheme.body("", UITheme.ICE, UITheme.FS_BODY)
+	_name = UITheme.body("", UITheme.ICE, UITheme.FS_BODY * NAME_K)
+	# (a long name of your own is cut with dots at the panel's edge, the pencil kept beside it: `_fit_name`)
+	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_row.add_child(_name)
-	var pencil := ShipScreen.NameEdit.new()
-	# (no taller than the name: the panel has no rows to spare on a heavy)
-	pencil.custom_minimum_size.y = 13.0
-	pencil.pressed.connect(open_rename)
-	name_row.add_child(pencil)
+	_pencil = ShipScreen.NameEdit.new(NAME_K)
+	_pencil.pressed.connect(open_rename)
+	name_row.add_child(_pencil)
 	_class = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
 	head.add_child(_class)
 	_hold = HoldGrid.new()
 	_hold.dropped.connect(_on_hold_drop)
 	hc.add_child(_hold)
+	_build_deck_row(hc)
 	# Three blocks with air between them (Jon), gaps as tall as the panel has room for.
 	_gap_a = Rule.new()
 	hc.add_child(_gap_a)
@@ -884,7 +890,7 @@ func _build_left() -> void:
 	_perks = PerkBox.new()
 	_perks.add_theme_constant_override("separation", 1)
 	hc.add_child(_perks)
-	# (each perk's rule wraps to the panel, so its height too is known only once laid out)
+	# (a hull swap changes its rows, and the gaps with them)
 	_perks.minimum_size_changed.connect(_fit_gaps)
 	# THE RUN'S ROUTINES (science) and the malfunctions, the two one-line facts
 	# with their detail on hover, in one row that wraps: side by side where the
@@ -907,6 +913,9 @@ func _build_left() -> void:
 	_dross = UITheme.body("", UITheme.LEAVE, UITheme.FS_SMALL)
 	_dross.mouse_filter = Control.MOUSE_FILTER_STOP
 	_tail.add_child(_dross)
+	# DONE set apart by the third gap; the spacer takes only what the three cannot split evenly
+	_gap_c = Rule.new()
+	hc.add_child(_gap_c)
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -914,26 +923,51 @@ func _build_left() -> void:
 	_build_foot(hc)
 
 
-## The panel's foot: the deck's stack, the toast over the R/F keys, DONE. Keys beside DONE give a
-## panel line back to the gaps; the toast cuts short, not wraps.
-func _build_foot(hc: VBoxContainer) -> void:
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 6)
-	hc.add_child(foot)
-	# (as tall as DONE, so the foot keeps its height and the gaps theirs)
+## The name's scale over the panel's small type: 2, so FS_HEAD.
+const NAME_K := 2
+var _pencil: ShipScreen.NameEdit = null
+
+
+## The name as wide as it reads, or as wide as the rest of the panel leaves beside the pencil: the name never
+## widens the panel.
+func _fit_name() -> void:
+	if _name == null or _pencil == null:
+		return
+	var row := _name.get_parent() as HBoxContainer
+	var head := row.get_parent()
+	var inner := 0.0
+	for c in _hold_panel.get_child(0).get_children():
+		if c != head and c is Control and (c as Control).visible:
+			inner = maxf(inner, (c as Control).get_combined_minimum_size().x)
+	var f := _name.get_theme_font(&"font")
+	var want := ceilf(f.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _name.get_theme_font_size(&"font_size")).x)
+	var room := inner - _pencil.get_combined_minimum_size().x - row.get_theme_constant(&"separation")
+	var w := minf(want, maxf(room, 1.0))
+	if not is_equal_approx(_name.custom_minimum_size.x, w):
+		_name.custom_minimum_size.x = w
+
+
+## Under the hold grid (Jon, Dec 8: "The small stack of cards isn't in a good spot. R turns F flips
+## should also be below the hold grid."): the deck's stack, then the toast over the R/F keys.
+## Why: docs/why/CutawayView.md#the-deck
+func _build_deck_row(hc: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.name = "DeckRow"
+	row.add_theme_constant_override("separation", 6)
+	hc.add_child(row)
 	_deck_stack = DeckStack.new()
 	_deck_stack.small = true
 	_deck_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_deck_stack.mouse_entered.connect(_spread_deck.bind(true))
 	_deck_stack.mouse_exited.connect(_spread_deck.bind(false))
-	foot.add_child(_deck_stack)
+	row.add_child(_deck_stack)
 	_deck_strip = DeckStrip.new()
 	add_child(_deck_strip)
 	var said := VBoxContainer.new()
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	said.alignment = BoxContainer.ALIGNMENT_CENTER
-	foot.add_child(said)
+	row.add_child(said)
 	_say = UITheme.body("", UITheme.TRACTOR, UITheme.FS_SMALL)
 	_say.visible = false
 	_say.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -943,7 +977,13 @@ func _build_foot(hc: VBoxContainer) -> void:
 	_keys.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_keys.custom_minimum_size.x = 1
 	said.add_child(_keys)
-	# DONE alone; Esc still closes (Jon, Nov 9, stripped-down UI 7).
+
+
+## The panel's foot: DONE alone, at the right; Esc still closes (Jon, Nov 9, stripped-down UI 7).
+func _build_foot(hc: VBoxContainer) -> void:
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	hc.add_child(foot)
 	_done = Widgets.button("DONE", close)
 	_done.custom_minimum_size = Vector2(0, 22)
 	foot.add_child(_done)
@@ -977,13 +1017,10 @@ class Rule extends Control:
 		draw_rect(Rect2(0, y, size.x, 1), UITheme.LINE)
 
 
-## Gaps share the spare height, half each, clamped to 0..`GAP_MAX`. `GAP_MIN` is only the floor
-## `CutawayTest` holds them to; `_fit_gaps` does not apply it.
-const GAP_MAX := 14
+## The three gaps share the spare height evenly (Jon, Dec 9: "way more space to breathe"), no cap, so the panel has
+## no hole at its foot. `GAP_MIN` is only the floor `CutawayTest` holds them to; `_fit_gaps` does not apply it.
+## Why: docs/why/CutawayView.md#left-panel
 const GAP_MIN := 8
-## Below this much air a gap, the perks' rules go to the box's hover, the last perk's first.
-## Why: docs/why/ShipScreen.md#perk-corner
-const RULE_AIR := 4
 var _fitting := false
 
 
@@ -991,53 +1028,15 @@ func _fit_gaps() -> void:
 	if _gap_a == null or size.y <= 0.0 or _fitting:
 		return
 	_fitting = true
-	_gap_a.gap = 0
-	_gap_b.gap = 0
-	# (a rule's own minimum is one word a line until it has the panel's width: its lines are counted here)
-	var rules := perk_rules()
-	var w := _hold_panel.get_child(0).get_combined_minimum_size().x as float
-	var sep := _perks.get_theme_constant(&"separation")
-	var need := _hold_panel.get_combined_minimum_size().y
-	for r in rules:
-		if r.visible:
-			need -= r.get_combined_minimum_size().y
-		else:
-			need += sep
-		need += rule_height(r, w)
-	var spare := int(size.y - need)
-	var shown := rules.size()
-	while shown > 0 and spare < RULE_AIR * 2:
-		shown -= 1
-		spare += int(rule_height(rules[shown], w)) + sep
-	# (only what changes: a toggle is a new minimum, and that calls this again)
-	for i in rules.size():
-		if rules[i].visible != (i < shown):
-			rules[i].visible = i < shown
-	var g := clampi(spare / 2, 0, GAP_MAX)
-	_gap_a.gap = g
-	_gap_b.gap = g
-	# The panel grew to the rules' first one-word-a-line measure and kept it (DONE went under the
-	# screen): back to the view's height.
+	var gaps: Array[Rule] = [_gap_a, _gap_b, _gap_c]
+	for g in gaps:
+		g.gap = 0
+	var spare := maxi(0, int(size.y - _hold_panel.get_combined_minimum_size().y))
+	for g in gaps:
+		g.gap = spare / gaps.size()
 	if _hold_panel.size.y > size.y:
 		_hold_panel.size = Vector2(_hold_panel.size.x, size.y)
 	_fitting = false
-
-
-## The perks' rules (`ShipScreen.fill_perks`, inline), in order.
-func perk_rules() -> Array[Label]:
-	var out: Array[Label] = []
-	for k in _perks.get_children():
-		if k is Label:
-			out.append(k as Label)
-	return out
-
-
-## A rule's height wrapped at `w`, as its label will lay it out.
-static func rule_height(r: Label, w: float) -> float:
-	var f := r.get_theme_font(&"font")
-	var fs := r.get_theme_font_size(&"font_size")
-	var n := f.get_multiline_string_size(r.text, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y / f.get_height(fs)
-	return roundf(n) * (f.get_height(fs) + r.get_theme_constant(&"line_spacing")) - r.get_theme_constant(&"line_spacing")
 
 
 # --------------------------------------------------------------- the popup
@@ -1170,6 +1169,7 @@ func _refresh() -> void:
 	_hold.refresh()
 	_quiet(_hold)
 	_name.text = Run.display_name().to_upper()
+	_fit_name()
 	_class.text = _class_line()
 	_class.add_theme_color_override("font_color", _accent())
 	# the real hull beside its pips, as the yard prints it (tutorial stranger fixes, Dec 8)

@@ -544,12 +544,15 @@ static func perk_source(h: HullData, pid: StringName) -> String:
 
 
 ## One perk on one row: its name left in amber, where it comes from right in muted ink. Both let the pointer
-## through, so the hover stays the caller's. The sale panel and your cutaway share it.
+## through to the row. The sale panel and your cutaway share it, and there the row's hover is the perk's rule
+## and nothing else (Jon, Dec 9: "remove the descriptions of each of the perks to a hover").
+## Why: docs/why/ShipScreen.md#perk-corner
 static func perk_row(h: HullData, pid: StringName) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pd: Dictionary = DB.hull_perks.get(pid, {})
+	row.mouse_filter = Control.MOUSE_FILTER_STOP
+	row.tooltip_text = tip(str(pd.get("text", "")))
 	var nm := UITheme.body(str(pd.get("name", "")).to_upper(), UITheme.EMBER, UITheme.FS_SMALL)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(nm)

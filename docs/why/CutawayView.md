@@ -153,6 +153,33 @@ system's own pile in a popup here); it slides in from the left with the
 push-in.
 ```
 
+Dec 9 (Jon: "Let's remove the descriptions of each of the perks to a hover.
+That way all the sections get more space. Way more space to breathe." and
+"double the size of the ship name and the ship renaming icon"):
+
+- THE PERKS are rows only: name, where it comes from, and the rule on the
+  row's own hover (`Widgets.perk_row`, `ShipScreen.fill_perks`). No rule is
+  ever hidden for room any more, so `RULE_AIR`, `perk_rules` and
+  `rule_height` are gone.
+- THE GAPS: three now, `_gap_a` under the deck row, `_gap_b` over the perks
+  and `_gap_c` over DONE. `_fit_gaps` gives each a third of the panel's spare
+  height, no cap, so the spacer over DONE takes only the 0 to 2 px a third
+  leaves and the panel has no hole at its foot. In the game's own type at
+  LOCAL's 491 px: Korvan light C 71 px each, medium C 58, Probate heavy C 31,
+  heavy S fitted 19, the same with a malfunction lodged 15 (the fullest).
+- THE NAME is FS_HEAD, twice the panel's FS_BODY, and the pencil is
+  `NameEdit.new(2)`: its eleven art pixels drawn through a whole 2x transform
+  from a whole-pixel corner, so it stays crisp, its box as tall as the mark
+  (22 px). The widest hull name, MEDIUM FRAME, is 125 px of the panel's 260.
+  A name of your own can be 24 letters (`ShipScreen.NAME_MAX`), wider than
+  the panel at this size: `_fit_name` sizes the name to what the rest of the
+  panel leaves beside the pencil and cuts it with dots, so the name never
+  widens the panel.
+
+The ship for sale (`YardSaleView`) shares the perk rows, so its rules moved
+to the rows' hovers too, its name is FS_HEAD beside FOR SALE, and its spare
+height goes into its three ruled gaps.
+
 ## Cutaway popup
 
 Above `func open_popup(h: MapGen.Jetsam, beside: Rect2) -> void:`:
@@ -267,11 +294,11 @@ stack of three card backs in the manufacturer's colours (`DeckStack`) and the
 same fan of cards at the hand's size (`DeckStrip`), moved out of `YardInfo` so
 both screens draw one thing.
 
-THE STACK sits in the panel's foot, left of the R/F keys and DONE, in its
-`small` look: three 14x20 backs, 22 px tall, no emblem and no count under it.
-The foot is as tall as DONE already, so the stack costs the panel no height: the
-fullest panel (Probate's heavy S at LOCAL's 491 px) had 1 px to spare, and a
-taller stack would have shrunk the gaps and hidden a perk's rule. The count is
+THE STACK sits right under the hold grid, with the R/F keys beside it (Jon,
+Dec 8: "The small stack of cards isn't in a good spot. R turns F flips should
+also be below the hold grid."), in its `small` look: three 14x20 backs, 22 px
+tall, no emblem and no count under it. DONE stands alone at the panel's foot.
+The count is
 the mounts line's "N CARDS", the deck a fight deals from (`DeckBuilder.build`:
 every fitted part's cards and one card per malfunction). It and ship select's
 stack read one count, `Run.deck_size`. Since Dec 8 nothing in it is free: the

@@ -596,6 +596,16 @@ under `RULE_AIR` px each, hides the rules from the last perk up; the box's
 hover still says every one. The hull's own bonus is the first row, so it is
 the last rule to go.
 
+Dec 9: Jon did not pick between keeping the rules and hiding them. "Let's
+remove the descriptions of each of the perks to a hover. That way all the
+sections get more space." Each row now carries its own rule as its hover
+(`Widgets.perk_row`: the row takes the pointer, its words let it through, the
+text through `Widgets.tip` like every plain tooltip), and the box has no hover
+of its own, so the gap between two rows shows nothing and the hover is the rule
+alone. `_perk_rule` and the rule-hiding in `CutawayView._fit_gaps` are gone;
+no rule is hidden on any hull or grade. The refit screen's corner (`inline`
+false) keeps its one box hover.
+
 ## Pan clamp
 
 Above `func _clamp_pan() -> void:`:
@@ -877,6 +887,14 @@ sat on top of the row's own separation, so the mark floated twelve pixels
 clear of the word it belongs to and read as the next thing along rather
 than as part of the line. Three here against the row's four.
 ```
+
+Dec 9: `NameEdit.new(k)` scales the whole mark by a whole number. Your ship's
+panel in LOCAL's cutaway (and the shipyard's) sets its name in FS_HEAD, twice
+its old FS_BODY, and the pencil at k 2 (Jon: "double the size of the ship name
+and the ship renaming icon"). The eleven art pixels are drawn at 1x through a
+2x transform from a floored corner, so every edge lands on a whole pixel; the
+pads double with it and the box is as tall as the mark. This screen's own
+header keeps k 1.
 
 Inside `_on_hold_drop()`, above `const REST_DIM := 0.34`:
 

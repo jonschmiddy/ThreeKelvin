@@ -4,6 +4,7 @@ extends Node
 ## `mode=local` your ship on LOCAL, `mode=mine` your ship in the unclaimed Shipyard, `mode=sale` the ship for sale
 ## there: two settled seconds, a click, the push-in, two seconds held, Esc, the camera back out, a second held.
 ## `out=<json>` gets when each zoom sound fired, in seconds from `start`. Windowed, with `--fixed-fps 30 --write-movie`.
+## `still=<png>` saves the opened view, held, before it backs out.
 
 const FPS := 30.0
 const StationShotScript := preload("res://scripts/sim/StationShot.gd")
@@ -57,6 +58,9 @@ func _run() -> void:
 		await _tree.process_frame
 	var push := Engine.get_process_frames() - opened
 	await Harness.frames(_tree, int(2.0 * FPS))
+	# `still=<png>`: the opened view as it stands, held, before Esc
+	if Harness.arg("still") != "":
+		_tree.root.get_texture().get_image().save_png(Harness.arg("still"))
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true

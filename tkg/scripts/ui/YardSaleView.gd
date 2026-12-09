@@ -11,8 +11,6 @@ const GONE_S := 1.4
 ## frame with three perks) would push the deal off the panel.
 const HOLD_CELLS: Array[int] = [40, 32, 24, 20, 16]
 const PRICE := YardBand.LaunchKey.AMBER
-## The perk's words wrap at this width: just inside the gauges' own, so they never widen the panel.
-const PERK_W := 216.0
 
 var hull: HullData = null
 var node: MapGen.MapNode = null
@@ -92,9 +90,11 @@ func _build_left() -> void:
 	hc.add_theme_constant_override("separation", 1)
 	_hold_panel.add_child(hc)
 	var name_row := _row(hc)
-	_name = UITheme.body("", UITheme.ICE, UITheme.FS_BODY)
+	# twice the small type, as your own ship's name (Jon, Dec 9)
+	_name = UITheme.body("", UITheme.ICE, UITheme.FS_BODY * NAME_K)
 	name_row.add_child(_name)
 	_for_sale = _right(name_row, "FOR SALE", UITheme.COLD)
+	_for_sale.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_class = UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
 	hc.add_child(_class)
 	_hold_note = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
@@ -177,8 +177,8 @@ func _right(row: HBoxContainer, s: String, c: Color) -> Label:
 	return l
 
 
-## The three ruled gaps between the panel's blocks: 10 px, 4 where a tall hold and three perks need the room,
-## 3 for a heavy S Korvan, whose Hold Fire takes two lines. Why: docs/why/YardSaleView.md#perks-say-where-from
+## The three ruled gaps between the panel's blocks: 10 px, 4 or 3 where a tall hold needs the room, and an even
+## share of what height is left over (`_fit_hold`). Why: docs/why/YardSaleView.md#perks-say-where-from
 var _rules: Array[CutawayView.Rule] = []
 
 
@@ -238,7 +238,8 @@ func _fill_figures(accent: Color) -> void:
 
 
 ## The hull's perks, each with where it comes from: they come with the frame and need nothing fitted, which
-## Jon read as set bonuses with terms when they stood bare. Why: docs/why/YardSaleView.md#perks-say-where-from
+## Jon read as set bonuses with terms when they stood bare. What each does is its row's hover, as on your own
+## ship's panel (Jon, Dec 9). Why: docs/why/YardSaleView.md#perks-say-where-from
 func _fill_perks() -> void:
 	Widgets.clear(_perk_box)
 	var perks: Array[StringName] = []
@@ -249,10 +250,6 @@ func _fill_perks() -> void:
 		_row(_perk_box).add_child(UITheme.body("COMES WITH IT", UITheme.COLD, UITheme.FS_SMALL))
 	for pid in perks:
 		_perk_box.add_child(Widgets.perk_row(hull, pid))
-		var tx := UITheme.body(String(DB.hull_perks[pid].text), UITheme.ICE, UITheme.FS_SMALL)
-		tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tx.custom_minimum_size.x = PERK_W
-		_perk_box.add_child(tx)
 
 
 ## The TV's numbers from the same calls `StationScreen._on_action` pays by: ask less your ship's worth.
@@ -279,7 +276,8 @@ func _fill_deal() -> void:
 		get_tree().create_timer(GONE_S).timeout.connect(close)
 
 
-## The largest hold cell that leaves the whole panel inside the screen's height, with the full gaps if it can.
+## The largest hold cell that leaves the whole panel inside the screen's height, with the full gaps if it can;
+## what height is left is shared by the ruled gaps, so the panel has no hole over the deal (Jon, Dec 9).
 func _fit_hold() -> void:
 	var avail := size.y if size.y > 0.0 else get_viewport_rect().size.y
 	for gap: int in [10, 4, 3]:
@@ -287,7 +285,10 @@ func _fit_hold() -> void:
 			g.gap = gap
 		for c: int in HOLD_CELLS:
 			hold_box.set_grid(hull.hold_grid, c)
-			if _hold_panel.get_combined_minimum_size().y <= avail:
+			var spare := int(avail - _hold_panel.get_combined_minimum_size().y)
+			if spare >= 0:
+				for g in _rules:
+					g.gap = gap + spare / _rules.size()
 				return
 
 
