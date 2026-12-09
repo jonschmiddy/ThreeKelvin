@@ -110,17 +110,18 @@ const SCENES := {
 		door = {rect = Rect2i(199, 165, 18, 32), kind = &"split", every = 22.0, at = 3.0},
 		heat = [],
 	},
+	# (the back wall moved 3 px left with its lamp on Dec 8, the floor's drips and puddles did not: ShipRoomOld.md#centred)
 	&"old": {
 		foot = 212, tint = Color(0.62, 0.56, 0.46), mist = Color(0.30, 0.27, 0.22), steam = Color(0.62, 0.58, 0.52),
 		embers = &"flake", ember = Color(0.85, 0.80, 0.70), spark = Color(1.0, 0.74, 0.40),
-		lamps = [{p = Vector2(482, 27), d = 300, half = 31.0, w0 = 17.0, col = Color(1.0, 0.72, 0.40), k = 1.0}],
+		lamps = [{p = Vector2(479, 27), d = 300, half = 31.0, w0 = 17.0, col = Color(1.0, 0.72, 0.40), k = 1.0}],
 		lamp = {soft = 9.0, air = 0.9, pool = 0.22, hot = 1.0, fall = 1.6, face = 12.0},
-		heat = [Rect2i(466, 30, 32, 30)],
+		heat = [Rect2i(463, 30, 32, 30)],
 		puddles = [Vector4(482, 398, 26, 4), Vector4(300, 442, 18, 4), Vector4(690, 426, 20, 4)],
 		drips = [Vector3(478, -8, 398), Vector3(305, -8, 442), Vector3(686, -8, 426)], drip_spread = 3.0,
-		pipe = Rect2i(557, 40, 4, 166),
-		door = {rect = Rect2i(704, 123, 129, 83), kind = &"roll", every = 26.0, at = 2.0},
-		rust_from = [Rect2(400, 8, 160, 1), Rect2(230, 8, 110, 1), Rect2(610, 8, 110, 1)],
+		pipe = Rect2i(554, 40, 4, 166),
+		door = {rect = Rect2i(701, 123, 129, 83), kind = &"roll", every = 26.0, at = 2.0},
+		rust_from = [Rect2(397, 8, 160, 1), Rect2(227, 8, 110, 1), Rect2(607, 8, 110, 1)],
 	},
 	# The Shipyard halls' lamps as their light maps paint them: the ceiling tubes wash the back wall from just in
 	# front of it and pool at its foot; the capital's lamps stand at its columns' feet and light them upward.

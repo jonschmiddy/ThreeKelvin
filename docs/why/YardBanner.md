@@ -54,7 +54,7 @@ a mark or an accent thread glints past 0.05, the thread toward warm white.
 Each room's lights are the page's ROOMS, placed where the room shows their sources over the whole hall rather
 than the page's 304 px strip: Korvan's ceiling cone lamps at its top tubes' centres (x 22 to 919, y 13, z 22) and
 the cool rim light; Solari's furnace rings behind every tap (`ShipRoomSolariCycle.TAPS`, y 100-102, z -16, each
-with its own flicker phase) and the floor's bounce; the Old hangar's sodium lamp at (483, 24, 16). The exposure
+with its own flicker phase) and the floor's bounce; the Old hangar's sodium lamp at (480, 24, 16) (483 until Dec 8, `centred`). The exposure
 puts the brightest of all seven banners' faces at the room's level, as the page does over its three, so each
 room's look holds. Each banner throws its shadow from its nearest shadow lamp, as strong as that lamp is there
 (Solari's, with none in front, a soft contact shadow), and its rig takes the light at its rod.
@@ -107,7 +107,7 @@ the window at 72 fps): `YardCloth._process` 0.03 ms; render CPU 0.19 ms (state),
 period and phase and fold phase are the page's seven-banner hall's (its MAKERS7: lean 8.3 s + (1.37 i mod 2.6),
 turn 6.4 s + (0.97 i mod 2.5)). The air is the page's breezy (Jon, Nov 24: lean 76, twist 12, fold 48, breeze 21,
 gust 1). The gust walks the hall banner to banner, left to right, at the page's 70 px/s from the page strip's left
-edge (frame x 108), and lets go once it is past the seventh banner, not the page's third (8 s plus 6.4 s). The pointer is the page's: a shove the way the hand was moving on coming onto a banner (1.2 +
+edge (frame x 102, 18 px left of the first banner; 108 until the row moved on Dec 8), and lets go once it is past the seventh banner, not the page's third (8 s plus 6.4 s). The pointer is the page's: a shove the way the hand was moving on coming onto a banner (1.2 +
 speed/70 up to 3.8, dying over 0.35 s), a continued push while it moves (0.12 + speed/90 up to 3.1, radius 18),
 a click a straight-in push (2.4); its speed is smoothed over its moves on the cloth's clock, so a film's pushed
 events move the cloth as a hand does. A click pushes only inside the banner's box (the page's strip was only the
@@ -141,3 +141,15 @@ shadow (`L.shadow` false; `fit` picks no shadow light). Their faces keep the lam
 ceiling tubes hang above the banners' rods and Solari's taps glow in the wall behind them (Solari has the soft
 contact shadow only), so neither changes. The rooms' air (`RoomAtmos`) never casts a banner: its casters are the
 stand sets, each shadowing only what lies past it from its lamp.
+
+## centred
+
+Jon, Dec 8, on the locked hall: "The banners are not centered...or the lamp isn't centered." The banners hung 112
+px apart from x 126 (the W2 v10 mock's `BANNER_X`, made for 50 px cloths), so the row's middle was x 486, six frame
+px (12 screen px at 1080p) right of the frame's 480; the Old hangar's lamp hung at 483, three px left of REDLINE's
+middle. The row is now 120 + 112 i: still 112 apart, its middle (REDLINE's, x 456 to 504) on 480. The shell scales
+the 960 x 540 frame by a whole number and centres it (`GameShell._fit`), so the row is centred on the screen at every
+window size, up to the shell's half-pixel rounding. The lamp moved to 480 with it (`ShipRoomOld.md#centred`). What
+follows the row reads it from `BANNER_X` (the cloth's meshes, the shown picture's banner per column, the gust's
+start 18 px left of the first banner, the lights' fit). `YardBannerTest` checks the spacing, the centring and the
+lamp over the middle banner.

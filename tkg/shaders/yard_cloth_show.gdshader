@@ -98,7 +98,7 @@ vec4 rig_at(ivec2 p, int b) {
 
 void fragment() {
 	ivec2 p = ivec2(floor(UV * vec2(960.0, 160.0)));
-	int b = clamp(int(floor((float(p.x) - 94.0) / 112.0)), 0, 6);
+	int b = clamp(int(floor((float(p.x) - bx[0] + 32.0) / (bx[1] - bx[0]))), 0, 6);
 	vec4 c = at(p);
 	if (c.a > 0.5) {
 		vec3 col = c.rgb;

@@ -27,8 +27,9 @@ const W_TWIST := 12.0
 const W_FOLD := 48.0
 const W_BREEZE := 21.0
 const W_GUST := 1.0
-## The page's gust walks 70 px/s from 40 px left of its strip (frame x 108); it lets go past the last banner.
-const GUST_X0 := 108.0
+## The page's gust walks 70 px/s from 40 px left of its strip (18 px left of the first banner, frame x 102);
+## it lets go past the last banner.
+const GUST_X0 := 102.0
 ## Loaded only with a renderer: headless (the tests) the cloth's shaders are never compiled.
 const SH := "res://shaders/yard_cloth_%s.gdshader"
 const HUNG := "res://art/sprites/station/shiprooms/banner/hung.png"
@@ -194,7 +195,7 @@ func _lit_material(mode: int, tex: Array) -> ShaderMaterial:
 ## The shadow on the wall: chains first, then the rod and the cloth over them (the page's max).
 func _build_wall(atlas: Texture2D) -> void:
 	_wall_vp = _viewport(WALL, false)
-	var meshes := [YardClothMesh.rig_2d(_n, 2), YardClothMesh.rig_2d(_n, 1), YardClothMesh.cloth_2d(_n)]
+	var meshes := [YardClothMesh.rig_2d(_bx, _n, 2), YardClothMesh.rig_2d(_bx, _n, 1), YardClothMesh.cloth_2d(_bx, _n)]
 	for k in 3:
 		var m := ShaderMaterial.new()
 		m.shader = _sh["wall"]

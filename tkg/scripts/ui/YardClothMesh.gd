@@ -73,13 +73,13 @@ static func _tris(n: int) -> PackedInt32Array:
 	return idx
 
 
-static func cloth_2d(n: int) -> ArrayMesh:
+static func cloth_2d(bx: PackedFloat32Array, n: int) -> ArrayMesh:
 	var verts := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	for b in n:
 		for j in NY:
 			for i in NX:
-				verts.append(Vector2(126 + 112 * b + i * 4.0, 38.0 + j * 100.0 / 24.0))
+				verts.append(Vector2(bx[b] + i * 4.0, 38.0 + j * 100.0 / 24.0))
 				uvs.append(Vector2(i, j + NY * b))
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
@@ -93,7 +93,7 @@ static func cloth_2d(n: int) -> ArrayMesh:
 
 ## The rig's pixels as one quad each (UV = (1000 b + pixel, corner)): part 2 the two chains (16 rows each),
 ## part 1 the rod (56 x 4, its bent ends a row lower and three deep).
-static func rig_2d(n: int, part: int) -> ArrayMesh:
+static func rig_2d(bx: PackedFloat32Array, n: int, part: int) -> ArrayMesh:
 	var ids := PackedInt32Array()
 	if part == 2:
 		for k in 32:
@@ -110,7 +110,7 @@ static func rig_2d(n: int, part: int) -> ArrayMesh:
 		for id in ids:
 			var p := verts.size()
 			for c in 4:
-				verts.append(Vector2(126 + 112 * b + (c & 1), 30 + (c >> 1)))
+				verts.append(Vector2(bx[b] + (c & 1), 30 + (c >> 1)))
 				uvs.append(Vector2(1000 * b + id, c))
 			idx.append_array([p, p + 1, p + 2, p + 1, p + 3, p + 2])
 	var a := []

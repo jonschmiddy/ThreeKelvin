@@ -13,8 +13,9 @@ signal ship_hover(w: int)
 
 const W := 960
 const H := 540
-## The banners' left edges on the gantry.
-const BANNER_X := [126, 238, 350, 462, 574, 686, 798]
+## The banners' left edges on the gantry: 112 apart, the row centred on the frame (the middle one's 48 px
+## from 456 to 504), under the Old hangar's lamp. Why: docs/why/YardBanner.md#centred
+const BANNER_X := [120, 232, 344, 456, 568, 680, 792]
 ## The floor fades into the band's colour from this row to the frame's foot in 12 flat
 ## steps, each boundary two rows of pair dither (Jon, Nov 24: "fades into the bottom panel gradually").
 ## Why: docs/why/ShipRoom.md#fade-into-the-band

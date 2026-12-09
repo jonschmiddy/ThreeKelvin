@@ -11,7 +11,7 @@ const TOP_TUBES: Array[int] = [22, 102, 180, 263, 352, 401, 451, 503, 560, 615, 
 const TAP_Y: Array[int] = [101, 102, 100, 101, 101, 101]
 const TAP_FIRE: Array[float] = [3.9, 0.0, 1.7, 2.9, 0.8, 2.3]
 ## The Old hangar's one sodium lamp.
-const SODIUM := Vector3(483, 24, 16)
+const SODIUM := Vector3(480, 24, 16)
 const CT := 38.0
 const CH := 100.0
 const ROD_Y := 34.0
