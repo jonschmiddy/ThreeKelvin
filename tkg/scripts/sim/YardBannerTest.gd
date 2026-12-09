@@ -32,22 +32,21 @@ func _run() -> void:
 
 
 ## A chosen banner's others dim inside the room's light (Jon, Dec 9): none before a click, the six others at
-## `DIM` after, the chosen one full (A) or lifted (B), and the one pointed at full so it still reads as clickable.
+## `DIM` after, the chosen one lifted to `LIFT` (Jon's B), and the one pointed at full so it still reads as clickable.
 func _chosen() -> void:
 	var y := YardFront.new()
 	add_child(y)
 	y.setup()
-	var none := y.chosen == -1 and YardCloth.gains(7, y.chosen, -1, &"A") == _all(1.0)
+	var none := y.chosen == -1 and YardCloth.gains(7, y.chosen, -1) == _all(1.0)
 	h._ok("the hall opens with no banner chosen and every banner in its full light", none)
 	y.banners[2].pressed.emit()
-	var a := YardCloth.gains(7, y.chosen, -1, &"A")
-	var b := YardCloth.gains(7, y.chosen, 5, &"B")
+	var a := YardCloth.gains(7, y.chosen, -1)
+	var b := YardCloth.gains(7, y.chosen, 5)
 	var want_a := _all(YardCloth.DIM)
-	want_a[2] = 1.0
+	want_a[2] = YardCloth.LIFT
 	var want_b := want_a.duplicate()
-	want_b[2] = YardCloth.LIFT
 	want_b[5] = 1.0
-	h._ok("a clicked banner is chosen (%d); the others dim to %.1f, it keeps its light (A) or lifts to %.1f (B), the one pointed at full (%s; %s)"
+	h._ok("a clicked banner is chosen (%d); the others dim to %.1f, it lifts to %.1f, the one pointed at full (%s; %s)"
 		% [y.chosen, YardCloth.DIM, YardCloth.LIFT, a, b], y.chosen == 2 and a == want_a and b == want_b and YardCloth.LIFT > 1.0)
 	y.queue_free()
 
@@ -218,7 +217,7 @@ func _feet() -> void:
 		var why := _foot_fault(s)
 		if why != "":
 			bad.append("%s: %s" % [s, why])
-	h._ok("every foot whole above row 74, its cuts at most three, two columns apart, below row 75, and no cloth across a cut below its first row (%s)"
+	h._ok("every foot whole above row 74, its threads on its cloth, its cuts at most three, two columns apart, below row 75, and no cloth across a cut below its first row (%s)"
 		% ("; ".join(bad) if not bad.is_empty() else "all %d" % YardFeet.CUTS.size()), bad.is_empty())
 	_feet_hall()
 	_feet_mesh()
@@ -238,6 +237,10 @@ static func _foot_fault(s: StringName) -> String:
 		for x in YardFeet.W:
 			if m[r * YardFeet.W + x] == 0:
 				return "a hole at (%d, %d)" % [x, r]
+	for r in YardFeet.H:
+		for x in YardFeet.W:
+			if YardFeet.thread(s, x, r) > 0 and m[r * YardFeet.W + x] == 0:
+				return "a thread off the cloth at (%d, %d)" % [x, r]
 	var cs := YardFeet.cuts(s)
 	if cs.size() > YardFeet.MAX_CUTS:
 		return "%d cuts" % cs.size()

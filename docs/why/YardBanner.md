@@ -199,6 +199,16 @@ rips right through), frayed (deep rips, the ends running out into threads) and b
 lower cloth). A hole is only the mask's: the cloth's links run under it, so a hole moves with its cloth.
 Jon picked, Dec 9: "Calyx Bite", "Probate Frayed", "Verity Tassles (Let's iterate on this,, they currently
 look off, but I like the idea)".
+The first tassels were cloth pixels: the cords barely showed, so three stiff, whitish pink cones floated
+evenly under a hem cut dead straight, tied to nothing. Three takes on the one idea, their threads painted over
+the cloth (`YardFeet.thread`, `YardClothTex._threads`: the cords in Verity's wine accent, the knots and skirts
+in its emblem's gold, which reads richer on the cream field than white did; ???'s greys when locked, and no
+plain fringe under them): 1 knotted, short cords you can see, a knot's head and a collar, then a skirt full for
+four rows that parts into splaying threads; 2 cornered, the hem dipping to a shallow point and the tassels
+hanging from its two corners and the point; 3 fringed, a short thread fringe along the hem with three bigger
+tassels out of it (its cuts start a row lower, under the fringe, or a fringe thread beside a cut crossed its
+neighbour once in 30 s). Each tassel is its own tail and lags the cloth; in the reference none crossed. Verity
+hangs 2 until Jon picks.
 
 **The silhouette** (`YardFeet.inside`, one mask a foot, built once a session) is what every picture of the banner
 reads: the flat cloth, its outline and Korvan's trim (`YardBanner`), the click area (`on_cloth`, so the moving
@@ -259,11 +269,10 @@ Until then only the room behind said which was chosen. A flat multiply over the 
 (why the hover's brightening went, `#cloth`), so the dim is a share of the room's light, `gain`, taken inside
 `yard_cloth_lit`'s `light_at` before the light is stepped: a dimmed banner's light falls a whole step at a time
 with the same dither, and its glints dim with it. The same share takes its rims and its rig (`yard_cloth_show`:
-the rims before their quarter steps) and its wall shadow's strength (`ss`, the lamp on it fainter). Two looks
-behind one switch, `YardCloth.dim_look`: A, the six others at `DIM` (0.4) and the chosen one at full; B, the same
-and the chosen one at `LIFT` (1.4), its lamp turned up, still stepped and with no bloom. B hangs until Jon picks: his
-ask was both halves, dim the others and highlight the chosen one. The light moves at one
-rate, a full dim in `DIM_T` (0.3 s). Nothing dims until a banner is clicked (`YardFront.chosen`; the hall opens
-on Korvan's room with none chosen), the one pointed at has its full light back, with its ring and shove, so a
-dimmed banner still reads as clickable, and a locked one chosen in the Old hangar dims the rest the same way.
-`YardBannerTest` checks the shares (`YardCloth.gains`); `ShipRoomShot dim=A|B` films either.
+the rims before their quarter steps) and its wall shadow's strength (`ss`, the lamp on it fainter). The six
+others take `DIM` (0.4) and the chosen one `LIFT` (1.4), its lamp turned up, still stepped and with no bloom: of
+two looks filmed (A, the chosen one at its own light; B, lifted) Jon picked B, "YES!", as it was. The light
+moves at one rate, a full dim in `DIM_T` (0.3 s). Nothing dims until a banner is clicked (`YardFront.chosen`;
+the hall opens on Korvan's room with none chosen), the one pointed at has its full light back, with its ring
+and shove, so a dimmed banner still reads as clickable, and a locked one chosen in the Old hangar dims the rest
+the same way. `YardBannerTest` checks the shares (`YardCloth.gains`).

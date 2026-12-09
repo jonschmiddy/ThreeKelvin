@@ -13,7 +13,7 @@ const FOOT := {
 	&"solari": &"starray",
 	&"probate": &"frayed",
 	&"redline": &"raked",
-	&"verity": &"tassels",
+	&"verity": &"cornered",
 	&"cygnet": &"swarm",
 	&"calyx": &"bite",
 }
@@ -24,7 +24,7 @@ const IDEAS := {
 	&"solari": [&"flames", &"drip", &"starray"],
 	&"probate": [&"torn", &"filetab", &"jaw", &"rags", &"frayed", &"burnt"],
 	&"redline": [&"raked", &"twin", &"saw"],
-	&"verity": [&"bevel", &"tassels", &"ribbon"],
+	&"verity": [&"bevel", &"tassels", &"ribbon", &"knotted", &"cornered", &"fringed"],
 	&"cygnet": [&"swarm", &"feathers", &"hexcell"],
 	&"calyx": [&"bite", &"pod", &"pores"],
 }
@@ -52,6 +52,9 @@ const CUTS := {
 	&"bevel": [],
 	&"tassels": [[4, 20], [8, 20]],
 	&"ribbon": [[9, 20]],
+	&"knotted": [[4, 20], [8, 20]],
+	&"cornered": [[2, 20], [10, 20]],
+	&"fringed": [[4, 21], [8, 21]],
 	&"swarm": [[3, 21], [6, 21], [9, 21]],
 	&"feathers": [[4, 20], [8, 20]],
 	&"hexcell": [],
@@ -131,6 +134,8 @@ static func _px(s: StringName, x: int, r: int) -> bool:
 			return r <= 99 - maxi(0, 16 - m)
 		&"tassels":
 			return _tassels(x, r)
+		&"knotted", &"cornered", &"fringed":
+			return r <= _hem(s, x) or thread(s, x, r) > 0
 		&"ribbon":
 			return r <= 82 or (x >= 37 and r <= mini(99, 94 + absi(x - 42)))
 		&"swarm":
@@ -216,6 +221,65 @@ static func _tassels(x: int, r: int) -> bool:
 		if x >= c - 2 - k and x <= c + 1 + k:
 			return r < int(t[1]) or posmod(x - c, 2) == 0
 	return false
+
+
+## Verity's tassels, Jon, Dec 9: "Let's iterate on this". Their threads are painted (`YardClothTex`), not cloth:
+## 1 a cord in the accent, 2 the knot's head, 3 and 4 the skirt's threads, light and dark, in the emblem's colour.
+const CORD := 1
+const HEAD := 2
+const SKEIN := 3
+const SKEIN_DARK := 4
+
+
+## Where a tasselled foot's hem ends in column x: flat, or dipping to a shallow point for the corners' take.
+static func _hem(s: StringName, x: int) -> int:
+	if s == &"cornered":
+		return 79 + _rnd(6.0 * (1.0 - absf(x + 0.5 - 24.0) / 24.0))
+	return 82
+
+
+## What thread, if any, is at (x, r) of a tasselled foot (0 none): `CORD`, `HEAD`, `SKEIN` or `SKEIN_DARK`.
+static func thread(s: StringName, x: int, r: int) -> int:
+	var t := 0
+	match s:
+		&"knotted":
+			for c: Array in [[8, 97], [24, 99], [40, 97]]:
+				t = maxi(t, _tassel(x, r, c[0], 83, c[1], 0))
+		&"cornered":
+			for c: Array in [[2, 81, 96], [24, 86, 99], [45, 81, 96]]:
+				t = maxi(t, _tassel(x, r, c[0], c[1], c[2], 0))
+		&"fringed":
+			for c: Array in [[8, 98], [24, 99], [40, 98]]:
+				t = maxi(t, _tassel(x, r, c[0], 84, c[1], 1))
+			# the hem's own short fringe, every other thread, three to five rows
+			if t == 0 and r > 82 and posmod(x, 2) == 0 and r <= 85 + posmod(x * 7 + 3, 3):
+				t = SKEIN_DARK if posmod(x, 4) == 0 else SKEIN
+	return t if r > _hem(s, x) else 0
+
+
+## One tassel at column c: a cord from row `top`, a knot's head, a collar, then a skirt full for four rows and
+## parting into threads, splaying a pixel each side every two rows down to `end`, its ends uneven; `w` widens it.
+static func _tassel(x: int, r: int, c: int, top: int, end: int, w: int) -> int:
+	var k := r - top
+	if k < 0 or r > end:
+		return 0
+	if k < 3:
+		return CORD if x >= c - 1 and x <= c else 0
+	if k < 7:
+		var half := 1 + w if k == 3 or k == 6 else 2 + w
+		return HEAD if x >= c - half and x <= c + half - 1 else 0
+	if k == 7:
+		return CORD if x >= c - 2 - w and x <= c + 1 + w else 0
+	var q := k - 8
+	if x < c - 2 - w - (q >> 1) or x > c + 1 + w + (q >> 1):
+		return 0
+	var d := x - c
+	# a full skirt for four rows, then its threads part and splay
+	if q >= 4 and posmod(d, 2) != 0:
+		return 0
+	if r == end and posmod(d, 4) == 2:
+		return 0
+	return SKEIN_DARK if posmod(d, 2) != 0 or posmod(d >> 1, 3) == 2 else SKEIN
 
 
 ## A grown, softly uneven foot with one round bite taken out of it.

@@ -33,12 +33,10 @@ const GUST_X0 := 102.0
 ## Loaded only with a renderer: headless (the tests) the cloth's shaders are never compiled.
 const SH := "res://shaders/yard_cloth_%s.gdshader"
 const HUNG := "res://art/sprites/station/shiprooms/banner/hung.png"
-## THE PICK (Jon, Dec 9: "should we dim the other banners and highlight the selected one?"): once a banner is
-## clicked the other six take `DIM` of the room's light, inside the stepped light (a flat multiply broke the
-## steps); &"B" also lifts the chosen one to `LIFT`, its lamp turned up (my pick, pending Jon's). A pointed-at
-## banner has its full light.
+## The chosen banner (Jon, Dec 9: "should we dim the other banners and highlight the selected one?", then B,
+## "YES!"): once a banner is clicked the other six take `DIM` of the room's light, inside the stepped light (a
+## flat multiply broke the steps), and the chosen one `LIFT`, its lamp turned up. A pointed-at one has its full.
 ## Why: docs/why/YardBanner.md#chosen
-static var dim_look := &"B"
 const DIM := 0.4
 const LIFT := 1.4
 ## A full dim (1 to `DIM`) takes this long; the light moves at one rate both ways.
@@ -315,7 +313,7 @@ func _process(delta: float) -> void:
 		if banners[i].hover:
 			hv = i
 	_show_mat.set_shader_parameter(&"hover", hv)
-	var share := gains(_n, yard.chosen, hv, dim_look)
+	var share := gains(_n, yard.chosen, hv)
 	var moved := false
 	for i in _n:
 		var g := move_toward(_gain[i], share[i], delta * (1.0 - DIM) / DIM_T)
@@ -374,8 +372,8 @@ func _frame_light() -> void:
 
 
 ## Each banner's share of the room's light: all of it until a banner is chosen, then `DIM` for the rest, the
-## chosen one's full (or `LIFT` in B), and the one pointed at never below full, so it still reads as clickable.
-static func gains(n: int, chosen: int, hover: int, look: StringName) -> PackedFloat32Array:
+## chosen one's `LIFT`, and the one pointed at never below full, so it still reads as clickable.
+static func gains(n: int, chosen: int, hover: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(7)
 	out.fill(1.0)
@@ -383,7 +381,7 @@ static func gains(n: int, chosen: int, hover: int, look: StringName) -> PackedFl
 		return out
 	for i in n:
 		if i == chosen:
-			out[i] = LIFT if look == &"B" else 1.0
+			out[i] = LIFT
 		elif i != hover:
 			out[i] = DIM
 	return out

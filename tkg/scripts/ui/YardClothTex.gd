@@ -54,16 +54,17 @@ class Made extends RefCounted:
 	var field := PackedByteArray()
 
 
-## The cloth in its material; `key` is whose look it wears (`YardBanner.look_key`), for its damask and accent.
-static func make(src: Image, key: String) -> Made:
-	return tapestry(src, key)
+## The cloth in its material; `key` is whose look it wears (`YardBanner.look_key`), for its damask and accent,
+## and `foot` its foot, for any threads it hangs (`YardFeet.thread`).
+static func make(src: Image, key: String, foot: StringName = YardFeet.TODAY) -> Made:
+	return tapestry(src, key, foot)
 
 
 ## Tapestry (the page's prepTex, its tapestry branch): the manufacturer's damask on the field, a darker rod
 ## sleeve, a two-tone border in its accent three pixels in, a short fringe off the fork's edge, the marks
 ## sat in and embroidered in satin stitch. Baked once a session, never per frame.
 ## Why: docs/why/YardBanner.md#material
-static func tapestry(src: Image, key: String) -> Made:
+static func tapestry(src: Image, key: String, foot: StringName = YardFeet.TODAY) -> Made:
 	var s := src.get_data()
 	var d := s.duplicate()
 	var m := Made.new()
@@ -98,10 +99,32 @@ static func tapestry(src: Image, key: String) -> Made:
 			var l := 0.3 * d[t * 4] + 0.59 * d[t * 4 + 1] + 0.11 * d[t * 4 + 2]
 			for c in 3:
 				d[t * 4 + c] = u8(l + (d[t * 4 + c] - l) * 1.12)
-	_fringe(s, d, m, acc[1])
+	if not _threads(d, m, key, foot, acc):
+		_fringe(s, d, m, acc[1])
 	_embroider(d, m.ink)
 	m.data = Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, d)
 	return m
+
+
+## A tasselled foot's threads painted over its cloth (Jon, Dec 9, Verity's tassels): the cords in the accent, the
+## knots and skirts in the emblem's colour (???'s greys locked), each an accent thread that glints. False if none.
+static func _threads(d: PackedByteArray, m: Made, key: String, foot: StringName, acc: Array) -> bool:
+	var md: ManufacturerData = DB.manufacturers.get(StringName(key)) if key != "???" else null
+	var em: Color = md.colour if md != null else acc[0]
+	var cols := [Color(), acc[1], em.lightened(0.15), em, em.darkened(0.3)]
+	var any := false
+	for y in range(60, H):
+		for x in W:
+			var k := YardFeet.thread(foot, x, y)
+			if k == 0:
+				continue
+			var t := y * W + x
+			_put(d, t, cols[k])
+			m.gold[t] = 1
+			m.ink[t] = 0
+			_field(m.field, t, cols[k])
+			any = true
+	return any
 
 
 ## A short fringe under the foot's edge, every other column, one thread and sometimes a second, darker. (From

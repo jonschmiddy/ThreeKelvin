@@ -46,7 +46,7 @@ static func atlas(banners: Array[YardBanner], n: int) -> Array[ImageTexture]:
 static func made(bn: YardBanner) -> YardClothTex.Made:
 	var key := YardBanner.cloth_key(bn.manufacturer, bn.open, bn.shape)
 	if not _made.has(key):
-		_made[key] = YardClothTex.make(bn.cloth, YardBanner.look_key(bn.manufacturer, bn.open))
+		_made[key] = YardClothTex.make(bn.cloth, YardBanner.look_key(bn.manufacturer, bn.open), bn.shape)
 	return _made[key]
 
 
