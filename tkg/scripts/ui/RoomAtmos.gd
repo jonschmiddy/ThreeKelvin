@@ -492,6 +492,23 @@ func _set_casters(cs: Array[Caster]) -> void:
 		_hull_add[j].set_k(1.0)
 
 
+## A launch has lifted `st`'s hull clear of its posts (Jon, Dec 8: Korvan's launch shadows were "CRAZY"): from now
+## its set casts its posts alone, where they stand (`rest`, the set's corner on its stands), and the hull nothing.
+## Why: docs/why/RoomAtmos.md#launched-hulls
+func launched(st: YardStandSet, rest: Vector2) -> void:
+	var i := _sets.find(st)
+	if i < 0 or i >= mini(_casters.size(), mini(_set_at.size(), 3)):
+		return
+	var c := Caster.new(rest, st.size, st.feet, float(st.thing.size.x), st.posts_caster_image(rest))
+	_casters[i] = c
+	_set_at[i] = rest
+	_cr[i] = Vector4(rest.x, rest.y, c.size.x, c.size.y)
+	var tex := ImageTexture.create_from_image(c.image)
+	for m in _lit:
+		m.set_shader_parameter(&"cr", _cr)
+		m.set_shader_parameter(StringName("cast%d" % i), tex)
+
+
 func _place_mirrors() -> void:
 	for mi in _mirrors:
 		if is_instance_valid(mi):

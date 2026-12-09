@@ -11,16 +11,16 @@ hangs and moves all seven; `YardClothAir` is what moves them, `YardClothLight` t
 The flat cloth is built in code as the final banner page builds it (`bananim/make_cloths.py`, Jon Nov 24): three
 flat lighting bands (head rows 0-21 lifted 15 % but at most 22 a channel, the body, the foot 86-99 at 82 %), the
 emblem from `EMBLEM` in the manufacturer's colour, the name (or the ??? marks) in the pixel font, a 1 px outline
-round the silhouette with its forked foot. Korvan's and Solari's keep their own tones, outline and Korvan's trim
+round the silhouette with its foot (`#feet`; the page's was the forked guidon). Korvan's and Solari's keep their own tones, outline and Korvan's trim
 (`MANUFACTURER_CLOTH`); the other five take their field as the cloth, their colour as the mark and an outline at
 20 % of the field, and on a light field (Verity's, Calyx's: the three channels over 1.76 x 255) the name is dark
 ink (34,24,14) while the emblem keeps the manufacturer's colour. The ??? cloth (Jon: dark grey main, light grey
 accent) is `LOCKED_FIELD` #262830 in the same bands with an outline at 35 % and both ??? marks light grey
 #a8adb8. The words are drawn into the cloth (`YardClothTex.word`, from the font's own glyph images, so it works
 headless too), because the cloth bends and the marks bend with it. Every flat cloth comes out pixel for pixel the
-page's (`ref/cmp_tex2.py`). Every ??? cloth is the same cloth, built once a session (`cloth_key`).
+page's (`ref/cmp_tex2.py`). Every ??? cloth of one foot is the same cloth, built once a session (`cloth_key`, `#feet`).
 
-The click target did not change: the cloth at rest, forked foot and all (`on_cloth`, `_has_point`), at the same
+The click target did not change: the cloth at rest, its foot and all (`on_cloth`, `_has_point`), at the same
 rect, with the tooltip and the hover ring. The moving picture never moves what can be clicked. The old travelling
 wave (`_wave`, `WAVE_*`) is gone with the old drawing. The hover's 1.18 brightening went too: the cloth's light is
 now the room's stepped light, and a flat multiply over it broke the steps; the ring and the cloth's own shove when
@@ -54,7 +54,7 @@ a mark or an accent thread glints past 0.05, the thread toward warm white.
 Each room's lights are the page's ROOMS, placed where the room shows their sources over the whole hall rather
 than the page's 304 px strip: Korvan's ceiling cone lamps at its top tubes' centres (x 22 to 919, y 13, z 22) and
 the cool rim light; Solari's furnace rings behind every tap (`ShipRoomSolariCycle.TAPS`, y 100-102, z -16, each
-with its own flicker phase) and the floor's bounce; the Old hangar's sodium lamp at (483, 24, 16). The exposure
+with its own flicker phase) and the floor's bounce; the Old hangar's sodium lamp at (480, 24, 16) (483 until Dec 8, `centred`). The exposure
 puts the brightest of all seven banners' faces at the room's level, as the page does over its three, so each
 room's look holds. Each banner throws its shadow from its nearest shadow lamp, as strong as that lamp is there
 (Solari's, with none in front, a soft contact shadow), and its rig takes the light at its rod.
@@ -66,7 +66,8 @@ stutter (`ShipRoom.lamp_k`) takes every lamp.
 ## gpu
 
 The page's cloth is a 13 x 25 Verlet grid (`HS` 1/120 s, damping 0.996 a step, gravity 560): the slack across
-the lower cloth, the stiff head, the forked foot's two free flaps and the centre strand, shear and bend springs,
+the lower cloth, the stiff head, the forked foot's two free flaps and the centre strand (each foot's own cuts since
+Dec 9, `#feet`), shear and bend springs,
 six Gauss-Seidel sweeps, the tethers from the rod and the wall 8 px behind. Seven of them at 120 Hz is about
 1900 constraints x 6 sweeps x 7 x 120 a second: some 20 ms a step a banner in GDScript, so it runs on the GPU.
 The renderer is gl_compatibility (no compute), so the state is a 78 x 175 viewport that is never cleared, one
@@ -86,7 +87,7 @@ RMS over 20 s of pointer and stir: float32 against doubles.
 
 The page builds its springs with one quirk kept: its shear loop runs one past the grid's right edge and wraps, so
 each row's left and right edges are tied across (rest length the row's width, the shear's stiffness). It is part
-of how the approved cloth holds its width and its fork, so the shader keeps it.
+of how the approved cloth holds its width and its fork, so the shader keeps it, but not across a foot's cut (`#feet`).
 
 Two bugs found on the way: the fixed point must round half to even before the offset (adding 256 first rounds the
 negative values to a finer grid and then up, which drifted every cloth 0.4 px toward you in a second); and the
@@ -107,7 +108,7 @@ the window at 72 fps): `YardCloth._process` 0.03 ms; render CPU 0.19 ms (state),
 period and phase and fold phase are the page's seven-banner hall's (its MAKERS7: lean 8.3 s + (1.37 i mod 2.6),
 turn 6.4 s + (0.97 i mod 2.5)). The air is the page's breezy (Jon, Nov 24: lean 76, twist 12, fold 48, breeze 21,
 gust 1). The gust walks the hall banner to banner, left to right, at the page's 70 px/s from the page strip's left
-edge (frame x 108), and lets go once it is past the seventh banner, not the page's third (8 s plus 6.4 s). The pointer is the page's: a shove the way the hand was moving on coming onto a banner (1.2 +
+edge (frame x 102, 18 px left of the first banner; 108 until the row moved on Dec 8), and lets go once it is past the seventh banner, not the page's third (8 s plus 6.4 s). The pointer is the page's: a shove the way the hand was moving on coming onto a banner (1.2 +
 speed/70 up to 3.8, dying over 0.35 s), a continued push while it moves (0.12 + speed/90 up to 3.1, radius 18),
 a click a straight-in push (2.4); its speed is smoothed over its moves on the cloth's clock, so a film's pushed
 events move the cloth as a hand does. A click pushes only inside the banner's box (the page's strip was only the
@@ -141,3 +142,119 @@ shadow (`L.shadow` false; `fit` picks no shadow light). Their faces keep the lam
 ceiling tubes hang above the banners' rods and Solari's taps glow in the wall behind them (Solari has the soft
 contact shadow only), so neither changes. The rooms' air (`RoomAtmos`) never casts a banner: its casters are the
 stand sets, each shadowing only what lies past it from its lamp.
+
+## centred
+
+Jon, Dec 8, on the locked hall: "The banners are not centered...or the lamp isn't centered." The banners hung 112
+px apart from x 126 (the W2 v10 mock's `BANNER_X`, made for 50 px cloths), so the row's middle was x 486, six frame
+px (12 screen px at 1080p) right of the frame's 480; the Old hangar's lamp hung at 483, three px left of REDLINE's
+middle. The row is now 120 + 112 i: still 112 apart, its middle (REDLINE's, x 456 to 504) on 480. The shell scales
+the 960 x 540 frame by a whole number and centres it (`GameShell._fit`), so the row is centred on the screen at every
+window size, up to the shell's half-pixel rounding. The lamp moved to 480 with it (`ShipRoomOld.md#centred`). What
+follows the row reads it from `BANNER_X` (the cloth's meshes, the shown picture's banner per column, the gust's
+start 18 px left of the first banner, the lights' fit). `YardBannerTest` checks the spacing, the centring and the
+lamp over the middle banner.
+
+## rig-light
+
+Jon, Dec 8: "When the light goes off, the strings holding the redline banner are still lit." The cloth took each
+light at its level every frame (`lv`, the Old hangar's lamp failing with the room's, a furnace's flicker, a launch's
+stutter), but the rig (the chains and the rod) took the page's setRoom light once, every light steady
+(`YardClothLight.fit`'s `rig`), so REDLINE's chains under the sodium lamp stayed lit through every outage. The rig's
+light is now worked out each frame from the same levels (`YardCloth.levels`, `YardClothLight.rig_at`), still exposed
+and stepped in tenths, and sent only when a step changes: with the lamp out every banner's rig takes the room's
+ambient alone, as dark as the rest, and it follows the lamp through each flicker and stutter back on.
+`YardBannerTest` checks it over the lamp's whole 30 s cycle.
+
+## chains
+
+Jon, Dec 8: "The strings holding up the banners do not go all the way to the ceiling." The page's strip had a
+gantry at row 18 (`YardBanner.TRUSS_Y`) for the chains to hang from; no room draws it, so they ended in mid-air 16
+rows over the rod. They now run up from the rod to the room's ceiling (`ShipRoom.banner_top`): the frame's top in
+the Old hangar, Solari's casting bed and Probate's line (their lamps' cords run off the top of the frame too), and
+the underside of Korvan's ceiling beam (row 9, `ShipRoomKorvan.BEAM_FOOT`). Each chain still leans with the rod's
+swing, the whole swing at the rod and none at its top, and its shadow on the wall runs as high
+(`yard_cloth_wall`'s chains are rows 0-33, the ones over the ceiling left out).
+
+## feet
+
+Jon, Dec 9, asked whether each manufacturer's banner could carry who they are in its shape, then: "Can we have
+the tails move separately?" Each manufacturer has its own foot (`YardFeet.FOOT`), each from its world, all Jon's
+picks: Korvan the page's navy guidon, its fork's two tails now free; Solari one ray of its star; Probate frayed
+salvage strips, deep rips whose ends run out into threads ("I want more tattered"); Redline a raked slant; Verity
+a hem dipping to a shallow point, a corded tassel at each corner and at the point; Cygnet a swarm of four tails;
+Calyx a bite taken out (the clause about feeding a hull). A locked ??? banner keeps its manufacturer's foot in
+grey (Jon: "locked banners keep their manufacturer's shape in grey! that would be cool"). Each foot stays below
+row 74, so the name and the emblem are whole on every banner (a cut through the middle would fight the emblem on
+a 48 px cloth). A rip without a cut is only the mask's: the cloth's links run under it, so it moves with its cloth.
+
+**Verity's tassels** are painted threads, not cloth (`YardFeet.thread`, `YardClothTex._threads`): drawn as cloth
+pixels, the cords barely showed and three stiff whitish cones floated under the hem, tied to nothing. Now a cord
+in Verity's wine accent, a knot's head and collar, then a skirt full for four rows that parts into threads, the
+knots and skirts in its emblem's gold, which reads richer on the cream field than white; ???'s greys when locked.
+A foot with threads gets no plain fringe under them. Each tassel hangs on its own tail (the hem's cuts), so it
+lags and swings with its corner.
+
+**The silhouette** (`YardFeet.inside`, one mask a foot, built once a session) is what every picture of the banner
+reads: the flat cloth, its outline and Korvan's trim (`YardBanner`), the click area (`on_cloth`, so the moving
+picture still never moves what can be clicked), the material's border and fringe (`YardClothTex`, whose fringe
+starts at row 60 rather than the page's 86 so a higher foot has one; the guidon has no edge above 90, so its cloth
+is the page's), and through the atlas's alpha the lit cloth, the rims and the hover ring (`yard_cloth_show`, from
+what was drawn) and the wall's shadow. The atlas has one 48 px slot a banner, so seven banners always fit:
+`cloth_key` is the manufacturer (or ???) and the foot, so each locked manufacturer's grey cloth is its own, made
+once a session like the rest.
+
+**The tails.** A mask alone would move a deep fork's two tails as one sheet. A foot's cuts (`YardFeet.CUTS`, at
+most three) are each a node column and a first node row: from that row down, no link of any kind (structural,
+shear, bend, and the page's wrapped shear that ties a row's two edges) crosses the column, and the column's own
+nodes keep only their vertical links, hanging alone as the page's centre strand did (`tk_cross` in
+`yard_cloth.gdshaderinc`; the page's fork was this rule hard-coded at column 6 from row 23, but for the wrapped
+shear). Each tail then hangs from the cloth above its cut and swings on its own. The render's cells follow: a cell
+beside a cut ends on a vertex of its own tail at the cut's column, placed by carrying the tail's edge on by one
+more node (`tk_place`; a tail one node wide carries it on flat), so no triangle spans a cut, the cut's own column
+is never drawn, and each tail's pixels stay whole up to it (`YardClothMesh.grid`). A cut is a column, not a pixel
+line, so a foot's gap must lie on its cut's column, and start below the cut's first row: `YardBannerTest` checks
+that no cloth pixel spans a cut from there down.
+
+Two tails must not pass through each other. Across each cut, nodes within two columns of it, a row apart at most,
+are held apart by a stop: never a pull, only a push apart (stiffness 1, half to each) once they come nearer than
+0.8 of their rest distance (`stops` in `yard_cloth_sim`). Measured in the reference (below) with the pointer
+sweeping hard through the tails for 30 s: without stops, torn strips' tails crossed; with them, no two edges of
+any shipped foot crossed at one depth (a tail may swing in front of its neighbour, at another depth).
+
+The grid stays 13 x 25. Every cut sits on a node column, and the narrowest tail (Cygnet's swarm) has two columns
+of its own. A finer grid would change the approved movement everywhere, not only at the foot. Tails a single node
+wide (five cuts) passed through each other 43 times in 30 s of hard sweeps (a one-node tail's edges are 3 px past
+its node, beyond what a stop between nodes can hold), so three cuts is the most a foot has, and more pieces come
+from rips in the mask.
+The cost, `ShipRoomShot perf=1` in Korvan's room at 1920 x 1080 (Dec 9, against c2fd78e3): the state's GPU time
+0.24 to 0.36 ms a frame (the cut tests and stops), lit and wall unchanged, the whole frame's median unchanged
+(2.7 ms). A fresh profile's first visit makes seven locked cloths rather than one, about 25 ms each, once.
+
+**The reference.** `ref.js` (`tk-scratch/shipselect/port/banner/ref/`, the originals kept as `*.pre-shapes`) takes
+a banner's `cuts` and then builds its links by this rule and adds the stops; with none it is the page's own
+code, and the old bake from it is byte for byte the committed one before feet. `bake.py` reads the hall's feet
+from the game (`DB.STARTABLE`, `YardFeet.FOOT`, `CUTS`), hangs them 3 s and writes `banner/hung.png` and
+`banner/hung.json` (the feet it hung, which `YardBannerTest` checks against `FOOT`: re-bake after a foot
+changes). The guidon under the new rule, against the page's (`tk-scratch/banner-shapes/tools/parity.py`): 0.08 px
+RMS after the hang, 0.09 px RMS over `sheet.py`'s 20 s of pointer and stir, the worst node 3.4 px, at the fork's
+tips, which now part. Everything else in the cloth is the page's. The pass-through numbers are
+`tk-scratch/banner-shapes/tools/stress.py`.
+
+**Films.** `ShipRoomShot dress=verity:cornered,calyx:bite,...` hangs the hall's banners, left to right, as those
+manufacturers with those feet (`YardBanner.dress`); `-` leaves a banner as it is.
+
+## chosen
+
+Jon, Dec 9: "When a manufacturer is selected... should we dim the other banners and highlight the selected one?"
+Until then only the room behind said which was chosen. A flat multiply over the cloth broke its light's steps
+(why the hover's brightening went, `#cloth`), so the dim is a share of the room's light, `gain`, taken inside
+`yard_cloth_lit`'s `light_at` before the light is stepped: a dimmed banner's light falls a whole step at a time
+with the same dither, and its glints dim with it. The same share takes its rims and its rig (`yard_cloth_show`:
+the rims before their quarter steps) and its wall shadow's strength (`ss`, the lamp on it fainter). The six
+others take `DIM` (0.4) and the chosen one `LIFT` (1.4), its lamp turned up, still stepped and with no bloom: of
+two looks filmed (A, the chosen one at its own light; B, lifted) Jon picked B, "YES!", as it was. The light
+moves at one rate, a full dim in `DIM_T` (0.3 s). Nothing dims until a banner is clicked (`YardFront.chosen`;
+the hall opens on Korvan's room with none chosen), the one pointed at has its full light back, with its ring
+and shove, so a dimmed banner still reads as clickable, and a locked one chosen in the Old hangar dims the rest
+the same way. `YardBannerTest` checks the shares (`YardCloth.gains`).

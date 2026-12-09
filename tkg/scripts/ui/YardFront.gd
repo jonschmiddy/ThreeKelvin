@@ -13,8 +13,9 @@ signal ship_hover(w: int)
 
 const W := 960
 const H := 540
-## The banners' left edges on the gantry.
-const BANNER_X := [126, 238, 350, 462, 574, 686, 798]
+## The banners' left edges on the gantry: 112 apart, the row centred on the frame (the middle one's 48 px
+## from 456 to 504), under the Old hangar's lamp. Why: docs/why/YardBanner.md#centred
+const BANNER_X := [120, 232, 344, 456, 568, 680, 792]
 ## The floor fades into the band's colour from this row to the frame's foot in 12 flat
 ## steps, each boundary two rows of pair dither (Jon, Nov 24: "fades into the bottom panel gradually").
 ## Why: docs/why/ShipRoom.md#fade-into-the-band
@@ -32,6 +33,8 @@ var sets: Dictionary = {}
 var manufacturer: StringName = &""
 var locked: bool = false
 var picked: int = -1
+## The banner last clicked, or -1: the hall opens on Korvan's room with none chosen, so none is dimmed.
+var chosen: int = -1
 var hover_w: int = -1
 var ready_hall: bool = false
 
@@ -76,7 +79,9 @@ func setup() -> void:
 		# its ships stand only once drawn (Jon, Dec 3), and outside developer mode so does its name
 		var m: StringName = DB.STARTABLE[i]
 		b.setup(i, m, Unlocks.named(m), int(BANNER_X[i % BANNER_X.size()]), Unlocks.flyable(m))
-		b.pressed.connect(func() -> void: banner_pressed.emit(i))
+		b.pressed.connect(func() -> void:
+			chosen = i
+			banner_pressed.emit(i))
 		banners.append(b)
 		add_child(b)
 	cloth = YardCloth.new()
@@ -282,6 +287,9 @@ func lift_off(w: int, shake: Control, done: Callable) -> ShipLift:
 		s.pin_posts()
 		if o.y <= -12.0 and not s.lifted:
 			s.lifted = true
+			# clear of its posts: the room's air stops casting the hull (only its posts, where they stand)
+			if room != null and room.atmos != null:
+				room.atmos.launched(s, p0)
 	lift = L
 	return L
 

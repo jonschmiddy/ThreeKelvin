@@ -11,7 +11,7 @@ const TOP_TUBES: Array[int] = [22, 102, 180, 263, 352, 401, 451, 503, 560, 615, 
 const TAP_Y: Array[int] = [101, 102, 100, 101, 101, 101]
 const TAP_FIRE: Array[float] = [3.9, 0.0, 1.7, 2.9, 0.8, 2.3]
 ## The Old hangar's one sodium lamp.
-const SODIUM := Vector3(483, 24, 16)
+const SODIUM := Vector3(480, 24, 16)
 const CT := 38.0
 const CH := 100.0
 const ROD_Y := 34.0
@@ -116,10 +116,12 @@ static func room(id: StringName) -> Room:
 	return r
 
 
-## Light reaching a point with normal `n`, unstepped and unexposed, every light steady (the page's lightAt, q 0).
-static func light_at(r: Room, w: Vector3, n: Vector3, v: float) -> Vector3:
+## Light reaching a point with normal `n`, unstepped and unexposed (the page's lightAt, q 0): every light steady, or
+## each at its level in `lv` this frame (a flicker, the Old hangar's lamp failing, a launch's stutter).
+static func light_at(r: Room, w: Vector3, n: Vector3, v: float, lv := PackedFloat32Array()) -> Vector3:
 	var c := r.amb
-	for L in r.lights:
+	for i in r.lights.size():
+		var L := r.lights[i]
 		var l := L.p
 		var att := 1.0
 		if L.point:
@@ -131,8 +133,15 @@ static func light_at(r: Room, w: Vector3, n: Vector3, v: float) -> Vector3:
 		var nl := n.dot(l)
 		var wr := minf(0.9, L.wrap + YardClothTex.WRAP)
 		var k := maxf(0.0, (nl + wr) / (1.0 + wr)) + L.trans * maxf(0.0, -nl)
-		c += L.col * (k * att * L.pw)
+		c += L.col * (k * att * L.pw * (lv[i] if i < lv.size() else 1.0))
 	return c
+
+
+## A banner's rig (its chains and rod, left edge `bx`) in the light at its rod, exposed and stepped in tenths: the
+## lights steady, or at their levels `lv` this frame. Why: docs/why/YardBanner.md#rig-light
+static func rig_at(r: Room, bx: float, lv := PackedFloat32Array()) -> Vector3:
+	var rl := light_at(r, Vector3(bx + 24, ROD_Y, 0), Vector3(0, -0.6, 0.8), 0.0, lv) * r.expo
+	return Vector3(_tenth(rl.x), _tenth(rl.y), _tenth(rl.z))
 
 
 ## The page's setRoom over the hall's banners (left edges `bxs`): the exposure that sits the brightest
@@ -163,8 +172,7 @@ static func fit(r: Room, bxs: Array) -> void:
 		r.sh.append(pick)
 		atts.append(pa)
 		max_a = maxf(max_a, pa)
-		var rl := light_at(r, Vector3(bx + 24, ROD_Y, 0), Vector3(0, -0.6, 0.8), 0.0) * r.expo
-		r.rig.append(Vector3(_tenth(rl.x), _tenth(rl.y), _tenth(rl.z)))
+		r.rig.append(rig_at(r, bx))
 	r.sh_s.resize(bxs.size())
 	for i in bxs.size():
 		r.sh_s[i] = r.shadow * atts[i] / max_a if max_a > 0.0 else 0.0

@@ -23,7 +23,7 @@ uniform float t = 0.0;
 instance uniform vec2 rows = vec2(0.0, 1.0);
 
 const vec3 SOD = vec3(255.0, 208.0, 142.0) / 255.0;
-const vec2 LAMP = vec2(483.0, 30.0);
+const vec2 LAMP = vec2(480.0, 30.0);
 const int PAD = 6;
 
 varying vec2 fp;

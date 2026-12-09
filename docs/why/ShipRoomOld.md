@@ -19,7 +19,7 @@ measured on a picture that had the A11 floor lift and a palette baked in, so a w
 - The A11 floor lift (rows 378-439, the lamp-lit floor running down to the floor's own level over 56 rows
   instead of stopping dead at the berth lips) is the lamp's: it multiplies lamp-on light by `f`, so it goes
   on and off with the lamp. `f` (1 to 5.1) rides in `lamp.png`'s alpha as `255 - (f - 1) x 48`.
-- The lamp's box (rows 0-30, x 462-503) has no ambient: its housing goes dark with the bulb. The bulb's
+- The lamp's box (rows 0-30, x 459-500 since Dec 8's move, `centred`) has no ambient: its housing goes dark with the bulb. The bulb's
   pixels (`emissive.png`) are drawn times the level.
 - The bulb's glow is the film's halo: 4 stepped levels round the mouth, the top 40 % of each step dithered,
   screened on in the sodium colour `(255, 208, 142)` times `min(1, level)`.
@@ -106,3 +106,16 @@ works the field out per pixel each frame.
 - The wind takes nothing while the tarp drops and eases in over 0.6 s once it has settled (its draw colour carries
   it to the shader), so the cloth never jumps when the wind comes on.
 - The game's old hem ripple (every 4.2 s) is what the film replaced; it stays for a tarp with no wind texture.
+
+## centred
+
+The film hung the sodium lamp where the PixelLab hall painted it, over its middle bay at x 483 (`oldbase.LX`), while
+the floor's berth lines were painted round the stands at 480. Jon, Dec 8, asked for the banners centred on the
+screen with the lamp, its cone and its pool over the middle banner, which is now at 480 (`YardBanner.md#centred`).
+So the lamp moved 3 px left, with the wall it hangs on: `tk-scratch/yard-polish/tools/shift_old_lamp.py` moved the
+back wall's rows 0-212 of `albedo.png` and `amb.png` (the housing, the wall's painted cone, the roller door, the
+pipe, the shelves; the floor and its berth lines stayed), all of `lamp.png` and `emissive.png`, and each mote's
+base. The shader's `LAMP`, `YardClothLight.SODIUM` and the air's Old scene (its lamp, the housing's heat, the pipe,
+the door, the roof's rust) moved with it; the drips and puddles are on the floor and did not. `export.py` still
+writes the film's 483: run the shift again after an export. The lamp's sounds still sit at x 483
+(`HangarCues`): 3 px of pan, and moving them means a rebake.

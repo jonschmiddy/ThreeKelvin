@@ -15,6 +15,8 @@ uniform float bx[7];
 // each banner's shadow light (x, y, z or a direction, 1 a point) and its strength, whole 0-255
 uniform vec4 sl[7];
 uniform float ss[7];
+// the row the chains hang from (`ShipRoom.banner_top`): a chain's rows above it are not there
+uniform float top = 18.0;
 
 varying vec2 tuv;
 varying flat int bi;
@@ -30,11 +32,12 @@ vec2 on_wall(int b, vec3 q) {
 
 void vertex() {
 	if (part == 0) {
-		int i = int(UV.x + 0.5);
+		int code = int(UV.x + 0.5);
+		int i = code % 16;
 		int jj = int(UV.y + 0.5);
 		int b = jj / NY;
 		int j = jj - b * NY;
-		vec3 P = tk_node(i, j, b, tk_rod(b));
+		vec3 P = tk_place(i, j, b, tk_rod(b), code / 16);
 		tuv = vec2(tk_u(i), tk_v(j));
 		bi = b;
 		VERTEX = on_wall(b, vec3(bx[b] + P.x, CT + P.y, P.z));
@@ -47,8 +50,11 @@ void vertex() {
 		float rs = sign(rod) * floor(abs(rod) + 0.5);
 		vec2 px;
 		if (part == 2) {
-			int y = 18 + id % 16;
-			px = vec2(bx[b] + (id < 16 ? 6.0 : 42.0) + floor(rs * float(y - 18) / 15.0 + 0.5), float(y));
+			int y = id % 34;
+			px = vec2(bx[b] + (id < 34 ? 6.0 : 42.0) + floor(rs * (float(y) - top) / (33.0 - top) + 0.5), float(y));
+			if (float(y) < top) {
+				px = vec2(-64.0);
+			}
 		} else {
 			int xo = id / 4;
 			float dy = (xo <= 2 || xo >= 53) ? 1.0 : 0.0;

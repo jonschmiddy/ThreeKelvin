@@ -194,6 +194,12 @@ func ceiling_lamps() -> Array[Vector2]:
 	return []
 
 
+## The row the banners' chains hang from: the room's ceiling, the frame's top where the room shows none (Jon, Dec 8:
+## "do not go all the way to the ceiling"). Why: docs/why/YardBanner.md#chains
+func banner_top() -> int:
+	return 0
+
+
 ## Rows a post's top is tucked up behind the belly: its dark cradle pad, so its lit lip is the first
 ## thing under the hull (`post_lip`, read off the room's post art by art/tools/room_stands.py).
 ## Why: docs/why/ShipRoom.md#the-lit-lip-meets-the-hull
