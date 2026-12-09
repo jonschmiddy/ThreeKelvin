@@ -770,7 +770,21 @@ unit_popupawaytest() {
 step "A click away shuts the QUESTS and COMMS tables and presses nothing under them"
 # Jon, Dec 8: only the buttons shut them. A click away, a right-click and
 # Esc shut them now, and the shutting click does not reach END TURN or a card.
-ALLOW_EXTRA="$GATE_LEAKS" gate_sheet popupawaytest 600 	"a click away shuts the table and nothing under it is pressed" 	"a click away left the table open, or pressed what was under it" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=PopupAwayTest
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet popupawaytest 600 \
+	"a click away shuts the table and nothing under it is pressed" \
+	"a click away left the table open, or pressed what was under it" \
+	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=PopupAwayTest
+}
+
+unit_lootdoortest() {
+step "SECTOR LOOT stands at LOCAL's bottom middle, big, with nothing on it"
+# Jon, Dec 8, pick C: "one fixed spot: always at the bottom middle of the
+# screen whenever there's loot", "Make it bigger". Shown with loose things,
+# hidden with none, in the salvage view, a fight, an event and your ship open.
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet lootdoortest 600 \
+	"SECTOR LOOT at the bottom middle, clear, hidden when it should be" \
+	"SECTOR LOOT moved, shrank, showed when it should hide, or something lay on it" \
+	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=LootDoorTest
 }
 
 unit_ashteachcosttest() {

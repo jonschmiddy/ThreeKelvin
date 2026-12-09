@@ -80,6 +80,8 @@ var _said: Array[String] = []
 var _quiet: SignalText = null
 ## What the idle tags were laid from (`_idle_key`), and the dock they name.
 var _tags_key := ""
+## The SECTOR LOOT door here with GAP round it while it shows (`LootDoor`): nothing of ours lands on it.
+var _door := Rect2()
 var _dock_key := Vector2i(-1, -1)
 var _dock_at: Dictionary[String, Variant] = {}
 
@@ -586,14 +588,22 @@ func _process(delta: float) -> void:
 	_drawn = _drawn_now()
 	# (a tumbling subject's box changes every frame: nothing that can be clicked follows it closely)
 	var pin := _pin_now()
+	_door = _door_now()
 	if pin.has_area() != _pin.has_area() or pin.position.distance_to(_pin.position) > PIN_SLACK 			or pin.end.distance_to(_pin.end) > PIN_SLACK:
 		_pin = pin
-	var key := "%s|%s|%s|%s|%s|%s" % [_hull, _drawn, _pin, size, event_tag.size if event_tag != null else Vector2.ZERO, showing]
+	var key := "%s|%s|%s|%s|%s|%s|%s" % [_hull, _drawn, _pin, size, event_tag.size if event_tag != null else Vector2.ZERO, showing, _door]
 	if key != _key:
 		_key = key
 		_lay()
 		queue_redraw()
 	_settle_on_ship(delta)
+
+
+## The SECTOR LOOT door as it stands, here, GAP round it; `Rect2()` while it is not up.
+## Why: docs/why/ShipChoices.md#sector-loot-door
+func _door_now() -> Rect2:
+	var g := LootDoor.rect_on(drawer.screen if drawer != null else null)
+	return (get_global_transform().affine_inverse() * g).grow(GAP) if g.has_area() else Rect2()
 
 
 ## The danger tags and their brackets pulse, a frame at a time.
@@ -778,7 +788,7 @@ func _lay_tags(room: Rect2) -> void:
 			var x := _drawn.position.x - LEAD - AIR - w.x if m.side == &"left" else _drawn.end.x + LEAD + AIR
 			var r := Rect2(Vector2(x, c.y - w.y * 0.5), w)
 			# (no room beside the hull, or whoever talks is there: it stands under it instead)
-			if room.encloses(r) and not (_pin.has_area() and r.intersects(_pin)):
+			if room.encloses(r) and not (_pin.has_area() and r.intersects(_pin)) and not r.intersects(_door):
 				m.tag.position = r.position.round()
 				continue
 			m.side = &"down"
@@ -824,7 +834,8 @@ func _free(m: Mark, room: Rect2) -> void:
 
 
 func _clear_at(m: Mark, r: Rect2, room: Rect2) -> bool:
-	if not room.encloses(r) or r.intersects(_drawn.grow(AIR)) or (_pin.has_area() and r.intersects(_pin)):
+	if not room.encloses(r) or r.intersects(_drawn.grow(AIR)) or (_pin.has_area() and r.intersects(_pin)) \
+			or r.intersects(_door):
 		return false
 	if event_tag != null and event_tag.is_inside_tree() and r.intersects(event_tag.get_rect()):
 		return false
@@ -866,7 +877,7 @@ func _dodge(m: Mark, room: Rect2) -> void:
 	moves.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
 	for dx in moves:
 		var r := Rect2(t.position + Vector2(dx, 0.0), t.size)
-		if not room.encloses(r):
+		if not room.encloses(r) or r.intersects(_door):
 			continue
 		var clear := true
 		for o in _marks:
@@ -960,6 +971,8 @@ func _lay_event_tag(room: Rect2, taken: Array[Rect2]) -> void:
 	if Router.hud != null and Router.hud.goal != null and Router.hud.goal.is_visible_in_tree():
 		keep.append(get_global_transform().affine_inverse() * UiRect.of(Router.hud.goal))
 	keep.append_array(_others)
+	if _door.has_area():
+		keep.append(_door)
 	var at := _pin
 	if not at.has_area():
 		# no one talks: over your ship and what is on it
@@ -1248,6 +1261,8 @@ class Tag extends Control:
 	var cue := 0.0
 	## A danger tag: red, its edge pulsing, on every run.
 	var danger := false
+	## The SECTOR LOOT door (`LootDoor`): a loot word at twice the size, every pixel doubled.
+	var big := false
 
 	## A danger tag's pulse now, 0..1 (the game's clock, so a film plays it at true speed).
 	static func pulse() -> float:
@@ -1269,7 +1284,8 @@ class Tag extends Control:
 			lines.append(note)
 		var top := ShipChoices.ink_of(lines[0]).x
 		var bot := ShipChoices.ink_of(lines[lines.size() - 1]).y
-		return floorf((size.y - top - float(lines.size() - 1) * LINE - bot) * 0.5)
+		var h := size.y / (2.0 if big else 1.0)
+		return floorf((h - top - float(lines.size() - 1) * LINE - bot) * 0.5)
 
 	const LINE := 11.0
 
@@ -1286,7 +1302,7 @@ class Tag extends Control:
 			w = maxf(w, f.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS).x)
 		var extra := 11.0 if note != "" else 0.0
 		if loot:
-			return Vector2(ceilf(w) + 12.0, 16.0)
+			return Vector2(ceilf(w) + 12.0, 16.0) * (2.0 if big else 1.0)
 		return Vector2(ceilf(w) + 12.0, (27.0 if cost != "" else 16.0) + extra)
 
 	func _gui_input(e: InputEvent) -> void:
@@ -1309,8 +1325,12 @@ class Tag extends Control:
 		var r := Rect2(Vector2.ZERO, size)
 		var b0 := baseline()
 		if loot:
-			ShipChoices.draw_brackets(self, r, Color(UITheme.MARK, ShipChoices.HOT_A if hot else ShipChoices.DIM_A))
+			# (big: the same look drawn at 2x, so the 8 px face lands on FS_HEAD's 16 and every line is 2 px)
+			var k := 2.0 if big else 1.0
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
+			ShipChoices.draw_brackets(self, Rect2(r.position, r.size / k), Color(UITheme.MARK, ShipChoices.HOT_A if hot else ShipChoices.DIM_A))
 			draw_string(f, Vector2(6, b0), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, UITheme.HOT)
+			draw_set_transform(Vector2.ZERO)
 			return
 		var lit := 1.0 if hot else cue
 		draw_rect(r, Color(ShipChoices.FILL, 0.92 if danger else lerpf(0.75, 0.92, lit)))

@@ -1,0 +1,1 @@
+- **Changed** — SECTOR LOOT has one fixed spot on LOCAL: the bottom middle of the screen, whenever there is loot in the system. It is twice as big, so it is hard to miss.

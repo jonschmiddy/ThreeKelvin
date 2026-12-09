@@ -848,10 +848,12 @@ func _sync_bleed() -> void:
 
 # -------------------------------------------------------------------- drawer
 
-## LOCAL's one line and its doors, as a tag pinned to the place (`LocalTag`).
+## LOCAL's one line and its doors, as a tag pinned to the place (`LocalTag`); SECTOR LOOT at the
+## bottom middle (`LootDoor`).
 func _rebuild_drawer(n: MapGen.MapNode) -> void:
 	_join_shown = Router.join_state()
 	LocalTag.fill_on(self, n, _events)
+	LootDoor.fill_on(self, n, _events)
 
 
 ## Counts only events at the ship's place, not the whole system's (Jon, Oct 21).

@@ -852,6 +852,9 @@ static func avoid_rects(cur: Control) -> Array:
 	var d := sc._events
 	if d != null and is_instance_valid(d):
 		out.append_array(d.drawn_rects())
+	var door := LootDoor.rect_on(sc)
+	if door.has_area():
+		out.append(door)
 	for c: Control in [sc._hand_wrap, sc._end_button, sc._flee_button, sc._hail_button]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree():
 			out.append(c.get_global_rect())
