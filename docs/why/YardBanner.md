@@ -178,89 +178,71 @@ swing, the whole swing at the rod and none at its top, and its shadow on the wal
 
 ## feet
 
-Jon, Dec 9, asked whether each manufacturer's banner could carry its identity in its own shape, then: "Can we
-have the tails move separately?" Each manufacturer now has its own foot (`YardFeet.FOOT`, one line each; the
-three ideas each are `YardFeet.IDEAS`), and a locked ??? banner keeps its manufacturer's foot in grey (Jon, Dec 9:
-"locked banners keep their manufacturer's shape in grey! that would be cool"). Each foot stays below row 74, so
-the name and the emblem are whole on every banner (a cut through the middle would fight the emblem on a 48 px
-cloth). The ideas, each from its manufacturer's world: Korvan a deep navy swallowtail, steps stamped like its
-emblem's bars, a navy paying-off streamer; Solari three flames, molten drips, one ray of its star; Probate torn
-salvage strips, a file tab, a breaker's three teeth; Redline a raked slant, two streamers, a saw-cut edge; Verity a
-round tailored hem, a scalloped hem, a hanging wax seal; Cygnet a swarm of four tails, a wing's feathers, a hive
-cell; Calyx three sepals, roots, a grown edge trimmed straight.
-Jon picked, Dec 9: Korvan "Use today" (the page's fork, its tails now free), Solari C (the star ray), Probate
-A, Redline A, Cygnet A, which he kept after a warning that it and Probate's torn both read as teeth. Verity and
-Calyx: "REDO" (no reason given), so the second round takes each a new way, none like the five kept: Verity a plain
-hem with its corners cut at 45 degrees (nothing surplus), three corded tassels that swing on their own, one long
-ribbon off a corner cut in a V; Calyx a grown foot with a bite taken out of it (the clause about feeding a hull),
-the cloth drawn in to a neck and swelling into a seed pod, open pores in a soft foot. The rejected six are gone
-from the code. Probate's torn, "I want more tattered": three versions of the one idea, rags (six, three of the
-rips right through), frayed (deep rips, the ends running out into threads) and burnt (holes eaten through the
-lower cloth). A hole is only the mask's: the cloth's links run under it, so a hole moves with its cloth.
-Jon picked, Dec 9: "Calyx Bite", "Probate Frayed", "Verity Tassles (Let's iterate on this,, they currently
-look off, but I like the idea)".
-The first tassels were cloth pixels: the cords barely showed, so three stiff, whitish pink cones floated
-evenly under a hem cut dead straight, tied to nothing. Three takes on the one idea, their threads painted over
-the cloth (`YardFeet.thread`, `YardClothTex._threads`: the cords in Verity's wine accent, the knots and skirts
-in its emblem's gold, which reads richer on the cream field than white did; ???'s greys when locked, and no
-plain fringe under them): 1 knotted, short cords you can see, a knot's head and a collar, then a skirt full for
-four rows that parts into splaying threads; 2 cornered, the hem dipping to a shallow point and the tassels
-hanging from its two corners and the point; 3 fringed, a short thread fringe along the hem with three bigger
-tassels out of it (its cuts start a row lower, under the fringe, or a fringe thread beside a cut crossed its
-neighbour once in 30 s). Each tassel is its own tail and lags the cloth; in the reference none crossed. Verity
-hangs 2 until Jon picks.
+Jon, Dec 9, asked whether each manufacturer's banner could carry who they are in its shape, then: "Can we have
+the tails move separately?" Each manufacturer has its own foot (`YardFeet.FOOT`), each from its world, all Jon's
+picks: Korvan the page's navy guidon, its fork's two tails now free; Solari one ray of its star; Probate frayed
+salvage strips, deep rips whose ends run out into threads ("I want more tattered"); Redline a raked slant; Verity
+a hem dipping to a shallow point, a corded tassel at each corner and at the point; Cygnet a swarm of four tails;
+Calyx a bite taken out (the clause about feeding a hull). A locked ??? banner keeps its manufacturer's foot in
+grey (Jon: "locked banners keep their manufacturer's shape in grey! that would be cool"). Each foot stays below
+row 74, so the name and the emblem are whole on every banner (a cut through the middle would fight the emblem on
+a 48 px cloth). A rip without a cut is only the mask's: the cloth's links run under it, so it moves with its cloth.
+
+**Verity's tassels** are painted threads, not cloth (`YardFeet.thread`, `YardClothTex._threads`): drawn as cloth
+pixels, the cords barely showed and three stiff whitish cones floated under the hem, tied to nothing. Now a cord
+in Verity's wine accent, a knot's head and collar, then a skirt full for four rows that parts into threads, the
+knots and skirts in its emblem's gold, which reads richer on the cream field than white; ???'s greys when locked.
+A foot with threads gets no plain fringe under them. Each tassel hangs on its own tail (the hem's cuts), so it
+lags and swings with its corner.
 
 **The silhouette** (`YardFeet.inside`, one mask a foot, built once a session) is what every picture of the banner
 reads: the flat cloth, its outline and Korvan's trim (`YardBanner`), the click area (`on_cloth`, so the moving
 picture still never moves what can be clicked), the material's border and fringe (`YardClothTex`, whose fringe
-now starts at row 60 rather than the page's 86 so a higher foot has one; the page's fork has no edge above 90, so
-its cloth is unchanged), and through the atlas's alpha the lit cloth, the rims and the hover ring
-(`yard_cloth_show`, from what was drawn) and the wall's shadow. The atlas has one 48 px slot a banner, so seven
-banners always fit, whatever their keys: `cloth_key` is now the manufacturer (or ???) and the foot, so each locked
-manufacturer's grey cloth is its own, made once a session like the rest.
+starts at row 60 rather than the page's 86 so a higher foot has one; the guidon has no edge above 90, so its cloth
+is the page's), and through the atlas's alpha the lit cloth, the rims and the hover ring (`yard_cloth_show`, from
+what was drawn) and the wall's shadow. The atlas has one 48 px slot a banner, so seven banners always fit:
+`cloth_key` is the manufacturer (or ???) and the foot, so each locked manufacturer's grey cloth is its own, made
+once a session like the rest.
 
-**The tails.** The silhouette only masked pixels, so the page's 13 x 25 grid moved a deep fork's two tails as one
-sheet. A foot's cuts (`YardFeet.CUTS`, at most three) are each a node column and a first node row: from that row
-down, no link of any kind (structural, shear, bend, and the page's wrapped shear that ties a row's two edges)
-crosses the column, and the column's own nodes keep only their vertical links, hanging alone as the page's
-centre strand did (`tk_cross` in `yard_cloth.gdshaderinc`; the page's fork was this rule hard-coded at column 6
-from row 23, but for the wrapped shear). Each tail then hangs from the cloth above its cut and swings on its own.
-The render's cells follow: a cell beside a cut ends on a vertex of its own tail at the cut's column, placed by
-carrying the tail's edge on by one more node (`tk_place`; a tail one node wide carries it on flat), so no triangle
-spans a cut, the cut's own column is never drawn, and each tail's pixels stay whole up to it (`YardClothMesh.grid`).
-A cut is a column, not a pixel line, so a foot's gap must lie on its cut's column: `YardBannerTest` checks that no
-cloth pixel spans a cut from its first row down.
+**The tails.** A mask alone would move a deep fork's two tails as one sheet. A foot's cuts (`YardFeet.CUTS`, at
+most three) are each a node column and a first node row: from that row down, no link of any kind (structural,
+shear, bend, and the page's wrapped shear that ties a row's two edges) crosses the column, and the column's own
+nodes keep only their vertical links, hanging alone as the page's centre strand did (`tk_cross` in
+`yard_cloth.gdshaderinc`; the page's fork was this rule hard-coded at column 6 from row 23, but for the wrapped
+shear). Each tail then hangs from the cloth above its cut and swings on its own. The render's cells follow: a cell
+beside a cut ends on a vertex of its own tail at the cut's column, placed by carrying the tail's edge on by one
+more node (`tk_place`; a tail one node wide carries it on flat), so no triangle spans a cut, the cut's own column
+is never drawn, and each tail's pixels stay whole up to it (`YardClothMesh.grid`). A cut is a column, not a pixel
+line, so a foot's gap must lie on its cut's column, and start below the cut's first row: `YardBannerTest` checks
+that no cloth pixel spans a cut from there down.
 
 Two tails must not pass through each other. Across each cut, nodes within two columns of it, a row apart at most,
 are held apart by a stop: never a pull, only a push apart (stiffness 1, half to each) once they come nearer than
 0.8 of their rest distance (`stops` in `yard_cloth_sim`). Measured in the reference (below) with the pointer
-sweeping hard through the tails of seven feet for 30 s: without stops no two edges crossed at one depth, but
-three rows of the torn strips crossed (at different depths); with them none did, the narrowest gap 0.08 px.
-The second round (rags, frayed, burnt, tassels, ribbon, with torn and the swarm): none crossed at one depth;
-five rows crossed at different depths, a tail swinging in front of its neighbour.
+sweeping hard through the tails for 30 s: without stops, torn strips' tails crossed; with them, no two edges of
+any shipped foot crossed at one depth (a tail may swing in front of its neighbour, at another depth).
 
-The grid stayed 13 x 25. Every cut sits on a node column, and the narrowest tail (Cygnet's swarm, Probate's
-rags) has two columns of its own. A finer grid would change the approved movement everywhere, not only at the
-foot. Tried for the rags, in the reference: five cuts, so tails a single node wide, passed through each other 43
-times in 30 s of hard sweeps (a one-node tail's edges are 3 px past its node, beyond what a stop between nodes
-can hold). Three cuts and two rips that split a piece without a cut read as six rags and none passed, so three
-cuts stays the most a foot has and nothing needed a finer grid.
+The grid stays 13 x 25. Every cut sits on a node column, and the narrowest tail (Cygnet's swarm) has two columns
+of its own. A finer grid would change the approved movement everywhere, not only at the foot. Tails a single node
+wide (five cuts) passed through each other 43 times in 30 s of hard sweeps (a one-node tail's edges are 3 px past
+its node, beyond what a stop between nodes can hold), so three cuts is the most a foot has, and more pieces come
+from rips in the mask.
 The cost, `ShipRoomShot perf=1` in Korvan's room at 1920 x 1080 (Dec 9, against c2fd78e3): the state's GPU time
 0.24 to 0.36 ms a frame (the cut tests and stops), lit and wall unchanged, the whole frame's median unchanged
 (2.7 ms). A fresh profile's first visit makes seven locked cloths rather than one, about 25 ms each, once.
 
 **The reference.** `ref.js` (`tk-scratch/shipselect/port/banner/ref/`, the originals kept as `*.pre-shapes`) takes
 a banner's `cuts` and then builds its links by this rule and adds the stops; with none it is the page's own
-code, and the old bake from it is byte for byte the committed one before this change. `bake.py` reads the hall's
-feet from the game (`DB.STARTABLE`, `YardFeet.FOOT`, `CUTS`), hangs them 3 s and writes `banner/hung.png` and
-`banner/hung.json` (the feet it hung, which `YardBannerTest` checks against today's picks: re-bake after a pick
-changes). The page's guidon under the new rule, against the page's (`tk-scratch/banner-shapes/tools/parity.py`):
-0.08 px RMS after the hang, 0.09 px RMS over `sheet.py`'s 20 s of pointer and stir, the worst node 3.4 px, at the
-fork's tips, which now part. Everything else in the cloth is the page's, unchanged. The pass-through numbers above
-are `tk-scratch/banner-shapes/tools/stress.py`.
+code, and the old bake from it is byte for byte the committed one before feet. `bake.py` reads the hall's feet
+from the game (`DB.STARTABLE`, `YardFeet.FOOT`, `CUTS`), hangs them 3 s and writes `banner/hung.png` and
+`banner/hung.json` (the feet it hung, which `YardBannerTest` checks against `FOOT`: re-bake after a foot
+changes). The guidon under the new rule, against the page's (`tk-scratch/banner-shapes/tools/parity.py`): 0.08 px
+RMS after the hang, 0.09 px RMS over `sheet.py`'s 20 s of pointer and stir, the worst node 3.4 px, at the fork's
+tips, which now part. Everything else in the cloth is the page's. The pass-through numbers are
+`tk-scratch/banner-shapes/tools/stress.py`.
 
-**Films.** `ShipRoomShot dress=korvan:guidon,korvan:stepped,...` hangs the hall's banners, left to right, as those
-manufacturers with those feet (`YardBanner.dress`), to lay a manufacturer's feet side by side.
+**Films.** `ShipRoomShot dress=verity:cornered,calyx:bite,...` hangs the hall's banners, left to right, as those
+manufacturers with those feet (`YardBanner.dress`); `-` leaves a banner as it is.
 
 ## chosen
 

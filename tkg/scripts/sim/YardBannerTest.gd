@@ -201,16 +201,20 @@ func _rig() -> void:
 ## name and emblem), its cuts parting real gaps, its tails' triangles their own, and the bake hung for these feet.
 func _feet() -> void:
 	var masks := {}
-	var ideas_ok := true
+	var used := {}
+	var own := true
 	for m: StringName in DB.STARTABLE:
 		var f := YardFeet.of(m)
 		masks[YardFeet.mask(f)] = true
-		var ids: Array = YardFeet.IDEAS.get(m, [])
-		var seen := {}
-		for s: StringName in ids:
-			seen[YardFeet.mask(s)] = true
-		ideas_ok = ideas_ok and ids.size() >= 3 and ids.size() % 3 == 0 and seen.size() == ids.size() and (f in ids or f == YardFeet.TODAY)
-	h._ok("every manufacturer has different feet to pick from, three a round, and its pick is one (or today's)", ideas_ok)
+		used[f] = true
+		own = own and YardFeet.FOOT.has(m) and YardFeet.CUTS.has(f)
+	h._ok("every manufacturer has its own foot, and every foot drawn is one that hangs (%s)" % [YardFeet.CUTS.keys()],
+		own and used.size() == YardFeet.CUTS.size())
+	var threads := 0
+	for r in YardFeet.H:
+		for x in YardFeet.W:
+			threads += 1 if YardFeet.thread(YardFeet.of(&"verity"), x, r) > 0 else 0
+	h._ok("Verity's tassels are painted threads (%d px)" % threads, threads > 40)
 	h._ok("the seven picks are seven different feet (%d)" % masks.size(), masks.size() == DB.STARTABLE.size())
 	var bad := PackedStringArray()
 	for s: StringName in YardFeet.CUTS:

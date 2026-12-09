@@ -337,7 +337,7 @@ func _launch_shots(cs: ChassisSelect, room: String) -> void:
 	print("shiproomshot: %d launch stills" % k)
 
 
-## `dress=korvan:guidon,korvan:stepped,...`: the hall's banners, left to right, as those manufacturers with those
+## `dress=verity:cornered,calyx:bite,...`: the hall's banners, left to right, as those manufacturers with those
 ## feet (`YardFeet`), to lay a manufacturer's feet side by side; `-` leaves a banner as it is.
 func _dress(arg: String) -> void:
 	YardBanner.dress.clear()
