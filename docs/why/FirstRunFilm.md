@@ -22,7 +22,7 @@ scene=fight, heat, hull: one moment each from a fast launch (the first
 fight's card cue and the energy blink; END TURN's hull cost past the cap; your
 ship's stats and their HULL row).
 scene=beat, salvage, deck, coop (Jon's Dec 8 changes): END TURN as the only
-move in look A, then look B (the harness flips `SectorScreen.end_look`), then
+move (the ember plate, Jon's A of Dec 9), then
 pressed with heat past the cap: your cost, the beat, the shots; a wreck's
 parts taken one by one with LOCAL's tag gone for the whole view (the harness
 puts the wreck and a pile there); your ship's deck by DONE spread over the

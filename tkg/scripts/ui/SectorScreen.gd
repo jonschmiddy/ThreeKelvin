@@ -2996,13 +2996,9 @@ func _on_card_dropped(index: int, view: CardView) -> void:
 # ------------------------------------------------------------ END TURN, the only move
 ## ONE MOVE LEFT (stripped-down UI C2, Jon, Nov 9): nothing in the hand playable on your turn,
 ## END TURN alone changes its look and nothing else on screen does (the dim round it is gone,
-## Dec 8). SOLID: the ember plate, dark text. LIT: the stall cue's breathing mark round it.
+## Dec 8): the ember plate, dark text (Jon, Dec 9: A, solid orange).
 ## Why: docs/why/SectorScreen.md#end-turn-the-only-move
-enum EndLook { SOLID, LIT }
-## SOLID in the game; a film or a harness sets LIT to show the other look.
-static var end_look := EndLook.SOLID
 var _only_on := false
-var _only_t := 0.0
 var _end_rest: Dictionary = {}
 
 
@@ -3026,17 +3022,11 @@ func only_move() -> bool:
 
 
 ## Asked every frame: the state it reads changes from a dozen places and none of them moves.
-func _sync_only_move(delta: float) -> void:
+func _sync_only_move(_delta: float) -> void:
 	var want := only_move()
 	if want != _only_on:
 		_only_on = want
-		_only_t = 0.0
-		_light_end_turn(want and end_look == EndLook.SOLID)
-		if _end_button != null:
-			_end_button.cue = 0.0
-	if _only_on and end_look == EndLook.LIT:
-		_only_t += delta
-		_end_button.cue = Hints.breath(_only_t)
+		_light_end_turn(want)
 
 
 ## END TURN as the one lit thing: the ember plate (`Widgets.commit`'s pressed look), its

@@ -197,13 +197,13 @@ func _fight() -> void:
 
 
 ## END TURN, THE ONLY MOVE (C2; the dim gone, Jon, Dec 8): with nothing playable on your turn
-## END TURN alone changes, in look A (SOLID, the ember plate) or B (LIT, the cue's breathing
-## mark round it); no glass over the screen, nothing moves; a move coming back puts it back.
+## END TURN alone changes, to the ember plate with dark text (Jon, Dec 9: A); no glass over the
+## screen, nothing moves; a move coming back puts it back.
 func _only_move(sc: SectorScreen, v: EncounterView) -> void:
 	print("\n--- END TURN, the only move")
 	var boxes_before: Array[Rect2] = _boxes(sc, v)
 	_rails(sc)
-	_ok("with a card to play, END TURN is plain", not sc.end_lit() and _end_button(sc).cue == 0.0)
+	_ok("with a card to play, END TURN is plain", not sc.end_lit())
 	# out of energy: lit exactly when no card in the hand is free
 	var energy0 := sc.combat.energy
 	sc.combat.energy = 0
@@ -224,10 +224,10 @@ func _only_move(sc: SectorScreen, v: EncounterView) -> void:
 	await _tree.create_timer(0.6).timeout
 	var b := _end_button(sc)
 	var nb := b.get_theme_stylebox("normal") as StyleBoxFlat
-	_ok("A (SOLID, the game's): END TURN on the ember plate with dark text, no mark round it",
-		sc.end_lit() and SectorScreen.end_look == SectorScreen.EndLook.SOLID and nb != null and nb.bg_color == UITheme.EMBER
-		and b.get_theme_color("font_color") == UITheme.VOID and b.cue == 0.0 and not b.disabled)
-	await _legible(sc, "A")
+	_ok("END TURN on the ember plate with dark text",
+		sc.end_lit() and nb != null and nb.bg_color == UITheme.EMBER
+		and b.get_theme_color("font_color") == UITheme.VOID and not b.disabled)
+	await _legible(sc, "lit")
 	var added := _all_nodes().filter(func(n: Node) -> bool: return not before.has(n))
 	_ok("no glass: not one node added while it lit (%d)" % added.size(), added.is_empty())
 	_ok("nothing else on screen changed shade (the screen, the hand's panel, the board)", _shades(sc) == mods)
@@ -235,30 +235,7 @@ func _only_move(sc: SectorScreen, v: EncounterView) -> void:
 	sc._playing = true
 	await _frames(3)
 	_ok("while the turn plays out, END TURN is plain", not sc.end_lit() and _end_button(sc).get_theme_color("font_color") != UITheme.VOID)
-	# B (LIT): the switch flipped, the same moment again
-	SectorScreen.end_look = SectorScreen.EndLook.LIT
 	sc._playing = false
-	# (a breath is 1.8 s on the clock, however many frames that is headless)
-	var cues: Array[float] = []
-	var t_end := Time.get_ticks_msec() + 2200
-	while Time.get_ticks_msec() < t_end:
-		await _tree.process_frame
-		cues.append(b.cue)
-	var top := cues.find(cues.max())
-	var after: Array[float] = cues.slice(top)
-	var nb2 := b.get_theme_stylebox("normal") as StyleBoxFlat
-	_ok("B (LIT): the plate and the words are the resting ones (%s)" % (nb2.bg_color if nb2 != null else "none"),
-		sc.end_lit() and nb2 != null and nb2.bg_color != UITheme.EMBER and b.get_theme_color("font_color") != UITheme.VOID)
-	_ok("B: the mark breathes, from dark up to full and back down (first %.2f, top %.2f, lowest after %.2f)" % [cues[0], cues.max(), after.min()],
-		cues[0] < 0.1 and cues.max() > 0.95 and after.min() < 0.2)
-	var ring := b.get_global_rect().grow(float(UITheme.MARK_PX))
-	var clear := sc._hand_wrap.get_global_rect().encloses(ring)
-	for o: Control in [sc._flee_button, sc._hail_button, sc._draw_pile, sc._discard_pile]:
-		clear = clear and not ring.intersects(o.get_global_rect())
-	_ok("B: the mark, %d px round END TURN, stays in the hand's panel and off its neighbours (%s)" % [UITheme.MARK_PX, ring], clear)
-	await _legible(sc, "B")
-	_ok("B: nothing clickable moved", _boxes(sc, v) == boxes_before)
-	SectorScreen.end_look = SectorScreen.EndLook.SOLID
 	# the hand and the energy back: a move again
 	sc.combat.hand.assign(hand0)
 	sc.combat.energy = energy0
@@ -266,7 +243,7 @@ func _only_move(sc: SectorScreen, v: EncounterView) -> void:
 	Sig.player_combat_state_changed.emit()
 	await _tree.create_timer(0.6).timeout
 	var nb3 := b.get_theme_stylebox("normal") as StyleBoxFlat
-	_ok("a move comes back: END TURN is plain again, no mark", not sc.end_lit() and b.cue == 0.0
+	_ok("a move comes back: END TURN is plain again", not sc.end_lit()
 		and nb3 != null and nb3.bg_color != UITheme.EMBER and b.get_theme_color("font_color") != UITheme.VOID)
 	_ok("and still nothing moved", _boxes(sc, v) == boxes_before)
 

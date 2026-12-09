@@ -841,8 +841,7 @@ func _spend(sc: SectorScreen, cb: Combat) -> void:
 	await _rest(Vector2(470, 250))
 
 
-## Out of energy: END TURN alone lit, look A (the game's), then look B (the harness flips the
-## switch), then the press: your own cost (the harness sets heat past the cap), the beat, the shots.
+## Out of energy: END TURN alone lit (the ember plate), then the press: your own cost (the harness sets heat past the cap), the beat, the shots.
 func _scene_beat() -> void:
 	var sc := await _first_fight()
 	var cb: Combat = Router.combat
@@ -860,12 +859,8 @@ func _scene_beat() -> void:
 	Sig.resources_changed.emit()
 	_mark("harness_heat", {heat = Run.heat, cap = Run.heat_cap(), text = sc._end_button.text})
 	await _until(func() -> bool: return sc.end_lit(), 4.0)
-	_mark("look_a", {lit = sc.end_lit()})
+	_mark("lit", {lit = sc.end_lit()})
 	await _wait(5.0)
-	SectorScreen.end_look = SectorScreen.EndLook.LIT
-	sc._only_on = false
-	_mark("harness_look_b")
-	await _wait(6.0)
 	# (the brace a card gave would soak the shot: taken off, so the hull shows it land)
 	cb.block = 0
 	cb.brace = 0
@@ -881,7 +876,6 @@ func _scene_beat() -> void:
 	await _until(func() -> bool: return not sc._hold and not sc._playing, 10.0)
 	_mark("enemy_done", {hull = Run.hp, heat = Run.heat})
 	await _wait(3.0)
-	SectorScreen.end_look = SectorScreen.EndLook.SOLID
 
 
 ## A wreck with three parts and a pile with one (both put there by the harness): SECTOR LOOT on

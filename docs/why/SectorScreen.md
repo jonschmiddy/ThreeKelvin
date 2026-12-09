@@ -2104,7 +2104,7 @@ The armed card's frame went orange (FLARE) with it, at his word.
 
 ## END TURN, the only move
 
-Above `enum EndLook { SOLID, LIT }`:
+Above `var _only_on := false`:
 
 ```text
 STRIPPED-DOWN UI C2 (Jon, Nov 9, from Shroom and Gloom): when one move is
@@ -2116,18 +2116,12 @@ coming back (a new turn, a drawn card you can play) puts it back.
 THE DIM IS GONE (Jon, Dec 8). Until then the whole screen, HUD and goal
 line included, dimmed round END TURN. It hid the board at the moment you
 want to read it (what the enemy is about to do, your hull and heat), so
-now only END TURN changes and nothing else on screen does. Two looks, one
-switch (`end_look`, static so a film or a harness can set it):
-
-  SOLID (the game's): the ember plate every commit button wears when
-  pressed, with dark text (VOID on EMBER, about 6:1). The button's own
-  margins are kept, so it does not grow, and its one to three lines (END
-  TURN, then a hull cost, then a heat cost) sit where they did at 68x32.
-
-  LIT: the stall cue's look, a 2 px MARK outline breathing dark to full
-  and back (`Hints.breath`, 1.8 s), drawn by the button just outside its
-  own box. The plate and the words are untouched; the rail's 4 px gaps and
-  the hand panel's 3 px padding leave room for it.
+now only END TURN changes and nothing else on screen does. It wears the
+ember plate every commit button wears when pressed, with dark text (VOID on
+EMBER, about 6:1). The button's own margins are kept, so it does not grow,
+and its one to three lines (END TURN, then a hull cost, then a heat cost)
+sit where they did at 68x32. Jon, Dec 9, picked this look (A, solid orange)
+over B (the stall cue's breathing mark round the button), and B is gone.
 
 The state is read every frame in _process rather than hooked at the dozen
 places it changes, which is cheap (a hand) and cannot miss one. Nothing
