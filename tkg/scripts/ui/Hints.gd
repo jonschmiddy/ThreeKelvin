@@ -11,7 +11,7 @@ const STALL_S := 6.0
 ## One breath of a lit cue, s (look A: it breathes until it is used, Jon, Dec 8).
 const BREATH_S := 1.8
 ## The cue rule's stall rows, highest first (the page's rows 3 and 5 to 11).
-const CUES: Array[StringName] = [&"card", &"part", &"wreck", &"loot", &"hold", &"dock", &"event", &"local", &"scan", &"plot", &"star"]
+const CUES: Array[StringName] = [&"card", &"part", &"wreck", &"hold", &"loot", &"dock", &"event", &"local", &"scan", &"plot", &"star"]
 ## A cue retires once its thing was done this many times before it lit; kept in the profile.
 const RETIRE_AT := 2
 ## A.S.H.'s remarks after a first (the page's drafts; text only until her re-voice).
@@ -319,7 +319,7 @@ func _pick() -> Cue:
 		if not local_idle(sc) or danger_now():
 			return null
 		# (a retired row steps aside for the next one down)
-		for c: Cue in [_wreck_cue(sc), _loot_cue(sc), _tag_cue(sc, &"hold", "FitPart"), _bay_cue(sc),
+		for c: Cue in [_wreck_cue(sc), _tag_cue(sc, &"hold", "FitPart"), _loot_cue(sc), _bay_cue(sc),
 				_tag_cue(sc, &"scan", "ScanSector"), _tag_cue(sc, &"plot", "PlotJump")]:
 			if c != null and not retired(c.id):
 				return c
@@ -408,8 +408,8 @@ static func wreck_slot(sc: SectorScreen) -> EnemySlot:
 	return null
 
 
-## Row 5's next (Jon, Dec 8: "the tutorial could have it glow or something"): loose things in the
-## system's pile, the SECTOR LOOT door at LOCAL's bottom middle (`LootDoor`).
+## Under HOLD: FIT THE NEW PART (Jon, Dec 8: "the tutorial could have it glow or something"): loose
+## things in the system's pile, the SECTOR LOOT door at LOCAL's bottom middle (`LootDoor`).
 ## Why: docs/why/Hints.md#sector-loot
 func _loot_cue(sc: SectorScreen) -> Cue:
 	var d := LocalTag.word_on(sc, "SectorLoot")
@@ -488,7 +488,7 @@ func local_next() -> StringName:
 	var bay := n.type == MapGen.NodeType.STATION and not Router.final_loot and not Router.docked \
 		and ZoomLadder.chosen() and Router.at_station(n) and not (Run.hellbender_alive() and Run.hellbender_at == n.index)
 	var loot := LootDoor.count_at(n) > 0
-	for row: Array in [[&"wreck", wreck], [&"loot", loot], [&"hold", fitting_part() != null], [&"dock", bay]]:
+	for row: Array in [[&"wreck", wreck], [&"hold", fitting_part() != null], [&"loot", loot], [&"dock", bay]]:
 		if bool(row[1]) and not retired(StringName(row[0])):
 			return StringName(row[0])
 	return &""

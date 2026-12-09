@@ -57,9 +57,10 @@ in the system's pile, the door lights in the cue look (`CueMark` round its box, 
 cue at a time; the pile's view opening is done (lit, it goes out; unlit, it counts toward retiring it,
 twice); TUTORIAL OFF and a danger tag keep it dark.
 
-Its rank is just under the wreck row (a wreck with parts left is still the first thing to see) and over
-HOLD: FIT THE NEW PART. The order for LOCAL is wreck, SECTOR LOOT, the hold, the bay, then the bridge's
-two. The LOCAL tab reads the same order from the sector map (`local_next`).
+Its rank is under HOLD: FIT THE NEW PART (the coordinator's call, Dec 8): the parts taken from a wreck
+land in the hold, so fitting them comes before going back for what is left. The order for LOCAL is a
+wreck with parts left, the hold, SECTOR LOOT, the bay, then the bridge's two. The LOCAL tab reads the
+same order from the sector map (`local_next`).
 
 ## The LOCAL tab
 

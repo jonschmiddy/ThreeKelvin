@@ -172,7 +172,7 @@ func _danger(n: MapGen.MapNode) -> void:
 # ------------------------------------------------------------------ SECTOR LOOT
 
 ## SECTOR LOOT's door (Jon, Dec 8: "the tutorial could have it glow or something"): under a wreck
-## with parts left, over HOLD: FIT THE NEW PART; lit in the cue look on the door; its press is done;
+## with parts left and HOLD: FIT THE NEW PART; lit in the cue look on the door; its press is done;
 ## the pile opened twice unprompted retires it; a danger tag outranks it; the LOCAL tab's row too.
 func _loot(n: MapGen.MapNode) -> void:
 	Hints.reset()
@@ -191,8 +191,14 @@ func _loot(n: MapGen.MapNode) -> void:
 	wreck.items.clear()
 	sc = await _local(n)
 	await _stall(0.1)
-	_ok("the wreck emptied: SECTOR LOOT's row, over HOLD: FIT THE NEW PART (%s)" % Hints.candidate(),
-		Hints.candidate() == &"loot" and Hints.fitting_part() != null)
+	_ok("the wreck emptied: HOLD: FIT THE NEW PART's row, over SECTOR LOOT's (%s, LOCAL's next %s)" % [
+		Hints.candidate(), Hints.local_next()],
+		Hints.candidate() == &"hold" and Hints.fitting_part() != null and Hints.local_next() == &"hold")
+	if gun != null:
+		Run.install_module(gun)
+	sc = await _local(n)
+	await _stall(0.1)
+	_ok("the part fitted: SECTOR LOOT's row (%s)" % Hints.candidate(), Hints.candidate() == &"loot")
 	await _stall(5.8)
 	_ok("5.9 s: not lit yet", Hints.lit() == &"")
 	await _stall(0.4)
@@ -242,10 +248,9 @@ func _loot(n: MapGen.MapNode) -> void:
 	_ok("the pile opened twice before it lit: retired (%d)" % Hints.unprompted(&"loot"), Hints.retired(&"loot"))
 	sc = await _local(n)
 	await _stall(6.3)
-	_ok("retired: the next row down lights instead (%s)" % Hints.lit(), Hints.lit() == &"hold")
+	_ok("retired: the next row down, the bridge's, lights instead (%s)" % Hints.lit(),
+		Hints.lit() == &"scan" or Hints.lit() == &"plot")
 	pile.items.clear()
-	if gun != null:
-		Run.install_module(gun)
 	Hints.reset()
 	await _local(n)
 
