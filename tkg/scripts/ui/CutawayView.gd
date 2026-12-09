@@ -1179,14 +1179,15 @@ func _refresh() -> void:
 	for slot in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
 		mounts += Run.slots_for(slot)
 		fitted += Run.slots_used(slot)
-	# the deck a fight deals from (`DeckBuilder.build`: the basics, every part's cards, the malfunctions)
+	# the deck a fight deals from (`DeckBuilder.build`: every part's cards, the malfunctions), counted
+	# where ship select counts it (`Run.deck_size`)
 	var deck := DeckBuilder.build()
 	_deck_stack.manufacturer = DB.manufacturers.get(Run.hull.manufacturer) as ManufacturerData
-	_deck_stack.n = deck.size()
+	_deck_stack.n = Run.deck_size()
 	_deck_stack.queue_redraw()
 	_deck_strip.set_cards(deck)
 	# one line, and no hold count over the hold (Jon, Dec 7: "to make more room on the left panel")
-	_mount_line.text = "MOUNTS %d OF %d · %d CARDS · %d CARDS A TURN" % [fitted, mounts, deck.size(), Run.hand_size()]
+	_mount_line.text = "MOUNTS %d OF %d · %d CARDS · %d CARDS A TURN" % [fitted, mounts, Run.deck_size(), Run.hand_size()]
 	_attrs.add_theme_constant_override("separation", 0)
 	ShipScreen.fill_perks(_perks, false, true)
 	ShipScreen.fill_routines(_routines)

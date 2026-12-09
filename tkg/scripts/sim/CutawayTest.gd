@@ -665,8 +665,16 @@ func _check_perk_rows() -> void:
 		await _settle()
 
 
+## Every fitted part's cards, and nothing else (no chassis basics, Jon, Dec 8).
+func _grants() -> int:
+	var n := 0
+	for m: ModuleData in Run.installed:
+		n += m.grant_count()
+	return n
+
+
 ## THE DECK (Jon, Dec 8): a small stack by DONE, as tall as DONE so the panel keeps its gaps, and pointed at,
-## the deck a fight deals from (`DeckBuilder.build`: the basics, the parts' cards, a malfunction) fanned over
+## the deck a fight deals from (`DeckBuilder.build`: the parts' cards and a malfunction, nothing free) fanned over
 ## the picture right of the panel, every card on screen; it follows a part lifted off and put back, and goes
 ## when the pointer leaves. Korvan's light at 459 and Probate's heavy S (the fullest panel) at LOCAL's 491.
 ## Why: docs/why/CutawayView.md#the-deck
@@ -693,7 +701,8 @@ func _check_deck() -> void:
 			st.is_visible_in_tree() and st.small and left.encloses(st.get_global_rect())
 			and st.size.y <= cut._done.size.y and st.get_parent() == cut._done.get_parent())
 		_ok("%s: it and the mounts line count the deck a fight deals, the malfunction in it (%d, %s)" % [wname, want, cut._mount_line.text],
-			st.n == want and strip.count() == want and cut._mount_line.text.contains("· %d CARDS ·" % want) and want == 2 + Run.deck_size() + 1)
+			st.n == want and strip.count() == want and cut._mount_line.text.contains("· %d CARDS ·" % want) and want == Run.deck_size()
+			and want == _grants() + 1)
 		var clash := _panel_clash(cut)
 		_ok("%s: nothing on the left panel overlaps or leaves it with the stack in (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
 			clash.is_empty() and cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)

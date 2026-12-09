@@ -894,9 +894,10 @@ func stow(m: HoldItem) -> bool:
 	Sig.ship_changed.emit()
 	return true
 
-## How many cards the fitted modules put in the deck.
+## The deck a fight deals (`DeckBuilder.build`): the fitted modules' cards and one per lodged
+## malfunction. Ship select's stack and your ship's N CARDS both read this.
 func deck_size() -> int:
-	var n := 0
+	var n := dross.size()
 	for m in installed:
 		n += m.grant_count()
 	return n

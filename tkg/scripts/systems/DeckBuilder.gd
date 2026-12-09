@@ -1,19 +1,12 @@
 class_name DeckBuilder
 extends RefCounted
 
-## Your deck IS your installed modules. Swap a module, reshape the deck.
+## Your deck IS your installed modules. Swap a module, reshape the deck. Nothing is free: no
+## chassis basics (Jon, Dec 8: "Only cards come from modules. None are just given for free.").
+## `Run.deck_size` is its count.
 
 static func build() -> Array[CardData]:
 	var out: Array[CardData] = []
-
-	# Every chassis contributes basics, regardless of manufacturer.
-	for i in 2:
-		var snap := CardData.new()
-		snap.name = "Snap Shot"
-		snap.energy = 1
-		snap.damage = 4
-		snap.source_module = "chassis"
-		out.append(snap)
 
 	for m in Run.installed:
 		out.append_array(m.resolved_cards())

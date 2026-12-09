@@ -272,10 +272,11 @@ THE STACK sits in the panel's foot, left of the R/F keys and DONE, in its
 The foot is as tall as DONE already, so the stack costs the panel no height: the
 fullest panel (Probate's heavy S at LOCAL's 491 px) had 1 px to spare, and a
 taller stack would have shrunk the gaps and hidden a perk's rule. The count is
-the mounts line's "N CARDS", which now counts the deck a fight deals from
-(`DeckBuilder.build`: the two Snap Shots, every fitted part's cards and one card
-per malfunction), not only the parts' cards. The yard's stack still counts the
-parts' cards (`Run.deck_size`), as it did.
+the mounts line's "N CARDS", the deck a fight deals from (`DeckBuilder.build`:
+every fitted part's cards and one card per malfunction). It and ship select's
+stack read one count, `Run.deck_size`. Since Dec 8 nothing in it is free: the
+chassis's two Snap Shots are gone (Jon: "Only cards come from modules. None are
+just given for free.").
 
 POINTED AT, the deck fans over the ship's picture, right of the panel at rest
 (12 px in from it and from the right edge), in the middle of the view's height,

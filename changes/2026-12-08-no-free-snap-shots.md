@@ -1,0 +1,1 @@
+- **Changed** — ships no longer come with two free Snap Shots. Every card in your deck comes from a part you have fitted (or a malfunction).
