@@ -80,6 +80,7 @@ static func fitted_column(band: YardBand, m: ManufacturerData) -> void:
 	hand.tooltip_text = Widgets.tip(str(ChassisSelect.MOUNT_TIP["hand"]))
 	# (no deck line: the stack says it, Jon: "Deck 10 cards is redundant")
 	var strip := DeckStrip.new()
+	strip.set_cards(deck())
 	band.add_word_node(strip)
 	var st := DeckStack.new()
 	st.manufacturer = m
@@ -160,53 +161,3 @@ class Emblem extends Control:
 	func _draw() -> void:
 		draw_rect(Rect2(0, 0, 11, 11), manufacturer.field, true)
 		CardView.draw_emblem(self, manufacturer.id, Vector2(5.5, 5.5), 1.0, manufacturer.colour, manufacturer.field)
-
-
-## The deck as a small stack of card backs; pointing at it spreads it (`DeckStrip`).
-class DeckStack extends Control:
-	var manufacturer: ManufacturerData
-	var n := 10
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_PASS
-		size = Vector2(44, 52)
-
-	func _draw() -> void:
-		for i in 3:
-			var r := Rect2(4 + i * 5, 2 + (2 - i) * 2, 24, 34)
-			draw_rect(r, Color8(22, 26, 34), true)
-			draw_rect(r.grow(-1), manufacturer.field.darkened(0.3), true)
-			draw_rect(r, manufacturer.colour.darkened(0.2), false, 1.0)
-		CardView.draw_emblem(self, manufacturer.id, Vector2(26.5, 21.5), 1.0, manufacturer.colour, manufacturer.field)
-		draw_string(UITheme.pixel_font(), Vector2(0, 50), "%d CARDS" % n, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			UITheme.FS_SMALL, YardBand.MINT)
-
-
-## The starting deck laid out over the floor, every card at the hand's size, fanned.
-class DeckStrip extends Control:
-	const STEP := 84
-	var _built := false
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		visible = false
-
-	func show_deck(on: bool) -> void:
-		if on and not _built:
-			_built = true
-			var cards := YardInfo.deck()
-			var x0 := (960 - (CardView.CARD_W + STEP * (cards.size() - 1))) / 2
-			for i in cards.size():
-				var cv := CardView.new()
-				cv.setup(cards[i], true, 1)
-				cv.position = Vector2(x0 + i * STEP, 236)
-				add_child(cv)
-				YardInfo._ignore(cv)
-		visible = on
-
-
-static func _ignore(n: Node) -> void:
-	if n is Control:
-		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c in n.get_children():
-		_ignore(c)

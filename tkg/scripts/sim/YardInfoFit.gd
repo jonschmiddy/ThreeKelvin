@@ -129,7 +129,7 @@ func _fit(cs: ChassisSelect, when: String) -> int:
 		if c is Label and (c as Label).text.strip_edges() != "":
 			boxes.append(_ink(c as Label))
 			names.append((c as Label).text.left(20))
-		elif c is YardInfo.DeckStack or c is YardInfo.Emblem or c is YardInfo.BigEmblem or c is Button:
+		elif c is DeckStack or c is YardInfo.Emblem or c is YardInfo.BigEmblem or c is Button:
 			boxes.append(c.get_global_rect())
 			names.append((c as Button).text if c is Button else ("emblem" if c is YardInfo.BigEmblem
 				else String(c.get_script().get_global_name())))
@@ -185,7 +185,7 @@ func _loadout(cs: ChassisSelect, w: HullData.Weight, when: String) -> void:
 static func _in_strip(c: Node) -> bool:
 	var n := c
 	while n != null:
-		if n is YardInfo.DeckStrip:
+		if n is DeckStrip:
 			return true
 		n = n.get_parent()
 	return false

@@ -678,5 +678,7 @@ launch text cut, Nov 28, left the when to its tooltip). The weapons
 are bolted on every open hull in the yard (`MountPoints`, passive, weapons only, as
 on the Shipyard deck), the kit fitted on `Run` for a moment and put back, and the
 sharp copy over the blur carries them. The deck is a stack of three card backs
-in the manufacturer's colours by LAUNCH; pointing at it lays the
-whole deck out over the floor at the hand's size. `YardInfoFit` box-tests it.
+in the manufacturer's colours by LAUNCH (`DeckStack`); pointing at it lays the
+whole deck out over the floor at the hand's size (`DeckStrip`). `YardInfoFit`
+box-tests it. Your ship's zoomed view shows its deck with the same two
+(docs/why/CutawayView.md#the-deck).

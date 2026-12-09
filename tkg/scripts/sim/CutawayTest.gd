@@ -38,6 +38,10 @@ func run(tree: SceneTree) -> void:
 	if "perks" in OS.get_cmdline_user_args():
 		await _check_perk_rows()
 		return _finish()
+	# `-- cutawaytest deck`: the deck by DONE alone (10d)
+	if "deck" in OS.get_cmdline_user_args():
+		await _check_deck()
+		return _finish()
 	# `-- cutawaytest local`: the real LOCAL and its fight alone (11)
 	if "local" in OS.get_cmdline_user_args():
 		await _check_local()
@@ -315,6 +319,8 @@ func run(tree: SceneTree) -> void:
 	await _check_plumes()
 	# 10c. what a carried part can go on: every mount marked is a drop that lands
 	await _check_swap_marks()
+	# 10d. the deck by DONE, spread over the picture while pointed at
+	await _check_deck()
 	# 11. the real LOCAL: a wreck in the sky behind is not opened from in here,
 	# and outside it opens its own screen; in a fight your ship is a dead button
 	await _check_local()
@@ -654,6 +660,85 @@ func _check_perk_rows() -> void:
 			clash.is_empty())
 		_ok("%s: the left panel's contents fit it (%d of %d tall)" % [wname, cut._hold_panel.get_combined_minimum_size().y, left.size.y],
 			cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
+		cut.queue_free()
+		host.queue_free()
+		await _settle()
+
+
+## THE DECK (Jon, Dec 8): a small stack by DONE, as tall as DONE so the panel keeps its gaps, and pointed at,
+## the deck a fight deals from (`DeckBuilder.build`: the basics, the parts' cards, a malfunction) fanned over
+## the picture right of the panel, every card on screen; it follows a part lifted off and put back, and goes
+## when the pointer leaves. Korvan's light at 459 and Probate's heavy S (the fullest panel) at LOCAL's 491.
+## Why: docs/why/CutawayView.md#the-deck
+func _check_deck() -> void:
+	for c in [["light", HullData.Weight.LIGHT, 0, &"korvan", 459], ["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491]]:
+		var wname: String = c[0]
+		seed_run(4242)
+		Run.start_new_run(c[3], int(c[1]))
+		Run.fit_chassis(c[3], c[1] as HullData.Weight, int(c[2]))
+		Run.cargo.clear()
+		var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
+		Run.dross = junk
+		var host := Control.new()
+		host.size = Vector2(960, int(c[4]))
+		_tree.root.add_child(host)
+		var cut := CutawayView.open_over(host, null)
+		for i in 4:
+			await _tree.process_frame
+		var st := cut._deck_stack
+		var strip := cut._deck_strip
+		var want := DeckBuilder.build().size()
+		var left := cut._hold_panel.get_global_rect()
+		_ok("%s: the deck's stack sits by DONE in the panel, no taller than DONE (%s, DONE %s)" % [wname, st.get_global_rect(), cut._done.get_global_rect()],
+			st.is_visible_in_tree() and st.small and left.encloses(st.get_global_rect())
+			and st.size.y <= cut._done.size.y and st.get_parent() == cut._done.get_parent())
+		_ok("%s: it and the mounts line count the deck a fight deals, the malfunction in it (%d, %s)" % [wname, want, cut._mount_line.text],
+			st.n == want and strip.count() == want and cut._mount_line.text.contains("· %d CARDS ·" % want) and want == 2 + Run.deck_size() + 1)
+		var clash := _panel_clash(cut)
+		_ok("%s: nothing on the left panel overlaps or leaves it with the stack in (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
+			clash.is_empty() and cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
+		_ok("%s: the deck is put away at rest" % wname, not strip.visible)
+		st.mouse_entered.emit()
+		await _settle()
+		var cards: Array[Rect2] = []
+		var junk_shown := 0
+		for k in strip.get_children():
+			if k is CardView:
+				cards.append((k as Control).get_global_rect())
+				if (k as CardView).card.name == DB.malfunction(junk[0]).name:
+					junk_shown += 1
+		var view := host.get_global_rect()
+		var placed := cards.size() == want
+		for r in cards:
+			placed = placed and view.encloses(r) and r.position.x >= left.end.x + 0.5
+		_ok("%s: pointed at, the deck is fanned right of the panel, every card on screen (%d cards, %s to %s)" % [wname, cards.size(),
+			cards[0].position if not cards.is_empty() else Vector2.ZERO, cards[-1].end if not cards.is_empty() else Vector2.ZERO],
+			strip.visible and placed and junk_shown == 1)
+		_ok("%s: over everything else in the view, taking no clicks" % wname,
+			strip.get_index() == cut.get_child_count() - 1 and strip.mouse_filter == Control.MOUSE_FILTER_IGNORE
+			and cards.size() > 0 and (strip.get_child(0) as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE)
+		# a part lifted off and stored, then put back on: the deck follows, open or not
+		var part: ModuleData = null
+		for m: ModuleData in Run.installed:
+			if m.grant_count() > 0:
+				part = m
+				break
+		var slot := part.slot
+		var at := part.mount
+		cut._on_lift(part)
+		await cut._on_hold_drop({module = part, origin = &"hull"}, _free_cell(part))
+		await _settle()
+		var less := DeckBuilder.build().size()
+		_ok("%s: a part taken off, its %d cards leave the deck (%d -> %d, stack %d, spread %d)" % [wname, part.grant_count(), want, less, st.n, strip.get_child_count()],
+			less == want - part.grant_count() and st.n == less and strip.count() == less and strip.get_child_count() == less
+			and cut._mount_line.text.contains("· %d CARDS ·" % less))
+		await cut._on_mount_drop({module = part, origin = &"cargo"}, slot, at)
+		await _settle()
+		_ok("%s: fitted again, they come back (%d, stack %d, spread %d)" % [wname, DeckBuilder.build().size(), st.n, strip.get_child_count()],
+			Run.installed.has(part) and st.n == want and strip.count() == want and strip.get_child_count() == want)
+		st.mouse_exited.emit()
+		await _settle()
+		_ok("%s: the pointer gone, the deck is put away" % wname, not strip.visible)
 		cut.queue_free()
 		host.queue_free()
 		await _settle()

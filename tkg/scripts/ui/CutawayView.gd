@@ -83,6 +83,10 @@ var _dross: Label
 ## The row the routines and the malfunctions share (`_build_left`).
 var _tail: HFlowContainer
 var _keys: Label
+## THE DECK (Jon, Dec 8): its stack by DONE, spread over the picture while pointed at.
+## Why: docs/why/CutawayView.md#the-deck
+var _deck_stack: DeckStack
+var _deck_strip: DeckStrip
 ## The two gaps between the left panel's blocks (`Rule`, `_fit_gaps`).
 var _gap_a: Rule = null
 var _gap_b: Rule = null
@@ -907,10 +911,24 @@ func _build_left() -> void:
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hc.add_child(sp)
-	# Keys beside DONE give a panel line back to the gaps; the toast cuts short, not wraps.
+	_build_foot(hc)
+
+
+## The panel's foot: the deck's stack, the toast over the R/F keys, DONE. Keys beside DONE give a
+## panel line back to the gaps; the toast cuts short, not wraps.
+func _build_foot(hc: VBoxContainer) -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 6)
 	hc.add_child(foot)
+	# (as tall as DONE, so the foot keeps its height and the gaps theirs)
+	_deck_stack = DeckStack.new()
+	_deck_stack.small = true
+	_deck_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_deck_stack.mouse_entered.connect(_spread_deck.bind(true))
+	_deck_stack.mouse_exited.connect(_spread_deck.bind(false))
+	foot.add_child(_deck_stack)
+	_deck_strip = DeckStrip.new()
+	add_child(_deck_strip)
 	var said := VBoxContainer.new()
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -929,6 +947,16 @@ func _build_left() -> void:
 	_done = Widgets.button("DONE", close)
 	_done.custom_minimum_size = Vector2(0, 22)
 	foot.add_child(_done)
+
+
+## The deck spread over the ship's picture, right of the panel at rest, in the middle of the
+## view's height, over everything else drawn; or put away.
+func _spread_deck(on: bool) -> void:
+	if on:
+		var x0 := _hold_panel.size.x + 12.0
+		_deck_strip.area = Rect2(x0, roundf((size.y - CardView.CARD_H) / 2.0), size.x - x0 - 12.0, CardView.CARD_H)
+		move_child(_deck_strip, -1)
+	_deck_strip.show_deck(on)
 
 
 ## A GAP BETWEEN TWO BLOCKS OF THE LEFT PANEL: `gap` px tall, a one-pixel rule
@@ -1148,14 +1176,17 @@ func _refresh() -> void:
 	_attrs.setup(Run.attributes(), _accent(), true)
 	var fitted := 0
 	var mounts := 0
-	var cards := 0
 	for slot in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
 		mounts += Run.slots_for(slot)
 		fitted += Run.slots_used(slot)
-	for m in Run.installed:
-		cards += m.resolved_cards().size()
+	# the deck a fight deals from (`DeckBuilder.build`: the basics, every part's cards, the malfunctions)
+	var deck := DeckBuilder.build()
+	_deck_stack.manufacturer = DB.manufacturers.get(Run.hull.manufacturer) as ManufacturerData
+	_deck_stack.n = deck.size()
+	_deck_stack.queue_redraw()
+	_deck_strip.set_cards(deck)
 	# one line, and no hold count over the hold (Jon, Dec 7: "to make more room on the left panel")
-	_mount_line.text = "MOUNTS %d OF %d · %d CARDS · %d CARDS A TURN" % [fitted, mounts, cards, Run.hand_size()]
+	_mount_line.text = "MOUNTS %d OF %d · %d CARDS · %d CARDS A TURN" % [fitted, mounts, deck.size(), Run.hand_size()]
 	_attrs.add_theme_constant_override("separation", 0)
 	ShipScreen.fill_perks(_perks, false, true)
 	ShipScreen.fill_routines(_routines)

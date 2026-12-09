@@ -260,3 +260,30 @@ just before the scrim takes a fresh copy of everything drawn under the cutaway.
 The view is also unseen until `_measure` has placed it: for the one frame between its build and its first
 measure, its left panel and its copy of the ship stood at the screen's corner, which a 30 fps film caught.
 
+## The deck
+
+Jon, Dec 8: a deck viewer on your ship's zoomed view. It is the yard's: the same
+stack of three card backs in the manufacturer's colours (`DeckStack`) and the
+same fan of cards at the hand's size (`DeckStrip`), moved out of `YardInfo` so
+both screens draw one thing.
+
+THE STACK sits in the panel's foot, left of the R/F keys and DONE, in its
+`small` look: three 14x20 backs, 22 px tall, no emblem and no count under it.
+The foot is as tall as DONE already, so the stack costs the panel no height: the
+fullest panel (Probate's heavy S at LOCAL's 491 px) had 1 px to spare, and a
+taller stack would have shrunk the gaps and hidden a perk's rule. The count is
+the mounts line's "N CARDS", which now counts the deck a fight deals from
+(`DeckBuilder.build`: the two Snap Shots, every fitted part's cards and one card
+per malfunction), not only the parts' cards. The yard's stack still counts the
+parts' cards (`Run.deck_size`), as it did.
+
+POINTED AT, the deck fans over the ship's picture, right of the panel at rest
+(12 px in from it and from the right edge), in the middle of the view's height,
+over everything else in the view and taking no clicks. Thirteen cards across
+the picture's 676 px step 43 px apart: each card's left side and name show, as
+the yard's floor shows its ten. It goes when the pointer leaves.
+
+IT FOLLOWS THE SHIP: `_refresh` runs on every fit, lift, store and take, and
+hands the stack and the strip the deck again; the strip lays itself out again
+the next time it shows (at once if it is showing). `-- cutawaytest deck` checks
+it.
