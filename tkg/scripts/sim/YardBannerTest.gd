@@ -3,9 +3,8 @@ extends Node
 ## The ship-select banners' row and rigs (Jon, Dec 8, on the locked hall): seven banners evenly spaced and centred
 ## on the frame, so on the screen at every window size; the Old hangar's lamp, its cone and its pool over the
 ## middle one; each room's chains run up to its ceiling; the chains and rods dark with the lamp out; each
-## manufacturer's own foot, its tails parted, and a chosen one's others dimmed (Jon, Dec 9).
-## Why: docs/why/YardBanner.md#centred, docs/why/YardBanner.md#chosen,
-## docs/why/YardBanner.md#chains, docs/why/YardBanner.md#rig-light, docs/why/YardBanner.md#feet
+## manufacturer's own foot, its tails parted, and a chosen one's others dimmed (Jon, Dec 9). Why: docs/why/YardBanner.md#centred,
+## docs/why/YardBanner.md#chains, docs/why/YardBanner.md#rig-light, docs/why/YardBanner.md#feet, docs/why/YardBanner.md#chosen
 
 const ROOMS: Array[StringName] = [&"korvan", &"solari", &"probate", &"old"]
 const OLD := "res://art/sprites/station/shiprooms/old/"
