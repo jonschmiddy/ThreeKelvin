@@ -281,8 +281,6 @@ barks, and says one short remark after each first, text only (no new takes):
 | fit | the first part fitted, the ship shut | The new part put its cards in our deck. |
 | dock | the first dock | The yard here can repair our hull and sell us fuel. |
 | heat | the first hull burned past the heat cap | Running that hot cost us N hull. |
-| slip | the shakedown slip handed over (after her introduction) | The yard wants five things checked before it signs us off. |
-| signed | the slip's five lines done | That's the yard's list done. |
 
 Each is said once a profile (`remark_<id>` in the hints file; REPLAY TUTORIAL clears them),
 waits for room up to 30 s (`Ash.REMARK_WAIT_S`), and is said on the chart, the map and a

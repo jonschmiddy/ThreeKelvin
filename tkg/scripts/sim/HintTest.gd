@@ -265,7 +265,7 @@ func _part(n: MapGen.MapNode) -> void:
 	_ok("your ship opened again: it lights again", Hints.lit() == &"part")
 	Run.install_module(m)
 	await _stall(0.1)
-	_ok("fitted: out, and the slip's FIT A PART ticked", Hints.lit() == &"" and Hints.slip_ticked(&"fit"))
+	_ok("fitted: out", Hints.lit() == &"")
 	if cut != null:
 		cut.close_now()
 	await Harness.frames(_tree, 6)
@@ -421,7 +421,7 @@ func _tip_rows(b: EndTurnButton) -> Array[String]:
 
 # ------------------------------------------------------------------ TUTORIAL OFF
 
-## Off: no stall cue, no slip; the tags, the danger tag, END TURN's cost and the blink stay.
+## Off: no stall cue; the tags, the danger tag, END TURN's cost and the blink stay.
 func _off(n: MapGen.MapNode) -> void:
 	Hints.reset()
 	Hints.set_tutorial(false)
@@ -431,7 +431,6 @@ func _off(n: MapGen.MapNode) -> void:
 	_ok("TUTORIAL OFF: 10 s on LOCAL, nothing lit", Hints.lit() == &"")
 	_ok("TUTORIAL OFF: your ship's tags are still there",
 		ch != null and (ch.tag_named("ScanSector") != null or ch.tag_named("PlotJump") != null))
-	_ok("TUTORIAL OFF: no slip under GOAL", GoalLine.slip_mode(sc) == &"")
 	Run.fuel = 3
 	Sig.resources_changed.emit()
 	sc = await _local(n)

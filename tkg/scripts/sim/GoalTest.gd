@@ -28,52 +28,52 @@ func _run() -> void:
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 
-	# ---- LOCAL at launch: the shakedown slip under GOAL
+	# ---- LOCAL at launch
 	var g := _goal()
 	if not _ok("the goal line exists, hosted by the HUD", g != null):
 		return _finish()
-	_check(g, "LOCAL at launch", &"slip")
+	_check(g, "LOCAL at launch")
 	_not_pressable(g)
 
-	# ---- the chart and the start system's map: GOAL alone
+	# ---- the chart and the start system's map
 	Router.show_starchart()
 	await Harness.frames(_tree, 40)
-	_check(g, "the chart", &"")
+	_check(g, "the chart")
 	Router.show_system()
 	await Harness.frames(_tree, 40)
-	_check(g, "the start system's map", &"")
+	_check(g, "the start system's map")
 
-	# ---- the first jump: JUMP ticks, a line under GOAL off LOCAL, the slip on it
+	# ---- the first jump
 	var to := _neighbour_with_events()
 	if not _ok("a neighbour in range with an event in it", to != null):
 		return _finish()
 	Router.commit_jump(to.index, true)
 	await Harness.frames(_tree, 60)
-	_ok("jumped (%d jump, on %s), JUMP ticked" % [Run.jumps, _name(Router.current)], Run.jumps == 1 and Hints.slip_ticked(&"jump"))
+	_ok("jumped (%d jump, on %s)" % [Run.jumps, _name(Router.current)], Run.jumps == 1)
 	Router.show_system()
 	await Harness.frames(_tree, 40)
-	_check(g, "the map after the first jump", &"line")
+	_check(g, "the map after the first jump")
 	Router.show_local()
 	await Harness.frames(_tree, 40)
-	_check(g, "LOCAL after the first jump", &"slip")
+	_check(g, "LOCAL after the first jump")
 
-	# ---- an event's band up on LOCAL: the slip steps back; the line keeps off the band
+	# ---- an event's band up on LOCAL: the line keeps off the band
 	var sc := Router.current as SectorScreen
 	var oi := _open_event(Run.node_at())
 	if _ok("an event to open here", sc != null and oi >= 0):
 		sc._events.open(oi)
 		await Harness.frames(_tree, 30)
-		_check(g, "LOCAL with an event's band up", &"")
+		_check(g, "LOCAL with an event's band up")
 		sc._events.not_now()
 		await Harness.frames(_tree, 20)
-		_check(g, "LOCAL after NOT NOW", &"slip")
+		_check(g, "LOCAL after NOT NOW")
 
 	# ---- a fight
 	Router.start_combat(DB.enemies[&"cutter"], [], false, false)
 	await Harness.frames(_tree, 60)
 	sc = Router.current as SectorScreen
 	if _ok("a fight is up", sc != null and sc.fighting()):
-		_check(g, "a fight", &"")
+		_check(g, "a fight")
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
@@ -98,13 +98,12 @@ func _run() -> void:
 		main.toggle_menu(false)
 		await Harness.frames(_tree, 5)
 
-	# ---- the slip off under a harness that did not ask for hints; GOAL stays
+	# ---- under a harness that did not ask for hints, GOAL stays
 	Hints.forced = false
 	Hints.reset()
 	Router.show_local()
 	await Harness.frames(_tree, 40)
-	_ok("hints off: GOAL still shows, nothing under it",
-		g.visible and _goal_text(g) == "GOAL: REACH THE CORE" and not (g as GoalLine).slip().visible)
+	_ok("hints off: GOAL still shows", g.visible and _goal_text(g) == "GOAL: REACH THE CORE")
 	_finish()
 
 
@@ -120,13 +119,13 @@ func _goal_text(g: Control) -> String:
 	return (ls[0] as Label).text if ls.size() > 0 else ""
 
 
-## Up, saying GOAL with the slip as `mode` under it (`ShakedownSlip.mode`), clear of everything here.
-func _check(g: Control, where: String, mode: StringName) -> void:
+## Up, saying GOAL with nothing under it, clear of everything here.
+func _check(g: Control, where: String) -> void:
 	if not _ok("%s: the goal line is up" % where, g.is_visible_in_tree() and g.modulate.a > 0.99):
 		return
-	var slip := (g as GoalLine).slip()
-	_ok("%s: GOAL: REACH THE CORE, and the slip as \"%s\" (is \"%s\")" % [where, mode, slip.mode if slip.visible else &""],
-		_goal_text(g) == "GOAL: REACH THE CORE" and (slip.mode if slip.visible else &"") == mode)
+	var room := GoalLine.stack_rect(Router.current)
+	_ok("%s: GOAL: REACH THE CORE, nothing under it (%s in its room %s)" % [where, g.size, room],
+		_goal_text(g) == "GOAL: REACH THE CORE" and g.size.y <= room.size.y)
 	var r := Rect2(g.global_position, g.size)
 	var screen := g.get_viewport_rect()
 	_ok("%s: inside the picture (%s)" % [where, r], screen.encloses(r) and r.size.x > 10.0)
@@ -152,20 +151,6 @@ func _check(g: Control, where: String, mode: StringName) -> void:
 		_ok("%s: below the top plate (top %.0f, the plate's bottom %.0f), 4 px into the picture's top left (%s)" % [where,
 			r.position.y, bar.get_global_rect().end.y if bar != null else -1.0, pr.position],
 			bar != null and r.position.y >= bar.get_global_rect().end.y and r.position == pr.position + Vector2(4, 4) and pr.encloses(r))
-	# and the slip, while it shows, boxed the same, directly under the goal on every screen
-	var sr: Rect2 = g.call("step_rect") if g.has_method("step_rect") else Rect2()
-	if sr.size != Vector2.ZERO:
-		_ok("%s: the slip directly under the goal (%s, the goal %s)" % [where, sr.position, r],
-			sr.position == Vector2(r.position.x, r.end.y + 1.0))
-		var shits: Array[String] = []
-		for pair in boxes(Router.current):
-			var b2: Rect2 = pair[1]
-			if b2.size.x > 0.0 and b2.size.y > 0.0 and sr.intersects(b2):
-				shits.append("%s %s" % [pair[0], b2])
-		var inner2: Control = Router.current.get("_chart") if Router.current is StarchartScreen else (Router.current.get("_frame") if Router.current is SystemMapScreen else null)
-		if inner2 != null and sr.intersects(inner2.get_parent_control().get_global_rect()) and not inner2.get_global_rect().encloses(sr):
-			shits.append("the picture's frame")
-		_ok("%s: the slip clear of everything (%s)" % [where, "nothing under it" if shits.is_empty() else ", ".join(shits)], shits.is_empty() and screen.encloses(sr))
 	var hits: Array[String] = []
 	# the map's and the chart's frame: off it, or wholly inside its picture
 	var inner: Control = null
@@ -242,7 +227,7 @@ static func boxes(cur: Control) -> Array:
 
 
 ## Not a control: it and everything in it ignore the mouse, nothing in it is a
-## button, and it shows no hand. The slip takes the pointer for its lines' sentences, nothing more.
+## button, and it shows no hand.
 func _not_pressable(g: Control) -> void:
 	var all: Array = [g]
 	all.append_array(g.find_children("*", "", true, false))
@@ -250,10 +235,6 @@ func _not_pressable(g: Control) -> void:
 	for n in all:
 		var c := n as Control
 		if c == null:
-			continue
-		if c is ShakedownSlip:
-			if c is BaseButton or c.focus_mode != Control.FOCUS_NONE or c.mouse_default_cursor_shape != Control.CURSOR_ARROW:
-				bad.append(c.name)
 			continue
 		if c.mouse_filter != Control.MOUSE_FILTER_IGNORE or c is BaseButton \
 				or c.mouse_default_cursor_shape != Control.CURSOR_ARROW or c.focus_mode != Control.FOCUS_NONE:

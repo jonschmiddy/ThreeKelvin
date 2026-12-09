@@ -1,7 +1,7 @@
 class_name GoalLine
 extends Control
 
-## The goal always shows, with the shakedown slip under it until it is signed off, under the HUD.
+## The goal always shows, under the HUD.
 ## It ignores the mouse and hides over moves and popups.
 ## Why: docs/why/GoalLine.md#goal-line
 
@@ -11,8 +11,6 @@ const AT := Vector2(16.0, 47.0)
 ## ITS PLACE ON LOCAL (Jon, Oct 20, "snug:B"): snug under the HUD, 4 px into the
 ## screens' area as it is 4 px into the map's picture, at the same left.
 const AT_LOCAL := Vector2(16.0, 4.0)
-## Between the goal's line and the slip's, px.
-const GAP := 1.0
 ## One line's height with its backing, px (where it cannot be measured).
 const LINE_H := 13.0
 ## The backing's padding round the goal's words, px (`_backed`).
@@ -29,8 +27,6 @@ const FADE_S := 0.2
 
 var _panel: PanelContainer
 var _goal: Label
-## The shakedown slip under the goal (`ShakedownSlip`).
-var _slip: ShakedownSlip
 ## the Custodian's badge, on the goal's line
 var _badge: CustodianBadge
 var _want := false
@@ -39,7 +35,6 @@ var _backed: StyleBoxFlat
 ## WHERE IT STANDS between LOCAL's place (0) and the place below the map's and
 ## the chart's top plate (1); -1 before it has been placed.
 var drop := -1.0
-
 
 
 func _init() -> void:
@@ -61,28 +56,9 @@ func _init() -> void:
 	_goal = UITheme.body(GOAL, UITheme.EMBER, UITheme.FS_SMALL)
 	_goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_goal)
-	# THE SHAKEDOWN SLIP, directly under the goal
-	_slip = ShakedownSlip.new()
-	add_child(_slip)
 	# THE CUSTODIAN'S BADGE, after the goal's words (placed in `refresh`)
 	_badge = CustodianBadge.new()
 	add_child(_badge)
-
-
-## What the slip shows on `cur`: the whole of it on LOCAL out of a fight, the latest tick
-## alone off LOCAL while it is news, nothing in a fight; &"" nothing (`ShakedownSlip.mode`).
-static func slip_mode(cur: Control) -> StringName:
-	if Run.hull == null or not Hints.slip_on():
-		return &""
-	if cur is SectorScreen and in_fight(cur):
-		return &""
-	if cur is SectorScreen:
-		# (not over an event's band: its choices are the one thing on screen then)
-		var d := (cur as SectorScreen)._events
-		if d != null and is_instance_valid(d) and d.page != &"":
-			return &""
-		return &"slip"
-	return &"line" if Hints.slip_news() != &"" else &""
 
 
 func _process(_d: float) -> void:
@@ -93,7 +69,6 @@ func _process(_d: float) -> void:
 func refresh() -> void:
 	var cur := Router.current
 	var want := shows_on(cur)
-	_slip.show_as(slip_mode(cur) if want else &"")
 	drop = drop_now(cur, drop)
 	if want:
 		var sz := _panel.get_combined_minimum_size()
@@ -110,8 +85,6 @@ func refresh() -> void:
 			sz =Vector2(maxf(sz.x, at.x + CustodianBadge.MAX_W), maxf(sz.y, at.y + CustodianBadge.BOX_H))
 		size = sz
 		position = fixed_at()
-		if _slip.visible:
-			_slip.position = step_at(cur) - position
 	_fade(want)
 	# The badge plays its arrival once the line is fully up, from the last count shown.
 	# A departure skipped on its first frame would commit the jump mid fade.
@@ -185,13 +158,8 @@ static func drop_now(cur: Control, was: float) -> float:
 	return rest_drop(cur)
 
 
-## Where the slip goes (global): directly under the goal, on all three.
-func step_at(_cur: Control = null) -> Vector2:
-	return fixed_at() + Vector2(0, _line_h() + GAP)
-
-
-## The goal's line as the slip under it keeps off it: the goal's words,
-## and the badge on them, which is 2 px taller (`CustodianBadge.BOX_H`).
+## The goal's line: the goal's words, and the badge on them, which is 2 px taller
+## (`CustodianBadge.BOX_H`).
 static func _line_h() -> float:
 	var h := _goal_h()
 	if CustodianBadge.enabled():
@@ -207,39 +175,20 @@ static func _goal_h() -> float:
 	return LINE_H
 
 
-## Room is kept for the slip, or a tick's line, whether or not it shows, so it never lands on A.S.H.
+## The room the goal's line keeps (global), with the badge at its widest (S0's box), so nothing
+## that keeps off it moves as the jumps go by.
 static func stack_rect(cur: Control) -> Rect2:
 	if cur == null or not is_instance_valid(cur) or not (cur is SectorScreen or cur is SystemMapScreen or cur is StarchartScreen):
 		return Rect2()
-	var font := UITheme.pixel_font()
-	var w := font.get_string_size(GOAL, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
-	# the badge on the goal's line, at its widest (S0's box)
+	var w := UITheme.pixel_font().get_string_size(GOAL, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
 	var bw := badge_at().x + CustodianBadge.MAX_W if CustodianBadge.enabled() else 0.0
-	# (in a fight the goal's line alone; A.S.H. stands after it, so after the badge)
-	if in_fight(cur):
-		return Rect2(fixed_at(), Vector2(maxf(ceilf(w) + 10.0, bw), _line_h()))
 	# (the backing's 5 px each side)
-	w = maxf(ceilf(w) + 10.0, bw)
-	if cur is SectorScreen and slip_mode(cur) == &"slip":
-		var ss := ShakedownSlip.want_size(&"slip")
-		return Rect2(fixed_at(), Vector2(maxf(w, ss.x), _line_h() + GAP + ss.y))
-	w = maxf(w, ShakedownSlip.W)
-	return Rect2(fixed_at(), Vector2(w, _line_h() + GAP + ShakedownSlip.LINE_H))
+	return Rect2(fixed_at(), Vector2(maxf(ceilf(w) + 10.0, bw), _line_h()))
 
 
 static func in_fight(cur: Control) -> bool:
 	var sc := cur as SectorScreen
 	return sc != null and is_instance_valid(sc) and sc.fighting()
-
-
-## The slip as drawn (global), or empty.
-func step_rect() -> Rect2:
-	return Rect2(position + _slip.position, _slip.size) if visible and _slip.visible else Rect2()
-
-
-## The slip (the harnesses).
-func slip() -> ShakedownSlip:
-	return _slip
 
 
 ## Static, so the hints can ask before the line's own `_process` has come up.

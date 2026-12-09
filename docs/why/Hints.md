@@ -5,8 +5,9 @@ lock) is in git history before the Dec 8 change, with its reasoning in this file
 ## The ship shows you
 
 Jon, Dec 8, after the filmed walkthrough ("the tutorial is beautiful"): idea 1 of
-`tk-scratch/tutorial-design/DESIGN.md`, "the ship shows you", with his picks, plus idea 2's shakedown
-slip on top (scope C). A.S.H. teaches nothing now.
+`tk-scratch/tutorial-design/DESIGN.md`, "the ship shows you", with his picks. A.S.H. teaches nothing
+now. Idea 2's shakedown slip went on top the same day (scope C) and came off after he watched it
+("Remove the shakedown list").
 
 - **The cue rule.** One cue at a time; the highest true row wins (`CUES`, highest first, after the two
   danger rows: the tank under a third or the hull under a quarter on LOCAL, and heat past the cap in a
@@ -27,7 +28,7 @@ slip on top (scope C). A.S.H. teaches nothing now.
   up after the first fight's is not the card cue's. A lit cue that blinks out for a frame as it is
   clicked (its screen leaving first) still counts as used (`_was_lit`), and a row that blinks out and back
   keeps its stall clock (`_last_cand`). The hold tag's thing is your ship opened; the part's, the fit.
-- **TUTORIAL OFF** turns off the stall cues, her remarks and the slip. The tags on your ship,
+- **TUTORIAL OFF** turns off the stall cues and her remarks. The tags on your ship,
   the danger tags, END TURN's hull cost, the energy blink, the chart's heads and PICK A STAR, the map's
   events first and the cutaway's hull number stay: they are the interface, not a lesson.
 - **Co-op.** Everything here is drawn on your own screen from your own input; nothing crosses the wire.

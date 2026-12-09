@@ -834,12 +834,9 @@ static func avoid_rects(cur: Control) -> Array:
 		out.append(hud)
 		# the band under the HUD, kept clear as it always was on LOCAL
 		out.append(Rect2(hud.position.x, hud.end.y, hud.size.x, GOAL_BAND))
-		# The goal and its step as drawn plus reserved room, so a step arriving never lands on her.
+		# The goal as drawn plus its room.
 		if Router.hud.has_method("goal_rect"):
 			out.append(Router.hud.call("goal_rect"))
-		var gl: Variant = Router.hud.get("goal")
-		if gl is GoalLine and is_instance_valid(gl):
-			out.append((gl as GoalLine).step_rect())
 		out.append(GoalLine.stack_rect(cur))
 	if cur == null or not is_instance_valid(cur):
 		return out

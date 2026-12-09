@@ -24,7 +24,7 @@ a real run, the real HUD and its goal line, and the real Router; no stub.
      fight. Up with the line, 6 blank columns after GOAL: REACH THE CORE, its
      middle row on the capitals' middle, inside the line's room; the union of
      every frame it inks clear of everything `GoalTest` keeps the line off
-     (its own list), of the step's line under it and of A.S.H.'s spots.
+     (its own list), inside the line's room, and clear of A.S.H.'s spots.
      On screen, every frame watched, the badge's own Image is `frame()` at
      the clock it shows (`_screen_bad`; its texture too where it renders).
   4. THE ARRIVAL, ONCE A JUMP: at 10 steps a second on the game's clock,

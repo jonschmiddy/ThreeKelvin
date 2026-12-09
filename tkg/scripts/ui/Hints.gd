@@ -2,7 +2,7 @@ extends Node
 
 ## THE SHIP SHOWS YOU (Jon, Dec 8): no lessons. When the player stops for STALL_S, the next thing
 ## lights in the game's own pointing look and breathes until it is used, one at a time, the highest
-## row of the cue rule winning. Also A.S.H.'s remarks after firsts and the shakedown slip.
+## row of the cue rule winning. Also A.S.H.'s remarks after firsts.
 ## Why: docs/why/Hints.md#the-ship-shows-you
 
 const SECTION := "hints"
@@ -14,11 +14,6 @@ const BREATH_S := 1.8
 const CUES: Array[StringName] = [&"card", &"part", &"wreck", &"hold", &"dock", &"event", &"scan", &"plot", &"star"]
 ## A cue retires once its thing was done this many times before it lit; kept in the profile.
 const RETIRE_AT := 2
-## The shakedown slip's lines, in the order it lists them (idea 2, Jon's scope C).
-const SLIP: Array[StringName] = [&"jump", &"fight", &"salvage", &"fit", &"dock"]
-## How long a tick (or SIGNED OFF) stands under GOAL, s of the goal line showing.
-const NEWS_S := 4.0
-const SIGNED_S := 5.0
 ## A.S.H.'s remarks after a first (the page's drafts; text only until her re-voice).
 const REMARKS := {
 	&"jump": "That jump took %d fuel.",
@@ -26,8 +21,6 @@ const REMARKS := {
 	&"fit": "The new part put its cards in our deck.",
 	&"dock": "The yard here can repair our hull and sell us fuel.",
 	&"heat": "Running that hot cost us %d hull.",
-	&"slip": "The yard wants five things checked before it signs us off.",
-	&"signed": "That's the yard's list done.",
 }
 
 ## On for a harness that drives it by hand.
@@ -35,8 +28,6 @@ var forced := false
 ## Every cue that lit since launch, in order, and every remark asked of A.S.H. (the harnesses).
 var cue_log: Array[StringName] = []
 var remark_log: Array[StringName] = []
-## The slip line the pointer is on (`ShakedownSlip`), its door lit; &"" none.
-var slip_hover: StringName = &""
 ## The hints' own clock (the deltas `poll` is given), s.
 var clock := 0.0
 
@@ -58,9 +49,7 @@ var _lit: StringName = &""
 var _lit_cue: Cue = null
 var _lit_t := 0.0
 var _mark: CueMark = null
-var _door: CueMark = null
 var _watch: InputWatch = null
-var _door_cue: Cue = null
 ## What was so on the last poll, for the things done (`_track`).
 var _was_screen: Object = null
 var _was_sel := -1
@@ -77,9 +66,6 @@ var _picked := false
 ## A remark waiting for LOCAL at rest: after the first win, after the first part fitted.
 var _kill_due := false
 var _fit_due := false
-## The slip's latest news under GOAL (a line ticked, or &"signed") and how long it has left.
-var news: StringName = &""
-var _news_left := 0.0
 ## The star the chart's cue lights, per chart.
 var _star_of := {}
 ## A part picked up in your ship's hold since it opened: the part's cue stays out till it shuts.
@@ -101,7 +87,7 @@ func store_path() -> String:
 	return DisplaySettings.hints_path()
 
 
-## Cues, her remarks and the slip run: the player's TUTORIAL (Settings), and in a
+## Cues and her remarks run: the player's TUTORIAL (Settings), and in a
 ## harness only when it asks. A party keeps them, each on its own screen.
 func enabled() -> bool:
 	if not tutorial_on():
@@ -135,7 +121,6 @@ func set_tutorial(v: bool) -> void:
 	cfg.save(DisplaySettings.path)
 	if not v:
 		_out()
-		_door_to(null)
 
 
 func _load() -> void:
@@ -186,8 +171,7 @@ func retired(id: StringName) -> bool:
 	return unprompted(id) >= RETIRE_AT
 
 
-## REPLAY TUTORIAL: every cue unretired, the first fight's card again, her remarks
-## unsaid, and the slip handed over afresh.
+## REPLAY TUTORIAL: every cue unretired, the first fight's card again, her remarks unsaid.
 func reset() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(store_path())
@@ -199,9 +183,6 @@ func reset() -> void:
 	cfg.save(store_path())
 	_load()
 	_out()
-	_door_to(null)
-	news = &""
-	_news_left = 0.0
 	_first_fight = null
 	_last_cand = &""
 	_was_lit = &""
@@ -226,10 +207,8 @@ func poll(delta: float) -> void:
 	_idle += delta
 	_ensure_watch()
 	_track()
-	_news_step(delta)
 	if not enabled():
 		_out()
-		_door_to(null)
 		return
 	_firsts()
 	var c := _pick()
@@ -242,7 +221,6 @@ func poll(delta: float) -> void:
 			_last_cand = id
 			_was_lit = &""
 		_cand = id
-	_door_to(_slip_door())
 	if c == null:
 		return
 	if c.id == &"card":
@@ -557,7 +535,7 @@ func _mark_on() -> CueMark:
 # ------------------------------------------------------------------ what the player did
 
 ## Things done since the last poll: a cue used (it goes out) or done unprompted (counted toward
-## retiring it), the slip's ticks, and the firsts her remarks wait on.
+## retiring it), and the firsts her remarks wait on.
 func _track() -> void:
 	var cur := Router.current
 	if cur != _was_screen:
@@ -571,7 +549,6 @@ func _track() -> void:
 			if _last_cand == &"dock":
 				_did(&"dock")
 			_first(&"dock")
-			_tick(&"dock")
 	_track_chart(cur as StarchartScreen)
 	_track_map(cur as SystemMapScreen)
 	_track_fight(cur as SectorScreen)
@@ -626,7 +603,6 @@ func _track_wrecks() -> void:
 	var op := _opened_here()
 	if place == _was_place and op > _was_open and _was_open >= 0:
 		_did(&"wreck")
-		_tick(&"salvage")
 	if place != _was_place:
 		_kill_due = false
 	_was_place = place
@@ -643,7 +619,6 @@ func _track_fit(cur) -> void:
 		for i in now:
 			if not _was_fit.has(i):
 				_did(&"part")
-				_tick(&"fit")
 				_fit_due = true
 				break
 	_was_fit = now
@@ -700,17 +675,15 @@ func _on_run_started() -> void:
 
 
 func _on_jumped(_i: int) -> void:
-	_tick(&"jump")
 	_first(&"jump", maxi(0, _was_fuel - Run.fuel))
 
 
 func _on_fight_end(res: StringName, _text: String) -> void:
 	if res == &"victory" or res == &"won":
-		_tick(&"fight")
 		_kill_due = true
 
 
-## The remarks that wait for LOCAL at rest, and the slip's handover.
+## The remarks that wait for LOCAL at rest.
 func _firsts() -> void:
 	var sc := Router.current as SectorScreen
 	if sc == null or not local_idle(sc):
@@ -721,8 +694,6 @@ func _firsts() -> void:
 	if _fit_due and sc._cutaway == null:
 		_fit_due = false
 		_first(&"fit")
-	if slip_on() and not seen(&"remark_slip") and Ash.intro_said() and not Ash.intro_holds():
-		_first(&"slip")
 
 
 ## A.S.H.'s remark after a first, once a profile (`n` fills its number).
@@ -735,123 +706,6 @@ func _first(id: StringName, n: int = 0) -> void:
 		line = line % n
 	remark_log.append(id)
 	Ash.remark(id, line)
-
-
-# ------------------------------------------------------------------ the slip
-
-## The slip is up for this profile: the tutorial on and not yet signed off (or SIGNED OFF still showing).
-func slip_on() -> bool:
-	return enabled() and (not seen(&"slip_signed") or (news == &"signed" and _news_left > 0.0))
-
-
-func slip_ticked(line: StringName) -> bool:
-	return seen(StringName("slip_" + String(line)))
-
-
-## The slip's latest news while it stands: a line ticked, or &"signed"; &"" none.
-func slip_news() -> StringName:
-	return news if _news_left > 0.0 and enabled() else &""
-
-
-func _tick(line: StringName) -> void:
-	if not enabled() or seen(&"slip_signed") or slip_ticked(line):
-		return
-	mark_seen(StringName("slip_" + String(line)))
-	news = line
-	_news_left = NEWS_S
-	print("[slip] %s ticked" % line)
-	for l in SLIP:
-		if not slip_ticked(l):
-			return
-	mark_seen(&"slip_signed")
-	news = &"signed"
-	_news_left = SIGNED_S
-	print("[slip] signed off")
-	_first(&"signed")
-
-
-## The news counts down only while the goal line can show it.
-func _news_step(delta: float) -> void:
-	if _news_left > 0.0 and GoalLine.shows_on(Router.current):
-		_news_left = maxf(0.0, _news_left - delta)
-
-
-## The door the slip line under the pointer names: a HUD tab, the wreck, the hold's tag or the bay.
-func _slip_door() -> Cue:
-	if slip_hover == &"" or not slip_on():
-		return null
-	var sc := Router.current as SectorScreen
-	if sc == null or Router.hud == null:
-		return null
-	var tab := &"chart"
-	match slip_hover:
-		&"fight":
-			tab = &"sector"
-		&"salvage":
-			var w := _wreck_cue(sc)
-			if w != null:
-				return w
-			tab = &"sector"
-		&"fit":
-			var h := _tag_cue(sc, &"hold", "FitPart")
-			if h != null:
-				return h
-			var ship := sc._view.ship_view() if sc._view != null else null
-			if ship != null and ship.is_visible_in_tree():
-				var q := Cue.new(&"door", &"rect")
-				q.rect = ship.get_global_transform() * ship.ship_rect()
-				q.tag = "ship"
-				return q
-		&"dock":
-			var b := _bay_cue(sc)
-			if b != null:
-				return b
-	var r: Rect2 = Router.hud.tab_rect(tab)
-	if r.size == Vector2.ZERO:
-		return null
-	var t := Cue.new(&"door", &"rect")
-	t.rect = r
-	return t
-
-
-## The slip's door lit while its line is pointed at (steady, the pointing look itself).
-func _door_to(c: Cue) -> void:
-	var was := _door_cue
-	_door_cue = c
-	if was != null and (c == null or was.kind != c.kind or was.tag != c.tag):
-		match was.kind:
-			&"tag":
-				if is_instance_valid(was.ship):
-					was.ship.set_cue(was.tag, 0.0)
-			&"wreck":
-				if is_instance_valid(was.slot):
-					was.slot.set_cue(0.0)
-			&"bay":
-				if is_instance_valid(was.mouth):
-					was.mouth.cue = 0.0
-	if _door == null or not is_instance_valid(_door):
-		if c == null:
-			return
-		_door = CueMark.new()
-	var host := Ash.host_node()
-	if host != null and _door.get_parent() != host:
-		if _door.get_parent() != null:
-			_door.get_parent().remove_child(_door)
-		host.add_child(_door)
-	if c == null or c.kind != &"rect":
-		_door.light_rect(Rect2(), 0.0)
-	if c == null:
-		return
-	match c.kind:
-		&"rect":
-			_door.brackets = c.tag == "ship"
-			_door.light_rect(c.rect, 1.0)
-		&"tag":
-			c.ship.set_cue(c.tag, 1.0)
-		&"wreck":
-			c.slot.set_cue(1.0)
-		&"bay":
-			c.mouth.cue = 1.0
 
 
 # ------------------------------------------------------------------ the hold
@@ -950,11 +804,10 @@ func menu_up() -> bool:
 # ------------------------------------------------------------------ the pieces
 
 ## THE CUE'S RECTANGLE: the mint outline the game draws round a pointed-at row or card, at the
-## breath's level; or, for your ship, the ember corners. Over the picture, under the escape menu.
+## breath's level. Over the picture, under the escape menu.
 class CueMark extends Control:
 	var rect := Rect2()
 	var level := 0.0
-	var brackets := false
 
 	func _init() -> void:
 		name = "CueMark"
@@ -974,9 +827,6 @@ class CueMark extends Control:
 
 	func _draw() -> void:
 		if level <= 0.0 or not rect.has_area():
-			return
-		if brackets:
-			AimTarget.draw_brackets(self, rect.grow(3.0), 7.0, Color(UITheme.FLARE, level))
 			return
 		MarkOutline.draw_rect_mark(self, rect, float(UITheme.MARK_PX), Color(UITheme.MARK, level))
 

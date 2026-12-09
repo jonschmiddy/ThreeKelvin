@@ -3,9 +3,6 @@
   event, a wreck, the station's bay, the first fight's attack card and a new part in the hold
   (those two bounce until you pick them up). One at a time, and one you keep doing without it
   stops lighting. TUTORIAL OFF turns it off.
-- **Added** — the shakedown slip under GOAL: five things to do on your first runs (JUMP, FIGHT,
-  SALVAGE, FIT A PART, DOCK), ticked in any order. Point at a line to see how and where. All
-  five and the yard signs you off.
 - **Changed** — A.S.H. no longer teaches. She says one short line after each first instead.
 - **Added** — your ship warns you itself when fuel or hull runs low (in red, naming the
   nearest dock), on every run.

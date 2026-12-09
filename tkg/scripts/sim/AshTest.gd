@@ -1259,21 +1259,6 @@ func _hits(r: Rect2, boxes: Array, v: Rect2) -> Array[String]:
 	return out
 
 
-## The shakedown slip under the goal (or a tick's line), and the room it keeps, so it never lands
-## on her; in a fight only a tick's line.
-func _step_boxes(goal: Control, fight: bool = false) -> Array:
-	var out: Array = []
-	var gl := goal as GoalLine
-	if gl == null or not gl.visible or gl.modulate.a <= 0.0:
-		return out
-	if gl.step_rect() != Rect2():
-		out.append(["the shakedown slip", gl.step_rect()])
-	var st := GoalLine.stack_rect(Router.current)
-	if not fight and st.size != Vector2.ZERO:
-		out.append(["the slip's place", Rect2(st.position.x, st.position.y + gl.size.y, st.size.x, st.size.y - gl.size.y)])
-	return out
-
-
 ## Everything she must not cover, [what, global rect], gathered here.
 func _boxes(sc: SectorScreen) -> Array:
 	var hud := Router.hud.get_global_rect()
@@ -1281,7 +1266,6 @@ func _boxes(sc: SectorScreen) -> Array:
 	var goal := Router.hud.get_parent().get_node_or_null("GoalLine") as Control
 	if goal != null and goal.visible and goal.modulate.a > 0.0:
 		out.append(["the goal line", Rect2(goal.global_position, goal.size)])
-	out.append_array(_step_boxes(goal, sc is SectorScreen and (sc as SectorScreen).fighting()))
 	if sc._events != null:
 		for r: Rect2 in sc._events.drawn_rects():
 			out.append(["the event on your ship", r])

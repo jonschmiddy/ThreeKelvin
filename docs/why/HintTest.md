@@ -24,4 +24,4 @@ What it holds:
   lit 20 s later with nothing moved, aimed or played; out on any pickup; not back (the part: until
   your ship is opened again; the card: that fight). A second fight has no card cue.
 - **END TURN's hull cost** past the cap, and the energy blink while a card is held.
-- **TUTORIAL OFF.** No cue, no slip; the tags, the danger tag, END TURN's cost and the blink stay.
+- **TUTORIAL OFF.** No cue; the tags, the danger tag, END TURN's cost and the blink stay.

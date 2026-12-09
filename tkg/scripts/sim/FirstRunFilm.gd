@@ -19,6 +19,7 @@ var _ptr_down := false
 var _cursor: Ptr = null
 var _live := true
 var _fought := false
+var _fitted := false
 var _events := 0
 
 
@@ -217,8 +218,6 @@ func _run() -> void:
 			await _scene_fight()
 		"heat":
 			await _scene_heat()
-		"slip":
-			await _scene_slip()
 		"hull":
 			await _scene_hull()
 	await _wait(1.0)
@@ -295,7 +294,7 @@ func _step() -> void:
 		if not _fought and _events >= 1 and Hints.local_idle(sc):
 			await _ambush()
 			return
-		if Hints.slip_ticked(&"fit"):
+		if _fitted:
 			await _to_dock()
 			return
 	await _rest(_rest_spot())
@@ -358,7 +357,7 @@ func _act(id: StringName) -> void:
 	await _until(func() -> bool: return not ZoomLadder.busy(), 15.0)
 
 
-## Nothing to light: the bot shuts what is open, or reads its slip and heads for a dock.
+## Nothing to light: the bot shuts what is open, or heads for a dock.
 func _no_row() -> void:
 	var sc := Router.current as SectorScreen
 	if sc != null and sc._cutaway != null:
@@ -383,14 +382,9 @@ func _at_station() -> bool:
 	return n != null and n.type == MapGen.NodeType.STATION
 
 
-## The slip's DOCK line pointed at (its sentence, the STARCHART tab lit), then a station jumped to.
+## A station in range on the chart jumped to.
 func _to_dock() -> void:
 	if not (Router.current is StarchartScreen):
-		var gl: GoalLine = Router.hud.goal if Router.hud != null else null
-		var slip := gl.slip() if gl != null else null
-		if Router.current is SectorScreen and slip != null and slip.is_visible_in_tree():
-			await _glide(_slip_row(slip, 4), 0.6)
-			await _wait(2.5)
 		await _click(Router.hud._tab_chart, "STARCHART")
 		await _until(func() -> bool: return Router.current is StarchartScreen and not ZoomLadder.busy(), 10.0)
 	var ch := Router.current as StarchartScreen
@@ -404,12 +398,6 @@ func _to_dock() -> void:
 		await _to_station()
 		return
 	await _jump(row)
-
-
-## Where line `i` of the slip sits (0 JUMP ... 4 DOCK), global.
-func _slip_row(slip: Control, i: int) -> Vector2:
-	var r := slip.get_global_rect()
-	return Vector2(r.position.x + 24.0, r.position.y + 5.0 + ShakedownSlip.ROW * (float(i) + 1.5)).round()
 
 
 ## A row on the chart clicked, then JUMP; the arrival settled.
@@ -689,7 +677,8 @@ func _fit(sc: SectorScreen) -> void:
 	_push(_ptr, false, true)
 	cut._mounts._unlight()
 	cut._on_mount_drop({module = m, origin = &"cargo"}, spot.slot, int(spot.index))
-	_mark("fitted", {ok = Run.installed.has(m)})
+	_fitted = Run.installed.has(m)
+	_mark("fitted", {ok = _fitted})
 	await _wait(2.5)
 
 
@@ -747,7 +736,6 @@ func _scene_fight() -> void:
 func _scene_heat() -> void:
 	var sc := await _first_fight()
 	var cb: Combat = Router.combat
-	Hints.mark_seen(&"slip_fight")
 	var brace := -1
 	for i in cb.hand.size():
 		if (cb.hand[i] as CardData).brace > 0 and brace < 0:
@@ -787,44 +775,6 @@ func _scene_heat() -> void:
 	_mark("burned", {hull = paid[0], heat = paid[1]})
 	await _rest(Vector2(780, 400))
 	await _wait(7.0)
-
-
-## The slip: each line pointed at (its sentence, its door lit), JUMP ticked off LOCAL, then DOCK
-## ticked last and SIGNED OFF. Three lines are ticked by the harness between, said in a mark.
-func _scene_slip() -> void:
-	var sc := await _launch(false)
-	_mark("local")
-	await _until(func() -> bool: return Hints.remark_log.has(&"slip") and not Ash.portrait.speaking(), 30.0)
-	await _wait(2.0)
-	var slip := Router.hud.goal.slip()
-	for i in 5:
-		await _glide(_slip_row(slip, i), 0.5)
-		_mark("slip_hover", {line = String(Hints.SLIP[i])})
-		await _wait(2.6)
-	await _rest()
-	await _wait(1.0)
-	await _click(Router.hud._tab_chart, "STARCHART")
-	await _until(func() -> bool: return Router.current is StarchartScreen and not ZoomLadder.busy(), 10.0)
-	await _wait(1.0)
-	await _jump(Hints._easy_row(Router.current as StarchartScreen))
-	_mark("jump_ticked_off_local", {news = String(Hints.slip_news())})
-	await _wait(6.0)
-	for l: StringName in [&"fight", &"salvage", &"fit"]:
-		Hints.mark_seen(StringName("slip_" + String(l)))
-	_mark("harness_ticks", {lines = "fight, salvage, fit"})
-	sc = await _to_station()
-	await _wait(2.0)
-	slip = Router.hud.goal.slip()
-	await _glide(_slip_row(slip, 4), 0.5)
-	await _wait(3.0)
-	await _click_at(sc._mouth.get_global_rect().get_center(), "the bay")
-	await _until(func() -> bool: return Router.current is StationScreen and not ZoomLadder.busy(), 15.0)
-	_mark("docked", {signed = Hints.seen(&"slip_signed")})
-	await _wait(6.0)
-	await _click(Harness.button_with_text(Router.current, "UNDOCK"), "UNDOCK")
-	await _until(func() -> bool: return Router.current is SectorScreen and not ZoomLadder.busy(), 20.0)
-	_mark("back_on_local", {mode = String(GoalLine.slip_mode(Router.current))})
-	await _wait(6.0)
 
 
 ## The ship moved to the nearest station by the harness, LOCAL settled at it.

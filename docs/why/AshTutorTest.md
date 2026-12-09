@@ -4,16 +4,14 @@ The test of her 49 teaching lines it replaced (Oct 17 to Dec 7) is in git histor
 ## Test overview
 
 Jon, Dec 8: A.S.H. teaches nothing; the ship shows you (`HintTest`). This holds what is left of her
-part in the tutorial, and the shakedown slip (idea 2, scope C), on the real screens with the hints'
-clock stepped by hand:
+part in the tutorial, on the real screens with the hints' clock stepped by hand:
 
-- **The handover.** On a new profile's LOCAL the slip stands under GOAL, nothing ticked, and she says
-  the page's line, as text (no take until her re-voice), her box clear of the slip.
-- **Pointing at a line.** Its sentence beside the slip, its door lit steady (the STARCHART tab for
-  JUMP), gone with the pointer. Each sentence is nine words or fewer.
-- **Ticks in any order**, each first's remark once a profile, on whatever screen it lands on: the
-  jump's fuel, the overheat (said without her 40 s quiet), the part fitted, the wreck after a win. A
-  tick off LOCAL shows as one line under GOAL for a few seconds.
-- **SIGNED OFF.** The last tick at the station, her dock remark there and the sign-off; SIGNED OFF
-  stamped back on LOCAL, then gone for good.
-- **TUTORIAL OFF.** No slip, no remark, no tick.
+- **Her remarks after firsts**, each once a profile, on whatever screen it lands on, as text (no take
+  until her re-voice): the part fitted (said once your ship shuts), the jump's fuel, the overheat
+  (said without her 40 s quiet), the wreck after a win, the first dock at the station. A second jump
+  or dock says nothing.
+- **Nothing that teaches.** No line of hers but the remarks.
+- **TUTORIAL OFF.** No remark.
+
+The shakedown slip this also held (idea 2, scope C) was removed the same day (Jon: "Remove the
+shakedown list").

@@ -665,13 +665,13 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet hinttest 300 \
 }
 
 unit_goaltest() {
-step "The goal line: always the goal, the shakedown slip under it, never over anything"
-# GOAL: REACH THE CORE under the HUD and, on LOCAL, the shakedown slip (Dec 8),
+step "The goal line: always the goal, never over anything"
+# GOAL: REACH THE CORE under the HUD, nothing under it (the slip went, Dec 8),
 # through a new run on LOCAL, the chart, the map, an event's band and a fight:
 # box-tested against the HUD, the side bar, the toolbar row, the event band, the
 # hand and every hull and its words; not pressable.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet goaltest 180 \
-	"the goal line says the goal, the slip under it, clear of everything" \
+	"the goal line says the goal, clear of everything" \
 	"the goal line is wrong or covers something" \
 	--headless --path "$PROJECT" -- sheet=GoalTest
 }
@@ -735,14 +735,13 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet ashtest 600 \
 }
 
 unit_ashtutortest() {
-step "The shakedown slip ticks in any order and signs off once; A.S.H. remarks after firsts"
-# Jon's tutorial idea 2 (Dec 8): five lines under GOAL on LOCAL, each line's
-# sentence and its door as you point at it, ticked in any order, one line under
-# GOAL off LOCAL, SIGNED OFF once and never again; her handover, remarks and
-# sign-off as text, clear of the slip; TUTORIAL OFF: none of it.
+step "A.S.H. remarks after firsts, once a profile"
+# Jon, Dec 8: she teaches nothing; once a profile, as text, she says what just
+# happened (the part fitted, the jump's fuel, the overheat, the wreck, the dock);
+# TUTORIAL OFF: none of it.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet ashtutortest 600 \
-	"the slip ticks, signs off once, and her remarks come after firsts" \
-	"the shakedown slip or A.S.H.'s remarks failed" \
+	"her remarks come after firsts, once each" \
+	"A.S.H.'s remarks failed" \
 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=AshTutorTest
 }
 
