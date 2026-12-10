@@ -12,8 +12,14 @@ func run() -> void:
 %-8s %-8s %-6s %-10s %-14s %s"
 		% ["folder", "hull", "class", "canvas", "mounts w/s/u", "off-hull"])
 	# EVERY MANUFACTURER WITH PICTURES OF ITS OWN (`DB.HULL_ART`), and the borrowed
-	# pictures the other five and the unbranded frames fly (`DB.BORROWED_ART`, as &"").
-	for mf: StringName in DB.HULL_ART.keys() + [&""]:
+	# pictures the other four fly (`DB.BORROWED_ART`), through the first of them.
+	var folders: Array[StringName] = []
+	folders.assign(DB.HULL_ART.keys())
+	for mf: StringName in DB.MANUFACTURER_HULLS:
+		if not DB.has_own_hulls(mf):
+			folders.append(mf)
+			break
+	for mf: StringName in folders:
 		for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
 			for t in HullData.TIER_NAMES.size():
 				var h := DB.at_tier(DB.hull_for(mf, w) as HullData, t)

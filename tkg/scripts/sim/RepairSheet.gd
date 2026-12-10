@@ -18,7 +18,7 @@ func run() -> void:
 	]
 	var hulls: Array = []
 	for w in weights:
-		var h := DB.hull_for(&"", w[0] as HullData.Weight)
+		var h := DB.hull_for(&"korvan", w[0] as HullData.Weight)
 		hulls.append([String(w[1]), h.max_hull if h != null else 30])
 
 	var head := "%-26s %-9s %4s" % ["", "manufacturer", "nrg"]
