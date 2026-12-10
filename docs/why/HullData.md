@@ -14,8 +14,8 @@ signature to each manufacturer — Korvan thermal and slow, Redline evasive and
 fragile — and every one of those is a property of a CHASSIS, not of a module
 you bolt onto it. The doc could not be implemented while hulls were anonymous.
 
-Empty means unbranded salvage: the three plain frames a derelict can still
-offer, which belong to nobody and count toward no set.
+No hull is empty since Dec 9, when the three plain frames went (Jon: "The only
+ships you can get should be manufacturers"). Empty still means unbranded for a part.
 ```
 
 ## Reactor level

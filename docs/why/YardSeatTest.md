@@ -9,8 +9,7 @@ EVERY HULL ON ITS STANDS, headless (`YardScene._stand`):
   godot --headless --path . -- sheet=YardSeatTest
 Jon, on the medium Korvan in the yard: "The ship needs to sit lower. Like
 actually be on the stands and centered on them. It's too high and to the
-left." For every hull frame the game has (each manufacturer's three, the
-three salvage frames) at every grade, on every level's stands, measured off
+left." For every hull frame the game has (each manufacturer's three) at every grade, on every level's stands, measured off
 the pictures themselves and not off the numbers `_stand` kept:
   - ON THE STANDS: across each cap (the stand's columns that reach its seat
     row), no floor shows between the hull's lowest pixel and the stand's top;
@@ -24,7 +23,7 @@ the pictures themselves and not off the numbers `_stand` kept:
   - the two stands one height (Jon: "Why are the stands two different
     heights"), and the hull inside the hall.
 Hulls share pictures (Korvan's and Thalpyr's are their own; every other chassis
-and the salvage frames draw Korvan's), so each picture is stood once and the
+draws Korvan's), so each picture is stood once and the
 frames drawing it are named beside it.
 ```
 

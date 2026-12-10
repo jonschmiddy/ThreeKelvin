@@ -125,7 +125,7 @@ pick and LAUNCH grey, and `lock_line` says "Coming soon" in every mode, in place
 that would unlock it, since that win would open nothing to fly. Outside developer mode that
 holds even after the unlock is met: a player who wins with Probate sees ??? over tarps, not
 Korvan's borrowed hulls in Redline's name. The borrowed art itself stays (`DB.BORROWED_ART`)
-for the unbranded frames and for an unfinished manufacturer's hull dropped as loot, as the
+for an unfinished manufacturer's hull dropped as loot, as the
 world's pool (`open_now`) did not change. Finished means the art is
 in: adding a manufacturer's three to `HULL_ART`, which its hulls need anyway, opens it in
 the yard with no other change.

@@ -559,20 +559,13 @@ func _mine(dev: int) -> void:
 
 
 ## The sale hull's own perk (Jon, Dec 7: set bonuses gone): a Korvan hull lists Hold Fire first, from KORVAN HULL, and
-## the COMES WITH IT line holds its words alone, no set chip or SET line beside them; an unbranded frame has no own
-## perk; a heavy grade S with four perks still fits.
+## the COMES WITH IT line holds its words alone, no set chip or SET line beside them; a heavy grade S with four
+## perks still fits.
 func _own_perk() -> void:
 	var st := await _station(MapGen.Development.CITY)
 	var sale := await _open(st) if st != null and st._scene_ship != null else null
 	if h._ok("own perk: a Korvan hull for sale opens", sale != null and sale.hull.manufacturer == &"korvan"):
 		_own_says("own perk: Korvan", sale)
-		await _close(st)
-	st = await _station(MapGen.Development.SETTLEMENT, DB.at_tier(DB.hull_for(&"", HullData.Weight.MEDIUM), 2))
-	sale = await _open(st) if st != null and st._scene_ship != null else null
-	if h._ok("own perk: an unbranded frame for sale opens", sale != null):
-		h._ok("own perk: an unbranded frame carries no manufacturer's own perk (%s)" % sale.hull.perk_id,
-			not bool((DB.hull_perks.get(sale.hull.perk_id, {}) as Dictionary).get("own", false)))
-		_perks_say("own perk: unbranded", sale, sale.hull)
 		await _close(st)
 	var big := DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.HEAVY), 3)
 	st = await _station(MapGen.Development.UNCLAIMED, big)

@@ -757,8 +757,8 @@ nothing (Geno, Oct 22). This lays the difference between the two grades.
 Above `const WEIGHT_BASE := {`:
 
 ```text
-Twenty-four hulls: each of seven manufacturers in all three weight classes,
-plus the three unbranded salvage frames.
+Twenty-one hulls: each of seven manufacturers in all three weight classes.
+The three plain salvage frames went on Dec 9.
 
 AUTHORED AS BASELINE + SIGNATURE, not as twenty-four stat blocks. Weight class
 decides the shape of a ship — a light frame is fast and thin whoever welded
@@ -922,7 +922,7 @@ ShipView's procedural drawing.
 
 ONE FOLDER PER MANUFACTURER THAT HAS ART (`HULL_ART`), and Korvan's for
 everyone else. Thalpyr got its own three (Jon, Oct 15) and flies them; the
-five without pictures, and the unbranded salvage frames, still wear Korvan's.
+five without pictures still wear Korvan's.
 That last part is knowingly wrong -- a Calyx hull in Korvan amber -- and it
 stands until each manufacturer's three are drawn: a picture in the wrong
 livery is a better placeholder than a procedural box.

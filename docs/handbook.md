@@ -497,8 +497,8 @@ not force a paper hull; it means a Redline heavy is the fastest heavy in the gam
 
 The hull sets four of the six attributes and carries its manufacturer's one bonus (Dec 7:
 Korvan's Hold Fire, Thalpyr's Meltdown, Probate's Hoard; the set bonuses are gone).
-Three unbranded salvage frames still exist for hulls you find; they belong to nobody
-and carry no manufacturer's bonus, which is what keeps taking one a real cost.
+Every hull you find or buy is a manufacturer's: the plain Skiff, Medium and Bulk frames are gone
+(Jon, Dec 9: "The only ships you can get should be manufacturers").
 
 **Hulls are authored as baseline + signature**, not as 21 stat blocks — `WEIGHT_BASE`
 holds what a weight class is, `MANUFACTURER_HULLS` holds one row of deltas per manufacturer. Writing

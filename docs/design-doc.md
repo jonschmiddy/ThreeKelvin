@@ -128,7 +128,7 @@ Slay the Spire grammar adapted to ships:
 > This used to read *"Hulls have no manufacturer"* — a chassis was two axes and
 > nobody's manufacturer, so a hull swap stayed a pure power decision with no identity
 > whiplash. **Hulls CARRY a manufacturer now:** seven chassis × three weight classes ×
-> four grades, plus three unbranded salvage frames, and the hull carries its
+> four grades, and the hull carries its
 > manufacturer's one bonus (Dec 7, when the set bonuses went).
 >
 > What forced it: `attributes-and-checks.md` §1.5 gives every manufacturer an

@@ -1114,24 +1114,8 @@ const MANUFACTURER_HULLS := {
 }
 
 func _seed_hulls() -> void:
-	# Unbranded frames let a derelict offer a chassis with no allegiance, at a set piece's cost.
-	var salvage := [
-		{name = "Skiff Frame", weight = HullData.Weight.LIGHT},
-		{name = "Medium Frame", weight = HullData.Weight.MEDIUM},
-		{name = "Bulk Frame", weight = HullData.Weight.HEAVY},
-	]
-	for d in salvage:
-		var h := HullData.new()
-		for k in (WEIGHT_BASE[d.weight] as Dictionary).keys():
-			h.set(k, WEIGHT_BASE[d.weight][k])
-		h.name = d.name
-		h.weight = d.weight
-		h.sprite = hull_sprite(d.weight)
-		h.sprite_half = hull_sprite(d.weight, 0, true)
-		apply_hull_lines(h)
-		set_exhaust(h, DEFAULT_EXHAUST)
-		hull_frames.append(h)
-
+	# Only manufacturers' hulls: the plain Skiff, Medium and Bulk frames are gone (Jon, Dec 9:
+	# "The only ships you can get should be manufacturers").
 	for manufacturer in MANUFACTURER_HULLS:
 		var spec: Dictionary = MANUFACTURER_HULLS[manufacturer]
 		for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
@@ -1200,7 +1184,7 @@ const HULL_ART := {
 func has_own_hulls(manufacturer: StringName) -> bool:
 	return HULL_ART.has(manufacturer)
 
-## What the manufacturers without art (and the unbranded frames) wear: Korvan's old three, kept
+## What the manufacturers without art wear: Korvan's old three, kept
 ## when Korvan got its new set (Jon, Nov 16), so only Korvan's own hulls changed.
 const BORROWED_ART := {"light": "c", "medium": "a", "heavy": "a"}
 
@@ -1214,7 +1198,7 @@ func _art_base(manufacturer: StringName) -> Dictionary[String, String]:
 	return out
 
 ## The folder a manufacturer's hulls are drawn from: its own where it has one,
-## Korvan's otherwise (the other five, and the unbranded frames).
+## Korvan's otherwise (the manufacturers under tarps).
 func hull_art_dir(manufacturer: StringName) -> String:
 	return String(manufacturer) if HULL_ART.has(manufacturer) else "korvan"
 

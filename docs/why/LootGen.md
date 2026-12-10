@@ -48,12 +48,12 @@ authors the first contraband part.
 Above `static func hull_pool() -> Array[HullData]:`:
 
 ```text
-The frames a derelict or a yard can offer in this run: the three unbranded
-salvage frames always, and every manufacturer's three that `can_appear`.
+The frames a derelict or a yard can offer in this run: every manufacturer's
+three that `can_appear` (the plain frames went on Dec 9).
 It drew from all of `DB.hull_frames` -- every manufacturer's, whatever was
 switched on or unlocked -- so a fresh profile met Thalpyr, Probate and Calyx
-chassis on the blocks before it could fly any of them. Never empty: the
-salvage frames carry no manufacturer.
+chassis on the blocks before it could fly any of them. Never empty: should
+nothing pass, Korvan's three, as Korvan is always open.
 ```
 
 Jon, Dec 3 ("1A"): a manufacturer's frames also wait for its own hull art
@@ -69,8 +69,8 @@ out this changes nothing; it holds once that list widens. A manufacturer added t
 Above `const GRADES_AT := {`:
 
 ```text
-A hull off a wreck. Draws from `hull_pool()`, so a derelict can offer either
-an unbranded salvage frame or somebody's chassis — and a found chassis moves
+A hull off a wreck. Draws from `hull_pool()`, so a derelict offers somebody's
+chassis — and a found chassis moves
 your set count, which is what makes "should I take it" a question with more
 than one number in it.
 

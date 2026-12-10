@@ -179,7 +179,9 @@ func _jons_save() -> void:
 	f.close()
 	Router.continue_run()
 	await Harness.frames(_tree, 6)
-	_ok("his run resumed (%s)" % Run.hull.name, Run.hull != null and Run.hull.name == "Medium Frame")
+	# (he flew a plain Medium Frame, gone Dec 9: it loads as Korvan's medium)
+	_ok("his run resumed (%s)" % Run.hull.name, Run.hull != null and Run.hull.manufacturer == &"korvan"
+		and Run.hull.weight == HullData.Weight.MEDIUM)
 	_ok("nothing he owns is lost (%d of %d)" % [_owned_ids().size(), want.size()],
 		_owned_ids() == want)
 	_ok("every fitted part is on a hardpoint of its own", _mounts_valid())
@@ -203,7 +205,7 @@ func _jons_save() -> void:
 	await Harness.frames(_tree, 2)
 	print("  TAKE WHAT FITS: fitted %d, hold %d, pad %d, deck %d" % [Run.installed.size(),
 		Run.cargo.size(), Run.pad.size(), Run.deck_size()])
-	# (all of it fits his Medium Frame: eight on hardpoints, nine in the hold)
+	# (all of it fits his medium: eight on hardpoints, nine in the hold)
 	_ok("TAKE WHAT FITS takes all of it, nothing sold or lost (%d left)" % Run.pad.size(),
 		Run.pad.is_empty() and _owned_ids() == want)
 	t._cast_off()

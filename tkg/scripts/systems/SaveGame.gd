@@ -571,7 +571,7 @@ static func _module_from(e: Variant) -> ModuleData:
 # ---------------------------------------------------------------------- hulls
 
 ## `manufacturer` is written apart from `HULL_FIELDS`, whose restore loop coerces to numbers.
-## It is saved at all as the name lookup can fall back to an unbranded frame.
+## It is saved at all as the name lookup cannot tell two manufacturers' hulls apart.
 ## Why: docs/why/SaveGame.md#hull-rows
 static func _hull_to(h: HullData) -> Dictionary:
 	# `tier_perks` sits beside `perk_id`, not in `HULL_FIELDS`, whose loop coerces to numbers.
@@ -586,36 +586,29 @@ static func _hull_to(h: HullData) -> Dictionary:
 
 static func _hull_from(e: Variant) -> HullData:
 	var d: Dictionary = e if typeof(e) == TYPE_DICTIONARY else {}
-	var base: HullData = DB.hull_frames[1]
+	var base: HullData = null
 	# Match on manufacturer and weight, name only as a fallback: neither is renameable.
 	# Why: docs/why/SaveGame.md#hull-restore
 	var manufacturer := StringName(str(d.get("manufacturer", "")))
 	var weight := int(d.get("weight", -1))
-	var found := false
-	# An id this build no longer has (a renamed manufacturer) flies as the unbranded frame of its weight.
-	# Why: docs/why/SaveGame.md#old-manufacturer-ids
-	if not _hull_known(d):
-		manufacturer = &""
-		for frame in DB.hull_frames:
-			if frame.manufacturer == &"" and int(frame.weight) == weight:
-				base = frame
-				found = true
-				break
-	if manufacturer != &"":
-		for frame in DB.hull_frames:
-			if frame.manufacturer == manufacturer and int(frame.weight) == weight:
-				base = frame
-				found = true
-				break
-	if not found:
+	if DB.manufacturers.has(manufacturer):
+		base = DB.hull_for(manufacturer, weight as HullData.Weight)
+	if base == null and str(d.get("manufacturer", "")) == "":
 		for frame in DB.hull_frames:
 			if frame.name == str(d.get("name", "")):
 				base = frame
 				break
+	var found := base != null
+	# An old id, an empty one (the plain frames, gone Dec 9) or no match flies as Korvan's hull of its weight.
+	# Why: docs/why/SaveGame.md#old-manufacturer-ids
+	if not found:
+		var w := weight if weight >= int(HullData.Weight.LIGHT) and weight <= int(HullData.Weight.HEAVY) \
+			else int(HullData.Weight.MEDIUM)
+		base = DB.hull_for(&"korvan", w as HullData.Weight)
 	var h := base.duplicate(true) as HullData
 	# The name is restored, not inherited: weight matching lost class names (Halberd to Picket).
 	var saved_name := str(d.get("name", ""))
-	if saved_name != "":
+	if found and saved_name != "":
 		h.name = saved_name
 	h.perk_id = StringName(str(d.get("perk_id", "salvage_rack")))
 	# Grade perks are restored, never re-derived: `_hull_from` skips `at_tier`.
@@ -625,10 +618,6 @@ static func _hull_from(e: Variant) -> HullData:
 	for e2 in tp:
 		restored.append(StringName(str(e2)))
 	h.tier_perks = restored
-	# Absent in a save written before hulls had berths, in which case the frame
-	# matched by name above already carries the right one.
-	if d.has("manufacturer") and _hull_known(d):
-		h.manufacturer = StringName(str(d["manufacturer"]))
 	for f in HULL_FIELDS:
 		if not d.has(f):
 			continue

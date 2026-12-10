@@ -650,12 +650,17 @@ loads with no error, and whatever sits under the old id is skipped:
   bay posts work from a dock desk like any other (`Contracts.dock_desk`);
 - a found hull or a yard's hull (`shop_hull`): dropped;
 - the ship you fly, and the one you are moving out of: they cannot be dropped, so each
-  flies as the unbranded frame of its weight, its rolled numbers and perk kept. The
-  `OWN_PERK_FROM` fix never sees the old id, so an old Overspec Reactor stays one;
+  flies as Korvan's hull of its weight (Korvan is always open), its rolled numbers and
+  perk kept, its saved name not. The `OWN_PERK_FROM` fix never sees the old id, so an old
+  Overspec Reactor stays one;
 - `launched_as`: read as none, so the run's win falls back to the hull it ends in;
 - a job (`ContractData.from_wire` returns null) and a win in the flight record
   (`Unlocks.won_with`): skipped. A win under an old id unlocks nothing, not even the
   way a blank win does.
+
+The same holds for a hull saved with no manufacturer at all: the plain Skiff, Medium and Bulk
+frames went on Dec 9 (Jon: "The only ships you can get should be manufacturers"), so one of
+those loads as Korvan's hull of its weight too.
 
 `SaveTest._old_manufacturer_ids` loads a save and a record with `solari` in each spot. `SwapTest` loads
 Jon's 0.4.1 save, which still names `solari` in its jobs, bays and systems.

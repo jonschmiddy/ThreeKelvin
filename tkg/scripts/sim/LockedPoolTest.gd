@@ -141,7 +141,7 @@ func _profile(label: String, wins: int, dev: bool) -> void:
 	var frames: Dictionary = {}
 	for f in LootGen.hull_pool():
 		frames[f.manufacturer] = true
-	var want_frames := [&"", &"korvan"]
+	var want_frames := [&"korvan"]
 	if want_thalpyr:
 		want_frames.append(&"thalpyr")
 	if want_probate:
@@ -159,7 +159,7 @@ func _profile(label: String, wins: int, dev: bool) -> void:
 	# and the art gate on its own, should the active list ever open them: the frames wait for it
 	var gate_odd: Array[String] = []
 	for f in DB.hull_frames:
-		if LootGen.frame_drawn(f) != (f.manufacturer == &"" or DB.has_own_hulls(f.manufacturer)):
+		if LootGen.frame_drawn(f) != DB.has_own_hulls(f.manufacturer):
 			gate_odd.append("%s/%d" % [f.manufacturer, int(f.weight)])
 	h._ok("the hull pool's art gate shuts every undrawn frame (%d of them)%s" % [
 		DB.hull_frames.filter(func(f: HullData) -> bool: return not LootGen.frame_drawn(f)).size(),

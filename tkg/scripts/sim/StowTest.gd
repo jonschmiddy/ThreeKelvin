@@ -14,7 +14,7 @@ func run(tree: SceneTree) -> void:
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	# What opens the rail changed three times; the dismissal rule this test guards did not.
 	# Why: docs/why/StowTest.md#rail-trigger
-	Run.found_hull = DB.hull_frames[0]
+	Run.found_hull = DB.hull_for(&"korvan", HullData.Weight.LIGHT)
 
 	Router.show_local()
 	await tree.process_frame
@@ -68,7 +68,7 @@ func run(tree: SceneTree) -> void:
 	# The same rule on the system map, where arrival now lands and the panel rebuilds each visit.
 	seed_run(8899)
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
-	Run.found_hull = DB.hull_frames[0]
+	Run.found_hull = DB.hull_for(&"korvan", HullData.Weight.LIGHT)
 	Router.show_sector()
 	await _map_ready()
 	_ok("arriving lands on the system map", Router.current is SystemMapScreen)

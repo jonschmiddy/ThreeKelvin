@@ -536,9 +536,9 @@ func run() -> void:
 	Run.map = []
 	Run.installed = []
 	Run.cargo = []
-	Run.hull = (DB.hull_frames[0] as HullData).duplicate(true) as HullData
+	Run.hull = (DB.hull_for(&"korvan", HullData.Weight.LIGHT) as HullData).duplicate(true) as HullData
 	Run.found_hull = null
-	Run.old_hull = (DB.hull_frames[2] as HullData).duplicate(true) as HullData
+	Run.old_hull = (DB.hull_for(&"korvan", HullData.Weight.HEAVY) as HullData).duplicate(true) as HullData
 	Run.galaxy_kind = 0
 	Run.galaxy = GalaxyGen.params(0).duplicate()
 	Run.galaxy_seed = 0
@@ -1066,8 +1066,8 @@ func _old_manufacturer_ids() -> void:
 	check("a save naming an old manufacturer id loads", true, loaded)
 	if not loaded:
 		return
-	check("the ship under the old id flies as the unbranded frame of its weight, perk kept (no Meltdown fix)",
-		"/%d/overspec_reactor" % int(HullData.Weight.HEAVY),
+	check("the ship under the old id flies as Korvan's hull of its weight, perk kept (no Meltdown fix)",
+		"korvan/%d/overspec_reactor" % int(HullData.Weight.HEAVY),
 		"%s/%d/%s" % [Run.hull.manufacturer, int(Run.hull.weight), Run.hull.perk_id])
 	check("the found hull under the old id is skipped", true, Run.found_hull == null)
 	check("the old hull you are moving out of keeps its own id", &"korvan", Run.old_hull.manufacturer)

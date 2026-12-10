@@ -1428,7 +1428,7 @@ func _lobby_input_test(host: NetSession, guest: NetSession, gid: int) -> void:
 ## What the host keeps of a presence is the build every machine would read from it.
 func _presence_input_test(host: NetSession, gid: int) -> void:
 	for w: int in [int(HullData.Weight.LIGHT), int(HullData.Weight.MEDIUM), int(HullData.Weight.HEAVY)]:
-		ok("an unbranded frame of weight %d exists to fall back on" % w, DB.hull_for(&"", w as HullData.Weight) != null)
+		ok("a Korvan hull of weight %d exists to fall back on" % w, DB.hull_for(&"korvan", w as HullData.Weight) != null)
 	var longest := 0
 	for m: ModuleData in DB.modules.values():
 		longest = maxi(longest, maxi(String(m.id).length(), String(m.manufacturer).length()))

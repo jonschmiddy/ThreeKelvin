@@ -685,14 +685,3 @@ func _print_attribute_table() -> void:
 				DB.short_name(DB.manufacturer_name(manufacturer)),
 				Run.manufacturer_count(manufacturer)])
 		print("")
-	print("\nunbranded salvage frames, at full hull:")
-	for h in DB.hull_frames:
-		if h.manufacturer != &"":
-			continue
-		Run.hull = h.duplicate(true) as HullData
-		Run.installed.clear()
-		Run.hp = Run.max_hp()
-		var row2 := ""
-		for a in Run.attributes():
-			row2 += "%3d " % int(a.value)
-		print("%-18s %s" % [h.name, row2])

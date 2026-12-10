@@ -1,0 +1,1 @@
+- **Changed** — Shipyards and derelicts only offer manufacturers' ships; the plain Skiff, Medium and Bulk frames are gone.

@@ -307,16 +307,12 @@ func _unlocks(dev: bool) -> void:
 	_ok("and still not the one after it", not Unlocks.unlocked(&"probate"))
 	_drop_file(HISTORY)
 
-	# AND A WIN NOW RECORDS WHO LAUNCHED. A Korvan run that ends in an
-	# unbranded frame is recorded as Korvan's.
+	# AND A WIN NOW RECORDS WHO LAUNCHED. A Korvan run that ends in
+	# another manufacturer's hull is recorded as Korvan's.
 	Rng.forced = 4242
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
-	var frame: HullData = null
-	for h in DB.hull_frames:
-		if (h as HullData).manufacturer == &"":
-			frame = h
-			break
-	if _ok("an unbranded frame exists", frame != null):
+	var frame: HullData = DB.hull_for(&"probate", HullData.Weight.MEDIUM)
+	if _ok("a Probate hull exists", frame != null):
 		Run.hull = frame.duplicate(true) as HullData
 		_ok("the run still launched as Korvan (%s)" % Run.launched_as, Run.launched_as == &"korvan")
 		RunHistory.record(RunHistory.Outcome.WON, "test")

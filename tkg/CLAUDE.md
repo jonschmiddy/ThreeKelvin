@@ -213,7 +213,7 @@ built as it is: `docs/why/check.md` (the static set), `docs/why/claude_hooks.md`
 These were settled deliberately. Each has a reason. If a change would contradict one,
 say so and ask rather than quietly working around it. The reasons are in `docs/rulings.md`.
 
-- **Hulls ARE built by a manufacturer** — seven branded chassis, plus three unbranded salvage frames
+- **Hulls ARE built by a manufacturer** — seven branded chassis, and no plain frames (Dec 9)
 - **Each manufacturer's hulls carry one bonus; there are no set bonuses** (Jon, Dec 7): Korvan's Hold Fire, Thalpyr's Meltdown, Probate's Hoard, as the hull's own perk
 - **Korvan draws on the shared cards; the other six grant their own** (Jon, Oct 15)
 - **You launch with one branded weapon and generic yard stock**
