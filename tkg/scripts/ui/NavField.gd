@@ -131,6 +131,10 @@ func _ready() -> void:
 
 ## The field at the zoom's step (`FieldZoom`): its scale and where it stands; drawn again if it `moved`.
 func zoom_drawn(s: float, at: Vector2, moved: bool) -> void:
+	if _painted != null and is_instance_valid(_painted):
+		# (PAINTED: the field's own painted sky, drawn every frame)
+		FieldZoom.sky_on(_painted, s, at)
+		return
 	if _far_mat == null:
 		return
 	FieldZoom.set_on(_far_mat, s, at)

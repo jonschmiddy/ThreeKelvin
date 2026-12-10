@@ -190,6 +190,43 @@ neighbourhood by the chart either way.
 LOCAL's far sky is the same shader, so the same step is set on every LOCAL sky
 up or coming (`_push`, after the ladder has moved its camera: process
 priority 1000), and the held picture's key still finds the field in it.
-PAINTED paints its own far sky and is left as it was (`zooming`).
+PAINTED zooms the same way on the same clock: its far sky (LOCAL's and the
+field's own painted sky, `_paint_field`) is the same shader under B's paint
+pass, and the clouds and galaxies go over its painted picture (`_deep_after`)
+in B's own tokens (`NEB_P`); the painted chart (`chart_b_place`'s `skyAt`)
+leaves its little far galaxies and stars out on the field, as the other
+styles' `u_bgOn` does, so the chart's deep field is the field's.
 `-- fieldzoom=K` sets the step, `fieldzoom=off` is the field as it was.
+
+EVERY RUN ITS OWN SKY (Jon, Dec 10: "I would like a LOT of variety in it...
+I want it to be different every time... I want the backdrop to be
+BEAUTIFUL"). The run's galaxy seed (`fz_run`, `FieldZoom.sky_seed`) and the
+system's seed pick it, so it differs run to run, stays put all run, and every
+co-op peer and film of a run sees the same. `fzRun` is the run's, `fzSys` the
+system's in this run.
+
+LOCAL, by system: denser or sparser stars; the band at its own angle and
+strength; now and then a nearby open cluster (a few dozen bright stars,
+`fzCluster`). Still no galaxies. (Warmer or cooler stars by system were
+tried, by moving each star's colour and by thinning its warm or cool ones:
+either way RADIANT's LOCAL no longer drew the field's own stars,
+`FieldEdgeTest` 40% and 11% against 99%, so the stars keep today's colours.)
+
+The map, by run and system: the run picks a colour pair (magenta and blue,
+rose and teal, gold and violet and five more), the system how rich its stretch
+is (some sit by a few big clouds, some see one at an edge). Each cloud is one
+of six kinds: glowing gas with a hot heart in the pair's other colour (some
+with a dark lane, the bright ones with a young star), a soft blue reflection
+round its star, a dark cloud in front of its own glow and lit on one side,
+pillars, a shell of threads round a dead star, a knot of young blue stars.
+(A dark cloud's lit rim drawn alone was a contour line of its envelope: it
+read as a snake. It now sits in front of a soft glow, so the rim is lit cloud.)
+The ramps stay under 0.4, so no cloud outshines the orbits and markers, and
+the red ones are pink and rose, never warning red.
+
+The chart, by run: how many clusters and where, how old the mix is (red
+ellipticals) or young (blue spirals), how many pairs merging, how many far red
+specks, a big near galaxy up front or none (face-on spiral, edge-on with its
+dust lane, giant elliptical), and in some runs the light of the galaxies
+behind the rich clusters bent into blue arcs.
 ```

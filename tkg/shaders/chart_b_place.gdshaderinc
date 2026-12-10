@@ -1040,6 +1040,11 @@ Cand skyAt(Px P, float Ehalo, vec2 gp) {
 		int st = int(floor(s)) + ((fract(s) > 0.8 && pat(P, 0.25)) ? 1 : 0);
 		c = cand(M_SKY, st <= 0 ? 0.0 : (st == 1 ? 0.45 : 0.8), 0, 0.0);
 	}
+	// ON THE FIELD (`NavField`, `u_bgOn` 0): its far galaxies and stars are the
+	// field's, zoomed with the camera (`field_deep.gdshader`), so none of its own
+	if (u_bgOn < 0.5) {
+		return c;
+	}
 	// the little galaxies, near over far
 	Cand gn = farGalaxy(sp, 0.07, 150.0, 0.55, vec2(6.0, 15.0), 3);
 	if (gn.m != M_SKY) {

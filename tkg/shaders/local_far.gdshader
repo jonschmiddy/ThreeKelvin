@@ -42,7 +42,12 @@ void fragment() {
 	if (band_w > 0.0 && bk > 0.0) {
 		// (sliding with the mid stars' depth; zoomed, its stars fade as the deep ones do)
 		vec2 q = fz_on ? (sp - u_skyPan * 0.10) * fz_s + fz_b : sp - u_skyPan * 0.10;
-		float d = dot(q, band_n) - band_off;
+		// (zoomed, each system's band its own in a run: its own lie and brightness)
+		vec3 bv = fz_on ? fzSys(37) : vec3(0.5, 0.5, 0.5);
+		float ba = (bv.x - 0.5) * 2.4;
+		vec2 bn = fz_on ? mat2(vec2(cos(ba), sin(ba)), vec2(-sin(ba), cos(ba))) * band_n : band_n;
+		bk *= fz_on ? mix(0.45, 1.25, bv.y) : 1.0;
+		float d = dot(q, bn) - band_off;
 		float w = exp(-d * d / (band_w * band_w));
 		float lump = 0.6 + 0.4 * kitFbm2(q / 260.0 + vec2(u_skySeed, 3.0), 3);
 		float bw = fz_on ? smoothstep(-FZ_FADE, 0.0, -log(fz_s) / log(FZ_Q)) : 1.0;

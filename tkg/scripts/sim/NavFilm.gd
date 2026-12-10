@@ -435,6 +435,10 @@ func _run() -> void:
 			await _reel_depth()
 		"map":
 			await _reel_map()
+		"skies":
+			await _reel_skies()
+		"tour":
+			await _reel_tour()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -554,6 +558,41 @@ func _reel_map() -> void:
 	await _still("local")
 	await _depth_hop("SECTOR", "L_M_tab")
 	await _still("map")
+
+
+## MANY RUNS' SKIES (Jon, Dec 10: "different every time"): a still of each
+## distance's sky for `skies=N` run seeds (`sky_<distance>_<k>.png`), the sky
+## seed set in place of the run's (`FieldZoom.seed_override`).
+func _reel_skies() -> void:
+	var n := int(Harness.arg("skies", "12"))
+	for which: String in ["", "SECTOR", "STARCHART"]:
+		if which != "":
+			await _depth_hop(which, which)
+		for k in n:
+			await _sky(1000 + k * 37, "sky_%s_%d" % [_scr(Router.current), k])
+	FieldZoom.seed_override = -1
+
+
+## Six runs' skies, each a trip out to the chart and back.
+func _reel_tour() -> void:
+	_measuring = true
+	for k in int(Harness.arg("skies", "6")):
+		FieldZoom.seed_override = 1000 + k * 37
+		_mark("sky", {seed = FieldZoom.seed_override})
+		await _wait(1.0)
+		await _depth_hop("SECTOR", "L_M_tab")
+		await _depth_hop("STARCHART", "M_C_tab")
+		await _depth_hop("SECTOR", "C_M_tab")
+		await _depth_hop("LOCAL", "M_L_tab")
+	FieldZoom.seed_override = -1
+
+
+## The sky of run seed `seed`, drawn, as a still.
+func _sky(seed: int, name: String) -> void:
+	FieldZoom.seed_override = seed
+	for i in 3:
+		await get_tree().process_frame
+	await _still(name)
 
 
 ## A hop by its tab, settled only once the move has begun and ended, then a held second and a half.

@@ -11,6 +11,8 @@ const STEP := 2.0
 static var step := _step_arg()
 ## LOCAL's galaxy band, ours seen from inside: `-- fieldband=off` takes it away (Jon to pick)
 static var band := not ("fieldband=off" in OS.get_cmdline_user_args())
+## the sky's own seed in place of the run's (films and contact sheets of many runs), or -1
+static var seed_override := -1
 
 ## the field it zooms (`NavField`, its parent)
 var field: NavField = null
@@ -25,13 +27,15 @@ var _e0 := 0.0
 var _w := Vector2.ZERO
 var _landed := false
 ## the values as last pushed, to tell a change
-var _last := Vector3(-1.0, 0.0, 0.0)
+var _last := Vector4(-1.0, 0.0, 0.0, 0.0)
 
 const CENTRE := Vector2(480.0, 270.0)
 ## the map's clouds and the chart's galaxies, drawn over a sky's palette cut
 const DEEP := preload("res://shaders/field_deep.gdshader")
 ## what the deep layer takes from its far sky
-const DEEP_KEYS: Array[String] = ["fz_on", "fz_s", "fz_b", "fz_deep", "u_skyPan", "u_skySeed", "u_bgOn"]
+## PAINTED's band memory (`SectorPainted.HOLD`)
+const SectorPaintedS := preload("res://scripts/ui/sysmap/SectorPainted.gd")
+const DEEP_KEYS: Array[String] = ["fz_on", "fz_s", "fz_b", "fz_deep", "fz_run", "u_skyPan", "u_skySeed", "u_bgOn"]
 
 
 static func _step_arg() -> float:
@@ -45,9 +49,9 @@ static func _step_arg() -> float:
 	return STEP
 
 
-## Whether the field zooms now: not when switched off, and not in PAINTED, which paints its own sky.
+## Whether the field zooms now: in every style, unless switched off.
 static func zooming() -> bool:
-	return step > 0.0 and LocalSky.style_now() != &"painted"
+	return step > 0.0
 
 
 ## World px a screen px at this step.
@@ -65,7 +69,7 @@ func _process(_delta: float) -> void:
 		_hop = ""
 		return
 	_follow()
-	var now := Vector3(z, b.x, b.y)
+	var now := Vector4(z, b.x, b.y, sky_seed())
 	field.zoom_drawn(scale(), b, now != _last)
 	_last = now
 	_push()
@@ -123,10 +127,29 @@ func _push() -> void:
 		var v: EncounterView = (s as SectorScreen).get("_view")
 		if v == null or not is_instance_valid(v) or v.backdrop == null or not is_instance_valid(v.backdrop):
 			continue
-		var m: Variant = v.backdrop.get("_far_mat")
-		if m is ShaderMaterial:
-			set_on(m as ShaderMaterial, scale(), b)
-			deep_from(m as ShaderMaterial, v.backdrop.get("deep_mat"))
+		sky_on(v.backdrop, scale(), b)
+
+
+## The field's zoom on a LOCAL sky (`LocalSky`): its far sky, its clouds and
+## galaxies, and in PAINTED the band B's band memory draws (`sector_b_state`).
+static func sky_on(sky: Node, s: float, at: Vector2) -> void:
+	var m: Variant = sky.get("_far_mat")
+	if not m is ShaderMaterial:
+		return
+	set_on(m as ShaderMaterial, s, at)
+	deep_from(m as ShaderMaterial, sky.get("deep_mat"))
+	var pt: Variant = sky.get("_pt")
+	if pt is Dictionary and (pt as Dictionary).has("state"):
+		var ms: ShaderMaterial = (pt as Dictionary).state
+		# (its band memory holds a block's step up to 40 frames, so a band that
+		# zooms trails its old place: no hold while it zooms)
+		var moved: bool = ms.get_shader_parameter("fz_s") != s or ms.get_shader_parameter("fz_b") != at
+		ms.set_shader_parameter("hold", 0.0 if moved else SectorPaintedS.HOLD)
+		ms.set_shader_parameter("fz_s", s)
+		ms.set_shader_parameter("fz_b", at)
+		# (as `fzNear`: whole to the map, gone by the chart)
+		var steps := log(s) / log(step) if step > 1.0 else 0.0
+		ms.set_shader_parameter("band_k", 1.0 - smoothstep(1.0, 2.0, steps) if band else 0.0)
 
 
 ## The field's zoom set on a far sky's material (`local_far.gdshader`).
@@ -136,6 +159,13 @@ static func set_on(m: ShaderMaterial, s: float, at: Vector2) -> void:
 	m.set_shader_parameter("fz_b", at)
 	m.set_shader_parameter("fz_deep", step * step)
 	m.set_shader_parameter("fz_band", 1.0 if band else 0.0)
+	m.set_shader_parameter("fz_run", sky_seed())
+
+
+## THE RUN'S OWN SKY (Jon, Dec 10: "I want it to be different every time"): the
+## run's galaxy seed, the same all run and for every co-op peer.
+static func sky_seed() -> float:
+	return float(posmod(seed_override if seed_override >= 0 else Run.galaxy_seed, 8191))
 
 
 ## The map's clouds and the chart's galaxies (`field_deep.gdshader`) in a sky's

@@ -15,6 +15,10 @@ uniform vec2 fz_b = vec2(0.0);
 uniform float fz_deep = 4.0;
 // LOCAL's galaxy band, on (1) or off (0): `-- fieldband=off`
 uniform float fz_band = 1.0;
+// THE RUN'S OWN SKY (Jon, Dec 10: "I want it to be different every time"): the
+// run's galaxy seed, so every run's sky differs and stays the same all run (and
+// for every co-op peer and film of it)
+uniform float fz_run = 0.0;
 
 // the step between the field's three depths of stars (cells 11, 24, 52 px)
 const float FZ_Q = 2.2;
@@ -24,6 +28,16 @@ const float FZ_FADE = 1.0;
 // a point of the layer sliding `f` of the pan, in the zoomed field
 vec2 fzAt(vec2 sp, float f) {
 	return (sp - u_skyPan * f) * fz_s + fz_b + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
+}
+
+// the run's own randoms, by `salt`
+vec3 fzRun(int salt) {
+	return kitHash3(ivec2(int(fz_run), salt * 7 + 3));
+}
+
+// this system's own in this run, by `salt`
+vec3 fzSys(int salt) {
+	return kitHash3(ivec2(int(fz_run) * 131 + int(u_skySeed * 100.0 + 0.5), salt * 7 + 5));
 }
 
 // how far out, in steps: LOCAL 0, the map 1, the chart 2
@@ -59,7 +73,11 @@ vec3 fzStar(vec2 sp, int l) {
 	float f = l == 0 ? 0.04 : (l == 1 ? 0.10 : 0.20);
 	float cell = l == 0 ? 11.0 : (l == 1 ? 24.0 : 52.0);
 	float prob = l == 0 ? 0.16 : (l == 1 ? 0.22 : 0.3);
-	vec4 s = kitStar(fzAt(sp, f), 2.0 * fz_s, cell, prob, 41 + l * 23);
+	// (each system its own: denser or sparser)
+	vec3 sv = fzSys(11);
+	vec4 s = kitStar(fzAt(sp, f), 2.0 * fz_s, cell, prob * mix(0.65, 1.4, sv.x), 41 + l * 23);
+	// (no warm or cool system: a star's colour moved, or its warm or cool ones
+	// thinned, and RADIANT's LOCAL no longer drew the field's stars, FieldEdgeTest)
 	if (s.x < 0.5) {
 		return vec3(0.0);
 	}
@@ -68,6 +86,38 @@ vec3 fzStar(vec2 sp, int l) {
 	float k = mix(fzK(i, s.y), fzK(i + 1, s.y), clamp(uc - float(i), 0.0, 1.0));
 	w *= mix(s.y > 0.8 ? 0.8 : 0.0, 1.0, fzNear());
 	return kitStarTint(s.z) * k * w;
+}
+
+// SOMETIMES A NEARBY OPEN CLUSTER: a knot of young stars a near star's size,
+// zooming and fading as the near stars do
+vec3 fzCluster(vec2 sp) {
+	vec3 h = fzSys(23);
+	if (h.z > 0.3) {
+		return vec3(0.0);
+	}
+	float u = 2.0 - log(fz_s) / log(FZ_Q);
+	float w = smoothstep(-FZ_FADE, 0.0, u) * fzNear();
+	if (w <= 0.0) {
+		return vec3(0.0);
+	}
+	vec2 q = fzAt(sp, 0.2);
+	vec2 c = (h.xy - 0.5) * vec2(640.0, 340.0) + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
+	float r = mix(60.0, 120.0, fzSys(29).x);
+	vec2 d = q - c;
+	float p = 0.6 * exp(-dot(d, d) / (r * r));
+	if (p < 0.02) {
+		return vec3(0.0);
+	}
+	vec4 s = kitStar(q, 2.0 * fz_s, 15.0, p, 151);
+	if (s.x < 0.5) {
+		return vec3(0.0);
+	}
+	// (a few dozen bright ones, not a stipple of faint ones)
+	float sy = 0.45 + 0.55 * s.y;
+	float uc = clamp(u, 0.0, 2.0);
+	int i = min(int(floor(uc)), 1);
+	float k = mix(fzK(i, sy), fzK(i + 1, sy), clamp(uc - float(i), 0.0, 1.0));
+	return kitStarTint(0.6 + 0.4 * s.z) * k * w;
 }
 
 // all of it as linear light, zoomed: the neighbourhood's faint haze and stars (the
@@ -85,6 +135,7 @@ vec3 fzLight(vec2 sp, float starsSeen) {
 		for (int l = 0; l < 3; l++) {
 			c += fzStar(sp, l);
 		}
+		c += fzCluster(sp);
 	}
 	return c;
 }

@@ -314,7 +314,19 @@ func setup(n: MapGen.MapNode) -> void:
 	_key = key
 	node = n
 	_build()
-	deep_mat = FieldZoom.deep_layer(_palette) if _palette != null and is_instance_valid(_palette) else null
+	deep_mat = null
+	var after := _deep_after()
+	if after != null:
+		deep_mat = FieldZoom.deep_layer(after)
+		deep_mat.set_shader_parameter("painted", painted)
+
+
+## Where the field's clouds and galaxies go in this sky: over its palette cut, or
+## in PAINTED over its painted far picture's tone (`_build`'s fourth).
+func _deep_after() -> CanvasItem:
+	if painted and is_instance_valid(_scene) and _scene.get_child_count() > 3:
+		return _scene.get_child(3) as CanvasItem
+	return _palette if _palette != null and is_instance_valid(_palette) else null
 
 
 func _restyle() -> void:

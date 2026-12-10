@@ -77,6 +77,13 @@ uniform float sun2_r = 0.0;
 // offset per system, and the wisps' entries (-1 none).
 uniform vec2 band_n = vec2(0.387, 0.922);
 uniform float band_off = -60.0;
+// THE FIELD'S ZOOM (`FieldZoom.sky_on`): the band zooms with the rest of the far
+// sky about where the field stands (world px = screen px * fz_s + fz_b), and
+// past the map it goes, a dithered block at a time (`band_k` 1 to 0)
+uniform float fz_s = 1.0;
+uniform vec2 fz_b = vec2(0.0);
+uniform float band_k = 1.0;
+const float FZ_BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 uniform int u_wisp0 = -1;
 
 vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
@@ -155,8 +162,8 @@ void fragment() {
 	}
 	// the band, on the black (B's rule, on the sky's own place: it slides with it)
 	bool ring = false;
-	if (calm && tier == 0 && best == 0) {
-		vec2 wl = (vec2(b) + sky_blk) * 2.0 + 1.0 - vec2(480.0, 270.0);
+	if (calm && tier == 0 && best == 0 && (FZ_BAY[(b.y & 3) * 4 + (b.x & 3)] + 0.5) / 16.0 < band_k) {
+		vec2 wl = ((vec2(b) + sky_blk) * 2.0 + 1.0 - vec2(480.0, 270.0)) * fz_s + fz_b;
 		float wob = 0.26 * vn(wl / 260.0) + 0.14 * vn(wl / 90.0 + 3.0);
 		float e = abs(dot(wl, band_n) - band_off) / (190.0 * (1.0 + 0.45 * vn(wl / 520.0 + 9.0))) + wob;
 		if (e < 1.0) {
