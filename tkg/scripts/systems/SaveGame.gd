@@ -661,6 +661,17 @@ static func known_manufacturer(raw: Variant) -> StringName:
 	var id := StringName(str(raw))
 	return id if DB.manufacturers.has(id) else &""
 
+## A station's bays; an old id (a renamed manufacturer) is skipped, so the station may post from a dock desk.
+## Why: docs/why/SaveGame.md#old-manufacturer-ids
+static func _berths_from(raw: Variant) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if typeof(raw) != TYPE_ARRAY:
+		return out
+	for m in raw as Array:
+		if known_manufacturer(m) != &"":
+			out.append(StringName(str(m)))
+	return out
+
 ## False only for a hull row naming a manufacturer this build does not have.
 static func _hull_known(row: Variant) -> bool:
 	var d: Dictionary = row if typeof(row) == TYPE_DICTIONARY else {}
@@ -929,13 +940,7 @@ static func _node_from(e: Variant) -> MapGen.MapNode:
 	n.region = int(d.get("region", 0)) as MapGen.Region
 	n.development = int(d.get("development", 0)) as MapGen.Development
 	n.security = int(d.get("security", 1))
-	var berths: Array[StringName] = []
-	# An old id (a renamed manufacturer) is skipped: its bay is gone, and the station posts from a dock desk.
-	# Why: docs/why/SaveGame.md#old-manufacturer-ids
-	for m in d.get("berths", []):
-		if known_manufacturer(m) != &"":
-			berths.append(StringName(str(m)))
-	n.berths = berths
+	n.berths = _berths_from(d.get("berths", []))
 	n.manufacturer = known_manufacturer(d.get("manufacturer", ""))
 	n.fauna = bool(d.get("fauna", false))
 	n.danger = int(d.get("danger", 1))
