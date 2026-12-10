@@ -29,7 +29,9 @@ static func won_with() -> Dictionary:
 		# Why: docs/why/Unlocks.md#blank-manufacturer
 		if m == &"":
 			m = _first_unwon(out)
-		if m != &"":
+		# A win under an id this build does not have (a renamed manufacturer) is skipped.
+		# Why: docs/why/SaveGame.md#old-manufacturer-ids
+		if m != &"" and DB.manufacturers.has(m):
 			out[m] = true
 	return out
 

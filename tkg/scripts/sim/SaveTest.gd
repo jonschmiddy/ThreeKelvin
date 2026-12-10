@@ -754,6 +754,7 @@ func run_version_test() -> void:
 	_hive_versions()
 	_hoard_versions()
 	_own_perk_versions()
+	_old_manufacturer_ids()
 	_damaged_saves()
 
 	# THE ONE BEFORE STILL READS (VERSION 30): a 29 save is this shape without
@@ -1015,6 +1016,85 @@ func _own_perk_versions() -> void:
 	_write(p49)
 	check("a 49 save's Probate ship with a rolled Baffled Vents keeps it", "baffled_vents",
 		String(Run.hull.perk_id) if SaveGame.load_into_run() else "refused")
+	Run.pad.clear()
+	Run.old_hull = null
+	Run.found_hull = null
+
+
+## OLD MANUFACTURER IDS (Jon, Dec 9: "Saves don't matter at all right now"): a save and a flight record
+## naming a manufacturer this build does not have (a renamed one) load, and everything under it is skipped.
+## Why: docs/why/SaveGame.md#old-manufacturer-ids
+func _old_manufacturer_ids() -> void:
+	const OLD := "oldforge"
+	Run.start_new_run(&"korvan", 1)
+	Run.pad.append(MaterialData.of(MaterialTable.by_id(&"exotic")))
+	Run.old_hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.LIGHT) as HullData, 1)
+	Run.found_hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM) as HullData, 0)
+	SaveGame.save()
+	var sv := _read_save()
+	sv["version"] = 49
+	sv["launched_as"] = OLD
+	sv["hull"]["manufacturer"] = OLD
+	sv["hull"]["weight"] = int(HullData.Weight.HEAVY)
+	sv["hull"]["perk_id"] = "overspec_reactor"
+	sv["found_hull"]["manufacturer"] = OLD
+	var job := ContractData.new()
+	job.manufacturer = &"korvan"
+	job.id = 1
+	var kept: Dictionary = job.to_wire()
+	var gone: Dictionary = kept.duplicate()
+	gone["id"] = 2
+	gone["manufacturer"] = OLD
+	sv["contracts"] = [kept, gone]
+	var mixed := -1
+	var only_old := -1
+	for i in (sv["map"] as Array).size():
+		var row: Dictionary = sv["map"][i]
+		if int(row.get("type", -1)) != int(MapGen.NodeType.STATION):
+			continue
+		if mixed < 0:
+			mixed = i
+			row["berths"] = [OLD, "korvan"]
+			row["manufacturer"] = OLD
+			row["shop_hull"] = (sv["hull"] as Dictionary).duplicate(true)
+		elif only_old < 0:
+			only_old = i
+			row["berths"] = [OLD]
+			row["manufacturer"] = OLD
+	_write(sv)
+	var loaded := SaveGame.load_into_run()
+	check("a save naming an old manufacturer id loads", true, loaded)
+	if not loaded:
+		return
+	check("the ship under the old id flies as the unbranded frame of its weight, perk kept (no Meltdown fix)",
+		"/%d/overspec_reactor" % int(HullData.Weight.HEAVY),
+		"%s/%d/%s" % [Run.hull.manufacturer, int(Run.hull.weight), Run.hull.perk_id])
+	check("the found hull under the old id is skipped", true, Run.found_hull == null)
+	check("the old hull you are moving out of keeps its own id", &"korvan", Run.old_hull.manufacturer)
+	check("launched as the old id reads as none", &"", Run.launched_as)
+	var jobs: PackedStringArray = []
+	for c: ContractData in Run.contracts:
+		jobs.append("%d:%s" % [c.id, c.manufacturer])
+	check("the job for the old id is skipped, the other kept", "1:korvan", " ".join(jobs))
+	var m: MapGen.MapNode = Run.map[mixed]
+	check("a station's bay under the old id is skipped, its manufacturer and yard hull too", "[&\"korvan\"]//true",
+		"%s/%s/%s" % [str(m.berths), m.manufacturer, m.shop_hull == null])
+	if only_old >= 0:
+		var o: MapGen.MapNode = Run.map[only_old]
+		check("a station with only the old bay posts from a dock desk", true,
+			o.berths.is_empty() and DB.manufacturers.has(Contracts.dock_desk(o)))
+	# And a flight record's win under the old id unlocks nothing, not even as a blank win would.
+	RunHistory.path = HISTORY
+	RunHistory.clear()
+	var g := FileAccess.open(RunHistory.path, FileAccess.WRITE)
+	if g != null:
+		g.store_string(JSON.stringify({"version": RunHistory.VERSION, "runs": [
+			{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": OLD},
+			{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "korvan"}]}))
+		g.close()
+	check("a win under the old id is skipped, the Korvan win kept", "[&\"korvan\"]", str(Unlocks.won_with().keys()))
+	RunHistory.clear()
+	RunHistory.path = RunHistory.PATH
 	Run.pad.clear()
 	Run.old_hull = null
 	Run.found_hull = null

@@ -638,3 +638,23 @@ as written are unchanged, and a save this build wrote (every galaxy kind is
 checked in `-- savetest`) passes. A version 29 to 43 save has only absent
 keys beyond what it had, so it passes too.
 ```
+
+## Old manufacturer ids
+
+Dec 9: Solari and Calyx are being renamed, ids and all, before the game goes on Steam. Jon:
+"Saves don't matter at all right now." So there is no migration from an old id to its new
+one. A save, a flight record or a job that names an id this build does not have still
+loads with no error, and whatever sits under the old id is skipped:
+
+- a station's bay (`berths`) and its `manufacturer`: dropped, so a station left with no
+  bay posts work from a dock desk like any other (`Contracts.dock_desk`);
+- a found hull or a yard's hull (`shop_hull`): dropped;
+- the ship you fly, and the one you are moving out of: they cannot be dropped, so each
+  flies as the unbranded frame of its weight, its rolled numbers and perk kept. The
+  `OWN_PERK_FROM` fix never sees the old id, so an old Overspec Reactor stays one;
+- `launched_as`: read as none, so the run's win falls back to the hull it ends in;
+- a job (`ContractData.from_wire` returns null) and a win in the flight record
+  (`Unlocks.won_with`): skipped. A win under an old id unlocks nothing, not even the
+  way a blank win does.
+
+`SaveTest._old_manufacturer_ids` loads a save and a record with a made-up id in each spot.

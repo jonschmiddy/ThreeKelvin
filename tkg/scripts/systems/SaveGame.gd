@@ -328,7 +328,7 @@ static func load_into_run() -> bool:
 	Run.pad.append_array(padded)
 
 	var fh: Variant = d.get("found_hull", null)
-	Run.found_hull = _hull_from(fh) if typeof(fh) == TYPE_DICTIONARY else null
+	Run.found_hull = _hull_from(fh) if typeof(fh) == TYPE_DICTIONARY and _hull_known(fh) else null
 	# AFTER the hull, whose setter clears it (VERSION 37; a 36 save has none).
 	var fs: Variant = d.get("found_scrap", {})
 	if Run.found_hull != null and typeof(fs) == TYPE_DICTIONARY and int((fs as Dictionary).get("credits", 0)) > 0:
@@ -344,7 +344,7 @@ static func load_into_run() -> bool:
 	Run.ship_name = str(d.get("ship_name", ""))
 	# Optional: a save from before it was kept says nothing, and the run's win
 	# then falls back to the hull it ends in (`RunHistory.record`).
-	Run.launched_as = StringName(str(d.get("launched_as", "")))
+	Run.launched_as = known_manufacturer(d.get("launched_as", ""))
 
 	_gauges_from(d)
 	_purse_from(d)
@@ -590,10 +590,20 @@ static func _hull_from(e: Variant) -> HullData:
 	# Match on manufacturer and weight, name only as a fallback: neither is renameable.
 	# Why: docs/why/SaveGame.md#hull-restore
 	var manufacturer := StringName(str(d.get("manufacturer", "")))
+	var weight := int(d.get("weight", -1))
 	var found := false
+	# An id this build no longer has (a renamed manufacturer) flies as the unbranded frame of its weight.
+	# Why: docs/why/SaveGame.md#old-manufacturer-ids
+	if not _hull_known(d):
+		manufacturer = &""
+		for frame in DB.hull_frames:
+			if frame.manufacturer == &"" and int(frame.weight) == weight:
+				base = frame
+				found = true
+				break
 	if manufacturer != &"":
 		for frame in DB.hull_frames:
-			if frame.manufacturer == manufacturer and int(frame.weight) == int(d.get("weight", -1)):
+			if frame.manufacturer == manufacturer and int(frame.weight) == weight:
 				base = frame
 				found = true
 				break
@@ -617,7 +627,7 @@ static func _hull_from(e: Variant) -> HullData:
 	h.tier_perks = restored
 	# Absent in a save written before hulls had berths, in which case the frame
 	# matched by name above already carries the right one.
-	if d.has("manufacturer"):
+	if d.has("manufacturer") and _hull_known(d):
 		h.manufacturer = StringName(str(d["manufacturer"]))
 	for f in HULL_FIELDS:
 		if not d.has(f):
@@ -645,6 +655,18 @@ const OWN_PERK_FROM: Array = [
 	[50, &"solari", &"overspec_reactor", &"meltdown"],
 ]
 
+## `raw` as a manufacturer id this build has, or empty: an old id (a renamed manufacturer) is skipped.
+## Why: docs/why/SaveGame.md#old-manufacturer-ids
+static func known_manufacturer(raw: Variant) -> StringName:
+	var id := StringName(str(raw))
+	return id if DB.manufacturers.has(id) else &""
+
+## False only for a hull row naming a manufacturer this build does not have.
+static func _hull_known(row: Variant) -> bool:
+	var d: Dictionary = row if typeof(row) == TYPE_DICTIONARY else {}
+	var id := str(d.get("manufacturer", ""))
+	return id == "" or DB.manufacturers.has(StringName(id))
+
 # ----------------------------------------------------------------- map nodes
 
 ## The map is stored whole: MapGen has no seed, and the run's marks are not in it.
@@ -661,7 +683,9 @@ static func _contracts_from(raw: Variant) -> Array:
 		return out
 	for e in (raw as Array):
 		if typeof(e) == TYPE_DICTIONARY:
-			out.append(ContractData.from_wire(e))
+			var c := ContractData.from_wire(e)
+			if c != null:
+				out.append(c)
 	return out
 
 
@@ -906,10 +930,13 @@ static func _node_from(e: Variant) -> MapGen.MapNode:
 	n.development = int(d.get("development", 0)) as MapGen.Development
 	n.security = int(d.get("security", 1))
 	var berths: Array[StringName] = []
+	# An old id (a renamed manufacturer) is skipped: its bay is gone, and the station posts from a dock desk.
+	# Why: docs/why/SaveGame.md#old-manufacturer-ids
 	for m in d.get("berths", []):
-		berths.append(StringName(str(m)))
+		if known_manufacturer(m) != &"":
+			berths.append(StringName(str(m)))
 	n.berths = berths
-	n.manufacturer = StringName(str(d.get("manufacturer", "")))
+	n.manufacturer = known_manufacturer(d.get("manufacturer", ""))
 	n.fauna = bool(d.get("fauna", false))
 	n.danger = int(d.get("danger", 1))
 	n.star = int(d.get("star", 0)) as MapGen.Star
@@ -966,7 +993,7 @@ static func _node_from(e: Variant) -> MapGen.MapNode:
 		if mod != null:
 			n.shop.append(mod)
 	var sh: Variant = d.get("shop_hull", null)
-	n.shop_hull = _hull_from(sh) if typeof(sh) == TYPE_DICTIONARY else null
+	n.shop_hull = _hull_from(sh) if typeof(sh) == TYPE_DICTIONARY and _hull_known(sh) else null
 	var res_at: Array = d.get("results_at", [])
 	var res_of: Array = d.get("results_of", [])
 	for ri in mini(res_at.size(), res_of.size()):
