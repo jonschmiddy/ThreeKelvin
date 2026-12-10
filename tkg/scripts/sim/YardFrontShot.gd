@@ -45,7 +45,7 @@ func _run() -> void:
 	_shot("3_hover")
 	heavy.notification(Control.NOTIFICATION_MOUSE_EXIT)
 	await _secs(0.5)
-	cs._select(DB.STARTABLE.find(&"solari"))
+	cs._select(DB.STARTABLE.find(&"thalpyr"))
 	await _secs(0.3)
 	_shot("4_locked_drop")
 	await _secs(2.5)

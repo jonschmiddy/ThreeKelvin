@@ -45,7 +45,7 @@ func _ship_sheet() -> void:
 		["medium_bare", _build(&"korvan", HullData.Weight.MEDIUM, [])],
 		["medium_armed", _build(&"korvan", HullData.Weight.MEDIUM, [
 			[ModuleData.Slot.WEAPON, 0, &"korvan"],
-			[ModuleData.Slot.WEAPON, 1, &"solari"],
+			[ModuleData.Slot.WEAPON, 1, &"thalpyr"],
 			[ModuleData.Slot.UTILITY, 0, &"cygnet"]])],
 		["heavy_bare", _build(&"probate", HullData.Weight.HEAVY, [])],
 		["heavy_armed", _build(&"probate", HullData.Weight.HEAVY, [
@@ -57,13 +57,13 @@ func _ship_sheet() -> void:
 			[ModuleData.Slot.UTILITY, 0, &"probate"]])],
 	]
 	# And the two gauges the art reads, on a ship that is otherwise unchanged.
-	var hot := _build(&"solari", HullData.Weight.MEDIUM, [
-		[ModuleData.Slot.WEAPON, 0, &"solari"], [ModuleData.Slot.WEAPON, 1, &"solari"]])
+	var hot := _build(&"thalpyr", HullData.Weight.MEDIUM, [
+		[ModuleData.Slot.WEAPON, 0, &"thalpyr"], [ModuleData.Slot.WEAPON, 1, &"thalpyr"]])
 	hot.heat = hot.heat_cap + 4
 	hot.hp = int(hot.max_hp * 0.35)
-	cases.append(["solari_cold", _build(&"solari", HullData.Weight.MEDIUM, [
-		[ModuleData.Slot.WEAPON, 0, &"solari"], [ModuleData.Slot.WEAPON, 1, &"solari"]])])
-	cases.append(["solari_overheating", hot])
+	cases.append(["thalpyr_cold", _build(&"thalpyr", HullData.Weight.MEDIUM, [
+		[ModuleData.Slot.WEAPON, 0, &"thalpyr"], [ModuleData.Slot.WEAPON, 1, &"thalpyr"]])])
+	cases.append(["thalpyr_overheating", hot])
 
 	for c in cases:
 		var view := ShipView.new()
@@ -210,7 +210,7 @@ static func _spots_by_depth(count: int) -> Array:
 
 ## Seven, so the column can be photographed past the four it was measured for.
 const CREW: Array = [
-	["MERCER", &"solari", HullData.Weight.HEAVY],
+	["MERCER", &"thalpyr", HullData.Weight.HEAVY],
 	["VELA", &"redline", HullData.Weight.LIGHT],
 	["OKONKWO", &"calyx", HullData.Weight.MEDIUM],
 	["ASWORTH", &"korvan", HullData.Weight.HEAVY],

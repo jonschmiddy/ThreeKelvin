@@ -129,7 +129,7 @@ What each manufacturer pins up: its lines, then one word set large.
 
 IN EACH ONE'S OWN VOICE, lifted from who they already are rather than invented
 beside it. Korvan stamps parts for a war two centuries over, and they fire every
-time; Solari lost an argument about safety margins; Probate follows other
+time; Thalpyr lost an argument about safety margins; Probate follows other
 people's disasters; Redline is never at the address on its invoices; Verity
 makes few and signs them; Cygnet's drones anticipate you and nobody discusses
 it; Calyx hulls are grown, with a clause about what not to feed them.

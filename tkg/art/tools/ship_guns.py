@@ -86,7 +86,7 @@ def shrink(im, s):
 
 def shrink_own(im, s):
     """The same area shrink, each pixel then the drawing's own nearest colour, weighing
-    saturation: a median cut merged Solari's thin orange glows into the bronze round them."""
+    saturation: a median cut merged Thalpyr's thin orange glows into the bronze round them."""
     w, h = max(1, round(im.width * s)), max(1, round(im.height * s))
     a = np.asarray(im).astype(float)
     al = a[..., 3:] / 255.0
@@ -225,8 +225,8 @@ def install(src_dir, keep_others=False):
         drawn = Image.open(path).convert("RGBA")
         # (a gun drawn at another size than Korvan's says its own "scale"; see the docstring)
         s = float(g.get("scale", SCALE))
-        # A gun drawn in Solari's lit bronze keeps its own colours and its glow is not a lamp
-        # to stamp (brass highlights read as lamps). Why: docs/why/ShipGun.md#solari-guns
+        # A gun drawn in Thalpyr's lit bronze keeps its own colours and its glow is not a lamp
+        # to stamp (brass highlights read as lamps). Why: docs/why/ShipGun.md#thalpyr-guns
         own = bool(g.get("own_colours", False))
         src = shrink_own(drawn, s) if own else shrink(drawn, s)
         fixed = close_outline(src)

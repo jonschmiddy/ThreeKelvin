@@ -75,7 +75,7 @@ func _rest_words(cs: ChassisSelect, m: ManufacturerData) -> void:
 		and _says(cs, "SELECT A SHIP") and not cs._band.key.visible)
 
 
-## A fresh profile, developer mode off: Solari locked (the ??? box, LOCKED MANUFACTURER, its unlock line)
+## A fresh profile, developer mode off: Thalpyr locked (the ??? box, LOCKED MANUFACTURER, its unlock line)
 ## and Redline unmade (COMING SOON), each band's words inside it and clear of each other.
 func _locked_bands() -> int:
 	DevMode.enabled = false
@@ -88,7 +88,7 @@ func _locked_bands() -> int:
 	if not _ok("a fresh profile opens the hull pick", cs != null):
 		return 1
 	var bad := 0
-	for c in [[&"solari", Unlocks.lock_line(&"solari").to_upper()], [&"redline", "COMING SOON"]]:
+	for c in [[&"thalpyr", Unlocks.lock_line(&"thalpyr").to_upper()], [&"redline", "COMING SOON"]]:
 		var m: StringName = c[0]
 		cs._select(DB.STARTABLE.find(m))
 		await Harness.frames(get_tree(), 3)

@@ -47,7 +47,7 @@ averaged to about the brightness of the galaxy's band behind it (the first
 still: a grey sliver you had to hunt for, where the old arrow was the
 brightest thing on the map). A hull whose mean brightness (linear) is under
 LIFT_TO is lifted to it, by at most LIFT_MAX, its own shading and hues kept:
-Korvan's medium 1.74x and its heavy at the cap, Solari's tan not at all. 0
+Korvan's medium 1.74x and its heavy at the cap, Thalpyr's tan not at all. 0
 draws the art as it is.
 ```
 

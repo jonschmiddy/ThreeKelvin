@@ -2,11 +2,11 @@ class_name TarpMark
 extends RefCounted
 
 ## A manufacturer's emblem stencilled in code on a tarp whose art lacks it (Jon, Nov 24: "The Calyx Biosystems
-## logo isn't on these ships"), painted on the cloth as Solari's cross is: the mark colour, shaded by the folds, worn.
+## logo isn't on these ships"), painted on the cloth as Thalpyr's cross is: the mark colour, shaded by the folds, worn.
 ## Why: docs/why/TarpMark.md#stencil
 
 ## Each stencilled tarp by its file's stem: (centre x, centre y, px a mark unit, tone x the mark colour[, paint]).
-## The units give Solari's cross's 27, 36 and 45 px; Calyx's light mark sits right of the cloth's old smear.
+## The units give Thalpyr's cross's 27, 36 and 45 px; Calyx's light mark sits right of the cloth's old smear.
 ## Probate's light was redrawn (Jon's b1, Nov 24) without its mark; its own paint (the old brass) matches the
 ## cream drawn on its medium and heavy tarps, whatever Probate's banner colour is (green since Nov 29).
 const AT := {

@@ -7,7 +7,7 @@ and the ship? It's blocking the ship lol". The tag stood `LEAD` over the hull's 
 (`ShipView.ship_rect`), and the turret that rises above that ink was under it.
 
 The harness flies every flyable manufacturer's light, medium and heavy (`Unlocks.CHAIN` with its own
-hulls: Korvan, Solari and Probate today) on the real LOCAL, idle, and waits for the tags to fade in.
+hulls: Korvan, Thalpyr and Probate today) on the real LOCAL, idle, and waits for the tags to fade in.
 Then for 150 frames (two of the bob's swings) it measures every tag on a part against the ship as
 drawn that frame: `fitted_rect_global` (the hull's ink and every part on it, where the bob has them)
 merged with each engine's cruise flame box (`flame_reach`). It is measured independently of the

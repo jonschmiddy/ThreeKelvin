@@ -91,7 +91,7 @@ func _loot() -> void:
 	for i in 3:
 		Run.stow(LootGen.roll_module(3, &"korvan"))
 	wreck.items.append(LootGen.roll_module(4, &"korvan"))
-	wreck.items.append(LootGen.roll_module(3, &"solari"))
+	wreck.items.append(LootGen.roll_module(3, &"thalpyr"))
 	wreck.items.append(MaterialData.of(MaterialTable.all()[2]))
 	var pile := Run.sector_jetsam(node, true)
 	pile.items.append(LootGen.roll_module(3))

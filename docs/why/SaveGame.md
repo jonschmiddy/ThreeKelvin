@@ -375,7 +375,7 @@ container. `scrap` and `scrap_seen` are no longer written. A 46 or 47 save's
 is made into piles after the hold is read: big piles while a 2x2 is free,
 then small, the rest on the pad as small piles, so nothing is lost
 (`_purse_from`, `RunState.pile_purse`). The pad holds the ship until it is
-emptied, and a resume opens the move to empty it. Korvan's and Solari's holds
+emptied, and a resume opens the move to empty it. Korvan's and Thalpyr's holds
 lost a row in the same change; the hold's shape is the frame's, not saved,
 so an old save's parts past the new last row are repacked and what will not
 fit goes on the pad the same way. OLDEST_READ stays at 29.
@@ -390,10 +390,10 @@ Probate derelict whose reroll was Salvage Rack, saved by a main build between
 select-tarps (Dec 3, Probate hulls in the loot) and this one. OLDEST_READ
 stays at 29.
 50: set bonuses are gone (Jon, Dec 7). Korvan's hulls' own perk is Hold Fire,
-where it was Baffled Vents, and Solari's is Meltdown, where it was Overspec
+where it was Baffled Vents, and Thalpyr's is Meltdown, where it was Overspec
 Reactor; the hull you fly and the one you are moving out of load with them
 from a 49 save or older, as 49 did for Hoard (`_flown_from`, its
-`OWN_PERK_FROM` rows). The same one wrong case: a flown Korvan or Solari
+`OWN_PERK_FROM` rows). The same one wrong case: a flown Korvan or Thalpyr
 derelict whose reroll happened to be the old perk. `hive_drones` (Cygnet's
 5-set, 44) is no longer written; an older save's is ignored, and with it the
 drones a Cygnet ship had kept. OLDEST_READ stays at 29.
@@ -641,7 +641,7 @@ keys beyond what it had, so it passes too.
 
 ## Old manufacturer ids
 
-Dec 9: Solari and Calyx are being renamed, ids and all, before the game goes on Steam. Jon:
+Dec 9: Solari became Thalpyr, ids and all, before the game goes on Steam, and Calyx is next. Jon:
 "Saves don't matter at all right now." So there is no migration from an old id to its new
 one. A save, a flight record or a job that names an id this build does not have still
 loads with no error, and whatever sits under the old id is skipped:
@@ -657,4 +657,5 @@ loads with no error, and whatever sits under the old id is skipped:
   (`Unlocks.won_with`): skipped. A win under an old id unlocks nothing, not even the
   way a blank win does.
 
-`SaveTest._old_manufacturer_ids` loads a save and a record with a made-up id in each spot.
+`SaveTest._old_manufacturer_ids` loads a save and a record with `solari` in each spot. `SwapTest` loads
+Jon's 0.4.1 save, which still names `solari` in its jobs, bays and systems.

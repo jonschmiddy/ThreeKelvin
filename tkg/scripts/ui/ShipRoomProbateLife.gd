@@ -49,7 +49,7 @@ const TORCH_HAZE := Vector3(255, 200, 120)
 const GLOW := Color(1.3, 0.6, 0.28)
 const ROOF_LAMP := Color(1.0, 0.9, 0.72)
 const WORK_LAMP := Color(1.25, 1.0, 0.72)
-## The floor carries nothing loose (Jon, Dec 2: pick A, as Korvan's and Solari's floors: clean plate, and only
+## The floor carries nothing loose (Jon, Dec 2: pick A, as Korvan's and Thalpyr's floors: clean plate, and only
 ## things in use on it). Why: docs/why/ShipRoomProbate.md#floor
 
 var line: ShipRoomProbateLine
@@ -95,8 +95,8 @@ func _init(l: ShipRoomProbateLine) -> void:
 	crew = art.get("crew", {})
 	for look: String in ["t_loader", "t_rigger", "t_suit", "look_loader", "look_rigger"]:
 		tex[StringName(look)] = load(YARD + str(crew[look].picture)) as Texture2D
-	# the lamp tech with his hanging hand painted out, his arm drawn raised (Solari's tech_raised)
-	tex[&"tech_raised"] = ShipRoomSolariCrew.cool_strip(tex[&"look_rigger"], false)
+	# the lamp tech with his hanging hand painted out, his arm drawn raised (Thalpyr's tech_raised)
+	tex[&"tech_raised"] = ShipRoomThalpyrCrew.cool_strip(tex[&"look_rigger"], false)
 	tex[&"klift"] = ShipRoomProbateLift.picture()
 	crew["tech_raised"] = crew["look_rigger"]
 	tex[&"carrier_push"] = push_strip(tex[&"look_loader"], int(crew["look_loader"].frame_w))
@@ -382,7 +382,7 @@ static func _skin(c: Color) -> bool:
 	return c.a > 0.0 and c.r > 0.7 and c.g > 0.43 and c.g < 0.75 and c.b < 0.63
 
 
-## A walker of the Korvan and Solari rooms (yard.json's crew), its frame `fr` of 8, mirrored about x when left.
+## A walker of the Korvan and Thalpyr rooms (yard.json's crew), its frame `fr` of 8, mirrored about x when left.
 func walker(ci: CanvasItem, look: StringName, x: float, feet: int, fr: int, left: bool) -> void:
 	var m: Dictionary = crew[String(look)]
 	var fw := int(m.frame_w)

@@ -11,10 +11,10 @@ copies with it. The gun stays unbranded in play; only its picture on that manufa
 Why: docs/why/ShipGun.md#manufacturer-drawn-yard-guns
 
 The recipe, 0 generations: every pixel to the manufacturer's ramp at its own brightness, the
-outline to the manufacturer's ink (a lit emitter to the furnace ramp on Solari), then the manufacturer's
+outline to the manufacturer's ink (a lit emitter to the furnace ramp on Thalpyr), then the manufacturer's
 detail at whole pixels, placed per gun (GEO) and re-shaded lit from above on both sides.
 Korvan: a steel collar, a rivet line, a hazard stencil in the hull band's colour.
-Solari: brass bands, a furnace vent with a dithered glow, soot at the muzzle, a warm lens.
+Thalpyr: brass bands, a furnace vent with a dithered glow, soot at the muzzle, a warm lens.
 Probate: a lapped rust patch riveted over the housing, an orange-hot weld bead down its seam,
 a faded-red clamp band on the barrel.
 """
@@ -34,15 +34,15 @@ hexc = lambda s: tuple(int(s[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
 RAMP = {
     "korvan": [hexc(h) for h in ("#08080f", "#161523", "#262735", "#2e333a", "#3e404e", "#4e5360",
                                  "#656c78", "#7b828d", "#9ea5ae", "#c3cad2", "#e4e8ee")],
-    "solari": [hexc(h) for h in ("#0a0402", "#1a0e08", "#2d1e17", "#3d2a1e", "#4c3626", "#614128",
+    "thalpyr": [hexc(h) for h in ("#0a0402", "#1a0e08", "#2d1e17", "#3d2a1e", "#4c3626", "#614128",
                                  "#7a5530", "#8b673e", "#b99062", "#d9b67a", "#f2dca8")],
     # Probate's hull steel: warm grey, sampled from the three Nov 29 hulls
     "probate": [hexc(h) for h in ("#0a0807", "#1d1a1e", "#302f29", "#3d3a37", "#4c4b42", "#5e5c5a",
                                   "#746f62", "#8f897d", "#aca594", "#c2bfab", "#e1ddcb")],
 }
-INK = {"korvan": hexc("#08080f"), "solari": hexc("#0a0402"), "probate": hexc("#0a0807")}
-# Solari's guns sit darker: soot, with brass only on the lit edge.
-GAMMA = {"korvan": 1.0, "solari": 1.25, "probate": 1.1}
+INK = {"korvan": hexc("#08080f"), "thalpyr": hexc("#0a0402"), "probate": hexc("#0a0807")}
+# Thalpyr's guns sit darker: soot, with brass only on the lit edge.
+GAMMA = {"korvan": 1.0, "thalpyr": 1.25, "probate": 1.1}
 FURNACE = [hexc(h) for h in ("#5c1e06", "#993a0d", "#ef9f27", "#ffd080", "#fff0c8")]
 HAZARD = hexc("#daa559")   # the band on Korvan's own hull
 STEEL = [hexc(h) for h in ("#e4e8ee", "#c3cad2", "#9ea5ae", "#6c727c", "#4e5360")]  # lit top to shadow
@@ -67,7 +67,7 @@ GEO = {
                   hazard=(6, 9, 6, 3), vent=([28, 30, 32], 8, 11), muzzle=None, soot=(51, 54),
                   patch=(22, 3, 11, 6), red=49),
 }
-MANUFACTURERS = ("korvan", "solari", "probate")
+MANUFACTURERS = ("korvan", "thalpyr", "probate")
 
 
 def ramp_at(ramp, l):
@@ -92,7 +92,7 @@ def solid(c):
 
 def remap(im, manufacturer):
     """Every pixel to the manufacturer's ramp at its own value; outline to the manufacturer's ink; a lit
-    emitter (the torch's flame tip) to the furnace ramp on Solari, untouched on Korvan."""
+    emitter (the torch's flame tip) to the furnace ramp on Thalpyr, untouched on Korvan."""
     out = im.copy()
     p = out.load()
     for y in range(im.height):
@@ -102,8 +102,8 @@ def remap(im, manufacturer):
                 continue
             l = luma(c)
             if is_emitter(c):
-                if manufacturer in ("solari", "probate"):
-                    p[x, y] = ramp_at(FURNACE if manufacturer == "solari" else WELD, l)
+                if manufacturer in ("thalpyr", "probate"):
+                    p[x, y] = ramp_at(FURNACE if manufacturer == "thalpyr" else WELD, l)
                 continue
             if l < 22:
                 p[x, y] = INK[manufacturer]
@@ -150,7 +150,7 @@ def korvan_detail(p, h, g, fy, win):
                 p[x, y] = HAZARD if ((x - j) // 2) % 2 == 0 else hexc("#2e333a")
 
 
-def solari_vent(p, h, g, fy):
+def thalpyr_vent(p, h, g, fy):
     """Slits glowing core-hot, dark lips, the glow falling off dithered either side."""
     xs, ya, yb = g["vent"]
     ya, yb = sorted((fy(ya), fy(yb)))
@@ -171,10 +171,10 @@ def solari_vent(p, h, g, fy):
             p[x, y] = tuple(round(c[i] + (FURNACE[1][i] - c[i]) * k) for i in range(3)) + (255,)
 
 
-def solari_detail(p, h, g, fy, win):
+def thalpyr_detail(p, h, g, fy, win):
     """Brass bands down the bore, soot at the business end, the vent, the laser's lens."""
     for x in g["bands"]:
-        band(p, h, x, win, BRASS, INK["solari"])
+        band(p, h, x, win, BRASS, INK["thalpyr"])
     # the soot is a checker thinning backwards
     sx0, sx1 = g["soot"]
     for x in range(sx0, sx1 + 1):
@@ -185,7 +185,7 @@ def solari_detail(p, h, g, fy, win):
             strong = x >= (sx0 + sx1) // 2
             if (x + y) % 2 == 0 if strong else (x + y) % 4 == 0:
                 p[x, y] = tuple(max(0, int(v * 0.55)) for v in c[:3]) + (255,)
-    solari_vent(p, h, g, fy)
+    thalpyr_vent(p, h, g, fy)
     if g["muzzle"] is not None:
         x = g["muzzle"]
         e = extents(p, h, x, *win)
@@ -221,7 +221,7 @@ def probate_detail(p, h, g, fy, win):
     band(p, h, g["red"] + 1, win, FADED_RED, INK["probate"])
 
 
-DETAIL = {"korvan": korvan_detail, "solari": solari_detail, "probate": probate_detail}
+DETAIL = {"korvan": korvan_detail, "thalpyr": thalpyr_detail, "probate": probate_detail}
 
 
 def manufacturer_gun(im, gid, side, manufacturer):

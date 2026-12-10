@@ -10,16 +10,16 @@ enum Kind { SHOT, SPAN }
 enum Sync { ONSET, HIT }
 
 const KF := preload("res://scripts/ui/ShipRoomKorvanFilm.gd")
-const SC := preload("res://scripts/ui/ShipRoomSolariCycle.gd")
+const SC := preload("res://scripts/ui/ShipRoomThalpyrCycle.gd")
 ## The mixer's hero lift per room (concept A's 4 dB, Old A's extra 5.5).
-const HERO_DB := {&"korvan": 4.0, &"solari": 4.0, &"old": 9.5, &"probate": 4.0}
+const HERO_DB := {&"korvan": 4.0, &"thalpyr": 4.0, &"old": 9.5, &"probate": 4.0}
 ## The flicker as Jon set it: the cue map's gains + flick_1.wav's 12.2 dB over them + his 10 dB.
 ## Why: docs/why/HangarSound.md#flicker-and-buzz
 const FLICK_DB := 12.2 + 10.0
 const FLICK_GAIN := {&"dip": -10.0, &"out": -4.0, &"back": -12.0}
 ## The buzz: -9.8 dB vs the bed (the lamp's lane) + Jon's 10 dB.
 const BUZZ_DB := -9.8 + 10.0
-## The rooms' air sounds (Jon, Dec 5: "SOLARI B", "OLD B"): Solari's quench, Old's drips and brownout, dB vs the bed,
+## The rooms' air sounds (Jon, Dec 5: "SOLARI B", "OLD B"): Thalpyr's quench, Old's drips and brownout, dB vs the bed,
 ## each set by capture to the level the air3 audition gave it. Why: docs/why/HangarSound.md#air
 const AIR_GAIN := {&"quench": 6.7, &"drip": -5.2, &"dip": 7.3}
 ## Their darkness: the audition's low-pass (quench 3.5 kHz with its depth, dip 6 kHz, drips 4.6 kHz) at crispness B2.
@@ -46,7 +46,7 @@ class Cue:
 	var cut := 0.0
 	## How long a crew shot counts against the two at once.
 	var dur := 1.4
-	## -1 every lap; 0 or 1 on even or odd laps only (Solari's big pour alternates).
+	## -1 every lap; 0 or 1 on even or odd laps only (Thalpyr's big pour alternates).
 	var lap := -1
 	## Its place among the cues of its id in a lap, and how many there are (the variation's occurrence).
 	var n := 0
@@ -112,7 +112,7 @@ static var _baked: Dictionary[StringName, Array] = {}
 
 
 ## The rooms with a sound plan: all four (Probate's since Jon's Dec 2 pick, mix B with welders W1).
-const SOUNDED: Array[StringName] = [&"korvan", &"solari", &"old", &"probate"]
+const SOUNDED: Array[StringName] = [&"korvan", &"thalpyr", &"old", &"probate"]
 
 
 static func has_plan(id: StringName) -> bool:
@@ -140,8 +140,8 @@ static func _plan(r: ShipRoom, cues: bool) -> Plan:
 	match r.id:
 		&"korvan":
 			_korvan(p, r as ShipRoomKorvan, cues)
-		&"solari":
-			_solari(p, r as ShipRoomSolari, cues)
+		&"thalpyr":
+			_thalpyr(p, r as ShipRoomThalpyr, cues)
 		&"old":
 			_old(p, r as ShipRoomOld, cues)
 		&"probate":
@@ -450,8 +450,8 @@ static func _on_screen(x: float) -> float:
 	return clampf(1.0 - maxf(0.0, maxf(-x, x - 960.0)) / 160.0, 0.0, 1.0)
 
 
-# ------------------------------------------------------------------ Solari's casting bed (show18)
-static func _solari(p: Plan, r: ShipRoomSolari, cues: bool) -> void:
+# ------------------------------------------------------------------ Thalpyr's casting bed (show18)
+static func _thalpyr(p: Plan, r: ShipRoomThalpyr, cues: bool) -> void:
 	p.loop = SC.LOOP
 	p.beds.assign([&"s_bed_1", &"s_bed_2"])
 	p.seg = 15.0
@@ -464,12 +464,12 @@ static func _solari(p: Plan, r: ShipRoomSolari, cues: bool) -> void:
 	embers.wet = 0.35
 	p.layers.append(embers)
 	if cues:
-		_solari_shots(p)
-		_solari_crew(p)
-		_solari_air(p, r)
+		_thalpyr_shots(p)
+		_thalpyr_crew(p)
+		_thalpyr_air(p, r)
 
 
-static func _solari_shots(p: Plan) -> void:
+static func _thalpyr_shots(p: Plan) -> void:
 	var roar: Array[StringName] = [&"s_roar_1", &"s_roar_2"]
 	var pour: Array[StringName] = [&"s_pour_1", &"s_pour_2"]
 	for e in edges(func(t: float) -> bool: return SC.roar_k(t) > 0.0, p.loop):
@@ -489,8 +489,8 @@ static func _solari_shots(p: Plan) -> void:
 
 
 ## Each mould's quench (Jon, Dec 5, quench B: the steam valve's burst): the frame the air's steam starts off it,
-## read off the code that puffs it (`ShipRoomSolari.atmos_steam`), at the mould.
-static func _solari_air(p: Plan, r: ShipRoomSolari) -> void:
+## read off the code that puffs it (`ShipRoomThalpyr.atmos_steam`), at the mould.
+static func _thalpyr_air(p: Plan, r: ShipRoomThalpyr) -> void:
 	for j in 6:
 		var x := float(SC.TAPS[j])
 		var on := func(t: float) -> bool:
@@ -501,12 +501,12 @@ static func _solari_air(p: Plan, r: ShipRoomSolari) -> void:
 			c.air = &"steam"
 
 
-static func _solari_crew(p: Plan) -> void:
+static func _thalpyr_crew(p: Plan) -> void:
 	var weld: Array[StringName] = [&"weld_1", &"weld_2"]
 	var grind: Array[StringName] = [&"grind_1", &"grind_2"]
-	for ab in spans(func(t: float) -> bool: return ShipRoomSolariCrew.weld_state(t)[1] == 1, p.loop):
-		_span(p, &"crew.weld.lift", ab, ShipRoomSolariCrew.LIFT_X, 388, weld, -6.0, 4, 0.7)
-	for ab in spans(func(t: float) -> bool: return ShipRoomSolariCrew.grind_on(t), p.loop):
+	for ab in spans(func(t: float) -> bool: return ShipRoomThalpyrCrew.weld_state(t)[1] == 1, p.loop):
+		_span(p, &"crew.weld.lift", ab, ShipRoomThalpyrCrew.LIFT_X, 388, weld, -6.0, 4, 0.7)
+	for ab in spans(func(t: float) -> bool: return ShipRoomThalpyrCrew.grind_on(t), p.loop):
 		_span(p, &"crew.grind.fettler", ab, 294, 302, grind, -12.0, 1, 0.8)
 	var plate: Array[StringName] = [&"plate_1", &"plate_2"]
 	for j in 6:
@@ -529,7 +529,7 @@ static func _solari_crew(p: Plan) -> void:
 		# its trolley rolls in to be loaded and is pushed out with the plate
 		for ab in _trolley_runs(j):
 			var t0 := SC.pour_t(j) + ab.x
-			var xm := (ShipRoomSolariCrew.trolley_at(j, ab.x + 0.01) + ShipRoomSolariCrew.trolley_at(j, ab.y - 0.01)) * 0.5
+			var xm := (ShipRoomThalpyrCrew.trolley_at(j, ab.x + 0.01) + ShipRoomThalpyrCrew.trolley_at(j, ab.y - 0.01)) * 0.5
 			_span(p, &"crew.trolley.roll", Vector2(t0, t0 + ab.y - ab.x), xm, 212, [&"trolley_1"], -12.0, 2, 0.6)
 
 
@@ -537,19 +537,19 @@ static func _solari_crew(p: Plan) -> void:
 static func _trolley_runs(j: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var step := 1.0 / 30.0
-	var prev := ShipRoomSolariCrew.trolley_at(j, 0.0)
+	var prev := ShipRoomThalpyrCrew.trolley_at(j, 0.0)
 	var a := -1.0
 	var last := -1.0
 	for i in range(1, int(60.0 / step)):
 		var ue := i * step
-		var x := ShipRoomSolariCrew.trolley_at(j, ue)
+		var x := ShipRoomThalpyrCrew.trolley_at(j, ue)
 		var moving := not is_nan(x) and not is_nan(prev) and x != prev
 		if moving:
 			if a < 0.0 or ue - last > 0.5:
 				if a >= 0.0:
 					out.append(Vector2(a, last))
 				var x0 := prev
-				a = _refine(func(u: float) -> bool: return ShipRoomSolariCrew.trolley_at(j, u) != x0, ue - step, ue)
+				a = _refine(func(u: float) -> bool: return ShipRoomThalpyrCrew.trolley_at(j, u) != x0, ue - step, ue)
 			last = ue
 		prev = x
 	if a >= 0.0:
@@ -659,9 +659,9 @@ const P_WELDERS := [[&"weld.light", [&"weld_1"], 1.10], [&"weld.heavy", [&"weld_
 const P_TORCH_TAIL := 0.2
 ## How dark the welders' crackle is (Jon, Dec 2, on the first in-game film: "PERFECT, but it needs to be way less
 ## sharp... like the korvan/solari ship selection menus"): their treble was 10 dB over Korvan's welders, the room's
-## 2.5-7 kHz 8 dB over Korvan's and Solari's. Why: docs/why/HangarSound.md#probate
+## 2.5-7 kHz 8 dB over Korvan's and Thalpyr's. Why: docs/why/HangarSound.md#probate
 const P_WELD_DARK := 0.7
-## Darkness added to every Probate sound, cues and layers: V1, 0.05, matches Korvan's and Solari's measured tilt
+## Darkness added to every Probate sound, cues and layers: V1, 0.05, matches Korvan's and Thalpyr's measured tilt
 ## above 2.5 kHz; V2, one step softer (about 3 and 6 dB less at 2.5-7 and over 7 kHz), is 0.2.
 const P_SOFT := 0.05
 

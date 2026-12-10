@@ -162,7 +162,7 @@ Inside `draw_plate()`, above `var f := m.footprint() if cells == Vector2i.ZERO e
 
 ```text
 AND THE MANUFACTURER IS THE ART. Which is a bet on what the art is going to be:
-a generated Korvan gun and a generated Solari gun will not need a stripe
+a generated Korvan gun and a generated Thalpyr gun will not need a stripe
 to tell them apart, any more than the hulls do. Until those exist the
 silhouette is drawn in the manufacturer's own colour, which is the same claim
 made with the one channel a rectangle has.
@@ -486,7 +486,7 @@ NOTHING IS LISTED. Whatever `hold/<id>.png` exists is loaded at seed time (guard
 `ResourceLoader.exists`, like `module_sprite`), so adding the next manufacturer's set is a copy
 and an import. `-- artcheck` checks every file in the folder, `-- holdtest` the choice.
 
-The sets (Nov 18-19): the 25 Korvan parts, 24 Solari (the Heliostat keeps its sprite) and
+The sets (Nov 18-19): the 25 Korvan parts, 24 Thalpyr (the Heliostat keeps its sprite) and
 the 18 unbranded. The unbranded set's first shrink was rejected ("these look bad"); the
 kept one is 14 from a second round and 5 redrawn (lattice, bracing, oracle, board,
 coolline). Board's card was lengthened in its large drawing, never stretched, so it fills

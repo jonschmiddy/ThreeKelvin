@@ -6,13 +6,13 @@ extends Node
 ## doing what they say. Counts work, never times it.
 ## Why: docs/why/RoomAtmos.md#one-kit
 
-## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (and Solari's levels page) (Korvan's metal swapped for the wet deck and its
-## steam moved to the crane and then set to 0 on his levels page, Solari's dust cut, Probate's metal kept on, the Old hangar's steam to its pipe).
+## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (and Thalpyr's levels page) (Korvan's metal swapped for the wet deck and its
+## steam moved to the crane and then set to 0 on his levels page, Thalpyr's dust cut, Probate's metal kept on, the Old hangar's steam to its pipe).
 const JON := {
-	&"korvan": [50, 0, 100, 0], &"solari": [50, 100, 0, 100], &"probate": [50, 100, 100, 100], &"old": [50, 0, 100, 0],
+	&"korvan": [50, 0, 100, 0], &"thalpyr": [50, 100, 0, 100], &"probate": [50, 100, 100, 100], &"old": [50, 0, 100, 0],
 }
 ## Dec 5's cuts: these dials at 0.
-const CUT := {&"korvan": [&"embers", &"sparks"], &"solari": [&"dust"], &"old": [&"metal", &"sparks", &"embers"],
+const CUT := {&"korvan": [&"embers", &"sparks"], &"thalpyr": [&"dust"], &"old": [&"metal", &"sparks", &"embers"],
 	&"probate": [&"embers"]}
 const SPARKS: Array[int] = [RoomAtmos.Kind.SPARK, RoomAtmos.Kind.EMBER, RoomAtmos.Kind.BOUNCE, RoomAtmos.Kind.HOP,
 	RoomAtmos.Kind.SEAM]
@@ -39,7 +39,7 @@ func _run() -> void:
 
 ## The rooms the ship select can show (`ShipRoom.id_for`), each its own class.
 func _rooms() -> Array[StringName]:
-	var out: Array[StringName] = [&"korvan", &"solari", &"old"]
+	var out: Array[StringName] = [&"korvan", &"thalpyr", &"old"]
 	var p := ShipRoom.make(&"probate")
 	if not p is ShipRoomKorvan:
 		out.append(&"probate")
@@ -132,8 +132,8 @@ func _room_alone(id: StringName) -> void:
 			dark_ok = dark_ok and (lv > 0.0 or a._lc[0].w <= 0.0)
 	_steam_sources(id, r)
 	_round2(id, r)
-	if id == &"solari":
-		_solari_tip(r as ShipRoomSolari)
+	if id == &"thalpyr":
+		_thalpyr_tip(r as ShipRoomThalpyr)
 	if id == &"old":
 		h._ok("old: its lamp's beam is out on every one of its %d dark frames" % dark_frames, dark_frames > 0 and dark_ok)
 		h._ok("old: no work, no sparks (%d)" % born, born == 0)
@@ -284,7 +284,7 @@ func _sparks(a: RoomAtmos) -> int:
 
 
 ## Steam comes from a thing in the room (Jon, Dec 5: a puff from a stand's post "makes no sense"): Korvan's from
-## the crane trolley's valve, Solari's off a mould at its quench, the Old hangar's from its pipe's crack,
+## the crane trolley's valve, Thalpyr's off a mould at its quench, the Old hangar's from its pipe's crack,
 ## Probate's smoke off a torch cut.
 func _steam_sources(id: StringName, r: ShipRoom) -> void:
 	var a := r.atmos
@@ -299,8 +299,8 @@ func _steam_sources(id: StringName, r: ShipRoom) -> void:
 			&"korvan":
 				var K := ShipRoomKorvanFilm.K
 				on = p.y >= float(K["trolley_y"]) and p.y <= float(K["trolley_y"]) + float(K["trolley_h"])
-			&"solari":
-				on = int(p.x) in ShipRoomSolariCycle.TAPS and int(p.y) == ShipRoomSolariCycle.MY0 - 1
+			&"thalpyr":
+				on = int(p.x) in ShipRoomThalpyrCycle.TAPS and int(p.y) == ShipRoomThalpyrCycle.MY0 - 1
 			&"old":
 				var pipe: Rect2i = RoomAtmosDials.SCENES[&"old"]["pipe"]
 				on = Rect2(pipe).grow(4).has_point(p)
@@ -316,24 +316,24 @@ func _steam_sources(id: StringName, r: ShipRoom) -> void:
 		ok and bad.is_empty())
 
 
-## Solari's grinder throws from his wheel, frame by frame (Jon, Dec 5: the sparks came from his head): the tip
+## Thalpyr's grinder throws from his wheel, frame by frame (Jon, Dec 5: the sparks came from his head): the tip
 ## is his frame's own hot pixels at his chest, and it moves with the frames.
-func _solari_tip(r: ShipRoomSolari) -> void:
+func _thalpyr_tip(r: ShipRoomThalpyr) -> void:
 	var tips := {}
 	var right := true
 	for f in 300:
 		var tl := f / 30.0
-		if not ShipRoomSolariCrew.grind_on(tl):
+		if not ShipRoomThalpyrCrew.grind_on(tl):
 			continue
-		var c := r.crew.chest_tip(ShipRoomSolariCrew.grind_frame(tl))
-		var want := Vector2(ShipRoomSolariCrew.GRIND_X - 16 + c.x, ShipRoomSolariCrew.GRIND_FEET - 38 + c.y)
+		var c := r.crew.chest_tip(ShipRoomThalpyrCrew.grind_frame(tl))
+		var want := Vector2(ShipRoomThalpyrCrew.GRIND_X - 16 + c.x, ShipRoomThalpyrCrew.GRIND_FEET - 38 + c.y)
 		right = right and c.y >= 18
 		for w: Array in r.atmos_work(tl):
 			if int(w[1]) == 1:
 				right = right and w[0] == want
 				tips[w[0]] = true
-	h._ok("solari: the grinder's sparks leave his wheel's tip on each frame (%d places)" % tips.size(),
-		right and tips.size() >= 2 and not tips.has(Vector2(ShipRoomSolariCrew.GRIND_X + 4, ShipRoomSolariCrew.GRIND_FEET - 27)))
+	h._ok("thalpyr: the grinder's sparks leave his wheel's tip on each frame (%d places)" % tips.size(),
+		right and tips.size() >= 2 and not tips.has(Vector2(ShipRoomThalpyrCrew.GRIND_X + 4, ShipRoomThalpyrCrew.GRIND_FEET - 27)))
 
 
 ## The early pass before the contact shadows (it reads the bare room), the light pass after all the room's own

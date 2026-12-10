@@ -54,7 +54,7 @@ dramatic lighting and shadows?" The baked map lit Probate evenly: an ambient 0.4
 little over it, and the hulls taking the same map as the wall, so they sat at 0.4-0.6 with nothing graded down
 them. The three rooms' light and shadow, at the same frame (switched off and diffed where the room has a switch):
 
-| | Korvan | Solari | Probate before | Probate now |
+| | Korvan | Thalpyr | Probate before | Probate now |
 |---|---|---|---|---|
 | Light on the wall | stepped tube cones (light0-6), beacons, haze cones | the furnaces' fire, breathing | baked map: wall lamps, roof lamps weak over 0.40 ambient | the same, plus the roof lamps' stepped cones |
 | Light on the hulls | its berth's band (light7), graded down the hull (off: bellies 52 brighter), moving lights (off: 37 darker) | the furnace wall's key, hull lights, floor bounce, rim where it faces a light, brass catching fire | the room's map, even | the cones, whole where a hull stands in one, a halo between |
@@ -84,7 +84,7 @@ warm key over each whole hull, graded down to the belly (45 % darker by its bott
 its height, read off each hull's own rows), in steps of 0.1, the cones only 12 % on a hull and the moving lights
 (torch, welders) half; the key at 1.35, up to 1.3 so the paint is lifted as Korvan's hulls are, and rolled off
 above 0.82 as Korvan's pale plate is, so nothing goes white. Measured inside each hull's box at the same frame:
-spread (p90 - p10) 151-194 (Korvan 135-188, Solari 145-201), mean 63-81 (Korvan 64-85), near-white under 0.1 %
+spread (p90 - p10) 151-194 (Korvan 135-188, Thalpyr 145-201), mean 63-81 (Korvan 64-85), near-white under 0.1 %
 (it was 7.7 % on the heavy), the room's contrast 107 (Korvan 113). The cones still light the wall, the
 floor, the posts and the crew, and the hulls still throw their shadows on the floor and the wall.
 
@@ -129,7 +129,7 @@ front of a lamp hides its glass, as it hides its haze.
 
 ## Crew
 
-Jon, Dec 1: the floor crew and the cutters are the Korvan and Solari rooms' own people, as drawn there,
+Jon, Dec 1: the floor crew and the cutters are the Korvan and Thalpyr rooms' own people, as drawn there,
 with no recolour, each on a loop of real jobs (`ShipRoomProbateCrew`). Jon, Dec 2 (the review film): "what are
 these goobers doing... Just give them real jobs instead of having them walk around." Jon, Dec 3 (6A): the
 signaller and the sorter are cut, with their baton, their pallet and their sounds. Who is on the floor now:
@@ -155,19 +155,19 @@ signaller and the sorter are cut, with their baton, their pallet and their sound
 - The two cutters ride lift 612; three welders (`life_welder_strip`, Korvan's grinder tech) work the bellies from
   the yard's scissor lifts in bursts, never all three at once.
 
-Everyone has a contact shadow and the near walkers Solari's flattened walker shadow; they are drawn nearest last
+Everyone has a contact shadow and the near walkers Thalpyr's flattened walker shadow; they are drawn nearest last
 by the feet. Nobody stands behind a hull or a post on its pixels or in front of the cut, and nothing a player can
 click moves.
 
 ## Floor
 
-Jon, Dec 2, floor A: the floor carries nothing loose, as Korvan's and Solari's floors (clean painted plate;
+Jon, Dec 2, floor A: the floor carries nothing loose, as Korvan's and Thalpyr's floors (clean painted plate;
 the only things on them are in use: crates on trucks and stacks, carried plates). The mock's props layer
 (bucket, jug, wheel, wrench, pipe, lantern) and the two other options (cut parts at rest by the posts; one
 heap where the carrier tips) were shown side by side and dropped. The floor's grime is in the hall itself.
 
 Jon, Dec 3: "The floors should continue all the way down." Every room's floor fades into the band colour from
-row 372 (`YardFront.fall_texture`), fully at the frame's bottom. Korvan's and Solari's floors are lit near the
+row 372 (`YardFront.fall_texture`), fully at the frame's bottom. Korvan's and Thalpyr's floors are lit near the
 stands, so theirs reads as a floor falling off into the dark (Korvan 73 to 14 in mean brightness, row 360 to the
 bottom). Probate's was as dark as the band already at row 360 (19 to 13), and Probate used the default blue-black
 band, so its tiles seemed to stop in a flat band. Now the floor takes the roof lamps' light (see Drama) and fades
@@ -211,7 +211,7 @@ those over the six hooks, times 6 cycles of 10 s.
   pose off the arc, the three loops differ, all three burn together under 15 % of 330 s and the room is
   never quiet for 2 s. The heavy's welder and lift are drawn at the back berth's 0.889, measured off the pictures,
   his torch still on the heavy's plating ([The far welder](#the-far-welder)).
-- Routing: Probate's open set goes to this room; Korvan, Solari and every locked set to the rooms they
+- Routing: Probate's open set goes to this room; Korvan, Thalpyr and every locked set to the rooms they
   went to before.
 
 ## Cast shadows
@@ -252,11 +252,11 @@ his yellow to the post's bronze ramp, the rest to its rust ramp (`tools/dev/prob
   animation?" Each holds his welding pose; only the arc, its light and its sparks come and go, each on his own
   beat (`ShipRoomProbateLift.WELD`, read through `welder_at` / `weld_on` / `weld_windows` by the picture, the
   light, the sparks and the sound): the light on Korvan's lift welder's three runs on 11 s, the heavy on
-  Korvan's ladder welder (7.5 s, two burns), the medium on one long run of Solari's welder on 10 s, offset
+  Korvan's ladder welder (7.5 s, two burns), the medium on one long run of Thalpyr's welder on 10 s, offset
   0, 6.5 and 2 s. The loops meet every 330 s; all three burn together about 10 % of the time and the room is
   never quiet for 2 s (measured, `ShipRoomProbateTest`). With his arc off, the torch's hot pixels are cooled
-  (Solari's `cool_strip`).
-- Jon, Dec 2: "the three welders all have the same welding animation." Three jobs, as Korvan's and Solari's
+  (Thalpyr's `cool_strip`).
+- Jon, Dec 2: "the three welders all have the same welding animation." Three jobs, as Korvan's and Thalpyr's
   rooms mix theirs, all art already in the game (`ShipRoomProbateLift.JOB`): the light welds overhead
   (`life_welder_strip` 0-2), the heavy at his chest with the torch forward (6-8, Korvan's ladder welder), the
   medium grinds (Korvan's grinder tech, his atlas's `tech_tg`, the grinder drawn as `ShipRoomKorvanFront._grinder`
@@ -328,8 +328,8 @@ each welder's head clear of the hull.
 Jon, Dec 1: "What about the flash light guy?" The lamp tech carries Korvan's approved flashlight (Nov 22;
 his one note, "he doesn't look like he's aiming the flashlight", was fixed there): the arm raised along a
 stepped aim (42, 57 or 72 degrees, mix18.tech_pose), the barrel and lens, a cone widening to the belly and
-the lens's glow. On Probate's `look_rigger` figure it is drawn as Solari's lamp tech draws it (his hanging
-hand painted out, `ShipRoomSolariCrew._cool_strip`). Two changes for this room:
+the lens's glow. On Probate's `look_rigger` figure it is drawn as Thalpyr's lamp tech draws it (his hanging
+hand painted out, `ShipRoomThalpyrCrew._cool_strip`). Two changes for this room:
 
 - The spot is chosen on the light hull as it stands: the column nearest the mock's (x 98) whose lowest solid
   pixel the cone reaches in 50 px or less (Korvan's run 30-40), without touching a post or anything solid on

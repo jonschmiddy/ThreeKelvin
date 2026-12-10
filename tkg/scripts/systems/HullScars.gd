@@ -33,13 +33,13 @@ static func scar(img: Image, base: Image, r: HullGrade._Ramps, grade: int, idea:
 		Idea.BATTLE:
 			_battle(img, r, m, amt, hs)
 		Idea.HEAT:
-			SolariScars.heat(img, base, r, m, amt, hs, at)
+			ThalpyrScars.heat(img, base, r, m, amt, hs, at)
 		Idea.PATCHED:
-			SolariScars.patched(img, base, r, m, amt, hs)
+			ThalpyrScars.patched(img, base, r, m, amt, hs)
 		Idea.PATINA:
-			SolariScars.patina(img, base, r, m, amt, hs)
+			ThalpyrScars.patina(img, base, r, m, amt, hs)
 		Idea.MIXED:
-			SolariScars.mixed(img, base, r, m, amt, hs, at)
+			ThalpyrScars.mixed(img, base, r, m, amt, hs, at)
 		Idea.JUNKER:
 			var k: Dictionary = PROBATE_WEAR[0]
 			if r.mf == "probate" and grade <= 1:
@@ -434,12 +434,12 @@ static func _panels(img: Image, base: Image, r: HullGrade._Ramps, m: _Mask, amt:
 			match mode:
 				0: c = up(r, c, 0.22)
 				1: c = down(r, c, 0.24)
-				# a whole Solari plate in one rust colour read as red paint, so it is a darker plate
-				2: c = down(r, c, 0.14) if r.mf == "solari" else rust(r, c)
+				# a whole Thalpyr plate in one rust colour read as red paint, so it is a darker plate
+				2: c = down(r, c, 0.14) if r.mf == "thalpyr" else rust(r, c)
 			img.set_pixel(p.x, p.y, c)
 
 
-## For SolariScars: the plates, a torn plate, a patch, and a count by area.
+## For ThalpyrScars: the plates, a torn plate, a patch, and a count by area.
 static func find_panels(img: Image, m: _Mask) -> Array[Array]:
 	return _find_panels(img, m)
 

@@ -69,7 +69,7 @@ Above `func _check_swap_marks() -> void:`:
 THE SWAP MARKS (Jon: "When you are swapping modules on the ship... can the
 swappable modules already installed get highlighted? Just so you know what
 can or cannot be swapped with that part."). On three hulls -- Korvan's light,
-Solari's medium, Redline's heavy -- each slot's mounts fitted with parts of
+Thalpyr's medium, Redline's heavy -- each slot's mounts fitted with parts of
 different sizes and its last mount left empty, a part of each slot in the
 hold and another in this system's pile; once with room in the hold and once
 with it packed with crates. For each slot, a part carried from the hold, lifted off
@@ -132,7 +132,7 @@ and the heavy once more with all 9 and twelve malfunctions:
    fullest panel there is: both lines two digits wide, side by side);
  - its hover names every routine bought and no perk, and the cutaway's own
    card shows nothing over it (one hover).
-Then a hull swap (`Run.transfer_to_hull`, Korvan's medium for Solari's
+Then a hull swap (`Run.transfer_to_hull`, Korvan's medium for Thalpyr's
 heavy): the same routines listed, the perks changed.
 ```
 

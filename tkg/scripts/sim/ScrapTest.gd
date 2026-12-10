@@ -90,7 +90,7 @@ func _floor_scrap() -> int:
 
 func _starts() -> void:
 	print("a new run's scrap")
-	for m in [&"korvan", &"solari", &"calyx"]:
+	for m in [&"korvan", &"thalpyr", &"calyx"]:
 		Run.start_new_run(m, int(HullData.Weight.MEDIUM))
 		h._ok("%s starts with no pile" % m, Run.piles().is_empty() and Run.scrap_total() == 0)
 	Run.start_new_run(&"probate", int(HullData.Weight.MEDIUM))
@@ -102,7 +102,7 @@ func _starts() -> void:
 	h._ok("a new run after a used one starts clean", Run.piles().is_empty() and Run.scrap_total() == 0)
 
 
-## Korvan and Solari one row fewer (Jon, Dec 2); Probate and the rest as before.
+## Korvan and Thalpyr one row fewer (Jon, Dec 2); Probate and the rest as before.
 func _hold_rows() -> void:
 	print("hold rows")
 	var base := {0: Vector2i(4, 3), 1: Vector2i(5, 4), 2: Vector2i(6, 5)}
@@ -111,7 +111,7 @@ func _hold_rows() -> void:
 		var ok := true
 		for w in [0, 1, 2]:
 			var hull := DB.hull_for(m, w)
-			var want: Vector2i = base[w] - (Vector2i(0, 1) if m in [&"korvan", &"solari"] else Vector2i.ZERO)
+			var want: Vector2i = base[w] - (Vector2i(0, 1) if m in [&"korvan", &"thalpyr"] else Vector2i.ZERO)
 			got.append("%dx%d" % [hull.hold_grid.x, hull.hold_grid.y])
 			ok = ok and hull.hold_grid == want and hull.cargo_slots == want.x * want.y
 		h._ok("%s holds %s" % [m, " ".join(got)], ok)

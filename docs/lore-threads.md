@@ -195,7 +195,7 @@ One new entry only. This thread must stay thin — it is the closest the archive
 
 ### Thread VI — The Ledger With One Side *(the corporate economy, audited)*
 
-**Anchors:** `cygnet_receipt` (Cygnet does not retain a copy), `rate_schedule` (unchanged at every revision), `vault_routing` (the destination parses as a temperature), `solari_memo` (the terminal application is on the schedule), `redline_scratch` (they will always go higher). The deep end of the archive, where the professions whose whole job is reconciliation meet the account that has one side. Register decay applies hardest here: these are the entries where the voice is allowed to crack.
+**Anchors:** `cygnet_receipt` (Cygnet does not retain a copy), `rate_schedule` (unchanged at every revision), `vault_routing` (the destination parses as a temperature), `thalpyr_memo` (the terminal application is on the schedule), `redline_scratch` (they will always go higher). The deep end of the archive, where the professions whose whole job is reconciliation meet the account that has one side. Register decay applies hardest here: these are the entries where the voice is allowed to crack.
 
 > **`audit_minute`** — "AUDIT MINUTE, THERMAL ACCOUNTS" — *an auditor, engagement not stated* — "audit year not entered" — no manufacturer — **depth 7**
 > Thermal deliveries sampled across seven berths, one to a manufacturer, receipt numbers running seven figures. Weighed, receipted, paid at posted, every one, and I will say for the berths that their paper is cleaner than most of what this profession walks through.
@@ -208,7 +208,7 @@ One new entry only. This thread must stay thin — it is the closest the archive
 
 *The auditor gets to the edge of the only question that matters and — declines to minute it. This is `lore.md` §1's commitment enforced from inside the fiction: the answer is not withheld from the player; it is withheld from everyone.*
 
-> **`solari_schedule`** — "SCHEDULE EXTRACT, THERMAL" — *a scheduling clerk, Solari Forge* — "forge year 890" — solari — **depth 8**
+> **`thalpyr_schedule`** — "SCHEDULE EXTRACT, THERMAL" — *a scheduling clerk, Thalpyr Forge* — "forge year 890" — thalpyr — **depth 8**
 > Queue as held, forge year 890, extract for the floor meeting.
 >
 > Smelt charge, four allocations, two urgent. Habitat mains, two, the north ring again, their pipes are older than my grandmother. Forge restart, one, priority, dated.
@@ -253,7 +253,7 @@ A craft ruling opens this thread, because it spends a device the rest of the arc
 > For the training intake, who asked what happens when a contractor does not come back, and wanted more than the short answer. Compiled from the standard terms as filed, one line in each manufacturer's own words. Check them against the registry, that is what it is for.
 >
 > Korvan, clause nine: the line of credit closes and accounts settle against the hull.
-> Solari: unspent advances revert to the schedule.
+> Thalpyr: unspent advances revert to the schedule.
 > Probate: its claim to the wreckage precedes the wreckage.
 > Redline: no clause on file.
 > Verity: the company's obligation to the hull survives the owner.
@@ -405,7 +405,7 @@ The pilot of dive 109 — *I am not going back down. I will go back down* — is
 
 **Keys:** berth 9, second watch, eleven degrees — the inspection note is the first row of the consolidated table · the count that climbs: three a month, nineteen a year, *it was eleven the year before*; the contractor's column, struck at revision eleven · the schedule.
 
-*Third one this month* was a person noticing something. This arc is what institutions do to people who notice: not conspiracy, not menace — process. The officer does everything right, the machine works exactly as designed, and the design is the tragedy. It also quietly promotes a motif into an institution: **the schedule** — the schedule of seizable conditions here, the schedule of hazards in `expense_claim`, Solari's application schedule — the setting's true god, the list that decides what officially exists.
+*Third one this month* was a person noticing something. This arc is what institutions do to people who notice: not conspiracy, not menace — process. The officer does everything right, the machine works exactly as designed, and the design is the tragedy. It also quietly promotes a motif into an institution: **the schedule** — the schedule of seizable conditions here, the schedule of hazards in `expense_claim`, Thalpyr's application schedule — the setting's true god, the list that decides what officially exists.
 
 > **`warm_consolidated`** — "IRREGULARITIES, CONSOLIDATED" — *a customs officer, station unnamed* — "shift logs, four quarters attached" — no manufacturer — **depth 4**
 > To the superintendent, consolidated as instructed when I raised the third one verbally and was told to come back with a year.
@@ -478,7 +478,7 @@ Editorial policy on the results: adopted verbatim, except for normalizing settin
 
 | Entry | Authored through | Entry | Authored through |
 |---|---|---|---|
-| `asphodel_stores` | Italian | `solari_schedule` | Korean |
+| `asphodel_stores` | Italian | `thalpyr_schedule` | Korean |
 | `asphodel_claim` | German | `redline_jacket` | Spanish |
 | `verity_attendance` | Japanese | `expense_claim` | Hungarian |
 | `verity_exemplar` | French | `repair_declined` | Greek |
@@ -530,6 +530,8 @@ Web-checked every invented name and load-bearing concept against fiction, games,
   Steam page found "The Probate Combine" too close to Half-Life 2's Combine,
   so the other half changed too and "The" went with it (Jon's pick).
 - **Solari — MEDIUM, keep with care.** League of Legends' sun-worship faction is the Solari; legally clear (Dune's *solari* currency dilutes it further). Always use the full "Solari Forge" in surfaces the player reads.
+  **Outcome: renamed, 2026-12-09 — Thalpyr Forge** (id `thalpyr`). A license check before the
+  Steam page found Solari too close to Dune's currency and the League of Legends faction.
 - **Calyx — LOW-MEDIUM.** Real clinical-research company of the same name, distant goods class; fine as-is.
 
 Manufacturer renames touch `Database.BACKSTORY`, manufacturer ids, and the design docs — a decision for the design owner, not a lore-pass side effect. Nothing in this document depends on the outcome; the constants roster contains no flagged name.

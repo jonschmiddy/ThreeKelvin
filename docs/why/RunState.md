@@ -934,7 +934,7 @@ thousand runs, which did not make heat manageable between systems, it deleted
 it. A jump you were making anyway must not be a free vent.
 
 At half rate a medium frame carries a hard fight about six systems, a light
-frame three, and a Solari heavy most of the way to the next station — the
+frame three, and a Thalpyr heavy most of the way to the next station — the
 same trade those hulls already make in combat, now visible on the map. The
 floor of one exists so that the worst dissipation in the game still cools
 eventually rather than fossilising at capacity for the rest of the run.
@@ -1159,7 +1159,7 @@ right. The first version was `cap/6 + diss/2.5`, which read 3 or 4 for every
 chassis in the game — the Emberwright caps at 20 and vents 2, the Brood
 Tender caps at 12 and vents 4, and the two terms cancelled so cleanly that
 the heat manufacturer and the drone manufacturer scored identically. Weighting
-capacity harder and subtracting a floor spreads it 2-6, with Solari at the
+capacity harder and subtracting a floor spreads it 2-6, with Thalpyr at the
 top where the whole manufacturer says it should be.
 
 They are not interchangeable in fiction and must not be in the formula:
@@ -1167,8 +1167,8 @@ capacity is how much you can take, dissipation is how fast you get rid of it,
 and only the first decides whether you survive sitting in a corona.
 
 Divisors widened once already. At 2.4/2.0 the attribute saturated: five of
-the seven heavy frames pinned at 6, so a Probate ore barge and a Solari
-Furnace Baron read identically on the axis Solari exists to own. A ceiling
+the seven heavy frames pinned at 6, so a Probate ore barge and a Thalpyr
+Furnace Baron read identically on the axis Thalpyr exists to own. A ceiling
 that everything large reaches is not a measurement. Now exactly one chassis
 in the game reads 6, and it is the one built by the heat manufacturer.
 ```
@@ -1756,7 +1756,7 @@ How much further than you can FLY you can SEE, per pip of SENSORS.
 
 0.25 a pip against a base of the map's own jump radius: a dish worth two pips
 shows you half again as far as you can go. Most hulls launch with no sensors
-at all -- Korvan, Solari and Probate all read zero -- so this is a thing you
+at all -- Korvan, Thalpyr and Probate all read zero -- so this is a thing you
 build toward rather than a thing you are given, which is what makes fitting a
 dish a decision instead of a formality.
 The sight a ship has with NO dish at all, as a multiple of the map's own
@@ -2189,7 +2189,7 @@ and a save keeps what it stored. Measured on the starter kits: the Korvan-art
 light and heavy were already nose first (their first two mounts share the
 nose's x); Korvan's three-mount medium (Korvan's Anvil, Redline's Moonrunner)
 moves its second gun from the top deck aft (201, 42) to the nose's lower mount
-(271, 89); Solari's Prominence and Nova take their nose mount (292, 63) and
+(271, 89); Thalpyr's Prominence and Nova take their nose mount (292, 63) and
 (340, 80) first. The two-mount mediums of the manufacturers on Korvan's art already
 filled the forward mount first.
 

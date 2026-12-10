@@ -6,7 +6,7 @@ extends Node
 ## Only these manufacturers can drop, empty means all. Narrowed for depth over breadth.
 ## A part also needs the profile to have unlocked its manufacturer (`LootGen.can_appear`).
 ## Why: docs/why/Database.md#loot-pool-gate
-const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]
+const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"thalpyr", &"probate"]
 
 var manufacturers: Dictionary = {}      ## StringName -> ManufacturerData
 var modules: Dictionary = {}            ## StringName -> ModuleData (templates)
@@ -33,7 +33,7 @@ const GENERIC_STOCK: Array[StringName] = [
 ## Why: docs/why/Database.md#starter-weapon
 const STARTER_WEAPON: Dictionary = {
 	&"korvan": &"kh20",
-	&"solari": &"emberlance",
+	&"thalpyr": &"emberlance",
 	&"probate": &"breaker",
 	&"redline": &"needle",
 	&"cygnet": &"dronebay",
@@ -44,7 +44,7 @@ const STARTER_WEAPON: Dictionary = {
 ## The order the yard shows, and the unlock chain's (`Unlocks.CHAIN`); only the drawn are flown.
 ## Why: docs/why/Database.md#startable-manufacturers
 const STARTABLE: Array[StringName] = [
-	&"korvan", &"solari", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
+	&"korvan", &"thalpyr", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
 ]
 
 ## Branded weapon first, so a light frame drops generic parts before the one that names you.
@@ -70,7 +70,7 @@ func _seed_manufacturers() -> void:
 		# Why: docs/why/Database.md#manufacturer-colour-options
 		[&"korvan", "Korvan Heavy Works", "It fires. Every time.", "#c3cad2", "#2e333a",
 			"Cold-running navy guns and hot charge shots."],
-		[&"solari", "Solari Forge", "The line between reactor and weapon is philosophy.", "#ef9f27", "#201404",
+		[&"thalpyr", "Thalpyr Forge", "The line between reactor and weapon is philosophy.", "#ef9f27", "#201404",
 			"Guns hit harder the hotter you run."],
 		[&"probate", "Probate Salvage", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
 			"Heavy plate and scrap that pays well."],
@@ -100,7 +100,7 @@ func _seed_manufacturers() -> void:
 ## Why: docs/why/YardBand.md#rest-band
 const LORE := {
 	&"korvan": ["A shipbuilder still using a dead navy's designs.", "Fights with plain cold guns and slow, heavy shots."],
-	&"solari": ["A shipyard whose ships can burn their own hulls.", "Fights with guns that hit harder as the ship heats up."],
+	&"thalpyr": ["A shipyard whose ships can burn their own hulls.", "Fights with guns that hit harder as the ship heats up."],
 	&"probate": ["All the old wreck buyers, joined into one company.", "Builds its ships from wrecks long lost to time."],
 }
 
@@ -109,7 +109,7 @@ const LORE := {
 ## Why: docs/why/Database.md#manufacturer-backstory
 const BACKSTORY := {
 	&"korvan": "Korvan stamps parts to an old navy specification. The navy is gone, and its war ended two hundred years ago, but Korvan kept the jigs. It never designed a weapon of its own. The parts are not clever, and they still work.",
-	&"solari": "Solari is a guild of thermal engineers. They lost an argument about safety margins and left to prove they were right. Their hulls take more heat than their crews can. The company line is that heat is only waste if you fail to aim it.",
+	&"thalpyr": "Thalpyr is a guild of thermal engineers. They lost an argument about safety margins and left to prove they were right. Their hulls take more heat than their crews can. The company line is that heat is only waste if you fail to aim it.",
 	&"probate": "Probate is nine breaker yards that stopped competing and joined up. It does not prospect, explore or build from raw stock. It follows other people's wrecks and files the claim first. Its hulls are made from ships that once had names.",
 	&"redline": "Redline runs chop shops under a trademark. It registers no serials, honours no warranty, and has never been found at the address on its invoices. It sells speed and parts with no record. How legal that is depends on how closely your inspector looks.",
 	&"verity": "Verity has built fewer than four hundred hulls in two centuries, each made to order and signed. It does not mass produce, discount, or replace what it sold you. It will always repair it, at a price.",
@@ -373,7 +373,7 @@ func _seed_modules() -> void:
 		[{name = "Bulkhead", energy = 1, heat = 2, brace = 12},
 			{name = "Compartment", energy = 2, brace = 9, block = 6}])
 
-	# Cheap lock-on rungs: Korvan undercuts Solari's Flare Rack on heat, not on size.
+	# Cheap lock-on rungs: Korvan undercuts Thalpyr's Flare Rack on heat, not on size.
 	_module(&"optics", "Ranging Optics", &"korvan", U, C1,
 		"Cheap navy lenses for aiming guns.",
 		[{name = "Cold Read", energy = 0, lock_on = 4, vent = 1}, &"range"])
@@ -389,119 +389,119 @@ func _seed_modules() -> void:
 		"Navy gear that aims every gun for you.",
 		[{name = "Fire Director", energy = 0, heat = 3, lock_on = 5, energy_gain = 1}, &"range"])
 
-	# --- Solari: heat as ammunition
-	_module(&"plasma", "Solari Plasma Lance", &"solari", W, C1,
+	# --- Thalpyr: heat as ammunition
+	_module(&"plasma", "Thalpyr Plasma Lance", &"thalpyr", W, C1,
 		"Fires a jet of burning gas.",
 		[{name = "Plasma Lance", energy = 1, heat = 3, damage = 2, hits = 2, heat_scale = 3, copies = 2}])
-	_module(&"ventcan", "Thermal Purge Cannon", &"solari", W, C2,
+	_module(&"ventcan", "Thermal Purge Cannon", &"thalpyr", W, C2,
 		"A gun that fires the ship's own heat.",
 		[{name = "Thermal Purge", energy = 1, damage_equals_heat = true, vent_all = true, copies = 1}])
-	_module(&"overdrive", "Overdrive Coils", &"solari", S, C1,
+	_module(&"overdrive", "Overdrive Coils", &"thalpyr", S, C1,
 		"Pushes the reactor past its rated output.",
 		# ONE AND ONE (catalogue §3: a 2-cell uncommon may not be a pair). The
-		# second is the same trade at half size, Solari's own verb, so its own card.
+		# second is the same trade at half size, Thalpyr's own verb, so its own card.
 		[{name = "Overdrive", energy = 0, heat = 4, energy_gain = 2},
 			{name = "Open the Throttle", energy = 0, heat = 2, energy_gain = 1}])
-	_module(&"shroud", "Solari Heat Shroud", &"solari", S, C2,
+	_module(&"shroud", "Thalpyr Heat Shroud", &"thalpyr", S, C2,
 		"A skin that hardens as it warms.",
-		# ONE AND ONE. A plain Solari plate would be Bolt On in Solari colours, so
+		# ONE AND ONE. A plain Thalpyr plate would be Bolt On in Thalpyr colours, so
 		# it is Bolt On (catalogue §6, Jon, Oct 15).
 		[{name = "Shroud", energy = 1, brace_from_heat = true}, &"brace"])
-	## Solari had no utility, so no kit. Korvan's servo read hot: a better mark paid in heat.
-	_module(&"flare", "Solari Flare Rack", &"solari", U, C1,
+	## Thalpyr had no utility, so no kit. Korvan's servo read hot: a better mark paid in heat.
+	_module(&"flare", "Thalpyr Flare Rack", &"thalpyr", U, C1,
 		"Burning charges that light up a target.",
 		[{name = "Flare", energy = 1, heat = 2, lock_on = 6}, &"range"])
 
-	# Rest of the Solari line (Jon, Oct 15): every attack costs or reads heat, every vent buys.
-	# Held by HoldTest `_solari_runs_hot` and `_solari_heat_not_waste`.
-	# Why: docs/why/Database.md#solari-line
-	_module(&"emberlance", "Ember Lance", &"solari", W, C0,
+	# Rest of the Thalpyr line (Jon, Oct 15): every attack costs or reads heat, every vent buys.
+	# Held by HoldTest `_thalpyr_runs_hot` and `_thalpyr_heat_not_waste`.
+	# Why: docs/why/Database.md#thalpyr-line
+	_module(&"emberlance", "Ember Lance", &"thalpyr", W, C0,
 		"The first gun every forge hand gets.",
 		[{name = "Glowshot", energy = 1, heat = 2, damage = 4, heat_scale = 4},
 			{name = "Kindle", energy = 0, heat = 3, damage = 2, heat_scale = 3}])
 	# The multi-hit lane: heat scaling adds per hit.
 	# Sparkfall is the first Flashpoint card a player meets.
-	_module(&"sparkthrower", "Spark Thrower", &"solari", W, C1,
+	_module(&"sparkthrower", "Spark Thrower", &"thalpyr", W, C1,
 		"Sprays molten waste from the reactor.",
 		[{name = "Spatter", energy = 1, heat = 3, damage = 2, hits = 3, heat_scale = 6},
 			{name = "Sparkfall", energy = 1, heat = 2, damage = 4, hits = 2, flashpoint = 2}])
 	# Charge plus heat scaling: the shot reads your heat when it fires, so every
 	# hot card played while it charges makes it bigger. Long Noon reads all of it.
-	_module(&"sunspot", "Sunspot Mortar", &"solari", W, C2,
+	_module(&"sunspot", "Sunspot Mortar", &"thalpyr", W, C2,
 		"Lobs a slow shell of hot slag.",
 		[{name = "Sunspot", energy = 2, heat = 4, damage = 12, heat_scale = 2, charge_turns = 1},
 			{name = "Long Noon", energy = 3, heat = 6, damage = 12, heat_scale = 1, charge_turns = 2}])
 	# The Flashpoint gun: it pays on the card that takes you over the cap.
-	# Vent back before the turn ends, or the burn is whole (on a Solari hull, Meltdown burns the foes too).
-	_module(&"overpressure", "Overpressure Cannon", &"solari", W, C3,
+	# Vent back before the turn ends, or the burn is whole (on a Thalpyr hull, Meltdown burns the foes too).
+	_module(&"overpressure", "Overpressure Cannon", &"thalpyr", W, C3,
 		"A gun that fires past its safety margin.",
 		[{name = "Overpressure", energy = 2, heat = 5, damage = 9, hits = 2, flashpoint = 5},
 			{name = "Flashover", energy = 1, heat = 6, damage = 8, flashpoint = 8}])
 	# Capstone, four across. Sunburst is the once-a-fight peak, not 'Nova' (the heavy hull).
-	_module(&"heliostat", "Heliostat Lance", &"solari", W, C4,
+	_module(&"heliostat", "Heliostat Lance", &"thalpyr", W, C4,
 		"A mirror once aimed at a dead star.",
 		[{name = "Noon Lance", energy = 3, heat = 6, damage = 10, heat_scale = 1},
 			{name = "Sunburst", energy = 3, heat = 8, damage = 4, hits = 3, heat_scale = 2,
 				self_decommission = true}])
 
 	# Systems: plate that feeds the guns, and an engine paid in heat.
-	_module(&"firebrick", "Firebrick Lining", &"solari", S, C0,
+	_module(&"firebrick", "Firebrick Lining", &"thalpyr", S, C0,
 		"Heat-proof tiles from a smelting floor.",
 		[{name = "Firebrick", energy = 1, heat = 2, brace = 6, copies = 2}])
-	_module(&"bellows", "Bellows Pump", &"solari", S, C0,
+	_module(&"bellows", "Bellows Pump", &"thalpyr", S, C0,
 		"Blows air to make a furnace burn hotter.",
 		[{name = "Bellows", energy = 0, heat = 3, draw = 1, copies = 2}])
-	# Solari's only block: for the turn a Sunspot is charging.
-	_module(&"heathaze", "Heat Haze Projector", &"solari", S, C1,
+	# Thalpyr's only block: for the turn a Sunspot is charging.
+	_module(&"heathaze", "Heat Haze Projector", &"thalpyr", S, C1,
 		"A shimmer around the hull that spoils aim.",
 		[{name = "Heat Haze", energy = 1, heat = 2, block = 9},
 			{name = "Shimmer", energy = 0, heat = 3, block = 3, block_heat_scale = 4}])
-	_module(&"heatbank", "Heat Bank", &"solari", S, C2,
+	_module(&"heatbank", "Heat Bank", &"thalpyr", S, C2,
 		"Stores warmth in a block of salt.",
 		[{name = "Bank the Fire", energy = 2, brace = 6, brace_from_heat = true},
 			{name = "Draw Down", energy = 1, vent = 8, draw = 1, energy_gain = 1}])
-	_module(&"starfurnace", "Star Furnace", &"solari", S, C3,
+	_module(&"starfurnace", "Star Furnace", &"thalpyr", S, C3,
 		"A large smelter built into the hull.",
 		[{name = "Stoke", energy = 0, heat = 5, draw = 2, energy_gain = 2},
 			{name = "Forced Draft", energy = 1, heat = 4, draw = 3}])
 	# Both read the gauge before their own heat lands. (Not "Prominence": that
 	# is the medium hull's name.)
-	_module(&"sunheart", "Sunheart Core", &"solari", S, C4,
+	_module(&"sunheart", "Sunheart Core", &"thalpyr", S, C4,
 		"The main reactor of a forge hull.",
 		[{name = "Corona", energy = 1, heat = 3, brace_from_heat = true, feedback = 5},
 			{name = "Photosphere", energy = 2, heat = 4, damage_equals_heat = true,
 				brace_from_heat = true}])
-	# The Solari answer to junk: burn the card and keep the warmth.
-	_module(&"crucible", "Smelting Crucible", &"solari", S, C3,
+	# The Thalpyr answer to junk: burn the card and keep the warmth.
+	_module(&"crucible", "Smelting Crucible", &"thalpyr", S, C3,
 		"A pot that melts spare parts for fuel.",
 		[{name = "Melt Down", energy = 1, heat = 4, decommission = 2, energy_gain = 1},
 			{name = "Render", energy = 0, heat = 3, brace = 6, decommission = 1}])
 
 	# Utility.
-	_module(&"heliograph", "Heliograph", &"solari", U, C0,
+	_module(&"heliograph", "Heliograph", &"thalpyr", U, C0,
 		"A polished plate for signals and aim.",
 		[{name = "Glint", energy = 0, heat = 2, lock_on = 3, copies = 2}])
-	_module(&"incinerator", "Incinerator Hatch", &"solari", U, C0,
+	_module(&"incinerator", "Incinerator Hatch", &"thalpyr", U, C0,
 		"Burns spare parts in a furnace.",
 		[{name = "Incinerate", energy = 0, heat = 3, decommission = 1, draw = 1, copies = 2}])
 	# Venting aimed at the enemy: damage resolves before the vent, so Backdraft
 	# hits for the heat it is about to shed.
-	_module(&"bleedvalve", "Bleed Valve", &"solari", U, C1,
+	_module(&"bleedvalve", "Bleed Valve", &"thalpyr", U, C1,
 		"Lets off heat toward the enemy.",
 		[{name = "Backdraft", energy = 1, damage = 3, heat_scale = 2, vent = 4},
 			{name = "Pressure Drop", energy = 0, block = 4, vent = 2}])
 	# A radiator pointed at the enemy. Radiate hits for your heat and sheds 6, so
 	# unlike Thermal Purge it leaves you warm enough to keep going.
-	_module(&"radiatorsail", "Radiator Sail", &"solari", U, C2,
+	_module(&"radiatorsail", "Radiator Sail", &"thalpyr", U, C2,
 		"A wide fin that throws heat outward.",
 		[{name = "Radiate", energy = 2, damage_equals_heat = true, vent = 6, draw = 1},
 			{name = "Luff", energy = 1, vent = 3, draw = 2}])
-	_module(&"annealer", "Annealing Lamp", &"solari", U, C3,
+	_module(&"annealer", "Annealing Lamp", &"thalpyr", U, C3,
 		"A hot light that toughens metal plate.",
 		[{name = "Anneal", energy = 1, heat = 3, brace = 6, heal = 2, heal_scale = 3},
 			{name = "Temper", energy = 1, heat = 2, brace = 5, draw = 1}])
 	# The engine capstone: one enormous turn a fight.
-	_module(&"mirrorarray", "Solstice Mirror Array", &"solari", U, C4,
+	_module(&"mirrorarray", "Solstice Mirror Array", &"thalpyr", U, C4,
 		"Small reflectors, each one set by hand.",
 		[{name = "Solstice", energy = 0, heat = 8, draw = 2, energy_gain = 3, self_decommission = true},
 			{name = "Backfire", energy = 2, heat = 3, damage_equals_heat = true, energy_gain = 1}])
@@ -573,7 +573,7 @@ func _seed_modules() -> void:
 		"Surplus rods and a torch for repairs.",
 		[{name = "Field Weld", energy = 1, heal = 3, heal_scale = 3}, &"patch"])
 	## Heat as the torch: the hotter you run, the more it seals (Nov 16, 4A), and it adds heat.
-	_module(&"cautery", "Cauterising Torch", &"solari", S, C2,
+	_module(&"cautery", "Cauterising Torch", &"thalpyr", S, C2,
 		"A flame that seals breaches in the hull.",
 		[{name = "Cauterise", energy = 1, heat = 4, heal = 2, heal_heat_scale = 2}, &"patch"])
 	## Spends scrap for hull mid-fight: card, energy and scrap are its price (Jon, Dec 1).
@@ -716,7 +716,7 @@ func _seed_modules() -> void:
 	_module(&"buscoupling", "Bus Coupling", &"", S, C0,
 		"A second line to the same reactor.",
 		[{name = "Shunt", energy = 1, vent = 2, draw = 1}, &"reroute"])
-	_module(&"foundrybus", "Furnace Bus", &"solari", S, C2,
+	_module(&"foundrybus", "Furnace Bus", &"thalpyr", S, C2,
 		"Hot power lines with their covers off.",
 		[{name = "Cold Start", energy = 0, vent = 4, energy_gain = 1}, &"vent"])
 	_module(&"trunkline", "Salvaged Trunk Line", &"probate", S, C1,
@@ -946,7 +946,7 @@ const PASSIVE_AXIS := {
 	# The rungs that had nobody on them.
 	&"cryobat": [&"thermal"], &"gunnery": [&"sensors"],
 	&"keel": [&"hull"], &"sepulchre": [&"thermal"], &"oracle": [&"sensors"],
-	# Solari's line: thermal climbs rare to legendary, plus a plate and a sight.
+	# Thalpyr's line: thermal climbs rare to legendary, plus a plate and a sight.
 	&"firebrick": [&"hull"], &"annealer": [&"hull"], &"heatbank": [&"thermal"],
 	&"radiatorsail": [&"thermal"], &"starfurnace": [&"thermal"], &"sunheart": [&"thermal"],
 	&"mirrorarray": [&"sensors"],
@@ -1066,7 +1066,7 @@ const MANUFACTURER_HULLS := {
 		perk_id = &"hold_fire",
 		# One hold row fewer at every weight (Jon, Dec 2): 4x2, 5x3, 6x4.
 		d = {max_hull = 5, heat_cap = 2, dodge = -0.02, initiative = -1, hold_rows = -1}},
-	&"solari": {
+	&"thalpyr": {
 		# Jon's pick, Oct 15 (the name page, group O "Flare, Prominence, Nova")
 		names = ["Flare", "Prominence", "Nova"],
 		# Meltdown, its own (Jon, Dec 7: set bonuses gone). Why: docs/why/Combat.md#meltdown
@@ -1184,14 +1184,14 @@ func hull_sprite(w: HullData.Weight, cls: int = 0, half: bool = false,
 	if n == "":
 		return null
 	# The filenames are identical inside each folder, so the folder is the
-	# whole difference between a Korvan and a Solari medium.
+	# whole difference between a Korvan and a Thalpyr medium.
 	var sub := "half/" if half else ""
 	return load("res://art/sprites/hulls/%s/%s%s.png" % [hull_art_dir(manufacturer), sub, n]) as Texture2D
 
 ## Manufacturers with their own hull art, and each weight's base picture (Jon, Oct 14, 15).
 const HULL_ART := {
 	&"korvan": {"light": "zero", "medium": "zero", "heavy": "zero"},
-	&"solari": {"light": "zero", "medium": "zero", "heavy": "zero"},
+	&"thalpyr": {"light": "zero", "medium": "zero", "heavy": "zero"},
 	&"probate": {"light": "zero", "medium": "zero", "heavy": "zero"},
 }
 
@@ -1457,21 +1457,21 @@ const HULL_MOUNTS := {
 		system = [Vector2(120, 75), Vector2(170, 75), Vector2(272, 75)],
 		utility = [Vector2(192, 35)],
 	},
-	# Solari's Nov 20 set: Jon's Mount Placer points (Nov 20), in the order grades open them;
+	# Thalpyr's Nov 20 set: Jon's Mount Placer points (Nov 20), in the order grades open them;
 	# a weapon point is where its gun's anchor goes, as Korvan's zero set. Why: docs/why/Database.md#hull-mounts
-	"solari/hull_light_zero": {
+	"thalpyr/hull_light_zero": {
 		weapon = [Vector2(207, 44), Vector2(207, 76), Vector2(85, 15)],
 		guns = [&"top", &"belly", &"top"],
 		system = [Vector2(134, 47), Vector2(76, 32), Vector2(76, 58)],
 		utility = [Vector2(121, 19), Vector2(144, 19)],
 	},
-	"solari/hull_medium_zero": {
+	"thalpyr/hull_medium_zero": {
 		weapon = [Vector2(256, 45), Vector2(247, 89), Vector2(131, 16), Vector2(130, 93)],
 		guns = [&"top", &"belly", &"top", &"belly"],
 		system = [Vector2(191, 60), Vector2(116, 38), Vector2(116, 75)],
 		utility = [Vector2(186, 20), Vector2(162, 95)],
 	},
-	"solari/hull_heavy_zero": {
+	"thalpyr/hull_heavy_zero": {
 		weapon = [Vector2(314, 51), Vector2(301, 97), Vector2(165, 21), Vector2(145, 110), Vector2(239, 120)],
 		guns = [&"top", &"belly", &"top", &"belly", &"belly"],
 		system = [Vector2(239, 70), Vector2(147, 43), Vector2(147, 91)],
@@ -1563,18 +1563,18 @@ const HULL_EXHAUST := {
 		{id = 22, at = Vector2i(41, 75), back = false},
 		{id = 23, at = Vector2i(48, 87), back = false},
 	],
-	# Solari's Nov 20 set: one plume per bell, the frame's right edge on the bell's mouth
+	# Thalpyr's Nov 20 set: one plume per bell, the frame's right edge on the bell's mouth
 	# (x 38, 77, 107), centred on each bell's rows.
-	"solari/hull_light_zero": [
+	"thalpyr/hull_light_zero": [
 		{id = 9, at = Vector2i(10, 27), back = false},
 		{id = 9, at = Vector2i(10, 46), back = false},
 	],
-	"solari/hull_medium_zero": [
+	"thalpyr/hull_medium_zero": [
 		{id = 2, at = Vector2i(25, 28), back = false},
 		{id = 2, at = Vector2i(25, 47), back = false},
 		{id = 2, at = Vector2i(25, 66), back = false},
 	],
-	"solari/hull_heavy_zero": [
+	"thalpyr/hull_heavy_zero": [
 		{id = 2, at = Vector2i(55, 32), back = false},
 		{id = 2, at = Vector2i(55, 51), back = false},
 		{id = 2, at = Vector2i(55, 70), back = false},
@@ -1695,17 +1695,17 @@ const HULL_LINES := {
 		ventral = [Vector2(75, 91), Vector2(105, 96), Vector2(135, 96), Vector2(165, 96), Vector2(196, 91), Vector2(226, 92), Vector2(256, 96), Vector2(286, 96), Vector2(316, 92)],
 		flank = [Vector2(75, 61), Vector2(105, 59), Vector2(135, 56), Vector2(165, 56), Vector2(196, 54), Vector2(226, 56), Vector2(256, 56), Vector2(286, 63), Vector2(316, 70)],
 	},
-	"solari/hull_heavy_zero": {
+	"thalpyr/hull_heavy_zero": {
 		dorsal = [Vector2(107, 35), Vector2(138, 31), Vector2(170, 31), Vector2(201, 31), Vector2(232, 31), Vector2(263, 31), Vector2(294, 31), Vector2(326, 37), Vector2(357, 50)],
 		ventral = [Vector2(107, 104), Vector2(138, 112), Vector2(170, 116), Vector2(201, 116), Vector2(232, 116), Vector2(263, 116), Vector2(294, 116), Vector2(326, 116), Vector2(357, 101)],
 		flank = [Vector2(107, 69), Vector2(138, 71), Vector2(170, 73), Vector2(201, 73), Vector2(232, 73), Vector2(263, 73), Vector2(294, 73), Vector2(326, 76), Vector2(357, 75)],
 	},
-	"solari/hull_light_zero": {
+	"thalpyr/hull_light_zero": {
 		dorsal = [Vector2(57, 27), Vector2(81, 24), Vector2(105, 24), Vector2(129, 24), Vector2(154, 24), Vector2(178, 24), Vector2(202, 30), Vector2(226, 41), Vector2(250, 48)],
 		ventral = [Vector2(57, 62), Vector2(81, 75), Vector2(105, 73), Vector2(129, 81), Vector2(154, 81), Vector2(178, 81), Vector2(202, 81), Vector2(226, 81), Vector2(250, 81)],
 		flank = [Vector2(57, 44), Vector2(81, 49), Vector2(105, 48), Vector2(129, 52), Vector2(154, 52), Vector2(178, 52), Vector2(202, 55), Vector2(226, 61), Vector2(250, 64)],
 	},
-	"solari/hull_medium_zero": {
+	"thalpyr/hull_medium_zero": {
 		dorsal = [Vector2(77, 31), Vector2(106, 26), Vector2(134, 26), Vector2(163, 26), Vector2(192, 26), Vector2(221, 26), Vector2(250, 30), Vector2(278, 42), Vector2(307, 52)],
 		ventral = [Vector2(77, 81), Vector2(106, 87), Vector2(134, 94), Vector2(163, 94), Vector2(192, 94), Vector2(221, 93), Vector2(250, 94), Vector2(278, 93), Vector2(307, 94)],
 		flank = [Vector2(77, 56), Vector2(106, 56), Vector2(134, 60), Vector2(163, 60), Vector2(192, 60), Vector2(221, 59), Vector2(250, 62), Vector2(278, 67), Vector2(307, 73)],
@@ -1797,7 +1797,7 @@ func set_exhaust(h: HullData, id: int, cls: int = 0) -> void:
 ## Why: docs/why/Database.md#hull-class-names
 const CLASS_NAMES := {
 	&"korvan":  ["Cutter", "Frigate", "Monitor"],
-	&"solari":  ["Skiff", "Corvette", "Dreadnought"],
+	&"thalpyr":  ["Skiff", "Corvette", "Dreadnought"],
 	&"probate": ["Trawler", "Scow", "Barge"],
 	&"redline": ["Sloop", "Runner", "Clipper"],
 	&"cygnet":  ["Pinnace", "Tender", "Carrier"],
@@ -1855,7 +1855,7 @@ func at_tier(frame: HullData, tier: int) -> HullData:
 ## Why: docs/why/Database.md#tier-perks
 const TIER_PERKS := {
 	&"korvan":  [&"salvage_rack", &"deep_tanks", &"overspec_reactor"],
-	&"solari":  [&"salvage_rack", &"deep_tanks", &"baffled_vents"],
+	&"thalpyr":  [&"salvage_rack", &"deep_tanks", &"baffled_vents"],
 	&"probate": [&"deep_tanks", &"salvage_rack", &"overspec_reactor"],
 	&"redline": [&"deep_tanks", &"baffled_vents", &"quick_hands"],
 	&"cygnet":  [&"salvage_rack", &"deep_tanks", &"baffled_vents"],
@@ -1889,7 +1889,7 @@ func _seed_perks() -> void:
 		# no derelict rolls it (`loose_perks`). Why: docs/why/Combat.md#hoard
 		&"hoard": {name = "Hoard", text = "Start each fight with 1 Block for every 5 scrap you hold, up to 8.",
 			own = true},
-		# Korvan's and Solari's hulls' own (Jon, Dec 7), in place of the set bonuses.
+		# Korvan's and Thalpyr's hulls' own (Jon, Dec 7), in place of the set bonuses.
 		# `Combat.begin_turn` and `Combat._overheat` read them. Why: docs/why/Combat.md#hold-fire
 		&"hold_fire": {name = "Hold Fire", text = "A turn you don't attack gives +2 energy next turn.",
 			own = true},

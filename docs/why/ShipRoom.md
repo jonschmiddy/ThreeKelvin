@@ -3,7 +3,7 @@
 ## rooms
 
 The ship-select screen stands each manufacturer's three hulls in a room of its own (Jon, Nov 22 to 24, the
-approved films in `tk-scratch/shipselect/life2/`): Korvan's Parts depot (`mix18.mp4`), Solari's Casting bed
+approved films in `tk-scratch/shipselect/life2/`): Korvan's Parts depot (`mix18.mp4`), Thalpyr's Casting bed
 (`show18.mp4`) and the Old hangar (`A16.mp4`), where a locked manufacturer's tarps wait. The rooms replaced the
 Shipyard deck's city hall, which the front door had borrowed since Nov 12.
 
@@ -15,14 +15,14 @@ Nothing that can be clicked moves; life only passes behind or in front of it.
 
 The base class draws the port package's static light (`tk-scratch/shipselect/final/PORT.md`, "Lighting"):
 `lit = albedo x 2 light x gain`, the emissive over it unlit, sprites and posts lit at their own pixels, hulls
-`rgb x (amb + 0.5 L) x rows`. Each room's class (`ShipRoomKorvan`, `ShipRoomSolari`, `ShipRoomOld`) carries
+`rgb x (amb + 0.5 L) x rows`. Each room's class (`ShipRoomKorvan`, `ShipRoomThalpyr`, `ShipRoomOld`) carries
 its film's own light model and life on top.
 
 Over every room's own light sits the rooms' air (Jon's dial page, Dec 4): the lamps' beams in haze, a brushed deck,
 dust, steam, embers, sparks, shimmer, shade and mist, one kit for all of them with a room's own numbers
 (`RoomAtmos`, `docs/why/RoomAtmos.md`).
 
-A locked manufacturer shows the Old hangar; Solari open shows the Casting bed; every other open manufacturer (Korvan, and the
+A locked manufacturer shows the Old hangar; Thalpyr open shows the Casting bed; every other open manufacturer (Korvan, and the
 five whose rooms are not drawn yet, which only developer mode opens) shows Korvan's depot.
 
 ## contact-shadows
@@ -42,7 +42,7 @@ texture's (`EXPAND_KEEP_SIZE`), so the height never shrank: the whole post, bolt
 the floor row, over the floor's fade and the band.
 
 A first fix cut each post at its feet and sank it its whole height into a slot that opened in the floor. Jon then
-asked for less: "sink only a little", and "the bases must not move". Each room's post picture (Korvan's, Solari's,
+asked for less: "sink only a little", and "the bases must not move". Each room's post picture (Korvan's, Thalpyr's,
 the Old hangar's) ends in the same 18 rows: the bolted plate and the housing the column stands in (`POST_BASE`).
 So a post is two pieces now, each an `AtlasTexture` of its own rows drawn at their size (`EXPAND_IGNORE_SIZE`):
 
@@ -52,7 +52,7 @@ So a post is two pieces now, each an `AtlasTexture` of its own rows drawn at the
   below the floor, clip or not.
 
 The contact shadows stay as they were. Every room's launch goes through `YardFront.lift_off`, so Korvan's and
-Solari's are the same; the Old hangar has no launch but builds its posts the same way. `ShipLiftTest` checks every
+Thalpyr's are the same; the Old hangar has no launch but builds its posts the same way. `ShipLiftTest` checks every
 frame of a launch: the columns sink 12 rows, never draw a row into a base, and the bases never move.
 
 ## posts-clear-the-guns
@@ -90,7 +90,7 @@ Jon, Nov 24: "I like how the scene fades into the bottom panel gradually like in
 to dark transition can be smoother". The floor runs on under the band (there is no panel) and blends toward the
 band's colour from row 372 to the frame's foot in 12 flat steps, each a twelfth more, with the first two rows of
 each step a checkerboard of it and the one above, so no boundary reads as a line. It only ever grows down the
-frame, and the last step is the band's colour. Each room has its own near-black (Korvan 14,16,22; Solari 12,8,6;
+frame, and the last step is the band's colour. Each room has its own near-black (Korvan 14,16,22; Thalpyr 12,8,6;
 the Old hangar 9,8,7). This replaced the old 40-row fall to 8 % black, which sat the band on a slab with a hard
 top. Life and light dim under it with the floor, so a lamp that goes out leaves no edge at the fade
 (the Old hangar's A16 and A17).
@@ -99,13 +99,13 @@ top. Life and light dim under it with the floor, so a lamp that goes out leaves 
 
 Jon, Nov 24, on the rooms' films: "what's up with the flags? why do they have a weird thing behind them?",
 "The banners still have weird artifacts on them", "The animation for the banners can be smoother", "The
-Solari banner could be a brighter colour" and, of Korvan's, "like the gray and orange".
+Thalpyr banner could be a brighter colour" and, of Korvan's, "like the gray and orange".
 
 The cloth is drawn in code (`life2/bandfix.py`): three flat field bands (head rows 0-21, mid 22-85, the shaded
 foot 86-99), the emblem, and a 1 px ink outline round the silhouette, the forked foot included, never a lit
 fold pattern or anything behind it. Korvan's is a mid steel-grey (#7e848e, #6a707a, #565a62) with its name and
 emblem in its hull-stripe orange #e0882e, a thin orange trim just inside the forked foot, outline #14161a.
-Solari's is a rich amber (#eca034, #d68c2a, #b27020) with dark ink #2c1a0c, outline #28160a: the brightest cloth
+Thalpyr's is a rich amber (#eca034, #d68c2a, #b27020) with dark ink #2c1a0c, outline #28160a: the brightest cloth
 in every room. The ??? cloths keep the films' dark tones. The five manufacturers not redrawn yet (developer mode only)
 take their own field in the same three bands.
 
@@ -117,12 +117,12 @@ wave and its fixed rod are gone.
 
 Jon, Nov 29, on Probate's set: "I think the heavy might be too big for the ship selection room? They
 also not on the stands correctly." The berths (`CENTRE`, PORT.md) were laid out for Korvan's and
-Solari's heavies, about 300 px of pixels; Probate's heavy runs 362 with its magnet out front, so
+Thalpyr's heavies, about 300 px of pixels; Probate's heavy runs 362 with its magnet out front, so
 centred on its berth it reached 3 px into the light's and 10 into the medium's, and its front post
 stood at the medium's back. No hull is scaled in a room (a fraction of a pixel-art hull is a blur),
 so the room makes room instead: `ShipRoom.berths` keeps every hull's pixels GAP (14 px) from its
 neighbours' and EDGE (10) from the picture's edge by stepping the light left and the medium right,
-and the heavy only when an edge stops them. Korvan's and Solari's sets already clear it and stand
+and the heavy only when an edge stops them. Korvan's and Thalpyr's sets already clear it and stand
 where they did. The posts' old spread moves with the berth. `YardSeatTest` box-tests every
 startable manufacturer's set: no two hulls, no hull and another set's posts, nothing past an edge.
 
@@ -134,7 +134,7 @@ which under the heavy's back end is a loop of cable hanging well below the hull.
 for its posts is now its solid hull's (`YardStandSet.SOLID`): the lowest row of a run at least six
 rows tall, so a cable or a thin loop never holds a hull up off its cradle. Where the pair can be
 found there, posts stand under flat hull, the undersides over a post's 17 columns within ten rows
-(`FLAT`). Korvan's and Solari's posts are where they were (PORT.md's measured posts still hold).
+(`FLAT`). Korvan's and Thalpyr's posts are where they were (PORT.md's measured posts still hold).
 `YardSeatTest` measures every manufacturer's hulls off the pixels: over each post's middle, no air
 between its cradle's top and the solid hull. A pick does not move a hull, so picked and unpicked
 stand the same.
@@ -142,7 +142,7 @@ stand the same.
 ## the-lit-lip-meets-the-hull
 
 Then, measured (Jon, Nov 29, again: "The ships aren't on the stands correctly"): every post's
-cradle did touch its hull, on every manufacturer, Korvan's and Solari's included. But a post's top
+cradle did touch its hull, on every manufacturer, Korvan's and Thalpyr's included. But a post's top
 17 rows are a dark steel pad, and with PORT.md's tuck of 3 rows (Old's 4) up to 14 of them showed
 under a hull's belly: at game scale, against the dark floor, the pad read as air, and the hull as
 floating over the post's lit collar. So the tuck is now the pad down to its lit lip, read off each
@@ -159,7 +159,7 @@ PORT.md's measured stand tops (Korvan heavy 255, light 285, medium 288) are 8 ro
 Jon, Nov 29, on Probate's light: "I don't like how uneven the stands are... it just feels weird."
 The pair nearest the berth's old posts stood one post under the light's engine block and one under
 its spike, 52 rows higher: one short stand, one tall. A pair's two seats are now kept within LEVEL
-(15) rows of each other where any clear pair allows it, the widest any approved Korvan or Solari set
+(15) rows of each other where any clear pair allows it, the widest any approved Korvan or Thalpyr set
 has (Korvan's light, 296 and 281); only where none does is any clear pair taken. Every approved set
 already stood within it, so none moved. `YardSeatTest` holds every hull to the bound.
 

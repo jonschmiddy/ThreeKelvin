@@ -15,7 +15,7 @@ func run(tree: SceneTree) -> void:
 	await _sheet(tree, false, "user://sky_sheet.png")
 	# The same skies again with a real hull and the place art over them. A
 	# backdrop is only as good as what still reads in front of it.
-	Run.start_new_run(&"solari", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"thalpyr", int(HullData.Weight.MEDIUM))
 	await _sheet(tree, true, "user://sky_sheet_full.png")
 	tree.quit()
 
@@ -94,7 +94,7 @@ func _node(idx: int, type: int, dev: int, berths: Array[StringName],
 func _cases() -> Array:
 	var out: Array = []
 	out.append(["station / capital", _node(3, MapGen.NodeType.STATION,
-		MapGen.Development.CAPITAL, [&"solari", &"cygnet"])])
+		MapGen.Development.CAPITAL, [&"thalpyr", &"cygnet"])])
 	out.append(["station / outpost", _node(11, MapGen.NodeType.STATION,
 		MapGen.Development.OUTPOST, [&"probate"])])
 	out.append(["station / settlement", _node(24, MapGen.NodeType.STATION,
@@ -110,7 +110,7 @@ func _cases() -> Array:
 	out.append(["fight / migration", _node(5, MapGen.NodeType.SYSTEM,
 		MapGen.Development.UNCLAIMED, [], true)])
 	out.append(["fight / contested", _node(6, MapGen.NodeType.SYSTEM,
-		MapGen.Development.SETTLEMENT, [&"solari", &"redline"])])
+		MapGen.Development.SETTLEMENT, [&"thalpyr", &"redline"])])
 	out.append(["fight / contested b", _node(28, MapGen.NodeType.SYSTEM,
 		MapGen.Development.SETTLEMENT, [&"cygnet", &"redline"])])
 	out.append(["fight / city", _node(21, MapGen.NodeType.SYSTEM,

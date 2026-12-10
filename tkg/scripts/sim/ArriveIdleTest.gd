@@ -21,7 +21,7 @@ func _run() -> void:
 	await _tree.process_frame
 	Router.animate_in_harness = true
 	Rng.forced = 4242
-	# `manufacturer=solari weight=light`: another chassis's arrival (its own
+	# `manufacturer=thalpyr weight=light`: another chassis's arrival (its own
 	# engines); Korvan's medium by default, as the gate runs it
 	var mk := &"korvan"
 	var wt := HullData.Weight.MEDIUM

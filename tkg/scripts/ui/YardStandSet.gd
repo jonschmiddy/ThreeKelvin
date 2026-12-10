@@ -10,7 +10,7 @@ signal pressed
 signal hovered(on: bool)
 
 const WEIGHTS := [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]
-## Each locked manufacturer's own tarp (Jon, Nov 12); one with none of its own wears Solari's.
+## Each locked manufacturer's own tarp (Jon, Nov 12); one with none of its own wears Thalpyr's.
 const TARP_DIR := "res://art/sprites/station/yard/tarps/%s_%s.png"
 const TARP_WEIGHT := {HullData.Weight.LIGHT: "light", HullData.Weight.MEDIUM: "medium", HullData.Weight.HEAVY: "heavy"}
 ## The tarps drop one after another, the heavy first, and each hem ripples on its own clock.
@@ -31,7 +31,7 @@ const SOLID := 6
 const FLAT := 10
 ## Where it can, a pair's two seats are within this many rows of each other, so its posts stand about
 ## level (Jon, Nov 29: "I don't like how uneven the stands are"): the widest the approved Korvan and
-## Solari sets have, Korvan's light's 15. Why: docs/why/ShipRoom.md#posts-about-level
+## Thalpyr sets have, Korvan's light's 15. Why: docs/why/ShipRoom.md#posts-about-level
 const LEVEL := 15
 ## The pair keeps at least this share of the berth's old spread.
 const MIN_SPREAD := 0.8
@@ -500,10 +500,10 @@ func _stand_tarp(manufacturer: StringName) -> void:
 	_tarp.move_to_front()
 
 
-## The manufacturer's tarp for this weight (one with none of its own wears Solari's).
+## The manufacturer's tarp for this weight (one with none of its own wears Thalpyr's).
 static func tarp_file(manufacturer: StringName, w: HullData.Weight) -> String:
 	var f := TARP_DIR % [String(manufacturer), String(TARP_WEIGHT[w])]
-	return f if ResourceLoader.exists(f) else TARP_DIR % ["solari", String(TARP_WEIGHT[w])]
+	return f if ResourceLoader.exists(f) else TARP_DIR % ["thalpyr", String(TARP_WEIGHT[w])]
 
 
 ## Where the band's words tie to this berth: the hull's middle at its posts' feet.

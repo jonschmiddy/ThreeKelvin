@@ -22,7 +22,7 @@ other's money. The kit still carries the number, as the cost is three bytes.
 ## Card plan
 
 Where the name, the facts, the hold and the ship go, for any card size and any hold
-from 4 x 2 to 6 x 6 (hold sizes are changing, Dec 2: Korvan and Solari lose a row,
+from 4 x 2 to 6 x 6 (hold sizes are changing, Dec 2: Korvan and Thalpyr lose a row,
 Probate is being chosen between 4 x 3..6 x 5 and 4 x 4..6 x 6).
 
 Two arrangements are tried at every hold cell size from 20 px down to 6: BAND (the name

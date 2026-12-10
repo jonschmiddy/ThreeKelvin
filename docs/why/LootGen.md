@@ -51,7 +51,7 @@ Above `static func hull_pool() -> Array[HullData]:`:
 The frames a derelict or a yard can offer in this run: the three unbranded
 salvage frames always, and every manufacturer's three that `can_appear`.
 It drew from all of `DB.hull_frames` -- every manufacturer's, whatever was
-switched on or unlocked -- so a fresh profile met Solari, Probate and Calyx
+switched on or unlocked -- so a fresh profile met Thalpyr, Probate and Calyx
 chassis on the blocks before it could fly any of them. Never empty: the
 salvage frames carry no manufacturer.
 ```
@@ -60,7 +60,7 @@ Jon, Dec 3 ("1A"): a manufacturer's frames also wait for its own hull art
 (`frame_drawn`, `DB.has_own_hulls`), in every mode, developer mode included, so no
 derelict or yard offers a Redline hull in Korvan's borrowed paint. Its modules, guns
 and cards stay in the pool as `can_appear` says. When the active list
-(`DB.ACTIVE_MANUFACTURERS`, Korvan and Solari on Dec 3) already shuts a manufacturer
+(`DB.ACTIVE_MANUFACTURERS`, Korvan and Thalpyr on Dec 3) already shuts a manufacturer
 out this changes nothing; it holds once that list widens. A manufacturer added to
 `DB.HULL_ART` rejoins the hull pool with no other change.
 

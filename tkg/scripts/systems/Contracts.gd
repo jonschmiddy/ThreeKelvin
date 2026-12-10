@@ -454,7 +454,7 @@ const _LINES := {
 			"Bring {N} heat to any Korvan yard.",
 		],
 	},
-	&"solari": {
+	&"thalpyr": {
 		ContractData.Kind.FETCH: [
 			"A Forge part has gone cold at {PLACE}, and we want it back.",
 			"Someone left good hardware at {PLACE}.",

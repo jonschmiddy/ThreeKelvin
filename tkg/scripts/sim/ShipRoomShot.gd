@@ -1,7 +1,7 @@
 extends Node
 
 ## The ship-select rooms as a player meets them, to lay beside the approved films:
-## `room=korvan|solari|old|probate at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
+## `room=korvan|thalpyr|old|probate at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
 ## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md. Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1` `dress=`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
 ## The room's air: `atmos=off` or `atmos=haze:0,metal:100` (`RoomAtmosDials`); `frames=N [from=S]` a still a frame.
 ## `batch=<json>` many clips in one run (`_batch`). `hover=light|medium|heavy [hover_at=S]` points at a ship (the pick light). `hulldbg=1..4`: Korvan's depot lights its hulls with one source switched off (ship_room_korvan.gdshader `dbg`).
@@ -29,8 +29,8 @@ func _run() -> void:
 	var room := Harness.arg("room", "korvan")
 	_dress(Harness.arg("dress"))
 	var cs := await _pick_screen()
-	# Solari's casting bed needs Solari open: a won Korvan flight on the scratch record opens it
-	if room == "solari" and cs != null and not Unlocks.unlocked(&"solari"):
+	# Thalpyr's casting bed needs Thalpyr open: a won Korvan flight on the scratch record opens it
+	if room == "thalpyr" and cs != null and not Unlocks.unlocked(&"thalpyr"):
 		Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM, 0)
 		Run.launched_as = &"korvan"
 		RunHistory.record(RunHistory.Outcome.WON, "ShipRoomShot")
@@ -53,8 +53,8 @@ func _run() -> void:
 	if firm == "" and room == "probate":
 		firm = "probate"
 	cs._select(maxi(0, DB.STARTABLE.find(StringName(firm))) if firm != "" else (0 if room == "korvan" else 1))
-	# (should the record still not open it, its set stands in its room anyway: Solari's, Probate's)
-	if room in ["solari", "probate"] and cs._yard.room.id != StringName(room):
+	# (should the record still not open it, its set stands in its room anyway: Thalpyr's, Probate's)
+	if room in ["thalpyr", "probate"] and cs._yard.room.id != StringName(room):
 		cs._yard.show_set(StringName(room), true, 0)
 	var pick := Harness.arg("pick", "")
 	if pick != "":

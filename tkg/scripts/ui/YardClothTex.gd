@@ -18,7 +18,7 @@ const SPEC := 0.05
 ## Verity B, Cygnet B; Calyx the page's rule from its emblem): rows, the pattern's tone, never offset.
 const PATTERNS := {
 	"korvan": [["#......#", ".#....#.", "..#..#..", "...##...", "........", "........"], 1.0, false],
-	"solari": [["...#....", "...#....", ".##.##..", "...#....", "...#....", "........", "......#.", "........"], 1.0, false],
+	"thalpyr": [["...#....", "...#....", ".##.##..", "...#....", "...#....", "........", "......#.", "........"], 1.0, false],
 	"???": [["#...", ".#..", "..#.", "...#"], 0.935, true],
 	"probate": [["...#....", "..#.#...", ".#...#..", "...#....", ".#...#..", "..#.#...", "...#....", "........"], 1.0, false],
 	"redline": [["..##.##.", ".##.##..", "##.##...", "........", "........", "........"], 1.0, false],
@@ -28,7 +28,7 @@ const PATTERNS := {
 ## The hem, border and fringe thread: each manufacturer's accent, two tones (the page's ACCENT).
 const ACCENT := {
 	"korvan": [Color8(224, 136, 46), Color8(150, 86, 26)],
-	"solari": [Color8(184, 64, 26), Color8(118, 38, 14)],
+	"thalpyr": [Color8(184, 64, 26), Color8(118, 38, 14)],
 	"???": [Color8(168, 173, 184), Color8(124, 129, 140)],
 	"probate": [Color8(111, 154, 136), Color8(74, 106, 92)],
 	"redline": [Color8(226, 75, 74), Color8(150, 44, 44)],

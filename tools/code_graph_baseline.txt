@@ -62,7 +62,7 @@ private scripts/ui/GoalLine.gd::_goal_h <- scripts/ui/Ash.gd
 private scripts/ui/Hints.gd::_step_now <- scripts/ui/GoalLine.gd
 private scripts/ui/LabLogin.gd::_fit <- scripts/ui/LabSavers.gd
 private scripts/ui/LabLogin.gd::_ship <- scripts/ui/LabSavers.gd
-private scripts/ui/LabSavers.gd::_painter <- scripts/ui/LabSaversSolari.gd
+private scripts/ui/LabSavers.gd::_painter <- scripts/ui/LabSaversThalpyr.gd
 private scripts/ui/LocalDust.gd::_quad <- scripts/ui/LocalLife.gd
 private scripts/ui/LocalSky.gd::_rect <- scripts/ui/LocalLife.gd
 private scripts/ui/LocalSky.gd::_rel <- scripts/ui/LocalComet.gd

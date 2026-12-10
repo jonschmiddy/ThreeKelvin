@@ -3,7 +3,7 @@ The reasoning behind `tkg/scripts/data/HullParts.gd`; each heading is referenced
 ## Hull parts
 
 Jon, Nov 15: "designate parts of the ship for each type of decision", for the current hulls and every
-future one (the Solari rework among them). An event's choices sit on the parts of your ship that do the
+future one (the Thalpyr rework among them). An event's choices sit on the parts of your ship that do the
 work (`ShipParts`, `ShipChoices`); fractions of the hull's box put them roughly right on most hulls
 but not on the feature (the bridge on a tower, the engines on the nozzles).
 

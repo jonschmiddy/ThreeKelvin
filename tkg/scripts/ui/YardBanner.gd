@@ -24,16 +24,16 @@ const LOCKED_FIELD := Color8(38, 40, 48)
 const LOCKED_INK := Color8(168, 173, 184)
 ## The name on a light field (Verity's, Calyx's) is dark ink; the emblem keeps the manufacturer's colour.
 const DARK_INK := Color8(34, 24, 14)
-## Korvan's grey with orange marks and a trim along its foot; Solari's amber with dark marks (Jon, Nov 24):
+## Korvan's grey with orange marks and a trim along its foot; Thalpyr's amber with dark marks (Jon, Nov 24):
 ## head, mid, foot, ink, outline, trim.
 const MANUFACTURER_CLOTH := {
 	&"korvan": [Color8(126, 132, 142), Color8(106, 112, 122), Color8(86, 90, 98), Color8(224, 136, 46), Color8(20, 22, 26), true],
-	&"solari": [Color8(236, 160, 52), Color8(214, 140, 42), Color8(178, 112, 32), Color8(44, 26, 12), Color8(40, 22, 10), false],
+	&"thalpyr": [Color8(236, 160, 52), Color8(214, 140, 42), Color8(178, 112, 32), Color8(44, 26, 12), Color8(40, 22, 10), false],
 }
 ## The game's emblems (`CardView.draw_emblem`), as rects in mark units, for the cloth's pixels.
 const EMBLEM := {
 	&"korvan": [[-4.5, -5, 9, 2], [-3.5, -1, 7, 2], [-2.5, 3, 5, 2]],
-	&"solari": [[-0.5, -4.5, 1, 9], [-4.5, -0.5, 9, 1], [-1.5, -1.5, 3, 3]],
+	&"thalpyr": [[-0.5, -4.5, 1, 9], [-4.5, -0.5, 9, 1], [-1.5, -1.5, 3, 3]],
 	&"probate": [[-4.5, -4.5, 9, 2], [-3.5, -2.5, 7, 2], [-2.5, -0.5, 5, 2], [-2.5, 2.5, 1, 2], [-0.5, 2.5, 1, 2], [1.5, 2.5, 1, 2]],
 	&"redline": [[-4.5, -1.5, 4, 3], [0.5, -1.5, 4, 3]],
 	&"verity": [[-4.5, -2.5, 9, 2], [-4.5, 0.5, 9, 2]],

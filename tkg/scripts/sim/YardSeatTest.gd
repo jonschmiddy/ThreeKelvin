@@ -8,14 +8,14 @@ const LEVELS := {"unclaimed": MapGen.Development.UNCLAIMED, "outpost": MapGen.De
 	"settlement": MapGen.Development.SETTLEMENT, "city": MapGen.Development.CITY,
 	"capital": MapGen.Development.CAPITAL}
 
-## Solari's light keel drops 11 rows, so the best pair sinks 6; Korvan's Nov 16 light keel
+## Thalpyr's light keel drops 11 rows, so the best pair sinks 6; Korvan's Nov 16 light keel
 ## (x 126-168) sinks its pair 8. Why: docs/why/YardSeatTest.md#sink-limit
 const SINK_MAX := 8
 
 ## Where each tarp's drawn emblem is (centre x, centre y, px a mark unit), measured off the art (Nov 24);
 ## the stencilled ones are `TarpMark.AT`'s. Why: docs/why/TarpMark.md#stencil
 const DRAWN_MARKS := {
-	"solari_light": [90, 54, 3], "solari_medium": [145, 67, 4], "solari_heavy": [154, 81, 5],
+	"thalpyr_light": [90, 54, 3], "thalpyr_medium": [145, 67, 4], "thalpyr_heavy": [154, 81, 5],
 	# (Probate's were drawn in its old brass, kept when its banner went green on Nov 29)
 	"probate_medium": [121, 65, 4, "#b3924e"], "probate_heavy": [150, 78, 5, "#b3924e"],
 	"redline_light": [90, 54, 3], "redline_medium": [61, 63, 4], "redline_heavy": [152, 79, 5],
@@ -139,8 +139,8 @@ func _front() -> void:
 			if not _ok("%s: a tarp on two posts" % tag, s._tarp != null and s._tarp.image != null and s.post_x.size() == 2):
 				continue
 			var path := s._tarp.file
-			_ok("%s: the manufacturer's own tarp, else Solari's (%s)" % [tag, path.get_file()],
-				path.get_file() == "%s_%s.png" % [m, YardStandSet.TARP_WEIGHT[w]] or path.get_file().begins_with("solari_"))
+			_ok("%s: the manufacturer's own tarp, else Thalpyr's (%s)" % [tag, path.get_file()],
+				path.get_file() == "%s_%s.png" % [m, YardStandSet.TARP_WEIGHT[w]] or path.get_file().begins_with("thalpyr_"))
 			_post_rule(s, tag, false)
 			if m != &"korvan":
 				_emblem_on(s, m, tag)

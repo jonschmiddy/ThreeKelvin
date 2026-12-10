@@ -2,7 +2,7 @@ extends Node
 
 ## A manufacturer's three hulls at grades C to S with their guns on (`ShipView`, a passive `MountPoints`),
 ## one still each; `fight` a fight (`weight=`), `hold` its parts as the hold draws them. Windowed
-## (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight] [hold] [manufacturer=solari|probate]`;
+## (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight] [hold] [manufacturer=thalpyr|probate]`;
 ## `ids=beam,slug,torch` instead: each on the medium's top and belly mount, and a Korvan still;
 ## `ids=... every`: each on every mount of the three hulls at S. Why: docs/why/Database.md#on-ship-guns
 
@@ -12,8 +12,8 @@ const LOADOUT := {
 	HullData.Weight.MEDIUM: [[&"km4", 0], [&"kh20", 1], [&"kh500", 2]],
 	HullData.Weight.HEAVY: [[&"km4", 0], [&"kh40", 1], [&"widow", 2]],
 }
-## Solari's, a weapon on every mount the S grade opens.
-const SOLARI := {
+## Thalpyr's, a weapon on every mount the S grade opens.
+const THALPYR := {
 	HullData.Weight.LIGHT: [[&"emberlance", 0], [&"sparkthrower", 1], [&"sunspot", 2]],
 	HullData.Weight.MEDIUM: [[&"emberlance", 0], [&"sunspot", 1], [&"plasma", 2], [&"sparkthrower", 3]],
 	HullData.Weight.HEAVY: [[&"emberlance", 0], [&"overpressure", 1], [&"heliostat", 2], [&"sunspot", 3], [&"plasma", 4]],
@@ -69,12 +69,12 @@ func _run() -> void:
 		h.verdict("gunsheet")
 		get_tree().quit(h.code())
 		return
-	var loadout: Dictionary = {&"solari": SOLARI, &"probate": PROBATE}.get(_mf, LOADOUT)
+	var loadout: Dictionary = {&"thalpyr": THALPYR, &"probate": PROBATE}.get(_mf, LOADOUT)
 	for w: HullData.Weight in loadout:
 		for t in 4:
 			await _still(bg, w, t, out, _kit(w, t, loadout[w]))
 		# the worst case: on every mount of the top grade, the longest gun it takes
-		if _mf != &"solari":
+		if _mf != &"thalpyr":
 			await _still(bg, w, 3, out, _worst(w), "worst")
 	if "hold" in OS.get_cmdline_user_args():
 		await _hold(bg, out)

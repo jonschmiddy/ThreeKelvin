@@ -837,7 +837,7 @@ both, with no pitch spread. The generator does not make them, so `build.py`'s `H
 
 ## Probate sounds
 
-Dec 7, from an audit of what Probate had against Korvan and Solari. Three Probate attacks fired with no shot:
+Dec 7, from an audit of what Probate had against Korvan and Thalpyr. Three Probate attacks fired with no shot:
 Full Load and Everything Goes take their damage from the scrap pile (`pile_damage`), Empty the Hopper from
 the scrap it spends (`spend_damage`), so `damage` is 0 and the old `c.damage > 0` test let only the card's
 flick through. `_on_card_played` asks `CardData.deals_damage()`, the same test the hand uses to aim a card.

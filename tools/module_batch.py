@@ -86,10 +86,10 @@ BOX = {
     "singing": (40, 40),
 }
 
-## SOLARI (Jon, Oct 15: "Let's do art for these modules and cards"). Same box
+## THALPYR (Jon, Oct 15: "Let's do art for these modules and cards"). Same box
 ## arithmetic. Its own ids, because they snap to a different palette -- see
 ## `module_palette(maker)`.
-SOLARI = {
+THALPYR = {
     "emberlance": (60, 20), "plasma": (60, 20), "ventcan": (60, 20),
     "overpressure": (60, 20), "heliostat": (80, 20), "sparkthrower": (40, 20),
     "sunspot": (40, 40),
@@ -101,9 +101,9 @@ SOLARI = {
     "mirrorarray": (40, 20), "heliograph": (20, 20), "incinerator": (20, 20),
     "bleedvalve": (20, 20),
 }
-BOX.update(SOLARI)
-## The Solari hull's own colours: the white heat-shield tile ramp and the brass.
-SOLARI_PALETTE = os.path.join("tkg", "art", "hull_templates", "palette_solari.png")
+BOX.update(THALPYR)
+## The Thalpyr hull's own colours: the white heat-shield tile ramp and the brass.
+THALPYR_PALETTE = os.path.join("tkg", "art", "hull_templates", "palette_thalpyr.png")
 
 
 ## Probe ids from a wide round -- `cs01`..`cs20`, `gn01`..`gn20`. They are not
@@ -126,7 +126,7 @@ def box_for(mid):
 
 def maker_of(mid):
     base = mid if mid in BOX else mid.rsplit("_", 1)[0]
-    return "solari" if base in SOLARI else "korvan"
+    return "thalpyr" if base in THALPYR else "korvan"
 
 
 def module_palette(cold_only=False, maker="korvan"):
@@ -157,18 +157,18 @@ def module_palette(cold_only=False, maker="korvan"):
                 continue
             if c not in seen:
                 seen.append(c)
-    # SOLARI SNAPS TO ITS OWN TILE AND BRASS, not to Korvan's. Its cream tile is
+    # THALPYR SNAPS TO ITS OWN TILE AND BRASS, not to Korvan's. Its cream tile is
     # "warm" by is_warm (red over blue), so on Korvan's palette it would land
     # on an amber accent and the white heat-shield would come out orange.
-    if maker == "solari":
+    if maker == "thalpyr":
         from PIL import Image
-        im = Image.open(SOLARI_PALETTE).convert("RGBA")
+        im = Image.open(THALPYR_PALETTE).convert("RGBA")
         sol = []
         for c in im.getdata():
             if c[3] and c[:3] not in sol:
                 sol.append(c[:3])
         # And Korvan's cold steel ramp, whole: with only its darks, every grey
-        # fitting on a Solari part snapped to the one blue (the hull's window
+        # fitting on a Thalpyr part snapped to the one blue (the hull's window
         # glass) and came out blue.
         return sol + [c for c in seen if not is_warm(c) and c not in sol]
     return seen
@@ -246,9 +246,9 @@ def main(argv):
         indir, outdir = argv[1], argv[2]
         if not os.path.isdir(outdir):
             os.makedirs(outdir)
-        pals = {m: module_palette(maker=m) for m in ("korvan", "solari")}
-        print("palette: %d colours from %d accepted modules; solari %d"
-              % (len(pals["korvan"]), len(ACCEPTED), len(pals["solari"])))
+        pals = {m: module_palette(maker=m) for m in ("korvan", "thalpyr")}
+        print("palette: %d colours from %d accepted modules; thalpyr %d"
+              % (len(pals["korvan"]), len(ACCEPTED), len(pals["thalpyr"])))
         for f in sorted(os.listdir(indir)):
             if not f.endswith(".png"):
                 continue

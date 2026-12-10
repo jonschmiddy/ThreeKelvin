@@ -7,14 +7,14 @@ extends RefCounted
 ## Why: docs/why/RoomAtmos.md#one-kit
 
 ## Jon's values (Dec 4 evening) for haze, metal, dust and steam, his Dec 5 cuts and swaps (Korvan's embers and
-## the kit's sparks, Solari's dust, the Old hangar's metal and sparks; Probate's and Old's embers become slag and
+## the kit's sparks, Thalpyr's dust, the Old hangar's metal and sparks; Probate's and Old's embers become slag and
 ## rust), the new layers near 50 for the levels page, then every room at his picks there (wake 0 in all four).
 ## Why: docs/why/RoomAtmos.md#dec-5-picks
 const DIALS := {
 	&"korvan": {haze = 50, metal = 0, dust = 100, steam = 0, embers = 0, sparks = 0, shimmer = 100, shade = 100, mist = 50,
 		plate = 0, wet = 50, drips = 50, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 50, slag = 0, rust = 0,
 		wake = 0, shadows = 0, flash = 0, crane = 0, shake = 50, screens = 0, door = 0},
-	&"solari": {haze = 50, metal = 100, dust = 0, steam = 100, embers = 100, sparks = 0, shimmer = 100, shade = 100,
+	&"thalpyr": {haze = 50, metal = 100, dust = 0, steam = 100, embers = 100, sparks = 0, shimmer = 100, shade = 100,
 		mist = 100, plate = 0, wet = 0, drips = 0, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 50, slag = 0,
 		rust = 0, wake = 0, shadows = 0, flash = 0, crane = 0, shake = 0, screens = 0, door = 0},
 	&"probate": {haze = 50, metal = 100, dust = 100, steam = 100, embers = 0, sparks = 0, shimmer = 100, shade = 100,
@@ -80,7 +80,7 @@ const SCENES := {
 			Vector4(640, 430, 18, 4)],
 		drips = [Vector3(322, -8, 374), Vector3(211, -8, 453), Vector3(636, -8, 430)],
 	},
-	&"solari": {
+	&"thalpyr": {
 		foot = 211, tint = Color(0.92, 0.64, 0.40), mist = Color(0.50, 0.34, 0.22), steam = Color(0.86, 0.74, 0.62),
 		embers = &"rise", ember = Color(1.0, 0.55, 0.20), spark = Color(1.0, 0.80, 0.45),
 		lamps = [

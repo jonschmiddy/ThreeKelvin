@@ -228,7 +228,7 @@ This is the dial for together-or-apart, and it is continuous rather than a vote.
 
 At four ships the summed signature is the point. A full party flying nose to tail is the loudest object in the sector.
 
-**Chassis choice is the party role, and no new stats are needed.** `HullData` already carries signed `sensors` and `stealth`, and its own header notes Solari runs negative on stealth because a ship that hot cannot hide. Redline light hulls see far, run cold and scout. Korvan heavy hulls are loud and half blind and hold the line. Weight class becomes party composition for free.
+**Chassis choice is the party role, and no new stats are needed.** `HullData` already carries signed `sensors` and `stealth`, and its own header notes Thalpyr runs negative on stealth because a ship that hot cannot hide. Redline light hulls see far, run cold and scout. Korvan heavy hulls are loud and half blind and hold the line. Weight class becomes party composition for free.
 
 ### ~~Two doors on every contact~~ — REJECTED
 

@@ -41,7 +41,7 @@ const SPOTS := {
 		flank = Vector2i(242, 119),
 		plating = Vector2i(307, 107),
 	},
-	"solari/hull_light_zero": {
+	"thalpyr/hull_light_zero": {
 		bow = Vector2i(262, 78),
 		bridge = Vector2i(132, 19),
 		guns = Vector2i(142, 23),
@@ -85,7 +85,7 @@ const SPOTS := {
 		flank = Vector2i(250, 108),
 		plating = Vector2i(330, 90),
 	},
-	"solari/hull_medium_zero": {
+	"thalpyr/hull_medium_zero": {
 		bow = Vector2i(318, 92),
 		bridge = Vector2i(189, 19),
 		guns = Vector2i(190, 12),
@@ -96,7 +96,7 @@ const SPOTS := {
 		flank = Vector2i(200, 96),
 		plating = Vector2i(254, 79),
 	},
-	"solari/hull_heavy_zero": {
+	"thalpyr/hull_heavy_zero": {
 		bow = Vector2i(386, 97),
 		bridge = Vector2i(237, 24),
 		guns = Vector2i(243, 17),

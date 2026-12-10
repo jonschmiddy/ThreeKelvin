@@ -60,7 +60,7 @@ was run whole for this update and passes with `81e2088`; see the health check
 below.
 
 **Since then (Oct 20):** `SaveGame VERSION 33`, `OptionTable` 135 rows,
-`ACTIVE_MANUFACTURERS` is `[korvan, solari]` (Oct 17). `CHANGELOG.md` at the repo
+`ACTIVE_MANUFACTURERS` is `[korvan, thalpyr]` (Oct 17). `CHANGELOG.md` at the repo
 root says what 0.1.0-alpha.1 holds, and `HANDOFF.md` what is open.
 
 ### ▸ HEALTH CHECK — 2026-10-14
@@ -601,7 +601,7 @@ Goals right; the mechanisms mostly did not survive measurement.
 ### The heat framing, corrected
 
 **Korvan run cold. That is the plan.** All three heat-scaling cards belong to
-Solari, who are 7/40 authored and not in `ACTIVE_MANUFACTURERS`.
+Thalpyr, who are 7/40 authored and not in `ACTIVE_MANUFACTURERS`.
 
 ---
 

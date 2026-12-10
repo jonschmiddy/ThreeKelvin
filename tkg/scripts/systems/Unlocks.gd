@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Each manufacturer unlocks by winning with the one before; order follows `DB.STARTABLE`.
 const CHAIN: Array[StringName] = [
-	&"korvan", &"solari", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
+	&"korvan", &"thalpyr", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
 ]
 
 ## The manufacturer you must win with to earn this one, or empty for the first.

@@ -101,7 +101,7 @@ func _party_of_three(port: int) -> Array:
 	var a := _peer("a")
 	a.join_party(code, "Ash", &"korvan", DirectTransport.new())
 	var b := _peer("b")
-	b.join_party(code, "Bo", &"solari", DirectTransport.new())
+	b.join_party(code, "Bo", &"thalpyr", DirectTransport.new())
 	var seated := await _wait_until(func() -> bool:
 		return host.party_size() == 3 and a.party_size() == 3 and b.party_size() == 3, 5.0)
 	if not _ok("three ships in the party", seated):

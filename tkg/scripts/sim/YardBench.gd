@@ -166,7 +166,7 @@ func _profile_select(m: StringName) -> void:
 ## What a click costs: each banner, then each ship picked and pointed at.
 func _clicks() -> void:
 	if OS.get_cmdline_user_args().has("profile"):
-		for m: StringName in [&"korvan", &"solari"]:
+		for m: StringName in [&"korvan", &"thalpyr"]:
 			for w: HullData.Weight in [HullData.Weight.HEAVY, HullData.Weight.LIGHT]:
 				var h := DB.at_tier(DB.hull_for(m, w), 0)
 				var u0 := Time.get_ticks_usec()
@@ -187,7 +187,7 @@ func _clicks() -> void:
 			_cs._show_band()
 			print("    _show_band %d: %.1f ms" % [w, (Time.get_ticks_usec() - u) / 1000.0])
 		await _profile_select(&"korvan")
-		await _profile_select(&"solari")
+		await _profile_select(&"thalpyr")
 	for i in DB.STARTABLE.size() + 1:
 		var u := Time.get_ticks_usec()
 		_cs._select(i % DB.STARTABLE.size())

@@ -10,7 +10,7 @@ const KEPT: Array[String] = ["B", "1", "2", "3", "4", "5", "6"]
 ## Each owner's own three (&"" an independent lab).
 const OWN := {
 	&"korvan": ["K1", "K2", "K3"],
-	&"solari": ["SOL1", "SOL2", "SOL3"],
+	&"thalpyr": ["SOL1", "SOL2", "SOL3"],
 	&"probate": ["P1", "P2", "P3"],
 	&"redline": ["R1", "R2", "R3"],
 	&"cygnet": ["C1", "C2", "C3"],
@@ -134,16 +134,16 @@ func paint(style: String) -> void:
 		"I3":
 			_paint_i3()
 		_:
-			_solari().paint(style)
+			_thalpyr().paint(style)
 
 
-## The Solari Forge's own savers (`LabSaversSolari`).
-var _sol: LabSaversSolari = null
+## The Thalpyr Forge's own savers (`LabSaversThalpyr`).
+var _sol: LabSaversThalpyr = null
 
 
-func _solari() -> LabSaversSolari:
+func _thalpyr() -> LabSaversThalpyr:
 	if _sol == null:
-		_sol = LabSaversSolari.new(self)
+		_sol = LabSaversThalpyr.new(self)
 	return _sol
 
 
@@ -197,7 +197,7 @@ func step(delta: float, style: String) -> void:
 			# the drift slows to a crawl while pointed at
 			_i2_last = lerpf(_i2_last, 1.0 if resting else 0.12, 1.0 - exp(-delta * 3.0))
 			_i2_t += delta * _i2_last
-	_solari().step(delta, style)
+	_thalpyr().step(delta, style)
 
 
 var _s2_last := 1.0
@@ -802,8 +802,8 @@ func _paint_1() -> void:
 			var bp := _painter()
 			if style == "heat":
 				# the Forge draws its star in the heat ramp
-				bp._dither_ring(g, sun.x, sun.y, 4, 9, _solari()._heat(0.55, 0.6 * dim), 0.9 + 0.1 * sin(tr * 3.0))
-				bp._disc(g, int(sun.x), int(sun.y), 3, _solari()._heat(0.85, dim))
+				bp._dither_ring(g, sun.x, sun.y, 4, 9, _thalpyr()._heat(0.55, 0.6 * dim), 0.9 + 0.1 * sin(tr * 3.0))
+				bp._disc(g, int(sun.x), int(sun.y), 3, _thalpyr()._heat(0.85, dim))
 			else:
 				bp._dither_ring(g, sun.x, sun.y, 4, 9, LabBoard.mixc(LabBoard.BG, col, 0.45 * dim), 0.9 + 0.1 * sin(tr * 3.0))
 				bp._disc(g, int(sun.x), int(sun.y), 3, LabBoard.mixc(LabBoard.BG, col, dim))
@@ -1160,7 +1160,7 @@ func _paint_2() -> void:
 			var hh := maxi(1, int(float(bh) * clampf(shape * (0.7 + 0.3 * noise(tick, i)), 0.0, 1.0)))
 			var bc := ink(0.75 if i % 4 != 2 else 0.95)
 			if bool(dz.s2_heat):
-				bc = _solari()._heat(0.35 + 0.6 * float(hh) / float(bh), 1.0)
+				bc = _thalpyr()._heat(0.35 + 0.6 * float(hh) / float(bh), 1.0)
 			elif sa:
 				bc = acc(0.75 if i % 4 != 2 else 0.95)
 			g.draw_rect(Rect2(cx0 + i * 4, y + bh - hh, 3, hh), bc)
@@ -1616,7 +1616,7 @@ func _s4_hull(art: Dictionary, ox: int, oy: int, sweep: int, dim: float = 1.0) -
 
 ## What the owner's callout adds after a part's slot (`LabSaverDress.s4_tag`),
 ## from the part itself: Korvan's navy stores number on its own parts, the heat
-## a Solari part's hottest card runs, the scrap Probate would pay, what a
+## a Thalpyr part's hottest card runs, the scrap Probate would pay, what a
 ## part heals; "" for nothing.
 func _s4_tag(m: ModuleData, kind: String) -> String:
 	match kind:
@@ -1624,7 +1624,7 @@ func _s4_tag(m: ModuleData, kind: String) -> String:
 			if m.manufacturer == &"korvan":
 				return "NAVY NO. %04d" % (absi(hash(String(m.id))) % 9000 + 1000)
 		"heat":
-			if m.manufacturer == &"solari":
+			if m.manufacturer == &"thalpyr":
 				var ht := 0
 				for c: CardData in m.cards:
 					ht = maxi(ht, c.heat)
@@ -1847,11 +1847,11 @@ func _paint_6() -> void:
 	var core_b := LabBoard.mixc(LabBoard.BG, LabBoard.NEXT, 0.75 * dim)
 	if bool(dz.s6_heat):
 		# the Forge's disc in its heat ramp, the core white hot
-		dark = _solari()._heat(0.3, dim)
-		mid = _solari()._heat(0.48, dim)
-		lite = _solari()._heat(0.66, dim)
-		core_a = _solari()._heat(1.0, dim)
-		core_b = _solari()._heat(0.85, dim)
+		dark = _thalpyr()._heat(0.3, dim)
+		mid = _thalpyr()._heat(0.48, dim)
+		lite = _thalpyr()._heat(0.66, dim)
+		core_a = _thalpyr()._heat(1.0, dim)
+		core_b = _thalpyr()._heat(0.85, dim)
 	if dz.s6_core != null:
 		core_a = LabBoard.mixc(LabBoard.BG, dz.s6_core as Color, 0.95 * dim)
 		core_b = LabBoard.mixc(LabBoard.BG, dz.s6_core as Color, 0.7 * dim)
@@ -3277,7 +3277,7 @@ func _r3_heat(t: float) -> float:
 	return v
 
 
-## R3, redrawn (critic pass, Nov 7): the strip chart it was matched Solari's
+## R3, redrawn (critic pass, Nov 7): the strip chart it was matched Thalpyr's
 ## Margin Test (a heat trace under a limit line), so the bench is a picture
 ## now. The drive hangs nozzle down over the blast pit; its plume runs past
 ## the red RATED line every seven seconds, and the line is cut where the plume

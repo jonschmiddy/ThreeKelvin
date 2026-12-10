@@ -2,7 +2,7 @@ The reasoning behind `tkg/scripts/sim/ArtCheck.gd`, moved out of the code verbat
 
 ## Coverage gate
 
-Above `const MANUFACTURERS: Array[StringName] = [&"korvan", &"", &"solari"]`:
+Above `const MANUFACTURERS: Array[StringName] = [&"korvan", &"", &"thalpyr"]`:
 
 ```text
 What still has no art, and what has art of the wrong size:

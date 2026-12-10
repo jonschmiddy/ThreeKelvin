@@ -8,7 +8,7 @@ Every part in `PARTS` (drawing key to module id) is installed. Writes, for each:
     art/sprites/modules/hold/<id>.png   the hold's picture, cells x 40, ink clear of the edge
     art/sprites/modules/<id>.png        the 20 px a cell sprite (shelf, cutaway, ship loss)
 and for a gun, through `ship_guns.install(..., keep_others=True)`, its on-ship top and belly
-pictures beside Korvan's and Solari's, which then also remakes the manufacturer yard guns.
+pictures beside Korvan's and Thalpyr's, which then also remakes the manufacturer yard guns.
 Every picture is SHRUNK from the big drawing, never redrawn (Jon, Nov 19: hold icons need
 big drawings): an area shrink on premultiplied colour, hard alpha, each pixel the drawing's
 own nearest colour so the weld glow and the green LEDs survive, a light pixel on the

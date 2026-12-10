@@ -71,7 +71,7 @@ older than what was drawn over that pixel since, which left specks moving in the
 - The near and mid motes and the shaken dust are in `above`: over the tarps and under the banners, so they pass
   behind the banners with no masking (the film masked the banner's silhouette by hand, A12).
 - Overlapping motes: the film kept the brighter; here the later one is drawn. They rarely overlap.
-- The shaken dust starts at Solari's tarps' tops (the film's). Another manufacturer's tarp is the same size with a
+- The shaken dust starts at Thalpyr's tarps' tops (the film's). Another manufacturer's tarp is the same size with a
   slightly different top edge, so its dust may start a pixel or two off the cloth.
 
 ## hoses
@@ -94,7 +94,7 @@ strap pulling up as the gust peaks. Each pixel takes the field's offset in whole
 toward the lamp by the billow's slope (inside the cloth only, held to +-18 %, and to the cloth's own lightest and
 darkest). The tarp's box never moves: only cloth inside its hold field ripples.
 
-`export.py` writes each manufacturer's tarp, dusted as the film dusted Solari's (`old7.dusty_tarp`), padded 6 px each
+`export.py` writes each manufacturer's tarp, dusted as the film dusted Thalpyr's (`old7.dusty_tarp`), padded 6 px each
 side and below, with the hold field (weight, loose-end share, strap pull, drape depth) and the cloth's phases and
 lightness range in rows under it. `YardStandSet.Tarp.set_wind` draws that texture, and the room's tarp material
 works the field out per pixel each frame.

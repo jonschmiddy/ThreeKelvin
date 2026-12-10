@@ -53,7 +53,7 @@ func _handed_out(cs: ChassisSelect) -> void:
 ## A worker's bake is the main thread's, byte for byte, with three manufacturers baking at once.
 func _same_bakes() -> void:
 	var hulls: Array[HullData] = []
-	for m: StringName in [&"solari", &"redline", &"calyx", &"korvan"]:
+	for m: StringName in [&"thalpyr", &"redline", &"calyx", &"korvan"]:
 		hulls.append(DB.at_tier(DB.hull_for(m, HullData.Weight.HEAVY), 1))
 	# (a seed of its own each: Redline's and Calyx's heavies wear Korvan's picture)
 	var seed_of := func(x: HullData) -> int: return 9100 + absi(hash(x.manufacturer)) % 1000
@@ -71,11 +71,11 @@ func _same_bakes() -> void:
 			got != null and got.get_size() == want.get_size() and got.get_data() == want.get_data())
 
 
-## A Solari bake whose picture up to the marks was kept for the session is a fresh bake, byte for
+## A Thalpyr bake whose picture up to the marks was kept for the session is a fresh bake, byte for
 ## byte, for a new seed as for the first (docs/why/HullGrade.md#held-for-the-session).
 func _held_same() -> void:
 	for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.HEAVY]:
-		var x := DB.at_tier(DB.hull_for(&"solari", w), 0)
+		var x := DB.at_tier(DB.hull_for(&"thalpyr", w), 0)
 		var key := HullGrade.key_for(x)
 		if key == "":
 			continue

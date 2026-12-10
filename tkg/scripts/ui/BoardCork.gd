@@ -192,7 +192,7 @@ const POOL := [
 	{"k": "calendar", "s": Vector2(100, 112), "t": "JUNE", "x": 17, "o": 21, "n": "PAY DAY"},
 
 	# safety
-	{"k": "safety", "s": Vector2(102, 116), "t": "DANGER", "l": ["HIGH HEAT", "SOLARI LINE", "DO NOT TOUCH"]},
+	{"k": "safety", "s": Vector2(102, 116), "t": "DANGER", "l": ["HIGH HEAT", "THALPYR LINE", "DO NOT TOUCH"]},
 	{"k": "safety", "s": Vector2(102, 116), "t": "CAUTION", "l": ["AIRLOCK", "CHECK YOUR", "HELMET"]},
 	{"k": "safety", "s": Vector2(102, 116), "t": "WARNING", "l": ["THE SWARM", "IS NOT", "A PET"]},
 	{"k": "safety", "s": Vector2(106, 116), "t": "RECALL", "l": ["CYGNET DRONE 7", "MAY FOLLOW", "YOU HOME"], "c": WHITE, "tc": RED},

@@ -25,7 +25,7 @@ const LIST := [
 			"We have comets now. Go chase them.",
 			"New fight music.",
 			"Lots of fixes, mostly in co-op.",
-			"New manufacturers: Solari and Probate.",
+			"New manufacturers: Thalpyr and Probate.",
 		],
 	},
 	{

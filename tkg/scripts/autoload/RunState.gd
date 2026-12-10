@@ -1155,7 +1155,7 @@ func attr_maneuver(bare: bool = false) -> int:
 	# 0.5 on initiative, so half a pip is one whole point of an int field.
 	return maxi(0, int(round(dodge(bare) * 23.0 + initiative(bare) * 0.5 + 1.5)))
 
-## Capacity weighs most and a floor is subtracted, so hulls spread out and only Solari reads 6.
+## Capacity weighs most and a floor is subtracted, so hulls spread out and only Thalpyr reads 6.
 ## Why: docs/why/RunState.md#thermal
 const THERMAL_FLOOR := 8.0
 

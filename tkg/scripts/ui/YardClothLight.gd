@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Korvan's ceiling cone lamps (its top tubes' centres), just in front of the gantry.
 const TOP_TUBES: Array[int] = [22, 102, 180, 263, 352, 401, 451, 503, 560, 615, 675, 734, 800, 860, 919]
-## Solari's furnace rings in the wall behind every tap, and each one's flicker phase.
+## Thalpyr's furnace rings in the wall behind every tap, and each one's flicker phase.
 const TAP_Y: Array[int] = [101, 102, 100, 101, 101, 101]
 const TAP_FIRE: Array[float] = [3.9, 0.0, 1.7, 2.9, 0.8, 2.3]
 ## The Old hangar's one sodium lamp.
@@ -76,13 +76,13 @@ static func _dir(d: Vector3, col: Vector3, pw: float, wrap: float) -> Light:
 static func room(id: StringName) -> Room:
 	var r := Room.new()
 	match id:
-		&"solari":
+		&"thalpyr":
 			r.target = 0.72
 			r.shadow = 0.2
 			r.amb = Vector3(0.26, 0.20, 0.16)
 			r.contact = true
-			for i in ShipRoomSolariCycle.TAPS.size():
-				var L := _pt(Vector3(ShipRoomSolariCycle.TAPS[i], TAP_Y[i], -16),
+			for i in ShipRoomThalpyrCycle.TAPS.size():
+				var L := _pt(Vector3(ShipRoomThalpyrCycle.TAPS[i], TAP_Y[i], -16),
 					Vector3(1.0, 0.6, 0.28) if i % 2 else Vector3(1.0, 0.58, 0.26), 1.6, 70, 0.5)
 				L.trans = 0.1
 				L.rim = 2.4

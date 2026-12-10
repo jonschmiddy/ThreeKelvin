@@ -103,7 +103,7 @@ closer to the heat you just generated**, which is the intended effect — the bu
 now measures what you actually did rather than what survived a free refund.
 
 Do not compensate by softening overheat. It is deliberately a linear 1:1 hull
-burn with no cliff and no cap, and Solari's 5-set halving it is a set bonus that
+burn with no cliff and no cap, and Thalpyr's 5-set halving it is a set bonus that
 should stay meaningful.
 
 ---

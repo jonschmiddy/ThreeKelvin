@@ -246,7 +246,7 @@ and only if it charges.
 Four cards failed it when this was written, and every one was a gun whose
 own flavour said ballistic: a rotary cannon, a three-barrel ripsaw and both
 cards off the KH-500. They cost the manufacturer the one advantage it has — a
-Korvan gun that heats you up is a worse Solari gun.
+Korvan gun that heats you up is a worse Thalpyr gun.
 
 ARMOUR IS EXEMPT AND HOT BY THE SAME LINE. Bulwark and Bulkhead pay heat to
 hold a plate up, which is the other half of the sentence.

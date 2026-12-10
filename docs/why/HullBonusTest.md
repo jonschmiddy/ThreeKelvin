@@ -11,7 +11,7 @@ checks, which were not set bonuses, moved here.
 
 - **The texts** are pinned to their constants (`Combat.HOLD_FIRE`,
   `HOARD_PER`, `HOARD_MAX`), both new perks are `own` (no derelict rolls them),
-  and `DB.hull_bonus` names Korvan's, Solari's and Probate's and nothing for the
+  and `DB.hull_bonus` names Korvan's, Thalpyr's and Probate's and nothing for the
   unmade four. No manufacturer carries set text any more, and a banner's
   hover (`Widgets.manufacturer_readout`) reads HULLS and the bonus where the
   set lines were, with the wrapped text joined back before it is compared.

@@ -17,7 +17,7 @@ extends Resource
 @export var charge_turns: int = 0       ## fires automatically after N turns
 @export var heat_scale: int = 0         ## +1 damage per N current heat
 @export var damage_equals_heat: bool = false
-## Heat over the cap is a cost elsewhere; here it is Solari's trigger.
+## Heat over the cap is a cost elsewhere; here it is Thalpyr's trigger.
 @export var flashpoint: int = 0
 @export var adapt: int = 0              ## permanently grows this combat
 

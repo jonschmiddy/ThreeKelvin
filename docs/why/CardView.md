@@ -339,7 +339,7 @@ Inside `_banner()`, above `_emblem(Vector2(b.position.x + b.size.x * 0.5,`:
 ```text
 Centred on the energy gem's row, not on the banner's own.
 
-Z_ENERGY runs y 3 to 16, so a centre of 9 puts the tallest marks — Solari's
+Z_ENERGY runs y 3 to 16, so a centre of 9 puts the tallest marks — Thalpyr's
 rays, Calyx's cross — at exactly 3 to 16 as well. The manufacturer and the cost
 then share one horizontal line across the top of the card, which is the
 line the eye starts on.

@@ -38,7 +38,7 @@ const OWNERS := {
 		],
 		s6_route = true, s6_disc = true,
 	},
-	&"solari": {
+	&"thalpyr": {
 		acc = Color("#ef9f27"),
 		b_hub = true, b_pulse = true,
 		s1_cross = true, s1_style = "heat",
@@ -47,7 +47,7 @@ const OWNERS := {
 		s3_acc = true,
 		s4_tag = "heat", s4_acc = true, s4_own = true,
 		s5 = [
-			["big", "NOW HIRING", "FURNACE HANDS.", "ASK AT ANY SOLARI LAB."],
+			["big", "NOW HIRING", "FURNACE HANDS.", "ASK AT ANY THALPYR LAB."],
 			["big", "RUN HOT.", "HIT HARDER.", "MORE DAMAGE FOR EVERY FEW HEAT."],
 			["big", "MELTDOWN", "OVERHEAT BURNS YOU.", "IT BURNS EVERY ENEMY TOO."],
 			["big", "ON EVERY HULL", "WE BUILD.", "NO PARTS NEEDED."],

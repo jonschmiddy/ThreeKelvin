@@ -1,1 +1,1 @@
-- **Changed** — The Probate Combine is now Probate Salvage.
+- **Changed** — Solari is now Thalpyr Forge, and The Probate Combine is now Probate Salvage.

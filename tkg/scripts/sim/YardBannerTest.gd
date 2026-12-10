@@ -6,7 +6,7 @@ extends Node
 ## manufacturer's own foot, its tails parted, and a chosen one's others dimmed (Jon, Dec 9). Why: docs/why/YardBanner.md#centred,
 ## docs/why/YardBanner.md#chains, docs/why/YardBanner.md#rig-light, docs/why/YardBanner.md#feet, docs/why/YardBanner.md#chosen
 
-const ROOMS: Array[StringName] = [&"korvan", &"solari", &"probate", &"old"]
+const ROOMS: Array[StringName] = [&"korvan", &"thalpyr", &"probate", &"old"]
 const OLD := "res://art/sprites/station/shiprooms/old/"
 ## Window sizes a player runs at (the shell's whole-number scale and centring, `GameShell._fit`).
 const WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440),

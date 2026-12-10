@@ -596,7 +596,7 @@ func _check_layouts() -> void:
 
 ## THE HULL'S PERKS, ONE ROW EACH (Jon's B, Dec 6): name left, source right (`Widgets.perk_source`), the rule the
 ## row's own hover and nowhere else (Jon, Dec 9), MALFUNCTIONS kept; the freed height in three equal gaps, no hole
-## under DONE; Korvan's light C to heavy S, Solari's heavy S, Probate's heavy A and S, a malfunction lodged in each;
+## under DONE; Korvan's light C to heavy S, Thalpyr's heavy S, Probate's heavy A and S, a malfunction lodged in each;
 ## nothing on the left panel over anything else and DONE on screen. Why: docs/why/ShipScreen.md#perk-corner
 func _check_perk_rows() -> void:
 	# (the last three at LOCAL's own height, 491, as `CutawayShot` prints it; headless type sets a line taller, so the
@@ -606,7 +606,7 @@ func _check_perk_rows() -> void:
 			["medium A", HullData.Weight.MEDIUM, 2, &"korvan", 459, CutawayView.GAP_MIN + 2],
 			["heavy C", HullData.Weight.HEAVY, 0, &"korvan", 459, CutawayView.GAP_MIN + 2],
 			["heavy S", HullData.Weight.HEAVY, 3, &"korvan", 459, 5],
-			["solari heavy S", HullData.Weight.HEAVY, 3, &"solari", 491, CutawayView.GAP_MIN + 2],
+			["thalpyr heavy S", HullData.Weight.HEAVY, 3, &"thalpyr", 491, CutawayView.GAP_MIN + 2],
 			["probate heavy A", HullData.Weight.HEAVY, 2, &"probate", 491, 6],
 			["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491, CutawayView.SCROLL_AT + 1]]:
 		var wname: String = c[0]
@@ -1151,7 +1151,7 @@ func _routine_hover_misses(row: RoutineBox) -> String:
 
 ## A HULL SWAP KEEPS THE ROUTINES (they are the flight computer's) and changes
 ## the perks (they are the hull's): the cutaway open on Korvan's medium with
-## four bought, the ship moved into Solari's heavy, and the panel refreshed by
+## four bought, the ship moved into Thalpyr's heavy, and the panel refreshed by
 ## the swap's own signal.
 func _routines_after_swap() -> void:
 	seed_run(4242)
@@ -1168,8 +1168,8 @@ func _routines_after_swap() -> void:
 	var tip_before := cut._routines.tooltip_text
 	var perks_before := _perk_tips(cut)
 	var line_before := (cut._routines.get_child(0) as Label).text if cut._routines.get_child_count() > 0 else ""
-	var other := DB.hull_for(&"solari", HullData.Weight.HEAVY)
-	if not _ok("a Solari heavy to swap into", other != null):
+	var other := DB.hull_for(&"thalpyr", HullData.Weight.HEAVY)
+	if not _ok("a Thalpyr heavy to swap into", other != null):
 		cut.queue_free()
 		host.queue_free()
 		return
@@ -1184,7 +1184,7 @@ func _routines_after_swap() -> void:
 		names_before.size() == 4 and names_after == names_before and line_after == line_before
 		and line_after == "ROUTINES · 4 OF 9" and cut._routines.tooltip_text == tip_before and miss == "")
 	_ok("and the perks changed with the hull (%s)" % Run.hull.manufacturer,
-		Run.hull.manufacturer == &"solari" and _perk_tips(cut) != perks_before)
+		Run.hull.manufacturer == &"thalpyr" and _perk_tips(cut) != perks_before)
 	cut.queue_free()
 	host.queue_free()
 	await _settle()
@@ -1445,7 +1445,7 @@ func _check_swap_marks() -> void:
 	var swaps_marked := 0
 	var swaps_refused := 0
 	var drops := 0
-	for hull in [[&"korvan", HullData.Weight.LIGHT], [&"solari", HullData.Weight.MEDIUM], [&"redline", HullData.Weight.HEAVY]]:
+	for hull in [[&"korvan", HullData.Weight.LIGHT], [&"thalpyr", HullData.Weight.MEDIUM], [&"redline", HullData.Weight.HEAVY]]:
 		for state in ["roomy", "packed"]:
 			var wname := "%s %s %s" % [hull[0], HullData.weight_name(hull[1]).to_lower(), state]
 			seed_run(4242)

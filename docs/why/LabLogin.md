@@ -10,7 +10,7 @@ the lab fully zoomed out, the screen turns on like normal, has a corpo logo
 or something, and you hover over the screen, it changes to a login type look
 or something, and if you click on the screen the view zooms onto the
 screen"; Nov 7, of the savers: "S:B,1,2,3,4,5,6 OWNER", then all 24 of the
-owners' own: "O:korvan 1,2,3; solari 1,2,3; ...").
+owners' own: "O:korvan 1,2,3; thalpyr 1,2,3; ...").
 
 WHAT IT SHOWS: the station's owner's savers (`LabSavers.list_for`): that
 owner's three plus the seven every lab runs, in its dress

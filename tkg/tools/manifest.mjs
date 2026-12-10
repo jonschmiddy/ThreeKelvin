@@ -73,13 +73,13 @@ function vet(mods) {
   }
 }
 
-const MANUFACTURER_ORDER = ['Korvan Heavy Works','Solari Forge','Probate Salvage',
+const MANUFACTURER_ORDER = ['Korvan Heavy Works','Thalpyr Forge','Probate Salvage',
   'Redline Shipyards','Cygnet Dynamics','Verity Ateliers','Calyx Biosystems','Unbranded'];
-const SHORT = {'Korvan Heavy Works':'Korvan','Solari Forge':'Solari',
+const SHORT = {'Korvan Heavy Works':'Korvan','Thalpyr Forge':'Thalpyr',
   'Probate Salvage':'Probate','Redline Shipyards':'Redline',
   'Cygnet Dynamics':'Cygnet','Verity Ateliers':'Verity',
   'Calyx Biosystems':'Calyx','Unbranded':'Unbranded'};
-const TARGET = {'Korvan Heavy Works':40,'Unbranded':20,'Solari Forge':40,
+const TARGET = {'Korvan Heavy Works':40,'Unbranded':20,'Thalpyr Forge':40,
   'Probate Salvage':40,'Redline Shipyards':40,'Cygnet Dynamics':40,
   'Verity Ateliers':40,'Calyx Biosystems':40};
 // The gauge names as the block prints them. An axis IS a gauge now — THERMAL is
@@ -451,7 +451,7 @@ const CSS = [
 '  --common:#98a0a8; --uncommon:#4fbf82; --rare:#6a9ad4; --epic:#8b4fd4;',
 '  --legendary:#d99b29; --exotic:#e05fa8; --artifact:#e0402e;',
 '  --contraband:#05070a; --contraband-ink:#b9b3a6;',
-'  --korvan:#8ea6c0; --solari:#d98c3a; --probate:#7f8fa8; --redline:#c9584a;',
+'  --korvan:#8ea6c0; --thalpyr:#d98c3a; --probate:#7f8fa8; --redline:#c9584a;',
 '  --cygnet:#5fb2c4; --verity:#c9b06a; --calyx:#7fbf7a; --unbranded:#6d7f95;',
 '  --cell:11px;',
 '}',
@@ -574,7 +574,7 @@ const CSS = [
 '.note b{color:var(--ice)}',
 '.note code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ice)}',
 '.swatch{width:4px;height:14px;display:inline-block;flex:0 0 auto}',
-'.m-korvan{background:var(--korvan)} .m-solari{background:var(--solari)}',
+'.m-korvan{background:var(--korvan)} .m-thalpyr{background:var(--thalpyr)}',
 '.m-probate{background:var(--probate)} .m-redline{background:var(--redline)}',
 '.m-cygnet{background:var(--cygnet)} .m-verity{background:var(--verity)}',
 '.m-calyx{background:var(--calyx)} .m-unbranded{background:var(--unbranded)}',

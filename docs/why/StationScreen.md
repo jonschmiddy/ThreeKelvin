@@ -166,7 +166,7 @@ this is the one you are inside of.
 ONE BANNER PER BERTH, not one for the station. A contested station is held
 by two or three manufacturers, and the header named all of them in a trade
 clause while the rail flew one flag -- so the screen said "GLUT
-SOLARI/CYGNET/KORVAN" and showed a single Solari banner. Flags say it
+THALPYR/CYGNET/KORVAN" and showed a single Thalpyr banner. Flags say it
 without a sentence.
 
 --- the section: the berths, five decks and a berth, down the left
@@ -830,7 +830,7 @@ Inside `_refresh_header()`, above `var note := ""`:
 ONE FACT TO A LINE, at the head of the rail.
 
 It was a sentence across the top of the deck -- "city station · high security
-· danger 5 · glut solari/cygnet" -- which is four separate facts wearing
+· danger 5 · glut thalpyr/cygnet" -- which is four separate facts wearing
 punctuation. Stacked in the rail's head they read as what they are, and the
 place's name gets to be a title.
 ```

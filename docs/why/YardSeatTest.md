@@ -23,7 +23,7 @@ the pictures themselves and not off the numbers `_stand` kept:
     hull's mass middle (its opaque pixels' balance, column by column);
   - the two stands one height (Jon: "Why are the stands two different
     heights"), and the hull inside the hall.
-Hulls share pictures (Korvan's and Solari's are their own; every other chassis
+Hulls share pictures (Korvan's and Thalpyr's are their own; every other chassis
 and the salvage frames draw Korvan's), so each picture is stood once and the
 frames drawing it are named beside it.
 ```
@@ -36,7 +36,7 @@ Above `const SINK_MAX := 6`:
 The most rows a hull may be let down past its seat to close a step in its
 belly over a cap: the heavy B on the unclaimed slab takes 5, its lowest
 pixel then 5 rows down the slab's front face, below its front edge (row 7).
-6 since Solari's light (Oct 17): its blade keel drops 11 rows below the
+6 since Thalpyr's light (Oct 17): its blade keel drops 11 rows below the
 stern and the nose, the hull is too short for both caps to stand under the
 keel, and on the unclaimed slab the best pair lets it down 6. Still above
 row 7, so the slab's front edge stays in front of the belly.

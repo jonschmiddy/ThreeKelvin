@@ -37,7 +37,7 @@ func _run() -> void:
 	var tree := get_tree()
 	await tree.process_frame
 	Router.animate_in_harness = true
-	var mk := StringName(Harness.arg("manufacturer", "solari"))
+	var mk := StringName(Harness.arg("manufacturer", "thalpyr"))
 	var wt: HullData.Weight = {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM,
 		"heavy": HullData.Weight.HEAVY}.get(Harness.arg("weight", "medium"), HullData.Weight.MEDIUM)
 	# the win that unlocks it, in the scratch record

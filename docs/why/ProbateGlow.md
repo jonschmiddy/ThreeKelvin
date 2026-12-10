@@ -14,7 +14,7 @@ indicator windows on its engine block and its two lamps (the bar under them, the
 the medium's two amber lenses on its top block, which are drawn unlit and so are lit in the
 game. No hull has a lit screen; the light's dark screen stays dark.
 
-Each light is drawn the way Solari's furnace is: a light map of its pixels and the art's own
+Each light is drawn the way Thalpyr's furnace is: a light map of its pixels and the art's own
 lightness, set to a colour off a ramp of the hull's own warm colours (its lamps and welds, and a
 white-hot top) with a 4x4 Bayer step, plus two rings of its own colour added round it, a
 stepped falloff. On, a light is a fifth brighter than drawn (a lens nearly twice); off, it is

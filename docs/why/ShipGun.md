@@ -1,8 +1,8 @@
 The reasoning behind the on-ship gun pictures (`tkg/scripts/data/ShipGun.gd`, made by `tkg/art/tools/ship_guns.py`); each heading is referenced by a `Why:` line.
 
-## Solari guns
+## Thalpyr guns
 
-Solari's seven guns (Nov 20) are drawn in the hulls' lit bronze: brass highlights, and
+Thalpyr's seven guns (Nov 20) are drawn in the hulls' lit bronze: brass highlights, and
 thin orange glows in coils, muzzles and vents. Two of `ship_guns.py`'s Korvan steps broke
 them, so a gun's entry in the artist's guns.json can turn them off:
 
@@ -15,12 +15,12 @@ them, so a gun's entry in the artist's guns.json can turn them off:
   versions' colorations are really weird and don't make sense".
 
 `ship_guns.py SRC --keep` installs a folder's guns alongside the ones already installed,
-so Solari's guns go in without reinstalling Korvan's from their sources.
+so Thalpyr's guns go in without reinstalling Korvan's from their sources.
 
 ## Manufacturer-drawn yard guns
 
 The three unbranded yard guns (Mining Laser, Slug Thrower, Cutting Torch) stand on any hull,
-so on a Korvan or Solari hull they are drawn in that manufacturer's colours (Jon, Nov 23: pick B of
+so on a Korvan or Thalpyr hull they are drawn in that manufacturer's colours (Jon, Nov 23: pick B of
 A palette map, B map plus manufacturer detail, C PixelLab redraw; the decision sheet in tk-scratch). In play
 the gun stays unbranded: same rules, name, hold icon and card. Only the picture on the hull
 changes.
@@ -28,7 +28,7 @@ changes.
 - `art/tools/manufacturer_guns.py` makes each manufacturer's copy in code from the installed plain gun, at 0
   generations: every pixel goes to the manufacturer's ramp at its own brightness, then the manufacturer's detail
   is drawn at whole pixels. Korvan gets a steel collar, rivets and a hazard stencil in the hull band's
-  colour. Solari gets brass bands, a furnace vent, muzzle soot and a warm lens. The detail is
+  colour. Thalpyr gets brass bands, a furnace vent, muzzle soot and a warm lens. The detail is
   placed per gun (`GEO`) and lit from above on both sides. `ship_guns.py` runs it after every
   install, so the copies follow the plain gun.
 - Each manufacturer's copies sit in their own folder, `art/sprites/guns/<manufacturer>/`, with a `guns.json`
@@ -52,8 +52,8 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
 
 - Every picture is shrunk from the big drawing, never redrawn (Jon, Nov 19, the hold icons). Each
   pixel takes the drawing's own nearest colour (`ship_guns.shrink_own`), so the weld glow and the
-  green LEDs survive the shrink, as Solari's glows did.
-- The guns go through `ship_guns.install(..., keep_others=True)` as Solari's did: `own_colours`
+  green LEDs survive the shrink, as Thalpyr's glows did.
+- The guns go through `ship_guns.install(..., keep_others=True)` as Thalpyr's did: `own_colours`
   and a plain vertical flip for the belly (`relight: false`). Each is scaled to stand as long as
   a Korvan gun of the same cells (0.6 of 52 px a cell). The manifest's mount is the foot's own
   row; the install's anchor is the row past it.
@@ -70,12 +70,12 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
   seat it. Jon, Dec 1: "The blade should sit away from the ships". The cannon is now drawn blade out
   on every mount (`probate_parts.py` BLADE_OUT: the drawing is its belly picture, the top its flip),
   its body on the hull, so the sunk mount, the "seat" option and the pending list are gone.
-- Jon sets the mounts himself (Nov 30) on the Mount Placer he used for Korvan and Solari
+- Jon sets the mounts himself (Nov 30) on the Mount Placer he used for Korvan and Thalpyr
   (`art/tools/mount_placer.py probate`, https://claude.ai/artifact/UwYwoecGpsQc7pZiHanj88). The
   yard guns there wear the manufacturer's paint, and a gun is tinted red where it hangs over air by
   GunOverlapTest's seat rule. The rule's foot is the gun's contact row at the mount (the anchor
   column and one either side): a barrel reaching past the nose is no fault, as Jon approved on
-  Korvan and Solari; the first rule took the whole row and tinted every long gun on a nose. Its saves (db collection `rigs`, or rigging-probate.json) go in through
+  Korvan and Thalpyr; the first rule took the whole row and tinted every long gun on a nose. Its saves (db collection `rigs`, or rigging-probate.json) go in through
   `art/tools/apply_mounts.py SAVED --check`, not `read_rig.py --apply`: Probate's mounts live in
   probate_hulls.py's MOUNTS, which re-splices HULL_MOUNTS, so they are written there (weapons as
   column, side, row) and the seat, mounts and stands tests run after.

@@ -21,7 +21,7 @@ uniform int march = 8;
 uniform vec4 focus = vec4(480.0, 280.0, 470.0, 165.0);
 uniform vec3 mist_col = vec3(0.4);
 uniform float t = 0.0;
-// 1: the mist in two banks at two depths (Solari's), the far one fine and slow, the near one broad
+// 1: the mist in two banks at two depths (Thalpyr's), the far one fine and slow, the near one broad
 uniform float mist_two = 0.0;
 // walkers on the deck parting it: x, feet row, x speed, 0; and how much (the stir dial)
 uniform vec4 wakes[8];

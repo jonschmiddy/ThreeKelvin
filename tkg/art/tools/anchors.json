@@ -1934,7 +1934,7 @@
    ]
   ]
  },
- "solari/hull_light_zero": {
+ "thalpyr/hull_light_zero": {
   "canvas": [
    268,
    92
@@ -2063,7 +2063,7 @@
    ]
   ]
  },
- "solari/hull_medium_zero": {
+ "thalpyr/hull_medium_zero": {
   "canvas": [
    324,
    112
@@ -2192,7 +2192,7 @@
    ]
   ]
  },
- "solari/hull_heavy_zero": {
+ "thalpyr/hull_heavy_zero": {
   "canvas": [
    392,
    140

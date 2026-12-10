@@ -55,7 +55,7 @@ class FlameLayer extends Control:
 	func _draw() -> void:
 		view._draw_flame(self)
 
-## Solari's furnace (`SolariFurnace`) or Probate's welds (`ProbateGlow`), over the hull and under the added light.
+## Thalpyr's furnace (`ThalpyrFurnace`) or Probate's welds (`ProbateGlow`), over the hull and under the added light.
 var _furnace_layer: Control
 
 class FurnaceLayer extends Control:
@@ -294,7 +294,7 @@ func _init() -> void:
 	(_furnace_layer as FurnaceLayer).view = self
 	_furnace_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_furnace_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_furnace_layer.material = SolariFurnace.material()
+	_furnace_layer.material = ThalpyrFurnace.material()
 	_furnace_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_furnace_layer, false, Node.INTERNAL_MODE_FRONT)
 	_flame_layer = FlameLayer.new()
@@ -1561,7 +1561,7 @@ func _draw_lights(ci: CanvasItem) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## This hull's live painted light, or null: Solari's furnace or Probate's welds, with the same gates as its lights.
+## This hull's live painted light, or null: Thalpyr's furnace or Probate's welds, with the same gates as its lights.
 func _furnace() -> RefCounted:
 	var h := _hull()
 	var key := HullGrade.key_for(h)
@@ -1571,8 +1571,8 @@ func _furnace() -> RefCounted:
 	var b := _b()
 	if b != null and b.damage() >= 1.0:
 		return null
-	if key.begins_with("solari/"):
-		return SolariFurnace.of(key, h.sprite)
+	if key.begins_with("thalpyr/"):
+		return ThalpyrFurnace.of(key, h.sprite)
 	if key.begins_with("probate/"):
 		return ProbateGlow.of(key, h.sprite)
 	return null
@@ -1583,9 +1583,9 @@ func _draw_furnace(ci: CanvasItem) -> void:
 	if fu == null:
 		return
 	# the layer's shader is the one this hull's light is drawn with
-	var want: Shader = ProbateGlow.SHADER if fu is ProbateGlow else SolariFurnace.SHADER
+	var want: Shader = ProbateGlow.SHADER if fu is ProbateGlow else ThalpyrFurnace.SHADER
 	if (ci.material as ShaderMaterial).shader != want:
-		ci.material = ProbateGlow.material() if fu is ProbateGlow else SolariFurnace.material()
+		ci.material = ProbateGlow.material() if fu is ProbateGlow else ThalpyrFurnace.material()
 	var h := _hull()
 	var t := shot_clock if shot_clock >= 0.0 else GameClock.now()
 	ci.draw_set_transform(canvas_to_local(Vector2.ZERO), 0.0, Vector2(float(_k), float(_k)))

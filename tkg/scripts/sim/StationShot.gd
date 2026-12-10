@@ -7,7 +7,7 @@ func run(tree: SceneTree) -> void:
 
 	# `manufacturer=none` shows an unheld station; a comma list covers contested berths.
 	# Why: docs/why/StationShot.md#berth-flags
-	var berths: Array[StringName] = [&"solari"]
+	var berths: Array[StringName] = [&"thalpyr"]
 	for a in OS.get_cmdline_user_args():
 		if not (a as String).begins_with("manufacturer="):
 			continue
@@ -210,7 +210,7 @@ func run(tree: SceneTree) -> void:
 			if (ah as String).begins_with("yardhull="):
 				var wt := (ah as String).substr(9).split(":")
 				var weights := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}
-				# (`yardhull=medium:2:solari`: another manufacturer's frame)
+				# (`yardhull=medium:2:thalpyr`: another manufacturer's frame)
 				here.shop_hull = DB.at_tier(DB.hull_for(StringName(wt[2]) if wt.size() > 2 else &"korvan",
 					weights.get(wt[0], HullData.Weight.MEDIUM)), int(wt[1]) if wt.size() > 1 else 2)
 		print("  full: hold %d · shelf %d · hull on the blocks"

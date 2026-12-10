@@ -23,9 +23,9 @@ const HALL_DB := -10.5
 ## Godot's compressor reads 2.08x the dB over its threshold, averaged sample by sample: this ratio is the mixer's
 ## 2:1, and its threshold sits this far over the mixer's RMS one (set by capture). Why: docs/why/HangarSound.md#the-bus
 const COMP_RATIO := 1.3165
-const COMP_DETECT := {&"korvan": 6.0, &"solari": 12.0, &"old": 2.0, &"probate": 6.0}
+const COMP_DETECT := {&"korvan": 6.0, &"thalpyr": 12.0, &"old": 2.0, &"probate": 6.0}
 ## A trim on every room after its capture was measured against its approved mix.
-const LEVEL_TRIM := {&"korvan": -2.3, &"solari": -3.0, &"old": 1.5, &"probate": -4.0}
+const LEVEL_TRIM := {&"korvan": -2.3, &"thalpyr": -3.0, &"old": 1.5, &"probate": -4.0}
 ## How crisp the rooms sound (Jon, Nov 25: "maybe even less muddy"): A the page mixes, B1 a bit crisper, B2
 ## clearly (Jon picked B2, Nov 26); each matched to A. `hangarcrisp=` or settings.cfg `[audio] hangar_crisp` picks one live.
 ## Why: docs/why/HangarSound.md#crispness
@@ -33,9 +33,9 @@ const CRISP := {
 	&"A": {dark_k = 1.0, damp = 0.5, shelf = 0.5, hall_db = 0.0, mud = 0.0, pres = 0.0, air = 0.0,
 		trim = {}},
 	&"B1": {dark_k = 0.93, damp = 0.4, shelf = 0.6, hall_db = -1.0, mud = -1.0, pres = 2.0, air = 2.0,
-		trim = {&"korvan": 0.54, &"solari": 0.58, &"old": 0.45, &"probate": 0.54}},
+		trim = {&"korvan": 0.54, &"thalpyr": 0.58, &"old": 0.45, &"probate": 0.54}},
 	&"B2": {dark_k = 0.85, damp = 0.3, shelf = 0.8, hall_db = -2.0, mud = -2.0, pres = 4.0, air = 4.0,
-		trim = {&"korvan": 0.78, &"solari": 0.79, &"old": 0.81, &"probate": 0.78}},
+		trim = {&"korvan": 0.78, &"thalpyr": 0.79, &"old": 0.81, &"probate": 0.78}},
 }
 const CRISP_DEFAULT := &"B2"
 ## The bus EQ's bands each `CRISP` lift goes on (`AudioEffectEQ21`'s, by index).

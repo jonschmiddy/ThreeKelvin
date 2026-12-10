@@ -1326,7 +1326,7 @@ step "A locked manufacturer appears nowhere"
 # unlocked (win the game once)." Over seeded galaxies, every wreck, kill bag,
 # shelf, yard hull, derelict hull, event part, relic analysis, contract item
 # and the custodian's body: a fresh profile finds Korvan and unbranded only and
-# every roll still rolls something; a Korvan win finds Solari too; developer
+# every roll still rolls something; a Korvan win finds Thalpyr too; developer
 # mode finds it; a save keeps its pool across CONTINUE; a party rolls the host's.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet lockedpooltest 240 \
 	"a manufacturer appears only once it is unlocked" \
@@ -1658,8 +1658,8 @@ step "A graded hull keeps its palette"
 # HullGrade bakes each weight's one hull at C, B, A and S (Jon's AB+DEF) and
 # may only use colours the sprite already has, plus the manufacturer's band
 # ramp; the lights are additive and drawn apart. Each weight on its own base
-# sprite: light c, medium a, heavy a; Solari's three Nov 20 hulls and Probate's Nov 29 three (base zero).
-for wb in korvan:light:c korvan:medium:a korvan:heavy:a solari:light:zero solari:medium:zero solari:heavy:zero probate:light:zero probate:medium:zero probate:heavy:zero; do
+# sprite: light c, medium a, heavy a; Thalpyr's three Nov 20 hulls and Probate's Nov 29 three (base zero).
+for wb in korvan:light:c korvan:medium:a korvan:heavy:a thalpyr:light:zero thalpyr:medium:zero thalpyr:heavy:zero probate:light:zero probate:medium:zero probate:heavy:zero; do
 	m="${wb%%:*}"; wb="${wb#*:}"; w="${wb%%:*}"; b="${wb##*:}"
 	n="gradesheet_${m}_$w"
 	if run_godot "$n" 180 --headless --path "$PROJECT" -- sheet=GradeSheet manufacturer="$m" weight="$w" base="$b" out="$LOG_DIR/$n"; then
@@ -1992,7 +1992,7 @@ fi
 
 unit_hullbonustest() {
 step "Each manufacturer's hull bonus does what its text says"
-# Dec 7: the set bonuses are gone; Korvan's Hold Fire, Solari's Meltdown and Probate's Hoard,
+# Dec 7: the set bonuses are gone; Korvan's Hold Fire, Thalpyr's Meltdown and Probate's Hoard,
 # each text pinned to the check that proves it, and no set bonus left for any of the seven.
 if ALLOW_EXTRA='resources still in use at exit|RID allocations of type .* were leaked at exit' \
 		run_godot hullbonustest 180 --headless --path "$PROJECT" -- sheet=HullBonusTest; then

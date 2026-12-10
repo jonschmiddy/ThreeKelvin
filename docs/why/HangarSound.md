@@ -75,7 +75,7 @@ Korvan (30 s, `ShipRoomKorvanFilm`):
 | `crew.grind.bench` | the bench grinder (`GRIND`) |
 | `crew.crate.set` (hit) | the courier sets each crate down (`ShipRoomKorvanFront.crates_at`: carried, then not), and the drones set the deck's crate on its stack (`ShipRoomKorvanBack.stack_crate_shown`) |
 
-Solari (30 s, `ShipRoomSolariCycle`, `ShipRoomSolariCrew`):
+Thalpyr (30 s, `ShipRoomThalpyrCycle`, `ShipRoomThalpyrCrew`):
 
 | Sound | Its event |
 |---|---|
@@ -84,7 +84,7 @@ Solari (30 s, `ShipRoomSolariCycle`, `ShipRoomSolariCrew`):
 | `crew.weld.lift`, `crew.grind.fettler` | `weld_state`, `grind_on` |
 | `crew.plate.set` (hit) | the jib stops carrying its plate (the lowering's end) |
 | `crew.jib.chain` | the hook's four moves (`JIB` down, lift, lower, up): over the mould, then the stack |
-| `crew.trolley.roll` | each run of frames a bay's trolley moves (`ShipRoomSolariCrew.trolley_at`), gaps under 0.5 s closed |
+| `crew.trolley.roll` | each run of frames a bay's trolley moves (`ShipRoomThalpyrCrew.trolley_at`), gaps under 0.5 s closed |
 | `embers` (loop) | steady |
 
 Old (30 s, the lamp's cycle, `ShipRoomOld.LAMP`; it was the film's 10 s until Jon's Dec 5 "1/3 as much"):
@@ -129,13 +129,13 @@ nudge the darkness (x0.93, x0.85). Nov 25 captures, 30 s each, share of 20 Hz-16
 | | page mix | A | B1 | B2 |
 |---|---|---|---|---|
 | Korvan 2-8 / 4-8 kHz | -23.1 / -30.8 | -22.9 / -30.3 | -19.7 / -25.5 | -16.5 / -20.8 |
-| Solari | -22.7 / -28.1 | -21.5 / -27.3 | -18.2 / -22.7 | -15.0 / -18.4 |
+| Thalpyr | -22.7 / -28.1 | -21.5 / -27.3 | -18.2 / -22.7 | -15.0 / -18.4 |
 | Old | -34.3 / -48.1 | -33.6 / -46.5 | -31.4 / -44.0 | -29.1 / -41.7 |
 
 ## baked-cues
 
 Working a room's cues out of its life samples its predicates every 60th of a second over the lap and halves each
-edge: about 90 ms for Korvan and 140 to 165 ms for Solari, a visible hitch the first time a room showed. The lives
+edge: about 90 ms for Korvan and 140 to 165 ms for Thalpyr, a visible hitch the first time a room showed. The lives
 are fixed functions of the room clock, so `-- sheet=HangarCuesBake` (run by `python tools/dev/hangar_sound.py plans`)
 works them out once (`HangarCues.compute`) into `tkg/assets/audio/hangar/cues.json`, one cue a line, and
 `HangarCues.plan_for` reads that file (once a run) instead. Only the cues are baked; the layers (the crane, the
@@ -169,7 +169,7 @@ B". Korvan's drips and Probate's air stay silent. Three sounds, each started by 
 
 | Sound | Its event | Take |
 |---|---|---|
-| `air.quench` (Solari) | a mould's steam starts (`ShipRoomSolari.atmos_steam` has a source at its tap: `u_of(j) >= QUENCH.x`), at the mould, row 161; baked | quench B1, the steam valve's burst |
+| `air.quench` (Thalpyr) | a mould's steam starts (`ShipRoomThalpyr.atmos_steam` has a source at its tap: `u_of(j) >= QUENCH.x`), at the mould, row 161; baked | quench B1, the steam valve's burst |
 | `air.drip` (Old) | each drop `RoomAtmos._drips` draws, at its puddle when it lands (`landed`: its frame plus its fall), not baked | drip B's cuts B2_00, B1_00, B1_01 by a fixed hash |
 | `air.dip` (Old) | the brownout (`dip_at < 1` begins), at the lamp, its level each frame `ShipRoomOld.dip_depth` (the sag, 0 to 1); baked | dip B1, the transformer groaning down |
 
@@ -210,9 +210,9 @@ that room's mix (`gain_db` per room in `hangar.json`, measured by re-running `mi
 Godot's compressor is not the mixer's: it multiplies the dB over its threshold by 2.08 and smooths the per-sample dB
 rather than a 50 ms RMS, so its ratio is 1.3165 (2.08 x (1 - 1/r) = 0.5) and its threshold was set by capture
 against each room's approved mix, `COMP_DETECT` dB over the mixer's RMS threshold. Nov 25, 30 s captures, LRA
-(the mixer's meter): at -5.5 the rooms read 3.9 / 2.9 / 4.4 LU, at +2 4.9 / 3.5 / 5.4, at +6 Korvan 6.1 and Solari
-4.2; the references read Korvan 6.0 (its 30 s halves 6.6 and 5.5), Solari 7.7 (6.5 and 8.5), Old with Jon's flicker
-and buzz 5.5. So Korvan +6, Solari +12, Old +2. `LEVEL_TRIM` then sets each room's level so the Hangar bus (before
+(the mixer's meter): at -5.5 the rooms read 3.9 / 2.9 / 4.4 LU, at +2 4.9 / 3.5 / 5.4, at +6 Korvan 6.1 and Thalpyr
+4.2; the references read Korvan 6.0 (its 30 s halves 6.6 and 5.5), Thalpyr 7.7 (6.5 and 8.5), Old with Jon's flicker
+and buzz 5.5. So Korvan +6, Thalpyr +12, Old +2. `LEVEL_TRIM` then sets each room's level so the Hangar bus (before
 the Master and Ambient faders) sits where its approved mix does: -37, -37 and -33.5 LUFS (Old A at -38 plus the
 flicker and the buzz each at Jon's +10 dB, summed as the page played them). At the default faders (Master 0.9,
 Ambient 0.7) a capture reads 4.0 dB under that.
@@ -270,7 +270,7 @@ did not), which lifts every bright sound, the welders most. In that capture the 
 
 **Softer.** Jon, Dec 2, on that film: "This is PERFECT, but it needs to be way less sharp... Basically it should
 sound like the korvan/solari ship selection menus." Captures of all three rooms the same way (`ShipRoomShot film=32`,
-game level, band levels vs the whole): Korvan's 2.5-7 kHz -18.2 dB and over 7 kHz -29.6, Solari's -16.4 and -26.8,
+game level, band levels vs the whole): Korvan's 2.5-7 kHz -18.2 dB and over 7 kHz -29.6, Thalpyr's -16.4 and -26.8,
 Probate's -10.1 and -19.1 (spectral centroid 990 Hz against 445 and 426). The transients were no sharper (the 2.5-7 kHz
 5 ms peaks over their 300 ms level, 95th percentile: 13.8 dB against 14.4 and 14.9): it was brightness, and the
 welders made it (offline, through the game's own rules, their treble was 10 dB over Korvan's welders': three of
@@ -278,11 +278,11 @@ them, burning half the time, at -3 dB and darkness 0.5 against Korvan's one at -
 Korvan's welder's level (-6) and darkness 0.7 (`P_WELD_DARK`), every Probate sound 0.05 more darkness (`P_SOFT`), and
 `LEVEL_TRIM` -4.0 brings the room back to -41 LUFS at the default faders. With the medium grinding (Korvan's grinder),
 V1 (the default) reads 1-2.5 kHz -8.1, 2.5-7 kHz -17.3, over 7 kHz -30.2, centroid 499 Hz, between Korvan's and
-Solari's. V2, `P_SOFT` 0.2, reads -8.2, -20.4 and -36.3, centroid 454.
+Thalpyr's. V2, `P_SOFT` 0.2, reads -8.2, -20.4 and -36.3, centroid 454.
 
 ## the-test
 
-`-- sheet=HangarSoundTest` (headless, `--fixed-fps 60`) shows each room on the real hull pick (Korvan, then Solari,
+`-- sheet=HangarSoundTest` (headless, `--fixed-fps 60`) shows each room on the real hull pick (Korvan, then Thalpyr,
 a locked set's Old hangar and Probate's Hook line) for a lap and a second (Probate: its first four line cycles,
 its strip's loop being minutes long), and reads its life with its own predicates each frame. Every life event must have its sound landing within one frame (start + lead), held-back crew shots counting, and every
 sound must have its event; at most two crew sounds may be let through at once; Old's buzz must be cut on every dark

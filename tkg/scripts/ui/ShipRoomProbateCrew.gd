@@ -1,7 +1,7 @@
 class_name ShipRoomProbateCrew
 extends RefCounted
 
-## The Hook line's floor crew (brief.js floorCrew, mock v28): the Korvan and Solari rooms' own people on job
+## The Hook line's floor crew (brief.js floorCrew, mock v28): the Korvan and Thalpyr rooms' own people on job
 ## loops: the carrier with his cart, the lamp tech, and three welders on the yard's scissor lifts under the
 ## bellies, in bursts (Jon, Dec 3, 6A: no signaller, no sorter). Drawn nearest-last by the feet.
 ## Why: docs/why/ShipRoomProbate.md#crew
@@ -38,7 +38,7 @@ var life: ShipRoomProbateLife:
 		return _life.get_ref() as ShipRoomProbateLife if _life != null else null
 var _life: WeakRef = null
 var welder: Texture2D
-## The welder's strip with the torch's hot pixels cooled (Solari's), for his held pose with the arc off.
+## The welder's strip with the torch's hot pixels cooled (Thalpyr's), for his held pose with the arc off.
 var welder_cold: Texture2D
 var lift_tex: Texture2D
 ## The back berth's welder and lift, drawn smaller by its depth (`ShipRoomProbateLift.is_far`), and his cooled frames.
@@ -58,7 +58,7 @@ var lifts: Array[ShipRoomProbateLift.WeldAt] = []
 var inspect := Vector2i.ZERO
 var head := Vector2i.ZERO
 var tap := false
-## The lamp tech's flashlight (Korvan's, as Solari's tech carries it).
+## The lamp tech's flashlight (Korvan's, as Thalpyr's tech carries it).
 var lamp := ShipRoomProbateLamp.new()
 ## The air's `screens` dial (0 to 1), read when the room is built.
 var screens := float(RoomAtmosDials.dials(&"probate").get(&"screens", 0.0)) / 100.0 if RoomAtmosDials.on() else 0.0
@@ -67,10 +67,10 @@ var screens := float(RoomAtmosDials.dials(&"probate").get(&"screens", 0.0)) / 10
 func _init(l: ShipRoomProbateLife) -> void:
 	_life = weakref(l)
 	welder = load(ShipRoomProbateLife.YARD + "life_welder_strip.png") as Texture2D
-	welder_cold = ShipRoomSolariCrew.cool_strip(welder, true)
+	welder_cold = ShipRoomThalpyrCrew.cool_strip(welder, true)
 	lift_tex = ShipRoomProbateLift.picture()
 	welder_far = ShipRoom.tex(&"probate", "welder_far.png")
-	welder_far_cold = ShipRoomSolariCrew.cool_strip(welder_far, true)
+	welder_far_cold = ShipRoomThalpyrCrew.cool_strip(welder_far, true)
 	lift_far = ShipRoomProbateLift.picture(true)
 	korvan_atlas = ShipRoom.tex(&"korvan", "atlas.png")
 	var a: Variant = JSON.parse_string(FileAccess.get_file_as_string(ShipRoom.DIR % "korvan" + "atlas.json"))
@@ -323,7 +323,7 @@ func _draw_grinder(ci: CanvasItem, w: ShipRoomProbateLift.WeldAt) -> void:
 	ci.draw_rect(Rect2(tx - 2, ty - 3 + j, 1, 4), Color8(30, 32, 38))
 
 
-## Solari's walker shadow: the figure's own shape, flattened onto the floor behind it, leaning `lean` px a row.
+## Thalpyr's walker shadow: the figure's own shape, flattened onto the floor behind it, leaning `lean` px a row.
 func walker_shadow(ci: CanvasItem, look: StringName, x: float, feet: int, fr: int, left: bool, lean: float) -> void:
 	var m: Dictionary = life.crew[String(look)]
 	var fw := int(m.frame_w)

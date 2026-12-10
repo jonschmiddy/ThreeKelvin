@@ -7,7 +7,7 @@ extends Node
 ## Why: docs/why/Database.md#on-ship-guns
 
 ## The manufacturers whose own guns are drawn for the hull: theirs never stand as a hold icon.
-const DRAWN: Array[StringName] = [&"korvan", &"solari", &"probate"]
+const DRAWN: Array[StringName] = [&"korvan", &"thalpyr", &"probate"]
 
 var h := Harness.new()
 var _shots := ""
@@ -42,7 +42,7 @@ func _run() -> void:
 			await Harness.frames(get_tree(), 120)
 			_check("ship choice, %s" % DB.STARTABLE[i], "choice_%s" % DB.STARTABLE[i])
 			sets += 1
-	h._ok("the ship choice showed Solari's and Probate's sets (%d)" % sets, sets == 2)
+	h._ok("the ship choice showed Thalpyr's and Probate's sets (%d)" % sets, sets == 2)
 	h.verdict("guncliptest")
 	get_tree().quit(h.code())
 

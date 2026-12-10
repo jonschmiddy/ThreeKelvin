@@ -43,7 +43,7 @@ func _run() -> void:
 	RenderingServer.frame_pre_draw.connect(func() -> void: _mark.pre = Time.get_ticks_usec())
 	print("yardlag: %s; %s (%s); window %s; dev %s" % [BuildInfo.line(), RenderingServer.get_video_adapter_name(),
 		RenderingServer.get_current_rendering_driver_name(), DisplayServer.window_get_size(), DevMode.enabled])
-	# (`wins=korvan,solari`: those wins on the scratch profile's record, so an export opens their successors)
+	# (`wins=korvan,thalpyr`: those wins on the scratch profile's record, so an export opens their successors)
 	for m in Harness.arg("wins", "").split(",", false):
 		Run.start_new_run(StringName(m))
 		RunHistory.record(RunHistory.Outcome.WON, "yardlag")

@@ -16,7 +16,7 @@ approved mixes were built from. Docs: docs/why/HangarSound.md.
       and its bus numbers (the page mixer's B with W1, its bus watched), merged into hangar.json; the other rooms'
       files are left as they are
   ... python -I tools/dev/hangar_sound.py air
-      the rooms' air sounds Jon picked on Dec 5 (Solari's quench B, Old's drips B and brownout B) from
+      the rooms' air sounds Jon picked on Dec 5 (Thalpyr's quench B, Old's drips B and brownout B) from
       TK_SCRATCH/shipselect/air_sound, and Old's buzz on its spread lamp, merged into hangar.json; the other files
       are left as they are
 
@@ -72,13 +72,13 @@ FILES = {
     "grind_2": ("grind/B1.wav", dict(mono=True, loop=True)),
     "crate_1": ("crate/A2.wav", dict(mono=True)),
     "crate_2": ("crate/C2.wav", dict(mono=True)),
-    "s_bed_1": ("solari_bedA/A1.wav", dict(loop=True, dark=0.1)),
-    "s_bed_2": ("solari_bedA/A2.wav", dict(loop=True, dark=0.1)),
-    "s_roar_1": ("solari_roarA/A1.wav", dict(narrow=0.6)),
-    "s_roar_2": ("solari_roarA/A2.wav", dict(narrow=0.6)),
-    "s_pour_1": ("solari_pourA/A1.wav", dict(mono=True)),
-    "s_pour_2": ("solari_pourA/A2.wav", dict(mono=True)),
-    "s_embers_1": ("solari_embers/D1.wav", dict(loop=True, dark=0.3)),
+    "s_bed_1": ("thalpyr_bedA/A1.wav", dict(loop=True, dark=0.1)),
+    "s_bed_2": ("thalpyr_bedA/A2.wav", dict(loop=True, dark=0.1)),
+    "s_roar_1": ("thalpyr_roarA/A1.wav", dict(narrow=0.6)),
+    "s_roar_2": ("thalpyr_roarA/A2.wav", dict(narrow=0.6)),
+    "s_pour_1": ("thalpyr_pourA/A1.wav", dict(mono=True)),
+    "s_pour_2": ("thalpyr_pourA/A2.wav", dict(mono=True)),
+    "s_embers_1": ("thalpyr_embers/D1.wav", dict(loop=True, dark=0.3)),
     "plate_1": ("plate/B1.wav", dict(mono=True)),
     "plate_2": ("plate/B2.wav", dict(mono=True)),
     "chain_1": ("chain/A1.wav", dict(mono=True, loop=True)),
@@ -89,7 +89,7 @@ FILES = {
     "o_lamp_2": ("old_lampA/A2.wav", dict(narrow=0.6)),
     "o_hum_1": ("hum/B1.wav", dict(loop=True, dark=0.3, narrow=0.8)),
 }
-ROOMS = {"korvan": "k", "solari": "s", "old": "o"}
+ROOMS = {"korvan": "k", "thalpyr": "s", "old": "o"}
 
 
 def to_mono(x):
@@ -137,7 +137,7 @@ def measure_file(name, x, spec):
 
 
 def air_loop(room):
-    """The mixer's synthesized room air, 30 s (the length its breath was tuned on for Old; Korvan's and Solari's
+    """The mixer's synthesized room air, 30 s (the length its breath was tuned on for Old; Korvan's and Thalpyr's
     60 s mixes breathe 3 and 10 times, here 2 and 5 a lap), stored at 22.05 kHz: nothing in it is above 1 kHz."""
     x = M.air(room, 30 * SR, int(M.h01(room, "A", "air") * 2 ** 31))
     return M.norm(x, -20.0)
@@ -376,7 +376,7 @@ def probate():
     (OUT / "hangar.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
 
 
-# ------------------------------------------------------------------ the rooms' air (Jon, Dec 5: SOLARI B, OLD B)
+# ------------------------------------------------------------------ the rooms' air (Jon, Dec 5: THALPYR B, OLD B)
 AIR = SCRATCH / "shipselect" / "air_sound"
 # name: (file under AIR, its level window s, its sync): each as the air3 audition's mix.py loaded it, levelled as it
 # levelled them (the loudest 50 ms, 400 ms for the long ones, K-weighted), so `loud` here is that window's level

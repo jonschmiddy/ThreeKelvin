@@ -7,7 +7,7 @@ Above `var _t := 0.0`:
 ```text
 A NEW RUN FROM THE HULL PICK TO ITS FIRST FIGHT, filmed with its sound:
   godot --path . --resolution 1920x1080 --write-movie <dir>/f.png --fixed-fps 30
-      -- sheet=RunStartFilm [manufacturer=solari] [weight=medium] [seed=N]
+      -- sheet=RunStartFilm [manufacturer=thalpyr] [weight=medium] [seed=N]
 The chassis select as the title opens it, the manufacturer's row pressed, a
 breath on its detail, LAUNCH; LOCAL as a new run lands on it; then a jump to
 the next system, where something is waiting (the ambush `FightOpenFilm`

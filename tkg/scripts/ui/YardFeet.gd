@@ -9,7 +9,7 @@ extends RefCounted
 ## Each manufacturer's foot, Jon's picks (Dec 9).
 const FOOT := {
 	&"korvan": &"guidon",
-	&"solari": &"starray",
+	&"thalpyr": &"starray",
 	&"probate": &"frayed",
 	&"redline": &"raked",
 	&"verity": &"cornered",
@@ -79,7 +79,7 @@ static func _rnd(v: float) -> int:
 static func _px(s: StringName, x: int, r: int) -> bool:
 	match s:
 		&"starray":
-			# one ray of Solari's star
+			# one ray of Thalpyr's star
 			return r <= int(floorf(74.0 + 25.0 * pow(1.0 - absf(x - 23.5) / 24.0, 2.2)))
 		&"frayed":
 			return _frayed(x, r)

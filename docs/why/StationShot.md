@@ -5,7 +5,7 @@ The reasoning behind `tkg/scripts/sim/StationShot.gd`, moved out of the code ver
 Above `func run(tree: SceneTree) -> void:`:
 
 ```text
-The station, photographed. `godot --path . -- stationshot [manufacturer=solari]`
+The station, photographed. `godot --path . -- stationshot [manufacturer=thalpyr]`
 
 Same reason ChartShot and ShipShot exist, and one more besides: `-- station`
 opens this screen but nothing has ever taken a picture of it, so the busiest
@@ -20,7 +20,7 @@ headless run of this hangs and looks exactly like a crash.
 
 ## Berth flags
 
-Inside `run()`, above `var berths: Array[StringName] = [&"solari"]`:
+Inside `run()`, above `var berths: Array[StringName] = [&"thalpyr"]`:
 
 ```text
 `manufacturer=none` photographs a station NOBODY holds, which is the case the
@@ -33,9 +33,9 @@ cities and 60% of capitals, so the contested case is common -- and it is
 exactly the case no amount of clicking will reliably reach, which is what
 this tool is for.
 
-  manufacturer=solari              one berth
-  manufacturer=solari,cygnet       contested
-  manufacturer=solari,cygnet,korvan   three, at the smaller flag
+  manufacturer=thalpyr              one berth
+  manufacturer=thalpyr,cygnet       contested
+  manufacturer=thalpyr,cygnet,korvan   three, at the smaller flag
 ```
 
 ## Fit flag

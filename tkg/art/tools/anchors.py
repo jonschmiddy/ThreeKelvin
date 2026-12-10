@@ -22,11 +22,11 @@ import pixeltools as pt
 # One folder per manufacturer, the filenames identical inside each. EVERY
 # folder is measured on every run, so the table it writes is always the whole
 # table: Korvan's keys are the bare file name (as they always were) and every
-# other manufacturer's carry its folder, "solari/hull_light_zero" -- the key
+# other manufacturer's carry its folder, "thalpyr/hull_light_zero" -- the key
 # `DB.hull_art_key` files a hull's tables under.
 HULLS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                      "..", "sprites", "hulls")
-MANUFACTURERS = ("korvan", "solari", "probate")
+MANUFACTURERS = ("korvan", "thalpyr", "probate")
 
 # A column counts as hull rather than nose-taper or nozzle when it is at least
 # this fraction of the deepest column. 0.45 keeps the flat middle and drops the

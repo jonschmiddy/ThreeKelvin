@@ -13,7 +13,7 @@ static var path: String = TestRun.scratch("run", "save") if TestRun.active() els
 ## tell CONTINUE from a new run (A.S.H.'s introduction is a new run's only).
 static var restoring := false
 ## Bumped whenever the shape changes; an old file is discarded, never guessed at.
-## 50: Korvan's and Solari's own perks are Hold Fire and Meltdown, no `hive_drones`; 49: a Probate hull's own
+## 50: Korvan's and Thalpyr's own perks are Hold Fire and Meltdown, no `hive_drones`; 49: a Probate hull's own
 ## perk is Hoard; 48: scrap is piles in the hold (`kind` "scrap" rows). Why: docs/why/SaveGame.md#version-history
 const VERSION := 50
 ## The oldest file this build reads. Everything from here to VERSION must load
@@ -638,7 +638,7 @@ static func _hull_from(e: Variant) -> HullData:
 
 ## A hull you flew (the ship, the one you are moving out of), with its manufacturer's own perk where an
 ## older save wrote the generic one it replaced: Probate's Hoard (49, Jon, Dec 3), Korvan's Hold Fire and
-## Solari's Meltdown (50, Jon, Dec 7). A found or shelf hull's perk was rerolled, so it is left as rolled.
+## Thalpyr's Meltdown (50, Jon, Dec 7). A found or shelf hull's perk was rerolled, so it is left as rolled.
 ## Why: docs/why/SaveGame.md#version-history
 static func _flown_from(e: Variant, save: Dictionary) -> HullData:
 	var h := _hull_from(e)
@@ -652,7 +652,7 @@ static func _flown_from(e: Variant, save: Dictionary) -> HullData:
 const OWN_PERK_FROM: Array = [
 	[49, &"probate", &"salvage_rack", &"hoard"],
 	[50, &"korvan", &"baffled_vents", &"hold_fire"],
-	[50, &"solari", &"overspec_reactor", &"meltdown"],
+	[50, &"thalpyr", &"overspec_reactor", &"meltdown"],
 ]
 
 ## `raw` as a manufacturer id this build has, or empty: an old id (a renamed manufacturer) is skipped.

@@ -2,7 +2,7 @@ The reasoning behind `tkg/scripts/autoload/Database.gd`, moved out of the code v
 
 ## Content database
 
-Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]`:
+Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"thalpyr", &"probate"]`:
 
 ```text
 Content database.
@@ -16,7 +16,7 @@ codebase only ever sees ModuleData / HullData / EnemyTemplate.
 
 ## Loot pool gate
 
-Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]`:
+Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"thalpyr", &"probate"]`:
 
 ```text
 Loot-pool gate. While this is non-empty, only these manufacturers can drop;
@@ -41,10 +41,10 @@ ballistics and charged ordnance, no gimmick, the tutorial manufacturer.
 Restoring the others means putting this back to [] and STARTABLE back to all
 seven. Nothing else is gated on it.
 
-SOLARI JOINS (Oct 17), the second manufacturer with a full ladder: 25 parts,
-40 cards, its own three hulls and their mounts and engines. A Solari run can
-now find its second and third Solari part, so its 3+ and 5+ sets are
-reachable, and a Solari Territory rolls Solari rather than falling back to
+THALPYR JOINS (Oct 17), the second manufacturer with a full ladder: 25 parts,
+40 cards, its own three hulls and their mounts and engines. A Thalpyr run can
+now find its second and third Thalpyr part, so its 3+ and 5+ sets are
+reachable, and a Thalpyr Territory rolls Thalpyr rather than falling back to
 unbranded. The cost is Korvan's: a Korvan run's branded drops are now split
 two ways. `-- sim runs=200 seed=777` before and after is in the commit.
 
@@ -53,12 +53,12 @@ game until Solari is unlocked (win the game once)"). This list says what MAY
 drop; the run's `Run.unlocked_manufacturers` says what this profile has
 earned, and a part or hull appears only where both agree
 (`LootGen.can_appear`). A fresh profile's world is Korvan plus unbranded;
-a Korvan win adds Solari. Putting Probate on this list later works the same
-way: it appears once a Solari win has unlocked it.
+a Korvan win adds Thalpyr. Putting Probate on this list later works the same
+way: it appears once a Thalpyr win has unlocked it.
 ```
 
 Probate joins (Jon, Dec 3: "I would want Probate parts to be in the loot when a
-player beats the game with Solari"). Its parts drop once a Solari win (or
+player beats the game with Solari"). Its parts drop once a Thalpyr win (or
 developer mode) has unlocked it. They pay in credits, brace and damage, so they
 work on any hull; only patching with scrap needs a Probate ship. The four
 undrawn manufacturers stay off the list.
@@ -112,7 +112,7 @@ they also even out a common tier of the drop pool that was six-sevenths
 Korvan.
 
 STILL UNEVEN, deliberately for now: Redline and Cygnet start on Uncommons,
-which melt for 16 against Korvan's 8. Solari did too, until its common Ember
+which melt for 16 against Korvan's 8. Thalpyr did too, until its common Ember
 Lance was written (Jon, Oct 15); the Plasma Lance is now its first upgrade.
 ```
 
@@ -125,12 +125,12 @@ The manufacturers you can start as, in the order the chassis select shows them.
 Korvan first because it is the tutorial ship: no gimmick, all three slots
 filled, nothing that needs explaining before the first fight.
 
-ALL SEVEN, even though only Korvan, Solari and Probate parts drop — see ACTIVE_MANUFACTURERS. The focus
+ALL SEVEN, even though only Korvan, Thalpyr and Probate parts drop — see ACTIVE_MANUFACTURERS. The focus
 is on what gets BUILT, not on what you may fly, and the run-start choice is
 the one place the other six manufacturers still pay for themselves: seven attribute
 signatures, seven hulls, seven palettes, all authored and all reachable.
 
-THE COST, on the record. A loot pool gated to Korvan and Solari means a
+THE COST, on the record. A loot pool gated to Korvan and Thalpyr means a
 Probate ship finds no second Probate part, so the 3+ and 5+ set bonuses of the
 other five are unreachable for as long as ACTIVE_MANUFACTURERS is narrowed. You
 can fly them; you cannot complete them.
@@ -299,23 +299,23 @@ was the manufacturer's best combo and its only one; there are now four rungs of 
 mark goes into Walking Fire or Drumfire instead.)
 
 What Korvan does NOT get, however well it would fit: heat_scale and
-damage_equals_heat (Solari IS weaponised heat), Cut and scrap (Probate),
+damage_equals_heat (Thalpyr IS weaponised heat), Cut and scrap (Probate),
 drones and evoke (Cygnet), negate_next (Redline), adapt and heal (Calyx).
 A manufacturer that borrows another's verb at a higher rarity does not read as
 stronger, it reads as the other manufacturer.
 ```
 
-## Solari line
+## Thalpyr line
 
-Inside `_seed_modules()`, above `_module(&"emberlance", "Ember Lance", &"solari", W, C0,`:
+Inside `_seed_modules()`, above `_module(&"emberlance", "Ember Lance", &"thalpyr", W, C0,`:
 
 ```text
---- Solari, the rest of the line (Jon, Oct 15: "Let's make the modules and
-cards now", from the manufacturer plan's Solari tab). Two checks hold it to
-the motto (HoldTest `_solari_runs_hot`, `_solari_heat_not_waste`): every
-Solari attack costs heat or reads it, and every Solari vent buys something.
+--- Thalpyr, the rest of the line (Jon, Oct 15: "Let's make the modules and
+cards now", from the manufacturer plan's Thalpyr tab). Two checks hold it to
+the motto (HoldTest `_thalpyr_runs_hot`, `_thalpyr_heat_not_waste`): every
+Thalpyr attack costs heat or reads it, and every Thalpyr vent buys something.
 
-The issued gun, and a COMMON, so Solari launches on a common like Korvan.
+The issued gun, and a COMMON, so Thalpyr launches on a common like Korvan.
 Glowshot is weak cold and fair at eight heat; Kindle is free and exists to
 start the gauge climbing.
 ```
@@ -428,7 +428,7 @@ So all seven can repair now, and NOT ONE OF THEM DOES IT THE SAME WAY. A
 heal card handed identically to seven manufacturers is seven manufacturers minus their
 differences, and the differences are the class system. Each of these pays
 for its hull points in the currency its manufacturer already trades in: Korvan in
-tempo, Solari in heat, Probate in scrap (credits until Dec 3), Redline in nothing much and not
+tempo, Thalpyr in heat, Probate in scrap (credits until Dec 3), Redline in nothing much and not
 much back, Verity in energy, Cygnet in time.
 
 THEY ARE ALL LIFELINES, AND THAT IS THE SECOND REWRITE OF THIS BLOCK.
@@ -581,7 +581,7 @@ the Verity five-set, where there are exactly three of it and it can be
 reasoned about. What these sell is ROOM.
 
 Four manufacturers and the yard, and not the other three, because a power bus is a
-thing a manufacturer has an opinion about: Solari runs the reactor, Probate
+thing a manufacturer has an opinion about: Thalpyr runs the reactor, Probate
 pulls one out of something else, Redline adds cable, and Korvan overbuilds
 the armature. Cygnet, Verity and Calyx have nothing to say about it.
 ```
@@ -642,7 +642,7 @@ weight bite in the HOLD, where until now it only bit in the mount count.
 
 Four parts carry it: the three guns whose names already said so (a siege
 driver, a drumfire and a rail are things a frame is built around) and
-Solari's Heliostat. (Five since Dec 4: Probate's Keel Saw, a saw on a spine.)
+Thalpyr's Heliostat. (Five since Dec 4: Probate's Keel Saw, a saw on a spine.)
 ```
 
 ## Attribute ladder
@@ -699,7 +699,7 @@ Above `const PASSIVE_COST := {`:
 WHAT A PART COSTS YOU, in pips, on a gauge that is not its own.
 
 Not a grade bump and not on the ladder — these are prices, authored per part,
-and they are what lets the ladder stay flat at the top. A Solari flare rack
+and they are what lets the ladder stay flat at the top. A Thalpyr flare rack
 lights you up. A Voidwhale Ganglion is a living antenna and transmits as well
 as it listens. Both were true in the flavour before they were true in the
 numbers.
@@ -764,10 +764,10 @@ AUTHORED AS BASELINE + SIGNATURE, not as twenty-four stat blocks. Weight class
 decides the shape of a ship — a light frame is fast and thin whoever welded
 it — and the manufacturer decides how that shape is bent. Writing all
 twenty-four out by hand would scatter each manufacturer's identity across three
-rows, so "what IS Solari" would only be answerable by diffing three tables,
+rows, so "what IS Thalpyr" would only be answerable by diffing three tables,
 and a signature could drift between weights without anyone noticing.
 
-Here it is one line per manufacturer. Solari is +8 heat capacity, -1 dissipation and
+Here it is one line per manufacturer. Thalpyr is +8 heat capacity, -1 dissipation and
 -2 stealth, on every frame it builds. That is the whole manufacturer.
 
 DISSIPATION IS SMALL ON PURPOSE — one or two a turn, four at the very top.
@@ -921,7 +921,7 @@ The art for a weight class at a specification class, or null to fall back to
 ShipView's procedural drawing.
 
 ONE FOLDER PER MANUFACTURER THAT HAS ART (`HULL_ART`), and Korvan's for
-everyone else. Solari got its own three (Jon, Oct 15) and flies them; the
+everyone else. Thalpyr got its own three (Jon, Oct 15) and flies them; the
 five without pictures, and the unbranded salvage frames, still wear Korvan's.
 That last part is knowingly wrong -- a Calyx hull in Korvan amber -- and it
 stands until each manufacturer's three are drawn: a picture in the wrong
@@ -1088,10 +1088,10 @@ here. The measured lines in HULL_LINES remain the fallback for a manufacturer
 whose slot count this rigging does not cover.
 ```
 
-Inside `apply_hull_lines()`, above `"solari/hull_light_a": {`:
+Inside `apply_hull_lines()`, above `"thalpyr/hull_light_a": {`:
 
 ```text
-SOLARI (Oct 17), placed against Jon's three picks the way Korvan's were:
+THALPYR (Oct 17), placed against Jon's three picks the way Korvan's were:
 the guns on the hull's top and bottom edge ahead of the brass rings,
 pointing forward, a third down the nose's spine; the systems on the ring
 section, where the hull is deepest; utilities on the centre line and the
@@ -1212,7 +1212,7 @@ Barque tell you who built them before you have read the manufacturer name, and t
 hull names were already doing this work while the line underneath them said a
 flat "HEAVY CHASSIS".
 
-Korvan and Solari are the two warship lines because they are the two manufacturers
+Korvan and Thalpyr are the two warship lines because they are the two manufacturers
 that mirror each other mechanically. Probate gets working boats: nobody names a
 barge to impress you. Redline gets fast rigs and a smuggling term. Cygnet gets
 the three real vessel types that exist to carry OTHER vessels, which is the
@@ -1269,7 +1269,7 @@ GAP. Heat capacity is what a thermal module is for; a frame that hands you
 two points of it for free is competing with the parts you bolt to it. The
 replacement sits at the SAME INDEX the old perk did, because the index is the
 grade -- 0 is B, 1 is A, 2 is S -- and dropping an entry would have made an
-S-tier solari, probate, verity or calyx confer nothing over an A.
+S-tier thalpyr, probate, verity or calyx confer nothing over an A.
 
 Each pick is the one that reads as the manufacturer rather than the one that
 balances flattest: an overspec reactor for the foundry whose tagline is that
@@ -1278,10 +1278,10 @@ yards that invoice other people's disasters, baffled vents for the atelier
 that makes things properly, deep tanks for the company that grows them.
 ```
 
-Nov 16: Solari's A was `overspec_reactor`, the perk its hull already carries.
-`has_perk` is a yes or no, so a Solari A got nothing over a B. It is
-`deep_tanks` now: Solari burns more fuel than most (+0.1), and Baffled Vents
-stays the S, as the strongest answer to Solari's worst venting.
+Nov 16: Thalpyr's A was `overspec_reactor`, the perk its hull already carries.
+`has_perk` is a yes or no, so a Thalpyr A got nothing over a B. It is
+`deep_tanks` now: Thalpyr burns more fuel than most (+0.1), and Baffled Vents
+stays the S, as the strongest answer to Thalpyr's worst venting.
 
 Inside `_seed_perks()`, above `&"deep_tanks": {name = "Deep Tanks", text = "Every jump costs 10% less fuel."},`:
 
@@ -1540,16 +1540,16 @@ walks every view and checks each gun against every clipping ancestor.
 Above `_colour_arg` and in `BoardScreen.branded`:
 
 ```text
-Jon, Nov 20: Korvan's and Solari's mark and field (#d97b2e on #8a4517, #ef9f27 on #f2eee6) are
-nearly the same orange, and Solari's off-white field was picked for the old white capsules, not
+Jon, Nov 20: Korvan's and Thalpyr's mark and field (#d97b2e on #8a4517, #ef9f27 on #f2eee6) are
+nearly the same orange, and Thalpyr's off-white field was picked for the old white capsules, not
 the fire-blackened bronze of the Nov 20 hulls. A decision sheet shows options in the game's own
-drawing: `mfcolours=korvan:#mark:#field,solari:...` replaces those manufacturers' colours for one
+drawing: `mfcolours=korvan:#mark:#field,thalpyr:...` replaces those manufacturers' colours for one
 run (a render, never play), and their adverts on the board (`BoardScreen` entries with a
 `manufacturer`) follow: a poster on the field in the mark, a strip on the mark in the field. Without
 the arg every colour is today's. When Jon picks, the table above takes the new colours and the
 adverts follow them always.
 ```
 
-Jon picked A for both (Nov 20): Korvan steel #c3cad2 on gunmetal #2e333a, Solari furnace
+Jon picked A for both (Nov 20): Korvan steel #c3cad2 on gunmetal #2e333a, Thalpyr furnace
 #ef9f27 on soot #201404, and the tagged adverts follow the table always since then
 (`BoardScreen.branded`). The `mfcolours=` arg stays for the next sheet.

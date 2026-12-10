@@ -561,6 +561,10 @@ Jon, Nov 8: *"ONLY have the hellbender show up on Ascention 7+."* A run now has 
 
 Jon, Dec 2: in co-op a ship lost is DISABLED, a wreck where it stopped, while a partner is still flying (`Net.revive_open`). A partner in that system presses HITCH on the map; the host keeps `tows` (wreck to tower), moves the wreck with its tower's presence and tells it (`_tow_moved_to`), and when the tower reaches a station's system tells it `_tow_repaired_to`: 1/4 hull, free. The tower pays 2x fuel a jump (`RunState.TOW_FUEL`) and can UNHITCH at any time. When every ship in the dive is dead in its build, the host tells each wreck `_party_lost_to` and their runs end as a death. Six new messages, so a 24 build is refused at the door. The disabled pilot's run is held in its own process, unsaved, until the repair. docs/why/NetSession.md#tows; `-- sheet=ReviveTest`.
 
+### Protocol 26: Solari is Thalpyr (Dec 9)
+
+Jon, Dec 9: Solari is now Thalpyr Forge, internal ids and all, because of a license check before the Steam page. No message changed, but the ids inside them did (a hull's and a part's manufacturer, the dive's unlocks, every `thalpyr_` part), so a 25 build is refused at the door instead of drawing a Thalpyr partner as an unbranded frame. docs/why/NetSession.md#protocol-versions.
+
 ### Eight seats, flown before the number was raised
 
 `NetTransport.MAX_PLAYERS` is eight. It was four, and the way it was raised is

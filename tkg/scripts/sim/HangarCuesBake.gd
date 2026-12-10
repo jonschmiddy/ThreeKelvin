@@ -5,7 +5,7 @@ extends Node
 ## until you do): `python tools/dev/hangar_sound.py plans`. `out=<path>` writes elsewhere.
 ## Why: docs/why/HangarSound.md#baked-cues
 
-const ROOMS: Array[StringName] = [&"korvan", &"solari", &"old", &"probate"]
+const ROOMS: Array[StringName] = [&"korvan", &"thalpyr", &"old", &"probate"]
 
 
 func _ready() -> void:

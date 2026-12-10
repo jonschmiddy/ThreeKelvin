@@ -71,7 +71,7 @@ MAT = {
     'chitin': R('#26302b', '#45524a', '#6c7a70', '#96a498', '#bfcbbd', '#dde6da'),
     'cold': R('#182636', '#283e56', '#3a5876', '#5c82a4', '#8cb6d4', '#b8dcee'),
     'gun': R('#14171d', '#1a1e26', '#2a2f39', '#3a404c', '#5c6474', '#7a8494'),
-    # Solari's white heat-shield (Jon, Oct 15: "C", over bronze and black ceramic):
+    # Thalpyr's white heat-shield (Jon, Oct 15: "C", over bronze and black ceramic):
     # pale ceramic tile, so the brass rings and dark nose stand out and it is
     # nobody's steel.
     'tile': R('#4a4034', '#7a6e5c', '#a89a80', '#cfc2a4', '#e8dcc0', '#f8efda'),
@@ -84,7 +84,7 @@ HEAT = R('#5c280c', '#964214', '#cc641c', '#ffa63c', '#ffdca0')
 # the mark and the field (Database._seed_manufacturers)
 YARDS = {
     'korvan': ('#d97b2e', '#8a4517'),
-    'solari': ('#ef9f27', '#3a2408'), 'probate': ('#b3924e', '#6e5a2e'),
+    'thalpyr': ('#ef9f27', '#3a2408'), 'probate': ('#b3924e', '#6e5a2e'),
     'redline': ('#e24b4a', '#1c2127'), 'cygnet': ('#58c8d8', '#16202e'),
     'verity': ('#8a7340', '#e8e0cc'), 'calyx': ('#3f8f6b', '#e2ece6'),
 }
@@ -123,7 +123,7 @@ def lum(c):
 #   greeb  n small fittings along the part's top edge
 #   stripe (y, px): a horizontal run of the accent (Redline's redline)
 #   band   (x0, x1): the manufacturer's band across this part
-#   lens   r: a heat-lit lens at the part's centre (Solari)
+#   lens   r: a heat-lit lens at the part's centre (Thalpyr)
 #   rule   a gilt hairline under the top edge (Verity)
 #   growth n rows of green growth inside (Calyx's translucent panel)
 # 'kit' lines are the thin fittings kit strips: [(x, y), ...] with a bead.
@@ -136,7 +136,7 @@ def P(shape, mat='steel', **kw):
 
 
 def crest_on(hull, x0, x1, high, n):
-    """Solari's radiator crest sitting ON the spine: its bottom follows the
+    """Thalpyr's radiator crest sitting ON the spine: its bottom follows the
     hull's top edge (a pixel inside, so they join) and its top is flat at
     `high`, the ends swept down into the hull. The keel's mirror. List it
     BEFORE the hull so the hull's edge is drawn over the seam (Jon, Oct 15:
@@ -182,7 +182,7 @@ def keel(hull, x0, x1, low, **kw):
 
 
 def rings(x0, x1, top, bot, n, low=None):
-    """Solari's reactor rings: n brass hoops clamped round the hull between x0
+    """Thalpyr's reactor rings: n brass hoops clamped round the hull between x0
     and x1, standing proud of it, a hot seam glowing down each (Jon, Oct 15:
     "I just don't like the middle circles", then look A of three)."""
     out = []
@@ -196,7 +196,7 @@ def rings(x0, x1, top, bot, n, low=None):
 
 
 def crest(x0, x1, top, n):
-    """Solari's radiator crest: a brass ridge along the spine over the reactor
+    """Thalpyr's radiator crest: a brass ridge along the spine over the reactor
     rings, glowing louvres in its side. It stands where the aerials stood (Jon,
     Oct 15: "the straight fins look bad", then look B)."""
     return [P(('prof', [(x0 - .02, top + .01, top + .04), (x0 + .04, top - .09, top + .04),
@@ -236,7 +236,7 @@ SPECS = {
    'kit': [[(.46, .08), (.46, .0)], [(.52, .08), (.53, .01)]],
    'noz': [(.54, .12), (.70, .12)]},
  },
- 'solari': {
+ 'thalpyr': {
   'light': {'parts': crest_on([(.04, .40, .72), (.18, .34, .82), (.38, .35, .82), (.50, .40, .74), (.60, .45, .68)], 0.08, 0.49, 0.25, 6) + [
      keel([(.04, .40, .72), (.18, .34, .82), (.38, .35, .82), (.50, .40, .74), (.60, .45, .68)], .08, .48, .91, seams=6),
      P(('prof', [(.44, .47, .65), (.8, .51, .61), (1, .55, .57)]), 'tile', seams=12, rivets=False, band=(.62, .70)),
@@ -564,7 +564,7 @@ def render(maker, weight):
                         if cx - 1 in cols and mp[cx - 1, cy]:
                             px[cx - 1, cy] = _lighter(r, px[cx - 1, cy][:3]) + (255,)
                         tp[cx, cy] = 3
-        # X bracing (Cygnet, Probate's bins, Solari's cages)
+        # X bracing (Cygnet, Probate's bins, Thalpyr's cages)
         if part.get('lattice'):
             for cx, (t, b) in cols.items():
                 for cy in range(t + 1, b):
@@ -622,7 +622,7 @@ def render(maker, weight):
                         px[xx, yy] = (MAT['gun'][4] if yy == t - gh else MAT['gun'][2]) + (255,)
                         sp[xx, yy] = 255
                         tp[xx, yy] = 3
-        # a heat-lit lens (Solari): the contract's warm light, from inside
+        # a heat-lit lens (Thalpyr): the contract's warm light, from inside
         if part.get('lens'):
             lr = part['lens']
             cx, cy = (bx0 + bx1) // 2, (by0 + by1) // 2
@@ -655,7 +655,7 @@ def render(maker, weight):
             half = hh // 2 + (bw - i) // 3
             for yy in range(cy - half, cy + half + 1):
                 # noz_out hangs the whole bell behind the stern, none of it over
-                # the hull (Solari: Jon, Oct 15, "the engine bells are inside the hull")
+                # the hull (Thalpyr: Jon, Oct 15, "the engine bells are inside the hull")
                 xx = (X(spec.get('noz_x', 0)) - bw + i) if spec.get('noz_out') else (x0 - 2 + i + spec.get('noz_in', 0))
                 f = (yy - (cy - half)) / max(1, 2 * half)
                 nm = acc if spec.get('noz_mat') == 'acc' else MAT[spec.get('noz_mat', 'gun')]

@@ -474,10 +474,10 @@ neighbour best. Only the hull moves: `YardSlot.seat` slides it up to `DRIFT`
 (14) columns off its mass middle and lets it down onto the stands with the score
 `YardScene.seat_pair` uses, resting on the higher cradle. The stands' middles
 apart (light 84, medium 108, heavy 180) were swept from 60 to 196 over Korvan's
-and Solari's art, the only two with their own hulls (the others wear Korvan's),
+and Thalpyr's art, the only two with their own hulls (the others wear Korvan's),
 and picked where both sit centred (no slide), nothing let down past the seat,
 and the stands near the deck's 48% of the hull: the light's keel pod and
-Solari's light's tail drop 12 to 14 rows, so the light's left stand stands up
+Thalpyr's light's tail drop 12 to 14 rows, so the light's left stand stands up
 behind its keel, as on the deck. The tarps sit where Korvan's hull sits on the same stands.
 
 ## Grounded stands
@@ -639,10 +639,10 @@ Above `func _process(_dt: float) -> void:` (Dec 9):
 ```text
 Jon, Dec 9: "lags a TON when loading a new manufacturer the first time". The
 bakes had grown: on the PC (`-- sheet=YardLagBench baketime`) a Korvan hull
-takes 0.3 to 0.6 s, a Probate one 0.3 to 1.1 s and a Solari one 1.0 to 1.8 s on
+takes 0.3 to 0.6 s, a Probate one 0.3 to 1.1 s and a Thalpyr one 1.0 to 1.8 s on
 the main thread, and more on a busy worker. One at a time behind the hall, the
-last of Solari's and Probate's six was handed out about 6 s in and done about
-8 s in, so a first click on Solari froze for 0.5 to 1.8 s and on Probate for
+last of Thalpyr's and Probate's six was handed out about 6 s in and done about
+8 s in, so a first click on Thalpyr froze for 0.5 to 1.8 s and on Probate for
 1.0 to 2.4 s while the main thread waited for, or did, their bakes. Every new
 run pays it again (the bake is seeded by the run), shaders already compiled or
 not: a second NEW RUN in one session froze as long.
@@ -651,7 +651,7 @@ Now the first three still go alone (Korvan's, with the hall), and the moment
 they are in, all the rest are handed out together. The pool runs a few low
 priority tasks at once, so they are done about 2 to 3.5 s after the hall comes
 up instead of 8, and a first click on either costs what a second does
-(YardLagBench, median of three on the PC: Solari 1059 -> 241 ms, Probate
+(YardLagBench, median of three on the PC: Thalpyr 1059 -> 241 ms, Probate
 1474 -> 294 ms worst frame). All of them at once from the start was tried
 again: the way in grew 1.4 -> 1.6 to 1.8 s and the last bake was done no
 sooner. Leaving the yard still waits for every bake out, now possibly several:
@@ -679,7 +679,7 @@ can show, each built once and kept (docs/why/ShipRoom.md#kept-for-the-session).
 That moves three costs off the hall: the yard's first setup (its cloth about
 0.6 s, its banners 0.1 s, once a session), each room's build (0.13 to 0.23 s),
 and on a first launch the shaders' compiles (YardLagBench `cold`: the way in
-drew 1.5 s of them, Solari's first click 0.3 s). The title pays them instead,
+drew 1.5 s of them, Thalpyr's first click 0.3 s). The title pays them instead,
 in frames nobody is touching it: a 0.7 s frame for the setup, 0.13 to 0.23 s
 for each room. The yard shows no hull there: a hull on its stands would bake
 on the main thread. High priority bakes were tried: they took every thread,

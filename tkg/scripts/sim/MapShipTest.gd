@@ -87,15 +87,15 @@ func _run() -> void:
 	ov.set("record_px", true)
 	await Harness.frames(_tree, 2)
 	await _check_hull(map, "a new run's Korvan medium")
-	# THE SWAP, as a yard makes it: a Solari heavy
-	var heavy := DB.hull_for(&"solari", HullData.Weight.HEAVY)
+	# THE SWAP, as a yard makes it: a Thalpyr heavy
+	var heavy := DB.hull_for(&"thalpyr", HullData.Weight.HEAVY)
 	var was: Variant = ov.get("hull_src")
-	if _ok("there is a Solari heavy to swap to", heavy != null):
+	if _ok("there is a Thalpyr heavy to swap to", heavy != null):
 		Run.transfer_to_hull(heavy)
 		await Harness.frames(_tree, 3)
 		_ok("the map is still up after the swap", Router.current == map)
 		_ok("the swap changed the picture the map's ship is drawn from", ov.get("hull_src") != was)
-		await _check_hull(map, "after a swap to a Solari heavy")
+		await _check_hull(map, "after a swap to a Thalpyr heavy")
 	await _check_flame(map)
 	await _check_fit(map)
 	await _check_marks(map)

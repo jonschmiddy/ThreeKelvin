@@ -22,10 +22,10 @@ hull rolled the way the game rolls it:
   - every contract board's fetch item (`Contracts.board`).
 A FRESH profile (no record, developer mode off) finds Korvan and unbranded
 and nothing else, and every one of those still rolls something; a record with
-a Korvan WIN finds Solari too and nothing past it; DEVELOPER MODE finds Solari
+a Korvan WIN finds Thalpyr too and nothing past it; DEVELOPER MODE finds Thalpyr
 too. No profile finds a manufacturer `DB.ACTIVE_MANUFACTURERS` leaves out.
 
 Then the two ways a run could change its mind: a save from a fresh profile
-loaded after a Korvan win is recorded still finds no Solari (and the next new
+loaded after a Korvan win is recorded still finds no Thalpyr (and the next new
 run does), and in a party the host's unlocks are the world's.
 ```

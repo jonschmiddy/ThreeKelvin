@@ -17,7 +17,7 @@
   ["hatch_motors", "HATCH MOTORS", "uncommon", "1x1", 21, "wreck", "Hatch motors unbolted from a wreck."],
   ["radiator_fins", "RADIATOR FINS", "uncommon", "3x1", 19, "wreck", "Radiator fins stripped off a cold hull."],
   ["verity_gaskets", "VERITY GASKETS", "rare", "1x1", 30, "wreck", "Hatch gaskets from a Verity hull."],
-  ["solari_lens", "SOLARI LENS STOCK", "rare", "1x1", 38, "wreck", "Heat-rated lenses made by Solari."],
+  ["thalpyr_lens", "THALPYR LENS STOCK", "rare", "1x1", 38, "wreck", "Heat-rated lenses made by Thalpyr."],
   ["navigators_gel", "NAVIGATOR'S GEL", "rare", "1x1", 44, "wreck", "Inertial reference gel from a ship's nav core."],
   ["grown_conduit", "GROWN CONDUIT", "rare", "3x1", 44, "wreck", "Living conduit cut from a Calyx hull."],
   ["korvan_cold_iron", "KORVAN COLD IRON", "epic", "2x1", 85, "wreck", "Vacuum-cooled iron made to Korvan's navy spec."],

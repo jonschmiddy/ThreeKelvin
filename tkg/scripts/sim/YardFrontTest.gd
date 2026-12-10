@@ -77,24 +77,24 @@ func _blurb_only(s: YardStandSet) -> bool:
 
 ## A banner is its cloth (Jon, Nov 11): below its foot, on the floor or the band, it is not there.
 func _banner_cloth(cs: ChassisSelect) -> void:
-	var solari: YardBanner = cs._yard.banners[1]
+	var thalpyr: YardBanner = cs._yard.banners[1]
 	var top := float(YardBanner.ROD_Y - YardBanner.TRUSS_Y + 4)
 	var mid := Vector2(YardBanner.MARGIN + YardBanner.BW / 2.0, top + YardBanner.CLOTH / 2.0)
 	var below := Vector2(mid.x, top + YardBanner.CLOTH + 6.0)
 	_ok("a point on the cloth is the banner, one under its foot and one on the band are not",
-		solari._has_point(mid) and not solari._has_point(below)
-		and not solari._has_point(Vector2(mid.x, 470.0 - solari.global_position.y)))
+		thalpyr._has_point(mid) and not thalpyr._has_point(below)
+		and not thalpyr._has_point(Vector2(mid.x, 470.0 - thalpyr.global_position.y)))
 	_ok("the cloth is %d rows, a third more than the mockup's 76" % YardBanner.CLOTH, YardBanner.CLOTH >= 100)
-	await _click(cs, solari.global_position + below)
-	await _click(cs, Vector2(solari.global_position.x + mid.x, 470.0))
+	await _click(cs, thalpyr.global_position + below)
+	await _click(cs, Vector2(thalpyr.global_position.x + mid.x, 470.0))
 	_ok("clicks under a banner, on the wall and the band, pick nothing", cs.manufacturer() == &"korvan" and cs.open())
 
 
 ## A ??? set's tarps answer nothing (Jon, Nov 24): the arrow, no tooltip, no hover, and a click on one picks
 ## nothing and brings no LAUNCH. Why: docs/why/ChassisSelect.md#tarps-are-not-ships
 func _tarp_click(cs: ChassisSelect) -> void:
-	var solari: YardBanner = cs._yard.banners[1]
-	await _click(cs, solari.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	var thalpyr: YardBanner = cs._yard.banners[1]
+	await _click(cs, thalpyr.global_position + Vector2(YardBanner.MARGIN + 24, 50))
 	_ok("a ??? banner with nothing picked: tarps, the lock line, no LAUNCH", not cs.open()
 		and _band_says(cs, "LOCKED MANUFACTURER") and not cs._band.key.visible)
 	var tarp: YardStandSet = cs._yard.set_of(HullData.Weight.MEDIUM)
@@ -111,7 +111,7 @@ func _tarp_click(cs: ChassisSelect) -> void:
 	await _enter(null)
 	await _click(cs, on)
 	_ok("a click on a tarp picks nothing and brings no LAUNCH", cs._picked < 0 and not cs._band.key.visible
-		and _band_says(cs, Unlocks.lock_line(&"solari").to_upper()))
+		and _band_says(cs, Unlocks.lock_line(&"thalpyr").to_upper()))
 	_fit(cs, "a tarp clicked")
 	await _click(cs, cs._yard.banners[0].global_position + Vector2(YardBanner.MARGIN + 24, 50))
 	_ok("Korvan's banner again: nothing picked, LAUNCH hidden", cs.open() and cs._picked < 0 and not cs._band.key.visible)
@@ -156,14 +156,14 @@ func _pick(cs: ChassisSelect) -> void:
 
 ## A locked banner: tarps, the lock line, no launch; Korvan's brings it all back.
 func _locked(cs: ChassisSelect) -> void:
-	var solari: YardBanner = cs._yard.banners[1]
-	await _click(cs, solari.global_position + Vector2(YardBanner.MARGIN + 24, 50))
-	if not _ok("clicking a ??? banner brings its set in, locked", cs.manufacturer() == &"solari" and not cs.open()):
+	var thalpyr: YardBanner = cs._yard.banners[1]
+	await _click(cs, thalpyr.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	if not _ok("clicking a ??? banner brings its set in, locked", cs.manufacturer() == &"thalpyr" and not cs.open()):
 		return
 	_ok("its ships sit under their tarps", cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return s.tarped))
 	_ok("LAUNCH is grey and nothing can launch", not cs.launchable() and cs._band.key.visible and cs._band.key.disabled)
-	_ok("the band says what unlocks it: \"%s\"" % Unlocks.lock_line(&"solari"),
-		_band_says(cs, Unlocks.lock_line(&"solari").to_upper()) and _band_says(cs, "LOCKED MANUFACTURER"))
+	_ok("the band says what unlocks it: \"%s\"" % Unlocks.lock_line(&"thalpyr"),
+		_band_says(cs, Unlocks.lock_line(&"thalpyr").to_upper()) and _band_says(cs, "LOCKED MANUFACTURER"))
 	_ok("the tarps wait in the Old hangar (%s)" % cs._yard.room.id, cs._yard.locked and cs._yard.room.id == &"old")
 	var was := Router.current
 	cs._launch()
@@ -280,7 +280,7 @@ func _dev() -> void:
 func _won_probate() -> void:
 	DevMode.enabled = false
 	var runs: Array = []
-	for m: StringName in [&"korvan", &"solari", &"probate"]:
+	for m: StringName in [&"korvan", &"thalpyr", &"probate"]:
 		runs.append({"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": String(m)})
 	var f := FileAccess.open(RunHistory.path, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"version": RunHistory.VERSION, "runs": runs}))

@@ -61,7 +61,7 @@ func _check_invariant() -> void:
 								# holds this place, a rival does, or nobody does.
 								for berths in [[] as Array[StringName],
 										[&"korvan"] as Array[StringName],
-										[&"solari", &"cygnet"] as Array[StringName]]:
+										[&"thalpyr", &"cygnet"] as Array[StringName]]:
 									var n := _place(dev, sec, berths, danger)
 									var m := _part(rarity, manufacturer, cb)
 									var ask := Market.ask(n, m)
@@ -188,7 +188,7 @@ func _augmented_price() -> void:
 	for dev in 5:
 		for sec in [1, 5]:
 			for berths in [[] as Array[StringName], [&"korvan"] as Array[StringName],
-					[&"solari"] as Array[StringName]]:
+					[&"thalpyr"] as Array[StringName]]:
 				places.append(_place(dev, sec, berths, 1 + dev * 2))
 	var checked := 0
 	var plain := _part(int(ModuleData.Rarity.RARE), &"korvan", false)
@@ -232,8 +232,8 @@ func _print_goods() -> void:
 	var rows := [
 		["unclaimed rim, nobody", 0, 3, [] as Array[StringName], 1],
 		["Korvan outpost (its own yard)", 1, 3, [&"korvan"] as Array[StringName], 3],
-		["Solari settlement (a rival)", 2, 3, [&"solari"] as Array[StringName], 5],
-		["contested city, no Korvan", 3, 4, [&"solari", &"cygnet"] as Array[StringName], 7],
+		["Thalpyr settlement (a rival)", 2, 3, [&"thalpyr"] as Array[StringName], 5],
+		["contested city, no Korvan", 3, 4, [&"thalpyr", &"cygnet"] as Array[StringName], 7],
 		["Korvan capital (deep glut)", 4, 5, [&"korvan", &"verity"] as Array[StringName], 9],
 		["lawless deep fence", 1, 1, [&"redline"] as Array[StringName], 10],
 	]

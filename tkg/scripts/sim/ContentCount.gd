@@ -8,7 +8,7 @@ extends Harness
 const TARGET := {
 	&"korvan": 40,
 	&"(unbranded)": 20,
-	&"solari": 40, &"probate": 40, &"redline": 40,
+	&"thalpyr": 40, &"probate": 40, &"redline": 40,
 	&"cygnet": 40, &"verity": 40, &"calyx": 40,
 }
 const MALFUNCTION_TARGET := 15

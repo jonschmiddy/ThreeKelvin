@@ -294,7 +294,7 @@ func _unlocks(dev: bool) -> void:
 	f.store_string(JSON.stringify({version = RunHistory.VERSION, runs = [
 		{outcome = int(RunHistory.Outcome.WON), chassis_manufacturer = "korvan"}]}))
 	f.close()
-	_ok("a win with Korvan opens Solari", Unlocks.unlocked(&"solari"))
+	_ok("a win with Korvan opens Thalpyr", Unlocks.unlocked(&"thalpyr"))
 	_ok("and not the one after it", not Unlocks.unlocked(&"probate"))
 	_drop_file(HISTORY)
 
@@ -303,7 +303,7 @@ func _unlocks(dev: bool) -> void:
 	f.store_string(JSON.stringify({version = RunHistory.VERSION, runs = [
 		{outcome = int(RunHistory.Outcome.WON), chassis_manufacturer = ""}]}))
 	f.close()
-	_ok("a win recorded with no manufacturer opens Solari", Unlocks.unlocked(&"solari"))
+	_ok("a win recorded with no manufacturer opens Thalpyr", Unlocks.unlocked(&"thalpyr"))
 	_ok("and still not the one after it", not Unlocks.unlocked(&"probate"))
 	_drop_file(HISTORY)
 
@@ -320,7 +320,7 @@ func _unlocks(dev: bool) -> void:
 		Run.hull = frame.duplicate(true) as HullData
 		_ok("the run still launched as Korvan (%s)" % Run.launched_as, Run.launched_as == &"korvan")
 		RunHistory.record(RunHistory.Outcome.WON, "test")
-		_ok("its win opens Solari", Unlocks.unlocked(&"solari"))
+		_ok("its win opens Thalpyr", Unlocks.unlocked(&"thalpyr"))
 		var rows: Array = RunHistory.load_all()
 		var last: Dictionary = rows[rows.size() - 1] if not rows.is_empty() else {}
 		_ok("and the record names Korvan, not the frame it ended in (%s)" %

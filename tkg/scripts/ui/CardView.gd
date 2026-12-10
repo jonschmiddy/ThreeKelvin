@@ -322,7 +322,7 @@ static func draw_cut(ci: CanvasItem, manufacturer: StringName, b: Rect2, mark: C
 		if x1 > x0 and y1 > y0:
 			ci.draw_rect(Rect2(x0, y0, x1 - x0, y1 - y0), col, true)
 	match manufacturer:
-		&"solari":
+		&"thalpyr":
 			# Vent slots. A forge hem: the flag ends where the heat gets out.
 			hem.call(Rect2(b.position.x, base - 4 * s, b.size.x, 3.0 * s),
 				mark.darkened(0.5))
@@ -395,7 +395,7 @@ static func draw_emblem(ci: CanvasItem, manufacturer: StringName, c: Vector2, s:
 			r.call(Vector2(-4.5, -5), Vector2(9, 2), mark)
 			r.call(Vector2(-3.5, -1), Vector2(7, 2), mark)
 			r.call(Vector2(-2.5, 3), Vector2(5, 2), mark)
-		&"solari":
+		&"thalpyr":
 			# Three rects, not five: opposite rays are collinear, and a bar draws the same.
 			# Why: docs/why/CardView.md#emblems
 			r.call(Vector2(-0.5, -4.5), Vector2(1, 9), mark)

@@ -217,27 +217,27 @@ now includes most balance dials.
 
 ### Why the dial is inert — and it is not a heat problem
 
-**The hot policy is modelling Solari, on a Korvan ship.**
+**The hot policy is modelling Thalpyr, on a Korvan ship.**
 
-`design-doc.md` has them as mirrored heat philosophies: *"Korvan/Solari are
-mirrored heat philosophies (manage it vs. surf it)"*, with Solari as
+`design-doc.md` has them as mirrored heat philosophies: *"Korvan/Thalpyr are
+mirrored heat philosophies (manage it vs. surf it)"*, with Thalpyr as
 *"weaponized heat: plasma damage scales with current heat, deliberate
 overheating for payoff, offensive venting"* — and **Korvan as the starter kit**.
 
-Korvan was also the only entry in `ACTIVE_MANUFACTURERS` (Solari joined it on Oct 17). So the sim is asking
+Korvan was also the only entry in `ACTIVE_MANUFACTURERS` (Thalpyr joined it on Oct 17). So the sim is asking
 the manufacturer whose identity is *managing* heat to *surf* it, with that
 manufacturer's own loot. It loses because it should.
 
-The three cards that want heat high are all Solari modules — Plasma Lance
+The three cards that want heat high are all Thalpyr modules — Plasma Lance
 (`heat_scale`), Thermal Purge (`damage_equals_heat`), Heat Shroud
-(`brace_from_heat`). **Solari was 7 modules of a targeted 40** and did not drop (it has 25 parts and 40 cards now, and drops).
+(`brace_from_heat`). **Thalpyr was 7 modules of a targeted 40** and did not drop (it has 25 parts and 40 cards now, and drops).
 
 So §7's divergence check is not blocked on heat tuning or on writing generic
-run-hot cards. It is blocked on **Solari existing and being switched on**, which
+run-hot cards. It is blocked on **Thalpyr existing and being switched on**, which
 is blocker B4 and already tracked. Until then the hot policy has no ship to
 describe, and this dial is measuring the wrong manufacturer.
 
-**What `HEAT_REWORK` §2 did buy Solari**, when it arrives: venting is now a
+**What `HEAT_REWORK` §2 did buy Thalpyr**, when it arrives: venting is now a
 deliberate act that carries the ship's whole radiator, which is exactly what
 *"offensive venting"* needs — Thermal Purge is `damage_equals_heat` plus
 `vent_all`, and it now lands in a game where heat actually accumulates to spend.

@@ -71,7 +71,7 @@ dodge and heat. So the chassis carries their baseline and modules adjust it,
 which keeps all six attributes working the same way instead of making these
 two the odd pair that comes only from cargo.
 
-Signed on purpose: Solari runs negative on stealth, because a ship that hot
+Signed on purpose: Thalpyr runs negative on stealth, because a ship that hot
 cannot hide, and that is a real cost of flying one.
 ```
 

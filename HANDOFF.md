@@ -153,13 +153,13 @@ SAVE MY LOGS for reports.
 
 ## Known issues
 
-- **Only Korvan, Solari and unbranded parts drop** (`Database.ACTIVE_MANUFACTURERS`),
-  and Solari's only once a Korvan win has unlocked it (`LootGen.can_appear`; a
+- **Only Korvan, Thalpyr and unbranded parts drop** (`Database.ACTIVE_MANUFACTURERS`),
+  and Thalpyr's only once a Korvan win has unlocked it (`LootGen.can_appear`; a
   locked manufacturer's parts and hulls appear nowhere). The other five
   manufacturers can be unlocked and flown, but have 4 to 7 parts each and use
   Korvan's hull art.
 - **Set bonuses are gone** (Jon, Dec 7). Each manufacturer's bonus is its hulls'
-  own perk: Korvan's Hold Fire, Solari's Meltdown, Probate's Hoard; the other four
+  own perk: Korvan's Hold Fire, Thalpyr's Meltdown, Probate's Hoard; the other four
   have none yet.
 - **A fight is not saved.** Quitting mid-fight starts the fight again on CONTINUE.
 - **`-- sheet=FieldEdgeTest`** reports a step of about 2.7 levels at the chart's
@@ -207,7 +207,7 @@ tags. `git show archive/<name>` says what each was.
    one ring per jump, deep loot, and a harder Custodian. See `CHANGELOG.md`.
 4. **0.4.1-alpha.1** (built Oct 22 night): event quests and a COMPLETED section in QUESTS, R
    turns materials, a co-op claim fix. **0.4.2-alpha.1** (built Oct 23): the hull-swap softlock fixed and stuck saves
-   mended, Solari unlocking after a win in another hull, A.S.H. no longer repeating and a COMMS
+   mended, Thalpyr unlocking after a win in another hull, A.S.H. no longer repeating and a COMMS
    log, weapons only on the ship, higher-grade loot giving its pips, full ships staying full,
    lock-on stacking. **Next:** the friends' playtest of 0.4.2-alpha.1 (Oct 23), on HOST PARTY. Each fix lands with
    its line in `changes/`, then cut the version: `tools/dev/cut_changelog.py`, `config/version`

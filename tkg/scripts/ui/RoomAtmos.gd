@@ -827,7 +827,7 @@ func _kicks(ff: int, at: float) -> void:
 			births.spawn(Vector2(w.x + rng.randi_range(-3, 3), w.y - 1.0), v, at, rng.randf_range(0.7, 1.2), Kind.KICK, w.y)
 
 
-## The room's walkers at `at`, asked once a frame (Solari's are worked out from its whole casting cycle).
+## The room's walkers at `at`, asked once a frame (Thalpyr's are worked out from its whole casting cycle).
 func _walkers_at(at: float) -> Array[Vector4]:
 	if at != _ws_at:
 		_ws_at = at

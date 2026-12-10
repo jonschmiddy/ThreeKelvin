@@ -58,18 +58,18 @@ nothing.
 
 WHY THE DIAL IS INERT, and it is not a heat problem at all.
 
-THE HOT POLICY IS MODELLING SOLARI, ON A KORVAN SHIP. `design-doc.md` has
-them as mirrored heat philosophies -- Korvan MANAGES heat, Solari SURFS it --
+THE HOT POLICY IS MODELLING THALPYR, ON A KORVAN SHIP. `design-doc.md` has
+them as mirrored heat philosophies -- Korvan MANAGES heat, Thalpyr SURFS it --
 and Korvan is the starter kit and the only entry in ACTIVE_MANUFACTURERS. So
 the model is asking the cold manufacturer to run hot, using the cold
 manufacturer's loot. It loses because it should.
 
-The three cards that want heat high are all Solari: Plasma Lance
+The three cards that want heat high are all Thalpyr: Plasma Lance
 (`heat_scale`), Thermal Purge (`damage_equals_heat`), Heat Shroud
-(`brace_from_heat`). Solari is SEVEN modules of a targeted forty and does not
+(`brace_from_heat`). Thalpyr is SEVEN modules of a targeted forty and does not
 drop, so those cards are unreachable in a normal run.
 
-This dial becomes meaningful when Solari is written and switched on -- that
+This dial becomes meaningful when Thalpyr is written and switched on -- that
 is blocker B4, already tracked -- and not before. Tuning it against Korvan is
 tuning the wrong ship.
 
@@ -303,7 +303,7 @@ Below a fifth of your hull it outranks everything except a lock that is
 already paid for. Between a fifth and a half it sits where it used to.
 ```
 
-Nov 16, the Solari audit's three pilot flaws, fixed in `best_card()` and `score()`:
+Nov 16, the Thalpyr audit's three pilot flaws, fixed in `best_card()` and `score()`:
 the heat projection took off dissipation, but nothing sheds at end of turn now, so
 it planned 1 heat short. The ceiling dropped whenever the enemy had 30 hull or less,
 so a losing ship burned its last hull on cards that did not kill; it now lifts only
@@ -320,10 +320,10 @@ they least want to play. `choice()` takes a malfunction first, then the card `sc
 ranks lowest right now, with energy cost as a small tiebreak.
 
 It matters for the manufacturers whose cards decommission: Probate has four (Part Out, Bale
-Out, Cannibalise, Gut the Deck), Solari three (Melt Down, Render, Incinerate), Korvan
+Out, Cannibalise, Gut the Deck), Thalpyr three (Melt Down, Render, Incinerate), Korvan
 none of its own (the shared Scuttle has one). In main's shopper runs, Probate runs that
 played Bale Out won 2.5% against 8.8%. Over 800 runs a cell the fix moved Korvan 5.0 to
-4.6 and Solari 2.4 to 2.1, inside the noise, and Probate up by 1.7 points.
+4.6 and Thalpyr 2.4 to 2.1, inside the noise, and Probate up by 1.7 points.
 `Combat.best_choice` stays as the harnesses' plain answer.
 
 ## Shopping

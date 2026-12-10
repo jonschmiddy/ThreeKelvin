@@ -13,7 +13,7 @@ const COST_MAX_US := 8000
 ## saver's start, off saver 5's wipes (3.4 s apart, 0.12 s long) and inside
 ## VER3's drawing.
 const REST_AT := 7.3
-const OWNERS: Array[StringName] = [&"korvan", &"solari", &"probate", &"redline", &"cygnet", &"verity", &"calyx", &""]
+const OWNERS: Array[StringName] = [&"korvan", &"thalpyr", &"probate", &"redline", &"cygnet", &"verity", &"calyx", &""]
 
 
 func _ok(what: String, c: bool) -> bool:

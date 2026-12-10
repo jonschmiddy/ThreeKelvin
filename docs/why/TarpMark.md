@@ -6,7 +6,7 @@ Jon, Nov 24, on a locked Calyx in the Old hangar: "The Calyx Biosystems logo isn
 tarps carry its banner emblem, stencilled on the cloth when the tarps were made (`tk-scratch/yard-tarps/gen/src/emblem.py`:
 the `YardBanner.EMBLEM` rects, about 27, 36 and 45 px across on the light, medium and heavy, fold-shaded and worn).
 Calyx's export missed it: its tarps showed a faint green smear and the specimen patch, no cross. The other five were
-checked at all three weights (Solari's cross, Probate's stack, Redline's two blocks, Verity's two bars, Cygnet's
+checked at all three weights (Thalpyr's cross, Probate's stack, Redline's two blocks, Verity's two bars, Cygnet's
 bars and body) and all five carry their emblem. `YardSeatTest` measures every one, so a tarp that loses its mark fails.
 
 The fix is in code, not in the PNGs, so the mark stays the manufacturer's own (its `colour`, its `EMBLEM`) and lands
@@ -14,8 +14,8 @@ the same on both copies of a tarp: the yard's art (`art/sprites/station/yard/tar
 padded wind texture (`shiprooms/old/tarps/`, the art 6 px in, the hold field under it). `texture()` stamps once
 a session per path and caches the result.
 
-- **Where.** `AT` gives each stencilled tarp its centre, its unit (Solari's cross's span over nine units: 3, 4 and
-  5 px) and its tone. The medium's and heavy's centres are Solari's cross's. On the light, Solari's spot is where
+- **Where.** `AT` gives each stencilled tarp its centre, its unit (Thalpyr's cross's span over nine units: 3, 4 and
+  5 px) and its tone. The medium's and heavy's centres are Thalpyr's cross's. On the light, Thalpyr's spot is where
   Calyx's old smear is, so the cross moved right of it, clear of the patch.
 - **Probate's light.** Jon, Nov 24: "The light probate ship tarp is too flat compared to the others." It was
   redrawn (his pick b1 of four: PixelLab pixflux at strength 150 from the medium's cloth fitted into the light's

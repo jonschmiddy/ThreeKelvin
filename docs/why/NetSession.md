@@ -201,6 +201,10 @@ This is cheap to raise and very expensive to have forgotten.
    and `_party_lost_to`. A 24 build answers none of them: its wreck would
    never move or be repaired, and its last ship flying would never end the
    run for the wrecks.
+26: SOLARI IS THALPYR (Jon, Dec 9). No message changed, but the ids in them
+   did: a hull's and a part's manufacturer, the dive's unlocks, every
+   `thalpyr_` part. A 25 build would draw a Thalpyr partner as an unbranded
+   frame and drop its parts.
 ```
 
 ## Take timeout

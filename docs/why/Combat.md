@@ -198,7 +198,7 @@ REMOVING IT MOVES THE OVERHEAT CHECK ONE STEP CLOSER to the heat you just
 generated, which is the intended effect: the burn now measures what you
 did rather than what survived a free refund. Do not compensate by
 softening overheat -- it is deliberately a linear 1:1 hull burn with no
-cliff and no cap. (Solari's 5-set halved it until Dec 7; now Solari's hulls
+cliff and no cap. (Thalpyr's 5-set halved it until Dec 7; now Thalpyr's hulls
 turn the same burn on the enemy, Meltdown below.)
 ```
 
@@ -878,7 +878,7 @@ reshuffle the same night put Deep Cuts there. Not a perk a derelict can roll
 (`DB.loose_perks`, the lead's call): it is Probate's hulls' own.
 ```
 
-Dec 7: the model for Korvan's and Solari's bonuses below, once the set
+Dec 7: the model for Korvan's and Thalpyr's bonuses below, once the set
 bonuses were gone.
 
 ## Set bonuses removed
@@ -888,20 +888,20 @@ gone, all fourteen, for all seven manufacturers. Each manufacturer gets one
 always-on bonus that comes with its hull instead, on the slot the game already
 had for it, `HullData.perk_id` (the frame's own perk, `own = true` in
 `DB.hull_perks`, so no derelict rolls it and a found hull of that make does not
-carry it; `DB.hull_bonus` names it): Korvan's Hold Fire, Solari's Meltdown and
+carry it; `DB.hull_bonus` names it): Korvan's Hold Fire, Thalpyr's Meltdown and
 Probate's Hoard (unchanged). Redline, Cygnet, Verity and Calyx are unmade
 (COMING SOON) and get none for now; their hulls keep their generic perks.
 
 What went with the sets: Korvan's Stockpile (+1 energy after a turn with no
 shot, now Hold Fire's +2) and Payday (+2 energy when a Korvan charge lands);
-Solari's Heat Blast (a vent hit for half the heat shed) and Ignition (overheat
+Thalpyr's Heat Blast (a vent hit for half the heat shed) and Ignition (overheat
 burn halved); Probate's Deep Cuts (+1 a Cut) and Lien (a kill's tote of a tenth
 of the scrap aboard); Redline's Chop Shop (+1 card a turn) and Ghost Protocol
 (the fight's first enemy attack negated); Verity's Bespoke (its cards 1 energy
 less) and Provenance (+1 energy a turn); Cygnet's Swarm Logic (a drone's first
 attack twice) and Hive Mind (three drones kept into the next fight, the save's
 `hive_drones`); Calyx's Cultivar (3 hull repaired after a win) and Symbiosis
-(one more exotic from a creature). Korvan's and Solari's hulls lose the
+(one more exotic from a creature). Korvan's and Thalpyr's hulls lose the
 generic own perk the bonus replaced (Baffled Vents, Overspec Reactor), which
 their grade ladders (`DB.TIER_PERKS`, unchanged) do not deal either.
 
@@ -929,13 +929,13 @@ fire for it with a charge loading or in hand (`Policy._hold_fire`).
 Above `func _meltdown(burn: int) -> bool:`:
 
 ```text
-SOLARI'S HULL PERK (Jon, Dec 7, the name his pick): "When you overheat,
+THALPYR'S HULL PERK (Jon, Dec 7, the name his pick): "When you overheat,
 every enemy takes the same damage." The burn `_overheat` just took off your
 hull hits every living enemy for the same amount, one hit each through
 `damage_enemy`, so an enemy's Block and Brace take it first as they take any
 hit, a wreck is not hit, and in a party the host redoes the mitigation and
 decides the kill (`Shared hits`). It replaces Ignition, the 5-set that halved
-the burn, so a Solari ship's own burn is full again.
+the burn, so a Thalpyr ship's own burn is full again.
 
 YOUR BURN FIRST. Overheat is predictable self-damage (the ruling), so it is
 taken whole before the enemies are hit: if it kills you, the fight ends as a

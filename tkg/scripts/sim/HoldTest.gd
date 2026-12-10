@@ -20,8 +20,8 @@ func run() -> void:
 	_no_twins()
 	_no_echoes()
 	_korvan_runs_cold()
-	_solari_runs_hot()
-	_solari_heat_not_waste()
+	_thalpyr_runs_hot()
+	_thalpyr_heat_not_waste()
 	_probate_line()
 	_hold_art()
 	# (last, and in the tree: it waits on frames, so the run waits on it)
@@ -45,12 +45,12 @@ func _hold_art() -> void:
 	var bare: Array[String] = []
 	for id in DB.modules:
 		var d: ModuleData = DB.modules[id]
-		if d.manufacturer in [&"korvan", &"solari", &"probate"] and d.hold_sprite == null:
+		if d.manufacturer in [&"korvan", &"thalpyr", &"probate"] and d.hold_sprite == null:
 			bare.append(String(id))
-	_ok("hold art: every Korvan, Solari and Probate part has its own (missing: %s)" % ", ".join(bare), bare.is_empty())
+	_ok("hold art: every Korvan, Thalpyr and Probate part has its own (missing: %s)" % ", ".join(bare), bare.is_empty())
 	if with == null:
 		return
-	# (every part has its own since Solari's Heliostat, Nov 20: the fallback is tried on a copy without)
+	# (every part has its own since Thalpyr's Heliostat, Nov 20: the fallback is tried on a copy without)
 	if without == null:
 		without = with.duplicate() as ModuleData
 		without.hold_sprite = null
@@ -300,7 +300,7 @@ func _in_bounds(name: String, g: Vector2i) -> void:
 
 ## A part that fits the light's hold in neither turn can never be picked up and is silently left behind.
 func _shapes() -> void:
-	# The smallest hold any hull has, read off the table: Korvan's and Solari's light are 4x2 (Dec 2).
+	# The smallest hold any hull has, read off the table: Korvan's and Thalpyr's light are 4x2 (Dec 2).
 	var worst := Vector2i(99, 99)
 	for hf in DB.hull_frames:
 		worst = Vector2i(mini(worst.x, hf.hold_grid.x), mini(worst.y, hf.hold_grid.y))
@@ -783,13 +783,13 @@ func _korvan_runs_cold() -> void:
 		_fail(b)
 
 
-## Solari attacks cost heat or read it; a cold Solari
+## Thalpyr attacks cost heat or read it; a cold Thalpyr
 ## gun is a worse Korvan gun. Shared cards exempt.
-func _solari_runs_hot() -> void:
+func _thalpyr_runs_hot() -> void:
 	var bad: Array[String] = []
 	for id in DB.modules:
 		var m: ModuleData = DB.modules[id]
-		if m.manufacturer != &"solari":
+		if m.manufacturer != &"thalpyr":
 			continue
 		for cd: CardData in m.cards:
 			if cd.shared or (cd.damage <= 0 and not cd.damage_equals_heat):
@@ -797,7 +797,7 @@ func _solari_runs_hot() -> void:
 			if cd.heat > 0 or cd.heat_scale > 0 or cd.damage_equals_heat or cd.flashpoint > 0:
 				continue
 			bad.append("%s (%s) attacks cold" % [cd.name, m.name])
-	_ok("Solari attacks run hot", bad.is_empty())
+	_ok("Thalpyr attacks run hot", bad.is_empty())
 	for b in bad:
 		_fail(b)
 
@@ -833,12 +833,12 @@ func _probate_line() -> void:
 		_fail(b)
 
 
-## A Solari card that vents also does something else; a bare vent is the shared Bleed Heat's job.
-func _solari_heat_not_waste() -> void:
+## A Thalpyr card that vents also does something else; a bare vent is the shared Bleed Heat's job.
+func _thalpyr_heat_not_waste() -> void:
 	var bad: Array[String] = []
 	for id in DB.modules:
 		var m: ModuleData = DB.modules[id]
-		if m.manufacturer != &"solari":
+		if m.manufacturer != &"thalpyr":
 			continue
 		for cd: CardData in m.cards:
 			if cd.shared or (cd.vent <= 0 and not cd.vent_all):
@@ -848,6 +848,6 @@ func _solari_heat_not_waste() -> void:
 					or cd.lock_on > 0 or cd.energy_gain > 0:
 				continue
 			bad.append("%s (%s) vents and does nothing else" % [cd.name, m.name])
-	_ok("Solari heat is never waste", bad.is_empty())
+	_ok("Thalpyr heat is never waste", bad.is_empty())
 	for b in bad:
 		_fail(b)

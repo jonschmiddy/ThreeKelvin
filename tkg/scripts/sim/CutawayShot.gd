@@ -4,7 +4,7 @@ extends Node
 ## Its clock steps 1/30 s a frame, so the push-in shows its true 0.4 s however slowly it drew.
 ## Why: docs/why/CutawayShot.md#shot-purpose
 
-## The thirteen Solari parts `proc` fits. They had no picture when it was
+## The thirteen Thalpyr parts `proc` fits. They had no picture when it was
 ## written; every one has a picture now, so `proc` shows them as drawn.
 const PROC: Array[StringName] = [&"heliostat", &"plasma", &"sunheart", &"crucible", &"starfurnace",
 	&"heathaze", &"mirrorarray", &"radiatorsail", &"annealer", &"flare", &"heliograph",
@@ -72,7 +72,7 @@ func _run() -> void:
 		var css := cs as ModuleData.Slot
 		if Run.slots_for(css) > 0 and Run.slots_used(css) >= Run.slots_for(css):
 			Run.uninstall_module(Run.module_at(css, 0))
-	# `proc`: Solari's thirteen parts, fitted where free and the rest in the hold and wreck.
+	# `proc`: Thalpyr's thirteen parts, fitted where free and the rest in the hold and wreck.
 	var proc_left: Array[ModuleData] = []
 	# `takemap` wears candidate pictures over procedural drawing, to judge takes before install.
 	if Harness.arg("takemap") != "":

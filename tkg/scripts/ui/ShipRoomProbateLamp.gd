@@ -2,7 +2,7 @@ class_name ShipRoomProbateLamp
 extends RefCounted
 
 ## The lamp tech's flashlight (Jon, Dec 1: "What about the flash light guy?"): Korvan's approved treatment on
-## the look_rigger figure, as Solari's lamp tech carries it (ShipRoomSolariCrew._beam, beam_geom): the arm raised
+## the look_rigger figure, as Thalpyr's lamp tech carries it (ShipRoomThalpyrCrew._beam, beam_geom): the arm raised
 ## along a stepped aim (mix18.tech_pose: 42, 57 or 72 degrees), the lamp's barrel and lens, the beam widening to
 ## the belly and the lens's glow (ShipRoomKorvanFront._lamp_tech, _glow). The beam ends column by column at the
 ## plating (or a belly gun's), fading into it. Why: docs/why/ShipRoomProbate.md#the-flashlight

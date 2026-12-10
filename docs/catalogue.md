@@ -114,7 +114,7 @@ A manufacturer's cards should be recognisable as that manufacturer *without the 
 | Manufacturer | What its cards do |
 | --- | --- |
 | Korvan Heavy Works | Guns that run cold, charged shots and plate that cost heat. |
-| Solari Forge | Heat as a resource. Pays in temperature for everything. |
+| Thalpyr Forge | Heat as a resource. Pays in temperature for everything. |
 | Probate Salvage | Scrap: Cuts earn it a hit, cards read your pile or spend it. |
 | Redline Shipyards | Cheap, improvised, hot. Draw attached to everything. |
 | Cygnet Dynamics | Drones. Things that keep fighting after the card is gone. |
@@ -205,11 +205,11 @@ plate up.
 Four cards failed it when the check was written, and every one was a gun whose
 own flavour said ballistic: a rotary cannon, a three-barrel ripsaw, and both
 cards off the KH-500. They cost the manufacturer the only advantage it has — **a Korvan
-gun that heats you up is a worse Solari gun.**
+gun that heats you up is a worse Thalpyr gun.**
 
 A card that contradicts its manufacturer is a bug even when the numbers are fine —
 Spinal Mount was a heat-scaling gun on the low-heat manufacturer, which made it a
-Solari card wearing a Korvan name.
+Thalpyr card wearing a Korvan name.
 
 ---
 
@@ -229,7 +229,7 @@ failing on it, because the right number is a matter of feel:
 
     shape: 33 of 95 modules grant a pair (35%), 31 draw on shared cards (33%)
 
-35% overall (`-- holdtest`, Oct 20). Korvan, Solari and the unbranded stock have been
+35% overall (`-- holdtest`, Oct 20). Korvan, Thalpyr and the unbranded stock have been
 rewritten; the five manufacturers that have not are still mostly pairs. **Bringing
 those five down to a quarter is the largest single job left in the catalogue.**
 
@@ -263,13 +263,13 @@ That is what makes it that part's card.
 **Ruling (Jon, Oct 15): Korvan keeps drawing on the shared library, and the six
 newer manufacturers' parts grant their own cards.** Korvan is the tutorial ship
 with no gimmick, and the plain cards are what make it read as plain: 14 of its
-25 parts pair a Korvan card with a shared one. A Solari, Probate, Redline,
+25 parts pair a Korvan card with a shared one. A Thalpyr, Probate, Redline,
 Cygnet, Verity or Calyx part says who made it in both its cards.
 
 **The one exception: a part grants the shared card when its manufacturer's own
 version would only be the plain card in that manufacturer's colours.** Jon: "Let's
-just have it be the unbranded card." A Solari plate that is Bolt On with a new
-name is Bolt On, and §7 would catch the near-duplicate anyway. Solari's four
+just have it be the unbranded card." A Thalpyr plate that is Bolt On with a new
+name is Bolt On, and §7 would catch the near-duplicate anyway. Thalpyr's four
 (Furnace Bus: Bleed Heat; Heat Shroud: Bolt On; Flare Rack: Range; Cauterising
 Torch: Patch) are each the plain half of a part whose other card is the
 manufacturer's.
@@ -476,7 +476,7 @@ skiff has, and stood on end it does not fit at all — the grid refuses it,
 because 1×4 runs off the bottom of a 3-deep hold. That makes hull weight bite in
 the *hold*, where until now it only bit in the mount count. Five parts carry it:
 the three guns whose names already said so (a siege driver, a drumfire and a rail
-are things a frame is built around), Solari's Heliostat and Probate's Keel Saw.
+are things a frame is built around), Thalpyr's Heliostat and Probate's Keel Saw.
 
 **Gate:** every part fits the smallest hold. A 5-wide part could never be picked
 up by anyone flying a light and would fail by being silently left behind at
@@ -690,7 +690,7 @@ deliberate — a gun is not a claim about any of the five.
 
 ### Prices are authored, not laddered
 
-`Database.PASSIVE_COST`. A Solari flare rack lights you up; a Voidwhale Ganglion
+`Database.PASSIVE_COST`. A Thalpyr flare rack lights you up; a Voidwhale Ganglion
 transmits as well as it listens. These are what let the top of the ladder stay
 flat, and they were true in the flavour before they were true in the numbers.
 
@@ -858,7 +858,7 @@ half. Measured at seed 4242 over 200 runs: 41 wins to 48.
 
 **0 of 26 unbranded cards lean on a manufacturer mechanic** — no drones (Cygnet), no
 scrap (Probate; `-- holdtest`'s Probate line fails any non-Probate card that uses it),
-no heat-scaling or brace-from-heat (Solari). Unbranded stock
+no heat-scaling or brace-from-heat (Thalpyr). Unbranded stock
 has to work on any frame, and it does.
 
 ### Gauge coverage by manufacturer
@@ -885,7 +885,7 @@ anywhere else in this file.*
                                parts   cards    want   short
       korvan                      25      40      40       -
       (unbranded)                 18      20      20       -
-      solari                      25      40      40       -
+      thalpyr                      25      40      40       -
       probate                     25      44      40       -
       redline                      7       7      40      33
       cygnet                       4       4      40      36
@@ -898,7 +898,7 @@ A card counts toward the first manufacturer that uses it, so the eleven shared c
 counted once. Both `-- content` and the manifest do it that way; two answers to
 one question is how a number stops being believed.
 
-**Korvan, Solari, Probate and the unbranded stock are finished.** The four manufacturers left
+**Korvan, Thalpyr, Probate and the unbranded stock are finished.** The four manufacturers left
 are the work: 140 cards, and their parts are still mostly pairs against a one-in-four
 target.
 

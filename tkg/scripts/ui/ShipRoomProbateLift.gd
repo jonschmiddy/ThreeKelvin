@@ -37,7 +37,7 @@ const JOB := [
 ## Each welder's own beat, one table for the picture, the light, the sparks and the sound (Jon, Dec 2: "why do all
 ## the welders have the same animation?"): [loop s, offset s, arc-on runs within the loop]. The light: Korvan's lift
 ## welder's three runs (A_RUNS) on 11 s; the heavy: Korvan's ladder welder (weld8, 7.5 s, two burns); the medium: one
-## long run of Solari's welder on 10 s. The loops meet every 330 s; all three burn together about 10 % of the time
+## long run of Thalpyr's welder on 10 s. The loops meet every 330 s; all three burn together about 10 % of the time
 ## and the room is never quiet for 2 s.
 const WELD := [
 	[11.0, 0.0, [[0.55, 3.35], [4.45, 6.75], [7.7, 9.45]]],

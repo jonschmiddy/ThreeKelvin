@@ -334,7 +334,7 @@ func _mount_local(mounts: MountPoints, m: ModuleData) -> Vector2:
 ## A check that cannot fail is worse than none, as it reads as coverage.
 ## Why: docs/why/FitTest.md#hold-ladder
 func _hold_ladder() -> void:
-	# The weight's hold plus the manufacturer's row delta, read off the tables (Korvan and Solari
+	# The weight's hold plus the manufacturer's row delta, read off the tables (Korvan and Thalpyr
 	# one row fewer since Dec 2), so the sizes are written once, in Database.
 	for mk: StringName in [&"korvan", &"probate"]:
 		var rows := int((DB.MANUFACTURER_HULLS[mk].d as Dictionary).get(&"hold_rows", 0))

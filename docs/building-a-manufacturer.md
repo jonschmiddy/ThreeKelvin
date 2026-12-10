@@ -1,7 +1,7 @@
 # Building a manufacturer
 
 How Korvan and the unbranded stock were written, in the order it happened, so
-the next manufacturers can be built the same way rather than rediscovered. Korvan and Solari are done; five remain.
+the next manufacturers can be built the same way rather than rediscovered. Korvan and Thalpyr are done; five remain.
 
 `docs/catalogue.md` is the **rules** — what a module is, what it may grant, what
 a grade is worth. This is the **method**: the sequence, the checks at each step,
@@ -22,7 +22,7 @@ contract, not decoration**:
 | Manufacturer | The line |
 | --- | --- |
 | Korvan Heavy Works | It fires. Every time. |
-| Solari Forge | The line between reactor and weapon is philosophy. |
+| Thalpyr Forge | The line between reactor and weapon is philosophy. |
 | Probate Salvage | Everything is salvage. Even you. |
 | Redline Shipyards | Still flying? Then we did our job. |
 | Cygnet Dynamics | You are never alone. |
@@ -80,7 +80,7 @@ the yard's problem**, never a manufacturer's.
 
 **A manufacturer with its own hull art declares each picture's part spots** (bow, bridge, guns,
 comm mast, radiators, engines, hold, flank, plating) in `tkg/scripts/data/HullParts.gd`, by eye on
-the sprite (`docs/art/ART_CONTRACT.md`). The Solari rework and every new hull ship with them;
+the sprite (`docs/art/ART_CONTRACT.md`). The Thalpyr rework and every new hull ship with them;
 `-- sheet=HullPartsTest` fails until they do.
 
 ## §4 Run the gates
@@ -161,7 +161,7 @@ Six questions. All of them are answerable with a script over
 mechanically where you can. Korvan: which attacks cost heat, and do they charge?
 
 **Are the unbranded cards general enough for any frame?** No drones (Cygnet), no
-scrap (Probate), no heat-scaling or brace-from-heat (Solari). Yard stock has
+scrap (Probate), no heat-scaling or brace-from-heat (Thalpyr). Yard stock has
 to work on anything.
 
 **Is every gauge covered, at every rung the manufacturer can honestly reach?**

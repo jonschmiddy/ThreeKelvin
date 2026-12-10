@@ -1,13 +1,13 @@
 extends Node
 
 ## THE HANGARS' SOUND against their life (Jon's Nov 25 picks): each room shown on the real hull pick for a full
-## cycle; every sound start against the frame its life event shows (the air's too: Solari's quench, Old's drips
+## cycle; every sound start against the frame its life event shows (the air's too: Thalpyr's quench, Old's drips
 ## and brownout, Dec 5), the two-crew limit, Old's flicker and buzz on the lamp, and silence while a room is not
 ## shown. `red=1` moves the door's sound off its door: it must fail. `docs/tests.md` has the row.
 ## Why: docs/why/HangarSound.md#the-test
 
 const KF := preload("res://scripts/ui/ShipRoomKorvanFilm.gd")
-const SC := preload("res://scripts/ui/ShipRoomSolariCycle.gd")
+const SC := preload("res://scripts/ui/ShipRoomThalpyrCycle.gd")
 ## A sound lands within one frame of its action (the test runs at --fixed-fps 60).
 const FRAME := 1.0 / 60.0 + 0.002
 
@@ -48,8 +48,8 @@ func _run() -> void:
 			if c.id == &"door.open":
 				c.at += 0.3
 	await _room(cs, &"korvan")
-	cs._yard.show_set(&"solari", true, 0)
-	await _room(cs, &"solari")
+	cs._yard.show_set(&"thalpyr", true, 0)
+	await _room(cs, &"thalpyr")
 	cs._yard.show_set(&"calyx", false, 0)
 	await _room(cs, &"old")
 	cs._yard.show_set(&"probate", true, 0)
@@ -150,16 +150,16 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 	_baked(r)
 
 
-## The air's sounds (Jon, Dec 5): Solari's quench once a quench, Old's drip once a landed drop and its brownout once a
+## The air's sounds (Jon, Dec 5): Thalpyr's quench once a quench, Old's drip once a landed drop and its brownout once a
 ## dip, following the sag; Korvan's drips and steam stay silent. (`_match` already holds each to its event.)
 func _air(id: StringName, acts: Array[Array], got: Array[Dictionary], dip_n: int, dip_bad: int) -> void:
 	var count := func(list: Array, k: StringName) -> int:
 		return list.filter(func(e: Variant) -> bool: return (e[0] if e is Array else e["id"]) == k).size()
 	var air := got.filter(func(g: Dictionary) -> bool: return String(g["id"]).begins_with("air."))
 	match id:
-		&"solari":
+		&"thalpyr":
 			var n: int = count.call(acts, &"air.quench")
-			_ok("solari: %d quenches, %d quench sounds, and no other air sound" % [n, count.call(got, &"air.quench")],
+			_ok("thalpyr: %d quenches, %d quench sounds, and no other air sound" % [n, count.call(got, &"air.quench")],
 				n >= 6 and count.call(got, &"air.quench") == n and air.size() == n)
 		&"old":
 			var d: int = count.call(acts, &"air.drip")
@@ -195,8 +195,8 @@ func _watchers(r: ShipRoom) -> Array[Array]:
 	match r.id:
 		&"korvan":
 			return _korvan_watch(r as ShipRoomKorvan)
-		&"solari":
-			return _solari_watch(r as ShipRoomSolari)
+		&"thalpyr":
+			return _thalpyr_watch(r as ShipRoomThalpyr)
 		&"probate":
 			return _probate_watch(r as ShipRoomProbate)
 		_:
@@ -257,11 +257,11 @@ func _brakes(speeds: Array[Vector2], t_show: float, acts: Array[Array]) -> void:
 			acts.append([&"crane.brake", best.x])
 
 
-func _solari_watch(r: ShipRoomSolari) -> Array[Array]:
+func _thalpyr_watch(r: ShipRoomThalpyr) -> Array[Array]:
 	var out: Array[Array] = [
 		[&"roar.furnace2", func(t: float) -> PackedByteArray: return _one(SC.roar_k(t) > 0.0)],
-		[&"crew.weld.lift", func(t: float) -> PackedByteArray: return _one(ShipRoomSolariCrew.weld_state(t)[1] == 1)],
-		[&"crew.grind.fettler", func(t: float) -> PackedByteArray: return _one(ShipRoomSolariCrew.grind_on(t))],
+		[&"crew.weld.lift", func(t: float) -> PackedByteArray: return _one(ShipRoomThalpyrCrew.weld_state(t)[1] == 1)],
+		[&"crew.grind.fettler", func(t: float) -> PackedByteArray: return _one(ShipRoomThalpyrCrew.grind_on(t))],
 		# a mould's quench: the air puffs its steam (one flag a mould)
 		[&"air.quench", func(t: float) -> PackedByteArray:
 			var s := PackedByteArray([0, 0, 0, 0, 0, 0])
@@ -288,8 +288,8 @@ func _solari_watch(r: ShipRoomSolari) -> Array[Array]:
 			var s := PackedByteArray()
 			for lap in 2:
 				var ue := SC.u_of(j, t) + 30.0 * lap
-				var a := ShipRoomSolariCrew.trolley_at(j, ue)
-				var b := ShipRoomSolariCrew.trolley_at(j, ue - 1.0 / 60.0)
+				var a := ShipRoomThalpyrCrew.trolley_at(j, ue)
+				var b := ShipRoomThalpyrCrew.trolley_at(j, ue - 1.0 / 60.0)
 				s.append(1 if not is_nan(a) and not is_nan(b) and a != b and _still_before(j, ue) else 0)
 			return s])
 	return out
@@ -297,9 +297,9 @@ func _solari_watch(r: ShipRoomSolari) -> Array[Array]:
 
 ## Had bay j's trolley stood still for half a second before `ue` (so this is a roll starting, not a step)?
 static func _still_before(j: int, ue: float) -> bool:
-	var x := ShipRoomSolariCrew.trolley_at(j, ue - 1.0 / 60.0)
+	var x := ShipRoomThalpyrCrew.trolley_at(j, ue - 1.0 / 60.0)
 	for k in range(2, 31):
-		var y := ShipRoomSolariCrew.trolley_at(j, ue - k / 60.0)
+		var y := ShipRoomThalpyrCrew.trolley_at(j, ue - k / 60.0)
 		if not is_nan(y) and not is_nan(x) and y != x:
 			return false
 	return true

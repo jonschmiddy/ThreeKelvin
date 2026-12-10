@@ -518,7 +518,7 @@ func _station() -> bool:
 	here.development = MapGen.Development.CITY
 	here.security = 4
 	# Contested by default, `manufacturer=a,b,c` overrides; up to three, as MapGen wants.
-	var berths: Array[StringName] = [&"solari", &"cygnet"]
+	var berths: Array[StringName] = [&"thalpyr", &"cygnet"]
 	for a4 in OS.get_cmdline_user_args():
 		if not (a4 as String).begins_with("manufacturer="):
 			continue

@@ -560,7 +560,7 @@
     0.0
    ],
    "peak_db": -11.6,
-   "src": "sound3/out/game_stems/solari_bedA/A1.wav"
+   "src": "sound3/out/game_stems/thalpyr_bedA/A1.wav"
   },
   "s_bed_2": {
    "loud": -20.001,
@@ -593,7 +593,7 @@
     0.0
    ],
    "peak_db": -11.6,
-   "src": "sound3/out/game_stems/solari_bedA/A2.wav"
+   "src": "sound3/out/game_stems/thalpyr_bedA/A2.wav"
   },
   "s_roar_1": {
    "loud": -20.0,
@@ -626,7 +626,7 @@
     0.01
    ],
    "peak_db": -11.4,
-   "src": "sound3/out/game_stems/solari_roarA/A1.wav"
+   "src": "sound3/out/game_stems/thalpyr_roarA/A1.wav"
   },
   "s_roar_2": {
    "loud": -20.0,
@@ -659,7 +659,7 @@
     0.0
    ],
    "peak_db": -8.7,
-   "src": "sound3/out/game_stems/solari_roarA/A2.wav"
+   "src": "sound3/out/game_stems/thalpyr_roarA/A2.wav"
   },
   "s_pour_1": {
    "loud": -20.001,
@@ -692,7 +692,7 @@
     0.02
    ],
    "peak_db": -10.1,
-   "src": "sound3/out/game_stems/solari_pourA/A1.wav"
+   "src": "sound3/out/game_stems/thalpyr_pourA/A1.wav"
   },
   "s_pour_2": {
    "loud": -19.999,
@@ -725,7 +725,7 @@
     0.01
    ],
    "peak_db": -8.9,
-   "src": "sound3/out/game_stems/solari_pourA/A2.wav"
+   "src": "sound3/out/game_stems/thalpyr_pourA/A2.wav"
   },
   "s_embers_1": {
    "loud": -20.0,
@@ -758,7 +758,7 @@
     0.0
    ],
    "peak_db": -9.7,
-   "src": "sound3/out/game_stems/solari_embers/D1.wav"
+   "src": "sound3/out/game_stems/thalpyr_embers/D1.wav"
   },
   "plate_1": {
    "loud": -20.0,
@@ -1154,7 +1154,7 @@
     0.08
    ],
    "peak_db": -7.8,
-   "src": "mix.air(solari)"
+   "src": "mix.air(thalpyr)"
   },
   "o_air_1": {
    "loud": -19.994,
@@ -2170,7 +2170,7 @@
     "body_120_500": 0.486
    }
   },
-  "solari": {
+  "thalpyr": {
    "thr_rms_db": -24.21,
    "crest_db": 10.1,
    "pre_lufs": -25.55,

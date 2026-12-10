@@ -3,7 +3,7 @@ extends ShipRoom
 
 ## Probate's Hook line (Jon, Dec 1: the hangar mock): hall 403 lit by its wall lamps, roof lamps and a work
 ## lamp over the cut; six hung rejects stripped one part a stop onto belt 532; the cutters' lift, the
-## shipyard's drones and the Korvan and Solari rooms' people. All on the mock's 30 fps frame clock.
+## shipyard's drones and the Korvan and Thalpyr rooms' people. All on the mock's 30 fps frame clock.
 ## Why: docs/why/ShipRoomProbate.md#the-line
 
 const SHADER := preload("res://shaders/ship_room_probate.gdshader")

@@ -11,7 +11,7 @@ hangs and moves all seven; `YardClothAir` is what moves them, `YardClothLight` t
 The flat cloth is built in code as the final banner page builds it (`bananim/make_cloths.py`, Jon Nov 24): three
 flat lighting bands (head rows 0-21 lifted 15 % but at most 22 a channel, the body, the foot 86-99 at 82 %), the
 emblem from `EMBLEM` in the manufacturer's colour, the name (or the ??? marks) in the pixel font, a 1 px outline
-round the silhouette with its foot (`#feet`; the page's was the forked guidon). Korvan's and Solari's keep their own tones, outline and Korvan's trim
+round the silhouette with its foot (`#feet`; the page's was the forked guidon). Korvan's and Thalpyr's keep their own tones, outline and Korvan's trim
 (`MANUFACTURER_CLOTH`); the other five take their field as the cloth, their colour as the mark and an outline at
 20 % of the field, and on a light field (Verity's, Calyx's: the three channels over 1.76 x 255) the name is dark
 ink (34,24,14) while the emblem keeps the manufacturer's colour. The ??? cloth (Jon: dark grey main, light grey
@@ -32,11 +32,11 @@ Tapestry (Jon, Nov 24: of canvas, felt, silk, oilcloth and tapestry). `YardCloth
 cloth into what hangs, so another material would go in at that one function. It is the page's `prepTex` tapestry
 branch line for line: each row's commonest colour is its field; a pixel is the outline within one of a hole, a
 painted mark otherwise when it is not the field; the field (x0.9) carries the manufacturer's damask tone on tone
-from six rows down and five in (`PATTERNS`: Korvan's stacked chevrons, Solari's four-point stars in half-offset
+from six rows down and five in (`PATTERNS`: Korvan's stacked chevrons, Thalpyr's four-point stars in half-offset
 rows, the ???'s faint twill, Probate's stencilled claim diamond, Redline's paired forward slashes, Verity's fine
 lozenge with a centre stitch, Cygnet's hive cells, Calyx's its emblem shrunk to an 8 x 8 tile by the page's rule);
 the rod sleeve is darker (rows 0-3 x0.8, the seam x0.66); two and three pixels in from the edge runs a two-tone
-border in the manufacturer's accent (`ACCENT`: Korvan #e0882e / #96561a, Solari #b8401a / #76260e, Probate
+border in the manufacturer's accent (`ACCENT`: Korvan #e0882e / #96561a, Thalpyr #b8401a / #76260e, Probate
 verdigris, Redline red, Verity claret, Cygnet cyan, Calyx green, the ??? light grey); the field under a mark sits
 in (x0.82); the whole field is saturated x1.12; a short fringe hangs off the fork's edge every other column in the
 accent's dark tone (it is texture, so it moves with the grid); the marks are embroidered (a satin stitch, a lighter
@@ -53,11 +53,11 @@ a mark or an accent thread glints past 0.05, the thread toward warm white.
 
 Each room's lights are the page's ROOMS, placed where the room shows their sources over the whole hall rather
 than the page's 304 px strip: Korvan's ceiling cone lamps at its top tubes' centres (x 22 to 919, y 13, z 22) and
-the cool rim light; Solari's furnace rings behind every tap (`ShipRoomSolariCycle.TAPS`, y 100-102, z -16, each
+the cool rim light; Thalpyr's furnace rings behind every tap (`ShipRoomThalpyrCycle.TAPS`, y 100-102, z -16, each
 with its own flicker phase) and the floor's bounce; the Old hangar's sodium lamp at (480, 24, 16) (483 until Dec 8, `centred`). The exposure
 puts the brightest of all seven banners' faces at the room's level, as the page does over its three, so each
 room's look holds. Each banner throws its shadow from its nearest shadow lamp, as strong as that lamp is there
-(Solari's, with none in front, a soft contact shadow), and its rig takes the light at its rod.
+(Thalpyr's, with none in front, a soft contact shadow), and its rig takes the light at its rod.
 
 Two things follow the room where the page had none: the Old hangar's lamp fails with the room's own lamp
 (`ShipRoomOld.lamp_at`), so the banners go dark when it does instead of glowing under a dead lamp, and a launch's
@@ -139,7 +139,7 @@ from it onto the wall, but the room draws the lamp behind the middle banner: the
 shadows what is farther from its lamp, and with the lamp behind the banners their shadows would fall forward,
 over their tops and out into the hall, onto nothing the room shows. So the Old hangar's banners throw no wall
 shadow (`L.shadow` false; `fit` picks no shadow light). Their faces keep the lamp's light as before. Korvan's
-ceiling tubes hang above the banners' rods and Solari's taps glow in the wall behind them (Solari has the soft
+ceiling tubes hang above the banners' rods and Thalpyr's taps glow in the wall behind them (Thalpyr has the soft
 contact shadow only), so neither changes. The rooms' air (`RoomAtmos`) never casts a banner: its casters are the
 stand sets, each shadowing only what lies past it from its lamp.
 
@@ -171,7 +171,7 @@ ambient alone, as dark as the rest, and it follows the lamp through each flicker
 Jon, Dec 8: "The strings holding up the banners do not go all the way to the ceiling." The page's strip had a
 gantry at row 18 (`YardBanner.TRUSS_Y`) for the chains to hang from; no room draws it, so they ended in mid-air 16
 rows over the rod. They now run up from the rod to the room's ceiling (`ShipRoom.banner_top`): the frame's top in
-the Old hangar, Solari's casting bed and Probate's line (their lamps' cords run off the top of the frame too), and
+the Old hangar, Thalpyr's casting bed and Probate's line (their lamps' cords run off the top of the frame too), and
 the underside of Korvan's ceiling beam (row 9, `ShipRoomKorvan.BEAM_FOOT`). Each chain still leans with the rod's
 swing, the whole swing at the rod and none at its top, and its shadow on the wall runs as high
 (`yard_cloth_wall`'s chains are rows 0-33, the ones over the ceiling left out).
@@ -180,7 +180,7 @@ swing, the whole swing at the rod and none at its top, and its shadow on the wal
 
 Jon, Dec 9, asked whether each manufacturer's banner could carry who they are in its shape, then: "Can we have
 the tails move separately?" Each manufacturer has its own foot (`YardFeet.FOOT`), each from its world, all Jon's
-picks: Korvan the page's navy guidon, its fork's two tails now free; Solari one ray of its star; Probate frayed
+picks: Korvan the page's navy guidon, its fork's two tails now free; Thalpyr one ray of its star; Probate frayed
 salvage strips, deep rips whose ends run out into threads ("I want more tattered"); Redline a raked slant; Verity
 a hem dipping to a shallow point, a corded tassel at each corner and at the point; Cygnet a swarm of four tails;
 Calyx a bite taken out (the clause about feeding a hull). A locked ??? banner keeps its manufacturer's foot in

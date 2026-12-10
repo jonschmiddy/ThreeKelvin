@@ -42,8 +42,8 @@ shows the star chart's view-mode buttons. Turn it off to see the game a player s
   the build a friend gets: for that, launch the export from a clean profile. `-- devtest`
   (in the merge gate) checks both sides.
 
-**`DB.ACTIVE_MANUFACTURERS = [&"korvan", &"solari"]` — only Korvan and Solari parts
-DROP.** Solari joined on Oct 17 with its 25 parts. `STARTABLE` is still all seven, so run
+**`DB.ACTIVE_MANUFACTURERS = [&"korvan", &"thalpyr"]` — only Korvan and Thalpyr parts
+DROP.** Thalpyr joined on Oct 17 with its 25 parts. `STARTABLE` is still all seven, so run
 start still offers seven manufacturers and their attribute signatures still differ. The
 combination is intentional and has a cost worth stating plainly: a ship of one of the other
 five never finds a second part of its own (their 3+/5+ set bonuses were **unreachable
@@ -461,7 +461,7 @@ Decided, do not silently reverse:
   not bars", on the grounds that a bar hides the number that matters. That reason
   survives exactly where it is true, which is above the cap, where a cell is a
   bill to count. Below the cap it was buying nothing and costing something: a cap
-  is 8 on the lightest frame and 26 on Solari's heavy and every vent module moves it, so
+  is 8 on the lightest frame and 26 on Thalpyr's heavy and every vent module moves it, so
   the gauge changed length as you refitted, for a number the label beside it has
   always printed in full. Ten cells hold still. The divider is now where the
   gauge changes what a cell MEANS, which is why it stays a break and not a tick.
@@ -477,11 +477,11 @@ explored and rejected. Nothing was taken from them.
 
 ## Manufacturers (seven, each a playstyle)
 
-`korvan` ballistics + charged ordnance (starter) · `solari` weaponised heat ·
+`korvan` ballistics + charged ordnance (starter) · `thalpyr` weaponised heat ·
 `probate` scrap economy and sustain · `redline` evasion, refits, contraband ·
 `verity` thin perfect deck · `cygnet` drones · `calyx` regeneration and adaptation.
 
-Korvan/Solari mirror each other (manage heat vs. surf it); Probate/Redline mirror each
+Korvan/Thalpyr mirror each other (manage heat vs. surf it); Probate/Redline mirror each
 other (melt it down vs. repurpose it).
 
 *Names, colours and taglines are defined once, in `Database.gd`'s
@@ -496,15 +496,15 @@ weight is how much ship (hull, hardpoints, hand size, evasion). Picking Redline 
 not force a paper hull; it means a Redline heavy is the fastest heavy in the game.
 
 The hull sets four of the six attributes and carries its manufacturer's one bonus (Dec 7:
-Korvan's Hold Fire, Solari's Meltdown, Probate's Hoard; the set bonuses are gone).
+Korvan's Hold Fire, Thalpyr's Meltdown, Probate's Hoard; the set bonuses are gone).
 Three unbranded salvage frames still exist for hulls you find; they belong to nobody
 and carry no manufacturer's bonus, which is what keeps taking one a real cost.
 
 **Hulls are authored as baseline + signature**, not as 21 stat blocks — `WEIGHT_BASE`
 holds what a weight class is, `MANUFACTURER_HULLS` holds one row of deltas per manufacturer. Writing
-all 21 by hand would scatter each identity across three rows, so "what IS Solari" would
+all 21 by hand would scatter each identity across three rows, so "what IS Thalpyr" would
 only be answerable by diffing tables, and a signature could drift between weights
-unnoticed. Solari is `+8 heat cap, -1 dissipation, -2 stealth, +0.1 fuel factor` on every frame it welds.
+unnoticed. Thalpyr is `+8 heat cap, -1 dissipation, -2 stealth, +0.1 fuel factor` on every frame it welds.
 Starting kits install only what fits, so a light frame launches with fewer modules than
 a heavy one carrying the same kit.
 
@@ -671,7 +671,7 @@ either.
   in pockets that fit a 3×3 in 1,226 places and a 10×6 in three. An S differs
   from a C by 116 pixels. It needs a PLAINER BASE HULL, not tuning.
 
-**Hull art:** three Korvan pictures and three Solari ones, one per weight, under
+**Hull art:** three Korvan pictures and three Thalpyr ones, one per weight, under
 `art/sprites/hulls/`; `HullGrade` bakes the four grades from each. Korvan's folder still
 holds nine older per-grade files (`hull_*_{a,b,c,s}` beyond the three in `HULL_ART`)
 that no game path draws. A hull without a picture still falls back to the

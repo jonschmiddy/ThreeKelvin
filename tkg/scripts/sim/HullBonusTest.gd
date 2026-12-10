@@ -22,7 +22,7 @@ func _run() -> void:
 	_hold_fire()
 	_hold_fire_charge()
 	_hold_fire_other_hulls()
-	print("-- meltdown (solari)")
+	print("-- meltdown (thalpyr)")
 	_meltdown()
 	_meltdown_ends_the_fight()
 	_meltdown_after_your_burn()
@@ -114,7 +114,7 @@ func _texts() -> void:
 	var bonus := {}
 	for id in DB.manufacturers:
 		bonus[String(id)] = String(DB.hull_bonus(id))
-	h._ok("each manufacturer's one bonus: %s" % str(bonus), bonus == {"korvan": "hold_fire", "solari": "meltdown",
+	h._ok("each manufacturer's one bonus: %s" % str(bonus), bonus == {"korvan": "hold_fire", "thalpyr": "meltdown",
 		"probate": "hoard", "redline": "", "verity": "", "cygnet": "", "calyx": ""})
 	var left: Array[String] = []
 	for f in ["set3_name", "set3_text", "set5_name", "set5_text"]:
@@ -123,7 +123,7 @@ func _texts() -> void:
 	h._ok("a manufacturer carries no set bonus text (%s)" % str(left), left.is_empty())
 
 
-## Every Korvan, Solari and Probate hull, at every weight and grade, carries its bonus with none of its parts
+## Every Korvan, Thalpyr and Probate hull, at every weight and grade, carries its bonus with none of its parts
 ## fitted, and no hull lists a perk twice (the grade ladders did not change).
 func _every_hull() -> void:
 	var bad: PackedStringArray = []
@@ -140,9 +140,9 @@ func _every_hull() -> void:
 					if seen.has(p):
 						twice.append("%s %d: %s" % [hull.name, grade, p])
 					seen[p] = true
-	h._ok("every Korvan, Solari and Probate hull at every weight and grade has its bonus %s" % str(bad), bad.is_empty())
+	h._ok("every Korvan, Thalpyr and Probate hull at every weight and grade has its bonus %s" % str(bad), bad.is_empty())
 	h._ok("no hull lists a perk twice %s" % str(twice), twice.is_empty())
-	for row in [[&"korvan", &"hold_fire"], [&"solari", &"meltdown"]]:
+	for row in [[&"korvan", &"hold_fire"], [&"thalpyr", &"meltdown"]]:
 		_used(row[0])
 		Run.installed = Run.installed.filter(func(m: ModuleData) -> bool: return m.manufacturer != row[0])
 		Sig.ship_changed.emit()
@@ -225,7 +225,7 @@ func _hold_fire_charge() -> void:
 
 
 func _hold_fire_other_hulls() -> void:
-	for mf in [&"solari", &"probate"]:
+	for mf in [&"thalpyr", &"probate"]:
 		_used(mf)
 		var cb := _fight()
 		var r := Run.reactor()
@@ -236,7 +236,7 @@ func _hold_fire_other_hulls() -> void:
 ## MELTDOWN (Jon, Dec 7): the overheat burn hits every living enemy for what it burned you, after your own burn,
 ## and is not an attack. A wreck already down is not hit.
 func _meltdown() -> void:
-	_used(&"solari")
+	_used(&"thalpyr")
 	var cb := _fight([DB.enemies[&"lancer"], DB.enemies[&"cutter"]])
 	cb.enemies[2].hp = 0
 	var hp0 := Run.hp
@@ -252,7 +252,7 @@ func _meltdown() -> void:
 
 ## A Meltdown kill that ends the fight: ended through `end_turn`, a win, and the foes never swing.
 func _meltdown_ends_the_fight() -> void:
-	_used(&"solari")
+	_used(&"thalpyr")
 	var cb := _fight([DB.enemies[&"cutter"]])
 	for e in cb.enemies:
 		e.hp = 4
@@ -261,7 +261,7 @@ func _meltdown_ends_the_fight() -> void:
 	cb.end_turn()
 	h._ok("two foes at 4, 6 over: the fight is won (%s), your hull took the 6 and no swing (%d)" % [cb.result,
 		hp0 - Run.hp], cb.finished and cb.result == &"victory" and hp0 - Run.hp == 6 and _hps(cb) == [0, 0])
-	_used(&"solari")
+	_used(&"thalpyr")
 	var one := _fight([DB.enemies[&"cutter"]])
 	one.enemies[0].hp = 4
 	Run.heat = Run.heat_cap() + 6
@@ -272,7 +272,7 @@ func _meltdown_ends_the_fight() -> void:
 
 ## Your burn comes first: when it kills you, no foe is hit.
 func _meltdown_after_your_burn() -> void:
-	_used(&"solari")
+	_used(&"thalpyr")
 	var cb := _fight()
 	cb.enemies[0].hp = 4
 	Run.hp = 3

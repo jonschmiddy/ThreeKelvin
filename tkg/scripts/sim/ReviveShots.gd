@@ -13,7 +13,7 @@ const TOWER := 2
 const EXTRA: Array = [
 	["OKONKWO", &"korvan", HullData.Weight.LIGHT],
 	["NAKATA", &"korvan", HullData.Weight.HEAVY],
-	["DIALLO", &"solari", HullData.Weight.LIGHT],
+	["DIALLO", &"thalpyr", HullData.Weight.LIGHT],
 	["BRENNAN", &"probate", HullData.Weight.HEAVY],
 ]
 
@@ -107,7 +107,7 @@ func _party(here: int) -> void:
 	Net.tows = {}
 	Net.roster[1] = {"id": 1, "name": "YOU", "hull": &"", "ready": true, "order": 0,
 		"build": ShipBuild.local().to_wire(), "at": here, "kit": PartyKit.local()}
-	_partner(TOWER, "MERCER", &"solari", HullData.Weight.HEAVY, false, here, 1)
+	_partner(TOWER, "MERCER", &"thalpyr", HullData.Weight.HEAVY, false, here, 1)
 	_partner(WRECK, "REYES", &"probate", HullData.Weight.MEDIUM, true, here, 2)
 	Net.state = NetSession.State.DIVING
 	Sig.party_changed.emit()

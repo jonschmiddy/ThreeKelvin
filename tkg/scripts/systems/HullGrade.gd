@@ -16,9 +16,9 @@ const AGE := [1.0, 0.55, 0.2, 0.0]
 ## a HullScars.Idea; `drama` is the one in use, set apart only by a sheet comparing them.
 const DRAMA := HullScars.Idea.JUNKER
 static var drama: int = DRAMA
-## Solari's own (Jon, Nov 20: "Can you do all three?"): heat, patches and old bronze together.
-const SOLARI_DRAMA := HullScars.Idea.MIXED
-static var solari_drama: int = SOLARI_DRAMA
+## Thalpyr's own (Jon, Nov 20: "Can you do all three?"): heat, patches and old bronze together.
+const THALPYR_DRAMA := HullScars.Idea.MIXED
+static var thalpyr_drama: int = THALPYR_DRAMA
 ## How hard Probate's C and B are scarred (Jon, Nov 29: "make it even more prominent?"): 0 as
 ## first shipped, 1 stronger, 2 much stronger (`HullScars.PROBATE_WEAR`); a sheet sets it apart.
 const PROBATE_WEAR := 1
@@ -30,7 +30,7 @@ static func bake(src: Image, grade: int, look: int, seed_in: int = 7, hull: Stri
 	return bake_mix(src, grade, [look], seed_in, hull)
 
 
-## A Solari bake's picture up to its marks, by hull, grade, idea, looks and source (`bake_mix`): no
+## A Thalpyr bake's picture up to its marks, by hull, grade, idea, looks and source (`bake_mix`): no
 ## seed reaches it, so every run after the first reuses it. Off for a sheet comparing with it.
 ## Why: docs/why/HullGrade.md#held-for-the-session
 static var own_held := true
@@ -49,9 +49,9 @@ static func bake_mix(src: Image, grade: int, looks: Array, seed_in: int = 7, hul
 	var r := _Ramps.new(img, hull.get_slice("/", 0) if hull != "" else "korvan")
 	var at := places(hull)
 	var base := img.duplicate() as Image
-	# on Solari a chosen idea is the whole of the wear (docs/why/SolariScars.md#solari-wear)
-	var dr := solari_drama if r.mf == "solari" else drama
-	var own := r.mf == "solari" and dr >= HullScars.Idea.HEAT
+	# on Thalpyr a chosen idea is the whole of the wear (docs/why/ThalpyrScars.md#thalpyr-wear)
+	var dr := thalpyr_drama if r.mf == "thalpyr" else drama
+	var own := r.mf == "thalpyr" and dr >= HullScars.Idea.HEAT
 	# with no paint or age, nothing before the marks reads the seed: that much is kept for the session
 	var held := ""
 	if own and own_held:
@@ -115,8 +115,8 @@ class _Ramps extends RefCounted:
 					seen[HullGrade.key(c)] = c
 		for k in seen:
 			var c: Color = seen[k]
-			if mf == "solari":
-				_solari(c)
+			if mf == "thalpyr":
+				_thalpyr(c)
 				continue
 			if mf == "probate":
 				_probate(c)
@@ -144,9 +144,9 @@ class _Ramps extends RefCounted:
 		if mf == "probate":
 			_families()
 
-	## Solari is warm all over: its brass is the grey ramp, only the deep orange paint is
-	## the accent, and the furnace's hot colours are on neither. Why: docs/why/HullGrade.md#solari-ramps
-	func _solari(c: Color) -> void:
+	## Thalpyr is warm all over: its brass is the grey ramp, only the deep orange paint is
+	## the accent, and the furnace's hot colours are on neither. Why: docs/why/HullGrade.md#thalpyr-ramps
+	func _thalpyr(c: Color) -> void:
 		if c.v > 0.85 or (c.v > 0.78 and c.s > 0.7):
 			return
 		if c.s >= 0.75 and c.v > 0.18 and (c.h <= 0.065 or c.h > 0.95):
@@ -187,9 +187,9 @@ class _Ramps extends RefCounted:
 			for c: Color in by[f]:
 				_fam[HullGrade.key(c)] = [r, r.find(c)]
 
-	## A set whose S is its drawing as made: no speck wipe and no trim (Solari, Probate).
+	## A set whose S is its drawing as made: no speck wipe and no trim (Thalpyr, Probate).
 	func as_drawn() -> bool:
-		return mf == "solari" or mf == "probate"
+		return mf == "thalpyr" or mf == "probate"
 
 	## What rust is made of: the warm ramp where a hull has one apart, else the accent.
 	func rust_ramp() -> Array[Color]:
@@ -296,7 +296,7 @@ static func _wear(img: Image, r: _Ramps, age: float, seed_in: int) -> void:
 	var h := img.get_height()
 	var src := img.duplicate() as Image
 	if age <= 0.0:
-		# Solari's and Probate's S is the art as drawn: the wipe took Solari's one-pixel coil bars for specks
+		# Thalpyr's and Probate's S is the art as drawn: the wipe took Thalpyr's one-pixel coil bars for specks
 		if r.as_drawn():
 			return
 		for y in h:
@@ -388,7 +388,7 @@ static func _paint(img: Image, r: _Ramps, grade: int, seed_in: int) -> void:
 						if clump(x, y, seed_in + 8) < 0.45 * noise(x / 3, y / 3, seed_in + 6) + 0.1:
 							c = r.to_grey(c)
 			img.set_pixel(x, y, c)
-	# (no trim on Solari: its deep orange along the top outline read as a rust streak; Probate's S is as drawn)
+	# (no trim on Thalpyr: its deep orange along the top outline read as a rust streak; Probate's S is as drawn)
 	if grade == 3 and not r.accent.is_empty() and not r.as_drawn():
 		# the trim: the second row under the top edge, along every column
 		var trim: Color = r.accent[r.accent.size() / 2]
@@ -559,7 +559,7 @@ const STENCIL := {
 ## Why: docs/why/HullGrade.md#markings
 
 ## The registry's first letter is the hull's manufacturer's (`_Ramps.mf`):
-## Solari's ships read S-, Korvan's K-.
+## Thalpyr's ships read S-, Korvan's K-.
 
 
 ## How much lighter the registry's strokes are than the panel under them.

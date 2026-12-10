@@ -25,7 +25,7 @@ Above `const GAIN := Color("#ffffff")`:
 What a fitted module ADDED. Bright white, and the white is the point.
 
 The base cells stay the MANUFACTURER's colour — that is the ship, and it is
-what makes a Solari row read as Solari before you have read a word. So the
+what makes a Thalpyr row read as Thalpyr before you have read a word. So the
 bonus has to wear a colour no manufacturer flies, or it just reads as more chassis.
 
 White is the one that is left. The seven accents are #d97b2e, #ef9f27,
@@ -44,7 +44,7 @@ needs no ring.
 Above `const LOSS := Color("#d4614f")`:
 
 ```text
-What a fitted module TOOK AWAY — a Solari flare rack costs stealth, and the
+What a fitted module TOOK AWAY — a Thalpyr flare rack costs stealth, and the
 row has to be able to say so.
 
 Drawn as an UNLIT cell with a red slash through it, never as a red fill:
@@ -75,7 +75,7 @@ Above `func setup(rows: Array[Dictionary], accent: Color = UITheme.CHILL,`:
 
 ```text
 `accent` tints the filled cells. The chassis select passes the manufacturer's
-colour, which is what makes a Solari attribute row read as Solari before you
+colour, which is what makes a Thalpyr attribute row read as Thalpyr before you
 have read a word of it; the ship tab passes the hull's manufacturer for the same
 reason. Steel is the fallback for an unbranded frame.
 

@@ -6,7 +6,7 @@
 from PIL import Image, ImageFilter
 from collections import Counter, deque
 import colorsys
-T='/home/user/ThreeKelvin/tkg/art/hull_templates/template_solari_%s.png'
+T='/home/user/ThreeKelvin/tkg/art/hull_templates/template_thalpyr_%s.png'
 def sat(c):
     return colorsys.rgb_to_hsv(c[0]/255,c[1]/255,c[2]/255)[1]
 def clean(src, w, out):

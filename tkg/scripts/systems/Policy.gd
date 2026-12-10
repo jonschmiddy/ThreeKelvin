@@ -10,7 +10,7 @@ extends RefCounted
 var hot: bool = false
 
 ## Unchanged after the 2026-08-25 sweep: paired at 500 galaxies, the dial moves nothing.
-## The hot policy models Solari on a Korvan ship; it matters once Solari is on (B4).
+## The hot policy models Thalpyr on a Korvan ship; it matters once Thalpyr is on (B4).
 ## Why: docs/why/Policy.md#vent-thresholds
 var vent_cold: float = 0.7
 var vent_hot: float = 1.15

@@ -316,7 +316,7 @@ func run() -> void:
 		Run.stow(MaterialData.of(MaterialTable.by_id(seeded)))
 	Run.dross = [&"slag", &"arcfault"] as Array[StringName]
 	Run.whale_boon = true
-	Run.unlocked_manufacturers = [&"korvan", &"solari", &"probate"] as Array[StringName]
+	Run.unlocked_manufacturers = [&"korvan", &"thalpyr", &"probate"] as Array[StringName]
 	Run.kills = 4
 	# a co-op dive's lead ship, ahead of this one
 	Run.party_jumps = Run.jumps + 9
@@ -980,10 +980,10 @@ func _hive_versions() -> void:
 
 
 ## OWN PERKS (VERSION 50, Jon, Dec 7): Korvan's hulls carry Hold Fire where they carried Baffled Vents,
-## Solari's Meltdown where they carried Overspec Reactor. A 49 save's ship and the one you are moving out
+## Thalpyr's Meltdown where they carried Overspec Reactor. A 49 save's ship and the one you are moving out
 ## of load with them; a 50 save and a found hull keep what they were saved with; a grade ladder is untouched.
 func _own_perk_versions() -> void:
-	for row: Array in [[&"korvan", &"baffled_vents", &"hold_fire"], [&"solari", &"overspec_reactor", &"meltdown"]]:
+	for row: Array in [[&"korvan", &"baffled_vents", &"hold_fire"], [&"thalpyr", &"overspec_reactor", &"meltdown"]]:
 		var mf: StringName = row[0]
 		Run.start_new_run(mf, 1)
 		Run.fit_chassis(mf, HullData.Weight.HEAVY, 3)
@@ -1022,10 +1022,10 @@ func _own_perk_versions() -> void:
 
 
 ## OLD MANUFACTURER IDS (Jon, Dec 9: "Saves don't matter at all right now"): a save and a flight record
-## naming a manufacturer this build does not have (a renamed one) load, and everything under it is skipped.
+## naming a manufacturer this build does not have (Solari, now Thalpyr) load, and everything under it is skipped.
 ## Why: docs/why/SaveGame.md#old-manufacturer-ids
 func _old_manufacturer_ids() -> void:
-	const OLD := "oldforge"
+	const OLD := "solari"
 	Run.start_new_run(&"korvan", 1)
 	Run.pad.append(MaterialData.of(MaterialTable.by_id(&"exotic")))
 	Run.old_hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.LIGHT) as HullData, 1)

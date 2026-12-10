@@ -259,7 +259,7 @@ func _party_test() -> void:
 
 	# One ship past the last seat.
 	var extra := _make_peer("gatecrash")
-	extra.join_party(code, "Late", &"solari", DirectTransport.new())
+	extra.join_party(code, "Late", &"thalpyr", DirectTransport.new())
 	var turned := await _wait_until(func() -> bool: return extra.state == NetSession.State.FAILED, 5.0)
 	ok("the seat past the last is turned away", turned)
 	check("and told why", extra.last_error(), "The party is full.")
@@ -617,12 +617,12 @@ func _build_test() -> void:
 		return
 
 	# One process holds one `Run`, so both peers describe the same ship: a harness limit only.
-	Run.fit_chassis(&"solari", HullData.Weight.HEAVY)
+	Run.fit_chassis(&"thalpyr", HullData.Weight.HEAVY)
 	var told := await _wait_until(func() -> bool: return c.build_of(1) != null, 3.0)
 	ok("the host's ship reached the client without being asked for", told)
 	if told:
 		var seen: ShipBuild = c.build_of(1)
-		check("and it is the right hull", seen.hull.manufacturer, &"solari")
+		check("and it is the right hull", seen.hull.manufacturer, &"thalpyr")
 		check("and the right weight class", int(seen.hull.weight), int(HullData.Weight.HEAVY))
 		check("and carries the same parts", seen.parts.size(), Run.installed.size())
 
@@ -1670,7 +1670,7 @@ func _targeting_test(host: NetSession) -> void:
 	f.crew = PackedInt32Array([cold, hot])
 	host.roster[cold].build = {"manufacturer": &"redline", "weight": 1, "parts": [],
 		"hp": 30, "max_hp": 30, "heat": 0, "heat_cap": 10, "dead": false}
-	host.roster[hot].build = {"manufacturer": &"solari", "weight": 1, "parts": [],
+	host.roster[hot].build = {"manufacturer": &"thalpyr", "weight": 1, "parts": [],
 		"hp": 30, "max_hp": 30, "heat": 17, "heat_cap": 10, "dead": false}
 	var tally := {cold: 0, hot: 0}
 	for i in 4000:

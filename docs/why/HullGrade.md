@@ -149,7 +149,7 @@ A surface marker strobes: a short flash every 1.2-1.6 s on its own beat, a
 white one twice. The masthead beacon swells and fades once a second and a
 half. A window is steady, but now and then dips for a moment, as if someone
 crossed in front of it. Nav lights are steady, as a ship's are. A pulsing
-pane (Solari's bar strips: Jon, "softly pulsate... BACK to front") swells
+pane (Thalpyr's bar strips: Jon, "softly pulsate... BACK to front") swells
 and eases in turn, aft to fore by its order, one wave every 2.4 s.
 ```
 
@@ -189,8 +189,8 @@ Above `static var own_held := true`:
 
 ```text
 Jon, Dec 9: "lags a TON when loading a new manufacturer the first time". A
-Solari hull is the dearest bake (1.0 to 1.8 s on the main thread), nearly all
-of it the heat and patina passes (`HullScars.scar`, `SolariScars`). On Solari
+Thalpyr hull is the dearest bake (1.0 to 1.8 s on the main thread), nearly all
+of it the heat and patina passes (`HullScars.scar`, `ThalpyrScars`). On Thalpyr
 a chosen idea is the whole of the wear: paint and age are skipped, and the
 kit and the scars read no seed. So everything up to the marks is the same in
 every run and is kept for the session, keyed by hull, grade, idea, looks and
@@ -202,9 +202,9 @@ checks the kept picture equals a fresh one, byte for byte.
 
 ## Painted light
 
-Solari's Nov 20 hulls carry their light painted in: the furnace's glow disc, the line
+Thalpyr's Nov 20 hulls carry their light painted in: the furnace's glow disc, the line
 of light from the furnace to the brass end cap, the cab windows and the cap's lens
-(tk-scratch/hulls2/solari/zero/final/README.md has the artist's boxes). Every warm,
+(tk-scratch/hulls2/thalpyr/zero/final/README.md has the artist's boxes). Every warm,
 saturated colour is on the accent ramp, so wear and the C primer would have stepped the
 furnace's oranges toward grey and the scars would have patched over the line. `lit` in a
 hull's placements (discs, lines as their core's top row, boxes) is put back from the
@@ -212,12 +212,12 @@ source after the paint, wear, scars and marks, so a C's furnace still burns as d
 and `HullScars._Mask` keeps scars off it. The live light over it is a separate design
 (Jon, Nov 20: "the circle grate is a FURNACE").
 
-## Solari ramps
+## Thalpyr ramps
 
-Korvan's ramps split a hull into greys and a warm accent (its amber). Solari's Nov 20
+Korvan's ramps split a hull into greys and a warm accent (its amber). Thalpyr's Nov 20
 hulls are warm everywhere: brass, bronze, rust and the orange band are all saturated and
 warm, so Korvan's rule put the whole hull on the accent ramp, and a C's wear stepped the
-brass ring to rust red and its panels into the furnace's near-white. For Solari the brass
+brass ring to rust red and its panels into the furnace's near-white. For Thalpyr the brass
 and bronze are the "grey" ramp (grime and panels step along it), only the deep orange
 paint (saturation 0.75 and up, hue at or under 0.065) is the accent, and the furnace's hot
 colours (value over 0.85, or over 0.78 and saturated) are on neither ramp, so nothing
@@ -236,7 +236,7 @@ from), and the steel, white and outlines are the grey. The weld glow (warm, satu
 and the medium's teal cockpit glass are on no ramp, and `art/tools/probate_hulls.py` writes both
 as `lit` boxes, so they come back as drawn after every pass and no scar lands on them (a
 junker's torn plate took the medium's windshield for a panel and blacked it out). The S grade
-is the drawing as made, as Solari's is (Jon: build down from the full ship): no speck wipe, no
+is the drawing as made, as Thalpyr's is (Jon: build down from the full ship): no speck wipe, no
 trim. Its greys hold blue-grey steel, off-white and the cockpit's teal side by side at every
 lightness, so a step along one sorted ramp changed a plate's hue (Jon, Nov 29: a C's grey plates
 bleached to blue-white with teal flecks): the teal is on no ramp, and each grey steps within its
@@ -246,12 +246,12 @@ still changing on Nov 29, so nothing is tuned to its pixels; the final one (Nov 
 
 ## No dither fills
 
-Jon, Nov 20, on Solari's wear sheet: "There is some weird dithering happening that's kinda
-weird." An ordered dither used as a fill reads as a screen pattern, not as wear. Solari's
-wear dropped it (`docs/why/SolariScars.md#all-three-and-no-dither`), and Korvan's four
+Jon, Nov 20, on Thalpyr's wear sheet: "There is some weird dithering happening that's kinda
+weird." An ordered dither used as a fill reads as a screen pattern, not as wear. Thalpyr's
+wear dropped it (`docs/why/ThalpyrScars.md#all-three-and-no-dither`), and Korvan's four
 followed: the soot's band edges (`HullScars._soot`), the scorch's outer ring
 (`HullScars._scorch`), the band's chipping at B (`_paint`) and the registry's fade at B
 (`_marks`). Each now cuts a smooth noise (`clump`) at the same threshold the dither did: the
 same share of the area is worn, in solid clumps a few pixels across with ragged edges.
 `clump` stretches the soft noise towards an even spread, so a threshold covers about the
-area a per-pixel roll would. Solari's bakes are pixel-identical (none of the four runs there).
+area a per-pixel roll would. Thalpyr's bakes are pixel-identical (none of the four runs there).

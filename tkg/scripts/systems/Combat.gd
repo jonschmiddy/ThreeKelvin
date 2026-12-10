@@ -647,7 +647,7 @@ func _overheat() -> bool:
 	return _meltdown(burn)
 
 
-## MELTDOWN (Solari's hull perk, Jon, Dec 7): the burn your hull just took hits every living enemy
+## MELTDOWN (Thalpyr's hull perk, Jon, Dec 7): the burn your hull just took hits every living enemy
 ## too, after it, as a hit. True when it ended the fight. Why: docs/why/Combat.md#meltdown
 func _meltdown(burn: int) -> bool:
 	if Run.hull == null or not Run.hull.has_perk(&"meltdown"):

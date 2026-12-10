@@ -43,7 +43,7 @@
   {"id":"crew.weld.ladder","kind":1,"at":27.483333587646484,"end":29.08333396911621,"x":95.0,"y":372.0,"files":["weld_1","weld_2"],"gain":-9.0,"hero":false,"prio":2,"dark":0.7,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":7,"per":8,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"crew.weld.lift","kind":1,"at":27.683334350585938,"end":29.450000762939453,"x":465.0,"y":342.0,"files":["weld_1","weld_2"],"gain":-6.0,"hero":false,"prio":4,"dark":0.7,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":8,"per":9,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""}
  ],
- "solari": [
+ "thalpyr": [
   {"id":"crew.grind.fettler","kind":1,"at":0.20000101625919342,"end":2.0,"x":294.0,"y":302.0,"files":["grind_1","grind_2"],"gain":-12.0,"hero":false,"prio":1,"dark":0.8,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":12,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"crew.trolley.roll","kind":1,"at":0.3128204345703125,"end":4.799999237060547,"x":580.25,"y":212.0,"files":["trolley_1"],"gain":-12.0,"hero":false,"prio":2,"dark":0.6,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":10,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"crew.weld.lift","kind":1,"at":0.4000000059604645,"end":3.9000000953674316,"x":764.0,"y":388.0,"files":["weld_1","weld_2"],"gain":-6.0,"hero":false,"prio":4,"dark":0.7,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":6,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},

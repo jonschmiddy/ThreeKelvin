@@ -319,15 +319,15 @@ def _warm(c):
     return mb.is_warm(c) and (max(c) - min(c)) >= CHROMA
 
 
-def solari_tile():
-    """Solari's white heat-shield tile ramp, from the hull's own palette.
+def thalpyr_tile():
+    """Thalpyr's white heat-shield tile ramp, from the hull's own palette.
 
-    A SOLARI CARD IS PALE CREAM TILE, which Korvan's ramp has no word for: the
+    A THALPYR CARD IS PALE CREAM TILE, which Korvan's ramp has no word for: the
     pilot's tiles came back gold, because a cream a few points too saturated
     counts as warm and the nearest warm entry is #d6b043. These go in BOTH
     pools, so a tile lands on tile whichever side of CHROMA it was drawn.
     """
-    return [c for c in mb.module_palette(maker="solari")[:24]
+    return [c for c in mb.module_palette(maker="thalpyr")[:24]
             if (max(c) - min(c)) < 60 and sum(c) > 300]
 
 
@@ -640,9 +640,9 @@ def main(argv):
         if not os.path.isdir(outdir):
             os.makedirs(outdir)
         pal = card_palette()
-        # `solari` as a fourth argument: its tile ramp joins both pools.
-        both = solari_tile() if len(argv) > 3 and argv[3] == "solari" else []
-        print("palette: %d colours from %d accepted, %d Solari tile"
+        # `thalpyr` as a fourth argument: its tile ramp joins both pools.
+        both = thalpyr_tile() if len(argv) > 3 and argv[3] == "thalpyr" else []
+        print("palette: %d colours from %d accepted, %d Thalpyr tile"
               % (len(pal), len(ACCEPTED), len(both)))
         for f in sorted(os.listdir(indir)):
             if not f.endswith(".png"):

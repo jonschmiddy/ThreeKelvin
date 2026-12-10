@@ -98,8 +98,8 @@ func _station() -> void:
 	here.type = MapGen.NodeType.STATION
 	here.development = MapGen.Development.CITY
 	here.security = 4
-	here.berths = [&"solari", &"cygnet"]
-	here.manufacturer = &"solari"
+	here.berths = [&"thalpyr", &"cygnet"]
+	here.manufacturer = &"thalpyr"
 	here.danger = 5
 	Run.hp = Run.max_hp() - 5
 	Router.park_at_station(here)

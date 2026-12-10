@@ -12,7 +12,7 @@ const SHAPE := {
 		+ "stencilled navy part numbers. Overbuilt and interchangeable, tooled to a "
 		+ "specification two centuries obsolete. Nothing streamlined, nothing "
 		+ "decorative, no curves that are not structural.",
-	&"solari": "Finned radiators, ribbed heat sinks, exposed coolant runs and "
+	&"thalpyr": "Finned radiators, ribbed heat sinks, exposed coolant runs and "
 		+ "heat-stained discoloured metal. Vents everywhere. Every part looks like it "
 		+ "is working hard not to melt.",
 	&"probate": "Assembled from salvage: mismatched plate in three different metals, "

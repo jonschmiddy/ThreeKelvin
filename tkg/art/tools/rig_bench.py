@@ -1,7 +1,7 @@
 """Build the rigging bench for a manufacturer's hulls.
 
     python art/tools/rig_bench.py korvan
-    python art/tools/rig_bench.py solari --out /tmp/solari-bench.html
+    python art/tools/rig_bench.py thalpyr --out /tmp/thalpyr-bench.html
 
 Produces a self-contained page: every hull that manufacturer has art for, every exhaust
 strip in the library, mounts you drag, thrusters you drop, alignment snapping,

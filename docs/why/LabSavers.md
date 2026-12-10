@@ -30,7 +30,7 @@ THE SEVEN EVERY LAB RUNS, dressed by its owner (`LabSaverDress`):
      the core pulsing
 
 THREE MORE PER OWNER, each only at that owner's labs (`OWN`): Korvan K1-K3,
-Solari SOL1-SOL3 (`LabSaversSolari`), Probate P1-P3, Redline R1-R3, Cygnet
+Thalpyr SOL1-SOL3 (`LabSaversThalpyr`), Probate P1-P3, Redline R1-R3, Cygnet
 C1-C3, Verity VER1-VER3, Calyx CX1-CX3, and the independent labs' I1-I3.
 
 Everything is drawn on `LabLogin`'s canvas, in its window's px, on the lab's

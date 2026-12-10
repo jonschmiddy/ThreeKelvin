@@ -74,7 +74,7 @@ func _run() -> void:
 		_finish()
 		return
 	_partner(777, "Vela", &"redline", -1, 1)
-	_partner(888, "Mercer", &"solari", -1, 2)
+	_partner(888, "Mercer", &"thalpyr", -1, 2)
 	Router.start_combat(DB.enemies[&"lancer"], [DB.enemies[&"cutter"]], false, true)
 	await _settle_screen()
 	var v := _view()

@@ -35,7 +35,7 @@ guaranteed loss, and that is correct: a scrapyard is not a market. The profit
 moved to where it belongs — the distance between two places. A manufacturer's own
 yard is thick with its own parts and buys them back at a glut price; a rival's
 yard needs parts it cannot press itself and pays for them. Buy Korvan in
-Korvan space, sell it in a Solari capital. The route is the trade.
+Korvan space, sell it in a Thalpyr capital. The route is the trade.
 
 Prices are PURE FUNCTIONS of a place and a part. Nothing is stamped on the
 item and nothing is saved, which is why the "price" meta this file replaced is

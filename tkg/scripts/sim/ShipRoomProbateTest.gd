@@ -33,16 +33,16 @@ func _run() -> void:
 
 ## Probate's open sets go to the Hook line; every other room is routed as before.
 func _rooms() -> void:
-	var want := {&"korvan": &"korvan", &"solari": &"solari", &"probate": &"probate"}
+	var want := {&"korvan": &"korvan", &"thalpyr": &"thalpyr", &"probate": &"probate"}
 	var bad: Array[String] = []
 	for m: StringName in DB.STARTABLE:
 		if ShipRoom.id_for(m, true) != want.get(m, &"korvan"):
 			bad.append("%s open -> %s" % [m, ShipRoom.id_for(m, true)])
 		if ShipRoom.id_for(m, false) != &"old":
 			bad.append("%s locked -> %s" % [m, ShipRoom.id_for(m, false)])
-	h._ok("rooms: Probate's open set on the Hook line, Solari's on the bed, the rest in Korvan's depot, locked in the Old hangar (%s)"
+	h._ok("rooms: Probate's open set on the Hook line, Thalpyr's on the bed, the rest in Korvan's depot, locked in the Old hangar (%s)"
 		% ", ".join(bad), bad.is_empty())
-	var kinds := {&"korvan": "ShipRoomKorvan", &"solari": "ShipRoomSolari", &"old": "ShipRoomOld", &"probate": "ShipRoomProbate"}
+	var kinds := {&"korvan": "ShipRoomKorvan", &"thalpyr": "ShipRoomThalpyr", &"old": "ShipRoomOld", &"probate": "ShipRoomProbate"}
 	for id: StringName in kinds:
 		var r := ShipRoom.make(id)
 		var cls: String = (r.get_script() as Script).get_global_name()

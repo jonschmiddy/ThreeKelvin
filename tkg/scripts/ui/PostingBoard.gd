@@ -1582,7 +1582,7 @@ func _scrap(sz: Vector2) -> void:
 ## Why: docs/why/PostingBoard.md#manufacturer-posts
 const POSTS := {
 	&"korvan": [["DAYS WITHOUT", "A MISFIRE"], "71204"],
-	&"solari": [["NOW HIRING", "FURNACE HANDS", "MUST ENJOY"], "HEAT"],
+	&"thalpyr": [["NOW HIRING", "FURNACE HANDS", "MUST ENJOY"], "HEAT"],
 	&"probate": [["ESTATE SALE", "HULLS OF THE", "RECENTLY LATE"], "BIDS"],
 	&"redline": [["FAST REFITS", "NO SERIALS", "NO RECORDS"], "CASH"],
 	&"verity": [["BY APPOINTMENT", "COMMISSIONS", "CLOSED"], ""],
