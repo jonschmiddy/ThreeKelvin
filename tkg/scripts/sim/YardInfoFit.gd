@@ -3,7 +3,7 @@ extends Node
 ## WHAT A SHIP COMES WITH, BOX-TESTED (Jon's B2, Nov 12): every open manufacturer's three ships picked, and
 ## its band with nothing picked (Jon's G, Dec 7), an unmade one's in developer mode, a fresh profile's locked and
 ## COMING SOON bands; every word, emblem, stack, LAUNCH and chip clear of each other and inside the band; the
-## fitted list is what launches; the weapons on the hull and its sharp copy. `-- sheet=YardInfoFit`
+## fitted list is what launches; the weapons on the hull, sharp under the hover. `-- sheet=YardInfoFit`
 ## Why: docs/why/ChassisSelect.md#what-a-ship-comes-with, docs/why/YardBand.md#rest-band
 
 var harness := Harness.new()
@@ -171,7 +171,7 @@ func _fit(cs: ChassisSelect, when: String) -> int:
 	return bad
 
 
-## The fitted list is what launches; the weapons are on the hull and its sharp copy.
+## The fitted list is what launches; the weapons are on the hull and the hover keeps them sharp.
 func _loadout(cs: ChassisSelect, w: HullData.Weight, when: String) -> void:
 	var said: Array[String] = []
 	for c in cs._band.find_children("*", "Label", true, false):
@@ -187,10 +187,7 @@ func _loadout(cs: ChassisSelect, w: HullData.Weight, when: String) -> void:
 		for p: ModuleData in s.mounts.fitted:
 			guns += 1 if p.slot == ModuleData.Slot.WEAPON else 0
 	_ok("%s: the hull carries its weapons (%d)" % [when, guns], guns > 0 and s.mounts.is_inside_tree())
-	var copy := false
-	for c in cs._yard._ghost.get_children():
-		copy = copy or c is MountPoints
-	_ok("%s: and so does its sharp copy over the blur" % when, copy)
+	_ok("%s: and the blur leaves its guns sharp with it" % when, _guns_kept(s))
 	_ok("%s: the deck's spread is the deck" % when, YardInfo.deck().size() == Run.deck_size())
 	# the weapons fill from the nose back (Jon, Nov 13): no empty weapon mount ahead of a filled one
 	var n := Run.slots_for(ModuleData.Slot.WEAPON)
@@ -201,6 +198,30 @@ func _loadout(cs: ChassisSelect, w: HullData.Weight, when: String) -> void:
 			if Run.module_at(ModuleData.Slot.WEAPON, i) != null and Run.module_at(ModuleData.Slot.WEAPON, j) == null:
 				front = front and pts[i].x >= pts[j].x
 	_ok("%s: the starting weapons are on the foremost weapon mounts" % when, front)
+
+
+## Every gun pixel hanging off the hull is inside what the hover keeps sharp (`YardStandSet.focus_mask`).
+static func _guns_kept(s: YardStandSet) -> bool:
+	var tex := s.focus_mask()
+	if tex == null:
+		return false
+	var img := tex.get_image()
+	var at := s.focus_rect().position - (s.position + s.view().position)
+	var n := 0
+	for p: Array in s.mounts.gun_pictures_canvas():
+		var r: Rect2 = p[0]
+		var g := p[1] as Image
+		if g == null or r.size.x < 1.0 or r.size.y < 1.0:
+			continue
+		for gy in g.get_height():
+			for gx in g.get_width():
+				if g.get_pixel(gx, gy).a8 == 0:
+					continue
+				var c := Vector2i((r.position + Vector2(gx, gy) * r.size / Vector2(g.get_size()) - at).floor())
+				if c.x < 0 or c.y < 0 or c.x >= img.get_width() or c.y >= img.get_height() or img.get_pixel(c.x, c.y).a8 < 128:
+					return false
+				n += 1
+	return n > 0
 
 
 static func _in_strip(c: Node) -> bool:

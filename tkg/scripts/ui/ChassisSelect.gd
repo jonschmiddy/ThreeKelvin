@@ -20,6 +20,8 @@ const TIER_BLURB: Array[String] = [
 	"The top model, with an extra weapon and system mount and the reactor to run them.",
 ]
 
+## The band says it under the hull's size while the ship is pointed at or picked: no tag over the room's crew.
+## Why: docs/why/ChassisSelect.md#weight-in-the-band
 const WEIGHT_BLURB: Array[String] = [
 	"Biggest hand and best dodge, with thin plate.",
 	"Middle on every stat.",
@@ -195,10 +197,6 @@ func _select(i: int) -> void:
 	_yard.show_set(manufacturer(), open(), _tier)
 	_yard.set_picked(_picked)
 	_show_band()
-	# The blurb alone: the band and the hull already say its size (Jon, Nov 11). A tarp says nothing:
-	# the band holds the lock line. Why: docs/why/ChassisSelect.md#tarps-are-not-ships
-	for s: YardStandSet in _yard.sets.values():
-		s.tooltip_text = Widgets.tip(WEIGHT_BLURB[int(s.weight)]) if open() else ""
 
 
 ## A click on a hull picks it: it is the ship until another is clicked. A tarp is not a ship.

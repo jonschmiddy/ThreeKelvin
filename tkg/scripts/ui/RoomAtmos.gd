@@ -35,11 +35,8 @@ var low := false
 var nodes: Array[CanvasItem] = []
 var births: RoomAtmosFx.Births = null
 var steam: RoomAtmosFx.Births = null
-## The light on the ship pointed at, drawn again over the hover's sharp copy (`YardFront` holds it there).
-var ghost_lit: RoomAtmosFx.PickLit = null
-## Your pick wakes up: its running lights and idle engines, and their twin over the hover's sharp copy.
+## Your pick wakes up: its running lights and idle engines.
 var wake: RoomAtmosFx.WakeLit = null
-var ghost_wake: RoomAtmosFx.WakeLit = null
 ## The back door's light: its lamp in `lamps` (-1 none), its opening and strobes.
 var door_lamp := -1
 var door_fx: RoomAtmosFx.DoorFx = null
@@ -343,7 +340,7 @@ func _build_front() -> void:
 
 
 ## Light on your pick: a light from above on the ship pointed at, the others a step dimmer; first in `above`,
-## so the front crew stand over it. Its twin over the hover's sharp copy is `ghost_lit`.
+## so the front crew stand over it; the hover's blur leaves it as drawn (`YardFront._keep_sharp`).
 ## Why: docs/why/RoomAtmos.md#light-on-your-pick
 func _build_pick() -> void:
 	if amount(&"pick") <= 0.0:
@@ -359,11 +356,6 @@ func _build_pick() -> void:
 			var n := RoomAtmosFx.PickLit.new(m)
 			_add(room.above, n, 0)
 			_pick_nodes.append(n)
-	var g := ShaderMaterial.new()
-	g.shader = preload("res://shaders/room_atmos_pick.gdshader")
-	g.set_shader_parameter(&"tint", tint)
-	ghost_lit = RoomAtmosFx.PickLit.new(g)
-	nodes.append(ghost_lit)
 
 
 ## Round 2 on the hulls: an arc's flash (a caster each, lit), your pick waking. (The crane hangs behind the ships:
@@ -380,8 +372,6 @@ func _build_hulls() -> void:
 	if amount(&"wake") > 0.0:
 		wake = RoomAtmosFx.WakeLit.new()
 		_add(room.above, wake, 0)
-		ghost_wake = RoomAtmosFx.WakeLit.new()
-		nodes.append(ghost_wake)
 
 
 static func _v3(c: Color) -> Vector3:
@@ -888,13 +878,6 @@ func _tick_pick() -> void:
 			n.set_k(0.0 if mine else k)
 		else:
 			n.set_k(k if mine else 0.0)
-	if ghost_lit != null:
-		var tex: Texture2D = null
-		for n in _pick_nodes:
-			if n.set_node == _pick_set:
-				tex = n.tex
-		ghost_lit.show_set(_pick_set, tex)
-		ghost_lit.set_k(k)
 
 
 
@@ -975,7 +958,6 @@ func _tick_round2(t: float) -> void:
 		var k := _pick_k * minf(1.0, amount(&"wake") * 1.6)
 		var since := t - _pick_t0 if _pick_t0 >= 0.0 else 0.0
 		wake.show_wake(_pick_set, k, t, since)
-		ghost_wake.show_wake(_pick_set, k, t, since)
 	_shake(t)
 
 

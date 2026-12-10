@@ -137,7 +137,7 @@ func show_rest(m: ManufacturerData = null) -> void:
 	var lore := "
 ".join(m.lore).to_upper()
 	var bonus: Dictionary = DB.hull_perks.get(DB.hull_bonus(m.id), {})
-	var rule := _wrapped(str(bonus.get("text", "")).to_upper(), UITheme.FS_SMALL, TEXT_W)
+	var rule := wrapped(str(bonus.get("text", "")).to_upper(), UITheme.FS_SMALL, TEXT_W)
 	var n_lore := 0 if lore == "" else m.lore.size()
 	var n_bonus := 0 if bonus.is_empty() else 1 + rule.count("
 ") + 1
@@ -172,7 +172,7 @@ static func text_x() -> int:
 			w = maxf(w, f.get_string_size(s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x)
 		var bonus: Dictionary = DB.hull_perks.get(DB.hull_bonus(id), {})
 		if not bonus.is_empty():
-			var said := str(bonus.name).to_upper() + "\n" + _wrapped(str(bonus.get("text", "")).to_upper(), UITheme.FS_SMALL, TEXT_W)
+			var said := str(bonus.name).to_upper() + "\n" + wrapped(str(bonus.get("text", "")).to_upper(), UITheme.FS_SMALL, TEXT_W)
 			for s in said.split("\n"):
 				w = maxf(w, f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x)
 	var right := 0.0
@@ -254,7 +254,7 @@ static func two_lines(s: String, px: int) -> String:
 
 
 ## `s` broken into lines no wider than `w`, joined by newlines.
-static func _wrapped(s: String, px: int, w: int) -> String:
+static func wrapped(s: String, px: int, w: int) -> String:
 	var f := UITheme.pixel_font()
 	var out: Array[String] = []
 	var line := ""

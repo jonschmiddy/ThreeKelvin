@@ -138,12 +138,10 @@ static func is_kept(room_id: StringName) -> bool:
 	return _kept.has("%s|%s|%s" % [room_id, DisplaySettings.graphics_low, RoomAtmosDials.on()])
 
 
-## Every node a room shows outside its own two layers (its air's twins of the pick light), with them.
-## Only live ones: when the game closes, the layers that were on the screen are freed before the keeper asks.
+## The room's two layers. Only live ones: when the game closes, the layers that were on the screen are freed
+## before the keeper asks.
 func nodes() -> Array[CanvasItem]:
 	var all: Array = [under, above]
-	if is_instance_valid(atmos):
-		all.append_array([atmos.ghost_lit, atmos.ghost_wake])
 	var out: Array[CanvasItem] = []
 	for n: Variant in all:
 		if is_instance_valid(n):

@@ -42,7 +42,6 @@ var _fall: TextureRect
 var _vignette: ColorRect
 var _blur: ColorRect
 var _blur_mat: ShaderMaterial
-var _ghost: Ghost
 var _k: float = 0.0
 var _sharp_set: YardStandSet = null
 ## LAUNCH's heavy lift (`ShipLift`, Jon's L1) under way, its clock and what it calls when the hull is gone.
@@ -106,10 +105,6 @@ func setup() -> void:
 	_blur.material = _blur_mat
 	_blur.visible = false
 	add_child(_blur)
-	_ghost = Ghost.new()
-	_ghost.size = Vector2(W, H)
-	_ghost.visible = false
-	add_child(_ghost)
 	ready_hall = true
 
 
@@ -157,7 +152,7 @@ func show_set(m: StringName, open: bool, tier: int = 0) -> void:
 	room.placed(sets.values())
 	cloth.attach(room)
 	if _sharp_set != null:
-		_ghost.set_source(_sharp_set)
+		_keep_sharp(_sharp_set)
 
 
 ## Each chassis's launch kit, worked out once a hall (a grade chip asked for three again on every click).
@@ -252,14 +247,6 @@ func _set_room(rid: StringName) -> void:
 	if was != null:
 		was._let_go(true)
 	room.park()
-	# the pick light's twin is drawn straight after the hover's sharp copy (the copy's own children are its mounts)
-	if room.atmos != null:
-		var at := _ghost.get_index() + 1
-		for n: CanvasItem in [room.atmos.ghost_lit, room.atmos.ghost_wake]:
-			if n != null:
-				add_child(n)
-				move_child(n, at)
-				at += 1
 	add_child(room.under)
 	move_child(room.under, 0)
 	var after := 0
@@ -281,13 +268,21 @@ func set_picked(w: int) -> void:
 		_focus(w)
 
 
-## The ship drawn sharp over the blur: the one pointed at, else the picked one.
+## The ship the blur leaves sharp: the one pointed at, else the picked one.
 func _focus(w: int) -> void:
-	if _ghost == null:
+	if _blur_mat == null:
 		return
 	_sharp_set = sets.get(w) as YardStandSet if w >= 0 else _sharp_set
 	if _sharp_set != null:
-		_ghost.set_source(_sharp_set)
+		_keep_sharp(_sharp_set)
+
+
+## The blur leaves `s`'s hull and guns as the room drew them, and whatever stands in front of them (Jon, Dec 10:
+## "the people get covered up" by the sharp copy that was drawn over them). Why: docs/why/ChassisSelect.md#held-blur
+func _keep_sharp(s: YardStandSet) -> void:
+	_blur_mat.set_shader_parameter(&"focus", s.focus_mask())
+	var r := s.focus_rect()
+	_blur_mat.set_shader_parameter(&"focus_rect", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 
 
 func _process(delta: float) -> void:
@@ -312,10 +307,6 @@ func _process(delta: float) -> void:
 		_k = k
 		_blur_mat.set_shader_parameter(&"k", _k)
 		_blur.visible = _k > 0.0
-		_ghost.visible = _k > 0.0 and _sharp_set != null
-		_ghost.queue_redraw()
-	elif _ghost.visible:
-		_ghost.queue_redraw()
 
 
 func _exit_tree() -> void:
@@ -392,6 +383,11 @@ func lift_off(w: int, shake: Control, done: Callable) -> ShipLift:
 	return L
 
 
+## The ship the hover's blur keeps sharp, or null.
+func sharp_set() -> YardStandSet:
+	return _sharp_set
+
+
 ## The berth the band's words tie to.
 func tie_point(w: HullData.Weight) -> Vector2:
 	var s: YardStandSet = sets.get(w)
@@ -400,40 +396,3 @@ func tie_point(w: HullData.Weight) -> Vector2:
 
 func set_of(w: HullData.Weight) -> YardStandSet:
 	return sets.get(w)
-
-
-## The sharp copy of the ship pointed at, over the blurred room.
-class Ghost extends Control:
-	var source: YardStandSet = null
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-
-	func set_source(s: YardStandSet) -> void:
-		source = s
-		material = s.sharp_material() if s != null else null
-		YardMounts.ghost_mounts(self, s)
-		_lit_as(s)
-		queue_redraw()
-
-	## The sharp copy is lit as the hull on its posts is: the per-hull values its room's hull light reads (Korvan's
-	## berth band and rows, the others' rows), on the copy and its mounts. Without them the copy fell back to the
-	## shader's defaults and lost its top light (Jon's Dec 5 screenshot of the heavy in focus).
-	func _lit_as(s: YardStandSet) -> void:
-		var v := s.view() if s != null else null
-		if v == null:
-			return
-		for n: StringName in [&"li", &"rows"]:
-			var val: Variant = v.get_instance_shader_parameter(n)
-			if val == null:
-				continue
-			set_instance_shader_parameter(n, val)
-			for c in get_children():
-				if c is CanvasItem:
-					(c as CanvasItem).set_instance_shader_parameter(n, val)
-
-	func _draw() -> void:
-		if source != null and is_instance_valid(source):
-			source.draw_sharp(self, global_position)
-			YardMounts.follow(self, source)
