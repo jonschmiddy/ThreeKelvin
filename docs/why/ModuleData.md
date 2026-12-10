@@ -13,7 +13,7 @@ LootGen gates both behind `allow_unbranded`.
 
 CONTRABAND is the eighth and the only one that is a fact about WHO, not
 about what: a part nobody will admit to selling. RULING, NOT YET BUILT —
-contraband comes only from the Probate Combine, Redline and Cygnet, the
+contraband comes only from Probate Salvage, Redline and Cygnet, the
 scrappers, the hackers and the technologists, because those are the three
 manufacturers with a reason to move something off the manifest. Recorded here
 rather than in a note because the enum is what a future module will pick

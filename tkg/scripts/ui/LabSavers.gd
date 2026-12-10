@@ -180,7 +180,7 @@ func step(delta: float, style: String) -> void:
 			_g_last = lerpf(_g_last, 1.0 if resting else 0.0, 1.0 - exp(-delta * 3.0))
 			_g_rot = fposmod(_g_rot + delta * TAU / G_TURN_S * _g_last, TAU)
 		"P1", "P2", "P3":
-			# the Combine's own savers ease to a stop when pointed at: their clock
+			# Probate's own savers ease to a stop when pointed at: their clock
 			# falls behind the lab's by what the hover held back
 			_p_k = lerpf(_p_k, 1.0 if resting else 0.0, 1.0 - exp(-delta * 4.0))
 			if g.since_on() > 0.0:
@@ -997,7 +997,7 @@ func _relic() -> Array:
 
 
 ## The owner's specimen (`LabSaverDress.s2_shape`): the relic crystal, Calyx's
-## grown pod, a Cygnet unit's housing, or a salvaged valve for the Combine.
+## grown pod, a Cygnet unit's housing, or a salvaged valve for Probate.
 func _shape(kind: String) -> Array:
 	var v: Array[Vector3] = []
 	var e: Array[Vector2i] = []
@@ -1616,7 +1616,7 @@ func _s4_hull(art: Dictionary, ox: int, oy: int, sweep: int, dim: float = 1.0) -
 
 ## What the owner's callout adds after a part's slot (`LabSaverDress.s4_tag`),
 ## from the part itself: Korvan's navy stores number on its own parts, the heat
-## a Solari part's hottest card runs, the scrap the Combine would pay, what a
+## a Solari part's hottest card runs, the scrap Probate would pay, what a
 ## part heals; "" for nothing.
 func _s4_tag(m: ModuleData, kind: String) -> String:
 	match kind:
@@ -2436,14 +2436,14 @@ func _paint_k3() -> void:
 	text(x0 + 8, ry + 8, fit("NONE LATE IN %d YEARS." % yr, w - 16), _kc(0.95))
 
 
-# ================================================================== P: the Probate Combine's own
+# ================================================================== P: Probate Salvage's own
 # Three savers only Probate runs (Nov 7).
 # Why: docs/why/LabSavers.md#probate-savers
 
 const P_BRASS := Color("#b3924e")
 const P_BRONZE := Color("#8a6f3a")
 const P_STEEL := Color("#8c949b")
-## Ships that had names before the Combine filed on them.
+## Ships that had names before Probate filed on them.
 const P_NAMES := ["MERIDIAN", "KESTREL", "SLOW HARVEST", "DUNMORE", "ALDER", "TALLOW",
 	"QUIET HAND", "HOLLIS", "GREYLAG", "WINTERSET", "MARROW", "FAIR LANTERN"]
 
@@ -2451,7 +2451,7 @@ var _p_k := 1.0
 var _p_lag := 0.0
 
 
-## The Combine's savers' clock: the lab's, less what a hover held back.
+## Probate's savers' clock: the lab's, less what a hover held back.
 func _p_t() -> float:
 	return maxf(0.0, rest_t() - _p_lag)
 
@@ -2592,7 +2592,7 @@ func _paint_p1() -> void:
 		var p := p0 + dir * (0.012 + 0.01 * r2.randf()) * t
 		var q := _p1_at(inner, Vector2(fposmod(p.x, 1.0), fposmod(p.y, 1.0)))
 		_p1_dot(q, dir, 1.0, ink(0.5 * dim), 2)
-	# THE SHIPS THE COMBINE IS WATCHING: moving, slowing, still and claimed
+	# THE SHIPS PROBATE IS WATCHING: moving, slowing, still and claimed
 	var c := floori((t - P1_FIRST + P1_LEAD) / P1_E)
 	var cur_s := posmod(c, P1_N)
 	var cur: Dictionary = {}
@@ -2615,7 +2615,7 @@ func _paint_p1() -> void:
 				_p1_dot(q, d.dir, k, ink((0.5 + 0.35 * k) * al), 3 if k > 0.3 else 1)
 			_:
 				# still: a cold wreck in steel, one pixel of it dark, and once
-				# filed on, the Combine's flag on it
+				# filed on, Probate's flag on it
 				g.draw_rect(Rect2(q.x, q.y, 2, 2), pc(P_STEEL, 0.9 * al))
 				px(q.x + 1, q.y + 1, pc(P_STEEL, 0.35 * al))
 				if float(d.tau) >= P1_M + P1_D + P1_FILE:
@@ -2729,7 +2729,7 @@ func _paint_p2() -> void:
 			s = "PILOT %s · SIGNING IN" % ship()
 		say(lx, hy + pitch, s, ink(0.9) if g.state == LabLogin.SIGNING else cue())
 		return
-	# THE STAMP: the Combine's mark and FILED, in brass, pressed in when the
+	# THE STAMP: Probate's mark and FILED, in brass, pressed in when the
 	# last line is typed
 	if u < P2_STAMP:
 		return

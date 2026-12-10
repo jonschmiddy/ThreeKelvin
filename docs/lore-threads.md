@@ -47,7 +47,7 @@ Six techniques, named so they can be asked for by name in review. All of them ar
 - **End on business.** A price, a chore, a complaint, the school stove, postage. Real paperwork does not know which of its sentences was the interesting one.
 - **The counter-negative is retired.** "X is not a figure this office collects" was the archive's signature tic, and a signature is an author. Negation survives only where it is legally the document's job — denials, rulings, memoranda.
 - **Every entry carries at least one detail that serves nothing.** Wren and the stove, Ansel's soup, the grey flour, a photograph of three people on a dock somewhere green. A document with no waste in it was written by nobody.
-- **Every *not* pays rent.** Negation earns its keep in law, refusal and fact — a denial denies, a motion is not carried, a pilot holds fire, the Combine closes nothing before the loss. Everywhere else, say what happened instead of what did not: the degrees climb, the fee stops at the hull, the gatehouse keeps no book.
+- **Every *not* pays rent.** Negation earns its keep in law, refusal and fact — a denial denies, a motion is not carried, a pilot holds fire, Probate closes nothing before the loss. Everywhere else, say what happened instead of what did not: the degrees climb, the fee stops at the hull, the gatehouse keeps no book.
 - **Aphorisms are budgeted, crooked, and never terminal.** A foreman may reach for an image mid-complaint — a wall with a fire on the far side — but the polished line that closes a page is the tell, and it is gone.
 
 **The cast of the docks.** Below the constants sits a cast: Herron who shorts the wire spools, Wren and the stove, Master Quill, Ansel, Piet, Marn, the colleague B. Tradespeople and colleagues, named because people down a reach know each other, capped at two appearances each and never load-bearing — a cast member who becomes a key has been promoted by accident and gets renamed.
@@ -61,12 +61,12 @@ Six techniques, named so they can be asked for by name in review. All of them ar
 | **ELEVEN** | The archive's number, never remarked | The eleventh survey; eleven degrees at berth 9; eleven hundred on the ring; eleven to ten in council; eleven barrels of oil; the eleventh day; eleven stations still answering; *it was eleven the year before*; the contractor's column, struck at revision eleven |
 | **FORTY-ONE** | Its loud sibling | Forty-one recoil assemblies; a forty-one-year cycle; forty-one sighted this season; a posting filled forty-one times |
 | **THE LONG MERIDIAN** | The walker. Berth seven is held for it; it is on no register; it goes where it likes | The transponder loop; a statement of no claim, filed from the deep |
-| **KESTREL REACH** | Where things are lost | The Combine's anticipatory claim on all wrecks arising; a whale taken at its mouth |
+| **KESTREL REACH** | Where things are lost | Probate's anticipatory claim on all wrecks arising; a whale taken at its mouth |
 | **STATION VAR** | Struck from the chart, still answering | Korvan's unacknowledged shipments; among the eleven in the errata |
 | **THE SCHEDULE** | The setting's true god — every office serves one | Of hazards; of seizable matters; of thermal applications; of maintenance; the posted rate |
 | **QUERY CLOSED** | The stamp family | *Closed as answered; no fault found; no irregularities found; filed and closed* |
 
-Three placements were made in this pass to set the pattern: the LONG MERIDIAN is the vessel in the statement of no claim — the ship a dead station is still holding berth seven for is out in the deep, declining to shoot a whale, on no register at all; the rendered carcass was taken at the mouth of Kestrel Reach, inside the Combine's standing claim; and Var, which Korvan has shipped to unacknowledged since the eighth survey, sits quietly among the errata's eleven still answering.
+Three placements were made in this pass to set the pattern: the LONG MERIDIAN is the vessel in the statement of no claim — the ship a dead station is still holding berth seven for is out in the deep, declining to shoot a whale, on no register at all; the rendered carcass was taken at the mouth of Kestrel Reach, inside Probate's standing claim; and Var, which Korvan has shipped to unacknowledged since the eighth survey, sits quietly among the errata's eleven still answering.
 
 **Chains that never fire.** Chekhov's gun is a promise; this setting keeps its promises by never making any. The *Asphodel* is always arriving. The terminal application is always on the schedule. The twelfth survey is never commissioned. A thread may grow for the rest of the game's life and it must never resolve, because resolution converts dread into plot, and `lore.md` §7 already ruled there is no version of that trade the game wins.
 
@@ -78,7 +78,7 @@ Seven threads. Each lists its anchors (existing entries), its new entries drafte
 
 ### Thread I — The Asphodel *(a ship that is always arriving)*
 
-**Anchors:** `transponder_loop` (berth four held for the ASPHODEL, forty-one year cycle), `crew_roster` (fourteen berths, vessel unnamed, the vacancy has a temperature), `verity_rider` (commission 311, maintained in perpetuity), `probate_filing` (the Combine files ahead of the schedule, not ahead of the event).
+**Anchors:** `transponder_loop` (berth four held for the ASPHODEL, forty-one year cycle), `crew_roster` (fourteen berths, vessel unnamed, the vacancy has a temperature), `verity_rider` (commission 311, maintained in perpetuity), `probate_filing` (Probate files ahead of the schedule, not ahead of the event).
 
 **Keys:** the name itself — Probate files against it, the loop holds a berth for it, Verity repaints *eight letters* · fourteen berths, victualled and rostered · Master MAUREL, berth 1, whose standing order is *hot meals, second watch* — the phrase still on the loop.
 
@@ -93,16 +93,16 @@ The archive's spine. A ship no register carries, that a dead station is still ho
 
 *Fourteen berths hands the reader `crew_roster` without touching it. "Hot meals, second watch" is the loop's phrase, sitting in a stores order at the rim — the first thread-line most players will draw, which is why it goes at depth 1.*
 
-> **`asphodel_claim`** — "FILING 214-C, THE ASPHODEL" — *a claims officer, The Probate Combine* — "filing year 9,904" — probate — **depth 3**
+> **`asphodel_claim`** — "FILING 214-C, THE ASPHODEL" — *a claims officer, Probate Salvage* — "filing year 9,904" — probate — **depth 3**
 > Reviewed annual per standing order, claim 214-C, the ASPHODEL, hull and cargo arising. Open. Nothing arisen.
 >
-> Same note as last year and I will keep making it while I hold this desk: oldest claim on the register, carried in from the register before this one, unsigned, which they allowed then. If the Combine wants my opinion, the officer who filed it is longer dead than some of what we salvage. Recommend closure.
+> Same note as last year and I will keep making it while I hold this desk: oldest claim on the register, carried in from the register before this one, unsigned, which they allowed then. If Probate wants my opinion, the officer who filed it is longer dead than some of what we salvage. Recommend closure.
 >
 > Declined above my signature, same hand as last year, same words: we do not close before the loss.
 >
 > Down the reach they say the berth is still lit for her. Dock talk. Reviewed, open, next year.
 
-*The Combine's own logic (`probate_filing`: filed 406 days early, no irregularity) turned up to full volume: they file ahead of events, and this event has not happened yet. "Yet" is doing everything.*
+*Probate's own logic (`probate_filing`: filed 406 days early, no irregularity) turned up to full volume: they file ahead of events, and this event has not happened yet. "Yet" is doing everything.*
 
 > **`verity_attendance`** — "ATTENDANCE, COMMISSION 311" — *a service supervisor, Verity* — "commission three hundred and eleven, ninety-first attendance" — verity — **depth 5**
 > Attendance ninety-one, commission 311. Out and back eleven days, crew of two, allowance claimed for both.
@@ -254,7 +254,7 @@ A craft ruling opens this thread, because it spends a device the rest of the arc
 >
 > Korvan, clause nine: the line of credit closes and accounts settle against the hull.
 > Solari: unspent advances revert to the schedule.
-> Probate: the Combine's claim to the wreckage precedes the wreckage.
+> Probate: its claim to the wreckage precedes the wreckage.
 > Redline: no clause on file.
 > Verity: the company's obligation to the hull survives the owner.
 > Cygnet: recovery, where undertaken, is recovery of equipment.
@@ -474,7 +474,7 @@ The archive's delivery is already right: positional, idempotent, depth-floored, 
 
 Every drafted entry above went through a blind round trip before it was allowed to keep its place: authored into a language chosen for its author's register, then handed to a translator who saw **only the foreign text** — never the English original, never the game — and translated it back. What survived the crossing is the entry. The drift is not damage; it is the point: twenty-one authors now genuinely do not share a prose style, because twenty-one entries were each filtered through a different language's habits of officialese, complaint, and restraint.
 
-Editorial policy on the results: adopted verbatim, except for normalizing setting vocabulary the translators could not have known (*berth*, *coil*, *Cygnet*, *the rim*, TERMINAL APPLICATION). No voice edits. Where a translator's choice beat the original — *"The Combine closes no claim before the loss"*, *"they cool like a decision"*, *"the gauges and I have agreed to disagree"*, *"eleven hundred souls up above"* — the choice stands, which is the whole reason to work blind.
+Editorial policy on the results: adopted verbatim, except for normalizing setting vocabulary the translators could not have known (*berth*, *coil*, *Cygnet*, *the rim*, TERMINAL APPLICATION). No voice edits. Where a translator's choice beat the original — *"Probate closes no claim before the loss"*, *"they cool like a decision"*, *"the gauges and I have agreed to disagree"*, *"eleven hundred souls up above"* — the choice stands, which is the whole reason to work blind.
 
 | Entry | Authored through | Entry | Authored through |
 |---|---|---|---|
@@ -526,6 +526,9 @@ Web-checked every invented name and load-bearing concept against fiction, games,
   literally: one half changed, "Combine" kept. Probate-as-in-wills turned out
   to fit better than the name it replaced — a manufacturer whose only preparation for
   the heat death is paperwork.
+  **Renamed again, 2026-12-09: Probate Salvage.** A license check before the
+  Steam page found "The Probate Combine" too close to Half-Life 2's Combine,
+  so the other half changed too and "The" went with it (Jon's pick).
 - **Solari — MEDIUM, keep with care.** League of Legends' sun-worship faction is the Solari; legally clear (Dune's *solari* currency dilutes it further). Always use the full "Solari Forge" in surfaces the player reads.
 - **Calyx — LOW-MEDIUM.** Real clinical-research company of the same name, distant goods class; fine as-is.
 

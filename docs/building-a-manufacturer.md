@@ -23,7 +23,7 @@ contract, not decoration**:
 | --- | --- |
 | Korvan Heavy Works | It fires. Every time. |
 | Solari Forge | The line between reactor and weapon is philosophy. |
-| The Probate Combine | Everything is salvage. Even you. |
+| Probate Salvage | Everything is salvage. Even you. |
 | Redline Shipyards | Still flying? Then we did our job. |
 | Cygnet Dynamics | You are never alone. |
 | Verity Ateliers | Made once, made properly. |

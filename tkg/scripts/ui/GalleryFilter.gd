@@ -89,10 +89,7 @@ func state() -> Dictionary:
 static func manufacturer_options() -> Array:
 	var out: Array = [{value = &"", text = "All"}]
 	for id in DB.manufacturers:
-		var name := String(DB.manufacturer_name(id))
-		if name.begins_with("The "):
-			name = name.substr(4)
-		out.append({value = id, text = name.split(" ")[0]})
+		out.append({value = id, text = DB.short_name(DB.manufacturer_name(id))})
 	out.append({value = &"(unbranded)", text = "Unbranded"})
 	return out
 

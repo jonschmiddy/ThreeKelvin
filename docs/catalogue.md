@@ -115,7 +115,7 @@ A manufacturer's cards should be recognisable as that manufacturer *without the 
 | --- | --- |
 | Korvan Heavy Works | Guns that run cold, charged shots and plate that cost heat. |
 | Solari Forge | Heat as a resource. Pays in temperature for everything. |
-| The Probate Combine | Scrap: Cuts earn it a hit, cards read your pile or spend it. |
+| Probate Salvage | Scrap: Cuts earn it a hit, cards read your pile or spend it. |
 | Redline Shipyards | Cheap, improvised, hot. Draw attached to everything. |
 | Cygnet Dynamics | Drones. Things that keep fighting after the card is gone. |
 | Verity Ateliers | One card, better. Precision and filtering. |
@@ -420,7 +420,7 @@ hundredths.
 ### Contraband: a ruling, not yet built
 
 Contraband is the one grade that is a fact about **who sold you the thing**
-rather than how well it was made. It comes only from **the Probate Combine,
+rather than how well it was made. It comes only from **Probate Salvage,
 Redline and Cygnet** — the scrappers, the hackers and the technologists, the
 three manufacturers with a reason to move something off the manifest.
 

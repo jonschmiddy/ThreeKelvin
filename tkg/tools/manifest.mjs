@@ -73,14 +73,14 @@ function vet(mods) {
   }
 }
 
-const MANUFACTURER_ORDER = ['Korvan Heavy Works','Solari Forge','The Probate Combine',
+const MANUFACTURER_ORDER = ['Korvan Heavy Works','Solari Forge','Probate Salvage',
   'Redline Shipyards','Cygnet Dynamics','Verity Ateliers','Calyx Biosystems','Unbranded'];
 const SHORT = {'Korvan Heavy Works':'Korvan','Solari Forge':'Solari',
-  'The Probate Combine':'Probate','Redline Shipyards':'Redline',
+  'Probate Salvage':'Probate','Redline Shipyards':'Redline',
   'Cygnet Dynamics':'Cygnet','Verity Ateliers':'Verity',
   'Calyx Biosystems':'Calyx','Unbranded':'Unbranded'};
 const TARGET = {'Korvan Heavy Works':40,'Unbranded':20,'Solari Forge':40,
-  'The Probate Combine':40,'Redline Shipyards':40,'Cygnet Dynamics':40,
+  'Probate Salvage':40,'Redline Shipyards':40,'Cygnet Dynamics':40,
   'Verity Ateliers':40,'Calyx Biosystems':40};
 // The gauge names as the block prints them. An axis IS a gauge now — THERMAL is
 // one entry that moves both how much heat you hold and how fast you lose it,
@@ -663,7 +663,7 @@ auditVerdict,
 + 'teal sitting two steps from Rare’s blue.</p>',
 '<p class="note"><b>Contraband is black, and has no parts yet.</b> It is the one grade that '
 + 'is a fact about who sold you the thing rather than how well it was made, and it comes only '
-+ 'from the Probate Combine, Redline and Cygnet — the scrappers, the hackers and the '
++ 'from Probate Salvage, Redline and Cygnet — the scrappers, the hackers and the '
 + 'technologists, the three manufacturers with a reason to move something off the manifest. Black is '
 + 'darker than the screen it is drawn on, so a contraband plate has no visible ground at all: '
 + 'only a bone edge, the shape of a part with nothing filled in.</p>',

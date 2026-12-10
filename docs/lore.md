@@ -69,7 +69,7 @@ Their backstories are already written and live in `Database.BACKSTORY` — that 
 
 **Solari Forge** — *"Heat is only waste if you fail to aim it."* The only manufacturer that sounds pleased. Solari's position is that a universe full of unspent warmth is an engineering opportunity that has been sitting there the entire time, and that everyone else's grief is a failure of nerve.
 
-**The Probate Combine** — *"Everything ends. We file first."* Probate does not prospect and does not speculate. It follows disasters and it invoices. The end of the universe is the largest disaster on the schedule and the Combine's only observable preparation for it is paperwork.
+**Probate Salvage** — *"Everything ends. We file first."* Probate does not prospect and does not speculate. It follows disasters and it invoices. The end of the universe is the largest disaster on the schedule and Probate's only observable preparation for it is paperwork.
 
 **Redline Shipyards** — no position, no comment, no address. Redline will buy your heat for more than the rate and will not issue a receipt. What Redline thinks about the heat death is not recorded anywhere, which is consistent with everything else about Redline.
 

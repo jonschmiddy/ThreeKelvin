@@ -72,7 +72,7 @@ func _seed_manufacturers() -> void:
 			"Cold-running navy guns and hot charge shots."],
 		[&"solari", "Solari Forge", "The line between reactor and weapon is philosophy.", "#ef9f27", "#201404",
 			"Guns hit harder the hotter you run."],
-		[&"probate", "The Probate Combine", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
+		[&"probate", "Probate Salvage", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
 			"Heavy plate and scrap that pays well."],
 		[&"redline", "Redline Shipyards", "Still flying? Then we did our job.", "#e24b4a", "#1c2127",
 			"Stealth parts, refits and contraband."],
@@ -110,7 +110,7 @@ const LORE := {
 const BACKSTORY := {
 	&"korvan": "Korvan stamps parts to an old navy specification. The navy is gone, and its war ended two hundred years ago, but Korvan kept the jigs. It never designed a weapon of its own. The parts are not clever, and they still work.",
 	&"solari": "Solari is a guild of thermal engineers. They lost an argument about safety margins and left to prove they were right. Their hulls take more heat than their crews can. The company line is that heat is only waste if you fail to aim it.",
-	&"probate": "The Combine is nine breaker yards that stopped competing and joined up. It does not prospect, explore or build from raw stock. It follows other people's wrecks and files the claim first. Its hulls are made from ships that once had names.",
+	&"probate": "Probate is nine breaker yards that stopped competing and joined up. It does not prospect, explore or build from raw stock. It follows other people's wrecks and files the claim first. Its hulls are made from ships that once had names.",
 	&"redline": "Redline runs chop shops under a trademark. It registers no serials, honours no warranty, and has never been found at the address on its invoices. It sells speed and parts with no record. How legal that is depends on how closely your inspector looks.",
 	&"verity": "Verity has built fewer than four hundred hulls in two centuries, each made to order and signed. It does not mass produce, discount, or replace what it sold you. It will always repair it, at a price.",
 	&"cygnet": "Cygnet's drone designers solved autonomy forty years ago and have not discussed it since. A Cygnet ship is a hangar with an engine for the swarm to come back to. Pilots say the drones act before they are told. Cygnet has never explained it.",
@@ -191,12 +191,9 @@ func manufacturer_name(id: StringName) -> String:
 		return "unbranded"
 	return (manufacturers[id] as ManufacturerData).name
 
-## Taking the first word turns 'The Probate Combine' into 'The', so the article goes first.
+## The first word of a manufacturer's full name: 'Probate Salvage' is 'Probate'.
 func short_name(full: String) -> String:
-	var n := full
-	if n.begins_with("The "):
-		n = n.substr(4)
-	return n.split(" ")[0]
+	return full.split(" ")[0]
 
 # ---------------------------------------------------------------------- affixes
 
@@ -2070,7 +2067,7 @@ func _seed_enemies() -> void:
 		{name = "Barrage", text = "Deal 5 × 3", damage = 5, hits = 3},
 		{name = "Harden", text = "Gain 4 block", block = 4},
 	], [])
-	_enemy(&"sentinel", "Combine Sentinel", "corporate security", 232, 8, 42, &"hulk", [
+	_enemy(&"sentinel", "Probate Sentinel", "corporate security", 232, 8, 42, &"hulk", [
 		{name = "Lock Plates", text = "Gain 5 block", block = 5},
 		{name = "Pulse", text = "Deal 11", damage = 11},
 		{name = "Sweep", text = "Deal 4 × 3", damage = 4, hits = 3},

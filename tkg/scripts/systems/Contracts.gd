@@ -469,15 +469,15 @@ const _LINES := {
 	},
 	&"probate": {
 		ContractData.Kind.FETCH: [
-			"The Combine has a claim on what is at {PLACE}.",
-			"Bring back the Combine's item from {PLACE}.",
+			"Probate has a claim on what is at {PLACE}.",
+			"Bring back Probate's item from {PLACE}.",
 		],
 		ContractData.Kind.HUNT: [
-			"A hostile is sitting on a Combine claim at {PLACE}.",
+			"A hostile is sitting on a Probate claim at {PLACE}.",
 			"Disable the contact at {PLACE} so it can be salvaged.",
 		],
 		ContractData.Kind.HEAT: [
-			"Deliver {N} heat to any Combine yard, paid by weight.",
+			"Deliver {N} heat to any Probate yard, paid by weight.",
 		],
 	},
 	&"redline": {

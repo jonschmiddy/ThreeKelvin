@@ -58,14 +58,14 @@ Three savers only Korvan runs (Nov 7, Jon: "Want more per owner."):
 Above `const P_BRASS := Color("#b3924e")`:
 
 ```text
-================================================================== P: the Probate Combine's own
+================================================================== P: Probate Salvage's own
 
 Three savers only a Probate Lab runs (r6 owners, Nov 7). Jon: "Love
-these. Want more per owner." The Combine follows other people's wrecks and
+these. Want more per owner." Probate follows other people's wrecks and
 files the claim first; scrap is paid on the weight.
 
-  P1  WRECK WATCH: ships cross the Combine's watch; one slows, stops and goes
-      quiet, and the Combine files its claim on it
+  P1  WRECK WATCH: ships cross Probate's watch; one slows, stops and goes
+      quiet, and Probate files its claim on it
   P2  CLAIM FILING: a claim of salvage typed out line by line, then stamped
   P3  SALVAGE ASSAY: a piece of a wreck towed onto the scale, weighed, its
       metal split by share, and paid on the weight

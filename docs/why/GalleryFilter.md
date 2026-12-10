@@ -28,10 +28,7 @@ The two sets both galleries want, built here so they cannot disagree about
 the order or the wording. Manufacturer order comes from DB.manufacturers,
 which is
 the only place it is written down.
-A BUTTON IS ONE WORD, and it is the word the manufacturer is CALLED, not the first
-token of its legal name. "The Probate Combine" split on spaces gives "The",
-which is a button that says nothing and sits next to six that say plenty.
-
-Leading articles are dropped first, which is the only rule needed: every
-manufacturer in the game is named <Word> <Word> and one of them wears a "The".
+A BUTTON IS ONE WORD, the word the manufacturer is CALLED: the first word of
+its full name (`DB.short_name`). Every manufacturer in the game is named
+<Word> <Word>, so the first word is the one players use.
 ```

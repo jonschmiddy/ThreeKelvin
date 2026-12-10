@@ -255,7 +255,7 @@ it is cheaper than 3× the hull assets.
 
 ### Stage 5 — enemies (ships only)
 14. Rustjaw Cutter · 15. Corsair Lancer · 16. Dreg Hulk · 17. Vex Marauder ·
-18. Combine Sentinel · 19. Farlight Custodian (boss — most detailed thing in the game)
+18. Probate Sentinel · 19. Farlight Custodian (boss — most detailed thing in the game)
 Enemies face **left** (they oppose you). Style reference is still the player hull, so the
 universe reads as one shipyard tradition.
 

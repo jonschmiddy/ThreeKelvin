@@ -581,7 +581,7 @@ the Verity five-set, where there are exactly three of it and it can be
 reasoned about. What these sell is ROOM.
 
 Four manufacturers and the yard, and not the other three, because a power bus is a
-thing a manufacturer has an opinion about: Solari runs the reactor, the Combine
+thing a manufacturer has an opinion about: Solari runs the reactor, Probate
 pulls one out of something else, Redline adds cable, and Korvan overbuilds
 the armature. Cygnet, Verity and Calyx have nothing to say about it.
 ```
@@ -1274,7 +1274,7 @@ S-tier solari, probate, verity or calyx confer nothing over an A.
 Each pick is the one that reads as the manufacturer rather than the one that
 balances flattest: an overspec reactor for the foundry whose tagline is that
 the line between reactor and weapon is philosophy, a salvage rack for the
-combine that invoices other people's disasters, baffled vents for the atelier
+yards that invoice other people's disasters, baffled vents for the atelier
 that makes things properly, deep tanks for the company that grows them.
 ```
 
