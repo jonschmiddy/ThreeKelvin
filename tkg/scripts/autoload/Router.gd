@@ -56,7 +56,7 @@ func crumb(line: String) -> void:
 
 
 ## Closing the window saves like SAVE & EXIT, as the autosave only runs on a screen change.
-## Waits for a worker flight plan before quit, or the quit crashes (signal 11).
+## Waits for a worker flight plan before quit, or the quit crashes (signal 11); a hull bake as it goes.
 ## Why: docs/why/Router.md#closing-the-window
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -64,6 +64,8 @@ func _notification(what: int) -> void:
 		_drain_flights()
 	elif what == NOTIFICATION_PREDELETE:
 		_drain_flights()
+		# (and the title's hull bakes, here only: the window's X is not held up by one)
+		HullGrade.drain()
 
 
 ## (by path, and only once the map's flight has been loaded: no ship, no plan)

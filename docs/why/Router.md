@@ -56,6 +56,13 @@ A FLIGHT PLAN STILL BEING MADE ON A WORKER is waited for before the engine
 shuts down (`ShipFlight.drain`): here as the window closes, and as this
 autoload goes, after every screen (a harness's `quit()` comes that way). Left
 out, a plan the map asked for crashed the quit (signal 11), Oct 31.
+
+AND THE TITLE'S HULL BAKES (`HullGrade.drain`), as this autoload goes: a
+window closed in the title's first seconds, while it was still sending the
+next run's hulls to workers, never ended the process (Dec 10). Only here and
+not on the close itself, so the window's X is not held up by a bake: by
+then the window is off the screen (`GameShell._on_close_requested`, which the
+engine calls after this notification, so the save is written first).
 ```
 
 ## Pair handover

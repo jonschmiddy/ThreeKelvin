@@ -952,6 +952,14 @@ static func baked(h: HullData, seed_in: int) -> bool:
 	return _tex.has(ck) or (_ahead.has(ck) and WorkerThreadPool.is_task_completed(int(_ahead[ck][0])))
 
 
+## Every bake still out, waited for and let go, as the game quits: one left running hung the quit.
+## Why: docs/why/HullGrade.md#quit-drain
+static func drain() -> void:
+	for a: Array in _ahead.values():
+		WorkerThreadPool.wait_for_task_completion(int(a[0]))
+	_ahead.clear()
+
+
 ## Every bake still out, waited for and kept: none may outlive the screen that asked.
 static func finish_ahead() -> void:
 	for ck: String in _ahead.keys():

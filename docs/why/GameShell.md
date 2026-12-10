@@ -217,14 +217,93 @@ before the line closes. That is the beat the sound was cut for -- the whine
 runs the whole length of the hold.
 ```
 
-Above `const BLACK_S := 1.0`:
+Above `const AFTER_S := 0.25`:
 
 ```text
-AND THEN A BLACK SECOND, before the window goes. Jon asked for it, and it is
-the part that makes the rest read as a set rather than as an animation: a
-picture ending is a thing you watch finish, and a window vanishing on the
-same frame as the last of the light turns the whole sequence into a
-transition. The dot is gone well before this; what is held is nothing at all.
+THE WINDOW GOES A QUARTER SECOND AFTER THE LAST OF THE LIGHT. Jon, Dec 10,
+playing main: "When shutting off the game, the screen goes to black... and
+it stays black for 2-3 seconds. The game should actually close sooner than
+that, but after the TV screen goes to black.. if that makes sense." That
+replaces his earlier black second (BLACK_S, 1.0: "a window vanishing with
+the light reads as a transition"). The beat between the dark and the window
+going stays; it is a quarter of what it was.
+
+Measured (`-- sheet=QuitClock`, a real window and a watcher outside the
+game; `docs/why/QuitClock.md`), the black he saw was three things end to
+end. The shader's own tail: at 1X the dot drops under a pixel at 1.66 s, so
+1.34 s of the 3 s switch-off ran on a black screen (at 2X and 3X it fades
+out at 2.83 s, 0.17 s). Then BLACK_S's second. Then the engine freeing the
+game with the window still up and black, 0.2 to 0.3 s more. About 2.6 s at
+1X, from the title or out of a run alike.
+
+So the close is timed off the dark, not off the end of the switch-off:
+`dark_at` says when this glass goes dark, and the window goes AFTER_S
+later. The look and the sound are untouched -- the tween still runs the
+whole three seconds, it is only no longer waited for, and `power_off.wav`
+is silent from 1.95 s.
+```
+
+Above `const FADED_AT := 0.945`:
+
+```text
+WHERE A BIG GLASS GOES DARK, read off a real window (`-- sheet=QuitClock
+part=lit`, Dec 10): at 3X the dot is 4/255 to 2.82 s and 2/255 from 2.83 s
+(0.944 of the way), at 2X the same within a frame. A small glass goes dark
+sooner, when the dot is thinner than a pixel (`dark_at`).
+```
+
+Above `static func close_now(tree: SceneTree) -> void:`:
+
+```text
+OFF EVERY SCREEN FIRST, THEN QUIT. After `quit()` the engine frees the
+whole tree (the kept rooms and their textures among it), then the renderer
+and the window: 0.2 to 0.3 s with the window up and black, then about 0.15 s
+more before the process ends. Moved off first, none of it shows. NOT HIDDEN:
+Godot 4.7 will not hide its main window (`Window.hide()` on the root logs
+"Can't change visibility of main window." and does nothing), and minimizing
+would play Windows' shrink-to-the-taskbar animation. A move is instant and
+nothing in the game saves where the window is. Its taskbar button stays
+until the process ends. An exclusive FULLSCREEN window is left where it is
+(not tried: moving one is asking Windows to give the screen back first), so
+there the window goes with the teardown, about 0.25 s later than a window
+or a borderless one.
+
+Nothing the OS would reclaim is skipped: the frees still run, so `Router`'s
+PREDELETE still waits for a flight plan and a hull bake on a worker (the
+signal 11, Oct 31; a hang, Dec 10), and the save is written before any of
+it (the window's X: in `Router`'s notification, which the engine sends
+before `close_requested`; QUIT: on the title there is no run in memory to
+save). Reduced motion comes here at once, as it always quit at once.
+```
+
+Above `static func dark_at(h: float) -> float:`:
+
+```text
+THE DOT'S OWN ARITHMETIC, from `screen_filter.gdshader`. Its height is
+0.0035 of the glass, times the drained bar (0.55 by the close) and its
+shrink (1 to 0.45 across the burn, 0.52 to 1.0 of the way). The glass is
+always an even number of pixels tall (540 times k) and centred on whole
+pixels, so its middle falls between two rows: the dot is drawn only while
+it is taller than one pixel. At 1X (540) that ends 0.553 of the way, 1.66 s;
+measured, the last lit frame 1.63 to 1.65 s and dark from 1.67 s. At 2X
+(1080) it would end at 0.973, after the dot has faded (FADED_AT); from 3X
+it never does. Change the
+shader's dot and this goes with it: `-- sheet=QuitClock part=lit` reads the
+window's pixels at 1X, 2X and 3X and fails if a frame is lit after this.
+```
+
+Inside `_on_close_requested()`:
+
+```text
+THE WINDOW'S X AND ALT+F4 move the window off too, so the frees after them
+do not show either (the window used to sit frozen on the last picture for 0.3
+to 0.4 s). The engine sends NOTIFICATION_WM_CLOSE_REQUEST down the tree
+first, where `Router` saves and drains, and only then `close_requested`,
+so the save is on disk before the window moves (from LOCAL, Dec 10: a run's
+save gone before the X was back on disk 37 ms after it, the window off at
+40 ms). A harness that sends the
+notification itself (`CloseSaveTest`) never comes here. No switch-off on
+the X: it never had one, and a window's X is a request to be gone now.
 ```
 
 Inside `_fade_out()`, above `tree.create_timer(CLOSE_S - 0.06).timeout.connect(func() -> void:`:

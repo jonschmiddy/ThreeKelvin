@@ -165,7 +165,7 @@ func _init() -> void:
 	var strip_gap := Control.new()
 	strip_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_strip.add_child(strip_gap)
-	# ONE VIEW BUTTON holds the switches and the key (Jon, Nov 28, 5B). Why: docs/why/ViewMenu.md#one-view-button
+	# ONE VIEW BUTTON holds NAMES and ORBITS (Jon, Nov 28, 5B). Why: docs/why/ViewMenu.md#one-view-button
 	# HITCH a partner's wreck here, one press (Jon, Dec 2). Why: docs/why/TowBar.md#tow-bar
 	_strip.add_child(TowBar.make(true))
 	view_menu = ViewMenu.new()
@@ -246,22 +246,57 @@ func _init() -> void:
 		side_wrap.add_theme_stylebox_override("panel", NavField.plate_style())
 	mid.add_child(side_wrap)
 
-	# THE KEY, in the drop-down under the switches (5B): no band along the foot.
-	var key := VBoxContainer.new()
+	# THE KEY on the band along the foot again (Jon, Dec 10: "where is the bottom panel for
+	# the SECTOR view?"). Why: docs/why/ViewMenu.md#one-view-button
+	var key := HBoxContainer.new()
 	key.name = "Key"
-	key.add_theme_constant_override("separation", 3)
+	key.add_theme_constant_override("separation", 8)
+	key.add_child(UITheme.body("KEY", UITheme.COLD, UITheme.FS_SMALL))
 	for k in KEY:
 		var item := HBoxContainer.new()
-		item.add_theme_constant_override("separation", 5)
+		item.add_theme_constant_override("separation", 3)
 		var g: Control = KeyGlyphS.new()
 		g.set("glyph", k[0])
 		g.set("colour", key_colour(k[0]))
 		item.add_child(g)
 		item.add_child(UITheme.body(k[1], UITheme.COLD, UITheme.FS_SMALL))
 		key.add_child(item)
-	view_menu.rule()
-	view_menu.add_key(key)
+	root.add_child(key_foot(key))
 	_key_row = key
+
+
+## THE KEY ON LOCAL'S STRIP (Jon, Nov 11): under the map and the panel, the screen's width, the row
+## at the strip's left padding, where LOCAL's words start. The star chart's too.
+## The band and the row are siblings, so a fade takes each once; the ladder slides their holder.
+static func key_foot(key: HBoxContainer) -> HBoxContainer:
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 5)
+	var hold := Control.new()
+	hold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_child(hold)
+	var sb := UITheme.quiet_strip(SectorScreen.DRAWER_A, true)
+	var band := Panel.new()
+	band.name = "KeyBand"
+	band.add_theme_stylebox_override("panel", sb)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hold.add_child(band)
+	var mid := MarginContainer.new()
+	mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_theme_constant_override("margin_left", int(sb.content_margin_left))
+	mid.add_theme_constant_override("margin_top", int(sb.content_margin_top))
+	key.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	key.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	mid.add_child(key)
+	hold.add_child(mid)
+	# (one height on both screens: the chart's glyphs are 13 px, the map's 12; whole px, top-aligned)
+	var fit := func() -> void:
+		hold.custom_minimum_size.y = maxf(key.get_combined_minimum_size().y, 13.0) + sb.get_minimum_size().y
+	key.minimum_size_changed.connect(fit)
+	fit.call()
+	return foot
 
 
 ## LOCATION stays on the picture above the scale bar, not in VIEW (Jon, Nov 28: "needs the
@@ -1859,8 +1894,10 @@ func calm_end() -> void:
 
 ## The map's UI leaves before the camera moves and returns after; the panel and strip stay.
 ## Why: docs/why/SystemMapScreen.md#ladder-ui
-## the key, in VIEW's drop-down (5B)
 var _key_row: Control = null
+## LOCAL's strip behind the KEY row (`key_foot`)
+var _key_band: Panel:
+	get: return _key_row.get_parent().get_parent().get_child(0) as Panel if _key_row != null and _key_row.get_parent() != null else null
 var _scale_bar: Control = null
 
 
@@ -1876,9 +1913,9 @@ var _row_plate: PanelContainer = null
 var _gas_ext: TextureRect = null
 
 
-## No band along the foot to slide since the key went into VIEW (Jon, Nov 28, 5B).
+## The KEY band's holder, which the ladder slides down off the screen and back (Jon, Nov 11).
 func ladder_foot() -> Control:
-	return null
+	return _key_band.get_parent() as Control if _key_band != null and is_instance_valid(_key_band) else null
 
 
 ## The side bar, for the ladder to swap in place (`SideSwap`).
@@ -1887,7 +1924,8 @@ func ladder_side() -> Control:
 
 
 func ladder_chrome(k: float) -> void:
-	for c: CanvasItem in [_scale_bar, _loc_btn]:
+	# (on the calm ladder the KEY band slides, `ladder_foot`; it never fades)
+	for c: CanvasItem in ([_scale_bar, _loc_btn] if ZoomLadder.calm_moving() else [_key_row, _key_band, _scale_bar, _loc_btn]):
 		ZoomLadder.fade_chrome(c, k)
 	if k > 0.0 and view_menu != null and view_menu.is_open():
 		view_menu.set_open(false)
