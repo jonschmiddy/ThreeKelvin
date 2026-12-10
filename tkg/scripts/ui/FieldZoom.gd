@@ -28,6 +28,10 @@ var _landed := false
 var _last := Vector3(-1.0, 0.0, 0.0)
 
 const CENTRE := Vector2(480.0, 270.0)
+## the map's clouds and the chart's galaxies, drawn over a sky's palette cut
+const DEEP := preload("res://shaders/field_deep.gdshader")
+## what the deep layer takes from its far sky
+const DEEP_KEYS: Array[String] = ["fz_on", "fz_s", "fz_b", "fz_deep", "u_skyPan", "u_skySeed", "u_bgOn"]
 
 
 static func _step_arg() -> float:
@@ -122,6 +126,7 @@ func _push() -> void:
 		var m: Variant = v.backdrop.get("_far_mat")
 		if m is ShaderMaterial:
 			set_on(m as ShaderMaterial, scale(), b)
+			deep_from(m as ShaderMaterial, v.backdrop.get("deep_mat"))
 
 
 ## The field's zoom set on a far sky's material (`local_far.gdshader`).
@@ -131,3 +136,27 @@ static func set_on(m: ShaderMaterial, s: float, at: Vector2) -> void:
 	m.set_shader_parameter("fz_b", at)
 	m.set_shader_parameter("fz_deep", step * step)
 	m.set_shader_parameter("fz_band", 1.0 if band else 0.0)
+
+
+## The map's clouds and the chart's galaxies (`field_deep.gdshader`) in a sky's
+## picture, just after `after` (its palette cut): their material.
+static func deep_layer(after: CanvasItem) -> ShaderMaterial:
+	var r := ColorRect.new()
+	r.size = Vector2(960, 540)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = DEEP
+	r.material = m
+	after.get_parent().add_child(r)
+	after.get_parent().move_child(r, after.get_index() + 1)
+	return m
+
+
+## The deep layer on its far sky's zoom and slide.
+static func deep_from(far: ShaderMaterial, deep: Variant) -> void:
+	if not deep is ShaderMaterial:
+		return
+	for k: String in DEEP_KEYS:
+		var v: Variant = far.get_shader_parameter(k)
+		if v != null:
+			(deep as ShaderMaterial).set_shader_parameter(k, v)

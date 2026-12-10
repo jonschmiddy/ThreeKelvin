@@ -132,29 +132,56 @@ screen change with no calm move (reduced motion, a fade, a jump's arrival)
 puts the step for the screen arriving at once, about the frame's centre,
 under the cut.
 
-EACH DISTANCE ITS OWN SKY, AND IT NEVER RUNS OUT (round 2, Jon: "I don't
-really want to be seeing Galaxies in LOCAL... it should just be the local star
-and the planets and the local stellar neighborhood. When you get to the
-STARCHART... that's when you should only really be seeing galaxies (think the
-hubble deep field)"). LOCAL and the map see the neighbourhood: three
-independent sets of stars (today's deep, mid and near, cells 11, 24 and 52, a
-step of about 2.2 between them), the far nebulae and LOCAL's galaxy band; no
-far galaxies. Zoomed out, a near star takes the size and light of a mid one, a
-mid one of a deep one, and a deep one, shrunk below its own size, fades out
-over one depth step (`FZ_FADE`) as it goes below a pixel; zooming in, the same
-stars fade in from below a pixel and grow. Each star stays one block wide at
-every scale (a block is `2 fz_s` world px), so one star never lights two
-blocks or none. Past the map (`fzNear`, steps 1 to 2) the neighbourhood fades,
-all but its brightest few stars, and the deep field comes in on the same zoom
-(`field_deep.gdshader`): galaxies laid out in the chart's own px, so at rest
-on the chart they are their own size and on the way in from the map twice it
-and shrinking. Three populations, mostly small, some middling, a few large;
+EACH DISTANCE ITS OWN SKY, AND IT NEVER RUNS OUT (rounds 2 and 3, Jon: "I
+don't really want to be seeing Galaxies in LOCAL... it should just be the
+local star and the planets and the local stellar neighborhood. When you get to
+the STARCHART... that's when you should only really be seeing galaxies (think
+the hubble deep field)"; then "the galaxies in the starchart are kinda equally
+distributed. Also no nebulae in the SECTOR map?"). LOCAL the stars, the map
+the gas clouds, the chart the galaxies.
+
+LOCAL and the map see the neighbourhood: three independent sets of stars
+(today's deep, mid and near, cells 11, 24 and 52, a step of about 2.2 between
+them), today's faint haze and LOCAL's galaxy band; no far galaxies. (The haze
+and band stay to the map: they are cut to the palette, so a fade wears them
+away from their edges in a sweep, and on the way out of LOCAL that sweep
+showed; past the map it is lost in the bigger change.) Zoomed
+out, a near star takes the size and light of a mid one, a mid one of a deep
+one, and a deep one, shrunk below its own size, fades out over one depth step
+(`FZ_FADE`) as it goes below a pixel; zooming in, the same stars fade in from
+below a pixel and grow. Each star stays one block wide at every scale (a block
+is `2 fz_s` world px), so one star never lights two blocks or none.
+
+THE MAP'S CLOUDS (`field_deep.gdshader`) come in on the way out of LOCAL
+(`fzClouds`, none at LOCAL's step; LOCAL's own sky draws them too, so the
+picture held through the hop and the field agree) and go with the neighbourhood past the map. One site a
+1100 world px cell, most cells with one, so a map sees none to three; a
+system's seed moves its stretch of sky and sets how rich it is, so some sit by
+a big bright cloud and some see only a faint edge (a thin layer of threads
+over everything read as contour lines, and lone dark clouds on the dark sky
+as stains: both cut). Each cloud glows red-pink or reflects blue: a warped
+soft body with threads through it, a dark dust lane across some (which dims
+the stars behind it too), a bright young star or two (a block and its cross)
+in the bright ones. They add to the sky, so its stars show through, in
+four stepped colours with a light ordered dither at the step edges, no smooth
+airbrush and no glow.
+
+Past the map (`fzNear`, steps 1 to 2) the neighbourhood and its clouds fade,
+all but the brightest few stars, and the deep field comes in on the same zoom:
+galaxies laid out in the chart's own px, so at rest on the chart they are
+their own size and on the way in from the map twice it and shrinking. CLUMPED,
+not one a cell (round 2's evenly spaced cells read as a grid): a slow density
+decides how many galaxies a 22 px patch holds (none to three, jittered) --
+rich clusters (a dense knot round a big elliptical), loose groups of a few
+round a brightest one, faint filaments, empty voids, a thin scatter of lone
+field galaxies, and one or two big nearer ones up front. Crowded places hold
+more of the big ellipticals, the field more small blue spirals. Shapes:
 ellipticals, near face-on spirals with a body under their arms, edge-on
 streaks split by dust when big, irregulars and merging pairs; warm, white and
-blue; a few faint red specks. They are drawn AFTER the field's palette cut,
-in four steps of their own colours: cut to the system's palette they came out
-grey dust. At LOCAL's own step with the band on, LOCAL's sky is today's less
-its far galaxies.
+blue; faint red specks, none in the voids. They are drawn AFTER the field's
+palette cut, in four steps of their own colours: cut to the system's palette
+they came out grey dust. At LOCAL's own step with the band on, LOCAL's sky is
+today's less its far galaxies.
 
 THE BAND: ours, seen from inside, so Jon may count it as a galaxy in LOCAL;
 on unless `-- fieldband=off` (`FieldZoom.band`), and gone with the

@@ -135,6 +135,10 @@ var _neb: ColorRect
 var _grade_mat: ShaderMaterial
 var _palette: ColorRect
 var _palette_mat: ShaderMaterial
+## the field's clouds and galaxies over the palette (`FieldZoom.deep_layer`), or
+## null (PAINTED): none at rest on LOCAL, coming in as it zooms out, so its
+## picture held through a hop and the field agree
+var deep_mat: ShaderMaterial = null
 var star: Node2D = null
 var _worlds: Node2D
 var _views := {}
@@ -310,6 +314,7 @@ func setup(n: MapGen.MapNode) -> void:
 	_key = key
 	node = n
 	_build()
+	deep_mat = FieldZoom.deep_layer(_palette) if _palette != null and is_instance_valid(_palette) else null
 
 
 func _restyle() -> void:

@@ -407,6 +407,15 @@ func _run() -> void:
 			if n.in_nebula and n.type == MapGen.NodeType.SYSTEM:
 				Run.at = n.index
 				break
+	# (`at=sysK`: the run moved to its K-th system, a map's clouds another stretch's)
+	if Harness.arg("at", "").begins_with("sys"):
+		var k := int(Harness.arg("at", "").substr(3))
+		for n: MapGen.MapNode in Run.map:
+			if n.type == MapGen.NodeType.SYSTEM:
+				k -= 1
+				if k < 0:
+					Run.at = n.index
+					break
 	Sig.screen_changed.connect(func() -> void: _mark("screen", {screen = _scr(Router.current)}))
 	var sys := Run.at
 	_park(sys)
@@ -424,6 +433,8 @@ func _run() -> void:
 			await _reel_drift()
 		"depth":
 			await _reel_depth()
+		"map":
+			await _reel_map()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -538,6 +549,13 @@ func _reel_depth() -> void:
 	await _depth_hop("LOCAL", "M_L_tab")
 
 
+## The map at rest: LOCAL, then the map, a still of each (`at=sysK` for another system's clouds).
+func _reel_map() -> void:
+	await _still("local")
+	await _depth_hop("SECTOR", "L_M_tab")
+	await _still("map")
+
+
 ## A hop by its tab, settled only once the move has begun and ended, then a held second and a half.
 func _depth_hop(which: String, label: String) -> void:
 	_hop_n += 1
@@ -554,6 +572,12 @@ func _still(name: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	if img != null and not img.is_empty():
 		img.save_png(_dir + "/still_%s.png" % name)
+	# (and the field alone, behind everything: `still_<name>_field.png`)
+	var fp: Variant = Router.field.picture() if Router.field != null and Router.field.visible else null
+	if fp is Texture2D:
+		var fi := (fp as Texture2D).get_image()
+		if fi != null and not fi.is_empty():
+			fi.save_png(_dir + "/still_%s_field.png" % name)
 	# (and whether this system's sky has the galaxy's band: the field's copy of LOCAL's)
 	var fm: Variant = Router.field.get("_far_mat") if Router.field != null else null
 	var bw: Variant = (fm as ShaderMaterial).get_shader_parameter("band_w") if fm is ShaderMaterial else null

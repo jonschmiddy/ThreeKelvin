@@ -10,7 +10,6 @@ const GRADE := preload("res://shaders/local_grade.gdshader")
 const PALETTE := preload("res://shaders/map_palette.gdshader")
 const KEY := preload("res://shaders/nav_key.gdshader")
 const EXT := preload("res://shaders/nav_ext.gdshader")
-const DEEP := preload("res://shaders/field_deep.gdshader")
 ## how far in from a picture's edge what it holds fades out (px), never cut
 const EDGE_FADE := 24.0
 ## RADIANT in a cloud: the map's gas fades this little at the screens' area edges (px).
@@ -184,11 +183,7 @@ func _build() -> void:
 	_pal.material = _pal_mat
 	_pal.visible = false
 	_scene.add_child(_pal)
-	var deep := _rect()
-	_deep_mat = ShaderMaterial.new()
-	_deep_mat.shader = DEEP
-	deep.material = _deep_mat
-	_scene.add_child(deep)
+	_deep_mat = FieldZoom.deep_layer(_pal)
 
 
 func _rect() -> ColorRect:
@@ -254,12 +249,8 @@ func _paint_field(n: MapGen.MapNode) -> void:
 func _redraw() -> void:
 	if _scene != null:
 		_scene.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if _deep_mat != null and _far_mat != null:
-		# (the deep field on the far sky's own zoom and slide)
-		for k: String in ["fz_on", "fz_s", "fz_b", "fz_deep", "u_skyPan", "u_skySeed", "u_bgOn"]:
-			var v: Variant = _far_mat.get_shader_parameter(k)
-			if v != null:
-				_deep_mat.set_shader_parameter(k, v)
+	if _far_mat != null:
+		FieldZoom.deep_from(_far_mat, _deep_mat)
 
 
 ## LOCAL's sky over this system, as it stands: its far sky's settings, its tone,

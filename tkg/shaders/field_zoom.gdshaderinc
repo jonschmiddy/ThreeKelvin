@@ -1,8 +1,8 @@
 // THE FIELD'S ZOOM (Jon, Dec 10): the far sky behind LOCAL, the map and the
 // chart as one picture zoomed out a step a distance (`FieldZoom`), about your
-// ship on a hop, on the camera's clock. LOCAL and the map see the stars round
-// you; out to the chart they shrink and fade as a deep field of galaxies comes
-// in (`field_deep.gdshader`). `fz_on` false is today's sky (`bgLight`), untouched.
+// ship on a hop, on the camera's clock. LOCAL sees the stars round you, the
+// map their gas clouds too; out to the chart they shrink and fade as a deep
+// field of galaxies comes in (`field_deep.gdshader`). `fz_on` false is today's sky (`bgLight`), untouched.
 // Why: docs/why/NavField.md#field-zoom
 // Needs `chart_kit.gdshaderinc` and `chart_bg.gdshaderinc`.
 
@@ -36,6 +36,11 @@ float fzNear() {
 	return 1.0 - smoothstep(1.0, 2.0, fzSteps());
 }
 
+// how far the map's clouds have come in: none at LOCAL, all by the map
+float fzClouds() {
+	return smoothstep(0.15, 1.0, fzSteps());
+}
+
 // a depth's light at its own size: today's three, deep (0), mid (1), near (2)
 float fzK(int l, float y) {
 	return l == 0 ? 0.012 + 0.03 * pow(y, 4.0) : (l == 1 ? 0.02 + 0.12 * pow(y, 4.0) : 0.03 + 0.4 * pow(y, 5.0));
@@ -65,8 +70,8 @@ vec3 fzStar(vec2 sp, int l) {
 	return kitStarTint(s.z) * k * w;
 }
 
-// all of it as linear light, zoomed: the neighbourhood's faint cloud and stars
-// (the deep field past the map is drawn after the palette: `field_deep.gdshader`)
+// all of it as linear light, zoomed: the neighbourhood's faint haze and stars (the
+// map's clouds and the chart's galaxies are drawn after the palette: `field_deep.gdshader`)
 vec3 fzLight(vec2 sp, float starsSeen) {
 	if (u_bgOn < 0.5) {
 		return vec3(0.0);
