@@ -113,7 +113,7 @@ backdrop star/galaxy field as you zoom out from LOCAL > SECTOR > STARCHART ...
 I want to have a zooming effect in the current view that fits what you would
 see in that view"). One picture, one zoom: on a hop out every star, far galaxy,
 far nebula and LOCAL's galaxy band moves toward your ship and shrinks at the
-same rate, by STEP a distance (LOCAL 1, the map STEP, the chart STEP squared);
+same rate, by STEP a distance (2.0) (LOCAL 1, the map STEP, the chart STEP squared);
 coming back the same zoom runs the other way. No layer moves at its own rate,
 nothing streams, no copy of a thing dissolves into another.
 
@@ -132,20 +132,33 @@ screen change with no calm move (reduced motion, a fade, a jump's arrival)
 puts the step for the screen arriving at once, about the frame's centre,
 under the cut.
 
-EACH DISTANCE ITS OWN SKY, AND IT NEVER RUNS OUT. The field is a fixed world
-of three independent sets of stars (today's deep, mid and near, cells 11, 24
-and 52, a step of about 2.2 between them) and the far galaxies. Zoomed out, a
-near star takes the size and light of a mid one, a mid one of a deep one, and
-a deep one, shrunk below its own size, fades out over one depth step
-(`FZ_FADE`) as it goes below a pixel; zooming in, the same stars fade in from
-below a pixel and grow. Out on the chart the field covers STEP squared times
-as much sky, so more and smaller stars; LOCAL, closest, has fewer and bigger
-ones. Each star stays one block wide at every scale (a block is `2 fz_s` world
-px), so one star never lights two blocks or none. A far galaxy's core is
-spread over the block it falls in, so a small one dims rather than flickers;
-its arms smooth away below a few px and it fades out between FZ_GAL_HI and
-FZ_GAL_LO px across. At LOCAL's own step (`fz_s` 1, `fz_b` 0) the picture is
-today's, `bgLight`'s, to the bit.
+EACH DISTANCE ITS OWN SKY, AND IT NEVER RUNS OUT (round 2, Jon: "I don't
+really want to be seeing Galaxies in LOCAL... it should just be the local star
+and the planets and the local stellar neighborhood. When you get to the
+STARCHART... that's when you should only really be seeing galaxies (think the
+hubble deep field)"). LOCAL and the map see the neighbourhood: three
+independent sets of stars (today's deep, mid and near, cells 11, 24 and 52, a
+step of about 2.2 between them), the far nebulae and LOCAL's galaxy band; no
+far galaxies. Zoomed out, a near star takes the size and light of a mid one, a
+mid one of a deep one, and a deep one, shrunk below its own size, fades out
+over one depth step (`FZ_FADE`) as it goes below a pixel; zooming in, the same
+stars fade in from below a pixel and grow. Each star stays one block wide at
+every scale (a block is `2 fz_s` world px), so one star never lights two
+blocks or none. Past the map (`fzNear`, steps 1 to 2) the neighbourhood fades,
+all but its brightest few stars, and the deep field comes in on the same zoom
+(`field_deep.gdshader`): galaxies laid out in the chart's own px, so at rest
+on the chart they are their own size and on the way in from the map twice it
+and shrinking. Three populations, mostly small, some middling, a few large;
+ellipticals, near face-on spirals with a body under their arms, edge-on
+streaks split by dust when big, irregulars and merging pairs; warm, white and
+blue; a few faint red specks. They are drawn AFTER the field's palette cut,
+in four steps of their own colours: cut to the system's palette they came out
+grey dust. At LOCAL's own step with the band on, LOCAL's sky is today's less
+its far galaxies.
+
+THE BAND: ours, seen from inside, so Jon may count it as a galaxy in LOCAL;
+on unless `-- fieldband=off` (`FieldZoom.band`), and gone with the
+neighbourhood by the chart either way.
 
 LOCAL's far sky is the same shader, so the same step is set on every LOCAL sky
 up or coming (`_push`, after the ladder has moved its camera: process

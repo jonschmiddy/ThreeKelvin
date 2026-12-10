@@ -554,7 +554,10 @@ func _still(name: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	if img != null and not img.is_empty():
 		img.save_png(_dir + "/still_%s.png" % name)
-	_mark("still", {name = name, w = img.get_width() if img != null else 0})
+	# (and whether this system's sky has the galaxy's band: the field's copy of LOCAL's)
+	var fm: Variant = Router.field.get("_far_mat") if Router.field != null else null
+	var bw: Variant = (fm as ShaderMaterial).get_shader_parameter("band_w") if fm is ShaderMaterial else null
+	_mark("still", {name = name, w = img.get_width() if img != null else 0, band = bw})
 
 
 var _measuring := false

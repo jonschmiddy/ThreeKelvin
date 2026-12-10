@@ -1,4 +1,4 @@
-- **Changed** — the stars and far galaxies behind your ship, the sector map and
-  the star chart now zoom out with the camera when you move between them, and
-  zoom back in when you return. Each view shows its own distance: LOCAL is the
-  closest, with fewer, bigger stars, and the chart the farthest.
+- **Changed** — the sky behind your ship, the sector map and the star chart
+  now zooms out with the camera when you move between them, and back in when
+  you return. LOCAL and the map show the stars around you. Out on the star
+  chart they fade and a deep field of far galaxies comes in.

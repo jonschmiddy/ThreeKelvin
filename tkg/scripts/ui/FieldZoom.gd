@@ -9,6 +9,8 @@ extends Node
 const STEP := 2.0
 ## `-- fieldzoom=K` tunes the step without a rebuild; `fieldzoom=off` is the field as it was.
 static var step := _step_arg()
+## LOCAL's galaxy band, ours seen from inside: `-- fieldband=off` takes it away (Jon to pick)
+static var band := not ("fieldband=off" in OS.get_cmdline_user_args())
 
 ## the field it zooms (`NavField`, its parent)
 var field: NavField = null
@@ -127,3 +129,5 @@ static func set_on(m: ShaderMaterial, s: float, at: Vector2) -> void:
 	m.set_shader_parameter("fz_on", true)
 	m.set_shader_parameter("fz_s", s)
 	m.set_shader_parameter("fz_b", at)
+	m.set_shader_parameter("fz_deep", step * step)
+	m.set_shader_parameter("fz_band", 1.0 if band else 0.0)

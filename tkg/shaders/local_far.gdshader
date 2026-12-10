@@ -37,7 +37,9 @@ void fragment() {
 	vec2 sp = g - centre;
 	// (zoomed a step a distance: `field_zoom.gdshaderinc`)
 	vec3 c = void_lin + (fz_on ? fzLight(sp, stars_seen) : bgLight(sp, stars_seen)) * expo;
-	if (band_w > 0.0) {
+	// (zoomed, the band is the neighbourhood's: gone by the chart, or off by `fz_band`)
+	float bk = fz_on ? fz_band * fzNear() : 1.0;
+	if (band_w > 0.0 && bk > 0.0) {
 		// (sliding with the mid stars' depth; zoomed, its stars fade as the deep ones do)
 		vec2 q = fz_on ? (sp - u_skyPan * 0.10) * fz_s + fz_b : sp - u_skyPan * 0.10;
 		float d = dot(q, band_n) - band_off;
@@ -46,9 +48,9 @@ void fragment() {
 		float bw = fz_on ? smoothstep(-FZ_FADE, 0.0, -log(fz_s) / log(FZ_Q)) : 1.0;
 		vec4 s = bw > 0.0 ? kitStar(fz_on ? fzAt(sp, 0.10) : bgAt(sp, 0.10), 2.0 * (fz_on ? fz_s : 1.0), 6.0, 0.28 * w * lump, 97) : vec4(0.0);
 		if (s.x > 0.5) {
-			c += kitStarTint(s.z) * (0.006 + 0.02 * s.y * s.y) * bw;
+			c += kitStarTint(s.z) * (0.006 + 0.02 * s.y * s.y) * bw * bk;
 		}
-		c += vec3(0.0016, 0.0016, 0.0024) * w * lump;
+		c += vec3(0.0016, 0.0016, 0.0024) * w * lump * bk;
 	}
 	float gf = 0.0;
 	if (glow_k > 0.0) {
