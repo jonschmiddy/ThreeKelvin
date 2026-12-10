@@ -294,29 +294,38 @@ func _chrome_on() -> void:
 	slides.append(p)
 
 
-## INTO LOCAL: the chrome of `from`, as the picture `tex` has it, carried off
-## -- the band up, the side bar's column right -- driven by the move.
-func _chrome_off(tex: Texture2D, from: Control) -> void:
+## INTO LOCAL: the chrome of `from` itself carried off -- the toolbar up, the side bar right, and
+## with `foot` its bottom band down -- driven by the move; never a picture of it (Jon, Dec 10).
+## Why: docs/why/ChromeSlide.md#carried-chrome
+func _chrome_off(from: Control, foot: bool) -> void:
 	_slide_way = &"off"
 	var c := _content_rect()
+	var holes: Array[Rect2] = [Rect2(), Rect2()]
+	var bo := bar_of(from)
+	if bo != null and is_instance_valid(bo) and bo.size.y > 2.0:
+		var r := bo.get_global_rect()
+		holes[1] = r
+		slides.append(_carry_piece(bo, &"band", Vector2(0.0, -(r.end.y - c.position.y + 2.0)), c))
 	var sd := side_of(from)
-	var pr := sd.get_global_rect() if sd != null and sd.size.x > 2.0 else _side_rest()
-	# (the band to the frame's top edge, its border row too)
-	var bh := pr.position.y - c.position.y + 1.0
-	var bp := ChromeSlide.new()
-	add_child(bp)
-	bp.tex = tex
-	bp.setup(&"band", Rect2(c.position.x, c.position.y, c.size.x, bh), Vector2(0, -bh), c, 1.0)
-	var rest := Rect2(pr.position.x - 5, pr.position.y, c.end.x - (pr.position.x - 5), c.end.y - pr.position.y)
-	var sp := ChromeSlide.new()
-	add_child(sp)
-	sp.tex = tex
-	sp.setup(&"side", rest, Vector2(c.end.x - rest.position.x, 0), c, 1.0)
-	slides.append(bp)
-	slides.append(sp)
-	# (the held picture leaves both to them)
-	_mat.set_shader_parameter(&"side", Vector4(rest.position.x, rest.position.y, rest.size.x, rest.size.y))
-	_mat.set_shader_parameter(&"side2", Vector4(c.position.x, c.position.y, c.size.x, bh))
+	if sd != null and is_instance_valid(sd) and sd.size.x > 2.0:
+		var r2 := sd.get_global_rect()
+		holes[0] = r2
+		slides.append(_carry_piece(sd, &"side", Vector2(c.end.x - r2.position.x + 2.0, 0.0), c))
+	var ft := PanelSlide.foot_of(from) if foot else null
+	if ft != null and is_instance_valid(ft) and ft.size.y > 2.0:
+		slides.append(_carry_piece(ft, &"foot", Vector2(0.0, c.end.y - ft.get_global_rect().position.y + 2.0), c))
+	# (the held picture leaves the side bar and the toolbar to them, where they stood)
+	_mat.set_shader_parameter(&"side", Vector4(holes[0].position.x, holes[0].position.y, holes[0].size.x, holes[0].size.y))
+	_mat.set_shader_parameter(&"side2", Vector4(holes[1].position.x, holes[1].position.y, holes[1].size.x, holes[1].size.y))
+
+
+## One piece of a screen's chrome taken off it whole and slid by `off` (`ChromeSlide.carry_off`).
+func _carry_piece(ctl: Control, kind: StringName, off: Vector2, c: Rect2) -> ChromeSlide:
+	var p := ChromeSlide.new()
+	add_child(p)
+	p.setup(kind, ctl.get_global_rect(), off, c, 1.0)
+	p.carry_off(ctl)
+	return p
 
 
 ## How far through a dive's whole dip the chrome is (0 to 1): down to black and
@@ -605,14 +614,9 @@ static func preroll(target: int, then: Callable) -> bool:
 			lad._chrome_on()
 		elif r == CHART and target == LOCAL and side_of(cur) != null:
 			lad._fit()
-			var vp := lad.get_viewport()
-			var im: Image = null
-			if vp != null and vp.get_texture() != null and DisplayServer.get_name() != "headless":
-				im = vp.get_texture().get_image()
-			if im == null or im.is_empty():
-				im = Image.create(960, 540, false, Image.FORMAT_RGBA8)
-			lad._chrome_off(ImageTexture.create_from_image(im), cur)
-			lad._hide_chrome(cur)
+			# (the chrome itself, not a picture: a picture carried the sky behind its glass up
+			# over LOCAL, Jon, Dec 10; its KEY band goes down the same way)
+			lad._chrome_off(cur, true)
 		return true
 	lad._pre_k = float(cur.call(&"ladder_pre", target, lad.seam, lad.design))
 	# THE UI LEAVES FIRST, the camera still, on every move -- even one whose
@@ -1259,7 +1263,7 @@ func _side_begin() -> void:
 	# INTO LOCAL: no decode; the chrome being left slides off as the camera
 	# lands (`_chrome_off`)
 	if (so != null or bo != null) and side_of(new) == null and bar_of(new) == null:
-		_chrome_off(_tex, old)
+		_chrome_off(old, false)
 		return
 	side_swap = _region_swap(so, side_of(new), &"side", rem, false)
 	# THE TOOLBAR TOO, the same way (Jon: "these buttons"): the row along the
