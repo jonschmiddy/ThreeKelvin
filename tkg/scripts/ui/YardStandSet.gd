@@ -55,6 +55,9 @@ var _view: ShipView = null
 ## The weapons drawn on the hull (`YardMounts.mount`), or null under a tarp.
 var mounts: MountPoints = null
 var _tarp: Tarp = null
+## The hover's sharp silhouette (`focus_mask`), built once a stand.
+var _mask: ImageTexture = null
+var _mask_at := Vector2i.ZERO
 ## Each post's left column, their width and their (level) top row.
 var post_x: Array[int] = []
 var post_w: int = 39
@@ -93,6 +96,7 @@ func setup(r: ShipRoom, w: HullData.Weight, hull: HullData, kit: Array[ModuleDat
 		c.queue_free()
 	_view = null
 	_tarp = null
+	_mask = null
 	mounts = null
 	stood = null
 	_posts.clear()
@@ -547,9 +551,7 @@ func _stand_tarp(manufacturer: StringName) -> void:
 	_tarp.file = tarp_file(manufacturer, weight)
 	_tarp.setup(TarpMark.texture(_tarp.file), float(TARP_DELAY[weight]), float(TARP_SEED[weight]))
 	var bb := _tarp.image.get_used_rect() if _tarp.image != null else Rect2i()
-	# the tarps sit hem over the stand tops (PORT.md: hem 34/34/30)
-	var at := Vector2i(int(ShipRoom.CENTRE[weight]) - (bb.position.x + bb.end.x) / 2,
-		int(ShipRoom.SEAT[weight]) + int(ShipRoom.HEM[weight]) - bb.end.y)
+	var at := tarp_at(_tarp.image, weight)
 	thing = Rect2i(at, Vector2i(_tarp.tex_w, _tarp.tex_h))
 	_frame_to(Vector2i(at.x - 4, at.y - TARP_LIFT), Vector2i(_tarp.tex_w + 8, _tarp.tex_h + TARP_LIFT + 12))
 	_tarp.material = room.hull_material()
@@ -557,9 +559,50 @@ func _stand_tarp(manufacturer: StringName) -> void:
 	add_child(_tarp)
 	guns.clear()
 	if _tarp.image != null:
-		_place_posts(undersides(_tarp.image, at.x, at.y), room.tuck(), null)
+		_place_posts(tarps_under(weight), room.tuck(), null)
 	_tarp.position = Vector2(at.x - 4, at.y - TARP_LIFT) - position
 	_tarp.move_to_front()
+
+
+## Where a tarp of this weight hangs on the frame: its art's middle on the berth, its hem over the stand tops
+## (PORT.md: hem 34/34/30).
+static func tarp_at(img: Image, w: HullData.Weight) -> Vector2i:
+	var bb := img.get_used_rect() if img != null else Rect2i()
+	return Vector2i(int(ShipRoom.CENTRE[w]) - (bb.position.x + bb.end.x) / 2,
+		int(ShipRoom.SEAT[w]) + int(ShipRoom.HEM[w]) - bb.end.y)
+
+
+## Every manufacturer's tarp of a weight stands on one pair of posts, so switching locked manufacturers moves
+## no stand (Jon, Dec 10: "The ships under the tarps are exactly the same, so the stands should be exactly the
+## same"): the posts go on the tarps' shared underside, a column only where every tarp has cloth, at the
+## highest hem there, so each tarp's cloth reaches its posts' tops. Worked out once a session.
+## Why: docs/why/ShipRoom.md#tarps-share-their-posts
+static var _tarps_under: Dictionary[int, PackedInt32Array] = {}
+
+
+static func tarps_under(w: HullData.Weight) -> PackedInt32Array:
+	if _tarps_under.has(w):
+		return _tarps_under[w]
+	var shared := PackedInt32Array()
+	var files: Array[String] = []
+	for m: StringName in DB.STARTABLE:
+		var f := tarp_file(m, w)
+		if not f in files:
+			files.append(f)
+	for f in files:
+		var t := TarpMark.texture(f)
+		var img := t.get_image() if t != null else null
+		if img == null:
+			continue
+		var at := tarp_at(img, w)
+		var under := undersides(img, at.x, at.y)
+		if shared.is_empty():
+			shared = under
+			continue
+		for x in shared.size():
+			shared[x] = -1 if shared[x] < 0 or under[x] < 0 else mini(shared[x], under[x])
+	_tarps_under[w] = shared
+	return shared
 
 
 ## The manufacturer's tarp for this weight (one with none of its own wears Solari's).
@@ -626,18 +669,54 @@ func view() -> ShipView:
 	return _view
 
 
-## The lit material the sharp copy over the blur draws with.
-func sharp_material() -> Material:
-	return room.hull_material() if room != null else null
+## What the hover keeps sharp: the hull with its guns (alpha), or the settled tarp, laid over `focus_rect`; the
+## room drawn there stays as it is, the crew in front of it included (`YardFront._keep_sharp`).
+func focus_mask() -> ImageTexture:
+	if _mask == null:
+		var img: Image = null
+		_mask_at = Vector2i.ZERO
+		if _view != null:
+			img = _hull_and_guns()
+		elif _tarp != null and _tarp.image != null:
+			img = _tarp.image
+		if img != null:
+			_mask = ImageTexture.create_from_image(img)
+	return _mask
 
 
-## The hull or the tarp alone, drawn into `ci` at its own place on the frame:
-## the sharp copy the hover lays over the blurred room.
-func draw_sharp(ci: CanvasItem, origin: Vector2) -> void:
-	if _view != null:
-		ci.draw_texture_rect(_view.texture, Rect2(_view.global_position - origin, _view.size), false)
-	elif _tarp != null:
-		_tarp.paint(ci, _tarp.global_position - origin)
+## Where `focus_mask` lies on the frame now (a launch flies the hull).
+func focus_rect() -> Rect2:
+	if focus_mask() == null:
+		return Rect2()
+	var at := position + _view.position if _view != null else Vector2(thing.position)
+	return Rect2(at + Vector2(_mask_at), Vector2(_mask.get_width(), _mask.get_height()))
+
+
+## The hull's canvas and every gun picture on it, guns hanging past the canvas included (Probate's light's belly
+## gun does); its corner from the canvas's in `_mask_at`.
+func _hull_and_guns() -> Image:
+	var body := _view.canvas()
+	var pics: Array = mounts.gun_pictures_canvas() if mounts != null else []
+	var box := Rect2i(Vector2i.ZERO, body.get_size())
+	for p: Array in pics:
+		var r: Rect2 = p[0]
+		if p[1] != null and r.size.x >= 1.0 and r.size.y >= 1.0:
+			box = box.merge(Rect2i(Vector2i(r.position.floor()), Vector2i(r.size.ceil())))
+	var img := Image.create(box.size.x, box.size.y, false, Image.FORMAT_RGBA8)
+	var b := body.duplicate() as Image
+	b.convert(Image.FORMAT_RGBA8)
+	img.blend_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), -box.position)
+	for p: Array in pics:
+		var r: Rect2 = p[0]
+		if p[1] == null or r.size.x < 1.0 or r.size.y < 1.0:
+			continue
+		var g := (p[1] as Image).duplicate() as Image
+		g.convert(Image.FORMAT_RGBA8)
+		if Vector2i(r.size) != g.get_size():
+			g.resize(int(r.size.x), int(r.size.y), Image.INTERPOLATE_NEAREST)
+		img.blend_rect(g, Rect2i(Vector2i.ZERO, g.get_size()), Vector2i(r.position) - box.position)
+	_mask_at = box.position
+	return img
 
 
 ## The set as it stands, its hull (with its guns) or its settled tarp and its posts, as one picture the

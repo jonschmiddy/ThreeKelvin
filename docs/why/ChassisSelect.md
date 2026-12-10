@@ -572,10 +572,22 @@ lock line. `YardFrontTest` drives both.
 
 Jon, Nov 11: "When a ship is selected, the blur should stay." The blur used to
 follow the pointer only. Now the picked ship holds it: the rest of the yard
-stays soft with the pick drawn sharp over it after the pointer leaves.
-Pointing at another ship moves the sharp copy to it as a preview, and leaving
+stays soft with the pick sharp after the pointer leaves.
+Pointing at another ship moves the sharpness to it as a preview, and leaving
 it brings the pick back. The fades stay at a fifth of a second. A locked set
 holds no blur: a carried pick is not a ship on those stands.
+
+Jon, Dec 10: "When you hover over a ship... the people get covered up." The sharp
+ship was a copy of the hull and its guns drawn over the blur, over everything the
+room had drawn, so a crew member standing in front of the hull (Solari's ladder
+worker at the light's nose, Probate's two lift welders at its light's drill,
+Korvan's welder at the medium's tail) vanished behind it. There is no copy now:
+the blur leaves the ship's own silhouette, hull and guns, exactly as the room drew
+it (`YardFront._keep_sharp`, `YardStandSet.focus_mask`, `yard_blur.gdshader`), the
+pick light, the crew in front of it and the air over it included. The pick light's
+and the wake's twins over the copy went with it. A crew member who overlaps the
+hull's edge is sharp over the hull and soft past it. The hovered hull is vignetted
+as the rest of the room now (the copy was drawn after the vignette).
 
 ## Click away
 
@@ -745,8 +757,21 @@ line at the parts' pitch. The hand reads "HAND SIZE 5" (Jon's words were "HAND S
 launch text cut, Nov 28, left the when to its tooltip). The weapons
 are bolted on every open hull in the yard (`MountPoints`, passive, weapons only, as
 on the Shipyard deck), the kit fitted on `Run` for a moment and put back, and the
-sharp copy over the blur carries them. The deck is a stack of three card backs
+hover's blur keeps them sharp with the hull (`YardStandSet.focus_mask`). The deck is a stack of three card backs
 in the manufacturer's colours by LAUNCH (`DeckStack`); pointing at it lays the
 whole deck out over the floor at the hand's size (`DeckStrip`). `YardInfoFit`
 box-tests it. Your ship's zoomed view shows its deck with the same two
 (docs/why/CutawayView.md#the-deck).
+
+## Weight in the band
+
+Jon, Dec 10: "When you hover over a ship... the people get covered up...." and "Can we fix the hover
+tooltip for the ship selection page?" The hull carried its weight's blurb (`WEIGHT_BLURB`, "Middle on
+every stat.") as a tag that opened over the room above the hull, or by the pointer on the heavy, over
+the back wall and whoever works there; and the hover's sharp copy hid the crew in front of the hull
+(`Held blur`, above). The band already changes to the ship pointed at, so the blurb is said there now,
+under the hull's size in the left column (`YardInfo.left_column`, wrapped short of ATTRIBUTES, dim), and
+the hull has no tag. Nothing opens over the room. The size line's own tag, which said the same words, went
+with it. The other way was the tag kept as the game's other tags are, over the hull (proof still in
+tk-scratch/stands/proof, the bottom row of `hover_*.png`): it reads at the thing, but over a busy room it covers
+someone wherever it lands.

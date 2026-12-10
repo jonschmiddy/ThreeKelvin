@@ -190,8 +190,8 @@ func _grade_parts(cs: ChassisSelect, t: int) -> void:
 	y.cloth.attach(y.room)
 	lap.call("cloth")
 	if y._sharp_set != null:
-		y._ghost.set_source(y._sharp_set)
-	lap.call("ghost")
+		y._keep_sharp(y._sharp_set)
+	lap.call("sharp")
 	cs._show_band()
 	lap.call("band")
 	var line := PackedStringArray()

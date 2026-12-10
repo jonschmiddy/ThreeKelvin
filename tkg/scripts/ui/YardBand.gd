@@ -133,30 +133,64 @@ func show_rest(m: ManufacturerData = null) -> void:
 	if m == null:
 		return
 	var right := _badge(m)
-	var ask_l := _ask()
+	_ask()
 	var lore := "
 ".join(m.lore).to_upper()
 	var bonus: Dictionary = DB.hull_perks.get(DB.hull_bonus(m.id), {})
-	var rule := _wrapped(str(bonus.get("text", "")).to_upper(), UITheme.FS_SMALL, TEXT_W)
+	var rule := wrapped(str(bonus.get("text", "")).to_upper(), UITheme.FS_SMALL, TEXT_W)
 	var n_lore := 0 if lore == "" else m.lore.size()
 	var n_bonus := 0 if bonus.is_empty() else 1 + rule.count("
 ") + 1
 	var h := (n_lore + n_bonus) * PITCH + (LORE_GAP if n_lore > 0 and n_bonus > 0 else 0)
 	var y := int(MID_Y - h / 2.0)
-	var made: Array[Label] = []
+	# one column for every manufacturer, so the words never jump on a switch (Jon, Dec 10)
+	var x := maxi(text_x(), right + 16)
 	if n_lore > 0:
-		made.append(lines(lore, UITheme.FS_SMALL, 0, y, PITCH, ICE))
+		lines(lore, UITheme.FS_SMALL, x, y, PITCH, ICE)
 		y += n_lore * PITCH + LORE_GAP
 	if n_bonus > 0:
-		made.append(lines(str(bonus.name).to_upper(), UITheme.FS_SMALL, 0, y, PITCH, m.colour))
-		made.append(lines(rule, UITheme.FS_SMALL, 0, y + PITCH, PITCH, ICE))
-	# the same air either side of the text (Jon, Dec 7: "more evenly horizontally distributed")
+		lines(str(bonus.name).to_upper(), UITheme.FS_SMALL, x, y, PITCH, m.colour)
+		lines(rule, UITheme.FS_SMALL, x, y + PITCH, PITCH, ICE)
+
+
+static var _text_x := -1
+
+
+## The lore's and the bonus's left edge, the same for every manufacturer, and the lock line's: the same air
+## either side of the widest block, between the widest stacked name and SELECT A SHIP (Jon, Dec 7: "more evenly
+## horizontally distributed"; Dec 10: "the description text ... shifts"). Why: docs/why/YardBand.md#rest-band
+static func text_x() -> int:
+	if _text_x >= 0:
+		return _text_x
+	var f := UITheme.pixel_font()
+	var names: Array[String] = ["LOCKED MANUFACTURER"]
 	var w := 0.0
-	for l in made:
-		w = maxf(w, l.size.x)
-	var x := right + maxi(16, floori((ask_l - right - w) / 2.0))
-	for l in made:
-		l.position.x = x
+	for id: StringName in DB.STARTABLE:
+		var m: ManufacturerData = DB.manufacturers[id]
+		names.append(m.name.to_upper())
+		for s: String in m.lore:
+			w = maxf(w, f.get_string_size(s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x)
+		var bonus: Dictionary = DB.hull_perks.get(DB.hull_bonus(id), {})
+		if not bonus.is_empty():
+			var said := str(bonus.name).to_upper() + "\n" + wrapped(str(bonus.get("text", "")).to_upper(), UITheme.FS_SMALL, TEXT_W)
+			for s in said.split("\n"):
+				w = maxf(w, f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x)
+	var right := 0.0
+	for s in names:
+		for ln in two_lines(s, UITheme.FS_HEAD).split("\n"):
+			right = maxf(right, NAME_X + f.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_HEAD).x)
+	var r := int(ceilf(right))
+	_text_x = r + maxi(16, floori((ask_left() - r - w) / 2.0))
+	return _text_x
+
+
+## SELECT A SHIP's left edge: its lines centred on LAUNCH.
+static func ask_left() -> int:
+	var f := UITheme.bold_font()
+	var w := 0.0
+	for s in ["SELECT", "A SHIP"]:
+		w = maxf(w, f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, ASK_PX).x)
+	return int(floorf(KEY.position.x + KEY.size.x / 2.0 - ceilf(w) / 2.0))
 
 
 ## The emblem, large, and the name stacked in two lines to its right, both on the middle row; the name's right edge.
@@ -220,7 +254,7 @@ static func two_lines(s: String, px: int) -> String:
 
 
 ## `s` broken into lines no wider than `w`, joined by newlines.
-static func _wrapped(s: String, px: int, w: int) -> String:
+static func wrapped(s: String, px: int, w: int) -> String:
 	var f := UITheme.pixel_font()
 	var out: Array[String] = []
 	var line := ""
@@ -277,8 +311,8 @@ func show_locked(m: StringName, at: Vector2) -> void:
 		_centred("???", UITheme.FS_HEAD, COL_L + 11 * BADGE_PX / 2, int(MID_Y - 9.0), MINT)
 		lines(two_lines("LOCKED MANUFACTURER", UITheme.FS_HEAD), UITheme.FS_HEAD, NAME_X, int(MID_Y - NAME_PITCH),
 			NAME_PITCH, LOCK_DIM)
-	var cx := BAND.position.x + BAND.size.x / 2
-	_centred(Unlocks.lock_line(m).to_upper(), UITheme.FS_HEAD, cx, int(MID_Y - 9.0), LOCK_INK)
+	# in the lore's column, so a switch to or from an open manufacturer moves no words (Jon, Dec 10)
+	word(Unlocks.lock_line(m).to_upper(), UITheme.FS_HEAD, text_x(), int(MID_Y - 9.0), LOCK_INK)
 	key.set_on(false)
 	queue_redraw()
 

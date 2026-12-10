@@ -58,7 +58,7 @@ Nothing reads pixels to find out what is where; the draw order makes each layer 
 | `under`, after that | Korvan's bar lamps, then each stand set's post mirrors | behind every crewman and stand, so only bare deck shows a reflection; before the contact shadows, which darken them |
 | `under`, before the light pass | the wet deck (one pass reading the screen) | after the room's back life, so its walkers stand in the puddles and are mirrored; before the stands, which mirror from their casters |
 | `under`, last | the light pass (shade, pools and their shadows, beams, mist), then the dust and the room's loose embers | over the room and its back life, under every stand and hull: none of it ever lies on a ship |
-| `above`, first | light on your pick (and its twin after the hover's sharp copy) | on the hulls, under the front crew |
+| `above`, first | light on your pick | on the hulls, under the front crew |
 | `above`, last | what the room throws (sparks, seams, drips, flakes, slag, dust kicked up) and its steam | in front of the hulls (the work is), under the banners and the fade into the band; a thing behind a stand is hidden where the stand is |
 
 ## the-light-pass
@@ -237,10 +237,10 @@ a frame down while it is low (`ShipRoomOld.dip_at`). Its sound (Jon's dip B) fol
 
 The ship pointed at (or picked) gets a soft light from above: its own colours lit, strongest at its top and gone by
 its belly, stepped in thirds, at the hover's own level. The others take a flat step darker. Both are drawn from the
-sets' casters first in `above` (under the front crew), and the light again straight after the hover's sharp copy,
-which is drawn over the blur. That sharp copy (`YardFront.Ghost`) is lit as the hull on its posts is: it takes the
-hull's own per-hull light values (Korvan's berth band and rows, the other rooms' rows). Before Dec 5 it fell back to
-the shader's defaults, so a pointed-at Korvan hull lost its top light and read as shaded (Jon's screenshot). Nothing moves: no stand, no hull, no click box (RoomAtmosTest).
+sets' casters first in `above` (under the front crew); the hover's blur leaves the ship as drawn, this light on
+it. Until Dec 10 the light was drawn again after the hover's sharp copy of the hull (`YardFront.Ghost`, lit with the
+hull's own per-hull values after Jon's Dec 5 screenshot of it shaded); the copy covered the crew in front of the
+hull and went (`ChassisSelect.md#held-blur`), its twin of this light with it. Nothing moves: no stand, no hull, no click box (RoomAtmosTest).
 
 ## round-2
 
@@ -250,7 +250,7 @@ be clicked; every one comes from a thing the room already draws.
 - **Your pick wakes up** (`wake`): the ship pointed at gets its own running lights (`HullGrade.draw_lights`, the
   lights a hull wears in flight, which a parked hull keeps off) after a short stutter, and a faint idle glow at
   each nozzle (`ThrusterFx` nozzles), flickering 10 times a second, with the air wavering just behind them (a weld's
-  heat box). Drawn in `above` and again after the hover's sharp copy. The Old hangar's ships are under tarps: none.
+  heat box). Drawn in `above` (its twin after the hover's sharp copy went on Dec 10). The Old hangar's ships are under tarps: none.
 - **Crew cast shadows** (`shadows`): in the light pass, each lamp's pool loses its light in a stroke from a
   walker's feet away from the lamp's spot on the deck, as long as he is tall against the lamp's height, so it swings
   round him as he passes under it. The Old hangar has no crew.

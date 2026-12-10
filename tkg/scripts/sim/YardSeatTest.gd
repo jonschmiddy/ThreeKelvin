@@ -131,6 +131,9 @@ func _front() -> void:
 		for k in 3:
 			near = near and absi(int(got[k]) - int(KORVAN_POSTS[w][k])) <= 1
 		_ok("posts korvan %s within a pixel of PORT.md's %s (got %s)" % [HullData.weight_name(w), KORVAN_POSTS[w], got], near)
+	# every manufacturer's tarps of a weight on one pair of posts (Jon, Dec 10: "The ships under the tarps are
+	# exactly the same, so the stands should be exactly the same"). Why: docs/why/ShipRoom.md#tarps-share-their-posts
+	var tarp_posts := {}
 	for m: StringName in DB.STARTABLE:
 		front.show_set(m, false)
 		for w: HullData.Weight in front.sets:
@@ -142,9 +145,32 @@ func _front() -> void:
 			_ok("%s: the manufacturer's own tarp, else Solari's (%s)" % [tag, path.get_file()],
 				path.get_file() == "%s_%s.png" % [m, YardStandSet.TARP_WEIGHT[w]] or path.get_file().begins_with("solari_"))
 			_post_rule(s, tag, false)
+			_cloth_reaches(s, tag)
+			var at := "%s top %d" % [s.post_x, s.post_top]
+			if not tarp_posts.has(w):
+				tarp_posts[w] = {}
+			tarp_posts[w][at] = (tarp_posts[w].get(at, []) as Array) + [m]
 			if m != &"korvan":
 				_emblem_on(s, m, tag)
+	for w: HullData.Weight in tarp_posts:
+		_ok("posts %s tarp: one pair for every manufacturer (%s)" % [HullData.weight_name(w), tarp_posts[w]],
+			tarp_posts[w].size() == 1)
 	front.free()
+
+
+## A tarp's own cloth reaches its posts' tops: over each post's middle, its own underside is at or under the
+## shared one the posts seat on, so a drape covers its post's top and leaves no air over it.
+func _cloth_reaches(s: YardStandSet, tag: String) -> void:
+	var own := YardStandSet.undersides(s._tarp.image, s.thing.position.x, s.thing.position.y)
+	var rows: Array[int] = []
+	var ok := true
+	for px in s.post_x:
+		var c := px + YardStandSet.POST_HALF
+		var mine := YardStandSet.seat_at(own, c)
+		rows.append(mine)
+		ok = ok and mine >= 0 and mine >= s.post_top + s.room.tuck()
+	_ok("%s: its own cloth reaches the posts' tops (its seats %s, the posts' lip row %d)" % [tag, rows,
+		s.post_top + s.room.tuck()], ok)
 
 
 ## Each locked tarp shows its manufacturer's emblem (Jon, Nov 24: "The Calyx Biosystems logo isn't on these
@@ -210,7 +236,10 @@ static func mark_share(img: Image, art: Rect2i, m: StringName, at: Array) -> flo
 func _post_rule(s: YardStandSet, tag: String, show: bool) -> void:
 	var img: Image = s._view.canvas() if s._view != null else s._tarp.image
 	var at := Vector2i(s.position + s._view.position) if s._view != null else s.thing.position
-	var under := YardStandSet.undersides(img, at.x, at.y, YardStandSet.SOLID if s._view != null else 1)
+	# a tarp seats on every tarp's shared underside (`_cloth_reaches` checks its own)
+	var under := YardStandSet.tarps_under(s.weight)
+	if s._view != null:
+		under = YardStandSet.undersides(img, at.x, at.y, YardStandSet.SOLID)
 	var seats: Array[int] = []
 	for px in s.post_x:
 		seats.append(YardStandSet.seat_at(under, px + YardStandSet.POST_HALF))
