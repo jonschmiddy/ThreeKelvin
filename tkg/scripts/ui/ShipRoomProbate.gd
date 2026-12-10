@@ -351,13 +351,62 @@ func _send_pools() -> void:
 ## The hulls are placed: the shade under each ship, the welders' mask of hulls and posts, and the post screen
 ## and clipboard on the game's own posts.
 func _placed() -> void:
-	var img := contact_shadows(sets)
-	var mask := Image.create(W, H, false, Image.FORMAT_RGBA8)
-	var posts: Array[Rect2i] = []
-	var guns: Array[Rect2i] = []
-	var light_body: Image = null
-	var light_at := Vector2i.ZERO
+	var key := sets_key(sets)
+	var p: Placed = _kept_placed.get(key) if key != "" else null
+	if p == null:
+		p = _bake_placed(sets)
+		if key != "":
+			if _kept_placed.size() >= 24:
+				_kept_placed.clear()
+			_kept_placed[key] = p
 	for st: Variant in sets:
+		var s := st as YardStandSet
+		if s == null or s.post_x.size() < 2:
+			continue
+		if s.weight == HullData.Weight.LIGHT:
+			life.screen_at = Vector2i(s.post_x[0] + 5, 318)
+			life.crew_life.screen_dx = life.screen_at.x - 108
+		elif s.weight == HullData.Weight.HEAVY:
+			life.clip_at = Vector2i(s.post_x[0] + 24, 300)
+	gun_boxes = p.guns
+	# each belly worker's lift raised so his tool meets the belly as the hulls stand
+	ShipRoomProbateLift.place(p.mask)
+	if p.light.y > p.light.x:
+		life.crew_life.lamp.place(p.mask, p.light.x, p.light.y, p.posts, life.screen_at.x)
+	_shadows.texture = p.shadows
+	hull_mask = p.mask
+	for m in _mats:
+		m.set_shader_parameter(&"hull_mask", p.mask_tex)
+	_shown = -1
+
+
+## What the hulls standing make of the hall: the posts' and bellies' shadows, the hull mask with their guns, the
+## guns' boxes, the posts, and the light hull's columns (`light`, empty when none). Kept by the stood sets, as a
+## grade chip stood the same three again (Jon, Dec 10). Why: docs/why/ShipRoom.md#stood-once
+class Placed:
+	var shadows: Texture2D
+	var mask: Image
+	var mask_tex: Texture2D
+	var guns: Array[Rect2i] = []
+	var posts: Array[Rect2i] = []
+	var light := Vector2i.ZERO
+
+
+static var _kept_placed: Dictionary[String, Placed] = {}
+
+
+func _warm(s: Array, key: String) -> void:
+	if not _kept_placed.has(key):
+		if _kept_placed.size() >= 24:
+			_kept_placed.clear()
+		_kept_placed[key] = _bake_placed(s)
+
+
+func _bake_placed(stood: Array) -> Placed:
+	var p := Placed.new()
+	var img := contact_shadows(stood)
+	var mask := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	for st: Variant in stood:
 		var s := st as YardStandSet
 		if s == null or s.post_x.size() < 2:
 			continue
@@ -366,8 +415,8 @@ func _placed() -> void:
 		var c1 := s.post_x[1] + half
 		ShipRoomProbateLife.ao_ellipse(img, (c0 + c1) / 2.0, s.feet - 8, (c1 - c0) / 2.0 + 34.0, 14.0, 0.42)
 		for px in s.post_x:
-			posts.append(Rect2i(px, s.post_top, s.post_w, s.feet - s.post_top))
-			mask.fill_rect(posts[posts.size() - 1], Color.WHITE)
+			p.posts.append(Rect2i(px, s.post_top, s.post_w, s.feet - s.post_top))
+			mask.fill_rect(p.posts[p.posts.size() - 1], Color.WHITE)
 		if s._view != null:
 			var at := Vector2i(s.position + s._view.position)
 			var body := s._view.canvas()
@@ -376,25 +425,12 @@ func _placed() -> void:
 				b.convert(Image.FORMAT_RGBA8)
 				mask.blend_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), at)
 				if s.weight == HullData.Weight.LIGHT:
-					light_body = b
-					light_at = at
-			guns.append_array(_guns(s, at, mask))
-		if s.weight == HullData.Weight.LIGHT:
-			life.screen_at = Vector2i(s.post_x[0] + 5, 318)
-			life.crew_life.screen_dx = life.screen_at.x - 108
-		elif s.weight == HullData.Weight.HEAVY:
-			life.clip_at = Vector2i(s.post_x[0] + 24, 300)
-	gun_boxes = guns
-	# each belly worker's lift raised so his tool meets the belly as the hulls stand
-	ShipRoomProbateLift.place(mask)
-	if light_body != null:
-		life.crew_life.lamp.place(mask, light_at.x, light_at.x + light_body.get_width(), posts, life.screen_at.x)
-	_shadows.texture = ImageTexture.create_from_image(img)
-	hull_mask = mask
-	var mt := ImageTexture.create_from_image(mask)
-	for m in _mats:
-		m.set_shader_parameter(&"hull_mask", mt)
-	_shown = -1
+					p.light = Vector2i(at.x, at.x + b.get_width())
+			p.guns.append_array(_guns(s, at, mask))
+	p.shadows = ImageTexture.create_from_image(img)
+	p.mask = mask
+	p.mask_tex = ImageTexture.create_from_image(mask)
+	return p
 
 
 ## A set's guns into the hull mask, and their boxes in frame pixels (the flashlight's beam keeps off them).

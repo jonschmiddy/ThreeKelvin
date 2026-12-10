@@ -197,3 +197,36 @@ between two moves would already have moved the walker a pixel.
 
 Solari's lamp tech shines only standing at his three spots: gliding, he passes within half a pixel of one
 mid-walk, so `Pose.walk` says he is walking and the beam waits.
+
+## stood-once
+
+Jon, Dec 10: "Swapping between C B A S hulls in the ship selection screen causes a LOT of lag for a
+second." Developer mode's grade chips stand the banner's three hulls again at the new grade
+(`ChassisSelect._pick_tier`, `YardFront.show_set`). Timed windowed on the PC (`YardLagBench grades
+parts`), a grade's first click on a banner baked its three pictures on the main thread, as only the
+grade shown first was baked ahead: Korvan's B 1.4 to 2.0 s, Solari's B 4.0 to 4.6 s, Probate's B 1.9
+to 2.2 s. A grade seen before still cost 45 to 110 ms on one frame: each hull's launch kit fitted on
+`Run` again with every listener of `Sig` hearing it (about 20 ms), each set's posts searched for
+again (13 to 20 ms for the three), the posts' contact shadows and the room's own placing baked again
+(4 to 16 ms, Probate's hull mask the most), then the picked ship refitted (10 to 15 ms, most of it
+the HUD bar redrawing twice) and the band rebuilt (about 10 ms).
+
+Now every grade's hulls bake on workers behind the hall (docs/why/ChassisSelect.md#hulls-baked-ahead).
+A hall keeps its kits (`YardFront._kit`), fitted with `Sig` quiet: the ship it was is the ship it is
+once the fit is put back, so nothing needs to hear it. A set keeps what standing a hull works out
+(`YardStandSet.stood`: belly guns, posts and their pictures, the caster for the air) by what that
+work reads (the room, the berth, the hull's pixels and its guns'), and a room keeps its contact
+shadows and Probate its placing by the three sets' keys (`ShipRoom.sets_key`); the keys are what the
+work reads, not the grade, and they live for the session, so nothing kept can go stale. Once a
+banner's grades are baked, the hall stands each one off the screen while it idles (`YardFront.warm_step`):
+from half a second after the last click, a hull every fourth frame, so the frames it costs are spread
+thin and never a click's, and even a chip's first click finds its grade kept. The picked ship's refit and the
+band follow on the next two frames, not the click's.
+
+`YardLagBench grades`, windowed on the PC, median of three runs each: a grade's first click went from
+1.3 to 4.6 s to 6 to 12 ms of work, and its worst frame from 1.3 to 4.6 s to 12 to 38 ms; a switch
+with a hull picked from 77 to 130 ms to 22 to 44 ms. What is left is the refit's HUD bar (about 7 ms)
+and the band (about 5 ms), each on its own frame, over the room's own frame (Solari's is 12 ms and
+more). The kept work costs Korvan's and Probate's halls nothing after the click; the warming adds 5 to
+10 ms (a hull's posts worked out) to one frame in four for a second or two after a banner shows, in
+developer mode only.

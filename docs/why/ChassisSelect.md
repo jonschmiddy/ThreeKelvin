@@ -658,6 +658,22 @@ sooner. Leaving the yard still waits for every bake out, now possibly several:
 only a ship launched or a title reached in the first 2 to 3 s waits on them.
 ```
 
+Above `func _bake_other_grades() -> void:` (Dec 10):
+
+```text
+Jon, Dec 10: "Swapping between C B A S hulls in the ship selection screen
+causes a LOT of lag for a second." Developer mode's grade chips show every
+grade, but only the grade shown first was baked ahead, so a chip's first click
+on a banner baked its three hulls on the main thread (YardLagBench grades,
+windowed on the PC: Korvan's B 1.4 to 2.0 s, Solari's B 4.0 to 4.6 s,
+Probate's B 1.9 to 2.2 s). In developer mode every other grade's hulls now bake
+too, behind the hall's own: three at a time, the banner shown first, so a
+launch in the first seconds waits for one set at most (`finish_ahead`), not
+for all of them. Once a banner's grades are baked, the hall stands them off the
+screen while it idles (`YardFront.warm_step`, docs/why/ShipRoom.md#stood-once).
+Without developer mode nothing changes: there are no chips.
+```
+
 ## Baked behind the title
 
 Above `class_name YardAhead`:

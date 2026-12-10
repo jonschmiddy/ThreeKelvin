@@ -2,7 +2,7 @@ extends Node
 
 ## The hull pick's first-visit hitches, on the wall clock (Jon, Dec 9: "lags a TON when loading
 ## a new manufacturer the first time"). Manual, not in the gate: times, never asserts.
-## `-- sheet=YardLagBench [laps=2] [settle=1.2] [enter=4] [title=3] [extra=4] [runs=1] [via=title] [wins=korvan,...] [asrelease] [baketime] [out=<json>]` through
+## `-- sheet=YardLagBench [laps=2] [settle=1.2] [enter=4] [title=3] [extra=4] [runs=1] [via=title] [wins=korvan,...] [asrelease] [baketime] [grades [parts] [showwait=0]] [out=<json>]` through
 ## `tools/dev/render.sh`, WITHOUT --fixed-fps (a fixed clock hides the stall). Vsync and the cap off.
 ## Why: docs/tests.md
 
@@ -75,7 +75,10 @@ func _run() -> void:
 			tree.quit(1)
 			return
 		print("    open: %s" % [DB.STARTABLE.filter(func(m: StringName) -> bool: return Unlocks.flyable(m))])
-		await _laps(cs, pre)
+		if OS.get_cmdline_user_args().has("grades"):
+			await _grades(cs, pre)
+		else:
+			await _laps(cs, pre)
 	print("yardlag: caches: user://shader_cache %d files; LOCALAPPDATA/NVIDIA there: %s" % [_count("user://shader_cache"),
 		DirAccess.dir_exists_absolute(OS.get_environment("LOCALAPPDATA") + "/NVIDIA")])
 	await _kept_memory()
@@ -83,7 +86,7 @@ func _run() -> void:
 	if outp != "":
 		var f := FileAccess.open(outp, FileAccess.WRITE)
 		if f != null:
-			f.store_string(JSON.stringify(_rows, " "))
+			f.store_string(JSON.stringify({"rows": _rows, "parts": _parts} if not _parts.is_empty() else _rows, " "))
 			print("wrote ", outp)
 	tree.quit()
 
@@ -105,6 +108,100 @@ func _laps(cs: ChassisSelect, pre: String) -> void:
 			print("    room %s built %d%s" % [rid, r.built, " (first time)" if r.room_first else ""])
 
 
+## Each open banner, then its grade chips in turn (B, A, S, back to C), with nothing picked and then each weight
+## picked: each switch's own time and its frames (Jon, Dec 10: "Swapping between C B A S hulls in the ship selection
+## screen causes a LOT of lag for a second"). With `parts`, each banner's first visit to a grade split into what runs.
+func _grades(cs: ChassisSelect, pre: String) -> void:
+	var settle := float(Harness.arg("settle", "1.2"))
+	var parts := OS.get_cmdline_user_args().has("parts")
+	for k in DB.STARTABLE.size():
+		var m: StringName = DB.STARTABLE[k]
+		if not Unlocks.flyable(m):
+			continue
+		await _watch("%sshow %s" % [pre, m], settle, func() -> void: cs._select(k))
+		# (`showwait=`: the hall left standing first, as a player looks before clicking a chip)
+		var sw := float(Harness.arg("showwait", "0"))
+		if sw > 0.0:
+			await get_tree().create_timer(sw).timeout
+		for pick: int in [-1, HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
+			if pick < 0:
+				cs.deselect()
+			else:
+				cs._pick_weight(pick as HullData.Weight)
+			await _watch("%spick %s %d" % [pre, m, pick], settle * 0.5, Callable())
+			for t: int in [1, 2, 3, 0]:
+				var label := "%sgrade %s %s %s" % [pre, m, "none" if pick < 0 else HullData.weight_name(pick as HullData.Weight),
+					HullData.TIER_NAMES[t]]
+				var r: Dictionary
+				if parts:
+					r = await _watch(label, settle, func() -> void: _grade_parts(cs, t))
+				else:
+					r = await _watch(label, settle, func() -> void: cs._pick_tier(t))
+				r["room"] = String(cs._yard.room.id)
+				r["tier"] = t
+				r["pick"] = pick
+
+
+## `ChassisSelect._pick_tier` and `YardFront.show_set` step by step, as they run, each step timed (ms).
+func _grade_parts(cs: ChassisSelect, t: int) -> void:
+	var y := cs._yard
+	var ms: Dictionary[String, float] = {}
+	# (the clock in an array: a lambda keeps its own copy of a plain local)
+	var c: Array[int] = [Time.get_ticks_usec()]
+	var lap := func(key: String) -> void:
+		var now := Time.get_ticks_usec()
+		ms[key] = float(ms.get(key, 0.0)) + (now - c[0]) / 1000.0
+		c[0] = now
+	cs._tier = t
+	cs._band.mark_tier(t)
+	lap.call("mark chips")
+	cs._refit()
+	lap.call("refit")
+	var m := cs.manufacturer()
+	var widths := {}
+	for w: HullData.Weight in y.sets:
+		widths[w] = YardFront._ink_width((DB.hull_for(m, w) as HullData).sprite)
+	y.room.centres = ShipRoom.berths(widths)
+	lap.call("widths")
+	for w: HullData.Weight in y.sets:
+		var hull := DB.at_tier(DB.hull_for(m, w), t)
+		HullGrade.graded_tex(hull, false, HullWear.seed_for(hull, "", Rng.master))
+		lap.call("hull bake")
+		var kit := y._kit(m, w, t)
+		lap.call("kit")
+		var v := ShipView.new()
+		v._engines_off = true
+		v.setup_preview(hull, 0, 1)
+		lap.call("view (sprite, wear)")
+		var body := v.canvas()
+		YardStandSet.undersides(body, 0, 0, YardStandSet.SOLID)
+		lap.call("undersides")
+		v.free()
+		c[0] = Time.get_ticks_usec()
+		(y.sets[w] as YardStandSet).setup(y.room, w, hull, kit, m)
+		lap.call("stand set setup")
+	var img := ShipRoom.contact_shadows(y.sets.values())
+	lap.call("contact shadows")
+	ImageTexture.create_from_image(img)
+	lap.call("contact texture")
+	c[0] = Time.get_ticks_usec()
+	y.room.placed(y.sets.values())
+	lap.call("room.placed")
+	y.cloth.attach(y.room)
+	lap.call("cloth")
+	if y._sharp_set != null:
+		y._ghost.set_source(y._sharp_set)
+	lap.call("ghost")
+	cs._show_band()
+	lap.call("band")
+	var line := PackedStringArray()
+	for key: String in ms:
+		line.append("%s %.1f" % [key, ms[key]])
+	print("    parts %s %s: %s" % [m, HullData.TIER_NAMES[t], ", ".join(line)])
+	_parts.append({"m": String(m), "tier": t, "ms": ms})
+
+
+var _parts: Array = []
 var _bake_left := -1
 
 

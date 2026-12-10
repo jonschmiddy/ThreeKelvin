@@ -301,7 +301,15 @@ func post_image() -> Image:
 ## The hulls (or tarps) and their posts are placed: the posts' contact shadows go down.
 func placed(s: Array) -> void:
 	sets = s
-	_shadows.texture = ImageTexture.create_from_image(contact_shadows(s))
+	var key := sets_key(s)
+	var tex: Texture2D = _kept_shadows.get(key) if key != "" else null
+	if tex == null:
+		tex = ImageTexture.create_from_image(contact_shadows(s))
+		if key != "":
+			if _kept_shadows.size() >= 24:
+				_kept_shadows.clear()
+			_kept_shadows[key] = tex
+	_shadows.texture = tex
 	_placed()
 	if atmos != null:
 		atmos.placed(s)
@@ -309,6 +317,40 @@ func placed(s: Array) -> void:
 
 func _placed() -> void:
 	pass
+
+
+## Sets stood off the screen (`YardFront.warm_step`): their placing worked out and kept, so `placed` with the same
+## sets finds it. Why: docs/why/ShipRoom.md#stood-once
+func warm(s: Array) -> void:
+	var key := sets_key(s)
+	if key == "":
+		return
+	if not _kept_shadows.has(key):
+		if _kept_shadows.size() >= 24:
+			_kept_shadows.clear()
+		_kept_shadows[key] = ImageTexture.create_from_image(contact_shadows(s))
+	_warm(s, key)
+
+
+## A room's own placing for `warm`.
+func _warm(_s: Array, _key: String) -> void:
+	pass
+
+
+## The posts' contact shadows by the sets that stood them (`sets_key`), kept for the session.
+static var _kept_shadows: Dictionary[String, Texture2D] = {}
+
+
+## The sets as stood (`YardStandSet.stood`), one key: empty when one is not a hull worked out so (a tarp), whose
+## room then works its placing out again. Why: docs/why/ShipRoom.md#stood-once
+static func sets_key(s: Array) -> String:
+	var keys := PackedStringArray()
+	for st: Variant in s:
+		var set := st as YardStandSet
+		if set == null or set.stood == null:
+			return ""
+		keys.append("%d:%s" % [set.weight, set.stood.key])
+	return "#".join(keys)
 
 
 func tick(dt: float) -> void:

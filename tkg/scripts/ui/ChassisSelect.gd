@@ -46,6 +46,8 @@ var _band: YardBand
 var _hover: int = -1
 ## The open banners' hulls not yet handed to the worker (`_bake_ahead`).
 var _to_bake: Array[HullData] = []
+## Developer mode's other grades still to bake, handed out a set at a time once the rest are in.
+var _other_grades: Array[HullData] = []
 ## LAUNCH pressed: it never fires twice.
 var _launching := false
 
@@ -81,6 +83,12 @@ func _bake_ahead() -> void:
 	_to_bake = hulls_to_bake(_tier)
 	HullGrade.bake_ahead(_to_bake.slice(0, 3), _bake_seed)
 	_to_bake = _to_bake.slice(3)
+	# developer mode's grade chips: every other grade's hulls too, behind these (`_process`)
+	_other_grades.clear()
+	if DevMode.enabled:
+		for t in HullData.TIER_NAMES.size():
+			if t != _tier:
+				_other_grades.append_array(hulls_to_bake(t))
 
 
 ## Hulls a bench adds to the bakes, standing in for manufacturers not yet drawn (`YardLagBench extra=`).
@@ -106,9 +114,56 @@ static func _bake_seed(h: HullData) -> int:
 ## baking 8 s in, and a click before then froze for its bakes (Jon, Dec 9).
 ## Why: docs/why/ChassisSelect.md#hulls-baked-ahead
 func _process(_dt: float) -> void:
+	if _tier_steps > 0:
+		if Engine.get_process_frames() >= _tier_frame:
+			if _tier_steps == 2 and _picked >= 0:
+				_refit()
+				_tier_steps = 1
+			else:
+				_show_band()
+				_tier_steps = 0
+			_tier_frame = Engine.get_process_frames() + 1
+		return
 	if not _to_bake.is_empty() and HullGrade.ahead_idle():
 		HullGrade.bake_ahead(_to_bake, _bake_seed)
 		_to_bake.clear()
+	# (developer mode's extra work keeps off a click's frames and spreads out: a frame each, one in WARM_EVERY)
+	elif Engine.get_process_frames() - _clicked < WARM_AFTER or Engine.get_process_frames() % WARM_EVERY != 0:
+		return
+	elif not _other_grades.is_empty() and HullGrade.ahead_idle():
+		_bake_other_grades()
+	# one finished bake a frame made its texture, so a click (a grade chip's too) only shows it; with none, a
+	# grade the chips may show stood off the screen (`YardFront.warm_step`)
+	elif not HullGrade.take_done() and DevMode.enabled and open():
+		_yard.warm_step(_other_tiers())
+
+
+## Frames after a banner or grade click before the hall's idle work goes on, and one frame in how many it takes.
+const WARM_AFTER := 30
+const WARM_EVERY := 4
+## The frame of the last banner or grade click.
+var _clicked := -1000
+
+
+## Every grade but the one shown, the next ones first.
+func _other_tiers() -> Array[int]:
+	var out: Array[int] = []
+	for i in range(1, HullData.TIER_NAMES.size()):
+		out.append((_tier + i) % HullData.TIER_NAMES.size())
+	return out
+
+
+## Developer mode's grade chips baked a hull on the main thread per click, Solari's B 4.6 s (Jon, Dec 10: "Swapping
+## between C B A S hulls ... causes a LOT of lag for a second"). Their hulls bake behind the hall's own, three at a
+## time and the banner shown first, so leaving waits for one set at most. Why: docs/why/ChassisSelect.md#hulls-baked-ahead
+func _bake_other_grades() -> void:
+	var m := manufacturer()
+	var now: Array[HullData] = _other_grades.filter(func(h: HullData) -> bool: return h.manufacturer == m).slice(0, 3)
+	if now.is_empty():
+		now = _other_grades.slice(0, 3)
+	for h in now:
+		_other_grades.erase(h)
+	HullGrade.bake_ahead(now, _bake_seed)
 
 
 func _exit_tree() -> void:
@@ -133,6 +188,7 @@ func launchable() -> bool:
 ## independent; under tarps it waits, LAUNCH grey.
 func _select(i: int) -> void:
 	_sel = i
+	_clicked = Engine.get_process_frames()
 	_hover = -1
 	if open() and _picked >= 0:
 		_refit()
@@ -176,13 +232,21 @@ func deselect() -> void:
 	_show_band()
 
 
+## The hulls at the grade now; the picked ship refitted and the band redrawn the frame after, so one frame does not
+## pay for both (Jon, Dec 10). Why: docs/why/ShipRoom.md#stood-once
 func _pick_tier(t: int) -> void:
 	_tier = t
 	_band.mark_tier(t)
-	if _picked >= 0:
-		_refit()
 	_yard.show_set(manufacturer(), open(), _tier)
-	_show_band()
+	_tier_steps = 2 if _picked >= 0 else 1
+	_tier_frame = Engine.get_process_frames() + 1
+	_clicked = Engine.get_process_frames()
+
+
+## A grade chip's work left for the frames after its click (`_pick_tier`): 2, the refit and then the band; 1, the
+## band; and the frame the next is due.
+var _tier_steps := 0
+var _tier_frame := 0
 
 
 ## The live ship is the one the band reads: the picked one, or the one pointed at.
