@@ -255,7 +255,7 @@ made here too, for the same reason.
 
 ## Chart built ahead
 
-Above `const CHART_AT := Vector2(655.0, 436.0)`:
+Above `const CHART_AT := Vector2(655.0, 407.0)`:
 
 ```text
 THE FIRST CHART OF A RUN, BUILT WHILE THE HULL IS PICKED (Oct 27, on
@@ -275,7 +275,8 @@ the chart turns out not to have, it is simply not used: the chart builds
 its own, as before. (419 tall until Nov 11, when the KEY row went onto the
 map's full-width band and the chart gave it 12 px; 407 until Nov 29, when the
 simpler UI pass's 5B put the key in VIEW's drop-down and took the band away:
-the chart runs to the screen's foot as the sector map does, 29 px taller.)
+the chart ran to the screen's foot, 29 px taller; 407 again since Dec 10,
+when Jon asked for the band back: "I want the bottom panel there".)
 
 Not headless and not in the sim, which start runs by the hundred and never
 draw a chart (`ahead_always` for the test).

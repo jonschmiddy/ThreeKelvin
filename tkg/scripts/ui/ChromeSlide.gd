@@ -12,6 +12,9 @@ var rest := Rect2()
 var off := Vector2.ZERO
 var clip := Rect2()
 var tex: Texture2D = null
+## (a dive into LOCAL) the screen's own control, carried whole: its glass over whatever is
+## live behind it, never a picture (Jon, Dec 10). Why: docs/why/ChromeSlide.md#carried-chrome
+var carry: Control = null
 ## (no picture) the panel's own plate, and where it stands at rest
 var plate: StyleBox = null
 var plate_rect := Rect2()
@@ -81,6 +84,8 @@ class _Body extends Control:
 		var r := piece.at()
 		var o := piece.clip.position
 		var here := Rect2(r.position - o, r.size)
+		if piece.carry != null:
+			return
 		if piece.tex != null:
 			draw_texture_rect_region(piece.tex, here, piece.rest)
 			return
@@ -97,6 +102,48 @@ func _redraw() -> void:
 		_body.position = Vector2.ZERO
 		_body.size = size
 		_body.queue_redraw()
+	if carry != null and is_instance_valid(carry):
+		carry.position = at().position - clip.position
+
+
+## Takes `c` off its screen into this piece, a stand-in of its size left where it stood so the
+## screen lays out nothing again (the chart would rebuild its field), and slides it. Inert from
+## here (no input, no process, nothing connected to it), freed with the piece.
+func carry_off(c: Control) -> void:
+	var p := c.get_parent()
+	if p != null:
+		var stand := Control.new()
+		stand.custom_minimum_size = c.size
+		stand.size_flags_horizontal = c.size_flags_horizontal
+		stand.size_flags_vertical = c.size_flags_vertical
+		stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(stand)
+		p.move_child(stand, c.get_index())
+		p.remove_child(c)
+	_still(c, c)
+	# (the game's theme, which it had on the screen: the same sizes, the same words)
+	theme = Router.content_theme()
+	carry = c
+	_body.add_child(c)
+	c.size = rest.size
+	_redraw()
+
+
+## (only a node outside it reaching in, the signal bus say, while its screen goes)
+static func _still(n: Node, top: Node) -> void:
+	for con: Dictionary in n.get_incoming_connections():
+		var sg: Signal = con.signal
+		var src := sg.get_object() as Node
+		# (a resource's own `changed` hook is the engine's, and the engine undoes it)
+		if src == null or src == top or top.is_ancestor_of(src):
+			continue
+		if sg.is_connected(con.callable):
+			sg.disconnect(con.callable)
+	if n is Control:
+		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+	for ch in n.get_children():
+		_still(ch, top)
 
 
 func _has_point(point: Vector2) -> bool:

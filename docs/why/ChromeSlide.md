@@ -25,3 +25,34 @@ Moved in whole pixels and never drawn outside the screens' area (`clip`).
 Takes the clicks on it until it has gone (`_has_point`): what is under it
 is about to be, or has just stopped being, somewhere else.
 ```
+
+## Carried chrome
+
+Above `var carry: Control = null`, `func carry_off(c: Control) -> void:` and `ZoomLadder._chrome_off`:
+
+```text
+INTO LOCAL THE CHROME IS ITSELF, NOT A PICTURE OF IT (Jon, Dec 10, playing
+main: "when the top panel dissapears when going from the STARCHART to LOCAL
+it kinda glitches? Like it keeps the previous background image as it goes
+up?").
+
+The dive from the chart into LOCAL (every JUMP, since a departure is never
+the calm move: `Router.begin_jump` sets `_post_depart`, `calm_hop` says no)
+cut its pieces out of a capture of the whole window. The toolbar's piece ran
+the screens' full width from their top to the side bar's, so it held the
+chart's sky round the plate and behind its glass (the plates are
+`NavField.PLATE_A`, 0.8), and carried that sky up over the dip to black and
+over LOCAL coming up. It only showed where the galaxy was bright under the
+bar, which is why it came and went. The calm move had no such fault: it
+slides the panels themselves (`PanelSlide`).
+
+Now the dive (and the old non-calm move) take the screen's own toolbar plate,
+side bar and, in the dive, its KEY band off the screen into the pieces
+(`carry_off`) and slide them: their glass is over whatever is live behind them,
+the black then LOCAL. A stand-in of the same size is left where each stood, so
+the screen going lays out nothing again (the chart would rebuild its field for a
+new size). They are inert from there: no input, no process, and anything outside
+connected into them (the signal bus) disconnected, as the screen they read is
+freed at the swap; they are freed with their piece. The held picture's holes
+(`side`, `side2`) are now exactly where the two stood.
+```

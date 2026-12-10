@@ -92,6 +92,8 @@ func _ready() -> void:
 	_glass.material = _mat
 	add_child(_glass)
 	get_tree().get_root().size_changed.connect(_fit)
+	# the window's X and Alt+F4 move it off too, once `Router` has saved
+	get_tree().get_root().close_requested.connect(_on_close_requested)
 	_fit()
 	refresh()
 
@@ -147,22 +149,53 @@ func _process(_delta: float) -> void:
 	_nudge()
 
 
-## The switch-off is one uniform, runs even with the curve off, and the quit is timer guaranteed.
+## The switch-off is one uniform, runs even with the curve off, and the close is timer guaranteed.
 ## Three seconds, spent on the bright line (Jon), not on a slower fold.
 ## Why: docs/why/GameShell.md#power-off
 const OFF_S := 3.0
 ## Where the line becomes a dot, in seconds. The shader's own 0.50 of the way
 ## through; kept here because the sound has to land on it.
 const CLOSE_S := 0.50 * OFF_S
-## A black second after the light (Jon): a window vanishing with the light reads as a transition.
+## The window goes this long after the last of the light (Jon, Dec 10: "close sooner ... after the TV
+## screen goes to black"). Why: docs/why/GameShell.md#power-off
+const AFTER_S := 0.25
+## How far through the switch-off the dot has faded out of sight on a big glass (2/255 at 3X).
 ## Why: docs/why/GameShell.md#power-off
-const BLACK_S := 1.0
+const FADED_AT := 0.945
+## Where the window goes to be gone: left of and above any screen a desk could have.
+const GONE := Vector2i(-32000, -32000)
+## A harness's, called in place of the close so a test can time it without ending the game.
+static var on_close := Callable()
 
 static func shut_down(tree: SceneTree) -> void:
 	if instance == null or DisplaySettings.reduced_motion:
-		tree.quit()
+		close_now(tree)
 		return
 	instance._fade_out(tree)
+
+
+## The window is put off every screen before the quit, so the engine's teardown (0.2 to 0.3 s) shows nothing.
+## Not hidden: Godot will not hide its main window. Why: docs/why/GameShell.md#power-off
+static func close_now(tree: SceneTree) -> void:
+	if on_close.is_valid():
+		on_close.call()
+		return
+	# (a fullscreen window stays where it is: that one ends with the teardown)
+	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED:
+		DisplayServer.window_set_position(GONE)
+	tree.quit()
+
+
+## Seconds into the switch-off when a glass `h` px tall is dark: a small one loses the dot under a pixel
+## (1.66 s at 1X), a big one sees it fade (2.84 s). Mirrors `screen_filter.gdshader`'s dot.
+## Why: docs/why/GameShell.md#power-off
+static func dark_at(h: float) -> float:
+	# the dot's height: 0.0035 of the glass, times the drained bar (0.55) and its shrink (1 to 0.45)
+	var shrink := 1.0 / maxf(0.0035 * 0.55 * h, 0.001)
+	var gone := FADED_AT
+	if shrink > 0.45:
+		gone = minf(gone, 0.52 + 0.48 * (1.0 - shrink) / 0.55)
+	return gone * OFF_S
 
 
 func _fade_out(tree: SceneTree) -> void:
@@ -182,10 +215,21 @@ func _fade_out(tree: SceneTree) -> void:
 		if _mat != null:
 			_mat.set_shader_parameter(&"power_off", v), 0.0, 1.0, OFF_S) \
 		.set_trans(Tween.TRANS_LINEAR)
-	t.tween_interval(BLACK_S)
-	t.tween_callback(tree.quit)
-	# And a floor under it, in case the tween is killed with the tree.
-	tree.create_timer(OFF_S + BLACK_S + 0.4).timeout.connect(tree.quit)
+	# The close is the tree's timer, not the tween's, so it comes whether or not the picture got there.
+	tree.create_timer(dark_at(_glass.size.y) + AFTER_S).timeout.connect(close_now.bind(tree))
+
+
+## The window's X and Alt+F4: `Router` has saved and drained on the notification, which comes first.
+## Why: docs/why/GameShell.md#power-off
+func _on_close_requested() -> void:
+	if get_tree().auto_accept_quit:
+		close_now(get_tree())
+
+
+## How far the set is through switching off, 0 to 1: read by `-- sheet=QuitClock`.
+func power_off_at() -> float:
+	var v: Variant = _mat.get_shader_parameter(&"power_off") if _mat != null else null
+	return v if v is float else 0.0
 
 
 ## Hold the set part-way off, for a shot. `-- off=0.5`.

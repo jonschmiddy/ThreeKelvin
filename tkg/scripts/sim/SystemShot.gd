@@ -1430,15 +1430,14 @@ func _scroll_check(first, key_fails := 0) -> void:
 	print("scrollcheck: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 
 
-## THE KEY FITS (`SystemMapScreen.KEY`, SCIENCE its eighth beacon), in VIEW's drop-down since
-## Nov 28 (5B): every entry inside the drop-down and the screen, clear of the rest. Returns the failures.
-## Why: docs/why/SystemShot.md#the-key-along-the-bottom-fits
+## THE KEY ALONG THE BOTTOM FITS (`SystemMapScreen.KEY`, SCIENCE its eighth beacon), on its band
+## again since Dec 10: every entry inside the band and the 960 x 540 screen, clear of the rest.
+## Returns the failures. Why: docs/why/SystemShot.md#the-key-along-the-bottom-fits
 func _key_check(scr: Control) -> int:
-	scr.view_menu.set_open(true)
 	for _f in 3:
 		await get_tree().process_frame
 	var fails := 0
-	var area: Rect2 = scr.view_menu.drop.get_global_rect()
+	var area: Rect2 = scr._key_band.get_global_rect() if scr._key_band != null else Rect2()
 	var win := Rect2(Vector2.ZERO, Vector2(960, 540))
 	var row: Container = scr._key_row
 	var font := UITheme.pixel_font()
@@ -1472,7 +1471,7 @@ func _key_check(scr: Control) -> int:
 				fails += 1
 				print("  FAIL keycheck: \"%s\" meets \"%s\"" % [nm, o[0]])
 		shown.append([nm, r])
-	var want := []
+	var want := ["KEY"]
 	for k in ScreenS.KEY:
 		want.append(String(k[1]))
 	if words != want:
@@ -1480,7 +1479,7 @@ func _key_check(scr: Control) -> int:
 		print("  FAIL keycheck: the row reads %s, not %s" % [words, want])
 	if need > area.size.x or not win.encloses(area):
 		fails += 1
-		print("  FAIL keycheck: the key asks for %.0f px of the drop-down's %.0f, or the drop-down %s leaves the screen" % [need, area.size.x, area])
+		print("  FAIL keycheck: the row asks for %.0f px of the band's %.0f, or the band %s leaves the screen" % [need, area.size.x, area])
 	# EVERY KIND A BEACON CAN BE IS IN THE KEY (`EncounterDrawer.TAG_ORDER`),
 	# each with a glyph of its own (`SystemOverlay.GLYPH`; a missing one falls
 	# back to SIGNAL's) and a colour of its own (a missing one is the frame's LINE)
@@ -1509,7 +1508,6 @@ func _key_check(scr: Control) -> int:
 			print("  FAIL keycheck: the tag %s has no entry in the key" % t)
 	print("  keycheck: %d entries, the row %.0f px of the area's %.0f (%.0f to spare), %s" % [
 		shown.size(), need, area.size.x, area.size.x - need, "PASS" if fails == 0 else "FAIL (%d)" % fails])
-	scr.view_menu.set_open(false)
 	return fails
 
 
