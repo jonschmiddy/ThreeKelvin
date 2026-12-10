@@ -81,8 +81,22 @@ only then are columns under a gun allowed, still seated on the hull's own unders
 gun's), level within 15 rows, 80 % of the spread, 12 px in. The gun is the view's child and the view draws after
 the posts, so the gun hangs in front of the post; no contact line is drawn where a gun hangs below the hull.
 No pair at all is an error that names the hull and the span (the posts stand at the old spots only so the screen
-still draws). A tarp is measured the same way with no guns.
+still draws). A tarp is measured the same way with no guns, on the tarps' shared underside
+(`tarps-share-their-posts`).
 Korvan's launch kit gives heavy 377/521 top 258, light 128/266 top 278, medium 696/783 top 284 (PORT.md's table).
+
+## tarps-share-their-posts
+
+Jon, Dec 10: "The ships under the tarps are exactly the same, so the stands should be exactly the same." Every
+locked or unmade manufacturer's tarps hang in the Old hangar, each placed the same way (its art's middle on the
+berth, its hem over the stand tops), but each manufacturer's drape is its own picture, so the posts, measured off
+each tarp's own underside, stood somewhere else for every manufacturer. Now the posts of a weight are placed by the
+same rule on one underside shared by every manufacturer's tarp of that weight (`YardStandSet.tarps_under`): a
+column counts only where every tarp has cloth, and its row is the highest hem there. The rule then picks one pair
+for all of them, and since a post's top is that highest hem less the tuck, every tarp's cloth reaches it: a drape
+that hangs lower covers more of the post, and none leaves air over it. The tarps themselves do not move. The open
+rooms (Korvan, Solari, Probate) keep their own posts, measured off each hull (Jon: "I like the default stands for
+the unlocked manufacturers as they are").
 
 ## fade-into-the-band
 

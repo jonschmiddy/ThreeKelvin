@@ -551,9 +551,7 @@ func _stand_tarp(manufacturer: StringName) -> void:
 	_tarp.file = tarp_file(manufacturer, weight)
 	_tarp.setup(TarpMark.texture(_tarp.file), float(TARP_DELAY[weight]), float(TARP_SEED[weight]))
 	var bb := _tarp.image.get_used_rect() if _tarp.image != null else Rect2i()
-	# the tarps sit hem over the stand tops (PORT.md: hem 34/34/30)
-	var at := Vector2i(int(ShipRoom.CENTRE[weight]) - (bb.position.x + bb.end.x) / 2,
-		int(ShipRoom.SEAT[weight]) + int(ShipRoom.HEM[weight]) - bb.end.y)
+	var at := tarp_at(_tarp.image, weight)
 	thing = Rect2i(at, Vector2i(_tarp.tex_w, _tarp.tex_h))
 	_frame_to(Vector2i(at.x - 4, at.y - TARP_LIFT), Vector2i(_tarp.tex_w + 8, _tarp.tex_h + TARP_LIFT + 12))
 	_tarp.material = room.hull_material()
@@ -561,9 +559,50 @@ func _stand_tarp(manufacturer: StringName) -> void:
 	add_child(_tarp)
 	guns.clear()
 	if _tarp.image != null:
-		_place_posts(undersides(_tarp.image, at.x, at.y), room.tuck(), null)
+		_place_posts(tarps_under(weight), room.tuck(), null)
 	_tarp.position = Vector2(at.x - 4, at.y - TARP_LIFT) - position
 	_tarp.move_to_front()
+
+
+## Where a tarp of this weight hangs on the frame: its art's middle on the berth, its hem over the stand tops
+## (PORT.md: hem 34/34/30).
+static func tarp_at(img: Image, w: HullData.Weight) -> Vector2i:
+	var bb := img.get_used_rect() if img != null else Rect2i()
+	return Vector2i(int(ShipRoom.CENTRE[w]) - (bb.position.x + bb.end.x) / 2,
+		int(ShipRoom.SEAT[w]) + int(ShipRoom.HEM[w]) - bb.end.y)
+
+
+## Every manufacturer's tarp of a weight stands on one pair of posts, so switching locked manufacturers moves
+## no stand (Jon, Dec 10: "The ships under the tarps are exactly the same, so the stands should be exactly the
+## same"): the posts go on the tarps' shared underside, a column only where every tarp has cloth, at the
+## highest hem there, so each tarp's cloth reaches its posts' tops. Worked out once a session.
+## Why: docs/why/ShipRoom.md#tarps-share-their-posts
+static var _tarps_under: Dictionary[int, PackedInt32Array] = {}
+
+
+static func tarps_under(w: HullData.Weight) -> PackedInt32Array:
+	if _tarps_under.has(w):
+		return _tarps_under[w]
+	var shared := PackedInt32Array()
+	var files: Array[String] = []
+	for m: StringName in DB.STARTABLE:
+		var f := tarp_file(m, w)
+		if not f in files:
+			files.append(f)
+	for f in files:
+		var t := TarpMark.texture(f)
+		var img := t.get_image() if t != null else null
+		if img == null:
+			continue
+		var at := tarp_at(img, w)
+		var under := undersides(img, at.x, at.y)
+		if shared.is_empty():
+			shared = under
+			continue
+		for x in shared.size():
+			shared[x] = -1 if shared[x] < 0 or under[x] < 0 else mini(shared[x], under[x])
+	_tarps_under[w] = shared
+	return shared
 
 
 ## The manufacturer's tarp for this weight (one with none of its own wears Solari's).
