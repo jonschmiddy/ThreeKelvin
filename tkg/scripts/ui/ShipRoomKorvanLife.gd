@@ -115,6 +115,8 @@ func crew_src(look: String, i: int) -> Rect2:
 
 
 func crew(p: ShipRoomKorvanPaint, look: String, i: int, x: int, y: int, flip: bool = false) -> void:
+	if ShipRoom.tracing:
+		ShipRoom.walk_trace.append([look, x, y + int(crew_src(look, i).size.y)])
 	p.sprite(yard_tex(String(F.Y["crew"][look]["picture"])), crew_src(look, i), x, y, flip)
 
 
@@ -139,8 +141,9 @@ static func seg(a: Vector2, b: Vector2, step: float = 1.0) -> PackedVector2Array
 	return out
 
 
-## The Yard's walk (core.Walker): one pose per `advance` px at the look's pace, feet planted.
-## plan: ["in", x, y, t] then ["walk", x, y] / ["stand", secs] / ["out"].
+## The Yard's walk (core.Walker): a pose per `advance` px at the look's pace, the body gliding a pixel at a time
+## (Probate's walk). plan: ["in", x, y, t] then ["walk", x, y] / ["stand", secs] / ["out"].
+## Why: docs/why/ShipRoom.md#walkers-glide
 class Walker:
 	var look := ""
 	var adv := 2.0
@@ -201,7 +204,7 @@ class Walker:
 				if s[0] == "walk":
 					var dist := Vector2(float(s[5]) - float(s[3]), float(s[6]) - float(s[4])).length()
 					var steps := floorf(pace * (t - float(s[1])) / adv)
-					var u := minf(1.0, steps * adv / maxf(1e-6, dist))
+					var u := minf(1.0, pace * (t - float(s[1])) / maxf(1e-6, dist))
 					return PackedFloat32Array([ShipRoomKorvanFilm.pyround(float(s[3]) + (float(s[5]) - float(s[3])) * u),
 						ShipRoomKorvanFilm.pyround(float(s[4]) + (float(s[6]) - float(s[4])) * u), posmod(int(steps), 8),
 						1.0 if float(s[5]) < float(s[3]) else 0.0, a])

@@ -143,14 +143,13 @@ func show_set(m: StringName, open: bool, tier: int = 0) -> void:
 	var widths := {}
 	if open:
 		for w: HullData.Weight in sets:
-			var sp: Texture2D = (DB.hull_for(m, w) as HullData).sprite
-			widths[w] = sp.get_image().get_used_rect().size.x if sp != null else 0
+			widths[w] = _ink_width((DB.hull_for(m, w) as HullData).sprite)
 	room.centres = ShipRoom.berths(widths)
 	for w: HullData.Weight in sets:
 		var hull: HullData = DB.at_tier(DB.hull_for(m, w), tier) if open else null
 		var kit: Array[ModuleData] = []
 		if open:
-			kit = YardMounts.kit_for(m, w, tier)
+			kit = _kit(m, w, tier)
 		(sets[w] as YardStandSet).setup(room, w, hull, kit, m)
 	if locked:
 		for w: HullData.Weight in sets:
@@ -159,6 +158,81 @@ func show_set(m: StringName, open: bool, tier: int = 0) -> void:
 	cloth.attach(room)
 	if _sharp_set != null:
 		_ghost.set_source(_sharp_set)
+
+
+## Each chassis's launch kit, worked out once a hall (a grade chip asked for three again on every click).
+## Why: docs/why/ShipRoom.md#stood-once
+var _kits: Dictionary[String, Array] = {}
+## A hull picture's ink width, read once (its pixels come back from the renderer).
+static var _widths: Dictionary[Texture2D, int] = {}
+
+
+func _kit(m: StringName, w: HullData.Weight, tier: int) -> Array[ModuleData]:
+	var k := "%s|%d|%d" % [m, w, tier]
+	if not _kits.has(k):
+		_kits[k] = YardMounts.kit_for(m, w, tier)
+	var out: Array[ModuleData] = []
+	out.assign(_kits[k])
+	return out
+
+
+static func _ink_width(sp: Texture2D) -> int:
+	if sp == null:
+		return 0
+	if not _widths.has(sp):
+		_widths[sp] = sp.get_image().get_used_rect().size.x
+	return _widths[sp]
+
+
+## Developer mode's grade chips: the shown banner's other grades stood off the screen while the hall idles, a hull
+## a step and the room's placing the step after (`ChassisSelect._process` spaces the steps), so a chip's first click finds them kept (`YardStandSet.stood`,
+## `ShipRoom.warm`). Stood on the click, they cost that frame 40 to 90 ms (Jon, Dec 10). Only a grade whose three
+## pictures are baked is stood; true when a frame's step was taken. Why: docs/why/ShipRoom.md#stood-once
+func warm_step(tiers: Array[int]) -> bool:
+	if not ready_hall or locked or room == null:
+		return false
+	var m := manufacturer
+	for t in tiers:
+		var done := "%s|%s|%d" % [room.id, m, t]
+		if _warmed.has(done):
+			continue
+		var hulls := {}
+		for w: HullData.Weight in sets:
+			var h := DB.at_tier(DB.hull_for(m, w), t)
+			if not HullGrade.baked(h, HullWear.seed_for(h, "", Rng.master)):
+				return false
+			hulls[w] = h
+		if _warm_at != done:
+			_drop_warm()
+			_warm_at = done
+		for w: HullData.Weight in sets:
+			if not _warm_sets.has(w):
+				var s := YardStandSet.new()
+				s.setup(room, w, hulls[w], _kit(m, w, t), m)
+				s.caster_image()
+				_warm_sets[w] = s
+				return true
+		var stood: Array = []
+		for w: HullData.Weight in sets:
+			stood.append(_warm_sets[w])
+		room.warm(stood)
+		_drop_warm()
+		_warmed[done] = true
+		return true
+	return false
+
+
+## The grades `warm_step` has stood, by room, manufacturer and grade; the one it is standing and its sets so far.
+var _warmed: Dictionary[String, bool] = {}
+var _warm_at := ""
+var _warm_sets: Dictionary = {}
+
+
+func _drop_warm() -> void:
+	for s: YardStandSet in _warm_sets.values():
+		s.free()
+	_warm_sets.clear()
+	_warm_at = ""
 
 
 ## A room alone, with no stands: a yard drawn off the screen builds and draws it so (`YardAhead`).
@@ -245,6 +319,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	_drop_warm()
 	# (another yard may already be showing its room: leave only our own)
 	if room != null and HangarSound.shared().room == room:
 		HangarSound.shared().show_room(null, null)

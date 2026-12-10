@@ -874,11 +874,20 @@ static func graded_tex(h: HullData, half: bool, seed_in: int) -> Texture2D:
 
 
 static func _full(h: HullData) -> Image:
+	if _fulls.has(h.sprite):
+		return _fulls[h.sprite]
 	var full := h.sprite.get_image()
 	if full.is_compressed():
 		full.decompress()
 	full.convert(Image.FORMAT_RGBA8)
+	_fulls[h.sprite] = full
 	return full
+
+
+## Each hull picture's pixels, read once a session: every grade bakes from the same picture, and its pixels come
+## back from the renderer (developer mode's grade chips bake four grades of each, Dec 10). Never written: a bake
+## copies it first (`bake_mix`).
+static var _fulls: Dictionary[Texture2D, Image] = {}
 
 
 ## Bakes started on worker threads, by `graded_tex` key: [task id, [image], hull, seed].
@@ -932,6 +941,15 @@ static func take_done() -> bool:
 			graded_tex(a[2], false, int(a[3]))
 			return true
 	return false
+
+
+## Would `graded_tex` (whole size) show this hull without baking on the main thread or waiting for a worker?
+static func baked(h: HullData, seed_in: int) -> bool:
+	var key := key_for(h)
+	if key == "" or h.sprite == null:
+		return true
+	var ck := "%s|%d|%d|%d" % [key, h.tier, 0, seed_in]
+	return _tex.has(ck) or (_ahead.has(ck) and WorkerThreadPool.is_task_completed(int(_ahead[ck][0])))
 
 
 ## Every bake still out, waited for and let go, as the game quits: one left running hung the quit.

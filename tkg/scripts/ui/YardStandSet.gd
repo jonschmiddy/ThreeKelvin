@@ -66,6 +66,9 @@ var behind_gun := false
 ## Each post's saddle and column (`_posts`, it sinks) and its base (`_bases`, it never moves, drawn over the column).
 var _posts: Array[TextureRect] = []
 var _bases: Array[TextureRect] = []
+var _post_texs: Array[Texture2D] = []
+## What this hull's standing was worked out as (`Stood`), or null for a tarp.
+var stood: Stood = null
 ## Rows the posts' columns have sunk into their bases (`ShipLift`, as the hull lifts off).
 var retract: int = 0:
 	set(v):
@@ -91,8 +94,10 @@ func setup(r: ShipRoom, w: HullData.Weight, hull: HullData, kit: Array[ModuleDat
 	_view = null
 	_tarp = null
 	mounts = null
+	stood = null
 	_posts.clear()
 	_bases.clear()
+	_post_texs.clear()
 	post_x.clear()
 	retract = 0
 	lifted = false
@@ -127,11 +132,57 @@ func _stand_hull(hull: HullData, kit: Array[ModuleData]) -> void:
 	_view = v
 	add_child(v)
 	mounts = YardMounts.mount(v, hull, kit)
-	var under := undersides(body, at.x, at.y, SOLID)
 	var pics: Array = mounts.gun_pictures_canvas() if mounts != null else []
-	guns = belly_guns(body, at, under, pics)
-	_place_posts(under, room.tuck(), _hull_with_guns(body, at, pics))
+	var key := _stood_key(body, at, pics)
+	stood = _stood.get(key)
+	if stood != null:
+		guns.assign(stood.guns)
+		behind_gun = stood.behind_gun
+		post_x.assign(stood.post_x)
+		post_top = stood.post_top
+		_stand_posts(stood.posts)
+	else:
+		var under := undersides(body, at.x, at.y, SOLID)
+		guns = belly_guns(body, at, under, pics)
+		_place_posts(under, room.tuck(), _hull_with_guns(body, at, pics))
+		stood = Stood.new()
+		stood.key = key
+		stood.guns.assign(guns)
+		stood.behind_gun = behind_gun
+		stood.post_x.assign(post_x)
+		stood.post_top = post_top
+		stood.posts.assign(_post_texs)
+		if _stood.size() >= STOOD_MOST:
+			_stood.clear()
+		_stood[key] = stood
 	v.move_to_front()
+
+
+## What standing a hull works out (its belly guns, its posts' places and pictures, the shadow it casts), kept for the
+## session by its room, berth and pixels: a grade chip stood the same three hulls again on every click (Jon, Dec 10).
+## Why: docs/why/ShipRoom.md#stood-once
+class Stood:
+	var key := ""
+	var guns: Array[Vector2i] = []
+	var behind_gun := false
+	var post_x: Array[int] = []
+	var post_top := 0
+	var posts: Array[Texture2D] = []
+	## The set's picture for the room's air (`caster_image`), made the first time it is asked for.
+	var caster: Image = null
+
+
+const STOOD_MOST := 96
+static var _stood: Dictionary[String, Stood] = {}
+
+
+## Everything standing reads: the room and its berth, the hull's pixels and where its guns hang.
+func _stood_key(body: Image, at: Vector2i, pics: Array) -> String:
+	var g := PackedStringArray()
+	for p: Array in pics:
+		var img: Image = p[1]
+		g.append("%s:%d" % [p[0], hash(img.get_data()) if img != null else 0])
+	return "%s|%d|%d|%s|%d|%d|%s" % [room.id, weight, room.tuck(), at, body.get_width(), hash(body.get_data()), ",".join(g)]
 
 
 ## Where a hull meets its posts: (the median lowest row over its middle half, its columns' middle).
@@ -386,14 +437,25 @@ func _build_posts(over: Image) -> void:
 	var src := room.post_image()
 	if src == null:
 		return
-	post_w = src.get_width()
 	var at: Vector2i = over.get_meta(&"at", Vector2i.ZERO) if over != null else Vector2i.ZERO
-	var h0 := feet - post_top
+	var texs: Array[Texture2D] = []
 	for px in post_x:
-		var img := post_rows(src, h0)
+		var img := post_rows(src, feet - post_top)
 		if over != null:
 			_contact_line(img, over, at, px)
-		var tex := ImageTexture.create_from_image(img)
+		texs.append(ImageTexture.create_from_image(img))
+	_stand_posts(texs)
+
+
+## The posts' pictures (one a post, in `post_x`'s order) stood at `post_x`, each as its column and its base.
+func _stand_posts(texs: Array[Texture2D]) -> void:
+	var src := room.post_image()
+	if src == null:
+		return
+	post_w = src.get_width()
+	_post_texs.assign(texs)
+	var h0 := feet - post_top
+	for tex in texs:
 		_posts.append(_post_piece(tex, Rect2(0, 0, post_w, h0 - POST_BASE)))
 		_bases.append(_post_piece(tex, Rect2(0, h0 - POST_BASE, post_w, POST_BASE)))
 	_frame_to(Vector2i(post_x.min(), post_top), Vector2i(post_x.max() + post_w - post_x.min(), h0))
@@ -581,6 +643,8 @@ func draw_sharp(ci: CanvasItem, origin: Vector2) -> void:
 ## The set as it stands, its hull (with its guns) or its settled tarp and its posts, as one picture the
 ## size of the set (alpha is what is there): the room's air takes its shadows from it (`RoomAtmos`).
 func caster_image() -> Image:
+	if stood != null and stood.caster != null:
+		return stood.caster
 	var img := Image.create(maxi(1, int(size.x)), maxi(1, int(size.y)), false, Image.FORMAT_RGBA8)
 	if _view != null:
 		var pics: Array = mounts.gun_pictures_canvas() if mounts != null else []
@@ -590,6 +654,8 @@ func caster_image() -> Image:
 		img.blend_rect(_tarp.image, Rect2i(Vector2i.ZERO, _tarp.image.get_size()),
 			Vector2i(_tarp.position) + Vector2i(4, TARP_LIFT))
 	_cast_posts(img, position)
+	if stood != null:
+		stood.caster = img
 	return img
 
 
