@@ -430,7 +430,7 @@ third.
 BRANDED AND UNBRANDED ARE DELIBERATELY NOT HERE, and this is the line: the
 banned usage is the NOUN standing in for `manufacturer`. `unbranded` means
 "carries no manufacturer", which is a real state a part can be in -- it is on
-screen as UNBRANDED SALVAGE and there is no one-word replacement -- and
+screen as UNBRANDED and there is no one-word replacement -- and
 retiring `branded` while keeping its antonym would leave the pair incoherent.
 `-w` treats both as their own words, so they pass by construction.
 

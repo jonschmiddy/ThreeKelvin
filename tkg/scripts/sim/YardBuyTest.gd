@@ -319,7 +319,7 @@ func _figures(lv: String, st: StationScreen, sale: YardSaleView) -> void:
 	var n := Run.node_at()
 	h._ok("%s: its name and manufacturer (%s · %s)" % [lv, sale._name.text, sale._class.text], sale._name.text == hull.name.to_upper()
 		and sale._class.text.begins_with(DB.manufacturer_name(hull.manufacturer).to_upper() if DB.manufacturers.has(hull.manufacturer)
-			else "UNBRANDED SALVAGE"))
+			else "UNBRANDED"))
 	h._ok("%s: its hold empty, as wide and deep as its own (%dx%d)" % [lv, sale.hold_box.cols, sale.hold_box.rows],
 		sale.hold_box.cols == hull.hold_grid.x and sale.hold_box.rows == hull.hold_grid.y)
 	var theirs := Run.hull_attributes(hull)

@@ -1248,7 +1248,7 @@ func _beside(r: Rect2, sz: Vector2, avoid: Rect2) -> Vector2:
 
 func _class_line() -> String:
 	var mf: ManufacturerData = DB.manufacturers.get(Run.hull.manufacturer) if Run.hull != null else null
-	return "%s · %s · %s" % [mf.name.to_upper() if mf != null else "UNBRANDED SALVAGE",
+	return "%s · %s · %s" % [mf.name.to_upper() if mf != null else "UNBRANDED",
 		HullData.weight_name(Run.hull.weight).to_upper(), Run.hull.tier_letter()]
 
 

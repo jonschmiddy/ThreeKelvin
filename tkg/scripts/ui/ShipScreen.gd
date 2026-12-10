@@ -818,7 +818,7 @@ func _refresh() -> void:
 	# rename not taking.
 	# Why: docs/why/ShipScreen.md#ship-naming
 	_name.text = Run.display_name().to_upper()
-	_manufacturer.text = m.name.to_upper() if m != null else "UNBRANDED SALVAGE"
+	_manufacturer.text = m.name.to_upper() if m != null else "UNBRANDED"
 	_manufacturer.add_theme_color_override("font_color", accent)
 	_class.text = "%s CHASSIS · %s TIER" % [
 		HullData.weight_name(Run.hull.weight).to_upper(), Run.hull.tier_letter()]
