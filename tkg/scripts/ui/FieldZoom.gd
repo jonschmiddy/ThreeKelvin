@@ -21,6 +21,7 @@ var _hop := ""
 var _z0 := 0.0
 var _e0 := 0.0
 var _w := Vector2.ZERO
+var _landed := false
 ## the values as last pushed, to tell a change
 var _last := Vector3(-1.0, 0.0, 0.0)
 
@@ -77,6 +78,8 @@ func _follow() -> void:
 		if r >= ZoomLadder.CHART and r <= ZoomLadder.LOCAL:
 			# (no camera to ride, reduced motion among them: the screen's own step, about the frame's centre)
 			z = float(ZoomLadder.LOCAL - r)
+			if r == ZoomLadder.LOCAL:
+				b = Vector2.ZERO
 		return
 	var p := Vector2(cz.x, cz.y) - CENTRE
 	var key := "%d:%d:%d" % [lad.get_instance_id(), lad.r_old, lad.r_new]
@@ -85,10 +88,20 @@ func _follow() -> void:
 		_z0 = z
 		_e0 = clampf(cz.z, 0.0, 0.999)
 		_w = p * scale() + b
+		_landed = false
+	if _landed:
+		return
 	var k := clampf((cz.z - _e0) / (1.0 - _e0), 0.0, 1.0)
 	z = lerpf(_z0, float(ZoomLadder.LOCAL - lad.r_new), k)
-	# (the world point under your ship stays under it: the camera's zoom)
-	b = _w - p * scale()
+	# (the world point under your ship stays under it: the camera's zoom; into LOCAL
+	# it eases to where LOCAL's sky always stands, b 0, so LOCAL's sky is always its own)
+	var w := _w
+	if lad.r_new == ZoomLadder.LOCAL:
+		var p1 := lad.calm_zoom_end() - CENTRE
+		w = _w.lerp(p1, k)
+	b = w - p * scale()
+	# (landed, it stands: your ship settling on the screen arrived does not drag the sky)
+	_landed = k >= 1.0
 
 
 ## The same step on every LOCAL sky up or coming, so LOCAL's stars stay the field's.

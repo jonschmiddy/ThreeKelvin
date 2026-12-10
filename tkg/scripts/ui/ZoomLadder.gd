@@ -2240,7 +2240,8 @@ func _calm_prebuilt_ready() -> bool:
 	return pm == null or not is_instance_valid(pm) or rank_of(pm) != r_new or bool(pm.call(&"ladder_ready"))
 
 
-## For the field's zoom (`NavField`): the calm move's centre, your ship (x, y), and how far its camera has gone (z, 0 to 1; -1 for none).
+## For the field's zoom (`FieldZoom`): the calm move's centre, your ship on its straight line from rest to rest (x, y),
+## and how far its camera has gone (z, 0 to 1; -1 for none). Not the live rest after the handoff: a settling ship would drag the sky.
 func calm_zoom() -> Vector3:
 	if not _calm:
 		return Vector3(0.0, 0.0, -1.0)
@@ -2249,8 +2250,13 @@ func calm_zoom() -> Vector3:
 		e = _calm_e
 	elif phase == Phase.C_POST or phase == Phase.C_IN:
 		e = 1.0
-	var p := _calm_p(e)
+	var p := _calm_p0.lerp(_calm_p1, e) if phase >= Phase.C_CAM else _calm_p0
 	return Vector3(p.x, p.y, e)
+
+
+## Where `calm_zoom`'s line ends: your ship at rest on the screen arriving.
+func calm_zoom_end() -> Vector2:
+	return _calm_p1 if phase >= Phase.C_CAM else _calm_p0
 
 
 ## Your ship on one straight line from rest to rest; after the handoff on to where it arrived.

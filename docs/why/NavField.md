@@ -122,9 +122,15 @@ its eased progress and your ship's place on the line it takes), so it starts
 and ends with the camera and its centre is the camera's. The world point under
 your ship stays under it, as the screens' own camera keeps it; where the field
 stands after a hop (`b`) is kept, so the next hop sets off from it and nothing
-moves at rest. A screen change with no calm move (reduced motion, a fade, a
-jump's arrival) puts the step for the screen arriving at once, about the
-frame's centre, under the cut.
+moves at rest. The centre is your ship on the move's straight line from rest
+to rest (`calm_zoom_end`), never its live place after the handoff: the ship
+settling on LOCAL moved the sky a pixel after the camera had stopped. Into
+LOCAL the world point under your ship eases, over the move, to where LOCAL's
+sky always stands (`b` 0), so LOCAL's sky is the same every time you come back
+to it (the ship orbits on the map: without it, the sky came back 76 px off). A
+screen change with no calm move (reduced motion, a fade, a jump's arrival)
+puts the step for the screen arriving at once, about the frame's centre,
+under the cut.
 
 EACH DISTANCE ITS OWN SKY, AND IT NEVER RUNS OUT. The field is a fixed world
 of three independent sets of stars (today's deep, mid and near, cells 11, 24
