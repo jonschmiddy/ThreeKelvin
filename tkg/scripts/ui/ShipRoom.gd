@@ -300,8 +300,38 @@ func placed(s: Array) -> void:
 	sets = s
 	_shadows.texture = ImageTexture.create_from_image(contact_shadows(s))
 	_placed()
+	for st: Variant in s:
+		var v := (st as YardStandSet).view() if st is YardStandSet else null
+		if v != null:
+			v.set_meta(&"rest_rows", v.get_instance_shader_parameter(&"rows"))
 	if atmos != null:
 		atmos.placed(s)
+
+
+## A hull off its posts takes its own grade up with it: the rows its light is graded over (top to foot) move
+## `off` from where it stood (its lift and the screen's shake), so no edge of that grade stays in the room for it
+## to rise through. Why: docs/why/ShipRoom.md#the-grade-rises-with-the-hull
+func hull_moved(s: YardStandSet, off: Vector2) -> void:
+	var v := s.view()
+	if v == null:
+		return
+	var o := off.round()
+	var r: Variant = v.get_meta(&"rest_rows", null)
+	if r is Vector2:
+		v.set_instance_shader_parameter(&"rows", (r as Vector2) + Vector2(o.y, o.y))
+	_rows_moved(s, o)
+
+
+## A room whose hull light keeps more than `rows` where the hull stood moves it `off` (whole px) too.
+func _rows_moved(_s: YardStandSet, _off: Vector2) -> void:
+	pass
+
+
+## The rows a hull's light is graded over now (top, foot), as its room's shader reads them.
+func hull_rows(s: YardStandSet) -> Vector2:
+	var v := s.view()
+	var r: Variant = v.get_instance_shader_parameter(&"rows") if v != null else null
+	return r if r is Vector2 else Vector2(-1, -1)
 
 
 func _placed() -> void:

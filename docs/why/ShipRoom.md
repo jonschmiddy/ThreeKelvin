@@ -174,3 +174,28 @@ Shown again, it goes on from its own clock where it was left instead of from its
 pick light is let go when it is parked. `YardAhead` builds each room the hull pick can show behind
 the title, so a first click builds none either. Kept, the three rooms off the screen hold about
 18 MB of memory and 62 MB of video memory (`YardLagBench`, Dec 9), about 6 and 21 MB a room.
+
+## the-grade-rises-with-the-hull
+
+Jon, Dec 10, on LAUNCH from the hull pick: "There is a weird horizontal line (shadow?) on the ship as it is
+taking off from the ship selection screen? Weird." Every room grades a hull's light from its top row to its foot
+(`rows`, and Korvan's `li`), and those rows were set once, in the frame, when the hulls were placed. Korvan's grade
+is the film's hull light: full to 42 % of the way down, a half step, then the belly's shade at 0.3, stepped hard.
+Lifting, the hull moved and its rows did not, so the step stayed in the room and the hull rose through it: a dark
+band across the whole hull that slid down it as it climbed. Measured on LAUNCH stills of all nine sets (Korvan,
+Solari, Probate, each weight): Korvan's three showed the line; Solari's and Probate's grades are smooth, so their
+hulls only brightened toward the belly as they rose, with no line.
+
+The fix keeps every grade as it was at rest and moves its rows with the hull: `YardFront.lift_off` tells the room
+where the hull is each frame, its lift and the screen's shake (`ShipRoom.hull_moved`), and the room shifts the rows
+it read off the hull when it was placed (`rows`; Korvan's `li` on the view and its guns; Solari's `hull_box`) by
+that offset. Korvan's finish (`ship_room_korvan_post.gdshader`) had the same fault in its haze and deck sheen: their
+map (`air1`) was baked with the hulls at rest cut out of the haze, so a rising hull's top went into the far wall's
+thick haze at the wall's foot and greyed above a line. The launched hull's pixels (a mask of the hull and its guns,
+built on its first frame off the posts) now read that map where they stood. Room light that belongs to the room
+(the lamps' cones, the berth lamps' light map, the moving lights) stays in the room, as before, and the hull
+passes through it. `ShipLiftTest` checks every frame of a launch that the rows the hull is lit over, and Korvan's
+finish's offset, are where the hull is.
+
+At rest nothing changed: every offset is 0 until the lift moves the hull. The grade's own step (Korvan's hard half
+step 42 % of the way down) is the film's look at rest and now rides on the hull as it leaves.

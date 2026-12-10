@@ -33,6 +33,7 @@ func _run() -> void:
 	await _launch_reduced()
 	await _undock()
 	await _launch_probate()
+	await _launch_solari()
 	DisplaySettings.reduced_motion = rm_was
 	h.verdict("shiplifttest")
 	_tree.quit(h.code())
@@ -76,6 +77,7 @@ func _launch_probate() -> void:
 		var lamps0 := room.lamp_k
 		var lit := 0
 		var lamps_moved := 0
+		var grade := GradeWatch.new(room, cs._yard.set_of(HullData.Weight.HEAVY))
 		cs._launch()
 		await Harness.frames(_tree, 1)
 		var lift := cs._yard.lift
@@ -83,12 +85,45 @@ func _launch_probate() -> void:
 		for f in 60 * 20:
 			if Router.current != cs or cs._yard.lift == null:
 				break
+			grade.see()
 			lit = maxi(lit, room.extra.size())
 			if room.lamp_k != lamps0:
 				lamps_moved += 1
 			await _tree.process_frame
 		_ok("the Hook line's heavy goes, once (launched %d), its light on the room (%d lights at most), the lamps held (%d frames moved)"
 			% [fired[0], lit, lamps_moved], fired[0] == 1 and lit > 0 and lamps_moved == 0)
+		grade.verdict(h, "the Hook line")
+	DevMode.enabled = dev_was
+
+
+## LAUNCH from Solari's casting bed (developer mode opens its banner), the light: its light's rows rise with it
+## (the bed's hulls take theirs from `hull_box`, not an instance uniform).
+func _launch_solari() -> void:
+	if not DevMode.available:
+		print("  skip LAUNCH from the casting bed: this binary has no developer mode to open Solari")
+		return
+	var dev_was := DevMode.enabled
+	DevMode.enabled = true
+	h.seed_run(4242)
+	Run.start_new_run(&"solari", int(HullData.Weight.LIGHT))
+	Router.show_chassis_select()
+	await Harness.frames(_tree, 6)
+	var cs := Router.current as ChassisSelect
+	if cs != null and cs._yard.ready_hall:
+		cs._select(DB.STARTABLE.find(&"solari"))
+		await Harness.frames(_tree, 3)
+		cs._pick_weight(HullData.Weight.LIGHT)
+		await Harness.frames(_tree, 3)
+	var room := cs._yard.room if cs != null else null
+	if _ok("the casting bed's light is picked and launchable", room is ShipRoomSolari and cs.launchable()):
+		var grade := GradeWatch.new(room, cs._yard.set_of(HullData.Weight.LIGHT))
+		cs._launch()
+		for f in 60 * 20:
+			await _tree.process_frame
+			if Router.current != cs or cs._yard.lift == null:
+				break
+			grade.see()
+		grade.verdict(h, "the casting bed")
 	DevMode.enabled = dev_was
 
 
@@ -161,10 +196,12 @@ func _launch() -> void:
 	var ci := air._sets.find(berth) if air != null else -1
 	var aloft := 0
 	var cast_aloft := 0
+	var grade := GradeWatch.new(cs._yard.room, berth)
 	for i in 900:
 		if Router.current != cs:
 			landed_at = _t - t0
 			break
+		grade.see()
 		if ci >= 0 and berth.lifted:
 			aloft += 1
 			if not _posts_alone(air, ci, berth, Vector2(x0, y0)):
@@ -197,6 +234,7 @@ func _launch() -> void:
 		top <= -40.0 and sunk == ShipLift.SINK_ROWS and smoke >= 20)
 	_ok("no column draws a row into its base or below the floor in any frame (at worst %d rows past the base's top)" % below,
 		below <= 0)
+	grade.verdict(h, "Korvan's depot")
 	# (Jon, Dec 8: Korvan's launch shadows were "CRAZY") Why: docs/why/RoomAtmos.md#launched-hulls
 	_ok("clear of its posts, the hull casts nothing in the room's air, its posts still cast where they stand (%d of %d frames aloft cast the hull)" % [
 		cast_aloft, aloft], ci >= 0 and aloft > 30 and cast_aloft == 0)
@@ -376,6 +414,54 @@ func _land() -> void:
 	_ok("and they take its weight with a pixel's give", dip)
 	deck.verdict(h, "DOCK")
 	_ok("docked, the stands up (%d rows down)" % st2._scene.sink_mine, Router.docked and st2._scene.sink_mine == 0)
+
+
+## The rows a hull's light is graded over (`ShipRoom.hull_rows`) against where the hull is on the screen, frame by
+## frame of a launch: they must rise with it (Jon, Dec 10: "a weird horizontal line ... as it is taking off").
+## Why: docs/why/ShipRoom.md#the-grade-rises-with-the-hull
+class GradeWatch:
+	var room: ShipRoom
+	var s: YardStandSet
+	var rest := Vector2(-1, -1)
+	var y0 := 0.0
+	var at0 := Vector2.ZERO
+	## Korvan's finish reads its haze where the hull stood: frames its offset was not the hull's (-1: no finish)
+	var haze_off := -1
+	var frames := 0
+	var off := 0
+	var worst := 0.0
+	var rose := 0.0
+
+	func _init(r: ShipRoom, st: YardStandSet) -> void:
+		room = r
+		s = st
+		rest = r.hull_rows(st)
+		y0 = st.view().global_position.y
+		at0 = st.view().global_position
+		haze_off = 0 if r is ShipRoomKorvan else -1
+
+	func see() -> void:
+		if not is_instance_valid(s) or s.view() == null:
+			return
+		var up := s.view().global_position.y - y0
+		var d := room.hull_rows(s) - rest
+		var e := maxf(absf(d.x - up), absf(d.y - up))
+		off += 1 if e > 0.5 else 0
+		worst = maxf(worst, e)
+		rose = minf(rose, up)
+		frames += 1
+		if haze_off >= 0:
+			var lo: Variant = (room as ShipRoomKorvan).air._post_mat.get_shader_parameter(&"lift_off")
+			var mv := s.view().global_position - at0
+			if not lo is Vector2 or absf((lo as Vector2).y - mv.y) > 0.5 or absf((lo as Vector2).x - mv.x) > 0.51:
+				haze_off += 1
+
+	func verdict(hh: Harness, what: String) -> void:
+		hh._ok("%s: the rows its light is graded over (%s at rest) rise with the hull, %.0f px up (%d of %d frames off, at worst %.1f rows)" % [
+			what, rest, -rose, off, frames, worst], rest.x >= 0.0 and rest.y > rest.x and rose <= -40.0 and frames > 60 and off == 0)
+		if haze_off >= 0:
+			hh._ok("%s: the finish reads the hull's haze where it stood, every frame (%d of %d frames off)" % [what, haze_off, frames],
+				frames > 60 and haze_off == 0)
 
 
 ## Your ship's stands on the deck as `YardScene.stand_pieces` draws them, frame by frame: how far the

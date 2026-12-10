@@ -300,10 +300,14 @@ func lift_off(w: int, shake: Control, done: Callable) -> ShipLift:
 	# the hull flies with its berth (its click box goes with it, and nothing is clickable now);
 	# its posts stay where they stand and sink
 	var p0 := s.position
+	var sh0 := shake.position
 	L.move_view = false
 	L.moved = func(o: Vector2) -> void:
 		s.position = p0 + o
 		s.pin_posts()
+		# its own light's rows go up with it (Jon, Dec 10: "a weird horizontal line") Why: docs/why/ShipRoom.md#the-grade-rises-with-the-hull
+		if room != null:
+			room.hull_moved(s, o + shake.position - sh0)
 		if o.y <= -12.0 and not s.lifted:
 			s.lifted = true
 			# clear of its posts: the room's air stops casting the hull (only its posts, where they stand)
