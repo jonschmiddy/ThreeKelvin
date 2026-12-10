@@ -177,7 +177,7 @@ That way all the sections get more space. Way more space to breathe." and
   ...") use the same spot and win over it while they last.
 - THE NAME is FS_HEAD, twice the panel's FS_BODY, and the pencil's mark
   is as tall as its capitals, ten pixels redrawn at that size
-  (`NameEdit.follow`), its box 34x22 to hit. The widest hull name, MEDIUM FRAME, is 125 px of the panel's 260.
+  (`NameEdit.follow`), its box 34x22 to hit. The widest hull name, MOONRUNNER, is 119 px of the panel's 260.
   A name of your own can be 24 letters (`ShipScreen.NAME_MAX`), wider than
   the panel at this size: `_fit_name` sizes the name to what the rest of the
   panel leaves beside the pencil and cuts it with dots, so the name never
