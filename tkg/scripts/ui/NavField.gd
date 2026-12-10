@@ -107,6 +107,8 @@ var _enabled := true
 ## sky of its own with nothing in front of its far sky (`LocalSky.field_only`)
 var _painted: LocalSky = null
 var _style: StringName = &""
+## zoomed out a step a distance (`FieldZoom`), on the camera's clock
+var zoom: FieldZoom = null
 
 
 func _init() -> void:
@@ -119,6 +121,19 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_process(true)
+	if _enabled and zoom == null:
+		zoom = FieldZoom.new()
+		zoom.field = self
+		add_child(zoom)
+
+
+## The field at the zoom's step (`FieldZoom`): its scale and where it stands; drawn again if it `moved`.
+func zoom_drawn(s: float, at: Vector2, moved: bool) -> void:
+	if _far_mat == null:
+		return
+	FieldZoom.set_on(_far_mat, s, at)
+	if moved:
+		_redraw()
 
 
 func _build() -> void:
@@ -269,6 +284,9 @@ func feed(sky: LocalSky) -> void:
 	var parts: Array = []
 	for u: Dictionary in FAR.get_shader_uniform_list():
 		var nm := String(u.name)
+		# (the zoom's values are the field's own: `FieldZoom`)
+		if nm.begins_with("fz_"):
+			continue
 		var v: Variant = fm.get_shader_parameter(nm)
 		if nm == "glow_k":
 			v = 0.0

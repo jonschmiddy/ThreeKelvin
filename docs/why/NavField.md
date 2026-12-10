@@ -101,3 +101,49 @@ and the right's under the side panel; the bottom's goes from 24 to 4 px too.
 Nothing else of RADIANT's look moves: the picture, its glow and its key are as
 they were. The other styles keep their 24.
 ```
+
+## Field zoom
+
+Above `const STEP := 2.0` in `FieldZoom.gd`, and `shaders/field_zoom.gdshaderinc`:
+
+```text
+THE FIELD ZOOMS WITH THE CAMERA (Jon, Dec 10, after turning down three depth
+looks, A, B and C on `field-depth`: "I just want a smooth transition from the
+backdrop star/galaxy field as you zoom out from LOCAL > SECTOR > STARCHART ...
+I want to have a zooming effect in the current view that fits what you would
+see in that view"). One picture, one zoom: on a hop out every star, far galaxy,
+far nebula and LOCAL's galaxy band moves toward your ship and shrinks at the
+same rate, by STEP a distance (LOCAL 1, the map STEP, the chart STEP squared);
+coming back the same zoom runs the other way. No layer moves at its own rate,
+nothing streams, no copy of a thing dissolves into another.
+
+ON THE CAMERA'S CLOCK. The zoom is the calm move's own (`ZoomLadder.calm_zoom`:
+its eased progress and your ship's place on the line it takes), so it starts
+and ends with the camera and its centre is the camera's. The world point under
+your ship stays under it, as the screens' own camera keeps it; where the field
+stands after a hop (`b`) is kept, so the next hop sets off from it and nothing
+moves at rest. A screen change with no calm move (reduced motion, a fade, a
+jump's arrival) puts the step for the screen arriving at once, about the
+frame's centre, under the cut.
+
+EACH DISTANCE ITS OWN SKY, AND IT NEVER RUNS OUT. The field is a fixed world
+of three independent sets of stars (today's deep, mid and near, cells 11, 24
+and 52, a step of about 2.2 between them) and the far galaxies. Zoomed out, a
+near star takes the size and light of a mid one, a mid one of a deep one, and
+a deep one, shrunk below its own size, fades out over one depth step
+(`FZ_FADE`) as it goes below a pixel; zooming in, the same stars fade in from
+below a pixel and grow. Out on the chart the field covers STEP squared times
+as much sky, so more and smaller stars; LOCAL, closest, has fewer and bigger
+ones. Each star stays one block wide at every scale (a block is `2 fz_s` world
+px), so one star never lights two blocks or none. A far galaxy's core is
+spread over the block it falls in, so a small one dims rather than flickers;
+its arms smooth away below a few px and it fades out between FZ_GAL_HI and
+FZ_GAL_LO px across. At LOCAL's own step (`fz_s` 1, `fz_b` 0) the picture is
+today's, `bgLight`'s, to the bit.
+
+LOCAL's far sky is the same shader, so the same step is set on every LOCAL sky
+up or coming (`_push`, after the ladder has moved its camera: process
+priority 1000), and the held picture's key still finds the field in it.
+PAINTED paints its own far sky and is left as it was (`zooming`).
+`-- fieldzoom=K` sets the step, `fieldzoom=off` is the field as it was.
+```

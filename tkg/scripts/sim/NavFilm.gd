@@ -132,6 +132,11 @@ func _log_frame(cur: Control) -> void:
 		return
 	var o := {"f": Engine.get_process_frames(), "d": Engine.get_frames_drawn(), "t": snappedf(GameClock.now(), 0.0001),
 		"s": _scr(cur), "ptr": _v(_ptr), "down": _ptr_down}
+	if _measuring:
+		_log_cost(o, cur)
+		var fz: FieldZoom = Router.field.zoom if Router.field != null else null
+		if fz != null:
+			o["fz"] = [snappedf(fz.z, 0.0001), _v(fz.b)]
 	o["ship"] = _ship_on(cur)
 	if ZoomLadder.busy():
 		var L := ZoomLadder.active
@@ -386,6 +391,12 @@ func _run() -> void:
 	Router.animate_in_harness = true
 	Audio.taping = true
 	Rng.forced = Harness.seed_arg(4242)
+	# (`style=painted|radiant`: the reel in another rendering style)
+	if Harness.arg("style", "") != "":
+		DisplaySettings.render_style = StringName(Harness.arg("style", ""))
+	# (`rm`: reduced motion, the hops cut)
+	if "rm" in OS.get_cmdline_user_args():
+		DisplaySettings.reduced_motion = true
 	Run.start_new_run(&"korvan", HullData.Weight.MEDIUM)
 	StarchartScreen._primed_for = Run.galaxy_seed
 	_overlay()
@@ -411,6 +422,8 @@ func _run() -> void:
 			await _reel_short()
 		"drift":
 			await _reel_drift()
+		"depth":
+			await _reel_depth()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -510,6 +523,69 @@ func _reel_short() -> void:
 	await _wait(0.45)
 	await _key(KEY_TAB, "Tab again")
 	await _settle(2.0)
+
+
+## THE FIELD'S ZOOM (Dec 10, `fieldzoom=K|off`): LOCAL, the map, the chart, a hold,
+## the map, LOCAL; a still of each at rest and each frame's cost in frames.jsonl.
+func _reel_depth() -> void:
+	_measuring = true
+	await _still("local")
+	await _depth_hop("SECTOR", "L_M_tab")
+	await _still("map")
+	await _depth_hop("STARCHART", "M_C_tab")
+	await _still("chart")
+	await _depth_hop("SECTOR", "C_M_tab")
+	await _depth_hop("LOCAL", "M_L_tab")
+
+
+## A hop by its tab, settled only once the move has begun and ended, then a held second and a half.
+func _depth_hop(which: String, label: String) -> void:
+	_hop_n += 1
+	_mark("hop", {n = _hop_n, label = label, route = "tab", from = _scr(Router.current)})
+	var was := Router.current
+	await _click(_tab(which), "tab " + which)
+	await _until(func() -> bool: return ZoomLadder.busy() or Router.current != was, 2.0)
+	await _settle(1.5)
+
+
+## The screen as drawn, at the window's size (`out=`/still_<name>.png).
+func _still(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null and not img.is_empty():
+		img.save_png(_dir + "/still_%s.png" % name)
+	_mark("still", {name = name, w = img.get_width() if img != null else 0})
+
+
+var _measuring := false
+var _last_us := 0
+var _measured: Dictionary = {}
+
+
+## Each frame's cost: real time since the last (`rt`, ms), and the GPU time of
+## the window, the field's picture and LOCAL's sky (`g_root`, `g_field`, `g_sky`).
+func _log_cost(o: Dictionary, cur: Control) -> void:
+	var now := Time.get_ticks_usec()
+	if _last_us > 0:
+		o["rt"] = snappedf(float(now - _last_us) / 1000.0, 0.001)
+	_last_us = now
+	var vps := {"g_root": get_viewport()}
+	var f: NavField = Router.field
+	if f != null and f.get("_scene") is SubViewport:
+		vps["g_field"] = f.get("_scene")
+	for s: Variant in [cur, ZoomLadder.prebuilt]:
+		if is_instance_valid(s) and s is SectorScreen and (s as SectorScreen)._view != null:
+			var b: LocalSky = (s as SectorScreen)._view.backdrop
+			if b != null and is_instance_valid(b) and b.get("_scene") is SubViewport:
+				vps["g_sky"] = b.get("_scene")
+				break
+	for k: String in vps.keys():
+		var rid: RID = (vps[k] as Viewport).get_viewport_rid()
+		if not _measured.has(rid):
+			_measured[rid] = true
+			RenderingServer.viewport_set_measure_render_time(rid, true)
+			continue
+		o[k] = snappedf(RenderingServer.viewport_get_measured_render_time_gpu(rid), 0.001)
 
 
 ## The field's drift: slow drags and wheel on chart, map and LOCAL (Jon: where did parallax

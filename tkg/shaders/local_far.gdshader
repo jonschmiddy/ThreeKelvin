@@ -11,6 +11,7 @@ render_mode unshaded, blend_disabled;
 
 #include "res://shaders/chart_kit.gdshaderinc"
 #include "res://shaders/chart_bg.gdshaderinc"
+#include "res://shaders/field_zoom.gdshaderinc"
 
 // the frame's centre in game px (the sky's own origin)
 uniform vec2 centre = vec2(480.0, 270.0);
@@ -34,16 +35,18 @@ uniform float band_w = 0.0;
 void fragment() {
 	vec2 g = (floor(SCREEN_UV * vec2(480.0, 270.0)) + 0.5) * 2.0;
 	vec2 sp = g - centre;
-	vec3 c = void_lin + bgLight(sp, stars_seen) * expo;
+	// (zoomed a step a distance: `field_zoom.gdshaderinc`)
+	vec3 c = void_lin + (fz_on ? fzLight(sp, stars_seen) : bgLight(sp, stars_seen)) * expo;
 	if (band_w > 0.0) {
-		// (sliding with the mid stars' depth)
-		vec2 q = sp - u_skyPan * 0.10;
+		// (sliding with the mid stars' depth; zoomed, its stars fade as the deep ones do)
+		vec2 q = fz_on ? (sp - u_skyPan * 0.10) * fz_s + fz_b : sp - u_skyPan * 0.10;
 		float d = dot(q, band_n) - band_off;
 		float w = exp(-d * d / (band_w * band_w));
 		float lump = 0.6 + 0.4 * kitFbm2(q / 260.0 + vec2(u_skySeed, 3.0), 3);
-		vec4 s = kitStar(bgAt(sp, 0.10), 2.0, 6.0, 0.28 * w * lump, 97);
+		float bw = fz_on ? smoothstep(-FZ_FADE, 0.0, -log(fz_s) / log(FZ_Q)) : 1.0;
+		vec4 s = bw > 0.0 ? kitStar(fz_on ? fzAt(sp, 0.10) : bgAt(sp, 0.10), 2.0 * (fz_on ? fz_s : 1.0), 6.0, 0.28 * w * lump, 97) : vec4(0.0);
 		if (s.x > 0.5) {
-			c += kitStarTint(s.z) * (0.006 + 0.02 * s.y * s.y);
+			c += kitStarTint(s.z) * (0.006 + 0.02 * s.y * s.y) * bw;
 		}
 		c += vec3(0.0016, 0.0016, 0.0024) * w * lump;
 	}

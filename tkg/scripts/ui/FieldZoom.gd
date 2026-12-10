@@ -1,0 +1,116 @@
+class_name FieldZoom
+extends Node
+
+## The field behind LOCAL, the map and the chart zoomed out a step a distance, as one picture,
+## about your ship on the camera's own clock (`field_zoom.gdshaderinc` draws it).
+## Why: docs/why/NavField.md#field-zoom
+
+## How much farther out each distance shows the field: LOCAL 1, the map this, the chart its square.
+const STEP := 2.0
+## `-- fieldzoom=K` tunes the step without a rebuild; `fieldzoom=off` is the field as it was.
+static var step := _step_arg()
+
+## the field it zooms (`NavField`, its parent)
+var field: NavField = null
+## steps out from LOCAL as drawn: LOCAL 0, the map 1, the chart 2
+var z := 0.0
+## where the field stands: a world point x = sp * scale() + b, sp in px from the frame's centre
+var b := Vector2.ZERO
+## the hop followed, its step and progress when it was taken up, and the world point under your ship then
+var _hop := ""
+var _z0 := 0.0
+var _e0 := 0.0
+var _w := Vector2.ZERO
+## the values as last pushed, to tell a change
+var _last := Vector3(-1.0, 0.0, 0.0)
+
+const CENTRE := Vector2(480.0, 270.0)
+
+
+static func _step_arg() -> float:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("fieldzoom="):
+			var v := a.get_slice("=", 1)
+			if v == "off":
+				return 0.0
+			if v.is_valid_float():
+				return maxf(float(v), 1.0)
+	return STEP
+
+
+## Whether the field zooms now: not when switched off, and not in PAINTED, which paints its own sky.
+static func zooming() -> bool:
+	return step > 0.0 and LocalSky.style_now() != &"painted"
+
+
+## World px a screen px at this step.
+func scale() -> float:
+	return pow(step, z)
+
+
+func _ready() -> void:
+	# (after the ladder has moved its camera this frame, and every LOCAL sky has stepped)
+	process_priority = 1000
+
+
+func _process(_delta: float) -> void:
+	if field == null or not field.on or not field.visible or not zooming():
+		_hop = ""
+		return
+	_follow()
+	var now := Vector3(z, b.x, b.y)
+	field.zoom_drawn(scale(), b, now != _last)
+	_last = now
+	_push()
+
+
+## The step this frame: on a calm hop the camera's own, about your ship; at rest the screen's own.
+func _follow() -> void:
+	var lad := ZoomLadder.active
+	var cz := Vector3(0.0, 0.0, -1.0)
+	if ZoomLadder.busy() and lad != null and lad.r_old >= ZoomLadder.CHART and lad.r_old <= ZoomLadder.LOCAL \
+			and lad.r_new >= ZoomLadder.CHART and lad.r_new <= ZoomLadder.LOCAL:
+		cz = lad.calm_zoom()
+	if cz.z < 0.0:
+		_hop = ""
+		var r := ZoomLadder.rank_of(Router.current)
+		if r >= ZoomLadder.CHART and r <= ZoomLadder.LOCAL:
+			# (no camera to ride, reduced motion among them: the screen's own step, about the frame's centre)
+			z = float(ZoomLadder.LOCAL - r)
+		return
+	var p := Vector2(cz.x, cz.y) - CENTRE
+	var key := "%d:%d:%d" % [lad.get_instance_id(), lad.r_old, lad.r_new]
+	if key != _hop:
+		_hop = key
+		_z0 = z
+		_e0 = clampf(cz.z, 0.0, 0.999)
+		_w = p * scale() + b
+	var k := clampf((cz.z - _e0) / (1.0 - _e0), 0.0, 1.0)
+	z = lerpf(_z0, float(ZoomLadder.LOCAL - lad.r_new), k)
+	# (the world point under your ship stays under it: the camera's zoom)
+	b = _w - p * scale()
+
+
+## The same step on every LOCAL sky up or coming, so LOCAL's stars stay the field's.
+func _push() -> void:
+	var screens: Array = [Router.current, ZoomLadder.prebuilt_screen()]
+	var lad := ZoomLadder.active
+	if ZoomLadder.busy() and lad != null:
+		screens.append(lad.old)
+		screens.append(lad.new)
+	for s: Variant in screens:
+		if not is_instance_valid(s) or not s is SectorScreen:
+			continue
+		var v: EncounterView = (s as SectorScreen).get("_view")
+		if v == null or not is_instance_valid(v) or v.backdrop == null or not is_instance_valid(v.backdrop):
+			continue
+		var m: Variant = v.backdrop.get("_far_mat")
+		if m is ShaderMaterial:
+			set_on(m as ShaderMaterial, scale(), b)
+
+
+## The field's zoom set on a far sky's material (`local_far.gdshader`).
+static func set_on(m: ShaderMaterial, s: float, at: Vector2) -> void:
+	m.set_shader_parameter("fz_on", true)
+	m.set_shader_parameter("fz_s", s)
+	m.set_shader_parameter("fz_b", at)
