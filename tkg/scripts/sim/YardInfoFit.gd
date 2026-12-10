@@ -42,9 +42,13 @@ func _run() -> void:
 			bad += _fit(cs, "%s under tarps (dev)" % m)
 			_ok("%s under tarps (dev): its name, COMING SOON, no lore" % m, _says(cs, DB.manufacturer_name(m).to_upper())
 				and _says(cs, "COMING SOON") and not _says(cs, "SELECT A SHIP"))
+			_in_column(cs, "%s under tarps (dev)" % m, ["COMING SOON"])
 			continue
 		bad += _fit(cs, "%s, nothing picked" % m)
 		_rest_words(cs, DB.manufacturers[m])
+		var md: ManufacturerData = DB.manufacturers[m]
+		var bonus: Dictionary = DB.hull_perks.get(DB.hull_bonus(m), {})
+		_in_column(cs, "%s, nothing picked" % m, [md.lore[0].to_upper(), md.lore[1].to_upper(), str(bonus.get("name", "")).to_upper()])
 		rests += 1
 		for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
 			cs._pick_weight(w)
@@ -96,10 +100,27 @@ func _locked_bands() -> int:
 		var empty := false
 		for e in cs._band.find_children("*", "Control", true, false):
 			empty = empty or (e is YardInfo.BigEmblem and (e as YardInfo.BigEmblem).manufacturer == null)
+		_in_column(cs, "%s locked" % m, [String(c[1])])
 		_ok("%s locked: the ??? box, LOCKED MANUFACTURER, \"%s\", no lore" % [m, c[1]], not cs.open() and empty
 			and _says(cs, "???") and _says(cs, "LOCKED MANUFACTURER") and _says(cs, String(c[1]))
 			and not _says(cs, "SELECT A SHIP") and not _says(cs, DB.manufacturer_name(m).to_upper()))
 	return bad
+
+
+## The lore, the bonus and the lock line start in one column for every manufacturer, open, locked or unmade, so a
+## switch moves no words (Jon, Dec 10: "the description text for the manufacturers shifts to the right oddly").
+func _in_column(cs: ChassisSelect, when: String, words: Array) -> void:
+	var at: Array[int] = []
+	for s: String in words:
+		var x := -1
+		for c in cs._band.find_children("*", "Label", true, false):
+			var l := c as Label
+			if l.is_visible_in_tree() and l.text.replace("
+", " ").contains(s):
+				x = int(l.position.x)
+		at.append(x)
+	_ok("%s: the words start at the band's one column %d (%s)" % [when, YardBand.text_x(), at],
+		at.all(func(x: int) -> bool: return x == YardBand.text_x()))
 
 
 ## Does a band word say `s`? A stacked label's lines read as one line.
