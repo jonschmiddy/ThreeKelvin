@@ -155,11 +155,12 @@ static func _lift_tex(src: Texture2D) -> Texture2D:
 
 
 # ------------------------------------------------------------------ walking (ideas.walker_at)
-## Where a walker is: x, the stride frame, facing left.
+## Where a walker is: x, the stride frame, facing left, and whether he is walking.
 class Pose:
 	var x := 0.0
 	var fr := 0
 	var flip := false
+	var walk := false
 
 	func _init(x_: float, fr_: int, flip_: bool) -> void:
 		x = x_
@@ -167,7 +168,8 @@ class Pose:
 		flip = flip_
 
 
-## A walker on a plan [at x t0 dir], [walk x1], [stand secs]: one pose per `advance` px.
+## A walker on a plan [at x t0 dir], [walk x1], [stand secs]: a pose per `advance` px, the body gliding a pixel
+## at a time (Probate's walk). Why: docs/why/ShipRoom.md#walkers-glide
 func walker_at(look: String, plan: Array, t: float) -> Pose:
 	var m: Dictionary = meta.crew[look]
 	var adv := float(m.advance)
@@ -182,9 +184,11 @@ func walker_at(look: String, plan: Array, t: float) -> Pose:
 			var dur := dist / pace
 			if t >= tt and t < tt + dur:
 				var steps := floorf(pace * (t - tt) / adv)
-				var u := minf(1.0, steps * adv / maxf(1e-6, dist))
+				var u := minf(1.0, pace * (t - tt) / maxf(1e-6, dist))
 				d = 1 if float(p[1]) >= x else -1
-				return Pose.new(x + (float(p[1]) - x) * u, int(steps) % 8, d < 0)
+				var o := Pose.new(x + (float(p[1]) - x) * u, int(steps) % 8, d < 0)
+				o.walk = true
+				return o
 			d = 1 if float(p[1]) >= x else -1
 			x = float(p[1])
 			tt += dur
@@ -201,6 +205,8 @@ func _frame(ci: CanvasItem, look: StringName, fr: int, flip: bool, x: int, y: in
 		return
 	var fw := tx.get_width() / int(meta.crew[String(look)].frames) if meta.crew.has(String(look)) else 21
 	var fh := tx.get_height()
+	if ShipRoom.tracing:
+		ShipRoom.walk_trace.append([String(look), x, y + fh])
 	if flip:
 		ci.draw_set_transform(Vector2(x + fw, y), 0.0, Vector2(-1, 1))
 		ci.draw_texture_rect_region(tx, Rect2(0, 0, fw, fh), Rect2(fr * fw, 0, fw, fh), mod)
@@ -264,7 +270,7 @@ static func _walk(x0: float, x1: float, t0: float, t: float) -> Pose:
 	if t >= t0 + dist / PACE:
 		return Pose.new(x1, -1, false)
 	var steps := int(PACE * (t - t0) / ADV)
-	return Pose.new(x0 + signf(x1 - x0) * minf(dist, steps * ADV), steps % 8, x1 < x0)
+	return Pose.new(x0 + signf(x1 - x0) * minf(dist, PACE * (t - t0)), steps % 8, x1 < x0)
 
 
 ## The last leg begun by t, [t0, x0, x1, face when still]: a pose, or null before the first.
@@ -515,7 +521,7 @@ func light_state(t: float, r: ShipRoomSolari) -> Dictionary[StringName, Variant]
 	var tp := walker_at("look_rigger", LAMP_TECH, tl)
 	var spots := [430, 486, 530]
 	for i in 3:
-		if absf(tp.x - spots[i]) < 0.5:
+		if not tp.walk and absf(tp.x - spots[i]) < 0.5:
 			out[&"tech_i"] = i
 			var bx := int(roundf(tp.x)) + (-1 if tp.flip else 1) * 26
 			r.hull_light(bx, belly_row(bx), 50, Color(1.0, 0.95, 0.82), 0.8)
@@ -563,7 +569,7 @@ func paint_front(ci: CanvasItem, t: float, m_at: Callable) -> void:
 	contact(ci, int(roundf(tp.x)) - 4, int(roundf(tp.x)) + 4, 335, 4, 0.6)
 	var shining := false
 	for sx: int in [430, 486, 530]:
-		shining = shining or absf(tp.x - sx) < 0.5
+		shining = shining or (not tp.walk and absf(tp.x - sx) < 0.5)
 	var tlook: StringName = &"tech_raised" if shining else &"look_rigger"
 	_frame(ci, tlook, tp.fr, tp.flip, int(roundf(tp.x)) - 10, 336 - 41)
 	wall_shadow(ci, tlook, tp, 21, 336, m_at)
@@ -677,7 +683,7 @@ func paint_beam_light(ci: CanvasItem, t: float) -> void:
 	var tp := walker_at("look_rigger", LAMP_TECH, fposmod(t, C.LOOP))
 	var shining := false
 	for sx: int in [430, 486, 530]:
-		shining = shining or absf(tp.x - sx) < 0.5
+		shining = shining or (not tp.walk and absf(tp.x - sx) < 0.5)
 	if not shining:
 		return
 	# (it hangs only on where he stands and faces: worked out once there, then drawn again rect for rect)

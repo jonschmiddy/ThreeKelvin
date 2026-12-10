@@ -35,6 +35,9 @@ var atmos: RoomAtmos = null
 
 ## How many rooms have been built: once a room change, never a pick (`YardPerfTest`).
 static var builds := 0
+## Each walker drawn, [look, its left column on the frame, its feet row], kept only while `tracing` (`YardWalkTest`).
+static var walk_trace: Array[Array] = []
+static var tracing := false
 
 var _mat_room: ShaderMaterial
 var _mat_thing: ShaderMaterial

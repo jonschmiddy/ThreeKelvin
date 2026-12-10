@@ -174,3 +174,26 @@ Shown again, it goes on from its own clock where it was left instead of from its
 pick light is let go when it is parked. `YardAhead` builds each room the hull pick can show behind
 the title, so a first click builds none either. Kept, the three rooms off the screen hold about
 18 MB of memory and 62 MB of video memory (`YardLagBench`, Dec 9), about 6 and 21 MB a room.
+
+## walkers-glide
+
+Jon, Dec 10: "The framerate of people walking between Korvan, Solari, and Probate ship selection screens...
+doesn't seem the same? Probate is HELLA smooth, while Solari and Korvan is kinda jittery."
+
+All three rooms draw their people on a 30 fps clock (Korvan's film frame, Probate's mock frame; Solari every
+frame), so the clock was not it. The walk was. Korvan's and Solari's walkers (`ShipRoomKorvanLife.Walker`,
+`ShipRoomSolariCrew.walker_at` and its plate handlers' `_walk`, Korvan's courier) kept their films' "feet
+planted" rule: the body moved only when the pose changed, a whole `advance` (1.5 to 3.75 px) at a time, about
+five times a second, and stood still in between. Probate's carrier and lamp tech glide: the body goes a pixel at
+a time at its pace, and only the pose steps by distance. Now every walker glides; the pose still changes once per
+`advance`, so the stride's rate is the films' own.
+
+`YardWalkTest` follows every walker as it is drawn (`ShipRoom.walk_trace`), 30 s a room at 60 fps. Before:
+Korvan 5.8 moves a second of 1.9 px, 406 jumps and 2,079 stalled frames over 99 walker-seconds; Solari 5.2 moves
+a second of 1.8 px, 686 jumps and 4,234 stalled frames over 221; Probate 24.9 moves a second of 1 px, none. After:
+every room moves a pixel at a time (Korvan 11.2, Solari 9.4 moves a second), no jumps, no stalls. A jump is a move
+of more than a pixel that could have been made a pixel at a time; a stalled frame is one on which steady motion
+between two moves would already have moved the walker a pixel.
+
+Solari's lamp tech shines only standing at his three spots: gliding, he passes within half a pixel of one
+mid-walk, so `Pose.walk` says he is walking and the beam waits.
