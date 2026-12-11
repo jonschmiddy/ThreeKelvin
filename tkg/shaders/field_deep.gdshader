@@ -65,12 +65,15 @@ const float FG_CELL = 820.0;
 const float NEB_CELL = 1100.0;
 // the clouds' and the galaxies' depth for A (`fzSL`) and slide for B (`fzF`)
 const float NEB_A = -0.35;
-const float NEB_B = 0.15;
+const float NEB_B = 0.04;
+const float NEB_BC = 0.15;
 const float GAL_A = -0.6;
-const float GAL_B = 0.02;
+const float GAL_B = 0.01;
+const float GAL_BC = 0.02;
 // the big near galaxy up front: zooms and slides ahead of the rest
 const float FG_A = -0.25;
-const float FG_B = 0.12;
+const float FG_B = 0.03;
+const float FG_BC = 0.12;
 
 // one galaxy's light at d (px from its centre, chart px) of kind `t`, size
 // `sz` (px), turned `an`, its own randoms `g`: (light 0..1, core 0..1)
@@ -169,7 +172,7 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 	float rich = sys.z;
 	float nebp = rich < 0.1 ? 0.3 : mix(0.68, 0.97, rich);
 	ivec2 pair = PAIRS[int(fzRun(13).x * 8.0) % 8];
-	vec2 nq = fzAtL(sp, fzF(BG_F_NEB, NEB_B), NEB_A) + (sys.xy - 0.5) * 40000.0;
+	vec2 nq = fzAtL(sp, fzF(BG_F_NEB, NEB_B, NEB_BC), NEB_A) + (sys.xy - 0.5) * 40000.0;
 	// (the cloud the system sits by, in view of its map: its cell's site moved there)
 	vec2 home = vec2(u_skySeed * 37.0, u_skySeed * 11.0) + (sys.xy - 0.5) * 40000.0 + (fzSys(4051).xy - 0.5) * vec2(700.0, 400.0);
 	ivec2 hc = rich < 0.1 ? ivec2(-999999) : ivec2(floor(home / NEB_CELL));
@@ -344,7 +347,7 @@ vec3 deepField(vec2 sp) {
 	float fgp = r7.x < 0.35 ? 0.0 : mix(0.45, 0.9, r7.y);
 	bool lens = fzRun(9).x < 0.4;
 	vec2 off = vec2(911.0, 377.0) + r3.xy * 6000.0;
-	vec2 q = fzAtL(sp, fzF(BG_F_GAL, GAL_B), GAL_A) / fz_deep + off;
+	vec2 q = fzAtL(sp, fzF(BG_F_GAL, GAL_B, GAL_BC), GAL_A) / fz_deep + off;
 	float dd = (fz_depth & 4) != 0 ? (kitBayer4(ivec2(floor((sp + vec2(480.0, 270.0)) * 0.5))) - 0.5) * 0.5 : 0.0;
 	// the clumps near here: clusters (centre, radius, richness), groups (centre, radius, peak)
 	vec4 cl[9];
@@ -447,7 +450,7 @@ vec3 deepField(vec2 sp) {
 	// now and then a big near one up front: a face-on spiral, an edge-on split
 	// by its dust, or a giant elliptical
 	if (fgp > 0.0) {
-		vec2 qf = fzAtL(sp, fzF(BG_F_GAL, FG_B), FG_A) / fz_deep + off;
+		vec2 qf = fzAtL(sp, fzF(BG_F_GAL, FG_B, FG_BC), FG_A) / fz_deep + off;
 		ivec2 n0 = ivec2(floor(qf / FG_CELL));
 		for (int j = -1; j <= 1; j++) {
 			for (int i = -1; i <= 1; i++) {
@@ -462,7 +465,7 @@ vec3 deepField(vec2 sp) {
 				float sz = mix(38.0, 56.0, g.x);
 				// (never under the chart's side panel or its bars: where it stands on
 				// the screen now, faded out as it reaches them; Jon's run 12 hid it there)
-				vec2 at = ((ctr - off) * fz_deep - fz_b - vec2(u_skySeed * 37.0, u_skySeed * 11.0) - fz_p * fz_s) / fzSL(FG_A) + fz_p + u_skyPan * fzF(BG_F_GAL, FG_B);
+				vec2 at = ((ctr - off) * fz_deep - fz_b - vec2(u_skySeed * 37.0, u_skySeed * 11.0) - fz_p * fz_s) / fzSL(FG_A) + fz_p + u_skyPan * fzF(BG_F_GAL, FG_B, FG_BC);
 				float rs = 1.2 * sz * fz_deep / fzSL(FG_A);
 				float open = (1.0 - smoothstep(150.0, 200.0, at.x + rs)) * smoothstep(-235.0, -195.0, at.y - rs) * (1.0 - smoothstep(195.0, 235.0, at.y + rs));
 				if (open <= 0.02) {
@@ -474,7 +477,7 @@ vec3 deepField(vec2 sp) {
 	}
 	if (best.x < 1.0 && deepVoid(q) > 0.4) {
 		// the farthest: faint red specks, a block each, none in the voids
-		vec4 k = kitStar(fzAtL(sp, fzF(BG_F_GAL, 0.0), GAL_A) / fz_deep + off, 2.0 * fzSL(GAL_A) / fz_deep, 23.0, mix(0.025, 0.12, r5.y), 211);
+		vec4 k = kitStar(fzAtL(sp, fzF(BG_F_GAL, 0.0, 0.0), GAL_A) / fz_deep + off, 2.0 * fzSL(GAL_A) / fz_deep, 23.0, mix(0.025, 0.12, r5.y), 211);
 		if (k.x > 0.5) {
 			return vec3(-1.0, k.y, 0.0);
 		}

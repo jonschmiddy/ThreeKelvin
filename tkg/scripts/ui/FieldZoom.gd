@@ -13,11 +13,14 @@ static var step := _step_arg()
 static var band := not ("fieldband=off" in OS.get_cmdline_user_args())
 ## the sky's own seed in place of the run's (films and contact sheets of many runs), or -1
 static var seed_override := -1
-## DEPTH, three ideas for Jon to pick (Dec 10: "the objects in the back seem flat... is the
-## depth? Is there parallax?"): `-- fielddepth=A|B|C|all|off`, any mix (`AB`); bits A 1, B 2, C 4
+## DEPTH (Dec 10: "the objects in the back seem flat... is the depth? Is there parallax?"):
+## bits A 1, B 2, C 4, all three on with no switch (Jon kept them: "Yeah land this is fire af").
+## Films: `-- fielddepth=A|B|C|all|off`, any mix (`AB`), off round 4's
 static var depth := _depth_arg()
 ## A: how far the hop's near layers lead it now (steps, 0 at rest) and the hop's centre
 static var lead := 0.0
+## the depth ideas on with no switch: all three
+const DEPTH_KEPT := 7
 static var centre := Vector2.ZERO
 
 ## the field it zooms (`NavField`, its parent)
@@ -62,7 +65,7 @@ static func _depth_arg() -> int:
 			if v == "ALL":
 				return 7
 			return (1 if "A" in v else 0) | (2 if "B" in v else 0) | (4 if "C" in v else 0)
-	return 0
+	return DEPTH_KEPT
 
 
 ## Whether the field zooms now: in every style, unless switched off.
@@ -161,16 +164,24 @@ static func sky_on(sky: Node, s: float, at: Vector2) -> void:
 	var pt: Variant = sky.get("_pt")
 	if pt is Dictionary and (pt as Dictionary).has("state"):
 		var ms: ShaderMaterial = (pt as Dictionary).state
-		# (its band memory holds a block's step up to 40 frames, so a band that
-		# zooms trails its old place: no hold while it zooms)
-		var moved: bool = ms.get_shader_parameter("fz_s") != s or ms.get_shader_parameter("fz_b") != at
-		ms.set_shader_parameter("hold", 0.0 if moved else SectorPaintedS.HOLD)
 		# (A: the band at its own depth, as `local_far`'s, about the hop's centre)
 		var sl := s * pow(step, -0.1 * lead) if depth & 1 else s
-		ms.set_shader_parameter("fz_s", sl)
-		ms.set_shader_parameter("fz_b", at + centre * (s - sl))
-		# (as `fzNear`: whole to the map, gone by the chart)
 		var steps := log(s) / log(step) if step > 1.0 else 0.0
+		# (B: the map's field slides its band as `local_far`'s, by B's share of the
+		# pan; the field's own painted sky holds its camera, so it never slid)
+		var bp := Vector2.ZERO
+		if depth & 2 and bool(sky.get("field_only")):
+			var pan: Variant = (m as ShaderMaterial).get_shader_parameter("u_skyPan")
+			if pan is Vector2:
+				bp = (pan as Vector2) * lerpf(0.08, 0.3, smoothstep(1.0, 2.0, steps)) * sl
+		var fb := at + centre * (s - sl) - bp
+		# (its band memory holds a block's step up to 40 frames, so a band that
+		# zooms or slides trails its old place: no hold while it moves)
+		var moved: bool = ms.get_shader_parameter("fz_s") != sl or ms.get_shader_parameter("fz_b") != fb
+		ms.set_shader_parameter("hold", 0.0 if moved else SectorPaintedS.HOLD)
+		ms.set_shader_parameter("fz_s", sl)
+		ms.set_shader_parameter("fz_b", fb)
+		# (as `fzNear`: whole to the map, gone by the chart)
 		ms.set_shader_parameter("band_k", 1.0 - smoothstep(1.0, 2.0, steps) if band else 0.0)
 
 

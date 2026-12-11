@@ -41,9 +41,12 @@ float fzSL(float a) {
 	return (fz_depth & 1) != 0 ? fz_s * pow(sqrt(max(fz_deep, 1.0)), a * fz_lead) : fz_s;
 }
 
-// B: a layer's slide, today's `f` or its own clearly spread one `fb`
-float fzF(float f, float fb) {
-	return (fz_depth & 2) != 0 ? fb : f;
+// B: a layer's slide, today's `f` or its own spread one: `fb` at LOCAL and on
+// the map, `fc` on the chart. Where a sun and planets stand (LOCAL, the map)
+// every layer slides well under them (they slide 1): at 0.75 the map's near
+// stars went almost with the sun and Jon read them as in front of it
+float fzF(float f, float fb, float fc) {
+	return (fz_depth & 2) != 0 ? mix(fb, fc, smoothstep(1.0, 2.0, 2.0 * log(fz_s) / log(max(fz_deep, 1.0001)))) : f;
 }
 
 // a point of the layer at depth `a` sliding `f` of the pan, in the zoomed
@@ -61,7 +64,8 @@ vec2 fzAt(vec2 sp, float f) {
 // each layer's depth for A and its slide for B: deep, mid and near stars, the
 // haze, the band, the map's clouds, the chart's galaxies
 const float FZ_A[3] = float[3](0.0, 0.35, 0.7);
-const float FZ_B[3] = float[3](0.25, 0.45, 0.75);
+const float FZ_B[3] = float[3](0.06, 0.12, 0.2);
+const float FZ_BC[3] = float[3](0.25, 0.45, 0.75);
 
 // the run's own randoms, by `salt`
 vec3 fzRun(int salt) {
@@ -109,7 +113,7 @@ vec3 fzStar(vec2 sp, int l) {
 	float prob = l == 0 ? 0.16 : (l == 1 ? 0.22 : 0.3);
 	// (each system its own: denser or sparser)
 	vec3 sv = fzSys(11);
-	vec4 s = kitStar(fzAtL(sp, fzF(f, FZ_B[l]), FZ_A[l]), 2.0 * sl, cell, prob * mix(0.65, 1.4, sv.x), 41 + l * 23);
+	vec4 s = kitStar(fzAtL(sp, fzF(f, FZ_B[l], FZ_BC[l]), FZ_A[l]), 2.0 * sl, cell, prob * mix(0.65, 1.4, sv.x), 41 + l * 23);
 	// (no warm or cool system: a star's colour moved, or its warm or cool ones
 	// thinned, and RADIANT's LOCAL no longer drew the field's stars, FieldEdgeTest)
 	if (s.x < 0.5) {
@@ -139,7 +143,7 @@ vec3 fzCluster(vec2 sp) {
 	if (w <= 0.0) {
 		return vec3(0.0);
 	}
-	vec2 q = fzAtL(sp, fzF(0.2, FZ_B[2]), FZ_A[2]);
+	vec2 q = fzAtL(sp, fzF(0.2, FZ_B[2], FZ_BC[2]), FZ_A[2]);
 	vec2 c = (h.xy - 0.5) * vec2(640.0, 340.0) + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
 	float r = mix(60.0, 120.0, fzSys(29).x);
 	vec2 d = q - c;
@@ -168,7 +172,7 @@ vec3 fzCross(vec2 sp) {
 	if (w <= 0.0) {
 		return vec3(0.0);
 	}
-	vec2 q = fzAtL(sp, fzF(0.2, FZ_B[2]), FZ_A[2]);
+	vec2 q = fzAtL(sp, fzF(0.2, FZ_B[2], FZ_BC[2]), FZ_A[2]);
 	float blk = 2.0 * sl;
 	float prob = 0.3 * mix(0.65, 1.4, fzSys(11).x);
 	int seed = 41 + 2 * 23;
@@ -201,7 +205,7 @@ vec3 fzLight(vec2 sp, float starsSeen) {
 	if (u_bgOn < 0.5) {
 		return vec3(0.0);
 	}
-	vec2 nq = fzAtL(sp, fzF(BG_F_NEB, 0.1), -0.15) / 420.0;
+	vec2 nq = fzAtL(sp, fzF(BG_F_NEB, 0.03, 0.1), -0.15) / 420.0;
 	float n = 0.5 + 0.5 * kitFbm2(nq + vec2(3.1, 7.7), 4);
 	float m = smoothstep(0.62, 0.92, n);
 	float hue = 0.5 + 0.5 * kitSnoise2(nq * 0.7 + vec2(11.0, 2.0));
