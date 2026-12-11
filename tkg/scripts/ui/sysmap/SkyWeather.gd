@@ -33,6 +33,14 @@ const TABLE := {
 }
 ## every sky's: a collision in a belt in view, and (very rarely) a gravitational wave
 const SHARED := {&"collision": [M, 1, 35.0, &"node"], &"gwave": [M, 1, 10.0, &"fabric"]}
+## THE GRID'S RIPPLE (Jon, Dec 11: "keep the rare wave... once every 15 seconds or so", "just a
+## subtle ripple"): a gravitational wave on its own clock, apart from the slots, so no other weather
+## comes more often. Its height in plane units (the rare one's 1.2 halved), the first one's wait
+## after the map opens, and the gap start to start, s.
+## Why: docs/why/SystemMapScreen.md#grid
+const RIPPLE_H := 0.6
+const RIPPLE_FIRST := Vector2(1.0, 4.0)
+const RIPPLE_GAP := Vector2(10.0, 20.0)
 ## Cadence halved on Oct 5 (Jon): the rarest events took 30 to 45 minutes to come round.
 ## Why: docs/why/SkyWeather.md#event-cadence
 const CADENCE := {&"emission": Vector2(12, 30), &"dark": Vector2(12, 30), &"remnant": Vector2(15, 40),
@@ -122,6 +130,12 @@ var log_starts: Array = []
 var log_on := false
 
 var _rng := RandomNumberGenerator.new()
+## the grid's ripple: its own dice, clock and next start; the live one's age (< 0 none) and heading
+var _rp_rng := RandomNumberGenerator.new()
+var _rp_t := 0.0
+var _rp_next := 0.0
+var _rp_age := -1.0
+var _rp_dir := Vector2.RIGHT
 var _a: Dictionary = {}
 var _b: Dictionary = {}
 var _bow: Dictionary = {}
@@ -209,6 +223,7 @@ func _setup(idx: int, key: StringName, nk: int) -> void:
 			ms.append(nm)
 	fav = ms[mini(ms.size() - 1, int(SkyBakeS.hash2(idx, 29) * ms.size()))] if not ms.is_empty() else &""
 	_rng.seed = hash([idx, Time.get_ticks_usec(), 7])
+	_rp_rng.seed = hash([idx, Time.get_ticks_usec(), 31])
 	_reset_clocks()
 
 
@@ -241,6 +256,9 @@ func _reset_clocks() -> void:
 	_a_free = 0.0
 	_idle_sp = false
 	_react_next = 10.0
+	_rp_t = 0.0
+	_rp_age = -1.0
+	_rp_next = _rp_rng.randf_range(RIPPLE_FIRST.x, RIPPLE_FIRST.y)
 
 
 ## Leaving the system: the hull's catch light goes with it (it is the
@@ -274,6 +292,7 @@ func _process(d: float) -> void:
 	if _pal_t >= 1.0:
 		_tick(dt)
 	advance(dt)
+	_step_ripple(dt)
 	_guard()
 	view.tick("weather", t0)
 
@@ -356,6 +375,9 @@ func _end(slot: int) -> void:
 
 func _clear_all() -> void:
 	_g_sent = Vector2.INF
+	if _rp_age >= 0.0:
+		_rp_age = -1.0
+		_gw(Vector4.ZERO)
 	if _cleared:
 		return
 	for ev: Dictionary in [_a, _b, _bow]:
@@ -1773,7 +1795,7 @@ func _clear(ev: Dictionary) -> void:
 			view._drift.ev = {}
 			view._drift.queue_redraw()
 		&"fabric":
-			view._fabric._mat.set_shader_parameter("gw", Vector4.ZERO)
+			_gw(Vector4.ZERO)
 		&"depth":
 			for e: Array in view._depth:
 				(e[0] as ShaderMaterial).set_shader_parameter("ev", Vector4(-9999, -9999, 0, 0))
@@ -2032,7 +2054,43 @@ func _apply_drift(ev: Dictionary) -> void:
 
 func _apply_fabric(ev: Dictionary) -> void:
 	var E: float = view.layout.edge
-	view._fabric._mat.set_shader_parameter("gw", Vector4(ev.dir.x, ev.dir.y, float(ev.age) - E / 160.0, 1.2))
+	_gw(Vector4(ev.dir.x, ev.dir.y, float(ev.age) - E / 160.0, RIPPLE_H))
+
+
+func _gw(v: Vector4) -> void:
+	if view != null and view._fabric != null:
+		view._fabric._mat.set_shader_parameter("gw", v)
+
+
+## THE GRID'S RIPPLE a step on: one rolls across the fabric every 10 to 20 s while the map is
+## open. The rare one the slots pick (`gwave`) writes the same uniform, so while that is live
+## this one stands aside and waits a gap behind it.
+func _step_ripple(dt: float) -> void:
+	if view._fabric == null or view.layout == null:
+		return
+	_rp_t += dt
+	if StringName(_a.get("name", &"")) == &"gwave":
+		_rp_age = -1.0
+		_rp_next = maxf(_rp_next, _rp_t + RIPPLE_GAP.x)
+		return
+	var E: float = view.layout.edge
+	# (it has crossed the whole sheet, its last ripple out past the far edge)
+	var end := 3.4 + 2.0 * E / 160.0
+	if _rp_age < 0.0:
+		if not auto or _rp_t < _rp_next:
+			return
+		_rp_age = 0.0
+		var a := _rp_rng.randf() * TAU
+		_rp_dir = Vector2(cos(a), sin(a))
+		_rp_next = _rp_t + maxf(_rp_rng.randf_range(RIPPLE_GAP.x, RIPPLE_GAP.y), end + 2.0)
+	_rp_age += dt
+	if _rp_age > end:
+		_rp_age = -1.0
+		_gw(Vector4.ZERO)
+		return
+	# (PAINTED: held in poses, as its weather is)
+	var age: float = view.pose(_rp_age) if bool(view.get("painted")) else _rp_age
+	_gw(Vector4(_rp_dir.x, _rp_dir.y, age - E / 160.0, RIPPLE_H))
 
 
 # ---------------------------------------------------------------- the bowshock

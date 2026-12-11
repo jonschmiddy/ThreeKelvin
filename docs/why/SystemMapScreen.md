@@ -415,94 +415,34 @@ arriving. LOCATION held wins: it is the player's own "every arrival zooms
 onto your ship".
 ```
 
-## Grid takes
+## Grid
 
-Above `static var grid_take := _grid_arg()`:
-
-```text
-THE GRID ON A CLOUDY SKY (Jon, Dec 10: "what happened to the little space
-time grid for the gravity of each object in the sector view?"). The star
-field's clouds lie behind the map, and the grid is drawn inside the map's
-picture, which the field's key (`nav_key.gdshader`) lets through to the field
-wherever it is near the void's black. Most of a grid line is that faint, so
-over clear sky it shows the field's navy (as before) and over a cloud it shows
-the cloud: the line is gone. Three takes, each its own idea, none on by default:
-
-- A, the lines win: the fabric (`map_fabric_a.gdshader`) works out what the
-  key will show under each of its pixels, the map's own picture or the field,
-  and draws the line over that, opaque so the key keeps it, stronger where
-  that sky is bright. The sky is unchanged.
-- B, the sky steps back: the field's clouds (`field_deep`'s `fz_dim`) dim as
-  the map zooms in, none at the opening zoom, all by 1.0 (`sky_back`), and
-  come back as the ladder thins the grid toward LOCAL. The grid is unchanged.
-- C, the gravity is the grid: each line's strength comes from how steeply the
-  plane falls there (`wells_lit`), so a sun's and a world's well draw clearly
-  and the flat sheet between draws fainter than before.
-
-`mapgridopen=on` draws the coarsest grid at the opening zoom too, where today
-there is none below zoom 0.5: the first level's even lines (60 plane px apart,
-its odd ones not yet in), which are the lines it shows at 0.5 anyway, so the
-grid comes in with the zoom instead of all at once at 0.5.
-```
-
-## Grid takes round 2
-
-Above `## THE GRID'S TAKES set on each new system's map` in `MapGridTakes.gd`, and `map_grid_sky.gdshader`:
+Above `func _grid_sky(delta: float) -> void:`, and in `map_fabric.gdshader` and `SkyWeather`'s `RIPPLE_H`:
 
 ```text
-ROUND 2 (Jon, Dec 11, on A, B and C: "Can't we do a larger, fainter one? IDK be
-creative and give me a bunch of crazy different versions"). Eight more takes,
-each its own idea, all off by default, `-- mapgrid=D` to `K`. Every one is
-written over the sky the key will show (`map_keysafe.gdshaderinc`, A's way), so
-it reads on cloud as on the void, and every one draws at the opening view too.
+THE MAP'S GRID BREATHES (Jon, Dec 10-11, picked over fourteen takes). The
+grid had gone faint on the new sky's clouds: the field's key lets the field
+through wherever the map's picture is near black, and most of a line was that
+faint, so over a cloud the line vanished. Now each line is written over the
+sky the key will show there (`map_keysafe.gdshaderinc`), so it reads on a
+cloud as on the void, and it draws at every zoom, the opening view too.
 
-Drawn as the grid (the fabric's mesh, `map_fabric_a`'s `look`):
-- D, large and faint: the grid two levels coarser at every zoom (`grid_shift`),
-  so it never gets busy, and its wells 1.6 times deeper and twice as wide.
-- E, dots: only the grid's points, a pixel and a short arm each way.
-- I, it breathes: a faint grid that a slow ring of light rolls out of each
-  body through, each body on its own beat (`map_wave.gdshaderinc`). A sun's
-  comes every six seconds and rolls five well widths out. A planet's or a
-  giant's comes every seven to ten seconds and rolls 4.5 well widths out,
-  never under 110 plane units. Below zoom 0.5 every world's reach grows by the
-  same factor, so a rock's still reads far out. It is capped at three
-  quarters of the sun's: a giant's is bigger than a rock's, and a sun's is the
-  biggest. Stations and wrecks have none. The grid near a small world has too
-  few lines to carry its ring (Jon, Dec 11: "Do planets get these?"; in the
-  film only the sun's showed). So every body's ring is also drawn whole, soft
-  and faint (a sun's fainter, its lines carry it too), in the sky pass over
-  the grid. It is drawn on the sunk sheet where the lit lines are, so for a
-  sun the two are one ring, and it fades in a beat after them. A `BackBufferCopy` before that pass lets it see the grid's
-  lines, which it otherwise wrote over. Where rings meet, the brighter one
-  shows and the two never add, so a sun and a world firing together cannot
-  flash.
-- K, depth by colour: steel on the flat, amber down a well, hot at its bottom.
+How it moves, in the order Jon picked it:
+- I's glow: "I like this a lot. It's really slick and dynamic", but the rings
+  pulsing out of the sun and worlds were "weird", so no rings.
+- M's breath: the whole sheet swells and fades together once every 7 s
+  (0.03 to 0.2), on an eased curve so it has no edge and no flash.
+- The wave: M's film had caught the sky's rare gravitational wave, and Jon
+  kept it ("It's perfect, but keep the rare wave... It's kinda slick. Maybe
+  once every 15 seconds or so?", then "Just a subtle ripple"). So the grid
+  rolls its own ripple (`SkyWeather._step_ripple`) on a clock apart from the
+  weather's slots, so no other event comes more often. One starts every 10 to
+  20 s, never before the last has crossed the sheet. The first starts 1 to 4 s
+  after the map opens, so it crosses the sun within about 10 s and a player
+  meets one early. It is half the old height (0.6 plane units, was 1.2); its
+  chirp and speed are as before. The slots' rare `gwave` still comes as often
+  as before, at this same lower height; while it is live the grid's own waits.
+  With reduced motion there is none.
 
-Drawn as a pass of their own over the map where the fabric would be, on the
-flat tilted plane the worlds sit on (`MapGridTakes.GridPass`, the fabric hidden,
-its values copied after the view sets them):
-- F, rings of equal pull round each body, 1.5 times stronger ring to ring in,
-  so packed where the pull is steep; a twin's rings merge.
-- G, a web round each body, rings bunched toward it like a funnel seen from
-  above, its spokes turning a little as they go in; the space between is empty.
-- H, the sky bent round each body as light round a mass: the field seen at a
-  point pulled toward the body, by the square of a ring that grows with the
-  body's depth and width. No lines; the map's own picture stays put.
-- J, motes falling in along slow spirals, faster as they near, gone at the body.
-
-ROUND 5 (Jon, Dec 11, on I beside today: "I liked the grid glowing, but the
-ring pulsing from the planets/star is weird"). Three more of I's lit grid with
-no rings rolling out of any body, drawn as the grid (`look` 5 to 7) at every
-zoom, the opening view too, and written through the key like the rest:
-- L, steady glow: the whole sheet evenly lit, a little above I's base, still.
-- M, breathes as one: the whole sheet swells and fades together, once every
-  seven seconds, on an eased curve so it has no edge and no flash.
-- N, glow in the wells: a line as bright as the sheet bends there (C's slope,
-  stronger, and near dark on the flat), so it glows round the sun and each
-  world; steady.
-- M2, M on a still sheet (Jon, Dec 11, picking M: "the ripples are weird. Looks
-  like gravitational waves"). They were one: the sky's rare gravitational wave
-  (`SkyWeather` `gwave`, the fabric's `gw`) had rolled across the grid during
-  that film, and M's brighter lines made it plain where today's faint grid hid
-  it. M2's sheet takes no wave, so only its swell moves.
+The grid still thins away as the zoom ladder nears LOCAL (the item's fade).
 ```

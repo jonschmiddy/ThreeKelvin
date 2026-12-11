@@ -2914,8 +2914,8 @@ class _Fabric extends Node2D:
 				job.id = -1
 
 	func _draw() -> void:
-		if _level >= SystemMapScreen.grid_from:
-			draw_mesh(_mesh(_level), null)
+		# (the coarsest level too, so the grid shows at the opening view)
+		draw_mesh(_mesh(_level), null)
 
 	## A heavy giant's well is wider, 34 to 45 px, so its far reach stays a quarter of a star's.
 	## Why: docs/why/SystemView.md#giant-wells
@@ -2936,8 +2936,8 @@ class _Fabric extends Node2D:
 		# The finer grid fades in over each zoom doubling, so half its lines never pop in at once.
 		var lz := log(maxf(z, 0.01)) / log(2.0)
 		var base := floori(lz)
-		var level := clampi(base + 1 + SystemMapScreen.grid_shift, SystemMapScreen.grid_floor, 2)
-		var fine := clampf(lz - float(base), 0.0, 1.0) if base + 1 + SystemMapScreen.grid_shift == level else (1.0 if base + 1 + SystemMapScreen.grid_shift > level else 0.0)
+		var level := clampi(base + 1, -1, 2)
+		var fine := clampf(lz - float(base), 0.0, 1.0) if base + 1 == level else (1.0 if base + 1 > level else 0.0)
 		_mat.set_shader_parameter("fine_k", fine * fine * (3.0 - 2.0 * fine))
 		_mat.set_shader_parameter("gap", 30.0 / pow(2.0, float(level)))
 		if level != _level:

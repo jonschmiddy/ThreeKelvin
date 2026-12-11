@@ -13,8 +13,6 @@ const SystemOverlayS := preload("res://scripts/ui/sysmap/SystemOverlay.gd")
 const SystemPanelS := preload("res://scripts/ui/sysmap/SystemPanel.gd")
 const KeyGlyphS := preload("res://scripts/ui/sysmap/KeyGlyph.gd")
 const SectorCursorS := preload("res://scripts/ui/sysmap/SectorCursor.gd")
-## the grid's takes set on each new system's map (`grid_take`)
-const MapGridS := preload("res://scripts/ui/sysmap/MapGridTakes.gd")
 const ShipFlightS := preload("res://scripts/ui/sysmap/ShipFlight.gd")
 ## The chart's scan: a blip every this many pixels the cursor travels.
 const SCAN_STEP := 26.0
@@ -43,16 +41,6 @@ static var flights := 0
 ## LOCATION is held for the session, across screens and systems, like the
 ## chart's LOCAL REGION: on, every arrival zooms onto your ship.
 static var _location_on := false
-## THE GRID ON A CLOUDY SKY, three takes for Jon to pick: `-- mapgrid=A|B|C|off` (A 1, B 2, C 3,
-## off 0, today) and `-- mapgridopen=on` (the coarsest grid at the opening zoom; off today).
-## Why: docs/why/SystemMapScreen.md#grid-takes
-static var grid_take := _grid_arg()
-static var grid_open := "mapgridopen=on" in OS.get_cmdline_user_args()
-## round 2 (D-K, Dec 11): D's grid two levels coarser, every take from D on drawn at any zoom;
-## round 5 (L steady glow, M breathes as one, N glow in the wells, M2 M on a still sheet) the same
-static var grid_shift := -2 if grid_take == 4 else 0
-static var grid_floor := 0 if grid_open else (-4 if grid_take == 4 else -1)
-static var grid_from := -4 if grid_take >= 4 else 0
 
 var view
 var overlay
@@ -383,7 +371,6 @@ func show_system(n: MapGen.MapNode, t0: float = 0.0, arrived: bool = true) -> vo
 	_fill_strip(n)
 	_place_map()
 	await view.show_system(n)
-	_grid_fabric()
 	last_input_t = Time.get_ticks_msec() / 1000.0
 	zoom_min = _fit_zoom()
 	var ov := open_view(view.layout, view.node, _frame.size if _frame.size.x > 10.0 else SystemLayout.FIT_FRAME, t0)
@@ -497,39 +484,16 @@ func _ship_plane(t: float) -> Vector2:
 	return Vector2(p.x, p.z)
 
 
-static func _grid_arg() -> int:
-	for a: String in OS.get_cmdline_user_args():
-		if a.begins_with("mapgrid="):
-			return maxi(["OFF", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "M2"].find(a.get_slice("=", 1).to_upper()), 0)
-	return 0
-
-
-## B: how far the field's clouds step back now, 0 at the opening zoom to 1 by zoom 1.0, and
-## gone again as the ladder thins the grid away toward LOCAL.
-func sky_back() -> float:
-	if grid_take != 2 or view == null or view.layout == null:
-		return 0.0
-	var z0 := maxf(open_zoom, 0.01)
-	var k := clampf(log(maxf(float(view.zoom), 0.01) / z0) / log(maxf(1.0 / z0, 1.5)), 0.0, 1.0)
-	var fa: float = view._fabric.modulate.a if view._fabric != null else 1.0
-	return k * k * (3.0 - 2.0 * k) * fa
-
-
-## The grid's take on a new system's fabric (`MapGridTakes`), and its pass with no grid, if any.
-func _grid_fabric() -> void:
-	_grid_pass = MapGridS.setup(view, grid_take, _grid_pass)
-
-
-## the pass over the map of a take with no grid (F G H J), and the map's clock for I's pulse
-var _grid_pass: Node = null
+## the map's own clock, for the grid's breath
 var _grid_clock := 0.0
 
 
-## Every take but B and C reads the sky under it: told of the field's picture and where it
-## lies in the map's picture, and the map's clock.
+## THE GRID'S BREATH and the sky under it: the fabric told the map's clock, the field's
+## picture and where it lies in the map's picture, so each line is written over that sky.
+## Why: docs/why/SystemMapScreen.md#grid
 func _grid_sky(delta: float) -> void:
 	var f: NavField = Router.field
-	if grid_take in [0, 2, 3] or view == null or view._fabric == null:
+	if view == null or view._fabric == null:
 		return
 	var fm: ShaderMaterial = view._fabric._mat
 	_grid_clock += delta

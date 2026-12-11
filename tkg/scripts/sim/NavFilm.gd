@@ -137,6 +137,11 @@ func _log_frame(cur: Control) -> void:
 		var fz: FieldZoom = Router.field.zoom if Router.field != null else null
 		if fz != null:
 			o["fz"] = [snappedf(fz.z, 0.0001), _v(fz.b)]
+		# (a gravitational wave on the map's grid: its clock, while one rolls)
+		if cur is SystemMapScreen and (cur as SystemMapScreen).view._fabric != null:
+			var gw: Variant = (cur as SystemMapScreen).view._fabric._mat.get_shader_parameter("gw")
+			if gw is Vector4 and (gw as Vector4).w > 0.0:
+				o["gw"] = snappedf((gw as Vector4).z, 0.01)
 	o["ship"] = _ship_on(cur)
 	if ZoomLadder.busy():
 		var L := ZoomLadder.active
@@ -407,6 +412,12 @@ func _run() -> void:
 			if n.in_nebula and n.type == MapGen.NodeType.SYSTEM:
 				Run.at = n.index
 				break
+	# (`at=twin`: the run moved to its first system with two suns, for the grid's twin wells)
+	if Harness.arg("at", "") == "twin":
+		for n: MapGen.MapNode in Run.map:
+			if n.type == MapGen.NodeType.SYSTEM and SystemLayout.of(n).twin:
+				Run.at = n.index
+				break
 	# (`at=sysK`: the run moved to its K-th system, a map's clouds another stretch's)
 	if Harness.arg("at", "").begins_with("sys"):
 		var k := int(Harness.arg("at", "").substr(3))
@@ -612,8 +623,8 @@ func _reel_parallax() -> void:
 	await _depth_hop("LOCAL", "M_L_tab")
 
 
-## THE MAP'S GRID (Dec 10, `mapgrid=A|B|C|off`, `mapgridopen=on`): the map at its opening zoom,
-## the wheel in beside the sun to about 1.0, a held breath; a still at each end, the pointer aside.
+## THE MAP'S GRID (Dec 10): the map at its opening zoom, the wheel in beside the sun to about
+## 1.0, a held breath; a still at each end, the pointer aside.
 func _reel_grid() -> void:
 	_measuring = true
 	await _depth_hop("SECTOR", "L_M_tab")
@@ -625,7 +636,7 @@ func _reel_grid() -> void:
 	_mark("grid_open", {zoom = mp.view.zoom})
 	_grid_wave(mp)
 	await _still("open")
-	# (`hold=S`: S seconds at rest at the opening view first, for a take that moves)
+	# (`hold=S`: S seconds at rest at the opening view first, to see the grid breathe)
 	await _wait(float(Harness.arg("hold", "0")))
 	var n := roundi(log(1.0 / maxf(float(mp.view.zoom), 0.01)) / log(SystemMapScreen.ZOOM_STEP))
 	# (`near=K`: in on body K in place of the sun; `holdin=S`: S seconds at rest in there)
@@ -641,7 +652,7 @@ func _reel_grid() -> void:
 	await _wait(maxf(2.0, float(Harness.arg("holdin", "0"))))
 
 
-## `wave=on`: a gravitational wave rolled across the map's grid now, so a take is filmed with one.
+## `wave=on`: the rare gravitational wave rolled across the map's grid now, so it is filmed for sure.
 func _grid_wave(mp: SystemMapScreen) -> void:
 	if Harness.arg("wave", "") == "on":
 		var why: String = mp.view._weather.force(&"gwave")

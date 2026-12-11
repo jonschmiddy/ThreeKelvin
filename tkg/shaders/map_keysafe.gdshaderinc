@@ -2,7 +2,7 @@
 // picture under it where the key keeps that, the field (`NavField.picture`, a
 // 2 px block a texel, its top-left at `field_at`) where the key lets it
 // through. A mark written whole over that sky survives the key on any sky.
-// Why: docs/why/SystemMapScreen.md#grid-takes
+// Why: docs/why/SystemMapScreen.md#grid
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
 uniform sampler2D field_tex : filter_nearest;
@@ -35,19 +35,7 @@ vec3 key_field(vec2 fc, vec3 dflt) {
 	return texelFetch(field_tex, fp, 0).rgb;
 }
 
-// what the key will show at this pixel (`fc`, the picture's px; `suv`, its screen uv)
-vec3 key_sky(vec2 fc, vec2 suv) {
-	vec3 below = texture(screen_tex, suv).rgb;
-	return mix(key_field(fc, below), below, key_keeps(below));
-}
-
-// a mark of colour `col` and strength `a` over that sky, stronger where it is bright, written whole
-vec4 key_over(vec3 sky, vec3 col, float a) {
-	float g = 1.0 + A_GAIN * smoothstep(0.04, 0.2, key_lum(sky));
-	return vec4(mix(sky, col, clamp(a * g, 0.0, 1.0)), 1.0);
-}
-
-// THE KEY RUN BACKWARDS (round 2): the colour to write so that, once keyed over
+// THE KEY RUN BACKWARDS: the colour to write so that, once keyed over
 // the field `f`, the screen shows `t` (in brightness). The key keeps a pixel by
 // how bright it is, so a faint mark on the void was mostly swapped for the field;
 // this finds, by halving, how much further from the field (or how much darker,
