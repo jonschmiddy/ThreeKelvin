@@ -623,6 +623,7 @@ func _reel_grid() -> void:
 	await _glide(Vector2(820, 430), 0.3)
 	await _wait(1.0)
 	_mark("grid_open", {zoom = mp.view.zoom})
+	_grid_wave(mp)
 	await _still("open")
 	# (`hold=S`: S seconds at rest at the opening view first, for a take that moves)
 	await _wait(float(Harness.arg("hold", "0")))
@@ -635,8 +636,16 @@ func _reel_grid() -> void:
 	await _glide(Vector2(820, 430), 0.3)
 	await _wait(0.5)
 	_mark("grid_in", {zoom = mp.view.zoom})
+	_grid_wave(mp)
 	await _still("in")
 	await _wait(maxf(2.0, float(Harness.arg("holdin", "0"))))
+
+
+## `wave=on`: a gravitational wave rolled across the map's grid now, so a take is filmed with one.
+func _grid_wave(mp: SystemMapScreen) -> void:
+	if Harness.arg("wave", "") == "on":
+		var why: String = mp.view._weather.force(&"gwave")
+		_mark("wave", {why = why})
 
 
 ## The sky of run seed `seed`, drawn, as a still.

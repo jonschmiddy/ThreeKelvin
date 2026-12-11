@@ -7,3 +7,5 @@
 - **Added** — three more of the lit grid with no rings, off by default
   (`-- mapgrid=L|M|N`): a steady glow, the whole grid breathing as one, and a
   glow in the wells.
+- **Added** — M on a still sheet, off by default (`-- mapgrid=M2`): its slow
+  swell with no gravitational wave rolling across the grid.

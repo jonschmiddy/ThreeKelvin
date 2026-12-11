@@ -6,8 +6,8 @@ extends RefCounted
 
 const FABRIC_A := preload("res://shaders/map_fabric_a.gdshader")
 const SKY := preload("res://shaders/map_grid_sky.gdshader")
-## the fabric's look for a take drawn as the grid (A D E I K L M N)
-const FABRIC_LOOK := {1: 0, 4: 1, 5: 2, 9: 3, 11: 4, 12: 5, 13: 6, 14: 7}
+## the fabric's look for a take drawn as the grid (A D E I K L M N M2)
+const FABRIC_LOOK := {1: 0, 4: 1, 5: 2, 9: 3, 11: 4, 12: 5, 13: 6, 14: 7, 15: 8}
 ## the sky pass's look for a take with no grid (F G H J), and I's rings round the worlds over its grid
 const SKY_LOOK := {6: 0, 7: 1, 8: 2, 10: 3, 9: 4}
 ## D: its wells deeper and wider

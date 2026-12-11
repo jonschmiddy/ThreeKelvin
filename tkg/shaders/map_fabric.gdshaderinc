@@ -36,7 +36,8 @@ uniform vec2 well_k = vec2(1.0);
 #include "res://shaders/map_wave.gdshaderinc"
 // the take drawn over the sky the key shows: A 0, D 1 (large and faint), E 2
 // (dots at the grid's points), I 3 (a slow pulse out of each body), K 4 (tinted
-// by depth), L 5 (lit evenly), M 6 (swells as one), N 7 (lit where it bends)
+// by depth), L 5 (lit evenly), M 6 (swells as one), N 7 (lit where it bends),
+// M2 8 (M on a still sheet: no gravitational wave rolls across it)
 uniform int look = 0;
 // I and M: the map's own clock, s
 uniform float clock = 0.0;
@@ -65,7 +66,13 @@ vec2 sink(float x, float z) {
 	}
 	float d = 45.0 * well_k.x * tanh(d0 / (45.0 * well_k.x));
 	float gwa = 1.0;
-	if (gw.w > 0.0) {
+#ifdef FABRIC_A
+	// (M2: its sheet still, no wave rolls across it)
+	bool waves = look != 8;
+#else
+	bool waves = true;
+#endif
+	if (gw.w > 0.0 && waves) {
 		float tau = gw.z - dot(vec2(x, z), gw.xy) / 160.0;
 		if (tau > 0.0 && tau < 3.4) {
 			float A = gw.w * smoothstep(0.0, 2.5, tau) * (1.0 - smoothstep(3.0, 3.4, tau));
@@ -161,8 +168,8 @@ void vertex() {
 	} else if (look == 5) {
 		// L: the whole sheet lit evenly, all the time
 		a0 = 0.08;
-	} else if (look == 6) {
-		// M: the whole sheet swells and fades together, once every 7 s, no edge to it
+	} else if (look == 6 || look == 8) {
+		// M and M2: the whole sheet swells and fades together, once every 7 s, no edge to it
 		float b = 0.5 - 0.5 * cos(6.2831853 * clock / 7.0);
 		a0 = mix(0.03, 0.2, b * b * (3.0 - 2.0 * b));
 	} else if (look == 7) {

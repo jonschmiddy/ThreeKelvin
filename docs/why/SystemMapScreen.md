@@ -500,4 +500,9 @@ zoom, the opening view too, and written through the key like the rest:
 - N, glow in the wells: a line as bright as the sheet bends there (C's slope,
   stronger, and near dark on the flat), so it glows round the sun and each
   world; steady.
+- M2, M on a still sheet (Jon, Dec 11, picking M: "the ripples are weird. Looks
+  like gravitational waves"). They were one: the sky's rare gravitational wave
+  (`SkyWeather` `gwave`, the fabric's `gw`) had rolled across the grid during
+  that film, and M's brighter lines made it plain where today's faint grid hid
+  it. M2's sheet takes no wave, so only its swell moves.
 ```

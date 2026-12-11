@@ -49,7 +49,7 @@ static var _location_on := false
 static var grid_take := _grid_arg()
 static var grid_open := "mapgridopen=on" in OS.get_cmdline_user_args()
 ## round 2 (D-K, Dec 11): D's grid two levels coarser, every take from D on drawn at any zoom;
-## round 5 (L steady glow, M breathes as one, N glow in the wells) the same
+## round 5 (L steady glow, M breathes as one, N glow in the wells, M2 M on a still sheet) the same
 static var grid_shift := -2 if grid_take == 4 else 0
 static var grid_floor := 0 if grid_open else (-4 if grid_take == 4 else -1)
 static var grid_from := -4 if grid_take >= 4 else 0
@@ -500,7 +500,7 @@ func _ship_plane(t: float) -> Vector2:
 static func _grid_arg() -> int:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("mapgrid="):
-			return maxi(["OFF", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"].find(a.get_slice("=", 1).to_upper()), 0)
+			return maxi(["OFF", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "M2"].find(a.get_slice("=", 1).to_upper()), 0)
 	return 0
 
 
