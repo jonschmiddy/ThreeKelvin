@@ -50,6 +50,10 @@ const ivec2 PAIRS[8] = ivec2[8](ivec2(0, 2), ivec2(1, 3), ivec2(4, 5), ivec2(5, 
 const vec3 YOUNG = vec3(0.78, 0.84, 0.95);
 // the clouds in PAINTED's tokens (`LocalSky`'s painted far sky)
 uniform bool painted = false;
+// B (`-- mapgrid=B`): how far the clouds have stepped back behind the map's
+// grid as it zooms in (`SystemMapScreen.sky_back`), and how far that is at most
+uniform float fz_dim = 0.0;
+const float SKY_BACK = 0.7;
 
 // THE DEEP FIELD'S CLUMPS (chart px): clusters (how many, by the run), loose
 // groups, faint filaments, empty voids
@@ -507,7 +511,7 @@ void fragment() {
 			// (C: the far ones a little bluer)
 			neb = mix(neb, neb * vec3(0.78, 0.9, 1.2), far * 0.8);
 		}
-		neb *= nw;
+		neb *= nw * (1.0 - SKY_BACK * fz_dim);
 		dark *= nw;
 	}
 	// the chart's deep field: in past the map

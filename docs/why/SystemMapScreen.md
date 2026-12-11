@@ -414,3 +414,33 @@ counts its map as opened (`Router._on_run_started`), as resuming is not
 arriving. LOCATION held wins: it is the player's own "every arrival zooms
 onto your ship".
 ```
+
+## Grid takes
+
+Above `static var grid_take := _grid_arg()`:
+
+```text
+THE GRID ON A CLOUDY SKY (Jon, Dec 10: "what happened to the little space
+time grid for the gravity of each object in the sector view?"). The star
+field's clouds lie behind the map, and the grid is drawn inside the map's
+picture, which the field's key (`nav_key.gdshader`) lets through to the field
+wherever it is near the void's black. Most of a grid line is that faint, so
+over clear sky it shows the field's navy (as before) and over a cloud it shows
+the cloud: the line is gone. Three takes, each its own idea, none on by default:
+
+- A, the lines win: the fabric (`map_fabric_a.gdshader`) works out what the
+  key will show under each of its pixels, the map's own picture or the field,
+  and draws the line over that, opaque so the key keeps it, stronger where
+  that sky is bright. The sky is unchanged.
+- B, the sky steps back: the field's clouds (`field_deep`'s `fz_dim`) dim as
+  the map zooms in, none at the opening zoom, all by 1.0 (`sky_back`), and
+  come back as the ladder thins the grid toward LOCAL. The grid is unchanged.
+- C, the gravity is the grid: each line's strength comes from how steeply the
+  plane falls there (`wells_lit`), so a sun's and a world's well draw clearly
+  and the flat sheet between draws fainter than before.
+
+`mapgridopen=on` draws the coarsest grid at the opening zoom too, where today
+there is none below zoom 0.5: the first level's even lines (60 plane px apart,
+its odd ones not yet in), which are the lines it shows at 0.5 anyway, so the
+grid comes in with the zoom instead of all at once at 0.5.
+```

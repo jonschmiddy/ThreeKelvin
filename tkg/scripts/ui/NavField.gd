@@ -355,6 +355,7 @@ func _process(_delta: float) -> void:
 	if not _enabled:
 		return
 	_place()
+	_sky_back()
 	var sky := live_local_sky()
 	if sky != null:
 		feed(sky)
@@ -489,6 +490,32 @@ func picture() -> Texture2D:
 	if _painted != null and is_instance_valid(_painted) and _painted.get("_scene") != null:
 		return (_painted.get("_scene") as SubViewport).get_texture()
 	return _scene.get_texture() if _scene != null else null
+
+
+## Where the field's picture lies on the window: its top-left, a texel 2 px.
+func picture_at() -> Vector2:
+	if _painted != null and is_instance_valid(_painted) and _painted.get("_box") is Control:
+		return (_painted.get("_box") as Control).global_position
+	return _box.global_position if _box != null else global_position
+
+
+## B (`SystemMapScreen.grid_take`): the clouds step back behind the map's grid as it zooms in.
+func _sky_back() -> void:
+	if SystemMapScreen.grid_take != 2:
+		return
+	var k := 0.0
+	var lad := ZoomLadder.active
+	for s: Variant in [Router.current, lad.old if lad != null and ZoomLadder.busy() else null]:
+		if is_instance_valid(s) and s is SystemMapScreen:
+			k = maxf(k, (s as SystemMapScreen).sky_back())
+	var moved := false
+	for m: Variant in [_deep_mat, _painted.get("deep_mat") if _painted != null and is_instance_valid(_painted) else null]:
+		var was: Variant = (m as ShaderMaterial).get_shader_parameter("fz_dim") if m is ShaderMaterial else k
+		if not is_equal_approx(float(was) if was != null else 0.0, k):
+			(m as ShaderMaterial).set_shader_parameter("fz_dim", k)
+			moved = true
+	if moved:
+		_redraw()
 
 
 ## Shown or not (Router: under LOCAL, the map and the chart, and through a move

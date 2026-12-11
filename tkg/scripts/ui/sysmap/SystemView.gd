@@ -2936,7 +2936,7 @@ class _Fabric extends Node2D:
 		# The finer grid fades in over each zoom doubling, so half its lines never pop in at once.
 		var lz := log(maxf(z, 0.01)) / log(2.0)
 		var base := floori(lz)
-		var level := clampi(base + 1, -1, 2)
+		var level := clampi(base + 1, 0 if SystemMapScreen.grid_open else -1, 2)
 		var fine := clampf(lz - float(base), 0.0, 1.0) if base + 1 == level else (1.0 if base + 1 > level else 0.0)
 		_mat.set_shader_parameter("fine_k", fine * fine * (3.0 - 2.0 * fine))
 		_mat.set_shader_parameter("gap", 30.0 / pow(2.0, float(level)))

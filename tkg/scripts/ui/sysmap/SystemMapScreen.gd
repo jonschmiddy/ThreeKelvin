@@ -13,6 +13,8 @@ const SystemOverlayS := preload("res://scripts/ui/sysmap/SystemOverlay.gd")
 const SystemPanelS := preload("res://scripts/ui/sysmap/SystemPanel.gd")
 const KeyGlyphS := preload("res://scripts/ui/sysmap/KeyGlyph.gd")
 const SectorCursorS := preload("res://scripts/ui/sysmap/SectorCursor.gd")
+## take A's grid, which reads the sky under it (`grid_take`)
+const FABRIC_A := preload("res://shaders/map_fabric_a.gdshader")
 const ShipFlightS := preload("res://scripts/ui/sysmap/ShipFlight.gd")
 ## The chart's scan: a blip every this many pixels the cursor travels.
 const SCAN_STEP := 26.0
@@ -41,6 +43,11 @@ static var flights := 0
 ## LOCATION is held for the session, across screens and systems, like the
 ## chart's LOCAL REGION: on, every arrival zooms onto your ship.
 static var _location_on := false
+## THE GRID ON A CLOUDY SKY, three takes for Jon to pick: `-- mapgrid=A|B|C|off` (A 1, B 2, C 3,
+## off 0, today) and `-- mapgridopen=on` (the coarsest grid at the opening zoom; off today).
+## Why: docs/why/SystemMapScreen.md#grid-takes
+static var grid_take := _grid_arg()
+static var grid_open := "mapgridopen=on" in OS.get_cmdline_user_args()
 
 var view
 var overlay
@@ -371,6 +378,7 @@ func show_system(n: MapGen.MapNode, t0: float = 0.0, arrived: bool = true) -> vo
 	_fill_strip(n)
 	_place_map()
 	await view.show_system(n)
+	_grid_fabric()
 	last_input_t = Time.get_ticks_msec() / 1000.0
 	zoom_min = _fit_zoom()
 	var ov := open_view(view.layout, view.node, _frame.size if _frame.size.x > 10.0 else SystemLayout.FIT_FRAME, t0)
@@ -482,6 +490,45 @@ func _ship_plane(t: float) -> Vector2:
 	var on: int = flight.orbit_body()
 	var p: Vector3 = flight.center(on, t) if SystemLayout.is_place(on) else flight.where3()
 	return Vector2(p.x, p.z)
+
+
+static func _grid_arg() -> int:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("mapgrid="):
+			return maxi(["OFF", "A", "B", "C"].find(a.get_slice("=", 1).to_upper()), 0)
+	return 0
+
+
+## B: how far the field's clouds step back now, 0 at the opening zoom to 1 by zoom 1.0, and
+## gone again as the ladder thins the grid away toward LOCAL.
+func sky_back() -> float:
+	if grid_take != 2 or view == null or view.layout == null:
+		return 0.0
+	var z0 := maxf(open_zoom, 0.01)
+	var k := clampf(log(maxf(float(view.zoom), 0.01) / z0) / log(maxf(1.0 / z0, 1.5)), 0.0, 1.0)
+	var fa: float = view._fabric.modulate.a if view._fabric != null else 1.0
+	return k * k * (3.0 - 2.0 * k) * fa
+
+
+## The grid's take on a new system's fabric: A's shader, which reads the sky under it, or C's wells.
+func _grid_fabric() -> void:
+	var fm: ShaderMaterial = view._fabric._mat if view._fabric != null else null
+	if fm != null:
+		fm.shader = FABRIC_A if grid_take == 1 else fm.shader
+		fm.set_shader_parameter("wells_lit", grid_take == 3)
+
+
+## A: the grid told of the field's picture under it and where that lies in the map's picture.
+func _grid_sky() -> void:
+	var f: NavField = Router.field
+	if grid_take != 1 or view == null or view._fabric == null:
+		return
+	var fm: ShaderMaterial = view._fabric._mat
+	var tex: Texture2D = f.picture() if f != null and f.visible else null
+	fm.set_shader_parameter("field_on", tex != null)
+	if tex != null:
+		fm.set_shader_parameter("field_tex", tex)
+		fm.set_shader_parameter("field_at", f.picture_at() - (_frame.global_position + _box.position))
 
 
 ## Before the frame is laid out use the layout's own `open_zoom`, so the two cannot drift.
@@ -836,6 +883,7 @@ func _process(delta: float) -> void:
 		if flight.can_fly():
 			c.call()
 	_step_camera(delta)
+	_grid_sky()
 	overlay.mark_keep = mark_keep()
 	# THE BELT POINTED AT (or selected) brightens, eased in with the hover
 	var lit := -1

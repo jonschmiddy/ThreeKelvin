@@ -444,6 +444,8 @@ func _run() -> void:
 			await _reel_tour()
 		"parallax":
 			await _reel_parallax()
+		"grid":
+			await _reel_grid()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -610,6 +612,28 @@ func _reel_parallax() -> void:
 	await _depth_hop("LOCAL", "M_L_tab")
 
 
+## THE MAP'S GRID (Dec 10, `mapgrid=A|B|C|off`, `mapgridopen=on`): the map at its opening zoom,
+## the wheel in beside the sun to about 1.0, a held breath; a still at each end, the pointer aside.
+func _reel_grid() -> void:
+	_measuring = true
+	await _depth_hop("SECTOR", "L_M_tab")
+	var mp := Router.current as SystemMapScreen
+	if mp == null:
+		return
+	await _glide(Vector2(820, 430), 0.3)
+	await _wait(1.0)
+	_mark("grid_open", {zoom = mp.view.zoom})
+	await _still("open")
+	var n := roundi(log(1.0 / maxf(float(mp.view.zoom), 0.01)) / log(SystemMapScreen.ZOOM_STEP))
+	await _wheel(mp._ladder_origin() + Vector2(0, 20), true, n, "map wheel in just under the sun", 0.12)
+	await _settle(1.2)
+	await _glide(Vector2(820, 430), 0.3)
+	await _wait(0.5)
+	_mark("grid_in", {zoom = mp.view.zoom})
+	await _still("in")
+	await _wait(2.0)
+
+
 ## The sky of run seed `seed`, drawn, as a still.
 func _sky(seed: int, name: String) -> void:
 	FieldZoom.seed_override = seed
@@ -662,6 +686,9 @@ func _log_cost(o: Dictionary, cur: Control) -> void:
 	var f: NavField = Router.field
 	if f != null and f.get("_scene") is SubViewport:
 		vps["g_field"] = f.get("_scene")
+	# (the map's own picture, where its grid is drawn)
+	if is_instance_valid(cur) and cur is SystemMapScreen and cur.get("_vp") is SubViewport:
+		vps["g_map"] = cur.get("_vp")
 	for s: Variant in [cur, ZoomLadder.prebuilt]:
 		if is_instance_valid(s) and s is SectorScreen and (s as SectorScreen)._view != null:
 			var b: LocalSky = (s as SectorScreen)._view.backdrop
