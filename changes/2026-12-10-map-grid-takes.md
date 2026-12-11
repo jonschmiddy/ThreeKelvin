@@ -4,3 +4,6 @@
 - **Added** — eight more, each its own idea, all off by default (`-- mapgrid=D`
   to `K`): large and faint, dots, contour rings, a web per body, the sky bent
   round each body, a slow pulse, falling dust, and colour by depth.
+- **Added** — three more of the lit grid with no rings, off by default
+  (`-- mapgrid=L|M|N`): a steady glow, the whole grid breathing as one, and a
+  glow in the wells.

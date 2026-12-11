@@ -489,4 +489,15 @@ its values copied after the view sets them):
   point pulled toward the body, by the square of a ring that grows with the
   body's depth and width. No lines; the map's own picture stays put.
 - J, motes falling in along slow spirals, faster as they near, gone at the body.
+
+ROUND 5 (Jon, Dec 11, on I beside today: "I liked the grid glowing, but the
+ring pulsing from the planets/star is weird"). Three more of I's lit grid with
+no rings rolling out of any body, drawn as the grid (`look` 5 to 7) at every
+zoom, the opening view too, and written through the key like the rest:
+- L, steady glow: the whole sheet evenly lit, a little above I's base, still.
+- M, breathes as one: the whole sheet swells and fades together, once every
+  seven seconds, on an eased curve so it has no edge and no flash.
+- N, glow in the wells: a line as bright as the sheet bends there (C's slope,
+  stronger, and near dark on the flat), so it glows round the sun and each
+  world; steady.
 ```

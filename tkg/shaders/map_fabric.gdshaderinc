@@ -35,9 +35,10 @@ uniform vec2 well_k = vec2(1.0);
 #include "res://shaders/map_keysafe.gdshaderinc"
 #include "res://shaders/map_wave.gdshaderinc"
 // the take drawn over the sky the key shows: A 0, D 1 (large and faint), E 2
-// (dots at the grid's points), I 3 (a slow pulse out of each body), K 4 (tinted by depth)
+// (dots at the grid's points), I 3 (a slow pulse out of each body), K 4 (tinted
+// by depth), L 5 (lit evenly), M 6 (swells as one), N 7 (lit where it bends)
 uniform int look = 0;
-// I: the map's own clock, s
+// I and M: the map's own clock, s
 uniform float clock = 0.0;
 // K: the flat sheet's steel, a well's amber, its hot bottom
 const vec3 K_FLAT = vec3(0.46, 0.6, 0.78);
@@ -157,6 +158,17 @@ void vertex() {
 	} else if (look == 4) {
 		a0 = 0.075 + deep * 0.12;
 		col = deep < 0.55 ? mix(K_FLAT, K_WELL, smoothstep(0.03, 0.55, deep)) : mix(K_WELL, K_DEEP, (deep - 0.55) / 0.45);
+	} else if (look == 5) {
+		// L: the whole sheet lit evenly, all the time
+		a0 = 0.08;
+	} else if (look == 6) {
+		// M: the whole sheet swells and fades together, once every 7 s, no edge to it
+		float b = 0.5 - 0.5 * cos(6.2831853 * clock / 7.0);
+		a0 = mix(0.03, 0.2, b * b * (3.0 - 2.0 * b));
+	} else if (look == 7) {
+		// N: lit where the sheet bends, round the sun and each world, dark on the flat
+		float slope = length(vec2((dp.x - dw.x) / max(length(pd), 1e-3), (dn.x - dw.x) / max(length(nb - vec2(x, z)), 1e-3)));
+		a0 = mix(0.012, 0.34, max(smoothstep(0.01, 0.1, slope), deep));
 	}
 #endif
 	COLOR = vec4(col, a0 * fade * far * dw.y * mix(1.0, fine_k, odd) * ma);
