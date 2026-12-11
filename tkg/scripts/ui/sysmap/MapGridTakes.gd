@@ -8,8 +8,8 @@ const FABRIC_A := preload("res://shaders/map_fabric_a.gdshader")
 const SKY := preload("res://shaders/map_grid_sky.gdshader")
 ## the fabric's look for a take drawn as the grid (A D E I K)
 const FABRIC_LOOK := {1: 0, 4: 1, 5: 2, 9: 3, 11: 4}
-## the sky pass's look for a take with no grid (F G H J)
-const SKY_LOOK := {6: 0, 7: 1, 8: 2, 10: 3}
+## the sky pass's look for a take with no grid (F G H J), and I's rings round the worlds over its grid
+const SKY_LOOK := {6: 0, 7: 1, 8: 2, 10: 3, 9: 4}
 ## D: its wells deeper and wider
 const D_WELLS := Vector2(1.6, 2.0)
 ## the fabric's values the sky pass reads too, copied each frame
@@ -32,7 +32,7 @@ static func setup(view: Control, take: int, old: Node) -> Node:
 	fm.set_shader_parameter("well_k", D_WELLS if take == 4 else Vector2.ONE)
 	if not SKY_LOOK.has(take):
 		return null
-	fab.visible = false
+	fab.visible = FABRIC_LOOK.has(take)
 	var r := GridPass.new()
 	r.fab = fab
 	r.size = Vector2(960, 540)
@@ -42,12 +42,18 @@ static func setup(view: Control, take: int, old: Node) -> Node:
 	m.shader = SKY
 	m.set_shader_parameter("look", SKY_LOOK[take])
 	r.material = m
+	if fab.visible:
+		# (I: the screen read again after the grid is drawn, or its rings wrote over the lines)
+		var bb := BackBufferCopy.new()
+		bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+		bb.show_behind_parent = true
+		r.add_child(bb)
 	view.add_child(r)
 	view.move_child(r, fab.get_index() + 1)
 	return r
 
 
-## The pass over the map for a take with no grid, on the fabric's values (after the view has set them).
+## The pass over the map, on the fabric's values (after the view has set them), on the map's clock.
 class GridPass extends ColorRect:
 	var fab: Node2D
 	var clock := 0.0
@@ -60,5 +66,6 @@ class GridPass extends ColorRect:
 		var m := material as ShaderMaterial
 		for k: String in SHARED:
 			m.set_shader_parameter(k, fm.get_shader_parameter(k))
-		m.set_shader_parameter("clock", clock)
+		var c: Variant = fm.get_shader_parameter("clock")
+		m.set_shader_parameter("clock", c if c is float else clock)
 		m.set_shader_parameter("ma", fab.modulate.a)

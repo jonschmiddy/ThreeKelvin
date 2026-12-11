@@ -627,13 +627,16 @@ func _reel_grid() -> void:
 	# (`hold=S`: S seconds at rest at the opening view first, for a take that moves)
 	await _wait(float(Harness.arg("hold", "0")))
 	var n := roundi(log(1.0 / maxf(float(mp.view.zoom), 0.01)) / log(SystemMapScreen.ZOOM_STEP))
-	await _wheel(mp._ladder_origin() + Vector2(0, 20), true, n, "map wheel in just under the sun", 0.12)
+	# (`near=K`: in on body K in place of the sun; `holdin=S`: S seconds at rest in there)
+	var near := int(Harness.arg("near", "-1"))
+	var at: Vector2 = mp._ladder_origin() + (mp.overlay.place_rel(near) if near >= 0 else Vector2(0, 20))
+	await _wheel(at, true, n, "map wheel in just under the sun" if near < 0 else "map wheel in on body %d" % near, 0.12)
 	await _settle(1.2)
 	await _glide(Vector2(820, 430), 0.3)
 	await _wait(0.5)
 	_mark("grid_in", {zoom = mp.view.zoom})
 	await _still("in")
-	await _wait(2.0)
+	await _wait(maxf(2.0, float(Harness.arg("holdin", "0"))))
 
 
 ## The sky of run seed `seed`, drawn, as a still.

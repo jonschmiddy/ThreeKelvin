@@ -9,6 +9,7 @@ render_mode unshaded, blend_mix;
 // Why: docs/why/SystemMapScreen.md#grid-takes-round-2
 
 #include "res://shaders/map_keysafe.gdshaderinc"
+#include "res://shaders/map_wave.gdshaderinc"
 
 uniform vec2 origin = vec2(480.0, 270.0);
 uniform float zoom = 1.0;
@@ -21,7 +22,7 @@ uniform int n_wells = 0;
 uniform vec2 hole = vec2(18.0);
 uniform vec3 worlds[16];
 uniform int n_worlds = 0;
-// F 0, G 1, H 2, J 3
+// F 0, G 1, H 2, J 3, and I 4 (its soft rings, over its grid)
 uniform int look = 0;
 // the map's own clock, s, and the ladder's fade as LOCAL comes close
 uniform float clock = 0.0;
@@ -110,6 +111,51 @@ float dust(vec2 p, vec2 s) {
 	return best;
 }
 
+// I: how far the grid's sheet has sunk at plane point q, as the fabric sinks it
+float sheet_sink(vec2 q) {
+	float d0 = star_d * star_w * star_w / (dot(q, q) + star_w * star_w);
+	for (int i = 0; i < n_wells; i++) {
+		vec2 e = q - wells[i].xy;
+		d0 += wells[i].z * wells[i].w * wells[i].w / (dot(e, e) + wells[i].w * wells[i].w);
+	}
+	return 45.0 * tanh(d0 / 45.0);
+}
+
+// I: each body's wave as a soft ring, on the sunk sheet where the grid's lit lines
+// are, so it reads round a small world whose grid has too few lines to carry it
+float wave_rings(vec2 p) {
+	float best = 0.0;
+	for (int i = -1; i < n_wells; i++) {
+		vec4 b = body(i);
+		bool star = wave_star(i, star_d);
+		if (!wave_on(b, star)) {
+			continue;
+		}
+		float ph = wave_ph(i, star, clock);
+		float R = ph * wave_reach(b, star, star_w, zoom);
+		vec2 e = p - b.xy;
+		// (nowhere near its ring: across, or above it, or below it by more than the sheet can sink)
+		float m = 8.0 / zoom;
+		if (wave_amp(ph) < 0.01 || abs(e.x) > R + m || e.y < -R - m / tilt || e.y > R + (m + 99.0) / tilt) {
+			continue;
+		}
+		// (the ring's point toward this pixel, and how far the sheet sank there; for a
+		// sun twice, the second from the first, as its well bends the ring a long way)
+		for (int k = 0; k < (star ? 2 : 1); k++) {
+			vec2 u = length(e) > 1e-3 ? normalize(e) : vec2(1.0, 0.0);
+			e = vec2(p.x - b.x, p.y - b.y - sheet_sink(b.xy + R * u) * 2.2 / tilt);
+		}
+		float r = length(e);
+		vec2 u = r > 1e-3 ? e / r : vec2(1.0, 0.0);
+		float d = (r - R) * zoom * length(vec2(u.x, u.y * tilt));
+		float sg = 1.4 + 1.2 * ph;
+		// (in a beat later than the lit lines, or it lit the bottom of a sun's well as a bright lip)
+		// (a sun's fainter: its lit lines carry it too)
+		best = max(best, exp(-d * d / (sg * sg)) * wave_amp(ph) * smoothstep(0.06, 0.25, ph) * (star ? 0.28 : 0.42));
+	}
+	return best;
+}
+
 // H: how far the sky seen here is bent, px: a ring of bent light round each body
 vec2 bend(vec2 s) {
 	vec2 dfl = vec2(0.0);
@@ -135,6 +181,8 @@ void fragment() {
 		a = web(p);
 	} else if (look == 3) {
 		a = dust(p, s);
+	} else if (look == 4) {
+		a = wave_rings(p);
 	}
 	vec2 hq = (s - origin) / hole;
 	bool clear = dot(hq, hq) < 1.0;

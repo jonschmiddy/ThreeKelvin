@@ -33,6 +33,7 @@ uniform vec2 well_k = vec2(1.0);
 
 #ifdef FABRIC_A
 #include "res://shaders/map_keysafe.gdshaderinc"
+#include "res://shaders/map_wave.gdshaderinc"
 // the take drawn over the sky the key shows: A 0, D 1 (large and faint), E 2
 // (dots at the grid's points), I 3 (a slow pulse out of each body), K 4 (tinted by depth)
 uniform int look = 0;
@@ -84,13 +85,15 @@ float pulse(float x, float z) {
 	float best = 0.0;
 	for (int i = -1; i < n_wells; i++) {
 		vec4 w = i < 0 ? vec4(0.0, 0.0, star_d, star_w) : wells[i];
-		if (w.z <= 0.0) {
+		bool star = wave_star(i, star_d);
+		if (!wave_on(w, star)) {
 			continue;
 		}
-		float ph = fract(clock / 6.0 + fract(float(i + 1) * 0.381));
+		float ph = wave_ph(i, star, clock);
+		float R = wave_reach(w, star, star_w, zoom);
 		float r = length(vec2(x, z) - w.xy);
-		float ring = exp(-pow((r - ph * 5.0 * w.w) / (0.45 * w.w), 2.0));
-		best = max(best, ring * pow(1.0 - ph, 1.5) * smoothstep(0.0, 0.1, ph));
+		float ring = exp(-pow((r - ph * R) / (0.09 * R), 2.0));
+		best = max(best, ring * wave_amp(ph));
 	}
 	return best;
 }

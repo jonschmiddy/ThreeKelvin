@@ -461,7 +461,21 @@ Drawn as the grid (the fabric's mesh, `map_fabric_a`'s `look`):
   so it never gets busy, and its wells 1.6 times deeper and twice as wide.
 - E, dots: only the grid's points, a pixel and a short arm each way.
 - I, it breathes: a faint grid that a slow ring of light rolls out of each
-  body through, one every six seconds, each body on its own beat.
+  body through, each body on its own beat (`map_wave.gdshaderinc`). A sun's
+  comes every six seconds and rolls five well widths out. A planet's or a
+  giant's comes every seven to ten seconds and rolls 4.5 well widths out,
+  never under 110 plane units. Below zoom 0.5 every world's reach grows by the
+  same factor, so a rock's still reads far out. It is capped at three
+  quarters of the sun's: a giant's is bigger than a rock's, and a sun's is the
+  biggest. Stations and wrecks have none. The grid near a small world has too
+  few lines to carry its ring (Jon, Dec 11: "Do planets get these?"; in the
+  film only the sun's showed). So every body's ring is also drawn whole, soft
+  and faint (a sun's fainter, its lines carry it too), in the sky pass over
+  the grid. It is drawn on the sunk sheet where the lit lines are, so for a
+  sun the two are one ring, and it fades in a beat after them. A `BackBufferCopy` before that pass lets it see the grid's
+  lines, which it otherwise wrote over. Where rings meet, the brighter one
+  shows and the two never add, so a sun and a world firing together cannot
+  flash.
 - K, depth by colour: steel on the flat, amber down a well, hot at its bottom.
 
 Drawn as a pass of their own over the map where the fabric would be, on the
