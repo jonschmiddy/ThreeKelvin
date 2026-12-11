@@ -229,4 +229,40 @@ ellipticals) or young (blue spirals), how many pairs merging, how many far red
 specks, a big near galaxy up front or none (face-on spiral, edge-on with its
 dust lane, giant elliptical), and in some runs the light of the galaxies
 behind the rich clusters bent into blue arcs.
+
+A FIX OR THREE (Jon on round 4's twelve runs): the chart's big near galaxy
+fades out as it reaches the side panel or the bars (where it stands on the
+screen now: run 12's sat under the panel); a system's map has the cloud it
+sits by in view (its cell's site moved there), one system in ten quiet
+(four of twelve maps were near empty); pillars and dust lanes are darker gas
+with a lit edge, never cut to black (run 2's read as shards).
+
+DEPTH, THREE IDEAS FOR JON TO PICK (Dec 10, on round 4: "the objects in the
+back seem flat... is the depth? Is there parallax?"), each on alone by
+`-- fielddepth=A|B|C|all` (`FieldZoom.depth`, `fz_depth`), off by default
+until he picks:
+
+- A, parallax in the zoom. On a hop each layer zooms at its own rate
+  (`fzSL`, `FZ_A`, `NEB_A`, `GAL_A`): the near stars ahead of the hop, the
+  mid less, the haze and band a little behind, the clouds more, the
+  galaxies most (the big near one less, `FG_A`); how far ahead (`fz_lead`)
+  is a sine of the hop's progress,
+  so it is none at either end and each distance at rest is round 4's, on
+  the same clock and about the same centre (`fz_p`).
+- B, parallax when the view moves. Each layer slides by its own clearly
+  spread share of the pan (`fzF`, `FZ_B`): near stars 0.75, mid 0.45, deep
+  0.25, the band 0.3, clouds 0.15, haze 0.1, the chart's big near galaxy
+  0.12 (`FG_B`), the rest of the galaxies 0.02 and the farthest specks none
+  (round 4: 0.02 to 0.2; at half these the first films showed no
+  difference, the map's own things at 1 still swamping it). Still when the
+  camera is still.
+- C, depth in the things. A glowing cloud is lit on the side toward its
+  young star, darker in its core and brightest at its rim; some dust sits
+  in front of the stars and hides them, some behind; far clouds and small
+  galaxies are fainter and a little bluer; the brightest near stars are
+  brighter with a one-block cross (`fzCross`); the big galaxies fall off
+  softly from a bright core in dithered steps. Its brighter stars changed
+  LOCAL's picture enough that the palette cut lost its own near-black and
+  the void fell to the sun's darkest brown on every screen, so under C the
+  near-black goes into the palette as an extra (`LocalSky._build_palette`).
 ```

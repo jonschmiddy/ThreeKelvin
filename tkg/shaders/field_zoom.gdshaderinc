@@ -19,16 +19,49 @@ uniform float fz_band = 1.0;
 // run's galaxy seed, so every run's sky differs and stays the same all run (and
 // for every co-op peer and film of it)
 uniform float fz_run = 0.0;
+// DEPTH (Jon, Dec 10: "the objects in the back seem flat... is the depth? Is
+// there parallax?"), three ideas switched alone by `-- fielddepth=A|B|C|all`
+// (`FieldZoom.depth`): 1 A, each layer zooms at its own rate on a hop; 2 B,
+// each slides at a clearly different rate as the view moves; 4 C, depth drawn
+// into the things themselves. 0 is round 4.
+uniform int fz_depth = 0;
+// A: the hop's centre (px from the frame's centre) and how far its near layers
+// lead it (in steps: + out, - in; 0 at rest, so every distance at rest is round 4's)
+uniform vec2 fz_p = vec2(0.0);
+uniform float fz_lead = 0.0;
 
 // the step between the field's three depths of stars (cells 11, 24, 52 px)
 const float FZ_Q = 2.2;
 // a depth fades out over this much of a step below the deepest's size
 const float FZ_FADE = 1.0;
 
+// A: a layer's own scale at depth `a` (near +, far -): ahead of the hop's own
+// for the near ones, behind it for the far, the hop's at rest
+float fzSL(float a) {
+	return (fz_depth & 1) != 0 ? fz_s * pow(sqrt(max(fz_deep, 1.0)), a * fz_lead) : fz_s;
+}
+
+// B: a layer's slide, today's `f` or its own clearly spread one `fb`
+float fzF(float f, float fb) {
+	return (fz_depth & 2) != 0 ? fb : f;
+}
+
+// a point of the layer at depth `a` sliding `f` of the pan, in the zoomed
+// field (A: zoomed at its own rate about the hop's centre)
+vec2 fzAtL(vec2 sp, float f, float a) {
+	vec2 q = sp - u_skyPan * f;
+	return (q - fz_p) * fzSL(a) + fz_p * fz_s + fz_b + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
+}
+
 // a point of the layer sliding `f` of the pan, in the zoomed field
 vec2 fzAt(vec2 sp, float f) {
 	return (sp - u_skyPan * f) * fz_s + fz_b + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
 }
+
+// each layer's depth for A and its slide for B: deep, mid and near stars, the
+// haze, the band, the map's clouds, the chart's galaxies
+const float FZ_A[3] = float[3](0.0, 0.35, 0.7);
+const float FZ_B[3] = float[3](0.25, 0.45, 0.75);
 
 // the run's own randoms, by `salt`
 vec3 fzRun(int salt) {
@@ -65,7 +98,8 @@ float fzK(int l, float y) {
 // block a star at every scale (the block is `2 fz_s` world px wide). Out to
 // the chart all but its brightest few fade with the neighbourhood.
 vec3 fzStar(vec2 sp, int l) {
-	float u = float(l) - log(fz_s) / log(FZ_Q);
+	float sl = fzSL(FZ_A[l]);
+	float u = float(l) - log(sl) / log(FZ_Q);
 	float w = smoothstep(-FZ_FADE, 0.0, u);
 	if (w <= 0.0) {
 		return vec3(0.0);
@@ -75,7 +109,7 @@ vec3 fzStar(vec2 sp, int l) {
 	float prob = l == 0 ? 0.16 : (l == 1 ? 0.22 : 0.3);
 	// (each system its own: denser or sparser)
 	vec3 sv = fzSys(11);
-	vec4 s = kitStar(fzAt(sp, f), 2.0 * fz_s, cell, prob * mix(0.65, 1.4, sv.x), 41 + l * 23);
+	vec4 s = kitStar(fzAtL(sp, fzF(f, FZ_B[l]), FZ_A[l]), 2.0 * sl, cell, prob * mix(0.65, 1.4, sv.x), 41 + l * 23);
 	// (no warm or cool system: a star's colour moved, or its warm or cool ones
 	// thinned, and RADIANT's LOCAL no longer drew the field's stars, FieldEdgeTest)
 	if (s.x < 0.5) {
@@ -85,6 +119,10 @@ vec3 fzStar(vec2 sp, int l) {
 	int i = min(int(floor(uc)), 1);
 	float k = mix(fzK(i, s.y), fzK(i + 1, s.y), clamp(uc - float(i), 0.0, 1.0));
 	w *= mix(s.y > 0.8 ? 0.8 : 0.0, 1.0, fzNear());
+	// (C: the brightest near ones brighter still, a small cross round them: `fzCross`)
+	if ((fz_depth & 4) != 0 && l == 2 && s.y > 0.94) {
+		k *= 1.6;
+	}
 	return kitStarTint(s.z) * k * w;
 }
 
@@ -95,12 +133,13 @@ vec3 fzCluster(vec2 sp) {
 	if (h.z > 0.3) {
 		return vec3(0.0);
 	}
-	float u = 2.0 - log(fz_s) / log(FZ_Q);
+	float sl = fzSL(FZ_A[2]);
+	float u = 2.0 - log(sl) / log(FZ_Q);
 	float w = smoothstep(-FZ_FADE, 0.0, u) * fzNear();
 	if (w <= 0.0) {
 		return vec3(0.0);
 	}
-	vec2 q = fzAt(sp, 0.2);
+	vec2 q = fzAtL(sp, fzF(0.2, FZ_B[2]), FZ_A[2]);
 	vec2 c = (h.xy - 0.5) * vec2(640.0, 340.0) + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
 	float r = mix(60.0, 120.0, fzSys(29).x);
 	vec2 d = q - c;
@@ -108,7 +147,7 @@ vec3 fzCluster(vec2 sp) {
 	if (p < 0.02) {
 		return vec3(0.0);
 	}
-	vec4 s = kitStar(q, 2.0 * fz_s, 15.0, p, 151);
+	vec4 s = kitStar(q, 2.0 * sl, 15.0, p, 151);
 	if (s.x < 0.5) {
 		return vec3(0.0);
 	}
@@ -120,13 +159,49 @@ vec3 fzCluster(vec2 sp) {
 	return kitStarTint(0.6 + 0.4 * s.z) * k * w;
 }
 
+// C: A SMALL CROSS ROUND THE BRIGHTEST NEAR STARS, an arm a block each way
+// (the near depth's own stars, as `kitStar` lays them)
+vec3 fzCross(vec2 sp) {
+	float sl = fzSL(FZ_A[2]);
+	float u = 2.0 - log(sl) / log(FZ_Q);
+	float w = smoothstep(-FZ_FADE, 0.0, u) * fzNear();
+	if (w <= 0.0) {
+		return vec3(0.0);
+	}
+	vec2 q = fzAtL(sp, fzF(0.2, FZ_B[2]), FZ_A[2]);
+	float blk = 2.0 * sl;
+	float prob = 0.3 * mix(0.65, 1.4, fzSys(11).x);
+	int seed = 41 + 2 * 23;
+	ivec2 c0 = ivec2(floor(q / 52.0));
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			ivec2 c = c0 + ivec2(i, j);
+			vec3 h = kitHash3(c + ivec2(seed * 7919, seed * 3571));
+			if (h.z > prob) {
+				continue;
+			}
+			vec2 d = abs(q - (vec2(c) + h.xy) * 52.0) / blk;
+			if (d.x <= 0.5 && d.y <= 0.5) {
+				continue;
+			}
+			if ((d.x <= 1.5 && d.y <= 0.5) || (d.y <= 1.5 && d.x <= 0.5)) {
+				vec3 g = kitHash3(c + ivec2(seed * 131 + 17, seed * 977 + 5));
+				if (g.x > 0.94) {
+					return kitStarTint(g.y) * fzK(2, g.x) * 0.22 * w;
+				}
+			}
+		}
+	}
+	return vec3(0.0);
+}
+
 // all of it as linear light, zoomed: the neighbourhood's faint haze and stars (the
 // map's clouds and the chart's galaxies are drawn after the palette: `field_deep.gdshader`)
 vec3 fzLight(vec2 sp, float starsSeen) {
 	if (u_bgOn < 0.5) {
 		return vec3(0.0);
 	}
-	vec2 nq = fzAt(sp, BG_F_NEB) / 420.0;
+	vec2 nq = fzAtL(sp, fzF(BG_F_NEB, 0.1), -0.15) / 420.0;
 	float n = 0.5 + 0.5 * kitFbm2(nq + vec2(3.1, 7.7), 4);
 	float m = smoothstep(0.62, 0.92, n);
 	float hue = 0.5 + 0.5 * kitSnoise2(nq * 0.7 + vec2(11.0, 2.0));
@@ -136,6 +211,9 @@ vec3 fzLight(vec2 sp, float starsSeen) {
 			c += fzStar(sp, l);
 		}
 		c += fzCluster(sp);
+		if ((fz_depth & 4) != 0) {
+			c += fzCross(sp);
+		}
 	}
 	return c;
 }

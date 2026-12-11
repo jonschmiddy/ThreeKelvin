@@ -41,7 +41,7 @@ void fragment() {
 	float bk = fz_on ? fz_band * fzNear() : 1.0;
 	if (band_w > 0.0 && bk > 0.0) {
 		// (sliding with the mid stars' depth; zoomed, its stars fade as the deep ones do)
-		vec2 q = fz_on ? (sp - u_skyPan * 0.10) * fz_s + fz_b : sp - u_skyPan * 0.10;
+		vec2 q = fz_on ? fzAtL(sp, fzF(0.10, 0.3), -0.1) - vec2(u_skySeed * 37.0, u_skySeed * 11.0) : sp - u_skyPan * 0.10;
 		// (zoomed, each system's band its own in a run: its own lie and brightness)
 		vec3 bv = fz_on ? fzSys(37) : vec3(0.5, 0.5, 0.5);
 		float ba = (bv.x - 0.5) * 2.4;
@@ -50,8 +50,8 @@ void fragment() {
 		float d = dot(q, bn) - band_off;
 		float w = exp(-d * d / (band_w * band_w));
 		float lump = 0.6 + 0.4 * kitFbm2(q / 260.0 + vec2(u_skySeed, 3.0), 3);
-		float bw = fz_on ? smoothstep(-FZ_FADE, 0.0, -log(fz_s) / log(FZ_Q)) : 1.0;
-		vec4 s = bw > 0.0 ? kitStar(fz_on ? fzAt(sp, 0.10) : bgAt(sp, 0.10), 2.0 * (fz_on ? fz_s : 1.0), 6.0, 0.28 * w * lump, 97) : vec4(0.0);
+		float bw = fz_on ? smoothstep(-FZ_FADE, 0.0, -log(fzSL(-0.1)) / log(FZ_Q)) : 1.0;
+		vec4 s = bw > 0.0 ? kitStar(fz_on ? fzAtL(sp, fzF(0.10, 0.3), -0.1) : bgAt(sp, 0.10), 2.0 * (fz_on ? fzSL(-0.1) : 1.0), 6.0, 0.28 * w * lump, 97) : vec4(0.0);
 		if (s.x > 0.5) {
 			c += kitStarTint(s.z) * (0.006 + 0.02 * s.y * s.y) * bw * bk;
 		}

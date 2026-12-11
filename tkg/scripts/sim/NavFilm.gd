@@ -416,6 +416,9 @@ func _run() -> void:
 				if k < 0:
 					Run.at = n.index
 					break
+	# (`skyseed=N`: the sky of run seed N in place of this run's, `FieldZoom.seed_override`)
+	if Harness.arg("skyseed", "") != "":
+		FieldZoom.seed_override = int(Harness.arg("skyseed", ""))
 	Sig.screen_changed.connect(func() -> void: _mark("screen", {screen = _scr(Router.current)}))
 	var sys := Run.at
 	_park(sys)
@@ -439,6 +442,8 @@ func _run() -> void:
 			await _reel_skies()
 		"tour":
 			await _reel_tour()
+		"parallax":
+			await _reel_parallax()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -585,6 +590,24 @@ func _reel_tour() -> void:
 		await _depth_hop("SECTOR", "C_M_tab")
 		await _depth_hop("LOCAL", "M_L_tab")
 	FieldZoom.seed_override = -1
+
+
+## DEPTH (Jon: "is the depth? Is there parallax?"): LOCAL, the map with a slow
+## drag there and back, the chart the same, and home; a still of each at rest.
+## Run once a `fielddepth=` for films side by side (the same frames each time).
+func _reel_parallax() -> void:
+	_measuring = true
+	await _still("local")
+	await _depth_hop("SECTOR", "L_M_tab")
+	await _still("map")
+	await _drag(Vector2(380, 300), Vector2(200, 250), 2.4, "drag_map")
+	await _drag(Vector2(200, 250), Vector2(380, 300), 2.4, "drag_map_back")
+	await _depth_hop("STARCHART", "M_C_tab")
+	await _still("chart")
+	await _drag(Vector2(420, 300), Vector2(240, 350), 2.4, "drag_chart")
+	await _drag(Vector2(240, 350), Vector2(420, 300), 2.4, "drag_chart_back")
+	await _depth_hop("SECTOR", "C_M_tab")
+	await _depth_hop("LOCAL", "M_L_tab")
 
 
 ## The sky of run seed `seed`, drawn, as a still.

@@ -1494,6 +1494,10 @@ func _build_palette() -> void:
 	var img := _scene.get_texture().get_image()
 	var cloud := _neb_mat != null
 	var extra := PackedVector3Array()
+	if FieldZoom.depth & 4:
+		# (depth C's brighter near stars pushed the cut's own near-black out, and
+		# the void went to the sun's darkest brown: kept)
+		extra.append(Vector3(4, 4, 12) / 255.0)
 	if not cloud:
 		for gt: Vector3 in SkyGalaxiesS.TONES:
 			extra.append(gt)

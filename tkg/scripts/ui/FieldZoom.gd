@@ -13,6 +13,12 @@ static var step := _step_arg()
 static var band := not ("fieldband=off" in OS.get_cmdline_user_args())
 ## the sky's own seed in place of the run's (films and contact sheets of many runs), or -1
 static var seed_override := -1
+## DEPTH, three ideas for Jon to pick (Dec 10: "the objects in the back seem flat... is the
+## depth? Is there parallax?"): `-- fielddepth=A|B|C|all|off`, any mix (`AB`); bits A 1, B 2, C 4
+static var depth := _depth_arg()
+## A: how far the hop's near layers lead it now (steps, 0 at rest) and the hop's centre
+static var lead := 0.0
+static var centre := Vector2.ZERO
 
 ## the field it zooms (`NavField`, its parent)
 var field: NavField = null
@@ -35,7 +41,7 @@ const DEEP := preload("res://shaders/field_deep.gdshader")
 ## what the deep layer takes from its far sky
 ## PAINTED's band memory (`SectorPainted.HOLD`)
 const SectorPaintedS := preload("res://scripts/ui/sysmap/SectorPainted.gd")
-const DEEP_KEYS: Array[String] = ["fz_on", "fz_s", "fz_b", "fz_deep", "fz_run", "u_skyPan", "u_skySeed", "u_bgOn"]
+const DEEP_KEYS: Array[String] = ["fz_on", "fz_s", "fz_b", "fz_deep", "fz_run", "fz_depth", "fz_lead", "fz_p", "u_skyPan", "u_skySeed", "u_bgOn"]
 
 
 static func _step_arg() -> float:
@@ -47,6 +53,16 @@ static func _step_arg() -> float:
 			if v.is_valid_float():
 				return maxf(float(v), 1.0)
 	return STEP
+
+
+static func _depth_arg() -> int:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("fielddepth="):
+			var v := a.get_slice("=", 1).to_upper()
+			if v == "ALL":
+				return 7
+			return (1 if "A" in v else 0) | (2 if "B" in v else 0) | (4 if "C" in v else 0)
+	return 0
 
 
 ## Whether the field zooms now: in every style, unless switched off.
@@ -82,6 +98,7 @@ func _follow() -> void:
 	if ZoomLadder.busy() and lad != null and lad.r_old >= ZoomLadder.CHART and lad.r_old <= ZoomLadder.LOCAL \
 			and lad.r_new >= ZoomLadder.CHART and lad.r_new <= ZoomLadder.LOCAL:
 		cz = lad.calm_zoom()
+	lead = 0.0
 	if cz.z < 0.0:
 		_hop = ""
 		var r := ZoomLadder.rank_of(Router.current)
@@ -103,6 +120,9 @@ func _follow() -> void:
 		return
 	var k := clampf((cz.z - _e0) / (1.0 - _e0), 0.0, 1.0)
 	z = lerpf(_z0, float(ZoomLadder.LOCAL - lad.r_new), k)
+	# (A: the near layers ahead of the hop and the far behind, most mid-hop, none at either end)
+	lead = (float(ZoomLadder.LOCAL - lad.r_new) - _z0) * sin(PI * k)
+	centre = p
 	# (the world point under your ship stays under it: the camera's zoom; into LOCAL
 	# it eases to where LOCAL's sky always stands, b 0, so LOCAL's sky is always its own)
 	var w := _w
@@ -145,8 +165,10 @@ static func sky_on(sky: Node, s: float, at: Vector2) -> void:
 		# zooms trails its old place: no hold while it zooms)
 		var moved: bool = ms.get_shader_parameter("fz_s") != s or ms.get_shader_parameter("fz_b") != at
 		ms.set_shader_parameter("hold", 0.0 if moved else SectorPaintedS.HOLD)
-		ms.set_shader_parameter("fz_s", s)
-		ms.set_shader_parameter("fz_b", at)
+		# (A: the band at its own depth, as `local_far`'s, about the hop's centre)
+		var sl := s * pow(step, -0.1 * lead) if depth & 1 else s
+		ms.set_shader_parameter("fz_s", sl)
+		ms.set_shader_parameter("fz_b", at + centre * (s - sl))
 		# (as `fzNear`: whole to the map, gone by the chart)
 		var steps := log(s) / log(step) if step > 1.0 else 0.0
 		ms.set_shader_parameter("band_k", 1.0 - smoothstep(1.0, 2.0, steps) if band else 0.0)
@@ -160,6 +182,9 @@ static func set_on(m: ShaderMaterial, s: float, at: Vector2) -> void:
 	m.set_shader_parameter("fz_deep", step * step)
 	m.set_shader_parameter("fz_band", 1.0 if band else 0.0)
 	m.set_shader_parameter("fz_run", sky_seed())
+	m.set_shader_parameter("fz_depth", depth)
+	m.set_shader_parameter("fz_lead", lead)
+	m.set_shader_parameter("fz_p", centre)
 
 
 ## THE RUN'S OWN SKY (Jon, Dec 10: "I want it to be different every time"): the

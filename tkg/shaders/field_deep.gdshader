@@ -63,6 +63,14 @@ const float FG_CELL = 820.0;
 
 // THE MAP'S CLOUDS (world px): one site a cell at most
 const float NEB_CELL = 1100.0;
+// the clouds' and the galaxies' depth for A (`fzSL`) and slide for B (`fzF`)
+const float NEB_A = -0.35;
+const float NEB_B = 0.15;
+const float GAL_A = -0.6;
+const float GAL_B = 0.02;
+// the big near galaxy up front: zooms and slides ahead of the rest
+const float FG_A = -0.25;
+const float FG_B = 0.12;
 
 // one galaxy's light at d (px from its centre, chart px) of kind `t`, size
 // `sz` (px), turned `an`, its own randoms `g`: (light 0..1, core 0..1)
@@ -111,17 +119,21 @@ vec2 galShape(vec2 d, int t, float sz, float an, vec3 g) {
 
 // one galaxy at `ctr`, kept if it is the brightest here yet: `best` is
 // (step 0..4, ramp 0 warm 1 white 2 blue, core)
-vec3 galInto(vec3 best, vec2 q, vec2 ctr, int t, float sz, vec3 g, float lit, float ramp) {
+// (C, `dd` its dither: a big one's light falls off softly from a bright core,
+// in dithered steps, never a flat disc; a small one's z is minus how far off it is)
+vec3 galInto(vec3 best, vec2 q, vec2 ctr, int t, float sz, vec3 g, float lit, float ramp, float dd) {
 	vec2 d = q - ctr;
 	if (dot(d, d) > 4.0 * sz * sz + 4.0) {
 		return best;
 	}
 	vec2 s = galShape(d, t, sz, g.y * KIT_TAU, g);
-	float st = floor(s.x * lit * 4.0 + 0.45);
+	bool dc = (fz_depth & 4) != 0;
+	float far = dc ? clamp((6.0 - sz) / 3.0, 0.0, 1.0) : 0.0;
+	float st = dc && sz > 9.0 ? floor(pow(s.x, 0.7) * lit * 4.0 + 0.3 + dd) : floor(s.x * lit * mix(1.0, 0.75, far) * 4.0 + 0.45);
 	if (st <= best.x) {
 		return best;
 	}
-	return vec3(min(st, 4.0), ramp, sz > 9.0 ? s.y * lit : 0.0);
+	return vec3(min(st, 4.0), ramp, sz > 9.0 ? s.y * lit : -far);
 }
 
 // the empty voids (0) and the rest (1)
@@ -138,23 +150,29 @@ float deepFil(vec2 q) {
 
 // a young star at `at` (a block, its cross): 9 the block, 4 the cross, else 0
 float youngStar(vec2 nq, vec2 at, bool cross) {
-	vec2 o = abs(nq - at) / fz_s;
+	vec2 o = abs(nq - at) / fzSL(NEB_A);
 	if (o.x <= 1.0 && o.y <= 1.0) {
 		return 9.0;
 	}
 	return cross && ((o.x <= 1.0 && o.y <= 3.0) || (o.y <= 1.0 && o.x <= 3.0)) ? 4.0 : 0.0;
 }
 
-// THE MAP'S CLOUDS at sp: (step 0..4, or 9 a young star; its ramp), and how
-// much a dark cloud dims the sky behind (`dark`)
-vec2 clouds(vec2 sp, ivec2 blk, out float dark) {
+// THE MAP'S CLOUDS at sp: (step 0..4, or 9 a young star; its ramp), how much a
+// dark cloud dims the sky behind (`dark`), and (C) how far off the cloud is (`far`)
+vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 	dark = 0.0;
-	// a system's own in this run: how rich its stretch is, where it sits
+	far = 0.0;
+	bool dc = (fz_depth & 4) != 0;
+	// a system's own in this run: how rich its stretch is, where it sits (one in
+	// ten quiet; the rest with clouds in view: Jon saw four near-empty maps in twelve)
 	vec3 sys = fzSys(4049);
 	float rich = sys.z;
-	float nebp = mix(0.5, 0.95, rich);
+	float nebp = rich < 0.1 ? 0.3 : mix(0.68, 0.97, rich);
 	ivec2 pair = PAIRS[int(fzRun(13).x * 8.0) % 8];
-	vec2 nq = fzAt(sp, BG_F_NEB) + (sys.xy - 0.5) * 40000.0;
+	vec2 nq = fzAtL(sp, fzF(BG_F_NEB, NEB_B), NEB_A) + (sys.xy - 0.5) * 40000.0;
+	// (the cloud the system sits by, in view of its map: its cell's site moved there)
+	vec2 home = vec2(u_skySeed * 37.0, u_skySeed * 11.0) + (sys.xy - 0.5) * 40000.0 + (fzSys(4051).xy - 0.5) * vec2(700.0, 400.0);
+	ivec2 hc = rich < 0.1 ? ivec2(-999999) : ivec2(floor(home / NEB_CELL));
 	float dith = (kitBayer4(blk) - 0.5) * 0.3;
 	float best = 0.0;
 	float ramp = 0.0;
@@ -163,12 +181,12 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark) {
 		for (int i = -1; i <= 1; i++) {
 			ivec2 c = c0 + ivec2(i, j);
 			vec3 h = kitHash3(c + ivec2(613, 1931));
-			if (h.z > nebp) {
+			if (h.z > nebp && c != hc) {
 				continue;
 			}
 			vec3 g = kitHash3(c + ivec2(4271, 77));
 			vec3 k = kitHash3(c + ivec2(97, 5003));
-			vec2 ctr = (vec2(c) + 0.15 + 0.7 * h.xy) * NEB_CELL;
+			vec2 ctr = c == hc ? home : (vec2(c) + 0.15 + 0.7 * h.xy) * NEB_CELL;
 			float rad = mix(300.0, 560.0, g.x);
 			float str = mix(1.0, 1.4, k.y);
 			vec2 d = nq - ctr;
@@ -197,23 +215,26 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark) {
 			float l = 0.0;
 			float l2 = 0.0;
 			float st = 0.0;
+			float dk0 = dark;
 			if (kd == 0 || kd == 3) {
 				float fil = pow(1.0 - abs(kitSnoise2(pw * 1.6 + vec2(3.0, 1.0))), 6.0);
 				l = env * (mix(0.3, 1.0, smoothstep(0.25, 0.8, body)) * (0.4 + 0.6 * env) + fil * 0.35);
 				if (kd == 0 && g.z > 0.4) {
 					// a dark lane across it, dimming the stars behind
-					float lane = smoothstep(g.z > 0.75 ? 0.78 : 0.86, 0.96, 1.0 - abs(kitSnoise2(p * 0.3 + vec2(9.0, 4.0))));
-					dark = max(dark, floor(lane * clamp(l * br * 3.0, 0.0, 1.0) * 2.0 + dith) * 0.2);
-					l *= 1.0 - 0.9 * lane;
+					// (darker gas, never a black cut: at 0.9 lanes and pillars read as shards)
+					float lane = smoothstep(g.z > 0.75 ? 0.8 : 0.87, 0.97, 1.0 - abs(kitSnoise2(p * 0.3 + vec2(9.0, 4.0))));
+					dark = max(dark, floor(lane * clamp(l * br * 3.0, 0.0, 1.0) * 2.0 + dith) * 0.15);
+					l *= 1.0 - 0.6 * lane;
 				}
 				if (kd == 3) {
 					// pillars rising into it, dark, lit at their edges
-					float col = kitSnoise2(vec2(e.x * 2.6, 0.0) + g.xy * 9.0) + 0.15 * kitSnoise2(pw * 2.0);
-					float tip = -0.15 + 0.55 * (0.5 + 0.5 * kitSnoise2(vec2(e.x * 4.0, 7.0) + g.yx * 5.0));
-					float m = smoothstep(0.3, 0.42, col) * (1.0 - smoothstep(tip - 0.06, tip + 0.06, e.y));
+					// (broad and soft, darker gas with a lit edge: narrow and cut out of the
+					// cloud to black they read as shards, Jon's run 2)
+					float col = kitSnoise2(vec2(e.x * 1.5, 0.0) + g.xy * 9.0) + 0.25 * kitSnoise2(pw * 1.5);
+					float tip = -0.15 + 0.55 * (0.5 + 0.5 * kitSnoise2(vec2(e.x * 2.5, 7.0) + g.yx * 5.0));
+					float m = smoothstep(0.15, 0.5, col) * (1.0 - smoothstep(tip - 0.15, tip + 0.15, e.y));
 					float rim = smoothstep(0.1, 0.45, m) * (1.0 - smoothstep(0.55, 0.9, m));
-					dark = max(dark, floor(m * env * 2.0 + dith) * 0.25);
-					l *= 1.0 - 0.95 * m;
+					l *= 1.0 - 0.45 * m;
 					l2 = rim * env * 0.9;
 				} else {
 					// its hot heart in the other colour
@@ -253,6 +274,28 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark) {
 					st = max(st, youngStar(nq, at, yh.z > 0.55));
 				}
 			}
+			float farc = dc ? 1.0 - g.x : 0.0;
+			if (dc) {
+				// C: lit on the side toward its brightest star (where its young star is),
+				// darker in its core, brightest at its rim; dust in front of the stars
+				// hides them, dust behind them does not; the far ones fainter
+				// (its edge and core by its own light, not a circle: the gas is ragged)
+				if (kd == 0 || kd == 3 || kd == 5) {
+					vec2 ld = normalize(kitHash3(c + ivec2(7, 211)).xy - 0.5 + vec2(0.001));
+					float side = 0.5 + 0.5 * dot(d / max(length(d), 1e-3), ld);
+					// (lit, its outer step brighter on the star's side; never grown past
+					// its own outline, or faint gas came in as flat pale blobs)
+					float v = l * br;
+					float edge = smoothstep(0.2, 0.3, v) * (1.0 - smoothstep(0.4, 0.6, v));
+					float core = smoothstep(0.5, 0.9, v);
+					float l0 = l;
+					l *= (0.65 + 0.7 * side) * (1.0 - 0.3 * core) * (1.0 + 0.6 * edge * side);
+					l = v * 4.0 + dith < 1.0 ? min(l, l0) : l;
+					l2 *= 0.8 + 0.4 * side;
+				}
+				dark = fract(g.z * 13.1) > 0.45 ? max(dk0, min(dark * 1.7, 0.8)) : dk0;
+				br *= mix(1.0, 0.8, farc);
+			}
 			float s1 = floor(l * br * 4.0 + dith);
 			float s2 = floor(l2 * br * 4.0 + dith);
 			// a bright young star or two in the brightest glowing ones
@@ -271,12 +314,15 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark) {
 			if (st > 0.0 && st > max(s1, s2) && st > best) {
 				best = st;
 				ramp = kd == 5 ? 2.0 : rb;
+				far = farc;
 			} else if (s2 >= s1 && s2 > best) {
 				best = s2;
 				ramp = rb;
+				far = farc;
 			} else if (s1 > best) {
 				best = s1;
 				ramp = ra;
+				far = farc;
 			}
 		}
 	}
@@ -297,7 +343,9 @@ vec3 deepField(vec2 sp) {
 	float merge = mix(0.02, 0.15, r5.z);
 	float fgp = r7.x < 0.35 ? 0.0 : mix(0.45, 0.9, r7.y);
 	bool lens = fzRun(9).x < 0.4;
-	vec2 q = fzAt(sp, BG_F_GAL) / fz_deep + vec2(911.0, 377.0) + r3.xy * 6000.0;
+	vec2 off = vec2(911.0, 377.0) + r3.xy * 6000.0;
+	vec2 q = fzAtL(sp, fzF(BG_F_GAL, GAL_B), GAL_A) / fz_deep + off;
+	float dd = (fz_depth & 4) != 0 ? (kitBayer4(ivec2(floor((sp + vec2(480.0, 270.0)) * 0.5))) - 0.5) * 0.5 : 0.0;
 	// the clumps near here: clusters (centre, radius, richness), groups (centre, radius, peak)
 	vec4 cl[9];
 	int ncl = 0;
@@ -369,7 +417,7 @@ vec3 deepField(vec2 sp) {
 				float blue = mix(0.9, 0.45, age);
 				float ramp = t == 0 || t == 4 ? (hue < 0.8 ? 0.0 : 1.0) : (t == 2 ? (hue < 0.6 ? 1.0 : 2.0) : (hue < blue ? 2.0 : 1.0));
 				float lit = mix(0.42, 0.82, fract(h.z * 29.0 + g.y)) + 0.08 * crowd;
-				best = galInto(best, q, ctr, t, sz, g, lit, ramp);
+				best = galInto(best, q, ctr, t, sz, g, lit, ramp, dd);
 			}
 		}
 	}
@@ -377,7 +425,7 @@ vec3 deepField(vec2 sp) {
 	// lensing run, the light of the galaxies behind bent into arcs
 	for (int n = 0; n < ncl; n++) {
 		vec3 g = kitHash3(ivec2(cl[n].xy) + ivec2(19, 23));
-		best = galInto(best, q, cl[n].xy + (g.xy - 0.5) * 10.0, 0, mix(15.0, 21.0, g.z) * cl[n].w, g, 0.95, 0.0);
+		best = galInto(best, q, cl[n].xy + (g.xy - 0.5) * 10.0, 0, mix(15.0, 21.0, g.z) * cl[n].w, g, 0.95, 0.0, dd);
 		if (lens && cl[n].w > 0.9) {
 			vec2 v = q - cl[n].xy;
 			float re = cl[n].z * 0.42;
@@ -394,12 +442,13 @@ vec3 deepField(vec2 sp) {
 	for (int n = 0; n < ngr; n++) {
 		vec3 g = kitHash3(ivec2(gr[n].xy) + ivec2(71, 5));
 		int t = g.z < 0.45 ? 0 : (g.z < 0.8 ? 1 : 2);
-		best = galInto(best, q, gr[n].xy + (g.xy - 0.5) * 16.0, t, mix(8.0, 12.0, g.x), g, 0.85, t == 0 ? 0.0 : (t == 1 ? 2.0 : 1.0));
+		best = galInto(best, q, gr[n].xy + (g.xy - 0.5) * 16.0, t, mix(8.0, 12.0, g.x), g, 0.85, t == 0 ? 0.0 : (t == 1 ? 2.0 : 1.0), dd);
 	}
 	// now and then a big near one up front: a face-on spiral, an edge-on split
 	// by its dust, or a giant elliptical
 	if (fgp > 0.0) {
-		ivec2 n0 = ivec2(floor(q / FG_CELL));
+		vec2 qf = fzAtL(sp, fzF(BG_F_GAL, FG_B), FG_A) / fz_deep + off;
+		ivec2 n0 = ivec2(floor(qf / FG_CELL));
 		for (int j = -1; j <= 1; j++) {
 			for (int i = -1; i <= 1; i++) {
 				ivec2 c = n0 + ivec2(i, j);
@@ -410,13 +459,22 @@ vec3 deepField(vec2 sp) {
 				vec3 g = kitHash3(c + ivec2(409, 29));
 				vec2 ctr = (vec2(c) + 0.2 + 0.6 * h.xy) * FG_CELL;
 				int t = g.z < 0.45 ? 1 : (g.z < 0.75 ? 2 : 0);
-				best = galInto(best, q, ctr, t, mix(38.0, 56.0, g.x), g, 0.95, t == 1 ? 2.0 : (t == 2 ? 1.0 : 0.0));
+				float sz = mix(38.0, 56.0, g.x);
+				// (never under the chart's side panel or its bars: where it stands on
+				// the screen now, faded out as it reaches them; Jon's run 12 hid it there)
+				vec2 at = ((ctr - off) * fz_deep - fz_b - vec2(u_skySeed * 37.0, u_skySeed * 11.0) - fz_p * fz_s) / fzSL(FG_A) + fz_p + u_skyPan * fzF(BG_F_GAL, FG_B);
+				float rs = 1.2 * sz * fz_deep / fzSL(FG_A);
+				float open = (1.0 - smoothstep(150.0, 200.0, at.x + rs)) * smoothstep(-235.0, -195.0, at.y - rs) * (1.0 - smoothstep(195.0, 235.0, at.y + rs));
+				if (open <= 0.02) {
+					continue;
+				}
+				best = galInto(best, qf, ctr, t, sz, g, 0.95 * open, t == 1 ? 2.0 : (t == 2 ? 1.0 : 0.0), dd);
 			}
 		}
 	}
 	if (best.x < 1.0 && deepVoid(q) > 0.4) {
 		// the farthest: faint red specks, a block each, none in the voids
-		vec4 k = kitStar(q, 2.0 * fz_s / fz_deep, 23.0, mix(0.025, 0.12, r5.y), 211);
+		vec4 k = kitStar(fzAtL(sp, fzF(BG_F_GAL, 0.0), GAL_A) / fz_deep + off, 2.0 * fzSL(GAL_A) / fz_deep, 23.0, mix(0.025, 0.12, r5.y), 211);
 		if (k.x > 0.5) {
 			return vec3(-1.0, k.y, 0.0);
 		}
@@ -436,12 +494,15 @@ void fragment() {
 	// the map's clouds: in on the way out of LOCAL, gone past the map
 	float nw = fzClouds() * fzNear();
 	if (nw > 0.0) {
-		vec2 cs = clouds(sp, blk, dark);
+		float far = 0.0;
+		vec2 cs = clouds(sp, blk, dark, far);
 		if (cs.x >= 9.0) {
 			neb = YOUNG;
 		} else if (cs.x >= 1.0) {
 			int ni = int(cs.y) * 4 + int(cs.x) - 1;
 			neb = painted ? NEB_P[ni] : NEB[ni];
+			// (C: the far ones a little bluer)
+			neb = mix(neb, neb * vec3(0.78, 0.9, 1.2), far * 0.8);
 		}
 		neb *= nw;
 		dark *= nw;
@@ -455,6 +516,8 @@ void fragment() {
 		if (b.x >= 1.0) {
 			int s = int(b.x) - 1;
 			gal = b.z > 0.55 && s >= 2 ? CORE : (b.y < 0.5 ? RAMP_W[s] : (b.y < 1.5 ? RAMP_N[s] : RAMP_B[s]));
+			// (C: the far small ones a little bluer)
+			gal = mix(gal, gal * vec3(0.8, 0.9, 1.2), max(-b.z, 0.0) * 0.8);
 			ga = w;
 		} else if (b.x < 0.0) {
 			gal = SPECK * (0.6 + 0.4 * b.y);
