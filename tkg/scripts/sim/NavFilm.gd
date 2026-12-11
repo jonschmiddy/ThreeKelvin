@@ -624,6 +624,8 @@ func _reel_grid() -> void:
 	await _wait(1.0)
 	_mark("grid_open", {zoom = mp.view.zoom})
 	await _still("open")
+	# (`hold=S`: S seconds at rest at the opening view first, for a take that moves)
+	await _wait(float(Harness.arg("hold", "0")))
 	var n := roundi(log(1.0 / maxf(float(mp.view.zoom), 0.01)) / log(SystemMapScreen.ZOOM_STEP))
 	await _wheel(mp._ladder_origin() + Vector2(0, 20), true, n, "map wheel in just under the sun", 0.12)
 	await _settle(1.2)

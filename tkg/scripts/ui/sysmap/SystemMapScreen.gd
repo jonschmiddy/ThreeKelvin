@@ -13,8 +13,8 @@ const SystemOverlayS := preload("res://scripts/ui/sysmap/SystemOverlay.gd")
 const SystemPanelS := preload("res://scripts/ui/sysmap/SystemPanel.gd")
 const KeyGlyphS := preload("res://scripts/ui/sysmap/KeyGlyph.gd")
 const SectorCursorS := preload("res://scripts/ui/sysmap/SectorCursor.gd")
-## take A's grid, which reads the sky under it (`grid_take`)
-const FABRIC_A := preload("res://shaders/map_fabric_a.gdshader")
+## the grid's takes set on each new system's map (`grid_take`)
+const MapGridS := preload("res://scripts/ui/sysmap/MapGridTakes.gd")
 const ShipFlightS := preload("res://scripts/ui/sysmap/ShipFlight.gd")
 ## The chart's scan: a blip every this many pixels the cursor travels.
 const SCAN_STEP := 26.0
@@ -48,6 +48,10 @@ static var _location_on := false
 ## Why: docs/why/SystemMapScreen.md#grid-takes
 static var grid_take := _grid_arg()
 static var grid_open := "mapgridopen=on" in OS.get_cmdline_user_args()
+## round 2 (D-K, Dec 11): D's grid two levels coarser, every take from D on drawn at any zoom
+static var grid_shift := -2 if grid_take == 4 else 0
+static var grid_floor := 0 if grid_open else (-4 if grid_take == 4 else -1)
+static var grid_from := -4 if grid_take >= 4 else 0
 
 var view
 var overlay
@@ -495,7 +499,7 @@ func _ship_plane(t: float) -> Vector2:
 static func _grid_arg() -> int:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("mapgrid="):
-			return maxi(["OFF", "A", "B", "C"].find(a.get_slice("=", 1).to_upper()), 0)
+			return maxi(["OFF", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"].find(a.get_slice("=", 1).to_upper()), 0)
 	return 0
 
 
@@ -510,20 +514,25 @@ func sky_back() -> float:
 	return k * k * (3.0 - 2.0 * k) * fa
 
 
-## The grid's take on a new system's fabric: A's shader, which reads the sky under it, or C's wells.
+## The grid's take on a new system's fabric (`MapGridTakes`), and its pass with no grid, if any.
 func _grid_fabric() -> void:
-	var fm: ShaderMaterial = view._fabric._mat if view._fabric != null else null
-	if fm != null:
-		fm.shader = FABRIC_A if grid_take == 1 else fm.shader
-		fm.set_shader_parameter("wells_lit", grid_take == 3)
+	_grid_pass = MapGridS.setup(view, grid_take, _grid_pass)
 
 
-## A: the grid told of the field's picture under it and where that lies in the map's picture.
-func _grid_sky() -> void:
+## the pass over the map of a take with no grid (F G H J), and the map's clock for I's pulse
+var _grid_pass: Node = null
+var _grid_clock := 0.0
+
+
+## Every take but B and C reads the sky under it: told of the field's picture and where it
+## lies in the map's picture, and the map's clock.
+func _grid_sky(delta: float) -> void:
 	var f: NavField = Router.field
-	if grid_take != 1 or view == null or view._fabric == null:
+	if grid_take in [0, 2, 3] or view == null or view._fabric == null:
 		return
 	var fm: ShaderMaterial = view._fabric._mat
+	_grid_clock += delta
+	fm.set_shader_parameter("clock", _grid_clock)
 	var tex: Texture2D = f.picture() if f != null and f.visible else null
 	fm.set_shader_parameter("field_on", tex != null)
 	if tex != null:
@@ -883,7 +892,7 @@ func _process(delta: float) -> void:
 		if flight.can_fly():
 			c.call()
 	_step_camera(delta)
-	_grid_sky()
+	_grid_sky(delta)
 	overlay.mark_keep = mark_keep()
 	# THE BELT POINTED AT (or selected) brightens, eased in with the hover
 	var lit := -1

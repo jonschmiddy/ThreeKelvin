@@ -28,20 +28,22 @@ uniform float gap = 30.0;
 // clear and the flat sheet fainter than before
 uniform bool wells_lit = false;
 
+// D: the wells deeper (x) and wider (y) than the bodies make them
+uniform vec2 well_k = vec2(1.0);
+
 #ifdef FABRIC_A
-// A: the map's picture under the grid, and the field the key lets through it
-// (`NavField.picture`, a 2 px block a texel, its top-left at `field_at`)
-uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
-uniform sampler2D field_tex : filter_nearest;
-uniform vec2 field_at = vec2(0.0);
-uniform bool field_on = false;
-// `nav_key.gdshader`'s band, as it keys the map's picture
-const float KEY_LO = 0.046;
-const float KEY_HI = 0.085;
-const float KEY_DARK = 0.018;
-const float KEY_DARK_W = 0.010;
-// how much more a line shows on the brightest sky than on the void
-const float A_GAIN = 2.2;
+#include "res://shaders/map_keysafe.gdshaderinc"
+// the take drawn over the sky the key shows: A 0, D 1 (large and faint), E 2
+// (dots at the grid's points), I 3 (a slow pulse out of each body), K 4 (tinted by depth)
+uniform int look = 0;
+// I: the map's own clock, s
+uniform float clock = 0.0;
+// K: the flat sheet's steel, a well's amber, its hot bottom
+const vec3 K_FLAT = vec3(0.46, 0.6, 0.78);
+const vec3 K_WELL = vec3(0.95, 0.66, 0.3);
+const vec3 K_DEEP = vec3(1.0, 0.4, 0.2);
+varying float along;
+varying float pxu;
 #endif
 
 varying vec2 sp;
@@ -51,13 +53,15 @@ varying float across;
 // how far a point on the plane sinks into the wells, and the wave's lift
 vec2 sink(float x, float z) {
 	float r2 = x * x + z * z;
-	float d0 = star_d * star_w * star_w / (r2 + star_w * star_w);
+	float sw = star_w * well_k.y;
+	float d0 = star_d * well_k.x * sw * sw / (r2 + sw * sw);
 	for (int i = 0; i < n_wells; i++) {
 		vec4 w = wells[i];
 		float dx = x - w.x, dz = z - w.y;
-		d0 += w.z * w.w * w.w / (dx * dx + dz * dz + w.w * w.w);
+		float ww = w.w * well_k.y;
+		d0 += w.z * well_k.x * ww * ww / (dx * dx + dz * dz + ww * ww);
 	}
-	float d = 45.0 * tanh(d0 / 45.0);
+	float d = 45.0 * well_k.x * tanh(d0 / (45.0 * well_k.x));
 	float gwa = 1.0;
 	if (gw.w > 0.0) {
 		float tau = gw.z - dot(vec2(x, z), gw.xy) / 160.0;
@@ -73,6 +77,24 @@ vec2 sink(float x, float z) {
 	}
 	return vec2(d, gwa);
 }
+
+#ifdef FABRIC_A
+// I: how bright a slow ring rolling out of each body is here, 0 to 1
+float pulse(float x, float z) {
+	float best = 0.0;
+	for (int i = -1; i < n_wells; i++) {
+		vec4 w = i < 0 ? vec4(0.0, 0.0, star_d, star_w) : wells[i];
+		if (w.z <= 0.0) {
+			continue;
+		}
+		float ph = fract(clock / 6.0 + fract(float(i + 1) * 0.381));
+		float r = length(vec2(x, z) - w.xy);
+		float ring = exp(-pow((r - ph * 5.0 * w.w) / (0.45 * w.w), 2.0));
+		best = max(best, ring * pow(1.0 - ph, 1.5) * smoothstep(0.0, 0.1, ph));
+	}
+	return best;
+}
+#endif
 
 void vertex() {
 	// (the corner's side, its line's oddness and whether it is the segment's
@@ -116,7 +138,25 @@ void vertex() {
 		float slope = length(vec2((dp.x - dw.x) / max(length(pd), 1e-3), (dn.x - dw.x) / max(length(nb - vec2(x, z)), 1e-3)));
 		a0 = mix(0.035, 0.22, max(smoothstep(0.012, 0.12, slope), deep));
 	}
-	COLOR = vec4(0.62, 0.64, 0.68, a0 * fade * far * dw.y * mix(1.0, fine_k, odd) * ma);
+	vec3 col = vec3(0.62, 0.64, 0.68);
+#ifdef FABRIC_A
+	// (E: where along its line this is, on the plane, and screen px a plane unit)
+	vec2 uv0 = vec2(x + z, z - x) * 0.70710678;
+	vec2 uv1 = vec2(UV.x + UV.y, UV.y - UV.x) * 0.70710678;
+	along = abs(uv1.x - uv0.x) > abs(uv1.y - uv0.y) ? uv0.x : uv0.y;
+	pxu = dl / max(length(pd), 1e-3);
+	if (look == 1) {
+		a0 = 0.06 + deep * 0.08;
+	} else if (look == 2) {
+		a0 = 0.6 + deep * 0.3;
+	} else if (look == 3) {
+		a0 = 0.03 + 0.4 * pulse(x, z);
+	} else if (look == 4) {
+		a0 = 0.075 + deep * 0.12;
+		col = deep < 0.55 ? mix(K_FLAT, K_WELL, smoothstep(0.03, 0.55, deep)) : mix(K_WELL, K_DEEP, (deep - 0.55) / 0.45);
+	}
+#endif
+	COLOR = vec4(col, a0 * fade * far * dw.y * mix(1.0, fine_k, odd) * ma);
 	sp = s;
 	across = side;
 	// (not snapped: its short segments, each end snapped apart, stair-stepped
@@ -135,21 +175,18 @@ void fragment() {
 		if (dot(e, e) < w.z * w.z) discard;
 	}
 #ifdef FABRIC_A
-	// A: the sky the key will show here (the map's picture, or the field it lets
-	// through), the line over it, stronger where that sky is bright, and written
-	// whole so the key keeps it (over the void it is the line as before)
-	// (a line not yet faded in is left out: written whole, it cut the lines it crossed)
-	if (COLOR.a < 0.004) discard;
-	vec3 below = texture(screen_tex, SCREEN_UV).rgb;
-	float lb = dot(below, vec3(0.299, 0.587, 0.114));
-	float ka = max(smoothstep(KEY_LO, KEY_HI, lb), 1.0 - smoothstep(KEY_DARK - KEY_DARK_W, KEY_DARK, lb));
-	vec3 sky = below;
-	if (field_on) {
-		ivec2 fp = clamp(ivec2(floor((FRAGCOORD.xy - field_at) / 2.0)), ivec2(0), textureSize(field_tex, 0) - 1);
-		sky = mix(texelFetch(field_tex, fp, 0).rgb, below, ka);
+	if (look == 2) {
+		// E: only the grid's points, a pixel and a short arm each way along its lines
+		float k = round(along / gap);
+		float fd = abs(along - k * gap) * pxu;
+		float on = (fd < 0.5 ? 1.0 : (fd < 1.6 ? 0.55 : 0.0)) * (abs(mod(k, 2.0)) > 0.5 ? fine_k : 1.0);
+		COLOR.a *= on;
 	}
-	float ls = dot(sky, vec3(0.299, 0.587, 0.114));
-	float a = clamp(COLOR.a * (1.0 + A_GAIN * smoothstep(0.04, 0.2, ls)), 0.0, 1.0);
-	COLOR = vec4(mix(sky, COLOR.rgb, a), 1.0);
+	// A and the rest: the line over the sky the key will show here, written whole
+	// so the key keeps it (over the void it is the line as before); a line not yet
+	// faded in is left out, as written whole it cut the lines it crossed
+	if (COLOR.a < 0.004) discard;
+	// (A as Jon saw it in round 1; round 2 shows its mark as meant on the void too)
+	COLOR = look == 0 ? key_over(key_sky(FRAGCOORD.xy, SCREEN_UV), COLOR.rgb, COLOR.a) : key_mark(FRAGCOORD.xy, SCREEN_UV, COLOR.rgb, COLOR.a);
 #endif
 }

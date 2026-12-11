@@ -444,3 +444,35 @@ there is none below zoom 0.5: the first level's even lines (60 plane px apart,
 its odd ones not yet in), which are the lines it shows at 0.5 anyway, so the
 grid comes in with the zoom instead of all at once at 0.5.
 ```
+
+## Grid takes round 2
+
+Above `## THE GRID'S TAKES set on each new system's map` in `MapGridTakes.gd`, and `map_grid_sky.gdshader`:
+
+```text
+ROUND 2 (Jon, Dec 11, on A, B and C: "Can't we do a larger, fainter one? IDK be
+creative and give me a bunch of crazy different versions"). Eight more takes,
+each its own idea, all off by default, `-- mapgrid=D` to `K`. Every one is
+written over the sky the key will show (`map_keysafe.gdshaderinc`, A's way), so
+it reads on cloud as on the void, and every one draws at the opening view too.
+
+Drawn as the grid (the fabric's mesh, `map_fabric_a`'s `look`):
+- D, large and faint: the grid two levels coarser at every zoom (`grid_shift`),
+  so it never gets busy, and its wells 1.6 times deeper and twice as wide.
+- E, dots: only the grid's points, a pixel and a short arm each way.
+- I, it breathes: a faint grid that a slow ring of light rolls out of each
+  body through, one every six seconds, each body on its own beat.
+- K, depth by colour: steel on the flat, amber down a well, hot at its bottom.
+
+Drawn as a pass of their own over the map where the fabric would be, on the
+flat tilted plane the worlds sit on (`MapGridTakes.GridPass`, the fabric hidden,
+its values copied after the view sets them):
+- F, rings of equal pull round each body, 1.5 times stronger ring to ring in,
+  so packed where the pull is steep; a twin's rings merge.
+- G, a web round each body, rings bunched toward it like a funnel seen from
+  above, its spokes turning a little as they go in; the space between is empty.
+- H, the sky bent round each body as light round a mass: the field seen at a
+  point pulled toward the body, by the square of a ring that grows with the
+  body's depth and width. No lines; the map's own picture stays put.
+- J, motes falling in along slow spirals, faster as they near, gone at the body.
+```
