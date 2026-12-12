@@ -2221,7 +2221,7 @@ func _sky_note() -> void:
 		print("  exchange sky: none")
 		return
 	var body := Vector2i.ZERO if sky._body == null else Vector2i(sky._body.get_size())
-	print("  exchange sky: system %d, kind %s, world %s at %d room px a pixel, radius %d, room %s" % [
+	print("  exchange sky: system %d, kind %s, world %s at %d room px a pixel (baked in %s), radius %d, room %s" % [
 		st._exchange.sky_node.index if st._exchange.sky_node != null else -1,
-		SpaceBackdrop.Kind.keys()[sky._kind], body, sky._body_px, int(sky._disc_r),
+		SpaceBackdrop.Kind.keys()[sky._kind], body, sky._body_k, sky.bake_in, int(sky._disc_r),
 		st._exchange.get_global_rect()])
