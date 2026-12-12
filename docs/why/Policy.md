@@ -58,19 +58,19 @@ nothing.
 
 WHY THE DIAL IS INERT, and it is not a heat problem at all.
 
-THE HOT POLICY IS MODELLING THALPYR, ON A KORVAN SHIP. `design-doc.md` has
-them as mirrored heat philosophies -- Korvan MANAGES heat, Thalpyr SURFS it --
-and Korvan is the starter kit and the only entry in ACTIVE_MANUFACTURERS. So
+THE HOT POLICY IS MODELLING PYRATH, ON A GRAEVOR SHIP. `design-doc.md` has
+them as mirrored heat philosophies -- Graevor MANAGES heat, Pyrath SURFS it --
+and Graevor is the starter kit and the only entry in ACTIVE_MANUFACTURERS. So
 the model is asking the cold manufacturer to run hot, using the cold
 manufacturer's loot. It loses because it should.
 
-The three cards that want heat high are all Thalpyr: Plasma Lance
+The three cards that want heat high are all Pyrath: Plasma Lance
 (`heat_scale`), Thermal Purge (`damage_equals_heat`), Heat Shroud
-(`brace_from_heat`). Thalpyr is SEVEN modules of a targeted forty and does not
+(`brace_from_heat`). Pyrath is SEVEN modules of a targeted forty and does not
 drop, so those cards are unreachable in a normal run.
 
-This dial becomes meaningful when Thalpyr is written and switched on -- that
-is blocker B4, already tracked -- and not before. Tuning it against Korvan is
+This dial becomes meaningful when Pyrath is written and switched on -- that
+is blocker B4, already tracked -- and not before. Tuning it against Graevor is
 tuning the wrong ship.
 
 Sweepable from the command line -- `-- sim ventcold=0.5 venthot=1.0` --
@@ -130,18 +130,18 @@ report a win rate for a game with no market in it.
 ```
 
 SCRAP (Dec 3). Every kill now leaves a tote in its wreck, any ship may take
-it, and any ship with a Probate part that Cuts earns scrap. A Probate pilot
+it, and any ship with a Orvaken part that Cuts earns scrap. A Orvaken pilot
 values a tote at three times its scrap, kept over most crates and under
 parts, and keeps it to patch with (`patch_hull`). Any other pilot values it
 at what the Exchange pays (`Market.scrap_bid`), so it is the first thing shed,
 and sells it at the next station (`sell_hold`, not counted as a trade). Left
-as Probate's rule for everyone, a Korvan pilot would carry totes it can never
-use, filling its four-thing hold in place of parts, and every non-Probate
+as Orvaken's rule for everyone, a Graevor pilot would carry totes it can never
+use, filling its four-thing hold in place of parts, and every non-Orvaken
 number the sim reports would have moved for a reason no player has. When to
 spend scrap on cards and when to keep it for patches is the balance step's
 work (plan step 6).
 
-Dec 7, the Probate balance study: a Probate pilot's piles no longer count toward
+Dec 7, the Orvaken balance study: a Orvaken pilot's piles no longer count toward
 `HOLD_LIMIT` and are never shed to meet it (`_shed_to_limit`). The limit is a
 behaviour about parts and crates. Counting piles in it, main's pilot threw about 66
 scrap a run over the side and reached the Custodian with about 10, so Hoard and the
@@ -303,7 +303,7 @@ Below a fifth of your hull it outranks everything except a lock that is
 already paid for. Between a fifth and a half it sits where it used to.
 ```
 
-Nov 16, the Thalpyr audit's three pilot flaws, fixed in `best_card()` and `score()`:
+Nov 16, the Pyrath audit's three pilot flaws, fixed in `best_card()` and `score()`:
 the heat projection took off dissipation, but nothing sheds at end of turn now, so
 it planned 1 heat short. The ceiling dropped whenever the enemy had 30 hull or less,
 so a losing ship burned its last hull on cards that did not kill; it now lifts only
@@ -312,18 +312,18 @@ whatever the heat; one that would take you over the cap now scores as its other 
 
 ## Hand choices
 
-Dec 7, the Probate balance study (tk-scratch/probate-balance/STUDY.md, Jon's YES to
+Dec 7, the Orvaken balance study (tk-scratch/orvaken-balance/STUDY.md, Jon's YES to
 porting it). The sim and the bot answered a discard or decommission with
 `Combat.best_choice`, which takes a malfunction and otherwise the card with the
 highest energy cost: in most hands that is the best gun. A player gives up the card
 they least want to play. `choice()` takes a malfunction first, then the card `score()`
 ranks lowest right now, with energy cost as a small tiebreak.
 
-It matters for the manufacturers whose cards decommission: Probate has four (Part Out, Bale
-Out, Cannibalise, Gut the Deck), Thalpyr three (Melt Down, Render, Incinerate), Korvan
-none of its own (the shared Scuttle has one). In main's shopper runs, Probate runs that
-played Bale Out won 2.5% against 8.8%. Over 800 runs a cell the fix moved Korvan 5.0 to
-4.6 and Thalpyr 2.4 to 2.1, inside the noise, and Probate up by 1.7 points.
+It matters for the manufacturers whose cards decommission: Orvaken has four (Part Out, Bale
+Out, Cannibalise, Gut the Deck), Pyrath three (Melt Down, Render, Incinerate), Graevor
+none of its own (the shared Scuttle has one). In main's shopper runs, Orvaken runs that
+played Bale Out won 2.5% against 8.8%. Over 800 runs a cell the fix moved Graevor 5.0 to
+4.6 and Pyrath 2.4 to 2.1, inside the noise, and Orvaken up by 1.7 points.
 `Combat.best_choice` stays as the harnesses' plain answer.
 
 ## Shopping

@@ -1,13 +1,13 @@
 extends Node
 
 ## THE HANGARS' SOUND against their life (Jon's Nov 25 picks): each room shown on the real hull pick for a full
-## cycle; every sound start against the frame its life event shows (the air's too: Thalpyr's quench, Old's drips
+## cycle; every sound start against the frame its life event shows (the air's too: Pyrath's quench, Old's drips
 ## and brownout, Dec 5), the two-crew limit, Old's flicker and buzz on the lamp, and silence while a room is not
 ## shown. `red=1` moves the door's sound off its door: it must fail. `docs/tests.md` has the row.
 ## Why: docs/why/HangarSound.md#the-test
 
-const KF := preload("res://scripts/ui/ShipRoomKorvanFilm.gd")
-const SC := preload("res://scripts/ui/ShipRoomThalpyrCycle.gd")
+const KF := preload("res://scripts/ui/ShipRoomGraevorFilm.gd")
+const SC := preload("res://scripts/ui/ShipRoomPyrathCycle.gd")
 ## A sound lands within one frame of its action (the test runs at --fixed-fps 60).
 const FRAME := 1.0 / 60.0 + 0.002
 
@@ -41,19 +41,19 @@ func _run() -> void:
 	if not _ok("NEW RUN opens the hull pick", cs != null and cs._yard.ready_hall):
 		return _finish()
 	var hs := HangarSound.shared()
-	_ok("the hull pick has no room tone; Korvan's depot is the hangar playing", Router._room_for(cs) == &""
-		and hs.room == cs._yard.room and hs.room.id == &"korvan")
+	_ok("the hull pick has no room tone; Graevor's depot is the hangar playing", Router._room_for(cs) == &""
+		and hs.room == cs._yard.room and hs.room.id == &"graevor")
 	if _red:
 		for c in hs.plan.cues:
 			if c.id == &"door.open":
 				c.at += 0.3
-	await _room(cs, &"korvan")
-	cs._yard.show_set(&"thalpyr", true, 0)
-	await _room(cs, &"thalpyr")
-	cs._yard.show_set(&"calyx", false, 0)
+	await _room(cs, &"graevor")
+	cs._yard.show_set(&"pyrath", true, 0)
+	await _room(cs, &"pyrath")
+	cs._yard.show_set(&"vitrene", false, 0)
 	await _room(cs, &"old")
-	cs._yard.show_set(&"probate", true, 0)
-	await _room(cs, &"probate")
+	cs._yard.show_set(&"orvaken", true, 0)
+	await _room(cs, &"orvaken")
 	await _hidden(cs)
 	_finish()
 
@@ -80,11 +80,11 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 	var loop := hs.plan.loop
 	var dip_bad := 0
 	var dip_n := 0
-	# Probate's strip loop is minutes long; its first four line cycles hold every kind of event (a light part's
+	# Orvaken's strip loop is minutes long; its first four line cycles hold every kind of event (a light part's
 	# rebound first comes in the fourth, at 65 s)
 	var play := loop
-	if id == &"probate":
-		play = 4.0 * (r as ShipRoomProbate).line.period
+	if id == &"orvaken":
+		play = 4.0 * (r as ShipRoomOrvaken).line.period
 	while r.t - t_show < play + 1.0:
 		await _tree.process_frame
 		var t := r.t
@@ -96,7 +96,7 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 				if on[i] == 1 and (prev.size() <= i or prev[i] == 0) and t - t_show > 0.5:
 					acts.append([w[0], t])
 			was[wi] = on
-		if id == &"korvan":
+		if id == &"graevor":
 			var cr := KF.crane(_kf(t))
 			speeds.append(Vector2(t, absf(cr.vel)))
 		crew_max = maxi(crew_max, hs.crew_allowed())
@@ -119,7 +119,7 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 					dip_n += 1
 					var want := ShipRoomOld.dip_depth(fmod(t, ShipRoomOld.LAMP))
 					dip_bad += 0 if absf(v.level - want) < 1e-4 else 1
-	if id == &"korvan":
+	if id == &"graevor":
 		_brakes(speeds, t_show, acts)
 	if id == &"old" and r.atmos != null:
 		# each drop's landing, as the air drew it (its ring's birth), from half a second in to the last frame
@@ -130,12 +130,12 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 	_match(id, acts, got, t_show)
 	_air(id, acts, got, dip_n, dip_bad)
 	_ok("%s: at most two crew sounds at once (most let through: %d)" % [id, crew_max], crew_max <= 2)
-	if id == &"probate":
+	if id == &"orvaken":
 		var missing: Array[String] = []
 		for c in hs.plan.cues:
 			if not acts.any(func(a: Array) -> bool: return a[0] == c.id) and not String(c.id) in missing:
 				missing.append(String(c.id))
-		_ok("probate: every kind of sound in its plan was heard on its event (%s)" % ("all" if missing.is_empty()
+		_ok("orvaken: every kind of sound in its plan was heard on its event (%s)" % ("all" if missing.is_empty()
 			else "none for " + ", ".join(missing)), missing.is_empty())
 	if id == &"old":
 		_ok("old: the buzz is cut through every out and back with the light (%d of %d frames wrong)" % [buzz_bad, buzz_n],
@@ -150,16 +150,16 @@ func _room(cs: ChassisSelect, id: StringName) -> void:
 	_baked(r)
 
 
-## The air's sounds (Jon, Dec 5): Thalpyr's quench once a quench, Old's drip once a landed drop and its brownout once a
-## dip, following the sag; Korvan's drips and steam stay silent. (`_match` already holds each to its event.)
+## The air's sounds (Jon, Dec 5): Pyrath's quench once a quench, Old's drip once a landed drop and its brownout once a
+## dip, following the sag; Graevor's drips and steam stay silent. (`_match` already holds each to its event.)
 func _air(id: StringName, acts: Array[Array], got: Array[Dictionary], dip_n: int, dip_bad: int) -> void:
 	var count := func(list: Array, k: StringName) -> int:
 		return list.filter(func(e: Variant) -> bool: return (e[0] if e is Array else e["id"]) == k).size()
 	var air := got.filter(func(g: Dictionary) -> bool: return String(g["id"]).begins_with("air."))
 	match id:
-		&"thalpyr":
+		&"pyrath":
 			var n: int = count.call(acts, &"air.quench")
-			_ok("thalpyr: %d quenches, %d quench sounds, and no other air sound" % [n, count.call(got, &"air.quench")],
+			_ok("pyrath: %d quenches, %d quench sounds, and no other air sound" % [n, count.call(got, &"air.quench")],
 				n >= 6 and count.call(got, &"air.quench") == n and air.size() == n)
 		&"old":
 			var d: int = count.call(acts, &"air.drip")
@@ -193,12 +193,12 @@ func _buzz(hs: HangarSound) -> HangarSound.Voice:
 ## Each life event the room shows, by the test's own reading of its life: [id, on(t) -> one flag per instance].
 func _watchers(r: ShipRoom) -> Array[Array]:
 	match r.id:
-		&"korvan":
-			return _korvan_watch(r as ShipRoomKorvan)
-		&"thalpyr":
-			return _thalpyr_watch(r as ShipRoomThalpyr)
-		&"probate":
-			return _probate_watch(r as ShipRoomProbate)
+		&"graevor":
+			return _graevor_watch(r as ShipRoomGraevor)
+		&"pyrath":
+			return _pyrath_watch(r as ShipRoomPyrath)
+		&"orvaken":
+			return _orvaken_watch(r as ShipRoomOrvaken)
 		_:
 			return _old_watch()
 
@@ -211,7 +211,7 @@ static func _one(b: bool) -> PackedByteArray:
 	return PackedByteArray([1 if b else 0])
 
 
-func _korvan_watch(r: ShipRoomKorvan) -> Array[Array]:
+func _graevor_watch(r: ShipRoomGraevor) -> Array[Array]:
 	var opening := func(t: float) -> float: return KF.opening(KF.win(_kf(t), KF.DOOR_AT))
 	var burn := func(t: float) -> bool: return KF.burn(KF.win(_kf(t), KF.ENGINE_AT)) > 0.0
 	var out: Array[Array] = [
@@ -237,7 +237,7 @@ func _korvan_watch(r: ShipRoomKorvan) -> Array[Array]:
 
 
 ## Was crate i carried within the last third of a second (a set-down, not one that was always resting)?
-func _carried(r: ShipRoomKorvan, i: int, t: float) -> bool:
+func _carried(r: ShipRoomGraevor, i: int, t: float) -> bool:
 	for k in range(1, 11):
 		var cs := r.front.crates_at(fposmod(_kf(t - k / 30.0), 30.0))
 		if cs.size() > i and cs[i].z > 0.5:
@@ -257,11 +257,11 @@ func _brakes(speeds: Array[Vector2], t_show: float, acts: Array[Array]) -> void:
 			acts.append([&"crane.brake", best.x])
 
 
-func _thalpyr_watch(r: ShipRoomThalpyr) -> Array[Array]:
+func _pyrath_watch(r: ShipRoomPyrath) -> Array[Array]:
 	var out: Array[Array] = [
 		[&"roar.furnace2", func(t: float) -> PackedByteArray: return _one(SC.roar_k(t) > 0.0)],
-		[&"crew.weld.lift", func(t: float) -> PackedByteArray: return _one(ShipRoomThalpyrCrew.weld_state(t)[1] == 1)],
-		[&"crew.grind.fettler", func(t: float) -> PackedByteArray: return _one(ShipRoomThalpyrCrew.grind_on(t))],
+		[&"crew.weld.lift", func(t: float) -> PackedByteArray: return _one(ShipRoomPyrathCrew.weld_state(t)[1] == 1)],
+		[&"crew.grind.fettler", func(t: float) -> PackedByteArray: return _one(ShipRoomPyrathCrew.grind_on(t))],
 		# a mould's quench: the air puffs its steam (one flag a mould)
 		[&"air.quench", func(t: float) -> PackedByteArray:
 			var s := PackedByteArray([0, 0, 0, 0, 0, 0])
@@ -288,8 +288,8 @@ func _thalpyr_watch(r: ShipRoomThalpyr) -> Array[Array]:
 			var s := PackedByteArray()
 			for lap in 2:
 				var ue := SC.u_of(j, t) + 30.0 * lap
-				var a := ShipRoomThalpyrCrew.trolley_at(j, ue)
-				var b := ShipRoomThalpyrCrew.trolley_at(j, ue - 1.0 / 60.0)
+				var a := ShipRoomPyrathCrew.trolley_at(j, ue)
+				var b := ShipRoomPyrathCrew.trolley_at(j, ue - 1.0 / 60.0)
 				s.append(1 if not is_nan(a) and not is_nan(b) and a != b and _still_before(j, ue) else 0)
 			return s])
 	return out
@@ -297,22 +297,22 @@ func _thalpyr_watch(r: ShipRoomThalpyr) -> Array[Array]:
 
 ## Had bay j's trolley stood still for half a second before `ue` (so this is a roll starting, not a step)?
 static func _still_before(j: int, ue: float) -> bool:
-	var x := ShipRoomThalpyrCrew.trolley_at(j, ue - 1.0 / 60.0)
+	var x := ShipRoomPyrathCrew.trolley_at(j, ue - 1.0 / 60.0)
 	for k in range(2, 31):
-		var y := ShipRoomThalpyrCrew.trolley_at(j, ue - k / 60.0)
+		var y := ShipRoomPyrathCrew.trolley_at(j, ue - k / 60.0)
 		if not is_nan(y) and not is_nan(x) and y != x:
 			return false
 	return true
 
 
-## Probate's Hook line (mix B, welders W1), read off its life: the line standing, a hull torched, each part's
+## Orvaken's Hook line (mix B, welders W1), read off its life: the line standing, a hull torched, each part's
 ## landing and light parts' rebound (its baked fall, frame by frame), each welder's arc, and the tired lamp dropping
 ## and coming back (Jon, Dec 3, 6A: the sorter and the signaller are gone, and their sounds).
-func _probate_watch(r: ShipRoomProbate) -> Array[Array]:
+func _orvaken_watch(r: ShipRoomOrvaken) -> Array[Array]:
 	var ln := r.line
 	var parts := func(t: float, want: StringName) -> PackedByteArray:
 		var s := PackedByteArray([0, 0, 0, 0])
-		for q in ln.parts_at(ShipRoomProbateLine.frame_of(t)):
+		for q in ln.parts_at(ShipRoomOrvakenLine.frame_of(t)):
 			var pt := ln.hooks[q.i].parts[q.j]
 			var heavy := pt.heft == 2
 			var hit := false
@@ -325,22 +325,22 @@ func _probate_watch(r: ShipRoomProbate) -> Array[Array]:
 	var out: Array[Array] = [
 		[&"line.stop", func(t: float) -> PackedByteArray: return _one(not ln.line_at(t)[0].moving)],
 		[&"torch.cut", func(t: float) -> PackedByteArray:
-			return _one(ln.line_at(t).any(func(hk: ShipRoomProbateLine.HookAt) -> bool: return hk.cut >= 0))],
+			return _one(ln.line_at(t).any(func(hk: ShipRoomOrvakenLine.HookAt) -> bool: return hk.cut >= 0))],
 		[&"lamp.dip", func(t: float) -> PackedByteArray: return _lamp_step(t, -1)],
 		[&"lamp.back", func(t: float) -> PackedByteArray: return _lamp_step(t, 1)],
 	]
 	for want: StringName in [&"drop.heavy", &"drop.light", &"drop.rebound"]:
 		out.append([want, func(t: float) -> PackedByteArray: return parts.call(t, want)])
 	for j in HangarCues.P_WELDERS.size():
-		out.append([HangarCues.P_WELDERS[j][0], func(t: float) -> PackedByteArray: return _one(ShipRoomProbateLift.weld_on(j, t))])
+		out.append([HangarCues.P_WELDERS[j][0], func(t: float) -> PackedByteArray: return _one(ShipRoomOrvakenLift.weld_on(j, t))])
 	return out
 
 
 ## The tired lamp changing level this frame (down -1, up 1), one flag per frame parity so two steps on
 ## neighbouring frames are two events.
 static func _lamp_step(t: float, way: int) -> PackedByteArray:
-	var f := ShipRoomProbateLine.frame_of(t)
-	var d := ShipRoomProbateLife.tired_k(f) - ShipRoomProbateLife.tired_k(f - 1)
+	var f := ShipRoomOrvakenLine.frame_of(t)
+	var d := ShipRoomOrvakenLife.tired_k(f) - ShipRoomOrvakenLife.tired_k(f - 1)
 	var s := PackedByteArray([0, 0])
 	s[posmod(f, 2)] = 1 if d * way > 0.0 else 0
 	return s
@@ -420,11 +420,11 @@ func _print_starts(got: Array[Dictionary]) -> void:
 func _hidden(cs: ChassisSelect) -> void:
 	var hs := HangarSound.shared()
 	var old_room := cs._yard.room
-	cs._yard.show_set(&"korvan", true, 0)
+	cs._yard.show_set(&"graevor", true, 0)
 	await Harness.frames(_tree, 2)
 	var n0 := hs.starts.size()
 	await _wait(0.4)
-	var stale := hs.starts.slice(n0).filter(func(g: Dictionary) -> bool: return g["room"] != &"korvan")
+	var stale := hs.starts.slice(n0).filter(func(g: Dictionary) -> bool: return g["room"] != &"graevor")
 	_ok("a room left plays nothing more (%d of its sounds started after)" % stale.size(), stale.is_empty()
 		and old_room != cs._yard.room)
 	_ok("and its voices are out within 0.4 s (%d still on)" % _others(hs, cs._yard.room), _others(hs, cs._yard.room) == 0)

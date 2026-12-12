@@ -1,6 +1,6 @@
 {
  "_note": "Made by -- sheet=HangarCuesBake (python tools/dev/hangar_sound.py plans); docs/why/HangarSound.md#baked-cues",
- "korvan": [
+ "graevor": [
   {"id":"crew.grind.bench","kind":1,"at":0.48333436250686646,"end":2.9833333492279053,"x":52.0,"y":302.0,"files":["grind_1","grind_2"],"gain":-16.0,"hero":false,"prio":1,"dark":0.8,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":5,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"crew.weld.lift","kind":1,"at":0.5500010251998901,"end":3.350001096725464,"x":465.0,"y":342.0,"files":["weld_1","weld_2"],"gain":-6.0,"hero":false,"prio":4,"dark":0.7,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":9,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"crew.grind.ladder","kind":1,"at":0.5833333134651184,"end":2.5833332538604736,"x":661.0,"y":372.0,"files":["grind_1","grind_2"],"gain":-9.0,"hero":false,"prio":3,"dark":0.75,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":10,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
@@ -43,7 +43,7 @@
   {"id":"crew.weld.ladder","kind":1,"at":27.483333587646484,"end":29.08333396911621,"x":95.0,"y":372.0,"files":["weld_1","weld_2"],"gain":-9.0,"hero":false,"prio":2,"dark":0.7,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":7,"per":8,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"crew.weld.lift","kind":1,"at":27.683334350585938,"end":29.450000762939453,"x":465.0,"y":342.0,"files":["weld_1","weld_2"],"gain":-6.0,"hero":false,"prio":4,"dark":0.7,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":8,"per":9,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""}
  ],
- "thalpyr": [
+ "pyrath": [
   {"id":"crew.grind.fettler","kind":1,"at":0.20000101625919342,"end":2.0,"x":294.0,"y":302.0,"files":["grind_1","grind_2"],"gain":-12.0,"hero":false,"prio":1,"dark":0.8,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":12,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"crew.weld.lift","kind":1,"at":0.4000000059604645,"end":3.9000000953674316,"x":764.0,"y":388.0,"files":["weld_1","weld_2"],"gain":-6.0,"hero":false,"prio":4,"dark":0.7,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":6,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"crew.trolley.roll","kind":1,"at":0.4179496765136719,"end":5.899997711181641,"x":265.37999725341797,"y":212.0,"files":["trolley_1"],"gain":-12.0,"hero":false,"prio":2,"dark":0.6,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":10,"k":-1,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
@@ -147,7 +147,7 @@
   {"id":"flick.dip","kind":0,"at":17.450000762939453,"end":0.0,"x":483.0,"y":60.0,"files":["o_flick_dip_1","o_flick_dip_2","o_flick_dip_3","o_flick_dip_4"],"gain":12.2,"hero":false,"prio":0,"dark":0.0,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":19,"per":21,"k":23,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"flick.dip","kind":0,"at":26.683334350585938,"end":0.0,"x":483.0,"y":60.0,"files":["o_flick_dip_1","o_flick_dip_2","o_flick_dip_3","o_flick_dip_4"],"gain":12.2,"hero":false,"prio":0,"dark":0.0,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":20,"per":21,"k":24,"every":0.0,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""}
  ],
- "probate": [
+ "orvaken": [
   {"id":"lamp.dip","kind":0,"at":0.0,"end":0.0,"x":79.0,"y":164.0,"files":["o_flick_dip_1","o_flick_dip_2","o_flick_dip_3","o_flick_dip_4"],"gain":-16.0,"hero":false,"prio":0,"dark":0.05,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":2,"k":-1,"every":20.033333333333335,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"lamp.back","kind":0,"at":0.06666666666666667,"end":0.0,"x":79.0,"y":164.0,"files":["o_flick_back_1","o_flick_back_2"],"gain":-22.0,"hero":false,"prio":0,"dark":0.05,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":0,"per":3,"k":-1,"every":20.033333333333335,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},
   {"id":"lamp.back","kind":0,"at":0.1,"end":0.0,"x":79.0,"y":164.0,"files":["o_flick_back_1","o_flick_back_2"],"gain":-22.0,"hero":false,"prio":0,"dark":0.05,"sync":0,"cut":0.0,"dur":1.4,"lap":-1,"n":1,"per":3,"k":-1,"every":20.033333333333335,"pitch":1.0,"fin":0.05,"fout":0.25,"air":"","follow":""},

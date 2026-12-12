@@ -80,7 +80,7 @@ SHOAL GLUE: "Shoal? Water? in space?"); in the game a shoal is a dust cloud.
 Nov 19, the same rule run over the rest (Jon's picks off a page of three options each):
 BLOOD SALT is BLOOD CRYSTALS, SIEVE PLATES FEEDING COMBS (they read as baleen), EAR STONES
 BALANCE STONES (a fish's), RENDERED FAT DEEP FAT (whaling), SINGER'S OIL SONG GLAND (whale
-oil), CALYX AGAR CALYX GROWTH GEL (agar is seaweed), CHARGE WOOL CHARGE STRAND, NERVE SILK
+oil), VITRENE AGAR VITRENE GROWTH GEL (agar is seaweed), CHARGE WOOL CHARGE STRAND, NERVE SILK
 NERVE CORD, CORONA AMBER CORONA SLAG (and the corona encounter's "amber" with it), and MOON
 DUST is no longer "sold as ballast". Ids unchanged, so saves read the new names.
 

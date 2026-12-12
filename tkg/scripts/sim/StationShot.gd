@@ -7,7 +7,7 @@ func run(tree: SceneTree) -> void:
 
 	# `manufacturer=none` shows an unheld station; a comma list covers contested berths.
 	# Why: docs/why/StationShot.md#berth-flags
-	var berths: Array[StringName] = [&"thalpyr"]
+	var berths: Array[StringName] = [&"pyrath"]
 	for a in OS.get_cmdline_user_args():
 		if not (a as String).begins_with("manufacturer="):
 			continue
@@ -86,7 +86,7 @@ func run(tree: SceneTree) -> void:
 		# film show the same yard
 		elif (a4 as String).begins_with("globalseed="):
 			seed(int((a4 as String).substr(11)))
-	Run.start_new_run(&"korvan" if berths.is_empty() else berths[0], 1)
+	Run.start_new_run(&"graevor" if berths.is_empty() else berths[0], 1)
 	# `hold=CxR` (`chassis=` `weight=`): before `full` packs it, so a bigger hold is packed too.
 	DevFlags.apply_hold()
 
@@ -144,7 +144,7 @@ func run(tree: SceneTree) -> void:
 		if (a10 as String).begins_with("yardmine="):
 			var ym := (a10 as String).substr(9).split(":")
 			var weights10 := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}
-			Run.fit_chassis(StringName(ym[2]) if ym.size() > 2 else &"korvan", weights10.get(ym[0], HullData.Weight.MEDIUM),
+			Run.fit_chassis(StringName(ym[2]) if ym.size() > 2 else &"graevor", weights10.get(ym[0], HullData.Weight.MEDIUM),
 				int(ym[1]) if ym.size() > 1 else 0)
 			print("  yardmine: %s, %d parts" % [Run.hull.name, Run.installed.size()])
 			break
@@ -204,14 +204,14 @@ func run(tree: SceneTree) -> void:
 			cols -= maxi(1, part.size.x)
 			here.shop.append(part)
 		here.shop_hull = LootGen.roll_hull(7)
-		# `yardhull=medium:2`: a Korvan frame of that weight at that grade on the
+		# `yardhull=medium:2`: a Graevor frame of that weight at that grade on the
 		# blocks -- the Yard Drones page stood a grade-A medium there.
 		for ah in OS.get_cmdline_user_args():
 			if (ah as String).begins_with("yardhull="):
 				var wt := (ah as String).substr(9).split(":")
 				var weights := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}
-				# (`yardhull=medium:2:thalpyr`: another manufacturer's frame)
-				here.shop_hull = DB.at_tier(DB.hull_for(StringName(wt[2]) if wt.size() > 2 else &"korvan",
+				# (`yardhull=medium:2:pyrath`: another manufacturer's frame)
+				here.shop_hull = DB.at_tier(DB.hull_for(StringName(wt[2]) if wt.size() > 2 else &"graevor",
 					weights.get(wt[0], HullData.Weight.MEDIUM)), int(wt[1]) if wt.size() > 1 else 2)
 		print("  full: hold %d · shelf %d · hull on the blocks"
 			% [Run.cargo.size(), here.shop.size()])
@@ -1755,7 +1755,7 @@ static func fill_hold(points: int) -> void:
 
 ## `holdparts=a,b` empties the hold but its scrap totes and stows those parts in order; `shelfparts=a,b`
 ## stocks the shelf with them, each that fits its 16 cells and stands on its two boards (`_stock_up`'s
-## rule). What did not fit is printed, so a manufacturer's parts can be shot in batches (Probate's 25, Dec 4).
+## rule). What did not fit is printed, so a manufacturer's parts can be shot in batches (Orvaken's 25, Dec 4).
 func _review_parts(here: MapGen.MapNode) -> void:
 	var hold := Harness.arg("holdparts")
 	if hold != "":

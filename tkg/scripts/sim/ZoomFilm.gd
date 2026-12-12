@@ -21,7 +21,7 @@ func _run() -> void:
 	Router.animate_in_harness = true
 	var mode := Harness.arg("mode", "sale")
 	Rng.forced = 7777
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	await Harness.frames(_tree, 2)
 	var cut_of: Callable
 	var at := Vector2.ZERO
@@ -110,7 +110,7 @@ func _local() -> SectorScreen:
 	return Router.current as SectorScreen
 
 
-## The unclaimed Shipyard, a Korvan medium on the blocks, settled.
+## The unclaimed Shipyard, a Graevor medium on the blocks, settled.
 func _yard() -> StationScreen:
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
@@ -118,7 +118,7 @@ func _yard() -> StationScreen:
 	here.security = 4
 	here.berths.clear()
 	here.manufacturer = &""
-	here.shop_hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM), 2)
+	here.shop_hull = DB.at_tier(DB.hull_for(&"graevor", HullData.Weight.MEDIUM), 2)
 	here.taken.clear()
 	here.stocked = true
 	Run.add_credits(900 - Run.credits)

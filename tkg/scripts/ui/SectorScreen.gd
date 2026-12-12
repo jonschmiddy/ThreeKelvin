@@ -1869,7 +1869,7 @@ func _hook_cutaway() -> void:
 	_ship_outline.view = art
 	_ship_outline.visible = false
 	art.add_child(_ship_outline)
-	# A Probate hull's damage shows here; it is patched only in the cutaway (Jon, Dec 1).
+	# A Orvaken hull's damage shows here; it is patched only in the cutaway (Jon, Dec 1).
 	PatchLayer.attach(art, false)
 	if slot == null:
 		return

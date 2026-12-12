@@ -92,7 +92,7 @@ func _home(tree: SceneTree) -> Vector2:
 
 func _open(tree: SceneTree, n: int) -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
 			Run.at = m.index
@@ -155,7 +155,7 @@ func _pose(view: EncounterView) -> String:
 func _wrecks(tree: SceneTree, tag: String, pile: Array, _home: Vector2) -> void:
 	# the real LOCAL: the wrecks left at a system, the screen opened on them
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
 			Run.at = m.index

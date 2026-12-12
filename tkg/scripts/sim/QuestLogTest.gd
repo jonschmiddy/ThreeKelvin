@@ -31,7 +31,7 @@ func _run() -> void:
 
 func _galaxy(sd: int) -> void:
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw
 		if n.type == MapGen.NodeType.SYSTEM and n.layer == 3:
@@ -235,9 +235,9 @@ func _galaxy(sd: int) -> void:
 	# A STATION
 	var here := Run.node_at()
 	here.type = MapGen.NodeType.STATION
-	here.manufacturer = &"korvan"
+	here.manufacturer = &"graevor"
 	here.berths.clear()
-	here.berths.append(&"korvan")
+	here.berths.append(&"graevor")
 	Router.park_at_station(here)
 	Router.show_station()
 	await Harness.frames(_tree, 20)
@@ -261,7 +261,7 @@ func _paid_in_full() -> Array:
 
 func _event_quests(sd: int) -> void:
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw
 		if n.type == MapGen.NodeType.SYSTEM and n.layer == 3:
@@ -453,7 +453,7 @@ func _event_quests(sd: int) -> void:
 	if fo != null:
 		fo.store_string(JSON.stringify(old, "", true, true))
 		fo.close()
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_ok("a version 34 save, with no event_quests and no quests_done, loads", SaveGame.load_into_run())
 	_ok("with nothing recorded", Run.event_quests.is_empty() and Run.quests_done.is_empty())
 	QuestLog.forget()

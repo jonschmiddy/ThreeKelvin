@@ -6,17 +6,17 @@ exec(open('batch03.py').read())
 SYS = [
  ("Vane Drift","FAUNA",3,1,[], "Something is moving through, and it is not weather.",
    ["the_braid","silt","ice"]),
- ("Cygnet Reach","COSMOPOLITAN",5,4,["Cygnet","Probate"], "Four years of nobody, still running the lights.",
+ ("Heskard Reach","COSMOPOLITAN",5,4,["Heskard","Orvaken"], "Four years of nobody, still running the lights.",
    ["refinery_still_lit","the_sweep","counterweight"]),
- ("Halvard Yards","COSMOPOLITAN",6,4,["Probate","Calyx","Korvan"], "Nine ships deep and everybody in a hurry.",
+ ("Halvard Yards","COSMOPOLITAN",6,4,["Orvaken","Vitrene","Graevor"], "Nine ships deep and everybody in a hurry.",
    ["tug_work","the_queue","the_auction","quarantine_flag"]),
- ("Skene Verge","LAWLESS",4,2,["Redline"], "No law out here, and a great deal of work.",
+ ("Skene Verge","LAWLESS",4,2,["Rasken"], "No law out here, and a great deal of work.",
    ["cold_labour","escort","nine_tonnes","the_runner"]),
  ("Ordell Shelf","FRONTIER",3,1,[], "The star is about to do something.",
    ["flare_shelter","the_memorial"]),
- ("Bracken Fall","TERRITORY",5,3,["Korvan"], "A yard that stopped being paid for a decade ago.",
+ ("Bracken Fall","TERRITORY",5,3,["Graevor"], "A yard that stopped being paid for a decade ago.",
    ["deadfall","the_long_tow"]),
- ("Anselm Station","COSMOPOLITAN",4,4,["Verity","Cygnet"], "Two arrivals here have been waiting on you.",
+ ("Anselm Station","COSMOPOLITAN",4,4,["Elitaris","Heskard"], "Two arrivals here have been waiting on you.",
    ["paid_in_full","what_she_was_carrying"]),
 ]
 by = {o['id']:o for o in O}

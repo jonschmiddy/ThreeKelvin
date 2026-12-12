@@ -1266,11 +1266,11 @@ func _no_fights_at_stations(st: int) -> void:
 func _every_side() -> void:
 	# Every weight (Jon: how do large ships look going in?), with every mount filled.
 	for w in [HullData.Weight.MEDIUM, HullData.Weight.LIGHT, HullData.Weight.HEAVY]:
-		Run.fit_chassis(&"korvan", w)
+		Run.fit_chassis(&"graevor", w)
 		_fit_full()
 		print("  -- weight: %s" % Run.hull.name)
 		await _every_side_once()
-	Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM)
+	Run.fit_chassis(&"graevor", HullData.Weight.MEDIUM)
 
 
 ## Mirrors `StationShot`'s `fit=full` rule so the filled ship matches the shots.
@@ -1840,7 +1840,7 @@ func _run() -> void:
 	ZoomLadder.force = 1
 	ZoomLadder.fixed_dt = 1.0 / 30.0
 	Rng.forced = 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 30)
 	_ok("a run opens on LOCAL", Router.current is SectorScreen)

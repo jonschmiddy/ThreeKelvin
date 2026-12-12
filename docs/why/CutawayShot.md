@@ -10,7 +10,7 @@ THE CUTAWAY, photographed through the real screen (`CutawayView` on
   godot --path . --windowed --position 3840,0 -- sheet=CutawayShot keepwindow
       clip=<dir> [weight=light|medium|heavy] [loot=no] [style=...] [seed=N]
       [every=1] [nopause] [nofight] [yard] [bobcheck] [skyclip=<dir>] [orbit]
-      [manufacturer=thalpyr] [grade=0..3] [fit=full] [carry=utility] [swaps]
+      [manufacturer=pyrath] [grade=0..3] [fit=full] [carry=utility] [swaps]
 A run at a system with a wreck you killed, parts in the hold and (unless
 `loot=no`) something loose in the system. Saves the game's picture every
 `every` frames through: the hover outline on your ship, the push-in (backdrop

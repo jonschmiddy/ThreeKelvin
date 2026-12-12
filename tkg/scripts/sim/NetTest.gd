@@ -173,7 +173,7 @@ func _party_test() -> void:
 	var t := DirectTransport.new()
 	t.port = port
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	ok("the host opened a port and got a code", not code.is_empty())
 	if code.is_empty():
 		print("  (%s)" % host.last_error())
@@ -187,7 +187,7 @@ func _party_test() -> void:
 	for i in seats - 1:
 		var c := _make_peer("client%d" % i)
 		var ct := DirectTransport.new()
-		c.join_party(code, "Pilot%d" % i, &"korvan", ct)
+		c.join_party(code, "Pilot%d" % i, &"graevor", ct)
 		clients.append(c)
 
 	# Wait on the last machine to agree: the roster is a broadcast and clients lag the host.
@@ -255,11 +255,11 @@ func _party_test() -> void:
 			str(host.dive_unlocked))
 		check("client %d dives at the host's ascension" % i, clients[i].dive_ascension, host.dive_ascension)
 	ok("the seed is not zero", host.dive_seed != 0)
-	ok("the host's unlocks went with it", host.dive_unlocked.has(&"korvan"))
+	ok("the host's unlocks went with it", host.dive_unlocked.has(&"graevor"))
 
 	# One ship past the last seat.
 	var extra := _make_peer("gatecrash")
-	extra.join_party(code, "Late", &"thalpyr", DirectTransport.new())
+	extra.join_party(code, "Late", &"pyrath", DirectTransport.new())
 	var turned := await _wait_until(func() -> bool: return extra.state == NetSession.State.FAILED, 5.0)
 	ok("the seat past the last is turned away", turned)
 	check("and told why", extra.last_error(), "The party is full.")
@@ -452,7 +452,7 @@ func _refusal_tests() -> void:
 
 	# A code that parses but points nowhere is the common case, and must not look like a typo.
 	var lonely := _make_peer("lonely")
-	lonely.join_party(LobbyCode.encode_direct("127.0.0.1", PORT_BASE + 90), "Nobody", &"redline", DirectTransport.new())
+	lonely.join_party(LobbyCode.encode_direct("127.0.0.1", PORT_BASE + 90), "Nobody", &"rasken", DirectTransport.new())
 	var gave_up := await _wait_until(func() -> bool: return lonely.state == NetSession.State.FAILED, 6.0)
 	ok("an unreachable host fails rather than hanging", gave_up)
 	ok("and the message names the port", lonely.last_error().contains("port") or lonely.last_error().contains("connect"))
@@ -463,7 +463,7 @@ func _refusal_tests() -> void:
 	var typo := _make_peer("typo")
 	var good := LobbyCode.encode_direct("127.0.0.1", PORT_BASE)
 	var bad := good.substr(0, 4) + ("Z" if good[4] != "Z" else "Y") + good.substr(5)
-	ok("a mistyped code is refused before connecting", not typo.join_party(bad, "Butter", &"redline", DirectTransport.new()))
+	ok("a mistyped code is refused before connecting", not typo.join_party(bad, "Butter", &"rasken", DirectTransport.new()))
 	check("and named as a typo", typo.last_error(), "That code has a typo in it.")
 	await _teardown()
 
@@ -475,7 +475,7 @@ func _one_refusal(what: String, port: int, protocol: int, fingerprint: int, want
 	var t := DirectTransport.new()
 	t.port = port
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	if code.is_empty():
 		fails += 1
 		print("  FAIL could not host for '%s': %s" % [what, host.last_error()])
@@ -485,7 +485,7 @@ func _one_refusal(what: String, port: int, protocol: int, fingerprint: int, want
 	c.forced_protocol = protocol
 	c.forced_fingerprint = fingerprint
 	c.forced_build = client_build
-	c.join_party(code, "Odd", &"korvan", DirectTransport.new())
+	c.join_party(code, "Odd", &"graevor", DirectTransport.new())
 	var refused := await _wait_until(func() -> bool: return c.state == NetSession.State.FAILED, 5.0)
 	ok("%s is refused" % what, refused)
 	check("%s is explained" % what, c.last_error(), want)
@@ -501,7 +501,7 @@ func _refusal_read_late(port: int) -> void:
 	var t := DirectTransport.new()
 	t.port = port
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	if code.is_empty():
 		fails += 1
 		print("  FAIL could not host for the late refusal: %s" % host.last_error())
@@ -509,7 +509,7 @@ func _refusal_read_late(port: int) -> void:
 		return
 	var c := _make_peer("late")
 	c.forced_protocol = 17
-	c.join_party(code, "Late", &"korvan", DirectTransport.new())
+	c.join_party(code, "Late", &"graevor", DirectTransport.new())
 	var host_api := host.multiplayer as SceneMultiplayer
 	var guest_api := c.multiplayer as SceneMultiplayer
 	_tree.multiplayer_poll = false
@@ -535,7 +535,7 @@ func _one_join(what: String, port: int, host_build: String, client_build: String
 	var t := DirectTransport.new()
 	t.port = port
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	if code.is_empty():
 		fails += 1
 		print("  FAIL could not host for '%s': %s" % [what, host.last_error()])
@@ -543,7 +543,7 @@ func _one_join(what: String, port: int, host_build: String, client_build: String
 		return
 	var c := _make_peer("dev")
 	c.forced_build = client_build
-	c.join_party(code, "Dev", &"korvan", DirectTransport.new())
+	c.join_party(code, "Dev", &"graevor", DirectTransport.new())
 	var joined := await _wait_until(func() -> bool: return c.state == NetSession.State.IN_PARTY, 5.0)
 	ok("%s is let in" % what, joined)
 	await _teardown()
@@ -556,10 +556,10 @@ func _one_join(what: String, port: int, host_build: String, client_build: String
 func _wire_tests() -> void:
 	var b := ShipBuild.new()
 	b.pilot = "Mercer"
-	b.hull = DB.hull_for(&"probate", HullData.Weight.MEDIUM)
+	b.hull = DB.hull_for(&"orvaken", HullData.Weight.MEDIUM)
 	b.parts = [
-		{"slot": int(ModuleData.Slot.WEAPON), "mount": 2, "manufacturer": &"verity", "id": &"beam"},
-		{"slot": int(ModuleData.Slot.UTILITY), "mount": 0, "manufacturer": &"cygnet", "id": &"coolline"},
+		{"slot": int(ModuleData.Slot.WEAPON), "mount": 2, "manufacturer": &"elitaris", "id": &"beam"},
+		{"slot": int(ModuleData.Slot.UTILITY), "mount": 0, "manufacturer": &"heskard", "id": &"coolline"},
 	]
 	b.hp = 7
 	b.max_hp = 44
@@ -568,18 +568,18 @@ func _wire_tests() -> void:
 
 	var back := ShipBuild.from_wire(b.to_wire())
 	check("the pilot survives", back.pilot, "Mercer")
-	check("the hull manufacturer survives", back.hull.manufacturer, &"probate")
+	check("the hull manufacturer survives", back.hull.manufacturer, &"orvaken")
 	check("the weight class survives", int(back.hull.weight), int(HullData.Weight.MEDIUM))
 	check("the part count survives", back.parts.size(), 2)
 	check("the hardpoint survives", int(back.parts[0].mount), 2)
-	check("who built the part survives", StringName(back.parts[0].manufacturer), &"verity")
+	check("who built the part survives", StringName(back.parts[0].manufacturer), &"elitaris")
 	check("damage survives", back.hp, 7)
 	# Over cap is a state the ship art has its own colours for, so it has to
 	# arrive as itself rather than clamped on the way.
 	ok("and an overheat arrives as an overheat", back.heat_ratio() > 1.0)
 
 	# A showroom hull is an ordinary build with nothing on it, as `ShipView` has no preview mode.
-	var shown := ShipBuild.showroom(DB.hull_for(&"korvan", HullData.Weight.LIGHT))
+	var shown := ShipBuild.showroom(DB.hull_for(&"graevor", HullData.Weight.LIGHT))
 	check("a showroom ship carries no parts", shown.parts.size(), 0)
 	check("and is undamaged", shown.damage(), 0.0)
 	check("and is cold", shown.heat_ratio(), 0.0)
@@ -607,9 +607,9 @@ func _build_test() -> void:
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 4
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var c := _make_peer("client")
-	c.join_party(code, "Mercer", &"korvan", DirectTransport.new())
+	c.join_party(code, "Mercer", &"graevor", DirectTransport.new())
 	var joined := await _wait_until(func() -> bool: return c.state == NetSession.State.IN_PARTY, 5.0)
 	ok("the client joined", joined)
 	if not joined:
@@ -617,21 +617,21 @@ func _build_test() -> void:
 		return
 
 	# One process holds one `Run`, so both peers describe the same ship: a harness limit only.
-	Run.fit_chassis(&"thalpyr", HullData.Weight.HEAVY)
+	Run.fit_chassis(&"pyrath", HullData.Weight.HEAVY)
 	var told := await _wait_until(func() -> bool: return c.build_of(1) != null, 3.0)
 	ok("the host's ship reached the client without being asked for", told)
 	if told:
 		var seen: ShipBuild = c.build_of(1)
-		check("and it is the right hull", seen.hull.manufacturer, &"thalpyr")
+		check("and it is the right hull", seen.hull.manufacturer, &"pyrath")
 		check("and the right weight class", int(seen.hull.weight), int(HullData.Weight.HEAVY))
 		check("and carries the same parts", seen.parts.size(), Run.installed.size())
 
 	# A refit, and the party sees the new ship. This is the whole feature: a gun
 	# bolted on here is a gun drawn over there.
-	Run.fit_chassis(&"redline", HullData.Weight.LIGHT)
+	Run.fit_chassis(&"rasken", HullData.Weight.LIGHT)
 	var changed := await _wait_until(func() -> bool:
 		var b: ShipBuild = c.build_of(1)
-		return b != null and b.hull.manufacturer == &"redline", 3.0)
+		return b != null and b.hull.manufacturer == &"rasken", 3.0)
 	ok("a refit reaches the client too", changed)
 
 	# And the other way, with the two gauges the art actually reads.
@@ -645,7 +645,7 @@ func _build_test() -> void:
 	ok("the client's damage and heat reached the host", hurt)
 	if hurt:
 		var got: ShipBuild = host.build_of(them)
-		check("with the right hull", got.hull.manufacturer, &"redline")
+		check("with the right hull", got.hull.manufacturer, &"rasken")
 		var want: Array = []
 		for m in Run.installed:
 			want.append("%d/%d/%s" % [int(m.slot), maxi(m.mount, 0), m.manufacturer])
@@ -660,7 +660,7 @@ func _build_test() -> void:
 
 ## `consume_node()` must work in the solo game too, or the chokepoint broke it for one player.
 func _consume_tests() -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = Run.map[12]
 	n.cleared = false
 	n.taken = PackedInt32Array()
@@ -696,7 +696,7 @@ func _consume_tests() -> void:
 ## A partner's claim never closes this ship's own options (Oct 22).
 ## Why: docs/why/NetTest.md#per-ship-claims
 func _per_ship_claim_tests() -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	ok("an event quest and a contract pickup are per ship, a rolled event is not",
 		OptionTable.is_mine(&"paid_in_full") and OptionTable.is_mine(&"job_pickup")
 		and OptionTable.is_mine(&"job_target") and not OptionTable.is_mine(&"the_runner"))
@@ -757,11 +757,11 @@ func _map_test() -> void:
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 5
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var others: Array = []
 	for i in 2:
 		var c := _make_peer("client%d" % i)
-		c.join_party(code, "Pilot%d" % i, &"korvan", DirectTransport.new())
+		c.join_party(code, "Pilot%d" % i, &"graevor", DirectTransport.new())
 		others.append(c)
 	var joined := await _wait_until(func() -> bool:
 		if host.party_size() != 3:
@@ -855,9 +855,9 @@ func _host_loss_test() -> void:
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 3
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var c := _make_peer("client")
-	c.join_party(code, "Pilot", &"korvan", DirectTransport.new())
+	c.join_party(code, "Pilot", &"graevor", DirectTransport.new())
 	var joined := await _wait_until(func() -> bool: return c.state == NetSession.State.IN_PARTY, 5.0)
 	ok("the client joined", joined)
 
@@ -1094,11 +1094,11 @@ func _fight_net_test() -> void:
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 7
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var others: Array = []
 	for i in 2:
 		var c := _make_peer("fc%d" % i)
-		c.join_party(code, "Pilot%d" % i, &"korvan", DirectTransport.new())
+		c.join_party(code, "Pilot%d" % i, &"graevor", DirectTransport.new())
 		others.append(c)
 	var joined := await _wait_until(func() -> bool:
 		if host.party_size() != 3:
@@ -1191,9 +1191,9 @@ func _party_of_two(port: int, guest_name: String = "Pilot0") -> Array:
 	var t := DirectTransport.new()
 	t.port = port
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var guest := _make_peer("guest")
-	guest.join_party(code, guest_name, &"korvan", DirectTransport.new())
+	guest.join_party(code, guest_name, &"graevor", DirectTransport.new())
 	var joined := await _wait_until(func() -> bool:
 		return host.party_size() == 2 and guest.party_size() == 2, 5.0)
 	ok("two ships in the party", joined)
@@ -1216,7 +1216,7 @@ func _intent_with(field: String, in_pool: bool) -> Array:
 ## Why: docs/why/NetTest.md#enemy-turn
 func _swing_test() -> void:
 	if Run.map.is_empty():
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var pair := await _party_of_two(PORT_BASE + 50)
 	if pair.is_empty():
 		await _teardown()
@@ -1287,7 +1287,7 @@ func _swing_test() -> void:
 ## Why: docs/why/NetTest.md#hostile-peer
 func _hostile_peer_test() -> void:
 	if Run.map.is_empty():
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var pair := await _party_of_two(PORT_BASE + 51, "[font_size=400]" + "x".repeat(40))
 	if pair.is_empty():
 		await _teardown()
@@ -1376,12 +1376,12 @@ func _hostile_peer_test() -> void:
 ## size, and a real one of the same kind lands as it was said. Its parts are below.
 func _bad_input_test() -> void:
 	if Run.map.is_empty():
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var host := _make_peer("host")
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 52
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var guest := _make_peer("guest")
 	# (a name with brackets, a tab and a bell in it, and a chassis nobody builds)
 	guest.join_party(code, "[b]Mer\tcer[/b]" + char(7), &"no_such_frame", DirectTransport.new())
@@ -1407,8 +1407,8 @@ func _bad_input_test() -> void:
 func _lobby_input_test(host: NetSession, guest: NetSession, gid: int) -> void:
 	check("a name loses its brackets and control characters", host.name_of(gid), "bMercer/b")
 	check("a chassis nobody builds is not kept", host.roster[gid].hull, &"")
-	host._apply_hull(gid, &"korvan")
-	check("a real chassis is", host.roster[gid].hull, &"korvan")
+	host._apply_hull(gid, &"graevor")
+	check("a real chassis is", host.roster[gid].hull, &"graevor")
 	host._apply_hull(gid, &"nobody_builds_this")
 	check("and a later one nobody builds is not", host.roster[gid].hull, &"")
 	guest.set_ready(true)
@@ -1416,7 +1416,7 @@ func _lobby_input_test(host: NetSession, guest: NetSession, gid: int) -> void:
 	ok("(bad input) the guest is ready", ready)
 	var order0 := int(host.roster[gid].order)
 	# (a claim after it on the same reliable channel says the hello has been read)
-	guest._hello.rpc_id(1, NetSession.PROTOCOL, guest._content_hash, "Again", &"korvan", guest.local_build())
+	guest._hello.rpc_id(1, NetSession.PROTOCOL, guest._content_hash, "Again", &"graevor", guest.local_build())
 	guest._claim_at_host.rpc_id(1, 900, 0)
 	var read := await _wait_until(func() -> bool: return host.who_took(900) == gid, 3.0)
 	ok("(bad input) the message after the second hello arrived", read)
@@ -1428,7 +1428,7 @@ func _lobby_input_test(host: NetSession, guest: NetSession, gid: int) -> void:
 ## What the host keeps of a presence is the build every machine would read from it.
 func _presence_input_test(host: NetSession, gid: int) -> void:
 	for w: int in [int(HullData.Weight.LIGHT), int(HullData.Weight.MEDIUM), int(HullData.Weight.HEAVY)]:
-		ok("a Korvan hull of weight %d exists to fall back on" % w, DB.hull_for(&"korvan", w as HullData.Weight) != null)
+		ok("a Graevor hull of weight %d exists to fall back on" % w, DB.hull_for(&"graevor", w as HullData.Weight) != null)
 	var longest := 0
 	for m: ModuleData in DB.modules.values():
 		longest = maxi(longest, maxi(String(m.id).length(), String(m.manufacturer).length()))
@@ -1550,7 +1550,7 @@ func _silent_peer_test(host: NetSession, guest: NetSession, code: String) -> voi
 	host.hello_timeout = 0.2
 	var silent := _make_peer("silent")
 	silent.handshake_timeout = 60.0
-	silent.join_party(code, "Quiet", &"korvan", DirectTransport.new())
+	silent.join_party(code, "Quiet", &"graevor", DirectTransport.new())
 	silent._said_hello = true
 	var arrived := await _wait_until(func() -> bool: return not came.is_empty(), 5.0)
 	ok("a ship that says nothing connects", arrived)
@@ -1583,7 +1583,7 @@ func _claim_cap_test() -> void:
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 53
 	t.advertise = "127.0.0.1"
-	ok("(bad input) a host alone", not lone.host_party("Vela", &"redline", t).is_empty())
+	ok("(bad input) a host alone", not lone.host_party("Vela", &"rasken", t).is_empty())
 	for o in NetSession.CLAIMS_PER_NODE + 50:
 		lone._apply_claim(4, MapGen.OPTION_JETSAM + o, 1)
 	check("one system holds no more than its cap", lone.taken_at(4).size(), NetSession.CLAIMS_PER_NODE)
@@ -1668,9 +1668,9 @@ func _targeting_test(host: NetSession) -> void:
 		ok("two partners to aim at", false)
 		return
 	f.crew = PackedInt32Array([cold, hot])
-	host.roster[cold].build = {"manufacturer": &"redline", "weight": 1, "parts": [],
+	host.roster[cold].build = {"manufacturer": &"rasken", "weight": 1, "parts": [],
 		"hp": 30, "max_hp": 30, "heat": 0, "heat_cap": 10, "dead": false}
-	host.roster[hot].build = {"manufacturer": &"thalpyr", "weight": 1, "parts": [],
+	host.roster[hot].build = {"manufacturer": &"pyrath", "weight": 1, "parts": [],
 		"hp": 30, "max_hp": 30, "heat": 17, "heat_cap": 10, "dead": false}
 	var tally := {cold: 0, hot: 0}
 	for i in 4000:
@@ -1690,16 +1690,16 @@ func _targeting_test(host: NetSession) -> void:
 ## The asker takes the host's answer: a private plan left mismatched hulls and a softlock (Nov 5).
 ## Why: docs/why/NetTest.md#fight-race
 func _race_test() -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var host := _make_peer("rhost")
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 40
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var g: Array = []
 	for i in 2:
 		var c := _make_peer("rg%d" % i)
-		c.join_party(code, "Race%d" % i, &"korvan", DirectTransport.new())
+		c.join_party(code, "Race%d" % i, &"graevor", DirectTransport.new())
 		g.append(c)
 	var seated := await _wait_until(func() -> bool:
 		return host.party_size() == 3 and g[0].party_size() == 3 and g[1].party_size() == 3, 5.0)
@@ -1905,11 +1905,11 @@ func _stun_net_test() -> void:
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 41
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var g: Array = []
 	for i in 2:
 		var c := _make_peer("sg%d" % i)
-		c.join_party(code, "Late%d" % i, &"korvan", DirectTransport.new())
+		c.join_party(code, "Late%d" % i, &"graevor", DirectTransport.new())
 		g.append(c)
 	var seated := await _wait_until(func() -> bool:
 		return host.party_size() == 3 and g[0].party_size() == 3 and g[1].party_size() == 3, 5.0)
@@ -2052,9 +2052,9 @@ func _party_scale_net_test() -> void:
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 42
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var g := _make_peer("pg0")
-	g.join_party(code, "Pair", &"korvan", DirectTransport.new())
+	g.join_party(code, "Pair", &"graevor", DirectTransport.new())
 	var seated := await _wait_until(func() -> bool: return host.party_size() == 2 and g.party_size() == 2, 5.0)
 	ok("(size-net) two in the party", seated)
 	if not seated:
@@ -2084,7 +2084,7 @@ func _party_scale_net_test() -> void:
 	# A THIRD PLAYER ARRIVES: the count is three everywhere; the open fight
 	# keeps its numbers, and the next is built for three
 	var third := _make_peer("pg1")
-	third.join_party(code, "Third", &"korvan", DirectTransport.new())
+	third.join_party(code, "Third", &"graevor", DirectTransport.new())
 	var three := await _wait_until(func() -> bool:
 		return host.party_size() == 3 and g.party_size() == 3, 5.0)
 	third.dive_seed = Run.galaxy_seed
@@ -2489,7 +2489,7 @@ func _late_join_test() -> void:
 ## Why: docs/why/NetTest.md#turning-pair
 func _turning_pair_test() -> void:
 	Rng.forced = 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var B := SystemLayout.STAR_B
 	var gap := 5.0
 	for want_close: bool in [false, true]:

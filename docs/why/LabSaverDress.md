@@ -18,7 +18,7 @@ an independent lab shows):
   B   b_hub    the flight computer's glow in the accent
       b_pulse  the DATA running down the owned arms in the accent
       b_owned  the owned steps' rings in the accent
-      b_diamond  the DATA drawn as small unit diamonds (Cygnet)
+      b_diamond  the DATA drawn as small unit diamonds (Heskard)
   1   s1_label   the column's label over the target
       s1_cross   the crosshair in the accent
       s1_style   "" plain; "navy" TARGET n and RANGE; "heat" TEMP first in
@@ -26,7 +26,7 @@ an independent lab shows):
                  under a hatched bar; "rules" the crosshair as two rules and
                  a hairline; "hex" a hex aperture and UNITS NEAR n; "bio"
                  SPECIMEN VIABLE and the fauna
-      s1_band    a riveted band under the header (Korvan's card hem)
+      s1_band    a riveted band under the header (Graevor's card hem)
       s1_foot    the count at the foot (%d); s1_foot_short where it will not fit
   2   s2_label, s2_code (%d, or no number), s2_done   the column's words
       s2_shape   "crystal", "pod", "housing" or "fitting"
@@ -40,7 +40,7 @@ an independent lab shows):
       s3_src     the owner's rows' source (%d the lab's number, or none)
       s3_stamp   whether the owner's rows carry a time
       s3_every   seconds between lines
-      s3_units   a third of the rows from units, not pilots (Cygnet)
+      s3_units   a third of the rows from units, not pilots (Heskard)
       s3_open    no lab of its own: pilots and the seven manufacturers only
   4   s4_title (after the name) or s4_full; s4_tag what each part's callout
       adds: "navy", "heat", "scrap", "heal", "serial", "appt" or ""

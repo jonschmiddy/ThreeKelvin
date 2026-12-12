@@ -8,9 +8,9 @@ Per room folder under art/sprites/station/shiprooms/, `stands.json`:
   post_lip     the first row of the post's lit lip: the post's top rows at least half as wide as its
                widest (its cradle pad, down to the narrow neck), the pad's brightest row and every row over
                it at least 0.65 as bright. ShipRoom.tuck() hides the pad above it behind the hull.
-  berth_bands  Korvan's only: the column bands of light7.png (the berth lamps' ship light), one per
-               berth, [first, last]. ShipRoomKorvan.berth_band() gives a hull its band's light.
-Why: docs/why/ShipRoom.md#the-lit-lip-meets-the-hull, docs/why/ShipRoomKorvan.md#a-hull-takes-its-berths-light
+  berth_bands  Graevor's only: the column bands of light7.png (the berth lamps' ship light), one per
+               berth, [first, last]. ShipRoomGraevor.berth_band() gives a hull its band's light.
+Why: docs/why/ShipRoom.md#the-lit-lip-meets-the-hull, docs/why/ShipRoomGraevor.md#a-hull-takes-its-berths-light
 """
 import json
 import os

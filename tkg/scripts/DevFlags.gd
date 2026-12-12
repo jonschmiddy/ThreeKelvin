@@ -287,7 +287,7 @@ func _checks() -> bool:
 
 
 func _questrun() -> bool:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var seen := {Run.at: true}
 	var queue: Array[int] = [Run.at]
 	var done := 0
@@ -314,7 +314,7 @@ func _questrun() -> bool:
 
 
 func _cargo() -> bool:
-	Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 	var shapes := ["2x2", "4x1", "3x1", "2x1", "1x1"]
 	var tiers: Array[StringName] = [&"legendary", &"exotic", &"contraband",
 		&"artifact", &"epic", &"rare", &"common"]
@@ -453,7 +453,7 @@ func _ship() -> bool:
 		var w: HullData.Weight = HullData.Weight.HEAVY
 		if "light" in flags:
 			w = HullData.Weight.LIGHT
-		Run.fit_chassis(&"korvan", w, 0)
+		Run.fit_chassis(&"graevor", w, 0)
 	apply_hold()
 	# Refit is the screen most worth looking at and was the most tedious to reach.
 	# The hold is seeded because the screen is a workbench and an empty hold tests half.
@@ -518,7 +518,7 @@ func _station() -> bool:
 	here.development = MapGen.Development.CITY
 	here.security = 4
 	# Contested by default, `manufacturer=a,b,c` overrides; up to three, as MapGen wants.
-	var berths: Array[StringName] = [&"thalpyr", &"cygnet"]
+	var berths: Array[StringName] = [&"pyrath", &"heskard"]
 	for a4 in OS.get_cmdline_user_args():
 		if not (a4 as String).begins_with("manufacturer="):
 			continue
@@ -639,8 +639,8 @@ func _fight() -> bool:
 ## Prints each badge and rolls its ladder 10,000 times to compare against ODDS.
 ## Why: docs/why/DevFlags.md#check-table
 func _print_check_table() -> void:
-	for probe in [[&"redline", HullData.Weight.LIGHT], [&"korvan", HullData.Weight.MEDIUM],
-			[&"probate", HullData.Weight.HEAVY]]:
+	for probe in [[&"rasken", HullData.Weight.LIGHT], [&"graevor", HullData.Weight.MEDIUM],
+			[&"orvaken", HullData.Weight.HEAVY]]:
 		Run.start_new_run(probe[0], int(probe[1]))
 		print("\n=== %s ===" % Run.hull.name)
 		print("%-22s %-34s %6s %6s %6s %6s" % [

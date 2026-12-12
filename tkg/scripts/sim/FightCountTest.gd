@@ -63,7 +63,7 @@ func _run() -> void:
 ## The run's galaxy from the seed, and the index of its first lawless system (or any system), or -1.
 func _lawless_system(sd: int) -> int:
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var at := -1
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):

@@ -20,7 +20,7 @@ func _ok(what: String, c: bool) -> bool:
 func _run() -> void:
 	await Harness.frames(_tree, 2)
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM and not n.cleared and not Router.no_fights_at(n):

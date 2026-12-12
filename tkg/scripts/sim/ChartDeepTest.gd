@@ -72,7 +72,7 @@ static func park(idx: int) -> void:
 
 func _galaxy(sd: int) -> void:
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var at := park_spot()
 	if not _ok("a system with stars in reach both too deep and not", at >= 0):
 		return

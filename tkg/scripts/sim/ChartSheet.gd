@@ -21,7 +21,7 @@ func _run() -> void:
 	var MC = MapChart
 	MC.clock_override = 123.456
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Router.show_starchart()
 	await _frames(60)
 	var scp := Router.current as StarchartScreen

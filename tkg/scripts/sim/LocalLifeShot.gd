@@ -182,7 +182,7 @@ static func _median(xs: Array) -> float:
 ## A run at a system of that sky, parked as the map leaves you, LOCAL shown.
 func _show(want: String, seed: int, orbit: String) -> bool:
 	Rng.forced = seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	var at := -9
 	if orbit == "station":

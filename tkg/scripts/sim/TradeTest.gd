@@ -136,7 +136,7 @@ func _run() -> void:
 	_tree = get_tree()
 	await Harness.frames(_tree, 2)
 	if Run.map.is_empty():
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Sig.party_give_done.connect(func(to: int, why: String) -> void: _done.append([to, why]))
 	print("\n=== what a give may carry ===")
 	_row_tests()
@@ -213,11 +213,11 @@ func _party_of_three(port: int) -> Array:
 	var t := DirectTransport.new()
 	t.port = port
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var a := _peer("a")
-	a.join_party(code, "Ash", &"korvan", DirectTransport.new())
+	a.join_party(code, "Ash", &"graevor", DirectTransport.new())
 	var b := _peer("b")
-	b.join_party(code, "Bo", &"thalpyr", DirectTransport.new())
+	b.join_party(code, "Bo", &"pyrath", DirectTransport.new())
 	var seated := await _wait_until(func() -> bool:
 		return host.party_size() == 3 and a.party_size() == 3 and b.party_size() == 3, 5.0)
 	if not _ok("three ships in the party", seated):

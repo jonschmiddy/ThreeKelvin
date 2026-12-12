@@ -8,7 +8,7 @@ static func entries() -> Array[Dictionary]:
 		{
 			id = &"refinery_still_lit",
 			title = "Refinery, still lit",
-			body = "A crewless Halvick refinery has four years of output in its yard, and its stacks run hot enough to kill.",
+			body = "A crewless Heskard refinery has four years of output in its yard, and its stacks run hot enough to kill.",
 			tags = [&"contract"], site = &"barren",
 			group = &"refinery",
 			weight = 8,
@@ -159,7 +159,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"cold_labour",
 			title = "Cold labour",
 			subject = {stage = &"structure", pieces = [&"st_cold_labour"]},
-			body = "A Velkett breaker's yard will pay to test an untried cutting head on your flank.",
+			body = "A Rasken breaker's yard will pay to test an untried cutting head on your flank.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 8,

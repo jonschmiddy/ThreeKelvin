@@ -11,9 +11,9 @@ hangs and moves all seven; `YardClothAir` is what moves them, `YardClothLight` t
 The flat cloth is built in code as the final banner page builds it (`bananim/make_cloths.py`, Jon Nov 24): three
 flat lighting bands (head rows 0-21 lifted 15 % but at most 22 a channel, the body, the foot 86-99 at 82 %), the
 emblem from `EMBLEM` in the manufacturer's colour, the name (or the ??? marks) in the pixel font, a 1 px outline
-round the silhouette with its foot (`#feet`; the page's was the forked guidon). Korvan's and Thalpyr's keep their own tones, outline and Korvan's trim
+round the silhouette with its foot (`#feet`; the page's was the forked guidon). Graevor's and Pyrath's keep their own tones, outline and Graevor's trim
 (`MANUFACTURER_CLOTH`); the other five take their field as the cloth, their colour as the mark and an outline at
-20 % of the field, and on a light field (Verity's, Calyx's: the three channels over 1.76 x 255) the name is dark
+20 % of the field, and on a light field (Elitaris's, Vitrene's: the three channels over 1.76 x 255) the name is dark
 ink (34,24,14) while the emblem keeps the manufacturer's colour. The ??? cloth (Jon: dark grey main, light grey
 accent) is `LOCKED_FIELD` #262830 in the same bands with an outline at 35 % and both ??? marks light grey
 #a8adb8. The words are drawn into the cloth (`YardClothTex.word`, from the font's own glyph images, so it works
@@ -32,12 +32,12 @@ Tapestry (Jon, Nov 24: of canvas, felt, silk, oilcloth and tapestry). `YardCloth
 cloth into what hangs, so another material would go in at that one function. It is the page's `prepTex` tapestry
 branch line for line: each row's commonest colour is its field; a pixel is the outline within one of a hole, a
 painted mark otherwise when it is not the field; the field (x0.9) carries the manufacturer's damask tone on tone
-from six rows down and five in (`PATTERNS`: Korvan's stacked chevrons, Thalpyr's four-point stars in half-offset
-rows, the ???'s faint twill, Probate's stencilled claim diamond, Redline's paired forward slashes, Verity's fine
-lozenge with a centre stitch, Cygnet's hive cells, Calyx's its emblem shrunk to an 8 x 8 tile by the page's rule);
+from six rows down and five in (`PATTERNS`: Graevor's stacked chevrons, Pyrath's four-point stars in half-offset
+rows, the ???'s faint twill, Orvaken's stencilled claim diamond, Rasken's paired forward slashes, Elitaris's fine
+lozenge with a centre stitch, Heskard's hive cells, Vitrene's its emblem shrunk to an 8 x 8 tile by the page's rule);
 the rod sleeve is darker (rows 0-3 x0.8, the seam x0.66); two and three pixels in from the edge runs a two-tone
-border in the manufacturer's accent (`ACCENT`: Korvan #e0882e / #96561a, Thalpyr #b8401a / #76260e, Probate
-verdigris, Redline red, Verity claret, Cygnet cyan, Calyx green, the ??? light grey); the field under a mark sits
+border in the manufacturer's accent (`ACCENT`: Graevor #e0882e / #96561a, Pyrath #b8401a / #76260e, Orvaken
+verdigris, Rasken red, Elitaris claret, Heskard cyan, Vitrene green, the ??? light grey); the field under a mark sits
 in (x0.82); the whole field is saturated x1.12; a short fringe hangs off the fork's edge every other column in the
 accent's dark tone (it is texture, so it moves with the grid); the marks are embroidered (a satin stitch, a lighter
 stitch along the top of each broad mark). The border and fringe are accent threads: they glint and carry their own
@@ -52,12 +52,12 @@ a mark or an accent thread glints past 0.05, the thread toward warm white.
 ## light
 
 Each room's lights are the page's ROOMS, placed where the room shows their sources over the whole hall rather
-than the page's 304 px strip: Korvan's ceiling cone lamps at its top tubes' centres (x 22 to 919, y 13, z 22) and
-the cool rim light; Thalpyr's furnace rings behind every tap (`ShipRoomThalpyrCycle.TAPS`, y 100-102, z -16, each
+than the page's 304 px strip: Graevor's ceiling cone lamps at its top tubes' centres (x 22 to 919, y 13, z 22) and
+the cool rim light; Pyrath's furnace rings behind every tap (`ShipRoomPyrathCycle.TAPS`, y 100-102, z -16, each
 with its own flicker phase) and the floor's bounce; the Old hangar's sodium lamp at (480, 24, 16) (483 until Dec 8, `centred`). The exposure
 puts the brightest of all seven banners' faces at the room's level, as the page does over its three, so each
 room's look holds. Each banner throws its shadow from its nearest shadow lamp, as strong as that lamp is there
-(Thalpyr's, with none in front, a soft contact shadow), and its rig takes the light at its rod.
+(Pyrath's, with none in front, a soft contact shadow), and its rig takes the light at its rod.
 
 Two things follow the room where the page had none: the Old hangar's lamp fails with the room's own lamp
 (`ShipRoomOld.lamp_at`), so the banners go dark when it does instead of glowing under a dead lamp, and a launch's
@@ -138,8 +138,8 @@ banner page placed the sodium lamp 16 px in front of the banners (`SODIUM`'s z) 
 from it onto the wall, but the room draws the lamp behind the middle banner: the banner covers it. A caster only
 shadows what is farther from its lamp, and with the lamp behind the banners their shadows would fall forward,
 over their tops and out into the hall, onto nothing the room shows. So the Old hangar's banners throw no wall
-shadow (`L.shadow` false; `fit` picks no shadow light). Their faces keep the lamp's light as before. Korvan's
-ceiling tubes hang above the banners' rods and Thalpyr's taps glow in the wall behind them (Thalpyr has the soft
+shadow (`L.shadow` false; `fit` picks no shadow light). Their faces keep the lamp's light as before. Graevor's
+ceiling tubes hang above the banners' rods and Pyrath's taps glow in the wall behind them (Pyrath has the soft
 contact shadow only), so neither changes. The rooms' air (`RoomAtmos`) never casts a banner: its casters are the
 stand sets, each shadowing only what lies past it from its lamp.
 
@@ -147,8 +147,8 @@ stand sets, each shadowing only what lies past it from its lamp.
 
 Jon, Dec 8, on the locked hall: "The banners are not centered...or the lamp isn't centered." The banners hung 112
 px apart from x 126 (the W2 v10 mock's `BANNER_X`, made for 50 px cloths), so the row's middle was x 486, six frame
-px (12 screen px at 1080p) right of the frame's 480; the Old hangar's lamp hung at 483, three px left of REDLINE's
-middle. The row is now 120 + 112 i: still 112 apart, its middle (REDLINE's, x 456 to 504) on 480. The shell scales
+px (12 screen px at 1080p) right of the frame's 480; the Old hangar's lamp hung at 483, three px left of RASKEN's
+middle. The row is now 120 + 112 i: still 112 apart, its middle (RASKEN's, x 456 to 504) on 480. The shell scales
 the 960 x 540 frame by a whole number and centres it (`GameShell._fit`), so the row is centred on the screen at every
 window size, up to the shell's half-pixel rounding. The lamp moved to 480 with it (`ShipRoomOld.md#centred`). What
 follows the row reads it from `BANNER_X` (the cloth's meshes, the shown picture's banner per column, the gust's
@@ -160,7 +160,7 @@ lamp over the middle banner.
 Jon, Dec 8: "When the light goes off, the strings holding the redline banner are still lit." The cloth took each
 light at its level every frame (`lv`, the Old hangar's lamp failing with the room's, a furnace's flicker, a launch's
 stutter), but the rig (the chains and the rod) took the page's setRoom light once, every light steady
-(`YardClothLight.fit`'s `rig`), so REDLINE's chains under the sodium lamp stayed lit through every outage. The rig's
+(`YardClothLight.fit`'s `rig`), so RASKEN's chains under the sodium lamp stayed lit through every outage. The rig's
 light is now worked out each frame from the same levels (`YardCloth.levels`, `YardClothLight.rig_at`), still exposed
 and stepped in tenths, and sent only when a step changes: with the lamp out every banner's rig takes the room's
 ambient alone, as dark as the rest, and it follows the lamp through each flicker and stutter back on.
@@ -171,8 +171,8 @@ ambient alone, as dark as the rest, and it follows the lamp through each flicker
 Jon, Dec 8: "The strings holding up the banners do not go all the way to the ceiling." The page's strip had a
 gantry at row 18 (`YardBanner.TRUSS_Y`) for the chains to hang from; no room draws it, so they ended in mid-air 16
 rows over the rod. They now run up from the rod to the room's ceiling (`ShipRoom.banner_top`): the frame's top in
-the Old hangar, Thalpyr's casting bed and Probate's line (their lamps' cords run off the top of the frame too), and
-the underside of Korvan's ceiling beam (row 9, `ShipRoomKorvan.BEAM_FOOT`). Each chain still leans with the rod's
+the Old hangar, Pyrath's casting bed and Orvaken's line (their lamps' cords run off the top of the frame too), and
+the underside of Graevor's ceiling beam (row 9, `ShipRoomGraevor.BEAM_FOOT`). Each chain still leans with the rod's
 swing, the whole swing at the rod and none at its top, and its shadow on the wall runs as high
 (`yard_cloth_wall`'s chains are rows 0-33, the ones over the ceiling left out).
 
@@ -180,23 +180,23 @@ swing, the whole swing at the rod and none at its top, and its shadow on the wal
 
 Jon, Dec 9, asked whether each manufacturer's banner could carry who they are in its shape, then: "Can we have
 the tails move separately?" Each manufacturer has its own foot (`YardFeet.FOOT`), each from its world, all Jon's
-picks: Korvan the page's navy guidon, its fork's two tails now free; Thalpyr one ray of its star; Probate frayed
-salvage strips, deep rips whose ends run out into threads ("I want more tattered"); Redline a raked slant; Verity
-a hem dipping to a shallow point, a corded tassel at each corner and at the point; Cygnet a swarm of four tails;
-Calyx a bite taken out (the clause about feeding a hull). A locked ??? banner keeps its manufacturer's foot in
+picks: Graevor the page's navy guidon, its fork's two tails now free; Pyrath one ray of its star; Orvaken frayed
+salvage strips, deep rips whose ends run out into threads ("I want more tattered"); Rasken a raked slant; Elitaris
+a hem dipping to a shallow point, a corded tassel at each corner and at the point; Heskard a swarm of four tails;
+Vitrene a bite taken out (the clause about feeding a hull). A locked ??? banner keeps its manufacturer's foot in
 grey (Jon: "locked banners keep their manufacturer's shape in grey! that would be cool"). Each foot stays below
 row 74, so the name and the emblem are whole on every banner (a cut through the middle would fight the emblem on
 a 48 px cloth). A rip without a cut is only the mask's: the cloth's links run under it, so it moves with its cloth.
 
-**Verity's tassels** are painted threads, not cloth (`YardFeet.thread`, `YardClothTex._threads`): drawn as cloth
+**Elitaris's tassels** are painted threads, not cloth (`YardFeet.thread`, `YardClothTex._threads`): drawn as cloth
 pixels, the cords barely showed and three stiff whitish cones floated under the hem, tied to nothing. Now a cord
-in Verity's wine accent, a knot's head and collar, then a skirt full for four rows that parts into threads, the
+in Elitaris's wine accent, a knot's head and collar, then a skirt full for four rows that parts into threads, the
 knots and skirts in its emblem's gold, which reads richer on the cream field than white; ???'s greys when locked.
 A foot with threads gets no plain fringe under them. Each tassel hangs on its own tail (the hem's cuts), so it
 lags and swings with its corner.
 
 **The silhouette** (`YardFeet.inside`, one mask a foot, built once a session) is what every picture of the banner
-reads: the flat cloth, its outline and Korvan's trim (`YardBanner`), the click area (`on_cloth`, so the moving
+reads: the flat cloth, its outline and Graevor's trim (`YardBanner`), the click area (`on_cloth`, so the moving
 picture still never moves what can be clicked), the material's border and fringe (`YardClothTex`, whose fringe
 starts at row 60 rather than the page's 86 so a higher foot has one; the guidon has no edge above 90, so its cloth
 is the page's), and through the atlas's alpha the lit cloth, the rims and the hover ring (`yard_cloth_show`, from
@@ -222,12 +222,12 @@ are held apart by a stop: never a pull, only a push apart (stiffness 1, half to 
 sweeping hard through the tails for 30 s: without stops, torn strips' tails crossed; with them, no two edges of
 any shipped foot crossed at one depth (a tail may swing in front of its neighbour, at another depth).
 
-The grid stays 13 x 25. Every cut sits on a node column, and the narrowest tail (Cygnet's swarm) has two columns
+The grid stays 13 x 25. Every cut sits on a node column, and the narrowest tail (Heskard's swarm) has two columns
 of its own. A finer grid would change the approved movement everywhere, not only at the foot. Tails a single node
 wide (five cuts) passed through each other 43 times in 30 s of hard sweeps (a one-node tail's edges are 3 px past
 its node, beyond what a stop between nodes can hold), so three cuts is the most a foot has, and more pieces come
 from rips in the mask.
-The cost, `ShipRoomShot perf=1` in Korvan's room at 1920 x 1080 (Dec 9, against c2fd78e3): the state's GPU time
+The cost, `ShipRoomShot perf=1` in Graevor's room at 1920 x 1080 (Dec 9, against c2fd78e3): the state's GPU time
 0.24 to 0.36 ms a frame (the cut tests and stops), lit and wall unchanged, the whole frame's median unchanged
 (2.7 ms). A fresh profile's first visit makes seven locked cloths rather than one, about 25 ms each, once.
 
@@ -241,7 +241,7 @@ RMS after the hang, 0.09 px RMS over `sheet.py`'s 20 s of pointer and stir, the 
 tips, which now part. Everything else in the cloth is the page's. The pass-through numbers are
 `tk-scratch/banner-shapes/tools/stress.py`.
 
-**Films.** `ShipRoomShot dress=verity:cornered,calyx:bite,...` hangs the hall's banners, left to right, as those
+**Films.** `ShipRoomShot dress=elitaris:cornered,vitrene:bite,...` hangs the hall's banners, left to right, as those
 manufacturers with those feet (`YardBanner.dress`); `-` leaves a banner as it is.
 
 ## chosen
@@ -255,7 +255,7 @@ the rims before their quarter steps) and its wall shadow's strength (`ss`, the l
 others take `DIM` (0.4) and the chosen one `LIFT` (1.4), its lamp turned up, still stepped and with no bloom: of
 two looks filmed (A, the chosen one at its own light; B, lifted) Jon picked B, "YES!", as it was. The light
 moves at one rate, a full dim in `DIM_T` (0.3 s). Nothing dims until a banner is clicked (`YardFront.chosen`;
-the hall opens on Korvan's room with none chosen), the one pointed at has its full light back, with its ring
+the hall opens on Graevor's room with none chosen), the one pointed at has its full light back, with its ring
 and shove, so a dimmed banner still reads as clickable, and a locked one chosen in the Old hangar dims the rest
 the same way. `YardBannerTest` checks the shares (`YardCloth.gains`).
 
@@ -270,9 +270,9 @@ the title sets up off the screen (`YardAhead`), a session's first hall finds the
 
 ## size
 
-Jon, Dec 11, with the seven new names (Graevor, Pyrath, Orvaken, Velkett, Halvick, Elitaris, Vitrene): "Let's give
+Jon, Dec 11, with the seven new names (Graevor, Pyrath, Orvaken, Rasken, Heskard, Elitaris, Vitrene): "Let's give
 everyone a wider banner... it might need to be a bit shorter too?" At 48 px the widest names sat 2 to 3 px from the
-cloth's edge (ORVAKEN is 43 px in the 8 px pixel font, GRAEVOR 42), against KORVAN's 5. Three takes were filmed, all
+cloth's edge (ORVAKEN is 43 px in the 8 px pixel font, GRAEVOR 42), against GRAEVOR's 5. Three takes were filmed, all
 60 px wide: A at the old 100 rows, B at 88, C at 80. Jon picked B (Dec 12), so the cloth is 60 x 88
 (`YardBanner.BW`, `CLOTH`), which leaves ORVAKEN 9 and 8 px each side and the rest 9 to 12. Sixty is five pixels a
 node column, a whole number: a 64 px try put 5.33 px between columns and the name's letters wobbled where they
@@ -291,6 +291,6 @@ heights as the reference that baked it.
 The 3 s hang, `banner/hung.png` and its `.json` (which now says its `size`), is baked by the reference at 60 x 88
 (`tk-scratch/rename/bannerref/bake_take.py <worktree> B`: `ref.js` with its CW and CH set, the hall's feet with each
 cut's row as `YardFeet.cuts` moves it; it writes `hung_B.*`, which become `hung.*`). The cost, `ShipRoomShot
-perf=1` in the Korvan room at 1920 x 1080 (hidden desktop, Dec 11, measured on the 100-row take, which has the same
+perf=1` in the Graevor room at 1920 x 1080 (hidden desktop, Dec 11, measured on the 100-row take, which has the same
 nodes): the state's GPU time unchanged, the lit cloth unchanged, the wall shadow 0.050 -> 0.057 to 0.060 ms, the
 whole frame's render GPU 1.83 to 1.85 ms either way.

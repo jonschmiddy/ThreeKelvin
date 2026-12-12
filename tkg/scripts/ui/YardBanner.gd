@@ -26,23 +26,23 @@ const MID_END := 86 + DROP
 ## The ??? cloth (Jon, Nov 24): dark grey in the three lighting bands, its marks light grey.
 const LOCKED_FIELD := Color8(38, 40, 48)
 const LOCKED_INK := Color8(168, 173, 184)
-## The name on a light field (Verity's, Calyx's) is dark ink; the emblem keeps the manufacturer's colour.
+## The name on a light field (Elitaris's, Vitrene's) is dark ink; the emblem keeps the manufacturer's colour.
 const DARK_INK := Color8(34, 24, 14)
-## Korvan's grey with orange marks and a trim along its foot; Thalpyr's amber with dark marks (Jon, Nov 24):
+## Graevor's grey with orange marks and a trim along its foot; Pyrath's amber with dark marks (Jon, Nov 24):
 ## head, mid, foot, ink, outline, trim.
 const MANUFACTURER_CLOTH := {
-	&"korvan": [Color8(126, 132, 142), Color8(106, 112, 122), Color8(86, 90, 98), Color8(224, 136, 46), Color8(20, 22, 26), true],
-	&"thalpyr": [Color8(236, 160, 52), Color8(214, 140, 42), Color8(178, 112, 32), Color8(44, 26, 12), Color8(40, 22, 10), false],
+	&"graevor": [Color8(126, 132, 142), Color8(106, 112, 122), Color8(86, 90, 98), Color8(224, 136, 46), Color8(20, 22, 26), true],
+	&"pyrath": [Color8(236, 160, 52), Color8(214, 140, 42), Color8(178, 112, 32), Color8(44, 26, 12), Color8(40, 22, 10), false],
 }
 ## The game's emblems (`CardView.draw_emblem`), as rects in mark units, for the cloth's pixels.
 const EMBLEM := {
-	&"korvan": [[-4.5, -5, 9, 2], [-3.5, -1, 7, 2], [-2.5, 3, 5, 2]],
-	&"thalpyr": [[-0.5, -4.5, 1, 9], [-4.5, -0.5, 9, 1], [-1.5, -1.5, 3, 3]],
-	&"probate": [[-4.5, -4.5, 9, 2], [-3.5, -2.5, 7, 2], [-2.5, -0.5, 5, 2], [-2.5, 2.5, 1, 2], [-0.5, 2.5, 1, 2], [1.5, 2.5, 1, 2]],
-	&"redline": [[-4.5, -1.5, 4, 3], [0.5, -1.5, 4, 3]],
-	&"verity": [[-4.5, -2.5, 9, 2], [-4.5, 0.5, 9, 2]],
-	&"cygnet": [[-1.5, -0.5, 3, 3], [-4.5, -2.5, 9, 1], [-3.5, -4.5, 7, 1], [-0.5, 2.5, 1, 2]],
-	&"calyx": [[-1.5, -4.5, 3, 9], [-4.5, -1.5, 9, 3]],
+	&"graevor": [[-4.5, -5, 9, 2], [-3.5, -1, 7, 2], [-2.5, 3, 5, 2]],
+	&"pyrath": [[-0.5, -4.5, 1, 9], [-4.5, -0.5, 9, 1], [-1.5, -1.5, 3, 3]],
+	&"orvaken": [[-4.5, -4.5, 9, 2], [-3.5, -2.5, 7, 2], [-2.5, -0.5, 5, 2], [-2.5, 2.5, 1, 2], [-0.5, 2.5, 1, 2], [1.5, 2.5, 1, 2]],
+	&"rasken": [[-4.5, -1.5, 4, 3], [0.5, -1.5, 4, 3]],
+	&"elitaris": [[-4.5, -2.5, 9, 2], [-4.5, 0.5, 9, 2]],
+	&"heskard": [[-1.5, -0.5, 3, 3], [-4.5, -2.5, 9, 1], [-3.5, -4.5, 7, 1], [-0.5, 2.5, 1, 2]],
+	&"vitrene": [[-1.5, -4.5, 3, 9], [-4.5, -1.5, 9, 3]],
 }
 
 var index: int = 0
@@ -96,7 +96,7 @@ func setup(i: int, m: StringName, is_open: bool, x: int, ships: bool = true) -> 
 
 
 ## The cloth in code (Jon, Nov 24: "weird artifacts"): three flat bands, the emblem and the name (or the
-## ??? marks) in the pixel font, a 1 px outline round the silhouette (its foot included), Korvan's trim.
+## ??? marks) in the pixel font, a 1 px outline round the silhouette (its foot included), Graevor's trim.
 ## Why: docs/why/YardBanner.md#cloth
 static func flat_cloth(m: StringName, is_open: bool, shape: StringName = YardFeet.TODAY) -> Image:
 	var key := cloth_key(m, is_open, shape)
@@ -168,7 +168,7 @@ static func _emblem(img: Image, m: StringName, ink: Color) -> void:
 					img.set_pixel(px, py, ink)
 
 
-## Korvan's thin orange line just inside its foot's edge.
+## Graevor's thin orange line just inside its foot's edge.
 static func _trim(img: Image, edge: PackedByteArray, mk: PackedByteArray, col: Color) -> void:
 	for x in BW:
 		var low := -1

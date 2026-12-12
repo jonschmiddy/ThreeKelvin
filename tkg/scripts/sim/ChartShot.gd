@@ -10,7 +10,7 @@ func run(tree: SceneTree) -> void:
 			# before it was thrown away)
 			Rng.forced = int((a0 as String).substr(5))
 			print("  [seed] %d" % Rng.forced)
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	# `kind=N` regenerates the map after the swap, as node layout reads `Run.galaxy`.
 	# Why: docs/why/ChartShot.md#chart-shot-options
 	for a1 in OS.get_cmdline_user_args():

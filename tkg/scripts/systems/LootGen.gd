@@ -106,7 +106,7 @@ static func hull_pool() -> Array[HullData]:
 			out.append(h)
 	if out.is_empty():
 		for h in DB.hull_frames:
-			if h.manufacturer == &"korvan":
+			if h.manufacturer == &"graevor":
 				out.append(h)
 	return out
 

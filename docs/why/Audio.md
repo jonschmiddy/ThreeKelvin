@@ -835,9 +835,9 @@ in F minor, and each note is the take resampled to pitch. The page's -4 dB is ba
 both, with no pitch spread. The generator does not make them, so `build.py`'s `HELD_SFX` does not need them.
 
 
-## Probate sounds
+## Orvaken sounds
 
-Dec 7, from an audit of what Probate had against Korvan and Thalpyr. Three Probate attacks fired with no shot:
+Dec 7, from an audit of what Orvaken had against Graevor and Pyrath. Three Orvaken attacks fired with no shot:
 Full Load and Everything Goes take their damage from the scrap pile (`pile_damage`), Empty the Hopper from
 the scrap it spends (`spend_damage`), so `damage` is 0 and the old `c.damage > 0` test let only the card's
 flick through. `_on_card_played` asks `CardData.deals_damage()`, the same test the hand uses to aim a card.
@@ -849,9 +849,9 @@ that topped one up made nothing. Jon, Dec 7 ("2-6 in" on the Before the Tutorial
 the hold's padded drop (`hold_stow`, his Dec 6 pick), a Cut gets a sound of its own, and in a fight the poll
 stays quiet, since only scrap fills the hold there and the card or the Cut has already been heard.
 
-Jon, Dec 8, on the Probate Sounds page (three ideas each, heard over films of the real scenes): Cut B, Patch B,
-Hoard A, and Probate's hangar keeps the air it has (TODAY; Korvan's `k_air_1`). The takes are ElevenLabs
-(`tk-scratch/probate-sounds-dec7/`: prompts and every take in `NOTES.md` and `takes/gen.json`, the kept files
+Jon, Dec 8, on the Orvaken Sounds page (three ideas each, heard over films of the real scenes): Cut B, Patch B,
+Hoard A, and Orvaken's hangar keeps the air it has (TODAY; Graevor's `k_air_1`). The takes are ElevenLabs
+(`tk-scratch/orvaken-sounds-dec7/`: prompts and every take in `NOTES.md` and `takes/gen.json`, the kept files
 built by `tools/build.py takes` into `final/`), trimmed, edge-faded and levelled; nothing is levelled in code.
 - `scrap_cut` (Cut B, "a handful of heavy steel scrap chunks dropped into a steel bin", 0.5 s, momentary max
   -14 LUFS, between the guns and the hit): on the volley's landing, with its "+N SCRAP"

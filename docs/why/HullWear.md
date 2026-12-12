@@ -33,7 +33,7 @@ ends by SNAPPING its result to a colour the sprite already contains, so wear
 cannot introduce a colour — measured at 0 new colours on all four grades. The
 generated attempts drifted 17 to 41 new colours per tile, and a single pass
 over the whole hull invented an entirely new palette and threw away every
-amber panel Korvan flies. Arithmetic cannot do that. There is nowhere for a
+amber panel Graevor flies. Arithmetic cannot do that. There is nowhere for a
 new colour to come from.
 
 What it is good at is GRIME: soot, staining, streaking, wear. That is most of

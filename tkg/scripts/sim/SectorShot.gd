@@ -44,7 +44,7 @@ func run(tree: SceneTree) -> void:
 	for a in OS.get_cmdline_user_args():
 		if (a as String).begins_with("seed="):
 			Rng.forced = int((a as String).substr(5))
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var want_group := "group" in OS.get_cmdline_user_args()
 	# `start` photographs the node the run opens on, which is the one place with
 	# its own drawer height.

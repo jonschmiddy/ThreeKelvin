@@ -12,7 +12,7 @@ func run() -> void:
 		% ["frame", "cls", "power", "cap", "energy", "gauge", "mods", "deck", "hand"])
 	var thin: Array[String] = []
 	var over: Array[String] = []
-	# Every manufacturer that drops launches its own kit (Probate's: the cannon, on frames a gun short).
+	# Every manufacturer that drops launches its own kit (Orvaken's: the cannon, on frames a gun short).
 	# Why: docs/why/ReactorSheet.md#reactor-gate
 	for mf: StringName in DB.ACTIVE_MANUFACTURERS:
 		print("  %s" % DB.manufacturer_name(mf))
@@ -64,7 +64,7 @@ func _hardware() -> void:
 		if m.reactor == 0:
 			continue
 		Rng.forced = 4242
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		Run.installed.clear()
 		var before := Run.attr_reactor()
 		var was_cells := Run.power_cap()

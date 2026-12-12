@@ -143,7 +143,7 @@ var peaceful_turns: int = 0
 ## Salvo a Feed adds to every gun, and the last turn it lasts (`feed_salvo`).
 var salvo_boost: int = 0
 var salvo_boost_until: int = 0
-## Energy Hold Fire (Korvan's hull perk) pays the turn after one with no attack.
+## Energy Hold Fire (Graevor's hull perk) pays the turn after one with no attack.
 const HOLD_FIRE := 2
 var new_dross: int = 0
 
@@ -161,7 +161,7 @@ var cut_more_fight: int = 0
 ## screen as it hears the hit (as `resolving`).
 var cut_landed: int = 0
 var cut_over: int = 0
-## Probate's numbers, the sim's to tune (Dec 3): Hoard (the hull's perk) and a kill's tote by kind.
+## Orvaken's numbers, the sim's to tune (Dec 3): Hoard (the hull's perk) and a kill's tote by kind.
 ## Why: docs/why/Combat.md#kill-scrap
 const HOARD_PER := 5
 const HOARD_MAX := 8
@@ -416,7 +416,7 @@ func begin_turn() -> void:
 		energy += 1
 	if opening:
 		_hoard()
-	# HOLD FIRE (Korvan's hull perk, Jon, Dec 7): a turn you did not attack pays now. A landed charge
+	# HOLD FIRE (Graevor's hull perk, Jon, Dec 7): a turn you did not attack pays now. A landed charge
 	# is an attack. Why: docs/why/Combat.md#hold-fire
 	if not opening and peaceful_turns > 0 and Run.hull != null and Run.hull.has_perk(&"hold_fire"):
 		energy += HOLD_FIRE
@@ -460,7 +460,7 @@ func begin_turn() -> void:
 	Sig.hand_changed.emit()
 	Sig.player_combat_state_changed.emit()
 
-## HOARD (Probate's hull perk, Jon, Dec 3): this ship's first turn opens with a block for every
+## HOARD (Orvaken's hull perk, Jon, Dec 3): this ship's first turn opens with a block for every
 ## HOARD_PER scrap aboard, up to HOARD_MAX. Why: docs/why/Combat.md#hoard
 func _hoard() -> void:
 	if Run.hull == null or not Run.hull.has_perk(&"hoard"):
@@ -647,7 +647,7 @@ func _overheat() -> bool:
 	return _meltdown(burn)
 
 
-## MELTDOWN (Thalpyr's hull perk, Jon, Dec 7): the burn your hull just took hits every living enemy
+## MELTDOWN (Pyrath's hull perk, Jon, Dec 7): the burn your hull just took hits every living enemy
 ## too, after it, as a hit. True when it ended the fight. Why: docs/why/Combat.md#meltdown
 func _meltdown(burn: int) -> bool:
 	if Run.hull == null or not Run.hull.has_perk(&"meltdown"):

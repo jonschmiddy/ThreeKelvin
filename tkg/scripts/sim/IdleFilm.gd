@@ -26,7 +26,7 @@ func _run() -> void:
 	await tree.process_frame
 	Rng.forced = Harness.seed_arg(4242)
 	Router.animate_in_harness = true
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_t0 = GameClock.now()
 	var hold := float(Harness.arg("hold", "4"))
 	if Harness.arg("mode", "arrive") == "fight":

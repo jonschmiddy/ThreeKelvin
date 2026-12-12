@@ -17,7 +17,7 @@ extends Resource
 @export var charge_turns: int = 0       ## fires automatically after N turns
 @export var heat_scale: int = 0         ## +1 damage per N current heat
 @export var damage_equals_heat: bool = false
-## Heat over the cap is a cost elsewhere; here it is Thalpyr's trigger.
+## Heat over the cap is a cost elsewhere; here it is Pyrath's trigger.
 @export var flashpoint: int = 0
 @export var adapt: int = 0              ## permanently grows this combat
 
@@ -41,7 +41,7 @@ extends Resource
 @export var draw: int = 0
 @export var lock_on: int = 0
 @export var energy_gain: int = 0
-## SCRAP, Probate's (Nov 29 picks, built Dec 3): read from and paid into the totes in the hold.
+## SCRAP, Orvaken's (Nov 29 picks, built Dec 3): read from and paid into the totes in the hold.
 ## Why: docs/why/CardData.md#scrap-fields
 @export var cut: bool = false           ## each hit that reaches the hull earns scrap
 @export var cut_more: int = 0           ## your Cuts pay this much more this turn
@@ -139,19 +139,19 @@ func glyph_kind() -> StringName:
 func net_heat() -> int:
 	return heat_now() - vent
 
-## Another manufacturer's card on a Probate hull runs a heat hotter (Nov 29, 4A); an unbranded or yard
+## Another manufacturer's card on a Orvaken hull runs a heat hotter (Nov 29, 4A); an unbranded or yard
 ## part's does not. Every heat read asks here. Why: docs/why/CardData.md#foreign-heat
 const FOREIGN_HEAT := 1
 
 func heat_now() -> int:
 	return heat + (FOREIGN_HEAT if foreign() else 0)
 
-## A card off another manufacturer's part (a shared one too: it is the part's), on a Probate hull.
+## A card off another manufacturer's part (a shared one too: it is the part's), on a Orvaken hull.
 func foreign() -> bool:
-	if manufacturer == &"" or manufacturer == &"probate":
+	if manufacturer == &"" or manufacturer == &"orvaken":
 		return false
 	var run := _run()
-	return run != null and bool(run.is_probate())
+	return run != null and bool(run.is_orvaken())
 
 ## What a vent really sheds: its own number plus the ship's dissipation, as CardResolver
 ## takes it. The card's own number when there is no ship. For what the player reads.
@@ -467,7 +467,7 @@ func describe(live: int = -1) -> String:
 	if scrap_gain > 0:
 		bits.append("+%d scrap" % scrap_gain)
 	# 'Attack drone' and 'Screen drone': keywords stay manufacturer-neutral.
-	# 'Wasp screen' was Cygnet's.
+	# 'Wasp screen' was Heskard's.
 	if drone_damage > 0:
 		bits.append("Attack drone %d" % drone_damage)
 	if drone_brace > 0:

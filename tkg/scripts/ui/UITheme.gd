@@ -47,8 +47,8 @@ const BRACE := Color("#9fb0c4")
 ## Why: docs/why/UITheme.md#rust
 const RUST := Color("#c77734")
 
-## Neither void-cold nor burning-warm, so it reads as machinery. Off Cygnet's accent to
-## avoid saying Cygnet.
+## Neither void-cold nor burning-warm, so it reads as machinery. Off Heskard's accent to
+## avoid saying Heskard.
 ## Why: docs/why/UITheme.md#tractor-colour
 const TRACTOR := Color("#4fe0cc")
 

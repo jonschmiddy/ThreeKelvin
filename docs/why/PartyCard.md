@@ -22,8 +22,8 @@ other's money. The kit still carries the number, as the cost is three bytes.
 ## Card plan
 
 Where the name, the facts, the hold and the ship go, for any card size and any hold
-from 4 x 2 to 6 x 6 (hold sizes are changing, Dec 2: Korvan and Thalpyr lose a row,
-Probate is being chosen between 4 x 3..6 x 5 and 4 x 4..6 x 6).
+from 4 x 2 to 6 x 6 (hold sizes are changing, Dec 2: Graevor and Pyrath lose a row,
+Orvaken is being chosen between 4 x 3..6 x 5 and 4 x 4..6 x 6).
 
 Two arrangements are tried at every hold cell size from 20 px down to 6: BAND (the name
 on top, facts and hold side by side along the bottom, the ship between) and SIDE (name
@@ -53,7 +53,7 @@ heading keeps its name so older pointers resolve.
 
 Jon, Dec 2: the party screen draws every ship's weapons, yours and each partner's,
 with the same passive `MountPoints` the cutaway, the yard and the ship select use since
-guns went on the ship (Probate's mounts included). A partner's fitted parts were already
+guns went on the ship (Orvaken's mounts included). A partner's fitted parts were already
 on the wire in their build (`ShipBuild.parts`: slot, mount, manufacturer, id), so this
 needed no new message: `fitted_of` turns them into copies of the catalogue's parts with
 the sender's mount, never writing onto the shared entry. The mounts are rebuilt only

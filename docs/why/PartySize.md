@@ -13,7 +13,7 @@ to 4 players, measured, not guessed.
 
 N ships in one process. `Run` is one ship, so each ship keeps its own hull,
 heat and death in a snapshot swapped into `Run` before it acts (all fly the
-same Korvan medium starter kit, so nothing else on `Run` differs). Each ship
+same Graevor medium starter kit, so nothing else on `Run` differs). Each ship
 has its own real `Combat` (deck, hand, energy, block, brace, drones,
 charges), planned through `Combat.plan` with the party's count, so the hull
 is the game's own (`PartyScale.hull` in `_spawn`); all point at ONE enemy

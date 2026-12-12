@@ -108,10 +108,10 @@ Seven, each a playstyle, a worldbuilding hook, and an affix pool. Mirrored pairs
 |---|---|---|
 | **Graevor Heavy Works** — *"It fires. Every time."* | Ballistics (cold, multi-hit, Salvo) + ordnance (Charge) + heat-costing persistent armor | Pyrath |
 | **Pyrath Foundry** | Weaponised heat: damage scales with your own fever, deliberate overheating | Graevor |
-| **Orvaken Combine** | Scrap economy, armor sustain, wins slowly and richly | Velkett |
-| **Velkett Industries** | Salvage tech, evasion, refits, innate contraband affinity | Orvaken |
+| **Orvaken Combine** | Scrap economy, armor sustain, wins slowly and richly | Rasken |
+| **Rasken Industries** | Salvage tech, evasion, refits, innate contraband affinity | Orvaken |
 | **Elitaris Atelier** | The thin perfect deck: few slots, pre-upgraded cards, expensive everything | — |
-| **Halvick Dynamics** | Autonomous drones that fight and intercept | — |
+| **Heskard Dynamics** | Autonomous drones that fight and intercept | — |
 | **Vitrene Biosystems** | Regeneration and cards that mutate through use | — |
 
 Graevor is the starter loadout: it teaches energy, charging, and heat honestly.

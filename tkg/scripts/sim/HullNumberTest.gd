@@ -65,7 +65,7 @@ func _tooltip_text() -> void:
 	_ok("a pip is HULL_REF / ATTR_MAX = %d hull" % per, per == 7)
 	Rng.forced = 4242
 	for w in ChassisSelect.WEIGHTS:
-		Run.start_new_run(&"korvan", int(w))
+		Run.start_new_run(&"graevor", int(w))
 		for hp: int in [Run.max_hp(), floori(Run.max_hp() * 0.5), 5, 0]:
 			Run.hp = hp
 			var row := _hull_row(Run.attributes())
@@ -173,7 +173,7 @@ func _drawn(root: Node) -> Array[Control]:
 ## Through `callv` and `_amounts_of`, so before the
 ## readout this fails rather than failing to compile.
 func _plain_blocks() -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var takes := 0
 	for md: Dictionary in (load("res://scripts/ui/AttrBlock.gd") as Script).get_script_method_list():
 		if md.name == "setup":

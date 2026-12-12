@@ -97,8 +97,8 @@ func to_wire() -> Dictionary:
 
 
 static func from_wire(d: Dictionary) -> ContractData:
-	var who := StringName(str(d.get("manufacturer", "")))
-	# A job for a manufacturer this build does not have (a renamed one) is skipped: null.
+	var who := DB.current_id(d.get("manufacturer", ""))
+	# An old id (a renamed manufacturer) is today's; a job for one this build does not have is skipped: null.
 	# Why: docs/why/SaveGame.md#old-manufacturer-ids
 	if who != &"" and not DB.manufacturers.has(who):
 		return null

@@ -24,8 +24,8 @@ contract, not decoration**:
 | Graevor Heavy Works | It fires. Every time. |
 | Pyrath Foundry | The line between reactor and weapon is philosophy. |
 | Orvaken Combine | Everything is salvage. Even you. |
-| Velkett Industries | Still flying? Then we did our job. |
-| Halvick Dynamics | You are never alone. |
+| Rasken Industries | Still flying? Then we did our job. |
+| Heskard Dynamics | You are never alone. |
 | Elitaris Atelier | Made once, made properly. |
 | Vitrene Biosystems | Grown, not built. |
 
@@ -68,7 +68,7 @@ a rung that does not exist**, and a player building for an attribute finds that
 out by not finding the part.
 
 **Do not fill a gap with a part from another manufacturer.** Graevor is heavy, slow and loud, so
-its maneuver and stealth rungs were left empty for Velkett and Halvick. Writing a
+its maneuver and stealth rungs were left empty for Rasken and Heskard. Writing a
 nimble Graevor part to complete a table is the Spinal Mount mistake — a
 heat-scaling gun on the low-heat manufacturer, which was caught only because a person
 read it and said so.
@@ -160,7 +160,7 @@ Six questions. All of them are answerable with a script over
 **Does every card speak the manufacturer's language?** Check the manufacturer's line from §1
 mechanically where you can. Graevor: which attacks cost heat, and do they charge?
 
-**Are the unbranded cards general enough for any frame?** No drones (Halvick), no
+**Are the unbranded cards general enough for any frame?** No drones (Heskard), no
 scrap (Orvaken), no heat-scaling or brace-from-heat (Pyrath). Yard stock has
 to work on anything.
 

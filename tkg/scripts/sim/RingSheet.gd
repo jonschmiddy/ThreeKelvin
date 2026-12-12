@@ -29,7 +29,7 @@ func _ready() -> void:
 		elif s.begins_with("seed="):
 			Rng.forced = int(s.substr(5))
 	DirAccess.make_dir_recursive_absolute(out)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	for raw in Run.map:
 		var m: MapGen.MapNode = raw

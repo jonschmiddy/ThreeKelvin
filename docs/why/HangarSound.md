@@ -55,12 +55,12 @@ click (`ui_click`) stays.
 
 ## cues
 
-What starts each sound, read off the room's life (never the cue map's times, which were the film's). Korvan's life
+What starts each sound, read off the room's life (never the cue map's times, which were the film's). Graevor's life
 draws film frame `pyround(t x 30)`, so its predicates read the state at that frame and an edge falls half a frame
 before the film's time. Edges are sampled at 60 Hz (half the shortest life state) and halved to a tenth of a millisecond. Each room's cues are
 worked out offline and baked (see baked-cues).
 
-Korvan (30 s, `ShipRoomKorvanFilm`):
+Graevor (30 s, `ShipRoomGraevorFilm`):
 
 | Sound | Its event |
 |---|---|
@@ -73,9 +73,9 @@ Korvan (30 s, `ShipRoomKorvanFilm`):
 | `crew.weld.lift` | the lift welder's arc (`weld_pose`) |
 | `crew.weld.ladder`, `crew.grind.ladder` | the ladder jobs' runs (`weld_state` of `weld8`) |
 | `crew.grind.bench` | the bench grinder (`GRIND`) |
-| `crew.crate.set` (hit) | the courier sets each crate down (`ShipRoomKorvanFront.crates_at`: carried, then not), and the drones set the deck's crate on its stack (`ShipRoomKorvanBack.stack_crate_shown`) |
+| `crew.crate.set` (hit) | the courier sets each crate down (`ShipRoomGraevorFront.crates_at`: carried, then not), and the drones set the deck's crate on its stack (`ShipRoomGraevorBack.stack_crate_shown`) |
 
-Thalpyr (30 s, `ShipRoomThalpyrCycle`, `ShipRoomThalpyrCrew`):
+Pyrath (30 s, `ShipRoomPyrathCycle`, `ShipRoomPyrathCrew`):
 
 | Sound | Its event |
 |---|---|
@@ -84,7 +84,7 @@ Thalpyr (30 s, `ShipRoomThalpyrCycle`, `ShipRoomThalpyrCrew`):
 | `crew.weld.lift`, `crew.grind.fettler` | `weld_state`, `grind_on` |
 | `crew.plate.set` (hit) | the jib stops carrying its plate (the lowering's end) |
 | `crew.jib.chain` | the hook's four moves (`JIB` down, lift, lower, up): over the mould, then the stack |
-| `crew.trolley.roll` | each run of frames a bay's trolley moves (`ShipRoomThalpyrCrew.trolley_at`), gaps under 0.5 s closed |
+| `crew.trolley.roll` | each run of frames a bay's trolley moves (`ShipRoomPyrathCrew.trolley_at`), gaps under 0.5 s closed |
 | `embers` (loop) | steady |
 
 Old (30 s, the lamp's cycle, `ShipRoomOld.LAMP`; it was the film's 10 s until Jon's Dec 5 "1/3 as much"):
@@ -122,20 +122,20 @@ holds three levels he picks between by ear: A is the page mixes, B1 a bit crispe
 by capture, so a level is never just louder. The level comes from the command line (`hangarcrisp=B2`), else
 `[audio] hangar_crisp` in settings.cfg, else `CRISP_DEFAULT` (B2, Jon's pick on Nov 26); `set_crisp` switches it live.
 
-A first try (darkness x0.7 and x0.4) lifted Korvan's 4-8 kHz 11 and 17 dB and Old's 2 and 4: the darkness is
+A first try (darkness x0.7 and x0.4) lifted Graevor's 4-8 kHz 11 and 17 dB and Old's 2 and 4: the darkness is
 the big lever in the rooms with deep crews and does nothing in Old, so the levels lean on the bus EQ and only
 nudge the darkness (x0.93, x0.85). Nov 25 captures, 30 s each, share of 20 Hz-16 kHz, at A's LUFS to 0.01 dB:
 
 | | page mix | A | B1 | B2 |
 |---|---|---|---|---|
-| Korvan 2-8 / 4-8 kHz | -23.1 / -30.8 | -22.9 / -30.3 | -19.7 / -25.5 | -16.5 / -20.8 |
-| Thalpyr | -22.7 / -28.1 | -21.5 / -27.3 | -18.2 / -22.7 | -15.0 / -18.4 |
+| Graevor 2-8 / 4-8 kHz | -23.1 / -30.8 | -22.9 / -30.3 | -19.7 / -25.5 | -16.5 / -20.8 |
+| Pyrath | -22.7 / -28.1 | -21.5 / -27.3 | -18.2 / -22.7 | -15.0 / -18.4 |
 | Old | -34.3 / -48.1 | -33.6 / -46.5 | -31.4 / -44.0 | -29.1 / -41.7 |
 
 ## baked-cues
 
 Working a room's cues out of its life samples its predicates every 60th of a second over the lap and halves each
-edge: about 90 ms for Korvan and 140 to 165 ms for Thalpyr, a visible hitch the first time a room showed. The lives
+edge: about 90 ms for Graevor and 140 to 165 ms for Pyrath, a visible hitch the first time a room showed. The lives
 are fixed functions of the room clock, so `-- sheet=HangarCuesBake` (run by `python tools/dev/hangar_sound.py plans`)
 works them out once (`HangarCues.compute`) into `tkg/assets/audio/hangar/cues.json`, one cue a line, and
 `HangarCues.plan_for` reads that file (once a run) instead. Only the cues are baked; the layers (the crane, the
@@ -165,11 +165,11 @@ same rules, a third as many swells.
 ## air
 
 Jon, Dec 5, on the air3 round (`tk-scratch/wow-rooms/air3`): "ROOM SOUND: KORVAN NOW · SOLARI B · PROBATE NOW · OLD
-B". Korvan's drips and Probate's air stay silent. Three sounds, each started by the code that draws its event:
+B". Graevor's drips and Orvaken's air stay silent. Three sounds, each started by the code that draws its event:
 
 | Sound | Its event | Take |
 |---|---|---|
-| `air.quench` (Thalpyr) | a mould's steam starts (`ShipRoomThalpyr.atmos_steam` has a source at its tap: `u_of(j) >= QUENCH.x`), at the mould, row 161; baked | quench B1, the steam valve's burst |
+| `air.quench` (Pyrath) | a mould's steam starts (`ShipRoomPyrath.atmos_steam` has a source at its tap: `u_of(j) >= QUENCH.x`), at the mould, row 161; baked | quench B1, the steam valve's burst |
 | `air.drip` (Old) | each drop `RoomAtmos._drips` draws, at its puddle when it lands (`landed`: its frame plus its fall), not baked | drip B's cuts B2_00, B1_00, B1_01 by a fixed hash |
 | `air.dip` (Old) | the brownout (`dip_at < 1` begins), at the lamp, its level each frame `ShipRoomOld.dip_depth` (the sag, 0 to 1); baked | dip B1, the transformer groaning down |
 
@@ -210,9 +210,9 @@ that room's mix (`gain_db` per room in `hangar.json`, measured by re-running `mi
 Godot's compressor is not the mixer's: it multiplies the dB over its threshold by 2.08 and smooths the per-sample dB
 rather than a 50 ms RMS, so its ratio is 1.3165 (2.08 x (1 - 1/r) = 0.5) and its threshold was set by capture
 against each room's approved mix, `COMP_DETECT` dB over the mixer's RMS threshold. Nov 25, 30 s captures, LRA
-(the mixer's meter): at -5.5 the rooms read 3.9 / 2.9 / 4.4 LU, at +2 4.9 / 3.5 / 5.4, at +6 Korvan 6.1 and Thalpyr
-4.2; the references read Korvan 6.0 (its 30 s halves 6.6 and 5.5), Thalpyr 7.7 (6.5 and 8.5), Old with Jon's flicker
-and buzz 5.5. So Korvan +6, Thalpyr +12, Old +2. `LEVEL_TRIM` then sets each room's level so the Hangar bus (before
+(the mixer's meter): at -5.5 the rooms read 3.9 / 2.9 / 4.4 LU, at +2 4.9 / 3.5 / 5.4, at +6 Graevor 6.1 and Pyrath
+4.2; the references read Graevor 6.0 (its 30 s halves 6.6 and 5.5), Pyrath 7.7 (6.5 and 8.5), Old with Jon's flicker
+and buzz 5.5. So Graevor +6, Pyrath +12, Old +2. `LEVEL_TRIM` then sets each room's level so the Hangar bus (before
 the Master and Ambient faders) sits where its approved mix does: -37, -37 and -33.5 LUFS (Old A at -38 plus the
 flicker and the buzz each at Jon's +10 dB, summed as the page played them). At the default faders (Master 0.9,
 Ambient 0.7) a capture reads 4.0 dB under that.
@@ -225,42 +225,42 @@ banner's click. Its level is the page's (-16.1 dB on a file whose loudest second
 the faders' default gap (SFX 0.9 against Ambient 0.7). A soft shove is quieter, a fast one louder, by the kick's
 strength: 10 log10(kick / 2.4), held to -4..+2 dB. A stir with nobody pointing makes no sound.
 
-## probate
+## orvaken
 
-Jon, Dec 2, on the Probate sound page (artifact 1U25888DWCPUigv5c6nzXw): mix B, "The breakers", with welder sound
+Jon, Dec 2, on the Orvaken sound page (artifact 1U25888DWCPUigv5c6nzXw): mix B, "The breakers", with welder sound
 W1. B: the line runs and bangs to a stop, then the torch and the heavy drops lead, the belt hums under the parts,
 the sorter sets each part down and the signaller calls about once a minute. W1: the three belly welders on
-Korvan's arc crackle (`weld_1`, `weld_2`), each panned to his torch tip and pitched his own (light +10 %, heavy
+Graevor's arc crackle (`weld_1`, `weld_2`), each panned to his torch tip and pitched his own (light +10 %, heavy
 -12 %, medium as recorded), so you can tell which one burns. Earlier he said "the welders also don't make sound
 when they weld": on the first page their crackle sat 15-25 dB under the room, because the page mixer darkened far
 sources without making the level back up. The game makes it up (`dark_comp`), so the welders here are at W1's
 level as the game plays it (-3 dB vs the bed at first; see Softer, below).
 
-The plan is `HangarCues._probate`, every cue read off the room's life: the line's stop (the first frame
-`ShipRoomProbateLine.line_at` stands), the torch and each part's landing (`ShipRoomProbateLine.events` and the
+The plan is `HangarCues._orvaken`, every cue read off the room's life: the line's stop (the first frame
+`ShipRoomOrvakenLine.line_at` stands), the torch and each part's landing (`ShipRoomOrvakenLine.events` and the
 part's baked fall), a light part's one rebound (`rebound_of`, from its baked fall), the sorter's set-down
-(`ShipRoomProbateCrew.sorter_carries`), the signaller's call (every fourth move), each welder's burns
-(`ShipRoomProbateLift.weld_windows`) and the medium's grinder (`grind_windows`, since the builder's Dec 2 change:
-Korvan's ladder grinder's files, -9 dB, crew priority 3, darkness 0.75), each at its tool tip
-(`welder_at(j, 0).tip`), and the tired lamp's ticks (`ShipRoomProbateLife.tired_k`). Gains are
-`P_GAIN`, dB vs the bed, as the page mixed B (its `mixes.py` SPEC["B"], in the Probate sound folder in tk-scratch
+(`ShipRoomOrvakenCrew.sorter_carries`), the signaller's call (every fourth move), each welder's burns
+(`ShipRoomOrvakenLift.weld_windows`) and the medium's grinder (`grind_windows`, since the builder's Dec 2 change:
+Graevor's ladder grinder's files, -9 dB, crew priority 3, darkness 0.75), each at its tool tip
+(`welder_at(j, 0).tip`), and the tired lamp's ticks (`ShipRoomOrvakenLife.tired_k`). Gains are
+`P_GAIN`, dB vs the bed, as the page mixed B (its `mixes.py` SPEC["B"], in the Orvaken sound folder in tk-scratch
 that `hangar_sound.py` names `PB`).
 Heroes (+4 dB): the torch and the heavy drops. Crew (the two-at-once rule): the sorter and the call. The welders
 are not crew: an arc on screen always sounds.
 
-**Its own clocks.** The strip repeats once every hook has gone round its parts (`probate_loop`, 408 s now), the
+**Its own clocks.** The strip repeats once every hook has gone round its parts (`orvaken_loop`, 408 s now), the
 plan's loop. The welders' loops (11, 7.5 and 10 s) and the lamp's 201 frames don't divide it, so those cues carry
 `every`, their own period, and `HangarSound._due` laps each on it. A cue's `pitch` is its base pitch under the
 variation; `fin` and `fout` are a span's fades (the welders 20 and 80 ms, so each burst starts and stops on its
 arc). The beds drift over 60 s (`Plan.drift`), as the page's did, not twice the loop.
 
-**Files.** `python tools/dev/hangar_sound.py probate` makes the `p_*` files from the round-one takes in
+**Files.** `python tools/dev/hangar_sound.py orvaken` makes the `p_*` files from the round-one takes in
 `PB`/takes (tamed as sound3's game stems were, at -20 dB loudest second, loops
 folded), the lamp's buzz (`p_buzz_1`, one 6.7 s lamp period, played at the room clock's place), and the room's bus
-numbers (the page mixer's B with W1, its bus watched, as `bus_numbers` does for the others). The air is Korvan's
+numbers (the page mixer's B with W1, its bus watched, as `bus_numbers` does for the others). The air is Graevor's
 (`k_air_1`); the lamp's ticks are Old's filament ticks.
 
-**Level.** `LEVEL_TRIM` probate is set by capture (`ShipRoomShot room=probate film=32 --write-movie`,
+**Level.** `LEVEL_TRIM` orvaken is set by capture (`ShipRoomShot room=orvaken film=32 --write-movie`,
 `tools/dev/hangar_sound.py measure`) so the Hangar bus sits at -37 LUFS, as the others do: the first capture read
 -35.5 LUFS at the default faders, where -41 is the others' (4 dB under -37), so -5.5 dB; the next read -41.0
 (after the softening below it is -4.0, read -40.8). The
@@ -270,25 +270,25 @@ did not), which lifts every bright sound, the welders most. In that capture the 
 
 **Softer.** Jon, Dec 2, on that film: "This is PERFECT, but it needs to be way less sharp... Basically it should
 sound like the korvan/solari ship selection menus." Captures of all three rooms the same way (`ShipRoomShot film=32`,
-game level, band levels vs the whole): Korvan's 2.5-7 kHz -18.2 dB and over 7 kHz -29.6, Thalpyr's -16.4 and -26.8,
-Probate's -10.1 and -19.1 (spectral centroid 990 Hz against 445 and 426). The transients were no sharper (the 2.5-7 kHz
+game level, band levels vs the whole): Graevor's 2.5-7 kHz -18.2 dB and over 7 kHz -29.6, Pyrath's -16.4 and -26.8,
+Orvaken's -10.1 and -19.1 (spectral centroid 990 Hz against 445 and 426). The transients were no sharper (the 2.5-7 kHz
 5 ms peaks over their 300 ms level, 95th percentile: 13.8 dB against 14.4 and 14.9): it was brightness, and the
-welders made it (offline, through the game's own rules, their treble was 10 dB over Korvan's welders': three of
-them, burning half the time, at -3 dB and darkness 0.5 against Korvan's one at -6 and 0.7). So the welders take
-Korvan's welder's level (-6) and darkness 0.7 (`P_WELD_DARK`), every Probate sound 0.05 more darkness (`P_SOFT`), and
-`LEVEL_TRIM` -4.0 brings the room back to -41 LUFS at the default faders. With the medium grinding (Korvan's grinder),
-V1 (the default) reads 1-2.5 kHz -8.1, 2.5-7 kHz -17.3, over 7 kHz -30.2, centroid 499 Hz, between Korvan's and
-Thalpyr's. V2, `P_SOFT` 0.2, reads -8.2, -20.4 and -36.3, centroid 454.
+welders made it (offline, through the game's own rules, their treble was 10 dB over Graevor's welders': three of
+them, burning half the time, at -3 dB and darkness 0.5 against Graevor's one at -6 and 0.7). So the welders take
+Graevor's welder's level (-6) and darkness 0.7 (`P_WELD_DARK`), every Orvaken sound 0.05 more darkness (`P_SOFT`), and
+`LEVEL_TRIM` -4.0 brings the room back to -41 LUFS at the default faders. With the medium grinding (Graevor's grinder),
+V1 (the default) reads 1-2.5 kHz -8.1, 2.5-7 kHz -17.3, over 7 kHz -30.2, centroid 499 Hz, between Graevor's and
+Pyrath's. V2, `P_SOFT` 0.2, reads -8.2, -20.4 and -36.3, centroid 454.
 
 ## the-test
 
-`-- sheet=HangarSoundTest` (headless, `--fixed-fps 60`) shows each room on the real hull pick (Korvan, then Thalpyr,
-a locked set's Old hangar and Probate's Hook line) for a lap and a second (Probate: its first four line cycles,
+`-- sheet=HangarSoundTest` (headless, `--fixed-fps 60`) shows each room on the real hull pick (Graevor, then Pyrath,
+a locked set's Old hangar and Orvaken's Hook line) for a lap and a second (Orvaken: its first four line cycles,
 its strip's loop being minutes long), and reads its life with its own predicates each frame. Every life event must have its sound landing within one frame (start + lead), held-back crew shots counting, and every
 sound must have its event; at most two crew sounds may be let through at once; Old's buzz must be cut on every dark
-frame and full on every lit one, and run at the lamp's place in its three cycles; every kind of Probate sound must be
+frame and full on every lit one, and run at the lamp's place in its three cycles; every kind of Orvaken sound must be
 heard on its event. Then a room switched away from
 plays nothing more and its voices are out in 0.4 s, the hull pick hidden starts nothing for 3 s, shown again it
 plays, and leaving the screen leaves the hangar silent. `red=1` moves `door.open` 0.3 s off its door: it must fail. The
 air's sounds are held the same way: every quench, landed drop and brownout has its sound within a frame and
-every such sound its event; the brownout's voice is as loud as the lamp sags on every frame; Korvan plays none.
+every such sound its event; the brownout's voice is as loud as the lamp sags on every frame; Graevor plays none.

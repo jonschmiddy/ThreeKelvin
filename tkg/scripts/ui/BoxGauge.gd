@@ -24,13 +24,13 @@ const CELL_LO_WARM := Color("#964214")
 const CELL_BG_OVER := Color("#d64a3a")
 const CELL_LO_OVER := Color("#5c280c")
 const CELL_LO_HULL := Color("#25402f")
-## A Probate hull's patch line (the mock Jon approved, Dec 1): empty cells past 3/4 are hatched,
+## A Orvaken hull's patch line (the mock Jon approved, Dec 1): empty cells past 3/4 are hatched,
 ## the part only a station repairs; a refused patch blinks them amber.
 const HATCH := Color("#3a4658")
 const HATCH_LIT := Color("#e3b04a")
 const FLASH_S := 0.7
 
-## Where 3/4 of the hull sits, as a share of the bar, on a Probate hull; -1 draws no line.
+## Where 3/4 of the hull sits, as a share of the bar, on a Orvaken hull; -1 draws no line.
 var station_mark := -1.0
 var _flash := -1.0
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Repaint hulls onto the Korvan palette without letting steel become paint.
+"""Repaint hulls onto the Graevor palette without letting steel become paint.
 
     python tools/match_palette.py <in_dir> <out_dir> [target_luma]
 
@@ -30,7 +30,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "..", "tkg", "art", "tools"))
-import korvan_palette as kp
+import graevor_palette as kp
 import pixeltools as pt
 
 TARGET_LUMA = 74.0          # measured off the ranked light and medium S/A/B/C

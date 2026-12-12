@@ -15,7 +15,7 @@ func run(tree: SceneTree) -> void:
 	await tree.process_frame
 
 	seed_run(4471)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_starchart()
 	# Wait for the chart, do not count frames: `for i
 	# in 3` passed seven runs and failed the eighth.

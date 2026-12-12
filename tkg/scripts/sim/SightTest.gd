@@ -23,7 +23,7 @@ func _ladder() -> void:
 		var n := 0
 		for seed_i in [11, 4242, 90210, 31337]:
 			Rng.forced = seed_i
-			Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+			Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 			var here: MapGen.MapNode = Run.node_at()
 			var c := 0
 			for node in Run.map:
@@ -51,7 +51,7 @@ func _beyond() -> void:
 	print("  %-6s %7s %7s %8s   %s" % ["seed", "shown", "sensed", "beyond", "why"])
 	for seed_i in [11, 4242]:
 		Rng.forced = seed_i
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var q: Array[int] = [Run.at]
 		var seen := {Run.at: true}
 		var done := 0
@@ -107,7 +107,7 @@ func _gap() -> void:
 	print("  %-6s %8s %8s %8s   %s" % ["seed", "inrange", "sensed", "gap", "types"])
 	for seed_i in [11, 4242, 90210, 31337]:
 		Rng.forced = seed_i
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var here: MapGen.MapNode = Run.node_at()
 		Run.chart_from(here)
 		var inr := Run.in_range()

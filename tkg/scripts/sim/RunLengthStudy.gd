@@ -40,7 +40,7 @@ func _run() -> void:
 					core = (raw as MapGen.MapNode).index
 			var cand := _candidates()
 			for w in weights:
-				Run.fit_chassis(&"korvan", w)
+				Run.fit_chassis(&"graevor", w)
 				var adj := _adjacency(cand)
 				var r := _paths(adj, core)
 				var row: Dictionary = all[w]
@@ -69,7 +69,7 @@ func _run() -> void:
 	print("---")
 	for w in weights:
 		var row: Dictionary = all[w]
-		Run.fit_chassis(&"korvan", w)
+		Run.fit_chassis(&"graevor", w)
 		print("%-6s (fuel factor %.2f, reach x%.2f, dish x%.2f): fewest jumps min %d · median %.1f · max %d  |  with the 45 tank: min %d · median %.1f · max %d · dock stops median %.1f max %d · %d%% need none  |  fuel for the fewest-jump path median %.0f (max %d) · %d of %d galaxies no route" % [
 			wn[int(w)], Run.fuel_factor(), Run.thrust_reach(),
 			Run.sense_radius_of(Run.map[0]) / Run.JUMP_RADIUS,
@@ -98,7 +98,7 @@ func _run() -> void:
 ## A galaxy of kind `kind` from `seed`, laid out as a new run's would be.
 func _galaxy(seed: int, kind: int) -> void:
 	Rng.forced = seed
-	Run.start_new_run(&"korvan", HullData.Weight.MEDIUM)
+	Run.start_new_run(&"graevor", HullData.Weight.MEDIUM)
 	Rng.reseed(seed, 0)
 	Run.galaxy_kind = kind
 	Run.galaxy = GalaxyGen.roll(kind)

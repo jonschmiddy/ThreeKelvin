@@ -317,7 +317,7 @@ func _pin_hand_rows() -> Array:
 		if String(pin[0]) != "hand":
 			continue
 		Rng.forced = int(pin[1])
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var n: MapGen.MapNode = Run.map[int(pin[2])]
 		OptionTable.ensure(n)
 		var was := n.twin
@@ -338,7 +338,7 @@ func _pins_phase() -> void:
 		if what == "hand":
 			continue
 		Rng.forced = int(pin[1])
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		Rng.forced = 0
 		if what == "corner":
 			_set_path(_paths.find(&"curved") if _paths.has(&"curved") else 0)
@@ -379,7 +379,7 @@ func _sweeps(seeds: Array, cap: Dictionary) -> void:
 	var t_all := Time.get_ticks_msec()
 	for sd: int in seeds:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		# every system of the map sorted into its sweep, then `_systems` of each
 		# taken evenly through it: [node, its layout, two suns]
 		var pool := {"one": [], "giant": [], "twin": [], "close": []}
@@ -453,7 +453,7 @@ func _places_phase(seeds: Array) -> void:
 	var keep_core := INF
 	for sd: int in seeds:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var one: Array = []
 		var two: Array = []
 		for raw in Run.map:
@@ -2310,7 +2310,7 @@ const HOLD_S := 6.0
 ## Why: docs/why/FlightTest.md#retarget
 func _run_retarget() -> void:
 	Rng.forced = 9300 if _one_seed < 0 else _one_seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var none := NONE
 	var dt := 1.0 / 60.0
 	var tot := {"tries": 0, "none": 0, "bad": 0, "landed": 0, "early": 0, "frames": 0, "late": 0, "redrawn": 0}
@@ -2510,7 +2510,7 @@ static func _moved(a: PackedVector2Array, b: PackedVector2Array) -> float:
 ## Why: docs/why/FlightTest.md#star-ride
 func _run_starride() -> void:
 	Rng.forced = 9300 if _one_seed < 0 else _one_seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var none := NONE
 	var dt := 1.0 / 60.0
 	var n_pl := 0

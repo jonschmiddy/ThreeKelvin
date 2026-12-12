@@ -93,7 +93,7 @@ func _motes(file: String) -> Control:
 
 
 ## Each tarp takes its dusty, padded wind texture (`export.py`), stencilled as its art is (`TarpMark`);
-## a manufacturer with none wears Thalpyr's. Each post gets its dead hose, over the post and under the tarp.
+## a manufacturer with none wears Pyrath's. Each post gets its dead hose, over the post and under the tarp.
 ## Why: docs/why/ShipRoomOld.md#hoses
 func _placed() -> void:
 	for st: Variant in sets:
@@ -106,7 +106,7 @@ func _placed() -> void:
 		var dir := (DIR % String(id)) + "tarps/"
 		var wt := TarpMark.texture(dir + s._tarp.file.get_file(), YardStandSet.Tarp.WIND_PAD)
 		if wt == null:
-			wt = TarpMark.texture(dir + "thalpyr_%s.png" % YardStandSet.TARP_WEIGHT[s.weight], YardStandSet.Tarp.WIND_PAD)
+			wt = TarpMark.texture(dir + "pyrath_%s.png" % YardStandSet.TARP_WEIGHT[s.weight], YardStandSet.Tarp.WIND_PAD)
 		s._tarp.set_wind(wt)
 
 

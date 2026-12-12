@@ -55,7 +55,7 @@ A WIN WITH NO MANUFACTURER IS STILL A WIN (Geno, Oct 23). Before
 the end, and a run that swapped onto an unbranded derelict frame
 recorded "". It launched as someone the chain had opened, so it
 counts for the first opened manufacturer not yet won with: on a
-fresh profile, Korvan, which is the only possible launch.
+fresh profile, Graevor, which is the only possible launch.
 ```
 
 ## New run world
@@ -63,7 +63,7 @@ fresh profile, Korvan, which is the only possible launch.
 Above `static func open_now() -> Array[StringName]:`:
 
 ```text
-Every manufacturer this profile has unlocked, in chain order. Korvan at least.
+Every manufacturer this profile has unlocked, in chain order. Graevor at least.
 
 WHAT A NEW RUN'S WORLD MAY HOLD (Jon, Oct 20: "Solari things should NOT show
 up in the game until Solari is unlocked (win the game once)"). A locked
@@ -123,8 +123,8 @@ developer mode, hangs its own banner and the band names it; the rest are ??? and
 MANUFACTURER. An unfinished set stands its tarps in the Old hangar, with no hover, click or
 pick and LAUNCH grey, and `lock_line` says "Coming soon" in every mode, in place of the win
 that would unlock it, since that win would open nothing to fly. Outside developer mode that
-holds even after the unlock is met: a player who wins with Probate sees ??? over tarps, not
-Korvan's borrowed hulls in Redline's name. The borrowed art itself stays (`DB.BORROWED_ART`)
+holds even after the unlock is met: a player who wins with Orvaken sees ??? over tarps, not
+Graevor's borrowed hulls in Rasken's name. The borrowed art itself stays (`DB.BORROWED_ART`)
 for an unfinished manufacturer's hull dropped as loot, as the
 world's pool (`open_now`) did not change. Finished means the art is
 in: adding a manufacturer's three to `HULL_ART`, which its hulls need anyway, opens it in

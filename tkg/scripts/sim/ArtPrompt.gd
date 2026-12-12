@@ -4,47 +4,47 @@ extends RefCounted
 ## ART_CONTRACT never says what a faction looks like; SHAPE does, the rest is read from the DB.
 ## Why: docs/why/ArtPrompt.md#prompt-purpose
 
-## Contrastive: Korvan must look nothing like Verity, so a part is placeable by silhouette.
+## Contrastive: Graevor must look nothing like Elitaris, so a part is placeable by silhouette.
 ## Each line is derived from the manufacturer's backstory, not invented.
 ## Why: docs/why/ArtPrompt.md#shape-lines
 const SHAPE := {
-	&"korvan": "Heavy stamped plate, blunt right angles, exposed bolt heads and "
+	&"graevor": "Heavy stamped plate, blunt right angles, exposed bolt heads and "
 		+ "stencilled navy part numbers. Overbuilt and interchangeable, tooled to a "
 		+ "specification two centuries obsolete. Nothing streamlined, nothing "
 		+ "decorative, no curves that are not structural.",
-	&"thalpyr": "Finned radiators, ribbed heat sinks, exposed coolant runs and "
+	&"pyrath": "Finned radiators, ribbed heat sinks, exposed coolant runs and "
 		+ "heat-stained discoloured metal. Vents everywhere. Every part looks like it "
 		+ "is working hard not to melt.",
-	&"probate": "Assembled from salvage: mismatched plate in three different metals, "
+	&"orvaken": "Assembled from salvage: mismatched plate in three different metals, "
 		+ "visible weld beads, cut-and-shut joins, fasteners that do not match each "
 		+ "other. Parts bolted where they fit rather than where they belong.",
-	&"redline": "Thin swept panels, raked angles, quick-release catches and hidden "
+	&"rasken": "Thin swept panels, raked angles, quick-release catches and hidden "
 		+ "compartments. Filed-off serial numbers and fresh paint over older paint. "
 		+ "Light, fast and faintly illegal.",
-	&"verity": "Thin precise panels with flush fasteners and almost no visible "
+	&"elitaris": "Thin precise panels with flush fasteners and almost no visible "
 		+ "seams. Clean unbroken curves, one small maker's mark, nothing surplus. "
 		+ "Expensive restraint.",
-	&"cygnet": "Honeycomb launch cells and hexagonal apertures, small repeated "
+	&"heskard": "Honeycomb launch cells and hexagonal apertures, small repeated "
 		+ "openings, rails and cradles. Every part is a housing for something smaller "
 		+ "that comes out of it.",
-	&"calyx": "Grown rather than built. Ribbed organic forms, segmented chitinous "
+	&"vitrene": "Grown rather than built. Ribbed organic forms, segmented chitinous "
 		+ "plates, no straight lines, seams that look sutured, surfaces that look "
 		+ "faintly alive.",
 }
 
-## Hardcoded steel plating contradicted Calyx being grown: a prompt that argues picks a half.
+## Hardcoded steel plating contradicted Vitrene being grown: a prompt that argues picks a half.
 ## Why: docs/why/ArtPrompt.md#surface
 const BASE := {
-	&"calyx": "pale chitinous shell",
-	&"cygnet": "light alloy panelling",
+	&"vitrene": "pale chitinous shell",
+	&"heskard": "light alloy panelling",
 }
 const BASE_DEFAULT := "steel blue armour plating"
 
 const FINISH := {
-	&"calyx": "growth rings and sutured seams",
-	&"verity": "flush fasteners and almost invisible seams",
-	&"probate": "mismatched rivets and visible weld beads",
-	&"cygnet": "hex apertures and fine panel joins",
+	&"vitrene": "growth rings and sutured seams",
+	&"elitaris": "flush fasteners and almost invisible seams",
+	&"orvaken": "mismatched rivets and visible weld beads",
+	&"heskard": "hex apertures and fine panel joins",
 }
 const FINISH_DEFAULT := "rivets and panel seam lines"
 
@@ -152,7 +152,7 @@ func _prompt(m: ManufacturerData, spec: Dictionary) -> String:
 	out += "transparent background, evenly spaced in a row with clear empty gaps "
 	out += "between them: %s. " % listed
 	out += String(spec.scale) + " " + CAMERA + " "
-	# Shape only, no backstory: Korvan's 'navy', 'vessel' and 'hull' made three naval warships.
+	# Shape only, no backstory: Graevor's 'navy', 'vessel' and 'hull' made three naval warships.
 	# Why: docs/why/ArtPrompt.md#shape-only
 	out += String(SHAPE.get(m.id, ""))
 	# Not capitalize(): GDScript's title-cases EVERY word, and "Steel Blue Armour

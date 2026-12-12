@@ -149,7 +149,7 @@ func run() -> void:
 	var st_systems := 0
 	for s in SEEDS:
 		Rng.forced = s
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			var n: MapGen.MapNode = raw
 			var before := JSON.stringify(Rng.state())
@@ -284,7 +284,7 @@ func run() -> void:
 	var drift := 0
 	for s in SEEDS:
 		Rng.forced = s
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			var n: MapGen.MapNode = raw
 			if _print_of(SystemLayout.of(n)) != prints.get("%d:%d" % [s, n.index], ""):
@@ -877,7 +877,7 @@ func _all_twins() -> void:
 	var zooms: Array[float] = []
 	for s in SEEDS:
 		Rng.forced = s
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var shown := 0
 		for raw in Run.map:
 			var n: MapGen.MapNode = raw
@@ -909,7 +909,7 @@ func _all_twins() -> void:
 	var any := 0
 	for s in SEEDS:
 		Rng.forced = s
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			if (raw as MapGen.MapNode).twin or SystemLayout.of(raw as MapGen.MapNode).twin:
 				any += 1
@@ -959,7 +959,7 @@ func _hellbender(label: String) -> void:
 	Rng.forced = SEEDS[0]
 	# (ascension 7: the Hellbender flies only there, Jon, Nov 8)
 	Run.forced_ascension = Run.HELLBENDER_ASCENSION
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.forced_ascension = -1
 	if not Run.hellbender_alive():
 		_fail("no Hellbender in this run to place")

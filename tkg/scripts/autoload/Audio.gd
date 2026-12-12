@@ -1279,12 +1279,12 @@ func _dry_steal(asked: StringName, cap: int) -> void:
 func _on_card_played(c: CardData) -> void:
 	play(&"card_play", 0.05)
 	# `deals_damage`, not `damage`: Full Load and Everything Goes hit from the pile, Empty the Hopper
-	# from scrap spent, and all three printed 0 and fired silently. Why: docs/why/Audio.md#probate-sounds
+	# from scrap spent, and all three printed 0 and fired silently. Why: docs/why/Audio.md#orvaken-sounds
 	if c.deals_damage() or c.damage_equals_heat or c.heat_scale > 0:
 		# What the card mechanically IS picks the family; the files carry
 		# round robins so no two shots are the exact same take.
 		if c.charge_turns > 0:
-			# Korvan 3 fires a 1-turn charge on play, and `charge_fired` sounds that.
+			# Graevor 3 fires a 1-turn charge on play, and `charge_fired` sounds that.
 			if Combat.charge_turns_for(c) > 0:
 				play(&"charge_up", 0.04)       # it starts charging; it fires later
 		elif c.hits >= 2:
@@ -1370,7 +1370,7 @@ func _on_hit_landed(amount: int, to_player: bool, _who: int, absorbed: int) -> v
 		# dry. limit_ms keeps multi-hit turns from machine-gunning it.
 		play(&"impact_enemy", 0.08, 90)
 
-## Probate's three sounds, Jon's Dec 8 picks. Why: docs/why/Audio.md#probate-sounds
+## Orvaken's three sounds, Jon's Dec 8 picks. Why: docs/why/Audio.md#orvaken-sounds
 const CUT_SFX := &"scrap_cut"
 const PATCH_SFX := &"patch_weld"
 const HOARD_SFX := &"shield_block_2"

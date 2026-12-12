@@ -9,13 +9,13 @@ extends RefCounted
 const KEPT: Array[String] = ["B", "1", "2", "3", "4", "5", "6"]
 ## Each owner's own three (&"" an independent lab).
 const OWN := {
-	&"korvan": ["K1", "K2", "K3"],
-	&"thalpyr": ["SOL1", "SOL2", "SOL3"],
-	&"probate": ["P1", "P2", "P3"],
-	&"redline": ["R1", "R2", "R3"],
-	&"cygnet": ["C1", "C2", "C3"],
-	&"verity": ["VER1", "VER2", "VER3"],
-	&"calyx": ["CX1", "CX2", "CX3"],
+	&"graevor": ["K1", "K2", "K3"],
+	&"pyrath": ["SOL1", "SOL2", "SOL3"],
+	&"orvaken": ["P1", "P2", "P3"],
+	&"rasken": ["R1", "R2", "R3"],
+	&"heskard": ["C1", "C2", "C3"],
+	&"elitaris": ["VER1", "VER2", "VER3"],
+	&"vitrene": ["CX1", "CX2", "CX3"],
 	&"": ["I1", "I2", "I3"],
 }
 ## Every saver there is.
@@ -134,16 +134,16 @@ func paint(style: String) -> void:
 		"I3":
 			_paint_i3()
 		_:
-			_thalpyr().paint(style)
+			_pyrath().paint(style)
 
 
-## The Thalpyr Forge's own savers (`LabSaversThalpyr`).
-var _sol: LabSaversThalpyr = null
+## The Pyrath Forge's own savers (`LabSaversPyrath`).
+var _sol: LabSaversPyrath = null
 
 
-func _thalpyr() -> LabSaversThalpyr:
+func _pyrath() -> LabSaversPyrath:
 	if _sol == null:
-		_sol = LabSaversThalpyr.new(self)
+		_sol = LabSaversPyrath.new(self)
 	return _sol
 
 
@@ -180,7 +180,7 @@ func step(delta: float, style: String) -> void:
 			_g_last = lerpf(_g_last, 1.0 if resting else 0.0, 1.0 - exp(-delta * 3.0))
 			_g_rot = fposmod(_g_rot + delta * TAU / G_TURN_S * _g_last, TAU)
 		"P1", "P2", "P3":
-			# Probate's own savers ease to a stop when pointed at: their clock
+			# Orvaken's own savers ease to a stop when pointed at: their clock
 			# falls behind the lab's by what the hover held back
 			_p_k = lerpf(_p_k, 1.0 if resting else 0.0, 1.0 - exp(-delta * 4.0))
 			if g.since_on() > 0.0:
@@ -197,7 +197,7 @@ func step(delta: float, style: String) -> void:
 			# the drift slows to a crawl while pointed at
 			_i2_last = lerpf(_i2_last, 1.0 if resting else 0.12, 1.0 - exp(-delta * 3.0))
 			_i2_t += delta * _i2_last
-	_thalpyr().step(delta, style)
+	_pyrath().step(delta, style)
 
 
 var _s2_last := 1.0
@@ -802,8 +802,8 @@ func _paint_1() -> void:
 			var bp := _painter()
 			if style == "heat":
 				# the Forge draws its star in the heat ramp
-				bp._dither_ring(g, sun.x, sun.y, 4, 9, _thalpyr()._heat(0.55, 0.6 * dim), 0.9 + 0.1 * sin(tr * 3.0))
-				bp._disc(g, int(sun.x), int(sun.y), 3, _thalpyr()._heat(0.85, dim))
+				bp._dither_ring(g, sun.x, sun.y, 4, 9, _pyrath()._heat(0.55, 0.6 * dim), 0.9 + 0.1 * sin(tr * 3.0))
+				bp._disc(g, int(sun.x), int(sun.y), 3, _pyrath()._heat(0.85, dim))
 			else:
 				bp._dither_ring(g, sun.x, sun.y, 4, 9, LabBoard.mixc(LabBoard.BG, col, 0.45 * dim), 0.9 + 0.1 * sin(tr * 3.0))
 				bp._disc(g, int(sun.x), int(sun.y), 3, LabBoard.mixc(LabBoard.BG, col, dim))
@@ -841,7 +841,7 @@ func _paint_1() -> void:
 	var cross := bool(dz.s1_cross)
 	var ch := acc((0.32 + 0.3 * hv) * dim) if cross else ink((0.32 + 0.3 * hv) * dim)
 	if style == "rules":
-		# Verity's crosshair: two rules and the hairline between them
+		# Elitaris's crosshair: two rules and the hairline between them
 		for x in range(sc.x - r, sc.x + r + 1):
 			if absi(x - ai.x) > 6:
 				px(x, ai.y - 1, ch)
@@ -864,7 +864,7 @@ func _paint_1() -> void:
 	var locked := tr - floorf(tr / 4.0) * 4.0 > 0.8 or hv > 0.0
 	var lk := (0.95 if locked else 0.55) * dim
 	if style == "hex":
-		# Cygnet's scope closes a hex aperture on the target, not brackets
+		# Heskard's scope closes a hex aperture on the target, not brackets
 		_hex_line(Vector2(ai), 6.0, acc(lk))
 	else:
 		g.corner_brackets(Rect2i(ai - Vector2i(5, 5), Vector2i(11, 11)), 3, acc(lk) if cross else ink(lk))
@@ -880,7 +880,7 @@ func _paint_1() -> void:
 	var cw := x0 + w - 4 - cx0
 	head(cx0, y0 + 2)
 	if bool(dz.s1_band):
-		# Korvan's hem: a flat riveted band under the header
+		# Graevor's hem: a flat riveted band under the header
 		g.draw_rect(Rect2(cx0, y0 + 14, cw, 2), acc(0.35 * dim))
 		for x in range(cx0 + 2, cx0 + cw - 1, 6):
 			g.draw_rect(Rect2(x, y0 + 14, 1, 1), acc(0.85 * dim))
@@ -898,7 +898,7 @@ func _paint_1() -> void:
 			if style == "navy":
 				nm = "TARGET %d" % (cur + 1)
 		if style == "mask":
-			# Redline logs the world and keeps its name off the record: a hatched bar
+			# Rasken logs the world and keeps its name off the record: a hatched bar
 			var mw := mini(cw, maxi(24, LabBoard.tw(nm)))
 			var mr := Rect2i(cx0, y - 1, mw, 7)
 			for yy in range(mr.position.y, mr.end.y):
@@ -996,8 +996,8 @@ func _relic() -> Array:
 	return [v, e]
 
 
-## The owner's specimen (`LabSaverDress.s2_shape`): the relic crystal, Calyx's
-## grown pod, a Cygnet unit's housing, or a salvaged valve for Probate.
+## The owner's specimen (`LabSaverDress.s2_shape`): the relic crystal, Vitrene's
+## grown pod, a Heskard unit's housing, or a salvaged valve for Orvaken.
 func _shape(kind: String) -> Array:
 	var v: Array[Vector3] = []
 	var e: Array[Vector2i] = []
@@ -1160,7 +1160,7 @@ func _paint_2() -> void:
 			var hh := maxi(1, int(float(bh) * clampf(shape * (0.7 + 0.3 * noise(tick, i)), 0.0, 1.0)))
 			var bc := ink(0.75 if i % 4 != 2 else 0.95)
 			if bool(dz.s2_heat):
-				bc = _thalpyr()._heat(0.35 + 0.6 * float(hh) / float(bh), 1.0)
+				bc = _pyrath()._heat(0.35 + 0.6 * float(hh) / float(bh), 1.0)
 			elif sa:
 				bc = acc(0.75 if i % 4 != 2 else 0.95)
 			g.draw_rect(Rect2(cx0 + i * 4, y + bh - hh, 3, hh), bc)
@@ -1216,7 +1216,7 @@ func _s2_edge(a: Vector2i, b: Vector2i, base: float, scan_y: int, scanning: bool
 			p.y += sy
 
 
-## The specimen's wire in the owner's colour (Korvan's, on its rust).
+## The specimen's wire in the owner's colour (Graevor's, on its rust).
 var _s2_wire := false
 
 
@@ -1241,7 +1241,7 @@ const S3_FINDS := [
 ## The feed's row `i`: [where it came from, what it found, whether it is the
 ## owner's own (in its voice, `LabSaverDress.s3_own`), whether it shows a
 ## time]. A manufacturer's rows read as that manufacturer files them on every feed
-## (`s3_src`, `s3_stamp`): a Redline row is a shop, with no time, everywhere.
+## (`s3_src`, `s3_stamp`): a Rasken row is a shop, with no time, everywhere.
 func _s3_item(i: int) -> Array:
 	var dz := dress()
 	var h := absi(hash(i * 7919 + 13))
@@ -1251,7 +1251,7 @@ func _s3_item(i: int) -> Array:
 	var stamp := true
 	if h % 3 == 0:
 		if bool(dz.s3_units):
-			# Cygnet's net: a unit reports, not a pilot
+			# Heskard's net: a unit reports, not a pilot
 			src = "UNIT %04d" % (100 + (h / 3) % 9000)
 		else:
 			src = "PILOT " + String(S3_PILOTS[(h / 3) % S3_PILOTS.size()])
@@ -1563,7 +1563,7 @@ func _paint_4() -> void:
 		say(x0 + 8, ly + 8, l2, ink(0.55))
 		var nx := x0 + 8 + LabBoard.tw(nm) + 6
 		if String(dz.s4_tag) == "serial" and nx + 30 <= a.end.x - 6:
-			# Redline: the serial is on the part, marked out
+			# Rasken: the serial is on the part, marked out
 			text(nx, ly, "SN", ink(0.5))
 			var br := Rect2i(nx + LabBoard.tw("SN") + 3, ly - 1, 24, 7)
 			for yy in range(br.position.y, br.end.y):
@@ -1615,16 +1615,16 @@ func _s4_hull(art: Dictionary, ox: int, oy: int, sweep: int, dim: float = 1.0) -
 
 
 ## What the owner's callout adds after a part's slot (`LabSaverDress.s4_tag`),
-## from the part itself: Korvan's navy stores number on its own parts, the heat
-## a Thalpyr part's hottest card runs, the scrap Probate would pay, what a
+## from the part itself: Graevor's navy stores number on its own parts, the heat
+## a Pyrath part's hottest card runs, the scrap Orvaken would pay, what a
 ## part heals; "" for nothing.
 func _s4_tag(m: ModuleData, kind: String) -> String:
 	match kind:
 		"navy":
-			if m.manufacturer == &"korvan":
+			if m.manufacturer == &"graevor":
 				return "NAVY NO. %04d" % (absi(hash(String(m.id))) % 9000 + 1000)
 		"heat":
-			if m.manufacturer == &"thalpyr":
+			if m.manufacturer == &"pyrath":
 				var ht := 0
 				for c: CardData in m.cards:
 					ht = maxi(ht, c.heat)
@@ -1847,11 +1847,11 @@ func _paint_6() -> void:
 	var core_b := LabBoard.mixc(LabBoard.BG, LabBoard.NEXT, 0.75 * dim)
 	if bool(dz.s6_heat):
 		# the Forge's disc in its heat ramp, the core white hot
-		dark = _thalpyr()._heat(0.3, dim)
-		mid = _thalpyr()._heat(0.48, dim)
-		lite = _thalpyr()._heat(0.66, dim)
-		core_a = _thalpyr()._heat(1.0, dim)
-		core_b = _thalpyr()._heat(0.85, dim)
+		dark = _pyrath()._heat(0.3, dim)
+		mid = _pyrath()._heat(0.48, dim)
+		lite = _pyrath()._heat(0.66, dim)
+		core_a = _pyrath()._heat(1.0, dim)
+		core_b = _pyrath()._heat(0.85, dim)
 	if dz.s6_core != null:
 		core_a = LabBoard.mixc(LabBoard.BG, dz.s6_core as Color, 0.95 * dim)
 		core_b = LabBoard.mixc(LabBoard.BG, dz.s6_core as Color, 0.7 * dim)
@@ -1968,7 +1968,7 @@ func _paint_6() -> void:
 			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				px(me.x + q.x, me.y + q.y, mc)
 		if bool(dz.s6_arcs):
-			# Cygnet: you are here, as its mark's two signal arcs
+			# Heskard: you are here, as its mark's two signal arcs
 			_arcs(me.x, me.y, 1, acc(0.9 * dim), 1 + int(fposmod(tr, 1.2) / 0.6))
 		else:
 			var pr := 3 + int(fposmod(tr, 1.2) / 1.2 * 4.0)
@@ -2010,9 +2010,9 @@ func _g_disc(c: Vector2, R: float, ry: float) -> PackedFloat32Array:
 	return out
 
 
-# ================================================================== K: Korvan Heavy Works
-# Three savers only Korvan runs (Nov 7, Jon: "Want more per owner.").
-# Why: docs/why/LabSavers.md#korvan-savers
+# ================================================================== K: Graevor Heavy Works
+# Three savers only Graevor runs (Nov 7, Jon: "Want more per owner.").
+# Why: docs/why/LabSavers.md#graevor-savers
 
 ## The owner's colour and its field, mixed into the glass's dark.
 func _kc(a: float) -> Color:
@@ -2436,14 +2436,14 @@ func _paint_k3() -> void:
 	text(x0 + 8, ry + 8, fit("NONE LATE IN %d YEARS." % yr, w - 16), _kc(0.95))
 
 
-# ================================================================== P: Probate Salvage's own
-# Three savers only Probate runs (Nov 7).
-# Why: docs/why/LabSavers.md#probate-savers
+# ================================================================== P: Orvaken Salvage's own
+# Three savers only Orvaken runs (Nov 7).
+# Why: docs/why/LabSavers.md#orvaken-savers
 
 const P_BRASS := Color("#b3924e")
 const P_BRONZE := Color("#8a6f3a")
 const P_STEEL := Color("#8c949b")
-## Ships that had names before Probate filed on them.
+## Ships that had names before Orvaken filed on them.
 const P_NAMES := ["MERIDIAN", "KESTREL", "SLOW HARVEST", "DUNMORE", "ALDER", "TALLOW",
 	"QUIET HAND", "HOLLIS", "GREYLAG", "WINTERSET", "MARROW", "FAIR LANTERN"]
 
@@ -2451,7 +2451,7 @@ var _p_k := 1.0
 var _p_lag := 0.0
 
 
-## Probate's savers' clock: the lab's, less what a hover held back.
+## Orvaken's savers' clock: the lab's, less what a hover held back.
 func _p_t() -> float:
 	return maxf(0.0, rest_t() - _p_lag)
 
@@ -2592,7 +2592,7 @@ func _paint_p1() -> void:
 		var p := p0 + dir * (0.012 + 0.01 * r2.randf()) * t
 		var q := _p1_at(inner, Vector2(fposmod(p.x, 1.0), fposmod(p.y, 1.0)))
 		_p1_dot(q, dir, 1.0, ink(0.5 * dim), 2)
-	# THE SHIPS PROBATE IS WATCHING: moving, slowing, still and claimed
+	# THE SHIPS ORVAKEN IS WATCHING: moving, slowing, still and claimed
 	var c := floori((t - P1_FIRST + P1_LEAD) / P1_E)
 	var cur_s := posmod(c, P1_N)
 	var cur: Dictionary = {}
@@ -2615,7 +2615,7 @@ func _paint_p1() -> void:
 				_p1_dot(q, d.dir, k, ink((0.5 + 0.35 * k) * al), 3 if k > 0.3 else 1)
 			_:
 				# still: a cold wreck in steel, one pixel of it dark, and once
-				# filed on, Probate's flag on it
+				# filed on, Orvaken's flag on it
 				g.draw_rect(Rect2(q.x, q.y, 2, 2), pc(P_STEEL, 0.9 * al))
 				px(q.x + 1, q.y + 1, pc(P_STEEL, 0.35 * al))
 				if float(d.tau) >= P1_M + P1_D + P1_FILE:
@@ -2729,7 +2729,7 @@ func _paint_p2() -> void:
 			s = "PILOT %s · SIGNING IN" % ship()
 		say(lx, hy + pitch, s, ink(0.9) if g.state == LabLogin.SIGNING else cue())
 		return
-	# THE STAMP: Probate's mark and FILED, in brass, pressed in when the
+	# THE STAMP: Orvaken's mark and FILED, in brass, pressed in when the
 	# last line is typed
 	if u < P2_STAMP:
 		return
@@ -2742,8 +2742,8 @@ func _paint_p2() -> void:
 	var sx := a.end.x - 10 - sw
 	var sy := zone.position.y + (zone.size.y - sh) / 2
 	var bc := Color(pc(P_BRASS, out), ks)
-	var fd := (DB.manufacturers[&"probate"] as ManufacturerData).field if DB.manufacturers.has(&"probate") else LabBoard.BG
-	CardView.draw_emblem(g, &"probate", Vector2(sx + en / 2.0, sy + sh / 2.0), es, bc, fd)
+	var fd := (DB.manufacturers[&"orvaken"] as ManufacturerData).field if DB.manufacturers.has(&"orvaken") else LabBoard.BG
+	CardView.draw_emblem(g, &"orvaken", Vector2(sx + en / 2.0, sy + sh / 2.0), es, bc, fd)
 	g.leaves.append(["mark", Rect2i(sx, sy + (sh - en) / 2, en, en)])
 	var tx := sx + en + 8
 	var ty := sy + (sh - 21) / 2
@@ -2988,9 +2988,9 @@ func _paint_p3() -> void:
 		text(rx - LabBoard.tw(cs), py, cs, pc(P_BRASS, ra))
 
 
-# ================================================================== R: REDLINE's own
-# Three savers only Redline runs (r6, Nov 7).
-# Why: docs/why/LabSavers.md#redlines-own
+# ================================================================== R: RASKEN's own
+# Three savers only Rasken runs (r6, Nov 7).
+# Why: docs/why/LabSavers.md#raskens-own
 
 func _red(k: float) -> Color:
 	var c := DB.manufacturer_colour(g.owner_id) if DB.manufacturers.has(g.owner_id) else g.tint
@@ -3005,7 +3005,7 @@ func _held_t() -> float:
 	return rest_t()
 
 
-## The two-line foot every Redline look ends on: a rule, then what it says at
+## The two-line foot every Rasken look ends on: a rule, then what it says at
 ## rest, or the pilot and CLICK TO SIGN IN while pointed at.
 func _r_foot(a: Rect2i, rest1: String, rest_c: Color, hover1: String) -> void:
 	var x0 := a.position.x
@@ -3277,7 +3277,7 @@ func _r3_heat(t: float) -> float:
 	return v
 
 
-## R3, redrawn (critic pass, Nov 7): the strip chart it was matched Thalpyr's
+## R3, redrawn (critic pass, Nov 7): the strip chart it was matched Pyrath's
 ## Margin Test (a heat trace under a limit line), so the bench is a picture
 ## now. The drive hangs nozzle down over the blast pit; its plume runs past
 ## the red RATED line every seven seconds, and the line is cut where the plume
@@ -3394,9 +3394,9 @@ func _paint_r3() -> void:
 	_r_foot(a, rest1, ink(0.75 * dim), "DRIVE BACK TO IDLE")
 
 
-# ================================================================== C: Cygnet Dynamics
-# Three savers only Cygnet runs (r6, Nov 7: Jon wants more per owner).
-# Why: docs/why/LabSavers.md#cygnet-dynamics
+# ================================================================== C: Heskard Dynamics
+# Three savers only Heskard runs (r6, Nov 7: Jon wants more per owner).
+# Why: docs/why/LabSavers.md#heskard-dynamics
 
 ## The owner's own colour (the lab's ink if nobody holds it).
 func _oc() -> Color:
@@ -3870,14 +3870,14 @@ func _paint_c3() -> void:
 		text(cx0 + LabBoard.tw(s) + 4, ly, "+1", om(1.0))
 
 
-# ================================================================== V: Verity Ateliers' own three
-# Three savers only Verity runs (review_lab r6, Nov 7).
-# Why: docs/why/LabSavers.md#verity-ateliers-own-three
+# ================================================================== V: Elitaris Ateliers' own three
+# Three savers only Elitaris runs (review_lab r6, Nov 7).
+# Why: docs/why/LabSavers.md#elitaris-ateliers-own-three
 
 var _vr_said := false
 
 
-## Verity's gold, lifted a little so it reads on the dark glass.
+## Elitaris's gold, lifted a little so it reads on the dark glass.
 func _vr_gold(a: float) -> Color:
 	var mk := DB.manufacturer_colour(g.owner_id) if DB.manufacturers.has(g.owner_id) else g.tint
 	return LabBoard.mixc(LabBoard.BG, LabBoard.mixc(mk, LabBoard.WHITE, 0.3), clampf(a, 0.0, 1.0))
@@ -3896,7 +3896,7 @@ func _vr_rules(x: int, y: int, w: int, dim: float) -> void:
 func _vr_head(a: Rect2i, title: String, right: String, dim: float) -> void:
 	if not _vr_said:
 		_vr_said = true
-		print("FILM verity area %s" % a)
+		print("FILM elitaris area %s" % a)
 	var hx := head(a.position.x + 4, a.position.y + 3, title)
 	if right != "":
 		var rw := say_w(right)
@@ -4340,9 +4340,9 @@ func _paint_ver3() -> void:
 	_vr_foot(a, "COMMISSION NO. %04d · MADE TO ORDER" % no, l2, c2)
 
 
-# ================================================================== CALYX: the owner's own
+# ================================================================== VITRENE: the owner's own
 # (review_lab r6, Nov 7: Jon kept all seven, per owner, "Want more per owner."
-# Three that only Calyx Biosystems would run: it grows its hulls to a spec and
+# Three that only Vitrene Biosystems would run: it grows its hulls to a spec and
 # trims them, it feeds them on a schedule, and they heal.)
 
 ## The grown stuff, in the owner's green, paled toward its clinical field.

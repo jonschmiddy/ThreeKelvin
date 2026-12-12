@@ -17,7 +17,7 @@ default both put it on the Desktop -- so both are searched, newest wins, and a
 directory named on the command line joins the search rather than replacing it.
 
 READS THREE SHAPES. The rig bench's and the mount placer's download
-(`rigging.json`, `rigging-korvan.json`: {"hulls": {key: {...}}}), and the mount
+(`rigging.json`, `rigging-graevor.json`: {"hulls": {key: {...}}}), and the mount
 placer's `db` docs (collection "rigs", one per hull), as a JSON list of the docs
 or of {"id", "data"} rows -- what Claude gets back from reading the collection.
 Points may be [x, y] or {"x", "y"} (a db doc cannot hold arrays of arrays).
@@ -114,9 +114,9 @@ def apply(hulls, everything, dry):
         h = hulls[key]
         if not (everything or h['edited']):
             continue
-        # Probate's mounts live in probate_hulls.py, which re-splices HULL_MOUNTS: write them there
-        if key.startswith('probate/'):
-            print('%s: Probate, not written here; run apply_mounts.py on this file' % key)
+        # Orvaken's mounts live in orvaken_hulls.py, which re-splices HULL_MOUNTS: write them there
+        if key.startswith('orvaken/'):
+            print('%s: Orvaken, not written here; run apply_mounts.py on this file' % key)
             continue
         if 'guns' in h and len(h['guns']) != len(h['weapon']):
             print('%s: %d weapon points but %d sides, not written' % (key, len(h['weapon']), len(h['guns'])))

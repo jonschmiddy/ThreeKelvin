@@ -9,7 +9,7 @@ and the verdicts are the expensive part -- they are the only thing here a
 person spent time on.
 
 PASS 1 is the cull, same question as always: keep, cut, or mirror. It is a grid,
-because "is this Korvan" is an absolute judgement you can make on one card.
+because "is this Graevor" is an absolute judgement you can make on one card.
 
 PASS 2 is a BRACKET, because "is this more advanced than that" is not. Ranking
 35 hulls by eye in a grid is a task nobody can do consistently -- you cannot
@@ -184,7 +184,7 @@ footer b{color:var(--cold)}
 </style>
 <div class="wrap">
 <header>
- <div class="eyebrow">Three Kelvin &middot; Korvan &middot; @@N@@ hulls</div>
+ <div class="eyebrow">Three Kelvin &middot; Graevor &middot; @@N@@ hulls</div>
  <h1>@@TITLE@@</h1>
  <p class="stand">@@STAND@@ Cull, then rank what survives by asking which of two hulls is
  <b>more advanced</b>. Everything is kept in this browser, so you can stop and come back.</p>
@@ -208,7 +208,7 @@ footer b{color:var(--cold)}
 <div id="stage"></div>
 
 <footer>
- <p><b>Pass 1</b> asks one thing per hull: does it belong in the Korvan line. Mirror flips a
+ <p><b>Pass 1</b> asks one thing per hull: does it belong in the Graevor line. Mirror flips a
  hull that is facing the wrong way; the export records it and the sprite is flipped when the
  art is built.</p>
  <p><b>Pass 2</b> shows two hulls and asks which is further along &mdash; more equipment, more
@@ -441,7 +441,7 @@ function counted(){
 }
 function render(){
   document.getElementById("blurb").innerHTML = pass === 1
-    ? "One question per hull: does it belong in the Korvan line. <b>Mirror</b> flips one that faces the wrong way."
+    ? "One question per hull: does it belong in the Graevor line. <b>Mirror</b> flips one that faces the wrong way."
     : "Two at a time: which is <b>more advanced</b>?";
   var stage = document.getElementById("stage");
   stage.innerHTML = "";
@@ -520,7 +520,7 @@ def main():
 	pool = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "tools", "out", "pool")
 	out = sys.argv[2] if len(sys.argv) > 2 else OUT
 	key = sys.argv[3] if len(sys.argv) > 3 else "tk_fleet_bench_v1"
-	title = sys.argv[4] if len(sys.argv) > 4 else "Korvan Fleet Bench"
+	title = sys.argv[4] if len(sys.argv) > 4 else "Graevor Fleet Bench"
 	stand = sys.argv[5] if len(sys.argv) > 5 else "Every candidate, by group."
 	tiers = groups(pool)
 	cand = candidates(pool, tiers)

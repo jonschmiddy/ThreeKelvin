@@ -55,12 +55,12 @@ All of it now lives in `docs/briefs/`, committed at `f7cf04e`.
 ## 1. STATE OF THE WORLD
 
 **Repo, 2026-10-14:** `main` at `a6976ef`. **`SaveGame VERSION 32`, `PROTOCOL
-9`**, `OptionTable` 130 rows, `ACTIVE_MANUFACTURERS` still `[korvan]`. The gate
+9`**, `OptionTable` 130 rows, `ACTIVE_MANUFACTURERS` still `[graevor]`. The gate
 was run whole for this update and passes with `81e2088`; see the health check
 below.
 
 **Since then (Oct 20):** `SaveGame VERSION 33`, `OptionTable` 135 rows,
-`ACTIVE_MANUFACTURERS` is `[korvan, thalpyr]` (Oct 17). `CHANGELOG.md` at the repo
+`ACTIVE_MANUFACTURERS` is `[graevor, pyrath]` (Oct 17). `CHANGELOG.md` at the repo
 root says what 0.1.0-alpha.1 holds, and `HANDOFF.md` what is open.
 
 ### ▸ HEALTH CHECK — 2026-10-14
@@ -600,8 +600,8 @@ Goals right; the mechanisms mostly did not survive measurement.
 
 ### The heat framing, corrected
 
-**Korvan run cold. That is the plan.** All three heat-scaling cards belong to
-Thalpyr, who are 7/40 authored and not in `ACTIVE_MANUFACTURERS`.
+**Graevor run cold. That is the plan.** All three heat-scaling cards belong to
+Pyrath, who are 7/40 authored and not in `ACTIVE_MANUFACTURERS`.
 
 ---
 
@@ -670,7 +670,7 @@ sometimes you get unlucky and that is the genre.
 
 ## 9. Standing constraints
 
-- **Ship Korvan-only, to a small group of friends, months out.** Korvan is not
+- **Ship Graevor-only, to a small group of friends, months out.** Graevor is not
   finished. Core systems before more manufacturers.
 - **Win rate is deliberately de-prioritised.** Ascension-style difficulty levels
   are planned, so a generous level 1 is the design. *That does not extend to a 0%

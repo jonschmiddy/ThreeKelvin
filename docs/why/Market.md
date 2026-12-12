@@ -34,8 +34,8 @@ WHAT REPLACES THE EXPLOIT. Round-tripping a part in one place is now a
 guaranteed loss, and that is correct: a scrapyard is not a market. The profit
 moved to where it belongs — the distance between two places. A manufacturer's own
 yard is thick with its own parts and buys them back at a glut price; a rival's
-yard needs parts it cannot press itself and pays for them. Buy Korvan in
-Korvan space, sell it in a Thalpyr capital. The route is the trade.
+yard needs parts it cannot press itself and pays for them. Buy Graevor in
+Graevor space, sell it in a Pyrath capital. The route is the trade.
 
 Prices are PURE FUNCTIONS of a place and a part. Nothing is stamped on the
 item and nothing is saved, which is why the "price" meta this file replaced is
@@ -250,8 +250,8 @@ For the same reason a tote sale is not a trade (`TradeCounter.saturates`,
 the lead's call, Dec 3): selling scrap does not lower what this market
 pays for your parts.
 
-No Probate markup is built (Jon, Dec 3: 6C, it starts at 0 and the sim
+No Orvaken markup is built (Jon, Dec 3: 6C, it starts at 0 and the sim
 decides). When one comes, note that `bid` is derived from `ask`: a markup
-inside `ask` would raise what a station pays a Probate pilot too, and
+inside `ask` would raise what a station pays a Orvaken pilot too, and
 selling is meant to pay the same.
 ```

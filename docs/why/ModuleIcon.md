@@ -29,7 +29,7 @@ How far a rarity colour is dragged toward the void to make a plate's ground.
 MEASURED, not picked, and PULLED BACK FROM 0.88 because the measurement was
 answering only half the question. The half it had was legibility: the art on
 the ground is the manufacturer's own colour, so all 56 manufacturer-by-rarity
-pairings have to clear 3.0:1, and Verity's dark gold on a green ground is the
+pairings have to clear 3.0:1, and Elitaris's dark gold on a green ground is the
 one that binds. `-- holdtest` still holds that line and it is still the line a
 new manufacturer colour breaks first.
 
@@ -43,15 +43,15 @@ full strength and the names were fine.
 
 Both numbers, swept:
 
-    0.88   closest plates 4.6   Verity on Uncommon 3.56
-    0.82   closest plates 6.3   Verity on Uncommon 3.16
-    0.80   closest plates 7.4   Verity on Uncommon 3.03
-    0.76   closest plates 8.7   Verity on Uncommon 2.77  refused
+    0.88   closest plates 4.6   Elitaris on Uncommon 3.56
+    0.82   closest plates 6.3   Elitaris on Uncommon 3.16
+    0.80   closest plates 7.4   Elitaris on Uncommon 3.03
+    0.76   closest plates 8.7   Elitaris on Uncommon 2.77  refused
 
 0.82 AND NOT 0.80 on purpose. 0.80 is the most the current manufacturer colours
 allow and it clears the floor by three hundredths, which means the next
 colour change starts failing the gate — correct behaviour, but a bill paid
-later for a difference of one unit now. The ceiling is Verity's #8a7340 and
+later for a difference of one unit now. The ceiling is Elitaris's #8a7340 and
 nothing else: brightening that one colour is what would buy real room here.
 ```
 
@@ -162,7 +162,7 @@ Inside `draw_plate()`, above `var f := m.footprint() if cells == Vector2i.ZERO e
 
 ```text
 AND THE MANUFACTURER IS THE ART. Which is a bet on what the art is going to be:
-a generated Korvan gun and a generated Thalpyr gun will not need a stripe
+a generated Graevor gun and a generated Pyrath gun will not need a stripe
 to tell them apart, any more than the hulls do. Until those exist the
 silhouette is drawn in the manufacturer's own colour, which is the same claim
 made with the one channel a rectangle has.
@@ -486,7 +486,7 @@ NOTHING IS LISTED. Whatever `hold/<id>.png` exists is loaded at seed time (guard
 `ResourceLoader.exists`, like `module_sprite`), so adding the next manufacturer's set is a copy
 and an import. `-- artcheck` checks every file in the folder, `-- holdtest` the choice.
 
-The sets (Nov 18-19): the 25 Korvan parts, 24 Thalpyr (the Heliostat keeps its sprite) and
+The sets (Nov 18-19): the 25 Graevor parts, 24 Pyrath (the Heliostat keeps its sprite) and
 the 18 unbranded. The unbranded set's first shrink was rejected ("these look bad"); the
 kept one is 14 from a second round and 5 redrawn (lattice, bracing, oracle, board,
 coolline). Board's card was lengthened in its large drawing, never stretched, so it fills

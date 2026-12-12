@@ -35,7 +35,7 @@ func _run() -> void:
 			_check_player(sc, "%s/%d" % [m, w])
 	var foes := 0
 	for id in DB.enemies.keys():
-		var sc2 := await _fight(&"korvan", int(HullData.Weight.MEDIUM), id)
+		var sc2 := await _fight(&"graevor", int(HullData.Weight.MEDIUM), id)
 		if sc2 == null:
 			continue
 		foes += 1
@@ -47,7 +47,7 @@ func _run() -> void:
 		packs.append([ids[i], ids[(i + 1) % ids.size()], ids[(i + 2) % ids.size()]])
 	var packed := 0
 	for pk: Array in packs:
-		var sc3 := await _fight(&"korvan", int(HullData.Weight.MEDIUM), pk[0], [pk[1], pk[2]])
+		var sc3 := await _fight(&"graevor", int(HullData.Weight.MEDIUM), pk[0], [pk[1], pk[2]])
 		if sc3 == null:
 			continue
 		for i2 in Router.combat.enemies.size():

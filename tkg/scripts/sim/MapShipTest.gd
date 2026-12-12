@@ -76,7 +76,7 @@ func _run() -> void:
 	_tree = get_tree()
 	await _tree.process_frame
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_system()
 	await Harness.frames(_tree, 40)
 	var map := Router.current as SystemMapScreen
@@ -86,16 +86,16 @@ func _run() -> void:
 	var ov = map.overlay
 	ov.set("record_px", true)
 	await Harness.frames(_tree, 2)
-	await _check_hull(map, "a new run's Korvan medium")
-	# THE SWAP, as a yard makes it: a Thalpyr heavy
-	var heavy := DB.hull_for(&"thalpyr", HullData.Weight.HEAVY)
+	await _check_hull(map, "a new run's Graevor medium")
+	# THE SWAP, as a yard makes it: a Pyrath heavy
+	var heavy := DB.hull_for(&"pyrath", HullData.Weight.HEAVY)
 	var was: Variant = ov.get("hull_src")
-	if _ok("there is a Thalpyr heavy to swap to", heavy != null):
+	if _ok("there is a Pyrath heavy to swap to", heavy != null):
 		Run.transfer_to_hull(heavy)
 		await Harness.frames(_tree, 3)
 		_ok("the map is still up after the swap", Router.current == map)
 		_ok("the swap changed the picture the map's ship is drawn from", ov.get("hull_src") != was)
-		await _check_hull(map, "after a swap to a Thalpyr heavy")
+		await _check_hull(map, "after a swap to a Pyrath heavy")
 	await _check_flame(map)
 	await _check_fit(map)
 	await _check_marks(map)
@@ -109,7 +109,7 @@ func _cost() -> void:
 	if not ResourceLoader.exists(path):
 		return
 	var MH = load(path)
-	var h := DB.hull_for(&"korvan", HullData.Weight.LIGHT)
+	var h := DB.hull_for(&"graevor", HullData.Weight.LIGHT)
 	if h == null:
 		return
 	# (the grade's bake first, untimed: LOCAL has made it before the map draws)
@@ -122,7 +122,7 @@ func _cost() -> void:
 	for b in 16:
 		MH.turned(pic, 7 + b * 13)
 	var t2 := Time.get_ticks_usec()
-	print("  cost: a Korvan light shrunk in %.1f ms; a new turn %.2f ms (16 timed)" % [(t1 - t0) / 1000.0, (t2 - t1) / 16000.0])
+	print("  cost: a Graevor light shrunk in %.1f ms; a new turn %.2f ms (16 timed)" % [(t1 - t0) / 1000.0, (t2 - t1) / 16000.0])
 
 
 ## DRAWN FROM YOUR HULL: the picture it came from, its length, its colours, and

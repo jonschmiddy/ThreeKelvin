@@ -14,27 +14,27 @@ const NEX := 1.8
 const WRAP := 0.15
 const GAMMA := 1.05
 const SPEC := 0.05
-## Each manufacturer's damask, tone on tone (the page's PATTERNS; Jon's picks Nov 24: Probate A, Redline A,
-## Verity B, Cygnet B; Calyx the page's rule from its emblem): rows, the pattern's tone, never offset.
+## Each manufacturer's damask, tone on tone (the page's PATTERNS; Jon's picks Nov 24: Orvaken A, Rasken A,
+## Elitaris B, Heskard B; Vitrene the page's rule from its emblem): rows, the pattern's tone, never offset.
 const PATTERNS := {
-	"korvan": [["#......#", ".#....#.", "..#..#..", "...##...", "........", "........"], 1.0, false],
-	"thalpyr": [["...#....", "...#....", ".##.##..", "...#....", "...#....", "........", "......#.", "........"], 1.0, false],
+	"graevor": [["#......#", ".#....#.", "..#..#..", "...##...", "........", "........"], 1.0, false],
+	"pyrath": [["...#....", "...#....", ".##.##..", "...#....", "...#....", "........", "......#.", "........"], 1.0, false],
 	"???": [["#...", ".#..", "..#.", "...#"], 0.935, true],
-	"probate": [["...#....", "..#.#...", ".#...#..", "...#....", ".#...#..", "..#.#...", "...#....", "........"], 1.0, false],
-	"redline": [["..##.##.", ".##.##..", "##.##...", "........", "........", "........"], 1.0, false],
-	"verity": [["..#...", ".#.#..", "#.#.#.", ".#.#..", "..#...", "......"], 1.0, false],
-	"cygnet": [["..####..", ".#....#.", "#......#", "#......#", ".#....#.", "..####.."], 1.0, false],
+	"orvaken": [["...#....", "..#.#...", ".#...#..", "...#....", ".#...#..", "..#.#...", "...#....", "........"], 1.0, false],
+	"rasken": [["..##.##.", ".##.##..", "##.##...", "........", "........", "........"], 1.0, false],
+	"elitaris": [["..#...", ".#.#..", "#.#.#.", ".#.#..", "..#...", "......"], 1.0, false],
+	"heskard": [["..####..", ".#....#.", "#......#", "#......#", ".#....#.", "..####.."], 1.0, false],
 }
 ## The hem, border and fringe thread: each manufacturer's accent, two tones (the page's ACCENT).
 const ACCENT := {
-	"korvan": [Color8(224, 136, 46), Color8(150, 86, 26)],
-	"thalpyr": [Color8(184, 64, 26), Color8(118, 38, 14)],
+	"graevor": [Color8(224, 136, 46), Color8(150, 86, 26)],
+	"pyrath": [Color8(184, 64, 26), Color8(118, 38, 14)],
 	"???": [Color8(168, 173, 184), Color8(124, 129, 140)],
-	"probate": [Color8(111, 154, 136), Color8(74, 106, 92)],
-	"redline": [Color8(226, 75, 74), Color8(150, 44, 44)],
-	"verity": [Color8(122, 42, 54), Color8(82, 26, 36)],
-	"cygnet": [Color8(88, 200, 216), Color8(50, 128, 140)],
-	"calyx": [Color8(63, 143, 107), Color8(40, 96, 70)],
+	"orvaken": [Color8(111, 154, 136), Color8(74, 106, 92)],
+	"rasken": [Color8(226, 75, 74), Color8(150, 44, 44)],
+	"elitaris": [Color8(122, 42, 54), Color8(82, 26, 36)],
+	"heskard": [Color8(88, 200, 216), Color8(50, 128, 140)],
+	"vitrene": [Color8(63, 143, 107), Color8(40, 96, 70)],
 }
 ## Alpha in the atlas: a cloth pixel, a painted mark, an accent thread.
 const A_CLOTH := 255
@@ -106,7 +106,7 @@ static func tapestry(src: Image, key: String, foot: StringName = YardFeet.TODAY)
 	return m
 
 
-## A tasselled foot's threads painted over its cloth (Jon, Dec 9, Verity's tassels): the cords in the accent, the
+## A tasselled foot's threads painted over its cloth (Jon, Dec 9, Elitaris's tassels): the cords in the accent, the
 ## knots and skirts in the emblem's colour (???'s greys locked), each an accent thread that glints. False if none.
 static func _threads(d: PackedByteArray, m: Made, key: String, foot: StringName, acc: Array) -> bool:
 	var md: ManufacturerData = DB.manufacturers.get(StringName(key)) if key != "???" else null
@@ -187,7 +187,7 @@ static func _pattern_at(p: Array, x: int, y: int) -> bool:
 	return (rows[y % ph] as String)[(x + off) % pw] == "#"
 
 
-## The page's rule for a manufacturer with no damask drawn (Calyx): its emblem shrunk to six cells of an 8 x 8 tile.
+## The page's rule for a manufacturer with no damask drawn (Vitrene): its emblem shrunk to six cells of an 8 x 8 tile.
 static func _motif(rects: Array) -> Array[String]:
 	var g: Array[PackedByteArray] = []
 	for y in 8:

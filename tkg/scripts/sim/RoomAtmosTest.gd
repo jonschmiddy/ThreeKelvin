@@ -6,14 +6,14 @@ extends Node
 ## doing what they say. Counts work, never times it.
 ## Why: docs/why/RoomAtmos.md#one-kit
 
-## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (and Thalpyr's levels page) (Korvan's metal swapped for the wet deck and its
-## steam moved to the crane and then set to 0 on his levels page, Thalpyr's dust cut, Probate's metal kept on, the Old hangar's steam to its pipe).
+## Haze, metal, dust, steam: Dec 4's values with Dec 5's picks (and Pyrath's levels page) (Graevor's metal swapped for the wet deck and its
+## steam moved to the crane and then set to 0 on his levels page, Pyrath's dust cut, Orvaken's metal kept on, the Old hangar's steam to its pipe).
 const JON := {
-	&"korvan": [50, 0, 100, 0], &"thalpyr": [50, 100, 0, 100], &"probate": [50, 100, 100, 100], &"old": [50, 0, 100, 0],
+	&"graevor": [50, 0, 100, 0], &"pyrath": [50, 100, 0, 100], &"orvaken": [50, 100, 100, 100], &"old": [50, 0, 100, 0],
 }
 ## Dec 5's cuts: these dials at 0.
-const CUT := {&"korvan": [&"embers", &"sparks"], &"thalpyr": [&"dust"], &"old": [&"metal", &"sparks", &"embers"],
-	&"probate": [&"embers"]}
+const CUT := {&"graevor": [&"embers", &"sparks"], &"pyrath": [&"dust"], &"old": [&"metal", &"sparks", &"embers"],
+	&"orvaken": [&"embers"]}
 const SPARKS: Array[int] = [RoomAtmos.Kind.SPARK, RoomAtmos.Kind.EMBER, RoomAtmos.Kind.BOUNCE, RoomAtmos.Kind.HOP,
 	RoomAtmos.Kind.SEAM]
 
@@ -39,10 +39,10 @@ func _run() -> void:
 
 ## The rooms the ship select can show (`ShipRoom.id_for`), each its own class.
 func _rooms() -> Array[StringName]:
-	var out: Array[StringName] = [&"korvan", &"thalpyr", &"old"]
-	var p := ShipRoom.make(&"probate")
-	if not p is ShipRoomKorvan:
-		out.append(&"probate")
+	var out: Array[StringName] = [&"graevor", &"pyrath", &"old"]
+	var p := ShipRoom.make(&"orvaken")
+	if not p is ShipRoomGraevor:
+		out.append(&"orvaken")
 	return out
 
 
@@ -69,7 +69,7 @@ func _dials() -> void:
 			inside = inside and Rect2(0, 0, ShipRoom.W, ShipRoom.WALL_FOOT).has_point(p) and l.has("half") and l.has("air")
 		h._ok("%s: %d lamps, each on the wall or over the deck with its cone and beam" % [id, lamps.size()], inside)
 		h._ok("%s: the wall's foot row %s is the room's" % [id, s.get("foot")], absi(int(s.get("foot", 0)) - ShipRoom.WALL_FOOT) <= 6)
-	h._ok("Korvan's dead bar lamp throws nothing", _dead_lamps(&"korvan") == 1)
+	h._ok("Graevor's dead bar lamp throws nothing", _dead_lamps(&"graevor") == 1)
 
 
 func _dead_lamps(id: StringName) -> int:
@@ -81,12 +81,12 @@ func _dead_lamps(id: StringName) -> int:
 
 func _overrides() -> void:
 	RoomAtmosDials.set_override(PackedStringArray(["atmos=haze:0,metal:150,bogus:5,dust:250"]))
-	var d := RoomAtmosDials.dials(&"korvan")
+	var d := RoomAtmosDials.dials(&"graevor")
 	h._ok("atmos= sets a dial, clamps one past 200 and ignores an unknown one (haze %s metal %s dust %s)" % [
 		d[&"haze"], d[&"metal"], d[&"dust"]], d[&"haze"] == 0.0 and d[&"metal"] == 150.0 and d[&"dust"] == 200.0
 		and not d.has(&"bogus"))
 	RoomAtmosDials.set_override(PackedStringArray(["atmos=off"]))
-	var r := ShipRoom.make(&"korvan")
+	var r := ShipRoom.make(&"graevor")
 	r.build()
 	h._ok("atmos=off builds no air", r.atmos == null and RoomAtmos.make(r) == null)
 	_free(r)
@@ -132,8 +132,8 @@ func _room_alone(id: StringName) -> void:
 			dark_ok = dark_ok and (lv > 0.0 or a._lc[0].w <= 0.0)
 	_steam_sources(id, r)
 	_round2(id, r)
-	if id == &"thalpyr":
-		_thalpyr_tip(r as ShipRoomThalpyr)
+	if id == &"pyrath":
+		_pyrath_tip(r as ShipRoomPyrath)
 	if id == &"old":
 		h._ok("old: its lamp's beam is out on every one of its %d dark frames" % dark_frames, dark_frames > 0 and dark_ok)
 		h._ok("old: no work, no sparks (%d)" % born, born == 0)
@@ -198,7 +198,7 @@ func _old_sparser() -> void:
 
 
 ## Round 2 (Jon, Dec 5): each room's back door belongs to its wall and opens and shuts, its light only while
-## open; an arc flashes only while a weld burns; Korvan's crane shakes dust down when it checks.
+## open; an arc flashes only while a weld burns; Graevor's crane shakes dust down when it checks.
 func _round2(id: StringName, r: ShipRoom) -> void:
 	var a := r.atmos
 	var d: Dictionary = a.scene.get("door", {})
@@ -231,13 +231,13 @@ func _round2(id: StringName, r: ShipRoom) -> void:
 				welds += 1 if int(w[1]) == 0 else 0
 			odd += 1 if a._arcs.size() > welds else 0
 		h._ok("%s: an arc flashes only while its weld burns (%d frames otherwise)" % [id, odd], odd == 0)
-	if id == &"korvan":
+	if id == &"graevor":
 		_crane_behind(r)
-		h._ok("korvan: the crane checking shakes dust off the rafters (%d motes in 12 s)" %
+		h._ok("graevor: the crane checking shakes dust off the rafters (%d motes in 12 s)" %
 			a.births.by_kind.get(RoomAtmos.Kind.SIFT, 0), a.births.by_kind.get(RoomAtmos.Kind.SIFT, 0) > 0)
 
 
-## Korvan's crane hangs behind the ships (Jon, Dec 5): its shadow is only in the light pass, which is drawn in
+## Graevor's crane hangs behind the ships (Jon, Dec 5): its shadow is only in the light pass, which is drawn in
 ## `under` before every stand and hull, and nothing the air draws over the hulls carries it.
 func _crane_behind(r: ShipRoom) -> void:
 	var a := r.atmos
@@ -251,11 +251,11 @@ func _crane_behind(r: ShipRoom) -> void:
 		var m := n.material as ShaderMaterial
 		if n.get_parent() == r.above and m != null and m.shader != null and "uniform vec4 crane" in m.shader.code:
 			over += 1
-	h._ok("korvan: the crane's shadow falls in the light pass behind the stands (%s) and on no hull or stand pixel (%d layers over them carry it)" % [on, over],
+	h._ok("graevor: the crane's shadow falls in the light pass behind the stands (%s) and on no hull or stand pixel (%d layers over them carry it)" % [on, over],
 		on == (a.amount(&"crane") > 0.0) and over == 0 and _in_under(r, a._light))
 	# and the room's own hull light (the film's rule darkened every hull column under the crane's and the drones'
 	# loads): in its hull branch the crane's shadow is only the debug switch's old rule
-	var code: String = (preload("res://shaders/ship_room_korvan.gdshader") as Shader).code
+	var code: String = (preload("res://shaders/ship_room_graevor.gdshader") as Shader).code
 	var a0 := code.find("} else if (mode == 2) {")
 	var hull := code.substr(a0, code.find("} else {", a0) - a0)
 	var bare := 0
@@ -264,7 +264,7 @@ func _crane_behind(r: ShipRoom) -> void:
 		if "crane_cm" in line:
 			var at := hull.find(line)
 			bare += 0 if "dbg == 3" in hull.substr(maxi(0, at - 60), 60) else 1
-	h._ok("korvan: no crane or drone shadow reaches a hull in the room's own hull light (%d unguarded)" % bare,
+	h._ok("graevor: no crane or drone shadow reaches a hull in the room's own hull light (%d unguarded)" % bare,
 		a0 >= 0 and bare == 0)
 
 
@@ -283,9 +283,9 @@ func _sparks(a: RoomAtmos) -> int:
 	return n
 
 
-## Steam comes from a thing in the room (Jon, Dec 5: a puff from a stand's post "makes no sense"): Korvan's from
-## the crane trolley's valve, Thalpyr's off a mould at its quench, the Old hangar's from its pipe's crack,
-## Probate's smoke off a torch cut.
+## Steam comes from a thing in the room (Jon, Dec 5: a puff from a stand's post "makes no sense"): Graevor's from
+## the crane trolley's valve, Pyrath's off a mould at its quench, the Old hangar's from its pipe's crack,
+## Orvaken's smoke off a torch cut.
 func _steam_sources(id: StringName, r: ShipRoom) -> void:
 	var a := r.atmos
 	if a.steam == null:
@@ -296,15 +296,15 @@ func _steam_sources(id: StringName, r: ShipRoom) -> void:
 	for p in a.puffs_at:
 		var on := false
 		match id:
-			&"korvan":
-				var K := ShipRoomKorvanFilm.K
+			&"graevor":
+				var K := ShipRoomGraevorFilm.K
 				on = p.y >= float(K["trolley_y"]) and p.y <= float(K["trolley_y"]) + float(K["trolley_h"])
-			&"thalpyr":
-				on = int(p.x) in ShipRoomThalpyrCycle.TAPS and int(p.y) == ShipRoomThalpyrCycle.MY0 - 1
+			&"pyrath":
+				on = int(p.x) in ShipRoomPyrathCycle.TAPS and int(p.y) == ShipRoomPyrathCycle.MY0 - 1
 			&"old":
 				var pipe: Rect2i = RoomAtmosDials.SCENES[&"old"]["pipe"]
 				on = Rect2(pipe).grow(4).has_point(p)
-			&"probate":
+			&"orvaken":
 				for f in 360:
 					for c: Array in r.atmos_cuts(f / 30.0):
 						on = on or (c[0] as Vector2).distance_to(p + Vector2(0, 2)) < 1.5
@@ -316,24 +316,24 @@ func _steam_sources(id: StringName, r: ShipRoom) -> void:
 		ok and bad.is_empty())
 
 
-## Thalpyr's grinder throws from his wheel, frame by frame (Jon, Dec 5: the sparks came from his head): the tip
+## Pyrath's grinder throws from his wheel, frame by frame (Jon, Dec 5: the sparks came from his head): the tip
 ## is his frame's own hot pixels at his chest, and it moves with the frames.
-func _thalpyr_tip(r: ShipRoomThalpyr) -> void:
+func _pyrath_tip(r: ShipRoomPyrath) -> void:
 	var tips := {}
 	var right := true
 	for f in 300:
 		var tl := f / 30.0
-		if not ShipRoomThalpyrCrew.grind_on(tl):
+		if not ShipRoomPyrathCrew.grind_on(tl):
 			continue
-		var c := r.crew.chest_tip(ShipRoomThalpyrCrew.grind_frame(tl))
-		var want := Vector2(ShipRoomThalpyrCrew.GRIND_X - 16 + c.x, ShipRoomThalpyrCrew.GRIND_FEET - 38 + c.y)
+		var c := r.crew.chest_tip(ShipRoomPyrathCrew.grind_frame(tl))
+		var want := Vector2(ShipRoomPyrathCrew.GRIND_X - 16 + c.x, ShipRoomPyrathCrew.GRIND_FEET - 38 + c.y)
 		right = right and c.y >= 18
 		for w: Array in r.atmos_work(tl):
 			if int(w[1]) == 1:
 				right = right and w[0] == want
 				tips[w[0]] = true
-	h._ok("thalpyr: the grinder's sparks leave his wheel's tip on each frame (%d places)" % tips.size(),
-		right and tips.size() >= 2 and not tips.has(Vector2(ShipRoomThalpyrCrew.GRIND_X + 4, ShipRoomThalpyrCrew.GRIND_FEET - 27)))
+	h._ok("pyrath: the grinder's sparks leave his wheel's tip on each frame (%d places)" % tips.size(),
+		right and tips.size() >= 2 and not tips.has(Vector2(ShipRoomPyrathCrew.GRIND_X + 4, ShipRoomPyrathCrew.GRIND_FEET - 27)))
 
 
 ## The early pass before the contact shadows (it reads the bare room), the light pass after all the room's own
@@ -368,7 +368,7 @@ func _order(id: StringName, r: ShipRoom) -> void:
 func _low() -> void:
 	var was := DisplaySettings.graphics_low
 	DisplaySettings.graphics_low = true
-	var r := ShipRoom.make(&"korvan")
+	var r := ShipRoom.make(&"graevor")
 	r.build()
 	h._ok("GRAPHICS LOW: no early pass, and the light pass marches 3 steps",
 		r.atmos != null and r.atmos._early == null and int(r.atmos._light.get_shader_parameter(&"march")) == 3)

@@ -116,8 +116,8 @@ A manufacturer's cards should be recognisable as that manufacturer *without the 
 | Graevor Heavy Works | Guns that run cold, charged shots and plate that cost heat. |
 | Pyrath Foundry | Heat as a resource. Pays in temperature for everything. |
 | Orvaken Combine | Scrap: Cuts earn it a hit, cards read your pile or spend it. |
-| Velkett Industries | Cheap, improvised, hot. Draw attached to everything. |
-| Halvick Dynamics | Drones. Things that keep fighting after the card is gone. |
+| Rasken Industries | Cheap, improvised, hot. Draw attached to everything. |
+| Heskard Dynamics | Drones. Things that keep fighting after the card is gone. |
 | Elitaris Atelier | One card, better. Precision and filtering. |
 | Vitrene Biosystems | Growth, healing, cards that change through use. |
 | Unbranded | Exotic (grown) and artifact (precursor). No manufacturer voice. |
@@ -186,7 +186,7 @@ Unbranded runs drier and more anonymous, which is correct — nobody is selling
 it. *"It does not have to be clever."* *"Older than spaceflight."* *"Nobody
 built this. It simply persists."*
 
-### Korvan ballistics run cold — and the mechanics already say which is which
+### Graevor ballistics run cold — and the mechanics already say which is which
 
 The manufacturer line is *"Ex-military surplus parts. Ballistics run cold;
 ordnance and armor run hot."* That needs no new field to enforce, because the
@@ -258,13 +258,13 @@ keeping something of their own are related without being the same.
 Anything with a manufacturer's fingerprints on it stays written where it is granted.
 That is what makes it that part's card.
 
-### Korvan is the generalist; the other six grant their own cards
+### Graevor is the generalist; the other six grant their own cards
 
 **Ruling (Jon, Oct 15): Graevor keeps drawing on the shared library, and the six
 newer manufacturers' parts grant their own cards.** Graevor is the tutorial ship
 with no gimmick, and the plain cards are what make it read as plain: 14 of its
-25 parts pair a Graevor card with a shared one. A Pyrath, Orvaken, Velkett,
-Halvick, Elitaris or Vitrene part says who made it in both its cards.
+25 parts pair a Graevor card with a shared one. A Pyrath, Orvaken, Rasken,
+Heskard, Elitaris or Vitrene part says who made it in both its cards.
 
 **The one exception: a part grants the shared card when its manufacturer's own
 version would only be the plain card in that manufacturer's colours.** Jon: "Let's
@@ -337,7 +337,7 @@ A card whose name is its effect tells a player nothing they could not read off
 the corner, and it costs the glossary its referent: "lock on" ends up meaning
 both a mechanic and one piece of Graevor hardware.
 
-**Two of those four were the keyword's fault.** "Wasp screen" was Halvick's own
+**Two of those four were the keyword's fault.** "Wasp screen" was Heskard's own
 flavour standing in for a mechanic any manufacturer could have. A keyword has to be
 manufacturer-neutral, so it prints "Screen drone" now and Wasp Screen keeps its name.
 When a card and a keyword collide, ask which one is wearing the other's clothes.
@@ -421,7 +421,7 @@ hundredths.
 
 Contraband is the one grade that is a fact about **who sold you the thing**
 rather than how well it was made. It comes only from **Orvaken Combine,
-Velkett and Halvick** — the scrappers, the hackers and the technologists, the
+Rasken and Heskard** — the scrappers, the hackers and the technologists, the
 three manufacturers with a reason to move something off the manifest.
 
 Not implemented. `LootGen` currently gates `rarity >= EXOTIC` behind
@@ -856,7 +856,7 @@ half. Measured at seed 4242 over 200 runs: 41 wins to 48.
 
 ### Manufacturer neutrality
 
-**0 of 26 unbranded cards lean on a manufacturer mechanic** — no drones (Halvick), no
+**0 of 26 unbranded cards lean on a manufacturer mechanic** — no drones (Heskard), no
 scrap (Orvaken; `-- holdtest`'s Orvaken line fails any non-Orvaken card that uses it),
 no heat-scaling or brace-from-heat (Pyrath). Unbranded stock
 has to work on any frame, and it does.
@@ -883,14 +883,14 @@ the result — do not hand-edit the block below, and do not restate its numbers
 anywhere else in this file.*
 
                                parts   cards    want   short
-      korvan                      25      40      40       -
+      graevor                      25      40      40       -
       (unbranded)                 18      20      20       -
-      thalpyr                      25      40      40       -
-      probate                     25      44      40       -
-      redline                      7       7      40      33
-      cygnet                       4       4      40      36
-      verity                       5       5      40      35
-      calyx                        4       4      40      36
+      pyrath                      25      40      40       -
+      orvaken                     25      44      40       -
+      rasken                      7       7      40      33
+      heskard                       4       4      40      36
+      elitaris                       5       5      40      35
+      vitrene                        4       4      40      36
       malfunctions                 -      16      15       -
       164 unique cards across 113 modules; 140 still to write
 
@@ -918,8 +918,8 @@ by not finding the part.
 
 **Maneuver +1/+2/+3 and stealth +2/+3 are open on purpose.** Graevor is heavy,
 slow and loud; unbranded yard stock is common and gives nothing, and its relics
-already hold the +4s. Those rungs belong to **Velkett** (dodge, stealth) and
-**Halvick**. Writing a nimble Graevor part to fill a table would be the Spinal
+already hold the +4s. Those rungs belong to **Rasken** (dodge, stealth) and
+**Heskard**. Writing a nimble Graevor part to fill a table would be the Spinal
 Mount mistake again — a card that contradicts its manufacturer is a bug even when the
 numbers are fine (§4).
 

@@ -88,7 +88,7 @@ func run() -> void:
 	# Placed for real in the lightest hull's hold; `parse_cells` sanity is not `place_in_hold`
 	# accepting it.
 	# Why: docs/why/MaterialTest.md#carry-check
-	Run.start_new_run(&"korvan", int(HullData.Weight.LIGHT))
+	Run.start_new_run(&"graevor", int(HullData.Weight.LIGHT))
 	print("  placing into %s, %dx%d" % [Run.hull.name,
 		Run.hull.hold_grid.x, Run.hull.hold_grid.y])
 	var placed := 0

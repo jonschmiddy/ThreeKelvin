@@ -26,7 +26,7 @@ func _run() -> void:
 	if outd != "":
 		DirAccess.make_dir_recursive_absolute(outd)
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_pick_places()
 	DisplaySettings.set_fps_meter(true)
 	if not _headless():

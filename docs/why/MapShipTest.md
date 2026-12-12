@@ -19,7 +19,7 @@ since headless draws nothing that can be read back):
     art's (a dark hull lifted to read, `MapHull.LIFT_TO`), and pointing
     straight along the map every hull pixel drawn is the picture's pixel for
     pixel;
-  - after a hull swap (`Run.transfer_to_hull`, a Thalpyr heavy) the map draws
+  - after a hull swap (`Run.transfer_to_hull`, a Pyrath heavy) the map draws
     the new hull the same way, longer;
   - W held through the real step: the flame lit, and every pixel of it and of
     the engine glow in the ion ramp (blue over red and green), none warm;

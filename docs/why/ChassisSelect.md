@@ -16,8 +16,8 @@ bonuses went).
 TWO AXES, and they are genuinely different questions. The manufacturer is
 who you are — which cards, which hull bonus, which attribute signature. The
 weight class is how much ship — hull, hardpoints, hand size, evasion. Every
-manufacturer builds all three, so picking Redline does not force you into a paper
-hull; it means a Redline heavy is still the fastest heavy in the game.
+manufacturer builds all three, so picking Rasken does not force you into a paper
+hull; it means a Rasken heavy is still the fastest heavy in the game.
 
 Selecting REALLY REFITS THE SHIP rather than previewing it — Run.fit_chassis()
 runs on every click — so the attribute block is reading the live ship, not a
@@ -74,7 +74,7 @@ the three read as evenly spaced blocks rather than as a list that happens to
 have gaps in it.
 
 Four, and it is measured against the WORST chassis rather than a typical one.
-Cygnet's light frame has four utility mounts, so it launches with seven
+Heskard's light frame has four utility mounts, so it launches with seven
 modules where most launch with five — two extra rows in the list below. At a
 12px gap that build came to 470px against a 448px viewport, and the 22px the
 ScrollContainer quietly absorbed read as the module list being cut off.
@@ -131,7 +131,7 @@ Inside `_build()`, above `var col2 := VBoxContainer.new()`:
 ```text
 
 Scrolled. Measured, the detail needs about 457px against 445 available —
-and that was KORVAN, which does not have the longest backstory. Trimming
+and that was GRAEVOR, which does not have the longest backstory. Trimming
 twelve pixels would fit one manufacturer and cut off another, so the height
 is not something this screen gets to assume.
 
@@ -148,7 +148,7 @@ An unpicked manufacturer, and a picked one.
 
 Alpha alone was not enough of a difference. modulate multiplies, so pulling
 the colour channels down as well takes the saturation out of the emblem and
-the name — a dimmed Redline was still unmistakably red, which made seven rows
+the name — a dimmed Rasken was still unmistakably red, which made seven rows
 of livery compete with the one you had actually chosen. Cooled and darkened,
 they read as a list; the selected one reads as the subject.
 ```
@@ -312,7 +312,7 @@ draw_emblem for the mark. Not a picture OF the card's banner; literally the
 card's banner, so a manufacturer whose hem gets redesigned is redesigned here too.
 
 Thirteen units wide because that is what the hems are authored against: the
-shapes use absolute offsets across the flag (Redline's tear is six two-unit
+shapes use absolute offsets across the flag (Rasken's tear is six two-unit
 strips), so a wider banner would leave them bunched at the left edge. Only
 the HEIGHT is free — the hem hangs off the bottom and the emblem sits near
 the top, and the plain field between them can be any length.
@@ -421,7 +421,7 @@ medium stays a medium) because the two axes are independent. LAUNCH is a big
 amber key, grey until a ship is picked, and silent, as it always was.
 
 A locked manufacturer's three ships sit under tarps (PixelLab art, one a
-weight, cut for the Korvan hulls), which drop one after another, sag and
+weight, cut for the Graevor hulls), which drop one after another, sag and
 settle, then ripple at the hem now and then while the body never moves; the
 hall goes gloomy, two lamps stutter in uneven steps, and the band shows ???
 and `Unlocks.lock_line`. The band itself (Jon's B1) has no panel: the floor
@@ -473,12 +473,12 @@ where the sides match best, whole columns dropped where a column matches its
 neighbour best. Only the hull moves: `YardSlot.seat` slides it up to `DRIFT`
 (14) columns off its mass middle and lets it down onto the stands with the score
 `YardScene.seat_pair` uses, resting on the higher cradle. The stands' middles
-apart (light 84, medium 108, heavy 180) were swept from 60 to 196 over Korvan's
-and Thalpyr's art, the only two with their own hulls (the others wear Korvan's),
+apart (light 84, medium 108, heavy 180) were swept from 60 to 196 over Graevor's
+and Pyrath's art, the only two with their own hulls (the others wear Graevor's),
 and picked where both sit centred (no slide), nothing let down past the seat,
 and the stands near the deck's 48% of the hull: the light's keel pod and
-Thalpyr's light's tail drop 12 to 14 rows, so the light's left stand stands up
-behind its keel, as on the deck. The tarps sit where Korvan's hull sits on the same stands.
+Pyrath's light's tail drop 12 to 14 rows, so the light's left stand stands up
+behind its keel, as on the deck. The tarps sit where Graevor's hull sits on the same stands.
 
 ## Grounded stands
 
@@ -557,7 +557,7 @@ since Nov 24 the tarps answer nothing (Tarps are not ships, below).
 
 ## Tarps are not ships
 
-Jon, Nov 24, on a locked Calyx in the Old hangar: "You shouldn't be able to click
+Jon, Nov 24, on a locked Vitrene in the Old hangar: "You shouldn't be able to click
 or hover over ships if the manufacturer is [locked]." Until then a tarp hovered
 like a hull (the hand, the hover sound, the blur with the tarp drawn sharp, the
 band tied to it, the lock line as a tooltip) and a click on it brought LAUNCH up
@@ -579,9 +579,9 @@ holds no blur: a carried pick is not a ship on those stands.
 
 Jon, Dec 10: "When you hover over a ship... the people get covered up." The sharp
 ship was a copy of the hull and its guns drawn over the blur, over everything the
-room had drawn, so a crew member standing in front of the hull (Thalpyr's ladder
-worker at the light's nose, Probate's two lift welders at its light's drill,
-Korvan's welder at the medium's tail) vanished behind it. There is no copy now:
+room had drawn, so a crew member standing in front of the hull (Pyrath's ladder
+worker at the light's nose, Orvaken's two lift welders at its light's drill,
+Graevor's welder at the medium's tail) vanished behind it. There is no copy now:
 the blur leaves the ship's own silhouette, hull and guns, exactly as the room drew
 it (`YardFront._keep_sharp`, `YardStandSet.focus_mask`, `yard_blur.gdshader`), the
 pick light, the crew in front of it and the air over it included. The pick light's
@@ -639,8 +639,8 @@ three hulls' graded pictures (`HullGrade.graded_tex`, C grade) were baked on
 the main thread; the bake is seeded by the run (`Rng.master`), so every new
 run paid it again, and with developer mode (or a record that opens them) every
 banner paid it. Now every open banner's hulls bake on a worker while the hall
-stands: Korvan's three alongside the hall's build, the rest one at a time.
-All twenty-one at once starved Korvan's three and made the way in 1.4 to 1.6 s
+stands: Graevor's three alongside the hall's build, the rest one at a time.
+All twenty-one at once starved Graevor's three and made the way in 1.4 to 1.6 s
 (from 1.0); one at a time it stays 1.0 s and the rest are done in about 4 s.
 A click on a banner not yet baked waits for the bake in flight and bakes the
 rest itself, as before. Leaving the yard waits for the one in flight.
@@ -650,20 +650,20 @@ Above `func _process(_dt: float) -> void:` (Dec 9):
 
 ```text
 Jon, Dec 9: "lags a TON when loading a new manufacturer the first time". The
-bakes had grown: on the PC (`-- sheet=YardLagBench baketime`) a Korvan hull
-takes 0.3 to 0.6 s, a Probate one 0.3 to 1.1 s and a Thalpyr one 1.0 to 1.8 s on
+bakes had grown: on the PC (`-- sheet=YardLagBench baketime`) a Graevor hull
+takes 0.3 to 0.6 s, a Orvaken one 0.3 to 1.1 s and a Pyrath one 1.0 to 1.8 s on
 the main thread, and more on a busy worker. One at a time behind the hall, the
-last of Thalpyr's and Probate's six was handed out about 6 s in and done about
-8 s in, so a first click on Thalpyr froze for 0.5 to 1.8 s and on Probate for
+last of Pyrath's and Orvaken's six was handed out about 6 s in and done about
+8 s in, so a first click on Pyrath froze for 0.5 to 1.8 s and on Orvaken for
 1.0 to 2.4 s while the main thread waited for, or did, their bakes. Every new
 run pays it again (the bake is seeded by the run), shaders already compiled or
 not: a second NEW RUN in one session froze as long.
 
-Now the first three still go alone (Korvan's, with the hall), and the moment
+Now the first three still go alone (Graevor's, with the hall), and the moment
 they are in, all the rest are handed out together. The pool runs a few low
 priority tasks at once, so they are done about 2 to 3.5 s after the hall comes
 up instead of 8, and a first click on either costs what a second does
-(YardLagBench, median of three on the PC: Thalpyr 1059 -> 241 ms, Probate
+(YardLagBench, median of three on the PC: Pyrath 1059 -> 241 ms, Orvaken
 1474 -> 294 ms worst frame). All of them at once from the start was tried
 again: the way in grew 1.4 -> 1.6 to 1.8 s and the last bake was done no
 sooner. Leaving the yard still waits for every bake out, now possibly several:
@@ -677,8 +677,8 @@ Jon, Dec 10: "Swapping between C B A S hulls in the ship selection screen
 causes a LOT of lag for a second." Developer mode's grade chips show every
 grade, but only the grade shown first was baked ahead, so a chip's first click
 on a banner baked its three hulls on the main thread (YardLagBench grades,
-windowed on the PC: Korvan's B 1.4 to 2.0 s, Thalpyr's B 4.0 to 4.6 s,
-Probate's B 1.9 to 2.2 s). In developer mode every other grade's hulls now bake
+windowed on the PC: Graevor's B 1.4 to 2.0 s, Pyrath's B 4.0 to 4.6 s,
+Orvaken's B 1.9 to 2.2 s). In developer mode every other grade's hulls now bake
 too, behind the hall's own: three at a time, the banner shown first, so a
 launch in the first seconds waits for one set at most (`finish_ahead`), not
 for all of them. Once a banner's grades are baked, the hall stands them off the
@@ -707,7 +707,7 @@ can show, each built once and kept (docs/why/ShipRoom.md#kept-for-the-session).
 That moves three costs off the hall: the yard's first setup (its cloth about
 0.6 s, its banners 0.1 s, once a session), each room's build (0.13 to 0.23 s),
 and on a first launch the shaders' compiles (YardLagBench `cold`: the way in
-drew 1.5 s of them, Thalpyr's first click 0.3 s). The title pays them instead,
+drew 1.5 s of them, Pyrath's first click 0.3 s). The title pays them instead,
 in frames nobody is touching it: a 0.7 s frame for the setup, 0.13 to 0.23 s
 for each room. The yard shows no hull there: a hull on its stands would bake
 on the main thread. High priority bakes were tried: they took every thread,
@@ -739,7 +739,7 @@ A chassis launches with more than its weapons: `Run.fit_chassis` fits the
 manufacturer's weapon and the four yard parts of `DB.GENERIC_KIT` (Mining Laser, Hull
 Plating, Signal Board, Coolant Line) where the mounts and the reactor allow, and
 `_top_up_deck` fills spare mounts until the deck is the hand plus four: ten cards
-for most, twelve for Cygnet's light, nine for Verity's (its parts grant one each).
+for most, twelve for Heskard's light, nine for Elitaris's (its parts grant one each).
 
 Of three options (B1 in the band, B2 on the ship, B3 a dossier plate that had to
 sit over another ship) Jon picked B2, with B1's parts list "without the little

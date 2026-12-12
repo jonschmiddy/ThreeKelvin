@@ -1,8 +1,8 @@
 extends Node
 
-## Korvan's and Thalpyr's colours where the game shows them, for a decision sheet: a card of each,
+## Graevor's and Pyrath's colours where the game shows them, for a decision sheet: a card of each,
 ## their adverts and sponsored posts on the board, drawn by the game's own code. Windowed, through
-## `render.sh`: `-- sheet=ManufacturerColourShot out=<png> [tips] [mfcolours=korvan:#mark:#field,thalpyr:...]`.
+## `render.sh`: `-- sheet=ManufacturerColourShot out=<png> [tips] [mfcolours=graevor:#mark:#field,pyrath:...]`.
 ## Why: docs/why/Database.md#manufacturer-colour-options
 
 const POSTER := Vector2(104, 150)
@@ -48,7 +48,7 @@ func _run() -> void:
 		await _tips(bg, out)
 		return
 	var x := 8.0
-	for mf: StringName in [&"korvan", &"thalpyr"]:
+	for mf: StringName in [&"graevor", &"pyrath"]:
 		var card := _card(mf)
 		var view := CardView.new()
 		view.position = Vector2(x, 8)
@@ -67,7 +67,7 @@ func _run() -> void:
 		if (BoardScreen.STRIPS[i] as Dictionary).has("manufacturer"):
 			_piece(bg, "strip", i, &"", Vector2(x, y), STRIP)
 			x += STRIP.x + 8.0
-	for mf: StringName in [&"korvan", &"thalpyr"]:
+	for mf: StringName in [&"graevor", &"pyrath"]:
 		_piece(bg, "sponsor", 0, mf, Vector2(x, y), SPONSOR)
 		x += SPONSOR.x + 8.0
 	await Harness.frames(get_tree(), 6)
@@ -96,7 +96,7 @@ func _piece(parent: Control, kind: String, k: int, mid: StringName, at: Vector2,
 	parent.add_child(p)
 
 
-## `tips`: a Korvan and a Thalpyr part's hold tooltip (`ModuleIcon.tip_for`) in the tooltip's own panel.
+## `tips`: a Graevor and a Pyrath part's hold tooltip (`ModuleIcon.tip_for`) in the tooltip's own panel.
 func _tips(bg: Control, out: String) -> void:
 	var y := 8.0
 	for id: StringName in [&"kh20", &"emberlance"]:

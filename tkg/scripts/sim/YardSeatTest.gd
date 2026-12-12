@@ -1,6 +1,6 @@
 extends Node
 
-## Jon: the medium Korvan sat too high and left. Measured off the pictures, not `_stand`'s numbers.
+## Jon: the medium Graevor sat too high and left. Measured off the pictures, not `_stand`'s numbers.
 ## Each picture is stood once, as hulls share pictures. Stands one height, hull inside the hall.
 ## Why: docs/why/YardSeatTest.md#yard-seat
 
@@ -8,31 +8,31 @@ const LEVELS := {"unclaimed": MapGen.Development.UNCLAIMED, "outpost": MapGen.De
 	"settlement": MapGen.Development.SETTLEMENT, "city": MapGen.Development.CITY,
 	"capital": MapGen.Development.CAPITAL}
 
-## Thalpyr's light keel drops 11 rows, so the best pair sinks 6; Korvan's Nov 16 light keel
+## Pyrath's light keel drops 11 rows, so the best pair sinks 6; Graevor's Nov 16 light keel
 ## (x 126-168) sinks its pair 8. Why: docs/why/YardSeatTest.md#sink-limit
 const SINK_MAX := 8
 
 ## Where each tarp's drawn emblem is (centre x, centre y, px a mark unit), measured off the art (Nov 24);
 ## the stencilled ones are `TarpMark.AT`'s. Why: docs/why/TarpMark.md#stencil
 const DRAWN_MARKS := {
-	"thalpyr_light": [90, 54, 3], "thalpyr_medium": [145, 67, 4], "thalpyr_heavy": [154, 81, 5],
-	# (Probate's were drawn in its old brass, kept when its banner went green on Nov 29)
-	"probate_medium": [121, 65, 4, "#b3924e"], "probate_heavy": [150, 78, 5, "#b3924e"],
-	"redline_light": [90, 54, 3], "redline_medium": [61, 63, 4], "redline_heavy": [152, 79, 5],
-	"verity_light": [89, 54, 3], "verity_medium": [148, 65, 4], "verity_heavy": [151, 78, 5],
-	"cygnet_light": [89, 53, 3], "cygnet_medium": [146, 68, 4], "cygnet_heavy": [151, 78, 5],
+	"pyrath_light": [90, 54, 3], "pyrath_medium": [145, 67, 4], "pyrath_heavy": [154, 81, 5],
+	# (Orvaken's were drawn in its old brass, kept when its banner went green on Nov 29)
+	"orvaken_medium": [121, 65, 4, "#b3924e"], "orvaken_heavy": [150, 78, 5, "#b3924e"],
+	"rasken_light": [90, 54, 3], "rasken_medium": [61, 63, 4], "rasken_heavy": [152, 79, 5],
+	"elitaris_light": [89, 54, 3], "elitaris_medium": [148, 65, 4], "elitaris_heavy": [151, 78, 5],
+	"heskard_light": [89, 53, 3], "heskard_medium": [146, 68, 4], "heskard_heavy": [151, 78, 5],
 }
 ## Of an emblem's pixels, at least this share sit further toward the mark colour than nine in ten of the
-## cloth round it: the drawn marks measure 0.59 to 0.88, Calyx's tarps without a stencil 0.03 to 0.13.
+## cloth round it: the drawn marks measure 0.59 to 0.88, Vitrene's tarps without a stencil 0.03 to 0.13.
 const MARK_SHARE := 0.45
 
 var harness := Harness.new()
 
 
-## Korvan's launch kit's posts (centre, centre, top) by PORT.md's table, Nov 22. The mock's guns
+## Graevor's launch kit's posts (centre, centre, top) by PORT.md's table, Nov 22. The mock's guns
 ## stood a pixel off the game's own mounts, so the game's posts may stand a pixel off them.
 ## (their tops 8 rows higher than PORT.md's since the pad went behind the hull, Jon, Nov 29)
-const KORVAN_POSTS := {HullData.Weight.HEAVY: [377, 521, 250], HullData.Weight.LIGHT: [128, 266, 270],
+const GRAEVOR_POSTS := {HullData.Weight.HEAVY: [377, 521, 250], HullData.Weight.LIGHT: [128, 266, 270],
 	HullData.Weight.MEDIUM: [696, 783, 276]}
 
 
@@ -122,15 +122,15 @@ func _front() -> void:
 				if not _ok("%s: a hull on two posts" % tag, s._view != null and s.post_x.size() == 2):
 					continue
 				_post_rule(s, tag, tier == 0)
-	# Korvan's launch kit as PORT.md measured it (centres, the level top)
-	front.show_set(&"korvan", true, 0)
-	for w: HullData.Weight in KORVAN_POSTS:
+	# Graevor's launch kit as PORT.md measured it (centres, the level top)
+	front.show_set(&"graevor", true, 0)
+	for w: HullData.Weight in GRAEVOR_POSTS:
 		var s: YardStandSet = front.sets[w]
 		var got := [s.post_x[0] + YardStandSet.POST_HALF, s.post_x[1] + YardStandSet.POST_HALF, s.post_top]
 		var near := true
 		for k in 3:
-			near = near and absi(int(got[k]) - int(KORVAN_POSTS[w][k])) <= 1
-		_ok("posts korvan %s within a pixel of PORT.md's %s (got %s)" % [HullData.weight_name(w), KORVAN_POSTS[w], got], near)
+			near = near and absi(int(got[k]) - int(GRAEVOR_POSTS[w][k])) <= 1
+		_ok("posts graevor %s within a pixel of PORT.md's %s (got %s)" % [HullData.weight_name(w), GRAEVOR_POSTS[w], got], near)
 	# every manufacturer's tarps of a weight on one pair of posts (Jon, Dec 10: "The ships under the tarps are
 	# exactly the same, so the stands should be exactly the same"). Why: docs/why/ShipRoom.md#tarps-share-their-posts
 	var tarp_posts := {}
@@ -142,15 +142,15 @@ func _front() -> void:
 			if not _ok("%s: a tarp on two posts" % tag, s._tarp != null and s._tarp.image != null and s.post_x.size() == 2):
 				continue
 			var path := s._tarp.file
-			_ok("%s: the manufacturer's own tarp, else Thalpyr's (%s)" % [tag, path.get_file()],
-				path.get_file() == "%s_%s.png" % [m, YardStandSet.TARP_WEIGHT[w]] or path.get_file().begins_with("thalpyr_"))
+			_ok("%s: the manufacturer's own tarp, else Pyrath's (%s)" % [tag, path.get_file()],
+				path.get_file() == "%s_%s.png" % [m, YardStandSet.TARP_WEIGHT[w]] or path.get_file().begins_with("pyrath_"))
 			_post_rule(s, tag, false)
 			_cloth_reaches(s, tag)
 			var at := "%s top %d" % [s.post_x, s.post_top]
 			if not tarp_posts.has(w):
 				tarp_posts[w] = {}
 			tarp_posts[w][at] = (tarp_posts[w].get(at, []) as Array) + [m]
-			if m != &"korvan":
+			if m != &"graevor":
 				_emblem_on(s, m, tag)
 	for w: HullData.Weight in tarp_posts:
 		_ok("posts %s tarp: one pair for every manufacturer (%s)" % [HullData.weight_name(w), tarp_posts[w]],
@@ -310,7 +310,7 @@ func _berths() -> void:
 	var front := YardFront.new()
 	add_child(front)
 	front.setup()
-	front.show_set(&"korvan", true, 0)
+	front.show_set(&"graevor", true, 0)
 	var L: YardStandSet = front.sets[HullData.Weight.LIGHT]
 	var M: YardStandSet = front.sets[HullData.Weight.MEDIUM]
 	var Hv: YardStandSet = front.sets[HullData.Weight.HEAVY]

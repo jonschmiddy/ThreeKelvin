@@ -22,7 +22,7 @@ const BASE := {
 }
 
 const OWNERS := {
-	&"korvan": {
+	&"graevor": {
 		acc = Color("#c3cad2"),
 		b_hub = true, b_pulse = true,
 		s1_cross = true, s1_style = "navy", s1_band = true,
@@ -38,7 +38,7 @@ const OWNERS := {
 		],
 		s6_route = true, s6_disc = true,
 	},
-	&"thalpyr": {
+	&"pyrath": {
 		acc = Color("#ef9f27"),
 		b_hub = true, b_pulse = true,
 		s1_cross = true, s1_style = "heat",
@@ -55,7 +55,7 @@ const OWNERS := {
 		],
 		s6_route = true, s6_heat = true, s6_mark = "sun",
 	},
-	&"probate": {
+	&"orvaken": {
 		acc = Color("#86d9a4"),
 		s1_label = "SURVEYING",
 		s2_label = "SALVAGE", s2_code = "S-%03d", s2_done = "WEIGHED, NOT PRICED", s2_shape = "fitting", s2_acc = true,
@@ -71,24 +71,24 @@ const OWNERS := {
 		],
 		s6_mark = "flag", s6_claims = true,
 	},
-	&"redline": {
+	&"rasken": {
 		acc = Color("#e24b4a"),
 		b_owned = true,
 		s1_cross = true, s1_style = "mask", s1_foot = "LOGGED %d, NOT FILED", s1_foot_short = "UNFILED %d",
 		s2_code = "RELIC, NO SERIAL", s2_acc = true,
 		s3_own = ["BAFFLES FITTED ON A SLOOP.", "NEW PAINT ON A CUTTER.", "QUIET DRIVE REFIT DONE IN 9 HOURS."],
-		s3_src = "VELKETT SHOP", s3_stamp = false, s3_counter = "REFITS DONE, ALL SHOPS",
-		s4_full = "VELKETT REFIT CHECK", s4_tag = "serial", s4_acc = true,
+		s3_src = "RASKEN SHOP", s3_stamp = false, s3_counter = "REFITS DONE, ALL SHOPS",
+		s4_full = "RASKEN REFIT CHECK", s4_tag = "serial", s4_acc = true,
 		s5 = [
-			["mark", "VELKETT", "STILL FLYING? THEN WE DID OUR JOB."],
+			["mark", "RASKEN", "STILL FLYING? THEN WE DID OUR JOB."],
 			["big", "FAST REFITS.", "NO SERIALS.", "NO RECORDS."],
-			["big", "PAY IN CASH.", "NO RECEIPT.", "ASK AT ANY VELKETT SHOP."],
+			["big", "PAY IN CASH.", "NO RECEIPT.", "ASK AT ANY RASKEN SHOP."],
 			["big", "ONE AUGMENT", "PER PART.", "WE DO NOT ASK WHERE IT CAME FROM."],
 			LIGHTENED,
 		],
 		s6_route = true, s6_right = "POSITION NOT GIVEN",
 	},
-	&"verity": {
+	&"elitaris": {
 		acc = Color("#ad9d79"),
 		b_owned = true, b_hub = true,
 		s1_cross = true, s1_style = "rules", s1_foot = "ENTERED %d",
@@ -105,7 +105,7 @@ const OWNERS := {
 		],
 		s6_route = true, s6_core = Color("#efe6cf"), s6_mark = "tick",
 	},
-	&"cygnet": {
+	&"heskard": {
 		acc = Color("#58c8d8"),
 		b_pulse = true, b_diamond = true,
 		s1_cross = true, s1_style = "hex",
@@ -113,15 +113,15 @@ const OWNERS := {
 		s3_units = true, s3_acc = true,
 		s4_acc = true,
 		s5 = [
-			["mark", "HALVICK", "YOU ARE NEVER ALONE."],
-			["big", "A UNIT IS", "ALREADY ON IT.", "ASK AT ANY HALVICK LAB."],
+			["mark", "HESKARD", "YOU ARE NEVER ALONE."],
+			["big", "A UNIT IS", "ALREADY ON IT.", "ASK AT ANY HESKARD LAB."],
 			["big", "ONE AUGMENT", "PER PART.", "FITTED BY UNITS. NO STAFF ON SITE."],
 			["big", "DATA IN.", "UNITS OUT.", "RESULTS ARE LOGGED."],
 			LIGHTENED,
 		],
 		s6_route = true, s6_mark = "diamond", s6_arcs = true,
 	},
-	&"calyx": {
+	&"vitrene": {
 		acc = Color("#5fb08a"),
 		b_owned = true,
 		s1_style = "bio", s1_foot = "SAMPLES %d",

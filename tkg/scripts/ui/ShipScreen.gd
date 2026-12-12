@@ -833,7 +833,7 @@ func _refresh() -> void:
 		UITheme.EMBER if draw >= cap else UITheme.CHILL)
 	_hand.text = "%d cards a turn · %d in the deck" % [Run.hand_size(), Run.deck_size()]
 
-	# Rebuilt every refresh so fitting a third Korvan part lights the 3+ row at once.
+	# Rebuilt every refresh so fitting a third Graevor part lights the 3+ row at once.
 	if _perkbox != null:
 		fill_perks(_perkbox, true)
 		_place_perks.call_deferred()

@@ -482,7 +482,7 @@ func _set_casters(cs: Array[Caster]) -> void:
 		_hull_add[j].set_k(1.0)
 
 
-## A launch has lifted `st`'s hull clear of its posts (Jon, Dec 8: Korvan's launch shadows were "CRAZY"): from now
+## A launch has lifted `st`'s hull clear of its posts (Jon, Dec 8: Graevor's launch shadows were "CRAZY"): from now
 ## its set casts its posts alone, where they stand (`rest`, the set's corner on its stands), and the hull nothing.
 ## Why: docs/why/RoomAtmos.md#launched-hulls
 func launched(st: YardStandSet, rest: Vector2) -> void:
@@ -607,7 +607,7 @@ func place_on_screen() -> void:
 		m.set_shader_parameter(&"view", vp)
 
 
-## A dead lamp that sputters (Korvan's last bar lamp, "tired lamps"): every 11 s it catches for about a second,
+## A dead lamp that sputters (Graevor's last bar lamp, "tired lamps"): every 11 s it catches for about a second,
 ## a frame on, a frame off, a flash that holds, then dark again. Whole frames of the room's clock.
 ## Why: docs/why/RoomAtmos.md#tired-lamps
 func _sputter(t: float, i: int) -> float:
@@ -712,7 +712,7 @@ func _throw(w: Array, ff: int, j: int, at: float) -> void:
 		births.spawn(tip + Vector2(dx, 1.0), Vector2.ZERO, at, rng.randf_range(2.6, 3.6), Kind.SEAM, floor_y)
 
 
-## Probate's torch: glowing slag dripping off each cut, about seven a second.
+## Orvaken's torch: glowing slag dripping off each cut, about seven a second.
 func _cuts(ff: int, at: float) -> void:
 	if amount(&"slag") <= 0.0:
 		return
@@ -817,7 +817,7 @@ func _kicks(ff: int, at: float) -> void:
 			births.spawn(Vector2(w.x + rng.randi_range(-3, 3), w.y - 1.0), v, at, rng.randf_range(0.7, 1.2), Kind.KICK, w.y)
 
 
-## The room's walkers at `at`, asked once a frame (Thalpyr's are worked out from its whole casting cycle).
+## The room's walkers at `at`, asked once a frame (Pyrath's are worked out from its whole casting cycle).
 func _walkers_at(at: float) -> Array[Vector4]:
 	if at != _ws_at:
 		_ws_at = at

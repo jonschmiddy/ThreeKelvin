@@ -58,7 +58,7 @@ func _run() -> void:
 	Ash.set_on(true)
 	Hints.forced = true
 	Rng.forced = SEED
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Ash.mark_intro(true)
 	print("a run under way: %d systems" % Run.map.size())
 	# THE USED STATE: her introduction heard, on LOCAL, nothing waiting

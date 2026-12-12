@@ -41,7 +41,7 @@ const SPOTS := {
 		flank = Vector2i(242, 119),
 		plating = Vector2i(307, 107),
 	},
-	"thalpyr/hull_light_zero": {
+	"pyrath/hull_light_zero": {
 		bow = Vector2i(262, 78),
 		bridge = Vector2i(132, 19),
 		guns = Vector2i(142, 23),
@@ -85,7 +85,7 @@ const SPOTS := {
 		flank = Vector2i(250, 108),
 		plating = Vector2i(330, 90),
 	},
-	"thalpyr/hull_medium_zero": {
+	"pyrath/hull_medium_zero": {
 		bow = Vector2i(318, 92),
 		bridge = Vector2i(189, 19),
 		guns = Vector2i(190, 12),
@@ -96,7 +96,7 @@ const SPOTS := {
 		flank = Vector2i(200, 96),
 		plating = Vector2i(254, 79),
 	},
-	"thalpyr/hull_heavy_zero": {
+	"pyrath/hull_heavy_zero": {
 		bow = Vector2i(386, 97),
 		bridge = Vector2i(237, 24),
 		guns = Vector2i(243, 17),
@@ -107,8 +107,8 @@ const SPOTS := {
 		flank = Vector2i(249, 119),
 		plating = Vector2i(311, 100),
 	},
-	# Probate's Nov 29 set: on the heavy, nothing on its front (the junction box and magnet past x 300).
-	"probate/hull_light_zero": {
+	# Orvaken's Nov 29 set: on the heavy, nothing on its front (the junction box and magnet past x 300).
+	"orvaken/hull_light_zero": {
 		bow = Vector2i(258, 31),
 		bridge = Vector2i(170, 14),
 		guns = Vector2i(200, 22),
@@ -119,7 +119,7 @@ const SPOTS := {
 		flank = Vector2i(120, 40),
 		plating = Vector2i(140, 30),
 	},
-	"probate/hull_medium_zero": {
+	"orvaken/hull_medium_zero": {
 		bow = Vector2i(318, 70),
 		bridge = Vector2i(298, 45),
 		guns = Vector2i(292, 34),
@@ -130,7 +130,7 @@ const SPOTS := {
 		flank = Vector2i(200, 75),
 		plating = Vector2i(230, 55),
 	},
-	"probate/hull_heavy_zero": {
+	"orvaken/hull_heavy_zero": {
 		bow = Vector2i(300, 90),
 		bridge = Vector2i(225, 24),
 		guns = Vector2i(282, 52),

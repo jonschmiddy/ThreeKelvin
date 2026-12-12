@@ -12,7 +12,7 @@ inward from the border, which is precisely this problem, and was written for it.
 THE PROFILE IS DERIVED, NOT DRAWN. It is the medium's own top-and-bottom
 profile, measured column by column and rescaled. That is what makes a light and
 a heavy read as the same yard's work: they are literally the same curve at a
-different size, rather than three independent guesses at "Korvan-ish".
+different size, rather than three independent guesses at "Graevor-ish".
 
     python art/tools/profile_template.py light  152 72 out.png
     python art/tools/profile_template.py heavy  220 100 out.png

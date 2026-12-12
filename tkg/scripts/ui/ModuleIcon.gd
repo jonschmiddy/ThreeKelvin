@@ -10,7 +10,7 @@ const SIZE := 44
 const PAD := 4.0
 
 ## Measured 0.82: 0.88 crushed the grades into one band, 0.80 leaves no colour margin.
-## The 3.0:1 legibility floor (Verity's gold binds) is held by `-- holdtest`.
+## The 3.0:1 legibility floor (Elitaris's gold binds) is held by `-- holdtest`.
 ## Why: docs/why/ModuleIcon.md#plate-ground
 const GROUND := 0.82
 

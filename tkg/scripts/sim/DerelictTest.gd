@@ -23,7 +23,7 @@ func _run() -> void:
 	LocalEventDrawer.quiet = true
 	Router.animate_in_harness = false
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 	var at: Dictionary = await _systems_by_weight()
 	print("-- the card names the frame")
 	for w in WEIGHTS:

@@ -122,7 +122,7 @@ holds it (`Ash.avoid_rects`). It keeps its node name, SectorLoot, so `LocalTag.w
 
 ## Clear of the ship
 
-Jon, Dec 8, on a Korvan medium: "Can there be a little more space btween BRIDGE: SCAN SECTOR and the
+Jon, Dec 8, on a Graevor medium: "Can there be a little more space btween BRIDGE: SCAN SECTOR and the
 ship? It's blocking the ship lol". The labels stood `LEAD` (14 px) off `ShipView.ship_rect`, the hull's
 own ink. The guns and pods `MountPoints` draws stand off that ink: the medium's turret rises about 10 px
 over it, so the BRIDGE tag sat on the turret. Raising `LEAD` would only have hidden that.

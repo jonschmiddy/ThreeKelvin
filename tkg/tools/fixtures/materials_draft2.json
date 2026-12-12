@@ -16,11 +16,11 @@
   ["valve_bodies", "VALVE BODIES", "uncommon", "1x1", 17, "wreck", "Fuel valves cut from a feed line."],
   ["hatch_motors", "HATCH MOTORS", "uncommon", "1x1", 21, "wreck", "Hatch motors unbolted from a wreck."],
   ["radiator_fins", "RADIATOR FINS", "uncommon", "3x1", 19, "wreck", "Radiator fins stripped off a cold hull."],
-  ["verity_gaskets", "ELITARIS GASKETS", "rare", "1x1", 30, "wreck", "Hatch gaskets from an Elitaris hull."],
-  ["thalpyr_lens", "PYRATH LENS STOCK", "rare", "1x1", 38, "wreck", "Heat-rated lenses made by Pyrath."],
+  ["elitaris_gaskets", "ELITARIS GASKETS", "rare", "1x1", 30, "wreck", "Hatch gaskets from an Elitaris hull."],
+  ["pyrath_lens", "PYRATH LENS STOCK", "rare", "1x1", 38, "wreck", "Heat-rated lenses made by Pyrath."],
   ["navigators_gel", "NAVIGATOR'S GEL", "rare", "1x1", 44, "wreck", "Inertial reference gel from a ship's nav core."],
   ["grown_conduit", "GROWN CONDUIT", "rare", "3x1", 44, "wreck", "Living conduit cut from a Vitrene hull."],
-  ["korvan_cold_iron", "GRAEVOR COLD IRON", "epic", "2x1", 85, "wreck", "Vacuum-cooled iron made to Graevor's navy spec."],
+  ["graevor_cold_iron", "GRAEVOR COLD IRON", "epic", "2x1", 85, "wreck", "Vacuum-cooled iron made to Graevor's navy spec."],
   ["wrong_mass", "WRONG MASS", "epic", "1x1", 110, "wreck", "A precursor lump far heavier than its size."],
   ["first_keel", "FIRST-POUR KEEL SECTION", "legendary", "4x1", 240, "wreck", "A keel section from a manufacturer's first hull."],
   ["relic", "PRECURSOR RELIC", "artifact", "1x1", 90, "wreck", "A precursor fragment from a deep wreck."],
@@ -56,10 +56,10 @@
   ["fuel_stabilizer", "FUEL STABILIZER", "uncommon", "1x1", 18, "event", "Drums of stabilizer for stored fuel."],
   ["pressure_suits", "PRESSURE SUITS", "uncommon", "2x1", 24, "event", "Used pressure suits in a locker."],
   ["mirror_foil", "MIRROR FOIL", "uncommon", "2x1", 25, "event", "A roll of reflective sun-shield foil."],
-  ["redline_teeth", "VELKETT SAW TEETH", "rare", "1x1", 34, "event", "Saw teeth made by Velkett."],
-  ["cygnet_flux", "HALVICK FLUX", "rare", "1x1", 33, "event", "Board flux for Halvick drone repairs."],
-  ["probate_ledger_stock", "LEDGER STOCK", "rare", "1x1", 27, "event", "Archive paper for an Orvaken claim file."],
-  ["calyx_agar", "VITRENE GROWTH GEL", "rare", "1x1", 37, "event", "Sterile growing gel from Vitrene, still sealed."],
+  ["rasken_teeth", "RASKEN SAW TEETH", "rare", "1x1", 34, "event", "Saw teeth made by Rasken."],
+  ["heskard_flux", "HESKARD FLUX", "rare", "1x1", 33, "event", "Board flux for Heskard drone repairs."],
+  ["orvaken_ledger_stock", "LEDGER STOCK", "rare", "1x1", 27, "event", "Archive paper for an Orvaken claim file."],
+  ["vitrene_agar", "VITRENE GROWTH GEL", "rare", "1x1", 37, "event", "Sterile growing gel from Vitrene, still sealed."],
   ["vault_packing", "VAULT PACKING", "epic", "1x1", 72, "event", "Shielded crates with no port on the label."],
   ["custodian_shadow", "INSTRUMENT SHADOW", "epic", "1x1", 110, "event", "A sensor plate burned near the core."],
   ["closed_auction_lot", "SEALED LOT, UNCLAIMED", "legendary", "2x2", 180, "event", "A sealed lot from an Orvaken auction."],
@@ -135,5 +135,5 @@
   ["last_broadcast", "LAST BROADCAST", "artifact", "1x1", 150, "event", "A recording of a relay's last number."],
   ["counting_core", "COUNTING CORE", "artifact", "1x1", 190, "event", "A warm core that counts down."]
  ],
- "cut": {"mooring_pins": "gasket_rings", "packing_foam": "hull_paint", "sweep_mirrors": "korvan_cold_iron", "hellbender_chitin": "hellbender_plate", "hellbender_tooth": "one_true_metre", "pressed_relics": "void_labels", "grey_coolant": "void_labels", "hot_plate": "void_labels", "counterfeit_seals": "void_labels"}
+ "cut": {"mooring_pins": "gasket_rings", "packing_foam": "hull_paint", "sweep_mirrors": "graevor_cold_iron", "hellbender_chitin": "hellbender_plate", "hellbender_tooth": "one_true_metre", "pressed_relics": "void_labels", "grey_coolant": "void_labels", "hot_plate": "void_labels", "counterfeit_seals": "void_labels"}
 }

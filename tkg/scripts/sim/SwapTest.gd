@@ -150,7 +150,7 @@ func _owned_ids() -> Array:
 ## Into a station that sells a hull, a fresh run.
 func _fresh_run_at_station() -> int:
 	Rng.forced = 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		(raw as MapGen.MapNode).ambush_rolled = true
 		(raw as MapGen.MapNode).ambush_pending = false
@@ -179,8 +179,8 @@ func _jons_save() -> void:
 	f.close()
 	Router.continue_run()
 	await Harness.frames(_tree, 6)
-	# (he flew a plain Medium Frame, gone Dec 9: it loads as Korvan's medium)
-	_ok("his run resumed (%s)" % Run.hull.name, Run.hull != null and Run.hull.manufacturer == &"korvan"
+	# (he flew a plain Medium Frame, gone Dec 9: it loads as Graevor's medium)
+	_ok("his run resumed (%s)" % Run.hull.name, Run.hull != null and Run.hull.manufacturer == &"graevor"
 		and Run.hull.weight == HullData.Weight.MEDIUM)
 	_ok("nothing he owns is lost (%d of %d)" % [_owned_ids().size(), want.size()],
 		_owned_ids() == want)
@@ -205,7 +205,7 @@ func _jons_save() -> void:
 	await Harness.frames(_tree, 2)
 	print("  TAKE WHAT FITS: fitted %d, hold %d, pad %d, deck %d" % [Run.installed.size(),
 		Run.cargo.size(), Run.pad.size(), Run.deck_size()])
-	# (his Medium Frame held all of it; Korvan's medium has a smaller hold, so a
+	# (his Medium Frame held all of it; Graevor's medium has a smaller hold, so a
 	# few things stay on the pad and SELL THE REST clears them)
 	_ok("TAKE WHAT FITS loses nothing (%d left on the pad)" % Run.pad.size(),
 		_owned_ids() == want)
@@ -363,7 +363,7 @@ func _yard_swap() -> void:
 
 func _found_swap() -> void:
 	Rng.forced = 11
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 6)
 	var sc := Router.current as SectorScreen

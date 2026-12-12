@@ -8,7 +8,7 @@ Above `var _fails := 0`:
 THE LAB'S SAVERS, headless:
   godot --headless --path . -- sheet=LabSaverTest [cost]
 Jon, Nov 7: all seven savers kept in the owner's dress, and all 24 of the
-owners' own ("O:korvan 1,2,3; solari 1,2,3; ...").
+owners' own ("O:graevor 1,2,3; pyrath 1,2,3; ...").
 
 THE TABLE (`LabSavers.list_for`): every owner, and a lab with none, runs ten
 savers, its own three and the seven, no other owner's; the same station

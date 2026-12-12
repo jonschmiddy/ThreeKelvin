@@ -37,7 +37,7 @@ var _src_hidden := false
 var _stand_layer: StandLayer
 var _stage: Control
 var _ship: ShipView
-## A Probate hull's damage, patched here and only here (Jon, Dec 1). Why: docs/why/PatchLayer.md#the-layer
+## A Orvaken hull's damage, patched here and only here (Jon, Dec 1). Why: docs/why/PatchLayer.md#the-layer
 var _patches: PatchLayer
 var _mounts: MountPoints
 var _panel: PanelContainer

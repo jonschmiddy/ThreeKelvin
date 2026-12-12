@@ -21,7 +21,7 @@ func _run() -> void:
 	_tree = get_tree()
 	await Harness.frames(_tree, 2)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_cap()
 	_price_and_rescue()
 	_floor()
@@ -84,7 +84,7 @@ func _hop(t: MapGen.MapNode) -> void:
 
 func _price_and_rescue() -> void:
 	Rng.forced = 4243
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# A used run: a fresh run has one dock charted and a full tank, which this rule never meets.
 	var docks := 0
 	var guard := 0
@@ -228,7 +228,7 @@ func _price_and_rescue() -> void:
 
 	# A FAR DOCK TOO: on a heavy frame (dearer hops), the dock in this galaxy
 	# whose cheapest other dock is the furthest, as the chart around it shows.
-	Run.fit_chassis(&"korvan", HullData.Weight.HEAVY)
+	Run.fit_chassis(&"graevor", HullData.Weight.HEAVY)
 	var far: MapGen.MapNode = null
 	var far_d := {}
 	for raw in Run.map:
@@ -279,7 +279,7 @@ func _price_and_rescue() -> void:
 		% [(far_d.path as Array).size(), MapGen.star_name(Run.node_at()), Run.fuel, why],
 		flew and Run.node_at().type == STATION and Run.fuel >= 0)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 
 
 ## This test's own search for the least fuel to another dock, restating the jump formula.
@@ -431,7 +431,7 @@ func _events_scaled() -> void:
 # ------------------------------------------------------------------ the hint
 
 func _hint() -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_ok("low is a third of the tank: %d of %d" % [Run.fuel_low_at(), Run.fuel_cap()],
 		Run.fuel_low_at() == 15)
 	Run.fuel = 16
@@ -519,7 +519,7 @@ static func _want_line(mine: Dictionary) -> String:
 ## Jon, Oct 18: a heavy frame reaches past its dish, so the chart showed unflyable docks.
 ## Why: docs/why/FuelTest.md#unflyable-dock-hint
 func _hint_unflyable() -> void:
-	Run.fit_chassis(&"korvan", HullData.Weight.HEAVY)
+	Run.fit_chassis(&"graevor", HullData.Weight.HEAVY)
 	var at0 := Run.at
 	var found := false
 	for raw in Run.map:
@@ -550,7 +550,7 @@ func _hint_unflyable() -> void:
 			_ok("flown there on 15: %s" % path, path.ends_with(", dock"))
 		break
 	_ok("found a dock the chart draws in reach and out of sight", found)
-	Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM)
+	Run.fit_chassis(&"graevor", HullData.Weight.MEDIUM)
 	_stand(Run.map[at0])
 
 
@@ -632,7 +632,7 @@ func _my_nearest_dock(by_chart := false) -> Dictionary:
 # ------------------------------------------------------------------ the HUD
 
 func _hud() -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 	var hud: HudBar = Router.hud

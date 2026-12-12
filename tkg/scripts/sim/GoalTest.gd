@@ -24,7 +24,7 @@ func _run() -> void:
 	Hints.set_process(false)
 	Hints.reset()
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 
@@ -74,7 +74,7 @@ func _run() -> void:
 	sc = Router.current as SectorScreen
 	if _ok("a fight is up", sc != null and sc.fighting()):
 		_check(g, "a fight")
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 

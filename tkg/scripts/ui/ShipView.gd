@@ -55,7 +55,7 @@ class FlameLayer extends Control:
 	func _draw() -> void:
 		view._draw_flame(self)
 
-## Thalpyr's furnace (`ThalpyrFurnace`) or Probate's welds (`ProbateGlow`), over the hull and under the added light.
+## Pyrath's furnace (`PyrathFurnace`) or Orvaken's welds (`OrvakenGlow`), over the hull and under the added light.
 var _furnace_layer: Control
 
 class FurnaceLayer extends Control:
@@ -294,7 +294,7 @@ func _init() -> void:
 	(_furnace_layer as FurnaceLayer).view = self
 	_furnace_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_furnace_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_furnace_layer.material = ThalpyrFurnace.material()
+	_furnace_layer.material = PyrathFurnace.material()
 	_furnace_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_furnace_layer, false, Node.INTERNAL_MODE_FRONT)
 	_flame_layer = FlameLayer.new()
@@ -374,7 +374,7 @@ func canvas_to_local(p: Vector2) -> Vector2:
 	var q := p * 0.5 if _half else p
 	return origin + Vector2(q.x, q.y + float(_bob_amp + _bob_off)) * float(_k)
 
-## Your own live ship, not a partner's or a fixed build: the one Probate's spots draw on.
+## Your own live ship, not a partner's or a fixed build: the one Orvaken's spots draw on.
 func showing_own() -> bool:
 	return _fixed == null and _peer == 0
 
@@ -933,7 +933,7 @@ func hull_body() -> Rect2:
 	return Rect2(r.position.x + float(_body_px.position.x), r.position.y + shift,
 		float(_body_px.size.x), r.size.y)
 
-## Body middle: rows at least half the widest, measured on the Korvan set to fix 28 px and 6 px.
+## Body middle: rows at least half the widest, measured on the Graevor set to fix 28 px and 6 px.
 func _body_middle(img: Image) -> float:
 	var used := img.get_used_rect()
 	var spans := PackedInt32Array()
@@ -1068,8 +1068,8 @@ func _blit_sprite() -> void:
 	var h := _hull()
 	var b := _b()
 	var band := HullWear.band_for(b.damage() if b != null else 0.0)
-	# Your own Probate hull shows its damage as patchable spots instead (`PatchLayer`); its grade's wear stays.
-	if showing_own() and h != null and h.manufacturer == &"probate":
+	# Your own Orvaken hull shows its damage as patchable spots instead (`PatchLayer`); its grade's wear stays.
+	if showing_own() and h != null and h.manufacturer == &"orvaken":
 		band = 0
 	# Wear seeds from ship, pilot and run, which both screens agree on, so a peer's damage matches.
 	var wseed := HullWear.seed_for(h, b.pilot if b != null else "", Rng.master)
@@ -1561,7 +1561,7 @@ func _draw_lights(ci: CanvasItem) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## This hull's live painted light, or null: Thalpyr's furnace or Probate's welds, with the same gates as its lights.
+## This hull's live painted light, or null: Pyrath's furnace or Orvaken's welds, with the same gates as its lights.
 func _furnace() -> RefCounted:
 	var h := _hull()
 	var key := HullGrade.key_for(h)
@@ -1571,10 +1571,10 @@ func _furnace() -> RefCounted:
 	var b := _b()
 	if b != null and b.damage() >= 1.0:
 		return null
-	if key.begins_with("thalpyr/"):
-		return ThalpyrFurnace.of(key, h.sprite)
-	if key.begins_with("probate/"):
-		return ProbateGlow.of(key, h.sprite)
+	if key.begins_with("pyrath/"):
+		return PyrathFurnace.of(key, h.sprite)
+	if key.begins_with("orvaken/"):
+		return OrvakenGlow.of(key, h.sprite)
 	return null
 
 
@@ -1583,9 +1583,9 @@ func _draw_furnace(ci: CanvasItem) -> void:
 	if fu == null:
 		return
 	# the layer's shader is the one this hull's light is drawn with
-	var want: Shader = ProbateGlow.SHADER if fu is ProbateGlow else ThalpyrFurnace.SHADER
+	var want: Shader = OrvakenGlow.SHADER if fu is OrvakenGlow else PyrathFurnace.SHADER
 	if (ci.material as ShaderMaterial).shader != want:
-		ci.material = ProbateGlow.material() if fu is ProbateGlow else ThalpyrFurnace.material()
+		ci.material = OrvakenGlow.material() if fu is OrvakenGlow else PyrathFurnace.material()
 	var h := _hull()
 	var t := shot_clock if shot_clock >= 0.0 else GameClock.now()
 	ci.draw_set_transform(canvas_to_local(Vector2.ZERO), 0.0, Vector2(float(_k), float(_k)))

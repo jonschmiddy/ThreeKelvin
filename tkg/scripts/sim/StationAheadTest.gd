@@ -19,7 +19,7 @@ func _ready() -> void:
 
 func _station(dev: int, seed0: int) -> MapGen.MapNode:
 	Rng.forced = seed0
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
 	here.development = dev

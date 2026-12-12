@@ -45,7 +45,7 @@ func _run() -> void:
 	_shot("3_hover")
 	heavy.notification(Control.NOTIFICATION_MOUSE_EXIT)
 	await _secs(0.5)
-	cs._select(DB.STARTABLE.find(&"thalpyr"))
+	cs._select(DB.STARTABLE.find(&"pyrath"))
 	await _secs(0.3)
 	_shot("4_locked_drop")
 	await _secs(2.5)
@@ -58,12 +58,12 @@ func _run() -> void:
 	cs._pick_weight(HullData.Weight.LIGHT)
 	await _secs(0.6)
 	_shot("7_locked_tarp_clicked")
-	cs._select(DB.STARTABLE.find(&"redline"))
+	cs._select(DB.STARTABLE.find(&"rasken"))
 	await _secs(2.5)
 	_shot("7b_coming_soon")
 	if DevMode.enabled:
 		for i in DB.STARTABLE.size():
-			if DB.STARTABLE[i] == &"korvan":
+			if DB.STARTABLE[i] == &"graevor":
 				continue
 			cs._select(i)
 			if cs.open():

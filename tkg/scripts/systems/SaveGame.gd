@@ -13,7 +13,7 @@ static var path: String = TestRun.scratch("run", "save") if TestRun.active() els
 ## tell CONTINUE from a new run (A.S.H.'s introduction is a new run's only).
 static var restoring := false
 ## Bumped whenever the shape changes; an old file is discarded, never guessed at.
-## 50: Korvan's and Thalpyr's own perks are Hold Fire and Meltdown, no `hive_drones`; 49: a Probate hull's own
+## 50: Graevor's and Pyrath's own perks are Hold Fire and Meltdown, no `hive_drones`; 49: a Orvaken hull's own
 ## perk is Hoard; 48: scrap is piles in the hold (`kind` "scrap" rows). Why: docs/why/SaveGame.md#version-history
 const VERSION := 50
 ## The oldest file this build reads. Everything from here to VERSION must load
@@ -139,7 +139,7 @@ static func _snapshot() -> Dictionary:
 		old_hull = _hull_to(Run.old_hull) if Run.old_hull != null and not Run.pad.is_empty() else null,
 
 		hp = Run.hp,
-		# A Probate hull's damage spots and plates, settled to its hull points (VERSION 47).
+		# A Orvaken hull's damage spots and plates, settled to its hull points (VERSION 47).
 		patch_spots = Run.spots().map(func(p: PatchSpot) -> Array[int]: return p.to_row()),
 		patch_serial = Run.patch_serial,
 		heat = Run.heat,
@@ -199,7 +199,7 @@ static func _dross_from(d: Dictionary) -> Array[StringName]:
 			ids.append(StringName(x))
 	return ids
 
-## Hull points, heat, and the damage spots hull points leave on a Probate hull (VERSION 47; an
+## Hull points, heat, and the damage spots hull points leave on a Orvaken hull (VERSION 47; an
 ## older save has none, and the next settle opens its spots). Read after the hull.
 static func _gauges_from(d: Dictionary) -> void:
 	Run.hp = int(d.get("hp", 1))
@@ -371,7 +371,7 @@ static func load_into_run() -> bool:
 		for k in (saved_stand as Dictionary).keys():
 			# Filtered against the catalogue: a manufacturer that no longer exists is
 			# standing the player can never spend and a row they can never clear.
-			var manufacturer := StringName(str(k))
+			var manufacturer := DB.current_id(k)
 			if DB.manufacturers.has(manufacturer):
 				stand[manufacturer] = int((saved_stand as Dictionary)[k])
 	Run.standing = stand
@@ -589,7 +589,8 @@ static func _hull_from(e: Variant) -> HullData:
 	var base: HullData = null
 	# Match on manufacturer and weight, name only as a fallback: neither is renameable.
 	# Why: docs/why/SaveGame.md#hull-restore
-	var manufacturer := StringName(str(d.get("manufacturer", "")))
+	# An old id (a renamed manufacturer) is today's. Why: docs/why/SaveGame.md#old-manufacturer-ids
+	var manufacturer := DB.current_id(d.get("manufacturer", ""))
 	var weight := int(d.get("weight", -1))
 	if DB.manufacturers.has(manufacturer):
 		base = DB.hull_for(manufacturer, weight as HullData.Weight)
@@ -599,12 +600,12 @@ static func _hull_from(e: Variant) -> HullData:
 				base = frame
 				break
 	var found := base != null
-	# An old id, an empty one (the plain frames, gone Dec 9) or no match flies as Korvan's hull of its weight.
+	# An unknown id, an empty one (the plain frames, gone Dec 9) or no match flies as Graevor's hull of its weight.
 	# Why: docs/why/SaveGame.md#old-manufacturer-ids
 	if not found:
 		var w := weight if weight >= int(HullData.Weight.LIGHT) and weight <= int(HullData.Weight.HEAVY) \
 			else int(HullData.Weight.MEDIUM)
-		base = DB.hull_for(&"korvan", w as HullData.Weight)
+		base = DB.hull_for(&"graevor", w as HullData.Weight)
 	var h := base.duplicate(true) as HullData
 	# The name is restored, not inherited: weight matching lost class names (Halberd to Picket).
 	var saved_name := str(d.get("name", ""))
@@ -626,8 +627,8 @@ static func _hull_from(e: Variant) -> HullData:
 
 
 ## A hull you flew (the ship, the one you are moving out of), with its manufacturer's own perk where an
-## older save wrote the generic one it replaced: Probate's Hoard (49, Jon, Dec 3), Korvan's Hold Fire and
-## Thalpyr's Meltdown (50, Jon, Dec 7). A found or shelf hull's perk was rerolled, so it is left as rolled.
+## older save wrote the generic one it replaced: Orvaken's Hoard (49, Jon, Dec 3), Graevor's Hold Fire and
+## Pyrath's Meltdown (50, Jon, Dec 7). A found or shelf hull's perk was rerolled, so it is left as rolled.
 ## Why: docs/why/SaveGame.md#version-history
 static func _flown_from(e: Variant, save: Dictionary) -> HullData:
 	var h := _hull_from(e)
@@ -639,33 +640,34 @@ static func _flown_from(e: Variant, save: Dictionary) -> HullData:
 
 ## [first version with it, manufacturer, the perk before, its own perk now], for `_flown_from`.
 const OWN_PERK_FROM: Array = [
-	[49, &"probate", &"salvage_rack", &"hoard"],
-	[50, &"korvan", &"baffled_vents", &"hold_fire"],
-	[50, &"thalpyr", &"overspec_reactor", &"meltdown"],
+	[49, &"orvaken", &"salvage_rack", &"hoard"],
+	[50, &"graevor", &"baffled_vents", &"hold_fire"],
+	[50, &"pyrath", &"overspec_reactor", &"meltdown"],
 ]
 
-## `raw` as a manufacturer id this build has, or empty: an old id (a renamed manufacturer) is skipped.
-## Why: docs/why/SaveGame.md#old-manufacturer-ids
+## `raw` as a manufacturer id this build has, or empty: an old id (a renamed manufacturer) is today's, an
+## unknown one is skipped. Why: docs/why/SaveGame.md#old-manufacturer-ids
 static func known_manufacturer(raw: Variant) -> StringName:
-	var id := StringName(str(raw))
+	var id := DB.current_id(raw)
 	return id if DB.manufacturers.has(id) else &""
 
-## A station's bays; an old id (a renamed manufacturer) is skipped, so the station may post from a dock desk.
-## Why: docs/why/SaveGame.md#old-manufacturer-ids
+## A station's bays; an old id (a renamed manufacturer) is today's, an unknown one skipped, so the station may
+## post from a dock desk. Why: docs/why/SaveGame.md#old-manufacturer-ids
 static func _berths_from(raw: Variant) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if typeof(raw) != TYPE_ARRAY:
 		return out
 	for m in raw as Array:
-		if known_manufacturer(m) != &"":
-			out.append(StringName(str(m)))
+		var id := known_manufacturer(m)
+		if id != &"":
+			out.append(id)
 	return out
 
-## False only for a hull row naming a manufacturer this build does not have.
+## False only for a hull row naming a manufacturer this build does not have, old ids read as today's.
 static func _hull_known(row: Variant) -> bool:
 	var d: Dictionary = row if typeof(row) == TYPE_DICTIONARY else {}
 	var id := str(d.get("manufacturer", ""))
-	return id == "" or DB.manufacturers.has(StringName(id))
+	return id == "" or DB.manufacturers.has(DB.current_id(id))
 
 # ----------------------------------------------------------------- map nodes
 
@@ -721,14 +723,14 @@ static func _event_quests_from(raw: Variant) -> Array:
 	return out
 
 
-## Missing means every manufacturer. Unknown ids are dropped; Korvan is always first.
+## Missing means every manufacturer. Unknown ids are dropped; Graevor is always first.
 static func _unlocked_from(raw: Variant) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if typeof(raw) != TYPE_ARRAY:
 		out.assign(Unlocks.CHAIN)
 		return out
 	for e in raw:
-		var id := StringName(str(e))
+		var id := DB.current_id(e)
 		if Unlocks.CHAIN.has(id) and not out.has(id):
 			out.append(id)
 	if out.is_empty():

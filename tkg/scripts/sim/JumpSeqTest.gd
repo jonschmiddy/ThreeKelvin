@@ -238,7 +238,7 @@ func _run() -> void:
 	_cues = JSON.parse_string(f.get_as_text()) if f != null else {}
 	_ok("jump_cues.json names every landed film (%s)" % ", ".join(JumpRegistry.ALL),
 		JumpRegistry.ALL.all(func(i: StringName) -> bool: return _cues.has(String(i))))
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	for i in 10:
 		await _tree.process_frame

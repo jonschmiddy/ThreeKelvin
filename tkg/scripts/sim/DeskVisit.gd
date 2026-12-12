@@ -87,7 +87,7 @@ func _run() -> void:
 	MiniReveal.style = &"ladder"
 	Rng.forced = 4242
 	var wt := {"light": HullData.Weight.LIGHT, "heavy": HullData.Weight.HEAVY}.get(_arg("weight"), HullData.Weight.MEDIUM) as int
-	var mf := StringName(_arg("manufacturer")) if _arg("manufacturer") != "" else &"korvan"
+	var mf := StringName(_arg("manufacturer")) if _arg("manufacturer") != "" else &"graevor"
 	Run.start_new_run(mf, wt)
 	if _arg("salvage") != "":
 		# a salvage frame is unbranded (Jon's ruling: the NOOK)

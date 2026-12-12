@@ -16,13 +16,13 @@ const AGE := [1.0, 0.55, 0.2, 0.0]
 ## a HullScars.Idea; `drama` is the one in use, set apart only by a sheet comparing them.
 const DRAMA := HullScars.Idea.JUNKER
 static var drama: int = DRAMA
-## Thalpyr's own (Jon, Nov 20: "Can you do all three?"): heat, patches and old bronze together.
-const THALPYR_DRAMA := HullScars.Idea.MIXED
-static var thalpyr_drama: int = THALPYR_DRAMA
-## How hard Probate's C and B are scarred (Jon, Nov 29: "make it even more prominent?"): 0 as
-## first shipped, 1 stronger, 2 much stronger (`HullScars.PROBATE_WEAR`); a sheet sets it apart.
-const PROBATE_WEAR := 1
-static var probate_wear: int = PROBATE_WEAR
+## Pyrath's own (Jon, Nov 20: "Can you do all three?"): heat, patches and old bronze together.
+const PYRATH_DRAMA := HullScars.Idea.MIXED
+static var pyrath_drama: int = PYRATH_DRAMA
+## How hard Orvaken's C and B are scarred (Jon, Nov 29: "make it even more prominent?"): 0 as
+## first shipped, 1 stronger, 2 much stronger (`HullScars.ORVAKEN_WEAR`); a sheet sets it apart.
+const ORVAKEN_WEAR := 1
+static var orvaken_wear: int = ORVAKEN_WEAR
 
 
 ## The graded copy. `grade` 0..3 is C..S. The source is never touched.
@@ -30,7 +30,7 @@ static func bake(src: Image, grade: int, look: int, seed_in: int = 7, hull: Stri
 	return bake_mix(src, grade, [look], seed_in, hull)
 
 
-## A Thalpyr bake's picture up to its marks, by hull, grade, idea, looks and source (`bake_mix`): no
+## A Pyrath bake's picture up to its marks, by hull, grade, idea, looks and source (`bake_mix`): no
 ## seed reaches it, so every run after the first reuses it. Off for a sheet comparing with it.
 ## Why: docs/why/HullGrade.md#held-for-the-session
 static var own_held := true
@@ -46,12 +46,12 @@ static func bake_mix(src: Image, grade: int, looks: Array, seed_in: int = 7, hul
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
 	_band(img, hull)
-	var r := _Ramps.new(img, hull.get_slice("/", 0) if hull != "" else "korvan")
+	var r := _Ramps.new(img, hull.get_slice("/", 0) if hull != "" else "graevor")
 	var at := places(hull)
 	var base := img.duplicate() as Image
-	# on Thalpyr a chosen idea is the whole of the wear (docs/why/ThalpyrScars.md#thalpyr-wear)
-	var dr := thalpyr_drama if r.mf == "thalpyr" else drama
-	var own := r.mf == "thalpyr" and dr >= HullScars.Idea.HEAT
+	# on Pyrath a chosen idea is the whole of the wear (docs/why/PyrathScars.md#pyrath-wear)
+	var dr := pyrath_drama if r.mf == "pyrath" else drama
+	var own := r.mf == "pyrath" and dr >= HullScars.Idea.HEAT
 	# with no paint or age, nothing before the marks reads the seed: that much is kept for the session
 	var held := ""
 	if own and own_held:
@@ -92,20 +92,20 @@ static func _finish(img: Image, base: Image, r: _Ramps, grade: int, looks: Array
 
 # ------------------------------------------------------------------- the ramps
 
-## The sprite's own colours, split into its greys and its accent (Korvan's
+## The sprite's own colours, split into its greys and its accent (Graevor's
 ## amber), each sorted dark to light. Every move below is along one of these.
 class _Ramps extends RefCounted:
 	var grey: Array = []
 	var accent: Array = []
-	## Probate's bronze and rust, a ramp of their own beside its steel and white.
+	## Orvaken's bronze and rust, a ramp of their own beside its steel and white.
 	var warm: Array = []
 	var _where := {}           ## colour key -> [ramp (0 grey, 1 accent, 2 warm), index]
-	## Probate's greys by hue family: colour key -> [its family's ramp, index] (`_families`).
+	## Orvaken's greys by hue family: colour key -> [its family's ramp, index] (`_families`).
 	var _fam := {}
 	## Whose hull: its own, not a static, so bakes can run side by side (`bake_ahead`).
-	var mf := "korvan"
+	var mf := "graevor"
 
-	func _init(img: Image, who: String = "korvan") -> void:
+	func _init(img: Image, who: String = "graevor") -> void:
 		mf = who
 		var seen := {}
 		for y in img.get_height():
@@ -115,17 +115,17 @@ class _Ramps extends RefCounted:
 					seen[HullGrade.key(c)] = c
 		for k in seen:
 			var c: Color = seen[k]
-			if mf == "thalpyr":
-				_thalpyr(c)
+			if mf == "pyrath":
+				_pyrath(c)
 				continue
-			if mf == "probate":
-				_probate(c)
+			if mf == "orvaken":
+				_orvaken(c)
 				continue
 			# Warm only: a navy grey is saturated too and
-			# was worn as if it were Korvan's amber band.
+			# was worn as if it were Graevor's amber band.
 			if c.s > 0.28 and c.v > 0.25 and (c.h < 0.17 or c.h > 0.95):
 				accent.append(c)
-			elif mf != "korvan" and c.s > 0.45:
+			elif mf != "graevor" and c.s > 0.45:
 				# A pale hull's glass and cold glints sit on
 				# neither ramp, so grime never steps into blue.
 				pass
@@ -141,12 +141,12 @@ class _Ramps extends RefCounted:
 			_where[HullGrade.key(accent[i])] = [1, i]
 		for i in warm.size():
 			_where[HullGrade.key(warm[i])] = [2, i]
-		if mf == "probate":
+		if mf == "orvaken":
 			_families()
 
-	## Thalpyr is warm all over: its brass is the grey ramp, only the deep orange paint is
-	## the accent, and the furnace's hot colours are on neither. Why: docs/why/HullGrade.md#thalpyr-ramps
-	func _thalpyr(c: Color) -> void:
+	## Pyrath is warm all over: its brass is the grey ramp, only the deep orange paint is
+	## the accent, and the furnace's hot colours are on neither. Why: docs/why/HullGrade.md#pyrath-ramps
+	func _pyrath(c: Color) -> void:
 		if c.v > 0.85 or (c.v > 0.78 and c.s > 0.7):
 			return
 		if c.s >= 0.75 and c.v > 0.18 and (c.h <= 0.065 or c.h > 0.95):
@@ -154,9 +154,9 @@ class _Ramps extends RefCounted:
 		else:
 			grey.append(c)
 
-	## Probate is salvage from three yards: its faded red is the accent, its bronze and rust a
-	## ramp apart from its steel and white, and the weld glow on none. Why: docs/why/HullGrade.md#probate-ramps
-	func _probate(c: Color) -> void:
+	## Orvaken is salvage from three yards: its faded red is the accent, its bronze and rust a
+	## ramp apart from its steel and white, and the weld glow on none. Why: docs/why/HullGrade.md#orvaken-ramps
+	func _orvaken(c: Color) -> void:
 		if (c.h > 0.93 or c.h < 0.025) and c.s > 0.3 and c.v > 0.2:
 			accent.append(c)
 		elif c.h < 0.13 and c.s >= 0.5 and (c.v >= 0.88 or (c.h <= 0.08 and c.v >= 0.68 and c.s >= 0.6)):
@@ -169,9 +169,9 @@ class _Ramps extends RefCounted:
 		elif c.s <= 0.45 or c.v < 0.35:
 			grey.append(c)
 
-	## Probate's greys hold its blue-grey steel and its off-white beside each other at every
+	## Orvaken's greys hold its blue-grey steel and its off-white beside each other at every
 	## lightness, so a step along one ramp changed a plate's hue; each family steps on its own,
-	## the true greys with both. Why: docs/why/HullGrade.md#probate-ramps
+	## the true greys with both. Why: docs/why/HullGrade.md#orvaken-ramps
 	func _families() -> void:
 		var by: Dictionary[String, Array] = {"n": [], "c": [], "w": []}
 		for c: Color in grey:
@@ -187,9 +187,9 @@ class _Ramps extends RefCounted:
 			for c: Color in by[f]:
 				_fam[HullGrade.key(c)] = [r, r.find(c)]
 
-	## A set whose S is its drawing as made: no speck wipe and no trim (Thalpyr, Probate).
+	## A set whose S is its drawing as made: no speck wipe and no trim (Pyrath, Orvaken).
 	func as_drawn() -> bool:
-		return mf == "thalpyr" or mf == "probate"
+		return mf == "pyrath" or mf == "orvaken"
 
 	## What rust is made of: the warm ramp where a hull has one apart, else the accent.
 	func rust_ramp() -> Array[Color]:
@@ -296,7 +296,7 @@ static func _wear(img: Image, r: _Ramps, age: float, seed_in: int) -> void:
 	var h := img.get_height()
 	var src := img.duplicate() as Image
 	if age <= 0.0:
-		# Thalpyr's and Probate's S is the art as drawn: the wipe took Thalpyr's one-pixel coil bars for specks
+		# Pyrath's and Orvaken's S is the art as drawn: the wipe took Pyrath's one-pixel coil bars for specks
 		if r.as_drawn():
 			return
 		for y in h:
@@ -388,7 +388,7 @@ static func _paint(img: Image, r: _Ramps, grade: int, seed_in: int) -> void:
 						if clump(x, y, seed_in + 8) < 0.45 * noise(x / 3, y / 3, seed_in + 6) + 0.1:
 							c = r.to_grey(c)
 			img.set_pixel(x, y, c)
-	# (no trim on Thalpyr: its deep orange along the top outline read as a rust streak; Probate's S is as drawn)
+	# (no trim on Pyrath: its deep orange along the top outline read as a rust streak; Orvaken's S is as drawn)
 	if grade == 3 and not r.accent.is_empty() and not r.as_drawn():
 		# the trim: the second row under the top edge, along every column
 		var trim: Color = r.accent[r.accent.size() / 2]
@@ -409,7 +409,7 @@ static func _paint(img: Image, r: _Ramps, grade: int, seed_in: int) -> void:
 
 ## Band colours are read off the medium sprite and put on other hulls by lightness (Jon, Oct 14).
 ## Why: docs/why/HullGrade.md#manufacturer-band
-const BAND_FROM := {"korvan": "res://art/sprites/hulls/korvan/hull_medium_a.png"}
+const BAND_FROM := {"graevor": "res://art/sprites/hulls/graevor/hull_medium_a.png"}
 ## A warm run smaller than this is a rust speck, not the band, and keeps its colour.
 const BAND_MIN := 40
 static var _band_ramps: Dictionary = {}
@@ -559,7 +559,7 @@ const STENCIL := {
 ## Why: docs/why/HullGrade.md#markings
 
 ## The registry's first letter is the hull's manufacturer's (`_Ramps.mf`):
-## Thalpyr's ships read S-, Korvan's K-.
+## Pyrath's ships read S-, Graevor's K-.
 
 
 ## How much lighter the registry's strokes are than the panel under them.
@@ -836,7 +836,7 @@ static func _kit(img: Image, _r: _Ramps, grade: int, _seed_in: int, _at: Diction
 # ------------------------------------------------------------------- in game
 
 ## The hull's key in art/hull_grade.json, or empty
-## when its weight is not graded; others use Korvan's.
+## when its weight is not graded; others use Graevor's.
 static func key_for(h: HullData) -> String:
 	if h == null or not DB.graded(h.weight, h.manufacturer):
 		return ""
@@ -844,7 +844,7 @@ static func key_for(h: HullData) -> String:
 	# grades by that picture's entry
 	if h.sprite != null and h.sprite.resource_path.begins_with("res://art/sprites/hulls/"):
 		var mf := h.sprite.resource_path.get_base_dir().get_file()
-		if mf != "korvan" and mf != "half":
+		if mf != "graevor" and mf != "half":
 			return mf + "/" + h.sprite.resource_path.get_file().get_basename()
 	return DB.hull_art_dir(h.manufacturer) + "/" + DB.hull_art_name(h.weight, h.tier, h.manufacturer)
 

@@ -37,7 +37,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	CometPath._force = 1
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	var w := -1
 	for raw in Run.map:

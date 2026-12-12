@@ -335,7 +335,7 @@ func _local_tags() -> void:
 	print("\n--- a tag at the thing")
 	Router.animate_in_harness = true
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for n: MapGen.MapNode in Run.map:
 		if n.index > 0 and n.type == MapGen.NodeType.SYSTEM and not n.cleared \
 				and n.region != MapGen.Region.FAUNA:

@@ -18,16 +18,16 @@ func _run() -> void:
 	_texts()
 	_every_hull()
 	_banners()
-	print("-- hold fire (korvan)")
+	print("-- hold fire (graevor)")
 	_hold_fire()
 	_hold_fire_charge()
 	_hold_fire_other_hulls()
-	print("-- meltdown (thalpyr)")
+	print("-- meltdown (pyrath)")
 	_meltdown()
 	_meltdown_ends_the_fight()
 	_meltdown_after_your_burn()
 	_meltdown_other_hulls()
-	print("-- hoard (probate)")
+	print("-- hoard (orvaken)")
 	_hoard()
 	print("-- no set bonus left")
 	_no_sets()
@@ -114,16 +114,16 @@ func _texts() -> void:
 	var bonus := {}
 	for id in DB.manufacturers:
 		bonus[String(id)] = String(DB.hull_bonus(id))
-	h._ok("each manufacturer's one bonus: %s" % str(bonus), bonus == {"korvan": "hold_fire", "thalpyr": "meltdown",
-		"probate": "hoard", "redline": "", "verity": "", "cygnet": "", "calyx": ""})
+	h._ok("each manufacturer's one bonus: %s" % str(bonus), bonus == {"graevor": "hold_fire", "pyrath": "meltdown",
+		"orvaken": "hoard", "rasken": "", "elitaris": "", "heskard": "", "vitrene": ""})
 	var left: Array[String] = []
 	for f in ["set3_name", "set3_text", "set5_name", "set5_text"]:
-		if f in (DB.manufacturers[&"korvan"] as ManufacturerData):
+		if f in (DB.manufacturers[&"graevor"] as ManufacturerData):
 			left.append(f)
 	h._ok("a manufacturer carries no set bonus text (%s)" % str(left), left.is_empty())
 
 
-## Every Korvan, Thalpyr and Probate hull, at every weight and grade, carries its bonus with none of its parts
+## Every Graevor, Pyrath and Orvaken hull, at every weight and grade, carries its bonus with none of its parts
 ## fitted, and no hull lists a perk twice (the grade ladders did not change).
 func _every_hull() -> void:
 	var bad: PackedStringArray = []
@@ -140,9 +140,9 @@ func _every_hull() -> void:
 					if seen.has(p):
 						twice.append("%s %d: %s" % [hull.name, grade, p])
 					seen[p] = true
-	h._ok("every Korvan, Thalpyr and Probate hull at every weight and grade has its bonus %s" % str(bad), bad.is_empty())
+	h._ok("every Graevor, Pyrath and Orvaken hull at every weight and grade has its bonus %s" % str(bad), bad.is_empty())
 	h._ok("no hull lists a perk twice %s" % str(twice), twice.is_empty())
-	for row in [[&"korvan", &"hold_fire"], [&"thalpyr", &"meltdown"]]:
+	for row in [[&"graevor", &"hold_fire"], [&"pyrath", &"meltdown"]]:
 		_used(row[0])
 		Run.installed = Run.installed.filter(func(m: ModuleData) -> bool: return m.manufacturer != row[0])
 		Sig.ship_changed.emit()
@@ -191,7 +191,7 @@ static func _old_hover_line(t: String, m: ManufacturerData) -> bool:
 ## an attack does not, and the first turn of a fight never does. Played through `end_turn`, so the game counts the
 ## quiet turns.
 func _hold_fire() -> void:
-	_used(&"korvan")
+	_used(&"graevor")
 	var cb := _fight()
 	var r := Run.reactor()
 	h._ok("the first turn: %d energy, no bonus (reactor %d)" % [cb.energy, r], cb.energy == r)
@@ -201,7 +201,7 @@ func _hold_fire() -> void:
 	h._ok("a Feed is not an attack", cb.attacks_this_turn == 0)
 	var fed := _next(cb)
 	h._ok("after a turn with only a Feed: %d (want %d)" % [fed, r + Combat.HOLD_FIRE], fed == r + Combat.HOLD_FIRE)
-	_play(cb, _card(&"korvan", {damage = 2}))
+	_play(cb, _card(&"graevor", {damage = 2}))
 	var shot := _next(cb)
 	h._ok("after a turn with an attack: %d (want %d)" % [shot, r], shot == r)
 	var again := _next(cb)
@@ -210,10 +210,10 @@ func _hold_fire() -> void:
 
 ## A landed charge is an attack: the turn it is played is quiet, the turn it lands is not.
 func _hold_fire_charge() -> void:
-	_used(&"korvan")
+	_used(&"graevor")
 	var cb := _fight()
 	var r := Run.reactor()
-	_play(cb, _card(&"korvan", {damage = 10, charge_turns = 1}))
+	_play(cb, _card(&"graevor", {damage = 10, charge_turns = 1}))
 	h._ok("a 1-turn charge waits its turn, not an attack yet", cb.charging.size() == 1
 		and cb.charging[0].turns_left == 1 and cb.attacks_this_turn == 0)
 	var landing := _next(cb)
@@ -225,7 +225,7 @@ func _hold_fire_charge() -> void:
 
 
 func _hold_fire_other_hulls() -> void:
-	for mf in [&"thalpyr", &"probate"]:
+	for mf in [&"pyrath", &"orvaken"]:
 		_used(mf)
 		var cb := _fight()
 		var r := Run.reactor()
@@ -236,7 +236,7 @@ func _hold_fire_other_hulls() -> void:
 ## MELTDOWN (Jon, Dec 7): the overheat burn hits every living enemy for what it burned you, after your own burn,
 ## and is not an attack. A wreck already down is not hit.
 func _meltdown() -> void:
-	_used(&"thalpyr")
+	_used(&"pyrath")
 	var cb := _fight([DB.enemies[&"lancer"], DB.enemies[&"cutter"]])
 	cb.enemies[2].hp = 0
 	var hp0 := Run.hp
@@ -252,7 +252,7 @@ func _meltdown() -> void:
 
 ## A Meltdown kill that ends the fight: ended through `end_turn`, a win, and the foes never swing.
 func _meltdown_ends_the_fight() -> void:
-	_used(&"thalpyr")
+	_used(&"pyrath")
 	var cb := _fight([DB.enemies[&"cutter"]])
 	for e in cb.enemies:
 		e.hp = 4
@@ -261,7 +261,7 @@ func _meltdown_ends_the_fight() -> void:
 	cb.end_turn()
 	h._ok("two foes at 4, 6 over: the fight is won (%s), your hull took the 6 and no swing (%d)" % [cb.result,
 		hp0 - Run.hp], cb.finished and cb.result == &"victory" and hp0 - Run.hp == 6 and _hps(cb) == [0, 0])
-	_used(&"thalpyr")
+	_used(&"pyrath")
 	var one := _fight([DB.enemies[&"cutter"]])
 	one.enemies[0].hp = 4
 	Run.heat = Run.heat_cap() + 6
@@ -272,7 +272,7 @@ func _meltdown_ends_the_fight() -> void:
 
 ## Your burn comes first: when it kills you, no foe is hit.
 func _meltdown_after_your_burn() -> void:
-	_used(&"thalpyr")
+	_used(&"pyrath")
 	var cb := _fight()
 	cb.enemies[0].hp = 4
 	Run.hp = 3
@@ -282,7 +282,7 @@ func _meltdown_after_your_burn() -> void:
 
 
 func _meltdown_other_hulls() -> void:
-	for mf in [&"korvan", &"probate"]:
+	for mf in [&"graevor", &"orvaken"]:
 		_used(mf)
 		var cb := _fight()
 		var hp0 := Run.hp
@@ -292,7 +292,7 @@ func _meltdown_other_hulls() -> void:
 			hp0 - Run.hp == 6 and _hps(cb) == [9999])
 
 
-## HOARD, Probate's hull perk (Jon, Dec 3): on every Probate hull, weight and grade, with no Probate
+## HOARD, Orvaken's hull perk (Jon, Dec 3): on every Orvaken hull, weight and grade, with no Orvaken
 ## part fitted; the first turn's block is a fifth of the scrap aboard, up to 8, and the first only.
 func _hoard() -> void:
 	var p: Dictionary = DB.hull_perks[&"hoard"]
@@ -302,17 +302,17 @@ func _hoard() -> void:
 	for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
 		for grade in 4:
 			h.seed_run(SEED)
-			Run.start_new_run(&"probate", int(w))
-			Run.fit_chassis(&"probate", w, grade)
-			Run.installed = Run.installed.filter(func(m: ModuleData) -> bool: return m.manufacturer != &"probate")
+			Run.start_new_run(&"orvaken", int(w))
+			Run.fit_chassis(&"orvaken", w, grade)
+			Run.installed = Run.installed.filter(func(m: ModuleData) -> bool: return m.manufacturer != &"orvaken")
 			Sig.ship_changed.emit()
-			var alone := Run.manufacturer_count(&"probate") == 1
+			var alone := Run.manufacturer_count(&"orvaken") == 1
 			var ok := alone and Run.hull.has_perk(&"hoard") and Run.hull.has_perk(&"salvage_rack") == (grade >= 2)
 			if not ok:
 				bad.append("%s grade %d: %s %s" % [Run.hull.name, grade, Run.hull.perk_id, str(Run.hull.tier_perks)])
-	h._ok("every Probate hull has Hoard with no Probate part fitted, and Salvage Rack from grade A %s" % str(bad),
+	h._ok("every Orvaken hull has Hoard with no Orvaken part fitted, and Salvage Rack from grade A %s" % str(bad),
 		bad.is_empty())
-	for row in [[23, &"probate", 4], [60, &"probate", 8], [4, &"probate", 0], [60, &"korvan", 0]]:
+	for row in [[23, &"orvaken", 4], [60, &"orvaken", 8], [4, &"orvaken", 0], [60, &"graevor", 0]]:
 		h.seed_run(SEED)
 		Run.start_new_run(row[1], int(HullData.Weight.MEDIUM))
 		for pile in Run.piles():
@@ -329,14 +329,14 @@ func _hoard() -> void:
 ## What the fourteen set bonuses touched, the same with the hull alone as with five of a manufacturer's parts:
 ## reactor, hand, cards priced under their parts, the first attack negated, a Cut, a drone, a burn, a win's repair.
 func _facts(id: StringName, n: int) -> Array:
-	_used(&"korvan")
+	_used(&"graevor")
 	while Run.installed.size() < 5:
 		Run.installed.append((DB.modules[&"plate"] as ModuleData).duplicate(true))
 	Run.hull.manufacturer = id
 	for i in Run.installed.size():
 		Run.installed[i].manufacturer = id if i < n - 1 else &""
 	Sig.ship_changed.emit()
-	# (cards the deck prices under what their parts say; Verity's thinner deck is its parts', not a set's)
+	# (cards the deck prices under what their parts say; Elitaris's thinner deck is its parts', not a set's)
 	var said := {}
 	for m in Run.installed:
 		for c in m.resolved_cards():
@@ -371,7 +371,7 @@ func _no_sets() -> void:
 
 ## Feed (salvo, no damage) is not an attack; every gun gets its Salvo until next turn ends.
 func _feed() -> void:
-	_used(&"korvan")
+	_used(&"graevor")
 	var cb := _fight()
 	_play(cb, _card(&"", {salvo = 2}))
 	h._ok("Feed is not an attack", cb.attacks_this_turn == 0)
@@ -389,7 +389,7 @@ func _feed() -> void:
 	_play(cb, _card(&"", {damage = 1}))
 	h._ok("and the turn after, it is gone", _play(cb, _card(&"", {damage = 1, hits = 2})) == 2)
 	var cb2 := _fight()
-	h._ok("the first attack of a turn gets no Salvo", _play(cb2, _card(&"korvan", {damage = 2, salvo = 3})) == 2)
+	h._ok("the first attack of a turn gets no Salvo", _play(cb2, _card(&"graevor", {damage = 2, salvo = 3})) == 2)
 
 
 ## A shared card counts as its part's for the rules but is drawn unbranded (Jon, Oct 18).
@@ -401,5 +401,5 @@ func _shared_stamp() -> void:
 	h._ok("the Chatterbox grants a shared card", slug != null)
 	if slug == null:
 		return
-	h._ok("its shared card is Korvan's for the rules (%s)" % slug.manufacturer, slug.manufacturer == &"korvan")
+	h._ok("its shared card is Graevor's for the rules (%s)" % slug.manufacturer, slug.manufacturer == &"graevor")
 	h._ok("and drawn unbranded, common", slug.look_manufacturer() == &"" and slug.source_rarity == 0)

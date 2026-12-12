@@ -6,7 +6,7 @@ extends Node
 ## Only these manufacturers can drop, empty means all. Narrowed for depth over breadth.
 ## A part also needs the profile to have unlocked its manufacturer (`LootGen.can_appear`).
 ## Why: docs/why/Database.md#loot-pool-gate
-const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"thalpyr", &"probate"]
+const ACTIVE_MANUFACTURERS: Array[StringName] = [&"graevor", &"pyrath", &"orvaken"]
 
 var manufacturers: Dictionary = {}      ## StringName -> ManufacturerData
 var modules: Dictionary = {}            ## StringName -> ModuleData (templates)
@@ -32,20 +32,37 @@ const GENERIC_STOCK: Array[StringName] = [
 ## Common or Uncommon, never Rare: melt value is indexed by rarity, so a rare gun was free money.
 ## Why: docs/why/Database.md#starter-weapon
 const STARTER_WEAPON: Dictionary = {
-	&"korvan": &"kh20",
-	&"thalpyr": &"emberlance",
-	&"probate": &"breaker",
-	&"redline": &"needle",
-	&"cygnet": &"dronebay",
-	&"verity": &"markone",
-	&"calyx": &"barb",
+	&"graevor": &"kh20",
+	&"pyrath": &"emberlance",
+	&"orvaken": &"breaker",
+	&"rasken": &"needle",
+	&"heskard": &"dronebay",
+	&"elitaris": &"markone",
+	&"vitrene": &"barb",
 }
 
 ## The order the yard shows, and the unlock chain's (`Unlocks.CHAIN`); only the drawn are flown.
 ## Why: docs/why/Database.md#startable-manufacturers
 const STARTABLE: Array[StringName] = [
-	&"korvan", &"thalpyr", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
+	&"graevor", &"pyrath", &"orvaken", &"rasken", &"heskard", &"elitaris", &"vitrene",
 ]
+
+## The manufacturers' ids before their names changed (Jon, Dec 9 to 12), and theirs now: a save, a flight
+## record or a job naming an old one loads as the new one. Why: docs/why/SaveGame.md#old-manufacturer-ids
+const OLD_IDS: Dictionary = {
+	&"korvan": &"graevor", &"solari": &"pyrath", &"thalpyr": &"pyrath", &"probate": &"orvaken",
+	&"redline": &"rasken", &"cygnet": &"heskard", &"verity": &"elitaris", &"calyx": &"vitrene",
+}
+
+## `raw` as today's id: an old manufacturer id, alone or as an id's first part (`korvan_cold_iron`), renamed.
+static func current_id(raw: Variant) -> StringName:
+	var id := StringName(str(raw))
+	if OLD_IDS.has(id):
+		return OLD_IDS[id]
+	var head := String(id).get_slice("_", 0)
+	if head != String(id) and OLD_IDS.has(StringName(head)):
+		return StringName(String(OLD_IDS[StringName(head)]) + String(id).substr(head.length()))
+	return id
 
 ## Branded weapon first, so a light frame drops generic parts before the one that names you.
 func starter_kit(manufacturer: StringName) -> Array:
@@ -68,19 +85,19 @@ func _seed_manufacturers() -> void:
 	var raw := [
 		# Steel on gunmetal and furnace on soot (Jon, Nov 20, his picks A and A): the two were one orange.
 		# Why: docs/why/Database.md#manufacturer-colour-options
-		[&"korvan", "Graevor Heavy Works", "It fires. Every time.", "#c3cad2", "#2e333a",
+		[&"graevor", "Graevor Heavy Works", "It fires. Every time.", "#c3cad2", "#2e333a",
 			"Cold-running navy guns and hot charge shots."],
-		[&"thalpyr", "Pyrath Foundry", "The line between reactor and weapon is philosophy.", "#ef9f27", "#201404",
+		[&"pyrath", "Pyrath Foundry", "The line between reactor and weapon is philosophy.", "#ef9f27", "#201404",
 			"Guns hit harder the hotter you run."],
-		[&"probate", "Orvaken Combine", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
+		[&"orvaken", "Orvaken Combine", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
 			"Heavy plate and scrap that pays well."],
-		[&"redline", "Velkett Industries", "Still flying? Then we did our job.", "#e24b4a", "#1c2127",
+		[&"rasken", "Rasken Industries", "Still flying? Then we did our job.", "#e24b4a", "#1c2127",
 			"Stealth parts, refits and contraband."],
-		[&"verity", "Elitaris Atelier", "Made once, made properly.", "#8a7340", "#e8e0cc",
+		[&"elitaris", "Elitaris Atelier", "Made once, made properly.", "#8a7340", "#e8e0cc",
 			"Rare, costly parts made to order."],
-		[&"cygnet", "Halvick Dynamics", "You are never alone.", "#58c8d8", "#16202e",
+		[&"heskard", "Heskard Dynamics", "You are never alone.", "#58c8d8", "#16202e",
 			"Drones that fight and intercept for you."],
-		[&"calyx", "Vitrene Biosystems", "Grown, not built.", "#3f8f6b", "#e2ece6",
+		[&"vitrene", "Vitrene Biosystems", "Grown, not built.", "#3f8f6b", "#e2ece6",
 			"Hulls that repair themselves and cards that change as you play."],
 	]
 	for r in raw:
@@ -99,22 +116,22 @@ func _seed_manufacturers() -> void:
 ## The yard's two lines on each made manufacturer, who they are and how they fight (Jon, Dec 7, idea G).
 ## Why: docs/why/YardBand.md#rest-band
 const LORE := {
-	&"korvan": ["A shipbuilder still using a dead navy's designs.", "Fights with plain cold guns and slow, heavy shots."],
-	&"thalpyr": ["A shipyard whose ships can burn their own hulls.", "Fights with guns that hit harder as the ship heats up."],
-	&"probate": ["All the old wreck buyers, joined into one company.", "Builds its ships from wrecks long lost to time."],
+	&"graevor": ["A shipbuilder still using a dead navy's designs.", "Fights with plain cold guns and slow, heavy shots."],
+	&"pyrath": ["A shipyard whose ships can burn their own hulls.", "Fights with guns that hit harder as the ship heats up."],
+	&"orvaken": ["All the old wreck buyers, joined into one company.", "Builds its ships from wrecks long lost to time."],
 }
 
 ## Kept out of the table above: paragraphs in positional array indices are unmergeable.
 ## Keyed by id so a missing entry is blank, not a shifted column.
 ## Why: docs/why/Database.md#manufacturer-backstory
 const BACKSTORY := {
-	&"korvan": "Graevor stamps parts to an old navy specification. The navy is gone, and its war ended two hundred years ago, but Graevor kept the jigs. It never designed a weapon of its own. The parts are not clever, and they still work.",
-	&"thalpyr": "Pyrath is a guild of thermal engineers. They lost an argument about safety margins and left to prove they were right. Their hulls take more heat than their crews can. The company line is that heat is only waste if you fail to aim it.",
-	&"probate": "Orvaken is nine breaker yards that stopped competing and joined up. It does not prospect, explore or build from raw stock. It follows other people's wrecks and files the claim first. Its hulls are made from ships that once had names.",
-	&"redline": "Velkett runs chop shops under a trademark. It registers no serials, honours no warranty, and has never been found at the address on its invoices. It sells speed and parts with no record. How legal that is depends on how closely your inspector looks.",
-	&"verity": "Elitaris has built fewer than four hundred hulls in two centuries, each made to order and signed. It does not mass produce, discount, or replace what it sold you. It will always repair it, at a price.",
-	&"cygnet": "Halvick's drone designers solved autonomy forty years ago and have not discussed it since. A Halvick ship is a hangar with an engine for the swarm to come back to. Pilots say the drones act before they are told. Halvick has never explained it.",
-	&"calyx": "Vitrene is a clinical, corporate biotech firm. Its hulls are grown to a specification, then trimmed, and they heal and adapt. Every contract has a clause about feeding a hull something it was not rated for. No customer has seen what happens.",
+	&"graevor": "Graevor stamps parts to an old navy specification. The navy is gone, and its war ended two hundred years ago, but Graevor kept the jigs. It never designed a weapon of its own. The parts are not clever, and they still work.",
+	&"pyrath": "Pyrath is a guild of thermal engineers. They lost an argument about safety margins and left to prove they were right. Their hulls take more heat than their crews can. The company line is that heat is only waste if you fail to aim it.",
+	&"orvaken": "Orvaken is nine breaker yards that stopped competing and joined up. It does not prospect, explore or build from raw stock. It follows other people's wrecks and files the claim first. Its hulls are made from ships that once had names.",
+	&"rasken": "Rasken runs chop shops under a trademark. It registers no serials, honours no warranty, and has never been found at the address on its invoices. It sells speed and parts with no record. How legal that is depends on how closely your inspector looks.",
+	&"elitaris": "Elitaris has built fewer than four hundred hulls in two centuries, each made to order and signed. It does not mass produce, discount, or replace what it sold you. It will always repair it, at a price.",
+	&"heskard": "Heskard's drone designers solved autonomy forty years ago and have not discussed it since. A Heskard ship is a hangar with an engine for the swarm to come back to. Pilots say the drones act before they are told. Heskard has never explained it.",
+	&"vitrene": "Vitrene is a clinical, corporate biotech firm. Its hulls are grown to a specification, then trimmed, and they heal and adapt. Every contract has a clause about feeding a hull something it was not rated for. No customer has seen what happens.",
 }
 
 ## Sixteen cards from three keywords, readable at a glance, not sixteen written sentences.
@@ -191,7 +208,7 @@ func manufacturer_name(id: StringName) -> String:
 		return "unbranded"
 	return (manufacturers[id] as ManufacturerData).name
 
-## The first word of a manufacturer's full name: 'Probate Salvage' is 'Probate'.
+## The first word of a manufacturer's full name: 'Orvaken Salvage' is 'Orvaken'.
 func short_name(full: String) -> String:
 	return full.split(" ")[0]
 
@@ -253,7 +270,7 @@ const SHARED := {
 	&"block":    {name = "Hold Fast", energy = 1, rarity = 0, block = 7},
 	&"vent":     {name = "Bleed Heat", energy = 1, rarity = 0, vent = 3},
 	&"reroute":  {name = "Reroute", energy = 1, rarity = 0, draw = 1},
-	# +2 and not +3, so Korvan's own Lock On has a reason to cost energy.
+	# +2 and not +3, so Graevor's own Lock On has a reason to cost energy.
 	# At +3 the free shared card made the Targeting Servo a worse Ranging Optics.
 	# Why: docs/why/Database.md#shared-cards
 	&"range":    {name = "Range", energy = 0, rarity = 0, lock_on = 2},
@@ -313,283 +330,283 @@ func _seed_modules() -> void:
 	const C5 := ModuleData.Rarity.EXOTIC
 	const C6 := ModuleData.Rarity.ARTIFACT
 
-	# --- Korvan: ballistics (cold, cheap, multi-hit) and ordnance (hot, charged)
+	# --- Graevor: ballistics (cold, cheap, multi-hit) and ordnance (hot, charged)
 	# One and one: an own card plus a plain shared one, so a starter is not two copies of a verb.
-	_module(&"kh20", "KH-20 Chatterbox", &"korvan", W, C0,
+	_module(&"kh20", "KH-20 Chatterbox", &"graevor", W, C0,
 		"An autocannon built to old navy plans.",
 		[{name = "Suppressing Fire", energy = 1, heat = 0, damage = 3, hits = 2, salvo = 2},
 			&"slug"])
-	_module(&"km4", "KM-4 Mass Driver", &"korvan", W, C0,
+	_module(&"km4", "KM-4 Mass Driver", &"graevor", W, C0,
 		"A navy coil gun from surplus stock.",
 		[{name = "Charged Slug", energy = 2, heat = 3, damage = 16, charge_turns = 1, copies = 1}])
 	# One and one: it granted the keyword card Brace twice, now shared Bolt On plus its own.
-	_module(&"plate", "Ablative Plate Welder", &"korvan", S, C0,
+	_module(&"plate", "Ablative Plate Welder", &"graevor", S, C0,
 		"Lays fresh armor over a damaged hull.",
 		[&"brace", {name = "Weld On", energy = 1, brace = 3, vent = 2}])
-	_module(&"coolant", "Coolant Flush Assembly", &"korvan", S, C0,
+	_module(&"coolant", "Coolant Flush Assembly", &"graevor", S, C0,
 		"A navy pump that empties hot lines fast.",
 		[{name = "Emergency Vent", energy = 0, vent = 4, draw = 1}, &"vent"])
-	_module(&"servo", "Targeting Servo", &"korvan", U, C0,
+	_module(&"servo", "Targeting Servo", &"graevor", U, C0,
 		"A motor that steadies a gun's aim.",
 		## Bore Sight and not Lock On: Lock on is the keyword, as with Brace and Bolt On.
 		[{name = "Bore Sight", energy = 1, lock_on = 6, copies = 1}])
-	_module(&"kh88", "KH-88 Jackhammer", &"korvan", W, C2,
+	_module(&"kh88", "KH-88 Jackhammer", &"graevor", W, C2,
 		"A navy gun with spinning barrels.",
 		[{name = "Full Auto", energy = 2, heat = 2, damage = 3, hits = 5, charge_turns = 1}, &"feed"])
-	_module(&"widow", "Widowmaker Siege Driver", &"korvan", W, C3,
+	_module(&"widow", "Widowmaker Siege Driver", &"graevor", W, C3,
 		"A navy gun made to crack station hulls.",
 		[{name = "Siege Round", energy = 3, heat = 6, damage = 60, charge_turns = 2, copies = 1}])
-	_module(&"reactive", "Reactive Plating Array", &"korvan", S, C4,
+	_module(&"reactive", "Reactive Plating Array", &"graevor", S, C4,
 		"Armor tiles that burst outward when hit.",
 		[{name = "Bulwark", energy = 2, heat = 1, brace = 8, feedback = 4},
 			{name = "Overwatch", energy = 2, brace = 4, feedback = 6, draw = 1}])
 
 	## Rarity buys a verb, not a number. The weapon spine is salvo.
 	## Other manufacturers' verbs stay out: borrowing one reads as that manufacturer.
-	## Why: docs/why/Database.md#korvan-ladder
+	## Why: docs/why/Database.md#graevor-ladder
 
 	# Ballistics, the middle rung. Between the Chatterbox's 6/10 and the
 	# Jackhammer's 15 a turn late, at the Chatterbox's one energy.
-	_module(&"kh40", "KH-40 Ripsaw", &"korvan", W, C1,
+	_module(&"kh40", "KH-40 Ripsaw", &"graevor", W, C1,
 		"Three barrels fed from one belt.",
 		[{name = "Ripple Fire", energy = 1, damage = 3, hits = 3, salvo = 2}, &"feed"])
 	# Top of the salvo spine: 3 energy, one copy, so it is a heavy's card by construction.
-	_module(&"kh500", "KH-500 Drumfire", &"korvan", W, C4,
+	_module(&"kh500", "KH-500 Drumfire", &"graevor", W, C4,
 		"A heavy belt-fed gun off a navy cruiser.",
 		[{name = "Drumfire", energy = 3, damage = 4, hits = 5, salvo = 4},
 			{name = "Walking Fire", energy = 2, damage = 3, hits = 6, salvo = 2}])
 
 	# Systems climb armour, and the verb (armour hitting back) only arrives at the top rung.
-	_module(&"sinkplate", "Heat Sink Plating", &"korvan", S, C1,
+	_module(&"sinkplate", "Heat Sink Plating", &"graevor", S, C1,
 		"Armor with copper fins that shed warmth.",
 		[{name = "Sink Plate", energy = 1, brace = 6, vent = 3}, &"brace"])
 	# Block decays and costs nothing, unlike armour: right for the turn a Mass Driver charges.
-	_module(&"braceframe", "Brace Frame", &"korvan", S, C2,
+	_module(&"braceframe", "Brace Frame", &"graevor", S, C2,
 		"Struts that lock the hull against a hit.",
 		[{name = "Dig In", energy = 1, block = 8, brace = 2},
 			{name = "Set Feet", energy = 1, block = 12, feedback = 3}])
-	_module(&"bulkhead", "Bulkhead Array", &"korvan", S, C3,
+	_module(&"bulkhead", "Bulkhead Array", &"graevor", S, C3,
 		"Thick navy walls inside a ship.",
 		[{name = "Bulkhead", energy = 1, heat = 2, brace = 12},
 			{name = "Compartment", energy = 2, brace = 9, block = 6}])
 
-	# Cheap lock-on rungs: Korvan undercuts Thalpyr's Flare Rack on heat, not on size.
-	_module(&"optics", "Ranging Optics", &"korvan", U, C1,
+	# Cheap lock-on rungs: Graevor undercuts Pyrath's Flare Rack on heat, not on size.
+	_module(&"optics", "Ranging Optics", &"graevor", U, C1,
 		"Cheap navy lenses for aiming guns.",
 		[{name = "Cold Read", energy = 0, lock_on = 4, vent = 1}, &"range"])
-	_module(&"coldsights", "Cold Sights", &"korvan", U, C2,
+	_module(&"coldsights", "Cold Sights", &"graevor", U, C2,
 		"A gunsight packed in chilled gel.",
 		[{name = "Cold Sights", energy = 1, vent = 3, lock_on = 4}, &"vent"])
 	# A free card for a turn you cannot attack, venting ordnance heat. Pairs with Brace Frame.
-	_module(&"standfast", "Standfast Rig", &"korvan", U, C3,
+	_module(&"standfast", "Standfast Rig", &"graevor", U, C3,
 		"Clamps that hold a ship still to fire.",
 		[{name = "Standfast", energy = 0, brace = 6, vent = 4}, &"block"])
 	# An engine, not a hammer: free, returns the energy, marks. Three heat a play is the brake.
-	_module(&"director", "KX-9 Fire Director", &"korvan", U, C4,
+	_module(&"director", "KX-9 Fire Director", &"graevor", U, C4,
 		"Navy gear that aims every gun for you.",
 		[{name = "Fire Director", energy = 0, heat = 3, lock_on = 5, energy_gain = 1}, &"range"])
 
-	# --- Thalpyr: heat as ammunition
-	_module(&"plasma", "Pyrath Plasma Lance", &"thalpyr", W, C1,
+	# --- Pyrath: heat as ammunition
+	_module(&"plasma", "Pyrath Plasma Lance", &"pyrath", W, C1,
 		"Fires a jet of burning gas.",
 		[{name = "Plasma Lance", energy = 1, heat = 3, damage = 2, hits = 2, heat_scale = 3, copies = 2}])
-	_module(&"ventcan", "Thermal Purge Cannon", &"thalpyr", W, C2,
+	_module(&"ventcan", "Thermal Purge Cannon", &"pyrath", W, C2,
 		"A gun that fires the ship's own heat.",
 		[{name = "Thermal Purge", energy = 1, damage_equals_heat = true, vent_all = true, copies = 1}])
-	_module(&"overdrive", "Overdrive Coils", &"thalpyr", S, C1,
+	_module(&"overdrive", "Overdrive Coils", &"pyrath", S, C1,
 		"Pushes the reactor past its rated output.",
 		# ONE AND ONE (catalogue §3: a 2-cell uncommon may not be a pair). The
-		# second is the same trade at half size, Thalpyr's own verb, so its own card.
+		# second is the same trade at half size, Pyrath's own verb, so its own card.
 		[{name = "Overdrive", energy = 0, heat = 4, energy_gain = 2},
 			{name = "Open the Throttle", energy = 0, heat = 2, energy_gain = 1}])
-	_module(&"shroud", "Pyrath Heat Shroud", &"thalpyr", S, C2,
+	_module(&"shroud", "Pyrath Heat Shroud", &"pyrath", S, C2,
 		"A skin that hardens as it warms.",
-		# ONE AND ONE. A plain Thalpyr plate would be Bolt On in Thalpyr colours, so
+		# ONE AND ONE. A plain Pyrath plate would be Bolt On in Pyrath colours, so
 		# it is Bolt On (catalogue §6, Jon, Oct 15).
 		[{name = "Shroud", energy = 1, brace_from_heat = true}, &"brace"])
-	## Thalpyr had no utility, so no kit. Korvan's servo read hot: a better mark paid in heat.
-	_module(&"flare", "Pyrath Flare Rack", &"thalpyr", U, C1,
+	## Pyrath had no utility, so no kit. Graevor's servo read hot: a better mark paid in heat.
+	_module(&"flare", "Pyrath Flare Rack", &"pyrath", U, C1,
 		"Burning charges that light up a target.",
 		[{name = "Flare", energy = 1, heat = 2, lock_on = 6}, &"range"])
 
-	# Rest of the Thalpyr line (Jon, Oct 15): every attack costs or reads heat, every vent buys.
-	# Held by HoldTest `_thalpyr_runs_hot` and `_thalpyr_heat_not_waste`.
-	# Why: docs/why/Database.md#thalpyr-line
-	_module(&"emberlance", "Ember Lance", &"thalpyr", W, C0,
+	# Rest of the Pyrath line (Jon, Oct 15): every attack costs or reads heat, every vent buys.
+	# Held by HoldTest `_pyrath_runs_hot` and `_pyrath_heat_not_waste`.
+	# Why: docs/why/Database.md#pyrath-line
+	_module(&"emberlance", "Ember Lance", &"pyrath", W, C0,
 		"The first gun every forge hand gets.",
 		[{name = "Glowshot", energy = 1, heat = 2, damage = 4, heat_scale = 4},
 			{name = "Kindle", energy = 0, heat = 3, damage = 2, heat_scale = 3}])
 	# The multi-hit lane: heat scaling adds per hit.
 	# Sparkfall is the first Flashpoint card a player meets.
-	_module(&"sparkthrower", "Spark Thrower", &"thalpyr", W, C1,
+	_module(&"sparkthrower", "Spark Thrower", &"pyrath", W, C1,
 		"Sprays molten waste from the reactor.",
 		[{name = "Spatter", energy = 1, heat = 3, damage = 2, hits = 3, heat_scale = 6},
 			{name = "Sparkfall", energy = 1, heat = 2, damage = 4, hits = 2, flashpoint = 2}])
 	# Charge plus heat scaling: the shot reads your heat when it fires, so every
 	# hot card played while it charges makes it bigger. Long Noon reads all of it.
-	_module(&"sunspot", "Sunspot Mortar", &"thalpyr", W, C2,
+	_module(&"sunspot", "Sunspot Mortar", &"pyrath", W, C2,
 		"Lobs a slow shell of hot slag.",
 		[{name = "Sunspot", energy = 2, heat = 4, damage = 12, heat_scale = 2, charge_turns = 1},
 			{name = "Long Noon", energy = 3, heat = 6, damage = 12, heat_scale = 1, charge_turns = 2}])
 	# The Flashpoint gun: it pays on the card that takes you over the cap.
-	# Vent back before the turn ends, or the burn is whole (on a Thalpyr hull, Meltdown burns the foes too).
-	_module(&"overpressure", "Overpressure Cannon", &"thalpyr", W, C3,
+	# Vent back before the turn ends, or the burn is whole (on a Pyrath hull, Meltdown burns the foes too).
+	_module(&"overpressure", "Overpressure Cannon", &"pyrath", W, C3,
 		"A gun that fires past its safety margin.",
 		[{name = "Overpressure", energy = 2, heat = 5, damage = 9, hits = 2, flashpoint = 5},
 			{name = "Flashover", energy = 1, heat = 6, damage = 8, flashpoint = 8}])
 	# Capstone, four across. Sunburst is the once-a-fight peak, not 'Nova' (the heavy hull).
-	_module(&"heliostat", "Heliostat Lance", &"thalpyr", W, C4,
+	_module(&"heliostat", "Heliostat Lance", &"pyrath", W, C4,
 		"A mirror once aimed at a dead star.",
 		[{name = "Noon Lance", energy = 3, heat = 6, damage = 10, heat_scale = 1},
 			{name = "Sunburst", energy = 3, heat = 8, damage = 4, hits = 3, heat_scale = 2,
 				self_decommission = true}])
 
 	# Systems: plate that feeds the guns, and an engine paid in heat.
-	_module(&"firebrick", "Firebrick Lining", &"thalpyr", S, C0,
+	_module(&"firebrick", "Firebrick Lining", &"pyrath", S, C0,
 		"Heat-proof tiles from a smelting floor.",
 		[{name = "Firebrick", energy = 1, heat = 2, brace = 6, copies = 2}])
-	_module(&"bellows", "Bellows Pump", &"thalpyr", S, C0,
+	_module(&"bellows", "Bellows Pump", &"pyrath", S, C0,
 		"Blows air to make a furnace burn hotter.",
 		[{name = "Bellows", energy = 0, heat = 3, draw = 1, copies = 2}])
-	# Thalpyr's only block: for the turn a Sunspot is charging.
-	_module(&"heathaze", "Heat Haze Projector", &"thalpyr", S, C1,
+	# Pyrath's only block: for the turn a Sunspot is charging.
+	_module(&"heathaze", "Heat Haze Projector", &"pyrath", S, C1,
 		"A shimmer around the hull that spoils aim.",
 		[{name = "Heat Haze", energy = 1, heat = 2, block = 9},
 			{name = "Shimmer", energy = 0, heat = 3, block = 3, block_heat_scale = 4}])
-	_module(&"heatbank", "Heat Bank", &"thalpyr", S, C2,
+	_module(&"heatbank", "Heat Bank", &"pyrath", S, C2,
 		"Stores warmth in a block of salt.",
 		[{name = "Bank the Fire", energy = 2, brace = 6, brace_from_heat = true},
 			{name = "Draw Down", energy = 1, vent = 8, draw = 1, energy_gain = 1}])
-	_module(&"starfurnace", "Star Furnace", &"thalpyr", S, C3,
+	_module(&"starfurnace", "Star Furnace", &"pyrath", S, C3,
 		"A large smelter built into the hull.",
 		[{name = "Stoke", energy = 0, heat = 5, draw = 2, energy_gain = 2},
 			{name = "Forced Draft", energy = 1, heat = 4, draw = 3}])
 	# Both read the gauge before their own heat lands. (Not "Prominence": that
 	# is the medium hull's name.)
-	_module(&"sunheart", "Sunheart Core", &"thalpyr", S, C4,
+	_module(&"sunheart", "Sunheart Core", &"pyrath", S, C4,
 		"The main reactor of a forge hull.",
 		[{name = "Corona", energy = 1, heat = 3, brace_from_heat = true, feedback = 5},
 			{name = "Photosphere", energy = 2, heat = 4, damage_equals_heat = true,
 				brace_from_heat = true}])
-	# The Thalpyr answer to junk: burn the card and keep the warmth.
-	_module(&"crucible", "Smelting Crucible", &"thalpyr", S, C3,
+	# The Pyrath answer to junk: burn the card and keep the warmth.
+	_module(&"crucible", "Smelting Crucible", &"pyrath", S, C3,
 		"A pot that melts spare parts for fuel.",
 		[{name = "Melt Down", energy = 1, heat = 4, decommission = 2, energy_gain = 1},
 			{name = "Render", energy = 0, heat = 3, brace = 6, decommission = 1}])
 
 	# Utility.
-	_module(&"heliograph", "Heliograph", &"thalpyr", U, C0,
+	_module(&"heliograph", "Heliograph", &"pyrath", U, C0,
 		"A polished plate for signals and aim.",
 		[{name = "Glint", energy = 0, heat = 2, lock_on = 3, copies = 2}])
-	_module(&"incinerator", "Incinerator Hatch", &"thalpyr", U, C0,
+	_module(&"incinerator", "Incinerator Hatch", &"pyrath", U, C0,
 		"Burns spare parts in a furnace.",
 		[{name = "Incinerate", energy = 0, heat = 3, decommission = 1, draw = 1, copies = 2}])
 	# Venting aimed at the enemy: damage resolves before the vent, so Backdraft
 	# hits for the heat it is about to shed.
-	_module(&"bleedvalve", "Bleed Valve", &"thalpyr", U, C1,
+	_module(&"bleedvalve", "Bleed Valve", &"pyrath", U, C1,
 		"Lets off heat toward the enemy.",
 		[{name = "Backdraft", energy = 1, damage = 3, heat_scale = 2, vent = 4},
 			{name = "Pressure Drop", energy = 0, block = 4, vent = 2}])
 	# A radiator pointed at the enemy. Radiate hits for your heat and sheds 6, so
 	# unlike Thermal Purge it leaves you warm enough to keep going.
-	_module(&"radiatorsail", "Radiator Sail", &"thalpyr", U, C2,
+	_module(&"radiatorsail", "Radiator Sail", &"pyrath", U, C2,
 		"A wide fin that throws heat outward.",
 		[{name = "Radiate", energy = 2, damage_equals_heat = true, vent = 6, draw = 1},
 			{name = "Luff", energy = 1, vent = 3, draw = 2}])
-	_module(&"annealer", "Annealing Lamp", &"thalpyr", U, C3,
+	_module(&"annealer", "Annealing Lamp", &"pyrath", U, C3,
 		"A hot light that toughens metal plate.",
 		[{name = "Anneal", energy = 1, heat = 3, brace = 6, heal = 2, heal_scale = 3},
 			{name = "Temper", energy = 1, heat = 2, brace = 5, draw = 1}])
 	# The engine capstone: one enormous turn a fight.
-	_module(&"mirrorarray", "Solstice Mirror Array", &"thalpyr", U, C4,
+	_module(&"mirrorarray", "Solstice Mirror Array", &"pyrath", U, C4,
 		"Small reflectors, each one set by hand.",
 		[{name = "Solstice", energy = 0, heat = 8, draw = 2, energy_gain = 3, self_decommission = true},
 			{name = "Backfire", energy = 2, heat = 3, damage_equals_heat = true, energy_gain = 1}])
 
-	# --- Redline: evasion, refit, contraband
-	_module(&"chaff", "Chaff Launcher", &"redline", U, C0,
+	# --- Rasken: evasion, refit, contraband
+	_module(&"chaff", "Chaff Launcher", &"rasken", U, C0,
 		"Fires clouds of foil to fool sensors.",
 		[{name = "Chaff", energy = 1, block = 6, copies = 2}])
-	_module(&"juryrig", "Jury-Rig Kit", &"redline", S, C1,
+	_module(&"juryrig", "Jury-Rig Kit", &"rasken", S, C1,
 		"Spare parts and wire for quick fixes.",
 		[{name = "Jury-Rig", energy = 0, draw = 2, copies = 2}])
-	_module(&"ghost", "Ghost Drive", &"redline", U, C2,
+	_module(&"ghost", "Ghost Drive", &"rasken", U, C2,
 		"Hides the ship's signal for a moment.",
 		[{name = "Slip", energy = 1, negate_next = true, copies = 1}])
-	_module(&"needle", "Velkett Needle Gun", &"redline", W, C1,
+	_module(&"needle", "Rasken Needle Gun", &"rasken", W, C1,
 		"A small weapon with the serial filed off.",
 		[{name = "Needle", energy = 1, damage = 6, draw = 1, copies = 2}])
 
-	# --- Cygnet: drones
-	_module(&"dronebay", "Halvick Drone Bay", &"cygnet", W, C1,
+	# --- Heskard: drones
+	_module(&"dronebay", "Heskard Drone Bay", &"heskard", W, C1,
 		"Launches small attack craft that fly themselves.",
 		[{name = "Sortie", energy = 1, drone_damage = 3, copies = 2}])
-	_module(&"wasp", "Shield Wasp Cradle", &"cygnet", S, C1,
+	_module(&"wasp", "Shield Wasp Cradle", &"heskard", S, C1,
 		"Holds a small craft that blocks fire.",
 		[{name = "Wasp Screen", energy = 1, drone_brace = 3, copies = 2}])
-	_module(&"evoke", "Evoke Node", &"cygnet", U, C2,
+	_module(&"evoke", "Evoke Node", &"heskard", U, C2,
 		"Sends the whole swarm in at once.",
 		[{name = "Rouse", energy = 1, evoke = 7, copies = 1}])
 
-	# --- Verity: precision
-	# Issued weapon hits harder per card: Verity grants one fewer card, so it is the only copy.
-	_module(&"markone", "Elitaris Mark I", &"verity", W, C0,
+	# --- Elitaris: precision
+	# Issued weapon hits harder per card: Elitaris grants one fewer card, so it is the only copy.
+	_module(&"markone", "Elitaris Mark I", &"elitaris", W, C0,
 		"The ateliers' cheapest gun.",
 		[{name = "Sidearm", energy = 1, damage = 7, copies = 2}])
-	_module(&"rail", "Aurelian Rail", &"verity", W, C2,
+	_module(&"rail", "Aurelian Rail", &"elitaris", W, C2,
 		"A coil gun built and signed by hand.",
 		[{name = "Precise Shot", energy = 1, heat = 1, damage = 9, draw = 1, copies = 2}])
-	_module(&"auspex", "Auspex Array", &"verity", U, C1,
+	_module(&"auspex", "Auspex Array", &"elitaris", U, C1,
 		"A fine sensor that reads far ahead.",
-		## Draw three, throw one: a filter, so it is not the same card as Redline's Jury-Rig.
-		## Why: docs/why/Database.md#verity-cards
+		## Draw three, throw one: a filter, so it is not the same card as Rasken's Jury-Rig.
+		## Why: docs/why/Database.md#elitaris-cards
 		[{name = "Foresight", energy = 0, draw = 3, discard = 1, copies = 2}])
-	_module(&"verity", "Elitaris Deflector", &"verity", S, C3,
+	_module(&"elitaris", "Elitaris Deflector", &"elitaris", S, C3,
 		"A field that pushes shots aside.",
 		[{name = "Deflect", energy = 1, block = 12, copies = 2}])
 
-	# --- Calyx: regrowth and adaptation
-	_module(&"weave", "Vital Weave", &"calyx", S, C1,
+	# --- Vitrene: regrowth and adaptation
+	_module(&"weave", "Vital Weave", &"vitrene", S, C1,
 		"Living fibers that knit the hull back.",
 		[{name = "Knit", energy = 1, heal = 5, copies = 2}])
-	## Trimmed from 5/heal 2: sustain made Calyx the strongest of seven at every weight.
+	## Trimmed from 5/heal 2: sustain made Vitrene the strongest of seven at every weight.
 	## The old death figures were re-measured 2026-10-17: use the current ones.
-	## Why: docs/why/Database.md#calyx-balance
-	_module(&"barb", "Vitrene Barb", &"calyx", W, C0,
+	## Why: docs/why/Database.md#vitrene-balance
+	_module(&"barb", "Vitrene Barb", &"vitrene", W, C0,
 		"A grown spike that feeds as it cuts.",
 		[{name = "Barb", energy = 1, damage = 4, heal = 1, copies = 2}])
-	_module(&"nodule", "Adaptive Nodule", &"calyx", W, C2,
+	_module(&"nodule", "Adaptive Nodule", &"vitrene", W, C2,
 		"A grown lump that learns how you fight.",
 		[{name = "Adapt", energy = 1, damage = 5, adapt = 2, copies = 2}])
-	_module(&"sporevent", "Vitrene Spore Vent", &"calyx", U, C2,
+	_module(&"sporevent", "Vitrene Spore Vent", &"vitrene", U, C2,
 		"Grown coolant from a living hull.",
 		[{name = "Bloom", energy = 0, vent = 6, heal = 3, copies = 1}])
 
 	# --- Repair, one way per manufacturer
 	# All seven can repair, each paid in its own currency, as lifelines scaled on hull missing.
-	# Calyx stays flat and gets nothing here: it is already the sustain manufacturer.
+	# Vitrene stays flat and gets nothing here: it is already the sustain manufacturer.
 	# Why: docs/why/Database.md#repair-cards
-	_module(&"weldkit", "Field Weld Kit", &"korvan", U, C1,
+	_module(&"weldkit", "Field Weld Kit", &"graevor", U, C1,
 		"Surplus rods and a torch for repairs.",
 		[{name = "Field Weld", energy = 1, heal = 3, heal_scale = 3}, &"patch"])
 	## Heat as the torch: the hotter you run, the more it seals (Nov 16, 4A), and it adds heat.
-	_module(&"cautery", "Cauterising Torch", &"thalpyr", S, C2,
+	_module(&"cautery", "Cauterising Torch", &"pyrath", S, C2,
 		"A flame that seals breaches in the hull.",
 		[{name = "Cauterise", energy = 1, heat = 4, heal = 2, heal_heat_scale = 2}, &"patch"])
 	## Spends scrap for hull mid-fight: card, energy and scrap are its price (Jon, Dec 1).
-	_module(&"reclaim", "Hull Reclamation Rig", &"probate", S, C1,
+	_module(&"reclaim", "Hull Reclamation Rig", &"orvaken", S, C1,
 		"Rebuilds a frame out of salvaged parts.",
 		[{name = "Reclaim", energy = 1, scrap_cost = 4, heal = 6, heal_scale = 3}, &"patch"])
 	## Cheap and free and replaces itself, so it costs a card slot, not a turn.
-	_module(&"bodge", "Bodge Kit", &"redline", U, C0,
+	_module(&"bodge", "Bodge Kit", &"rasken", U, C0,
 		"Foam and tape for quick hull repairs.",
 		[{name = "Bodge", energy = 0, heal = 1, heal_scale = 5, draw = 1, copies = 2}])
 	## The warranty as a card. See `docs/lore.md` section 3.
-	_module(&"perpetuity", "Perpetuity Clause", &"verity", S, C3,
+	_module(&"perpetuity", "Perpetuity Clause", &"elitaris", S, C3,
 		"A repair contract from the ateliers.",
 		[{name = "Perpetuity", energy = 2, heal = 4, heal_scale = 3, copies = 1}])
-	## Two small welds, worse than Knit per card and per energy: Cygnet repairs as it fights.
-	_module(&"menders", "Mender Swarm", &"cygnet", S, C2,
+	## Two small welds, worse than Knit per card and per energy: Heskard repairs as it fights.
+	_module(&"menders", "Mender Swarm", &"heskard", S, C2,
 		"Tiny drones that patch the hull.",
 		## A swarm that stays: it patches and screens, so it is not the yard's Patch to the decimal.
 		[{name = "Mend", energy = 1, heal = 2, heal_scale = 6, drone_brace = 2,
@@ -621,10 +638,10 @@ func _seed_modules() -> void:
 	_module(&"scuttle", "Scuttle Chute", &"", U, C0,
 		"A hatch that opens to space.",
 		[&"scuttle", &"sort"])
-	_module(&"sortrig", "Sorting Rig", &"redline", U, C2,
+	_module(&"sortrig", "Sorting Rig", &"rasken", U, C2,
 		"A rack that picks good parts from scrap.",
 		[{name = "Cull", energy = 1, rarity = 2, discard = 2, draw = 2}, &"sort"])
-	_module(&"blowout", "Blowout Panel", &"korvan", S, C2,
+	_module(&"blowout", "Blowout Panel", &"graevor", S, C2,
 		"Breaks open to vent a fire outside.",
 		[{name = "Blow Out", energy = 1, discard_hand = true, draw = 3}, &"sort"])
 
@@ -667,27 +684,27 @@ func _seed_modules() -> void:
 		[&"patch"])
 
 
-	# --- Korvan: the top of the thermal and sensor ladders, and brass on the deck
+	# --- Graevor: the top of the thermal and sensor ladders, and brass on the deck
 	# The ladder had holes: thermal stopped at +2, sensors skipped it. No part, no rung.
 	# Why: docs/why/Database.md#attribute-ladder-gaps
-	_module(&"cryobat", "Cryogenic Battery", &"korvan", S, C4,
+	_module(&"cryobat", "Cryogenic Battery", &"graevor", S, C4,
 		"A tank of frozen gas for cooling guns.",
 		[{name = "Cold Store", energy = 1, vent = 6, brace = 8},
 			{name = "Dead Cold", energy = 2, vent_all = true, brace = 12}])
-	_module(&"gunnery", "Gunnery Table", &"korvan", U, C3,
+	_module(&"gunnery", "Gunnery Table", &"graevor", U, C3,
 		"Firing charts worked out before the fight.",
 		[{name = "Fire Solution", energy = 0, lock_on = 8, draw = 1},
 			{name = "Range Card", energy = 1, damage = 7, lock_on = 3}])
-	# Three discard parts: the verb had four cards in the catalogue, two of them Redline's.
-	_module(&"brass", "Brass Catcher", &"korvan", U, C1,
+	# Three discard parts: the verb had four cards in the catalogue, two of them Rasken's.
+	_module(&"brass", "Brass Catcher", &"graevor", U, C1,
 		"A bin for spent shell casings.",
 		[{name = "Clear the Breech", energy = 0, discard = 2, damage = 6}, &"sort"])
-	_module(&"hoist", "Ammunition Hoist", &"korvan", S, C2,
+	_module(&"hoist", "Ammunition Hoist", &"graevor", S, C2,
 		"A lift that brings shells up from below.",
 		[{name = "Rack and Load", energy = 1, discard = 1, damage = 4, hits = 2,
 			salvo = 2},
 			{name = "Spent Brass", energy = 0, discard = 1, energy_gain = 1}])
-	_module(&"gantry", "Loading Gantry", &"korvan", S, C1,
+	_module(&"gantry", "Loading Gantry", &"graevor", S, C1,
 		"A chain and rail that feed the guns.",
 		[{name = "Chain Feed", energy = 1, salvo = 3, draw = 1}, &"feed"])
 
@@ -716,25 +733,25 @@ func _seed_modules() -> void:
 	_module(&"buscoupling", "Bus Coupling", &"", S, C0,
 		"A second line to the same reactor.",
 		[{name = "Shunt", energy = 1, vent = 2, draw = 1}, &"reroute"])
-	_module(&"foundrybus", "Furnace Bus", &"thalpyr", S, C2,
+	_module(&"foundrybus", "Furnace Bus", &"pyrath", S, C2,
 		"Hot power lines with their covers off.",
 		[{name = "Cold Start", energy = 0, vent = 4, energy_gain = 1}, &"vent"])
-	_module(&"trunkline", "Salvaged Trunk Line", &"probate", S, C1,
+	_module(&"trunkline", "Salvaged Trunk Line", &"orvaken", S, C1,
 		"Main cable taken from a scrapped ship.",
 		[{name = "Cannibalise", energy = 1, decommission = 1, brace = 6},
 			{name = "Scrap Line", energy = 0, scrap_cost = 2, energy_gain = 1, draw = 1}])
-	_module(&"jumper", "Jumper Cable", &"redline", U, C1,
+	_module(&"jumper", "Jumper Cable", &"rasken", U, C1,
 		"Spare wire that shares power between systems.",
 		[{name = "Crossfeed", energy = 1, heat = 2, damage = 4, draw = 2}, &"reroute"])
-	_module(&"mainbus", "Main Bus Armature", &"korvan", S, C2,
+	_module(&"mainbus", "Main Bus Armature", &"graevor", S, C2,
 		"Heavy navy power cable.",
 		[{name = "Hard Line", energy = 0, brace = 5, block = 4},
 			{name = "Standing Load", energy = 2, brace = 12}])
 
-	# --- Probate, 23 of its 25 parts (Reclaim and the Trunk Line are above), last: a shared card counts
+	# --- Orvaken, 23 of its 25 parts (Reclaim and the Trunk Line are above), last: a shared card counts
 	# for the first manufacturer in the table (`-- content`), so the Scuttle Chute keeps Sort for the yard.
-	_seed_probate_kit()
-	_seed_probate_guns()
+	_seed_orvaken_kit()
+	_seed_orvaken_guns()
 
 	for id in GENERIC_STOCK:
 		(modules[id] as ModuleData).starter_only = true
@@ -742,10 +759,10 @@ func _seed_modules() -> void:
 	_seed_module_passives()
 	_seed_module_sizes()
 
-## Probate's systems and utilities: scrap. Every attack Cuts, reads the pile or spends it (the Nov 30
+## Orvaken's systems and utilities: scrap. Every attack Cuts, reads the pile or spends it (the Nov 30
 ## parts page, Dec 3 picks). On a 1-2 cell part the first card is at its grade, the second one below.
-## Why: docs/why/Database.md#probate-parts
-func _seed_probate_kit() -> void:
+## Why: docs/why/Database.md#orvaken-parts
+func _seed_orvaken_kit() -> void:
 	const S := ModuleData.Slot.SYSTEM
 	const U := ModuleData.Slot.UTILITY
 	const C0 := ModuleData.Rarity.COMMON
@@ -753,100 +770,100 @@ func _seed_probate_kit() -> void:
 	const C2 := ModuleData.Rarity.RARE
 	const C3 := ModuleData.Rarity.EPIC
 	const C4 := ModuleData.Rarity.LEGENDARY
-	_module(&"claw", "Salvage Claw", &"probate", U, C0,
+	_module(&"claw", "Salvage Claw", &"orvaken", U, C0,
 		"A grabber that tears plate off live ships.",
 		[{name = "Strip Mine", energy = 1, damage = 4, cut = true, draw = 1, copies = 2}])
-	_module(&"slag", "Slag Armor Kit", &"probate", S, C1,
+	_module(&"slag", "Slag Armor Kit", &"orvaken", S, C1,
 		"Rough plate made from melted wrecks.",
 		[{name = "Slag Plate", energy = 1, brace = 5, pile_brace = 6, copies = 2}])
-	_module(&"refinery", "Field Refinery", &"probate", U, C2,
+	_module(&"refinery", "Field Refinery", &"orvaken", U, C2,
 		"A press that turns scrap into armor.",
 		[{name = "Smelt", energy = 1, scrap_cost = 4, brace = 12}, {name = "Pour Slag", energy = 1, scrap_cost = 3, damage = 4, hits = 3}])
-	_module(&"cage", "Scrap Cage", &"probate", S, C0,
+	_module(&"cage", "Scrap Cage", &"orvaken", S, C0,
 		"Baled wreckage strapped to the outer hull.",
 		[{name = "Baled Plate", energy = 1, block = 4, pile_block = 5}, &"brace"])
-	_module(&"radiator", "Donor Radiator", &"probate", S, C2,
+	_module(&"radiator", "Donor Radiator", &"orvaken", S, C2,
 		"Cooling fins taken off a hotter ship.",
 		[{name = "Borrowed Cold", energy = 1, vent = 8, block = 5},
 			{name = "Bleed the Lines", energy = 0, vent = 3, discard = 1, draw = 1}])
-	_module(&"nameplate", "Name-Plate Armor", &"probate", S, C2,
+	_module(&"nameplate", "Name-Plate Armor", &"orvaken", S, C2,
 		"Panels cut from the bows of old ships.",
 		[{name = "Pile It On", energy = 1, scrap_spend = 8, spend_brace = 2},
 			{name = "Old Names", energy = 1, brace = 6, block = 6}])
-	_module(&"donorbulkhead", "Donor Bulkhead", &"probate", S, C3,
+	_module(&"donorbulkhead", "Donor Bulkhead", &"orvaken", S, C3,
 		"A wall cut whole out of a liner.",
 		[{name = "Shut the Doors", energy = 2, brace = 12, block = 8},
 			{name = "Gut the Deck", energy = 1, decommission = 2, brace = 12}])
-	_module(&"press", "Scrap Press", &"probate", S, C3,
+	_module(&"press", "Scrap Press", &"orvaken", S, C3,
 		"Crushes loose wreckage down into bales.",
 		[{name = "Compact", energy = 0, scrap_cost = 6, energy_gain = 2, draw = 2},
 			{name = "Bale Out", energy = 1, decommission = 1, draw = 2, energy_gain = 1}])
-	_module(&"grave", "Grave Hull", &"probate", S, C4,
+	_module(&"grave", "Grave Hull", &"orvaken", S, C4,
 		"A whole dead ship, worn as armor.",
 		[{name = "Packed Hold", energy = 2, pile_brace = 2, pile_cap = 25},
 			{name = "Scrap Wall", energy = 1, scrap_cost = 6, block = 12, draw = 2}])
-	_module(&"chute", "Scrap Chute", &"probate", U, C0,
+	_module(&"chute", "Scrap Chute", &"orvaken", U, C0,
 		"A drop pipe that sorts junk from salvage.",
 		[{name = "Part Out", energy = 0, decommission = 1, scrap_gain = 2}, &"sort"])
-	_module(&"seam", "Seam Finder", &"probate", U, C1,
+	_module(&"seam", "Seam Finder", &"orvaken", U, C1,
 		"A probe that traces old weld lines.",
 		[{name = "Mark the Seams", energy = 0, cut_more = 1, draw = 1},
 			{name = "Chip Away", energy = 0, damage = 2, cut = true}])
-	_module(&"winch", "Cargo Winch", &"probate", U, C1,
+	_module(&"winch", "Cargo Winch", &"orvaken", U, C1,
 		"A grapple on a long steel cable.",
 		[{name = "Haul In", energy = 1, damage = 3, cut = true, draw = 2},
 			{name = "Tow Line", energy = 1, block = 5, draw = 1}])
-	_module(&"loom", "Adapter Loom", &"probate", U, C1,
+	_module(&"loom", "Adapter Loom", &"orvaken", U, C1,
 		"Spliced cable that joins mismatched parts.",
 		[{name = "Make It Fit", energy = 0, vent = 3, draw = 2},
 			{name = "Cold Shoulder", energy = 1, vent = 3, block = 5}])
-	_module(&"scanner", "Wreck Scanner", &"probate", U, C2,
+	_module(&"scanner", "Wreck Scanner", &"orvaken", U, C2,
 		"A dish that reads what a derelict holds.",
 		[{name = "Survey the Wreck", energy = 0, draw = 2, cut_more = 1},
 			{name = "Sound the Hull", energy = 0, damage = 3, cut = true, draw = 1}])
-	_module(&"transponder", "Salvage Beacon", &"probate", U, C3,
+	_module(&"transponder", "Salvage Beacon", &"orvaken", U, C3,
 		"Tells every hauler this wreck is taken.",
 		[{name = "Dibs", energy = 1, damage = 6, cut = true, cut_more_fight = 1, self_decommission = true},
 			{name = "Odds and Ends", energy = 1, draw = 2, scrap_gain = 2, self_decommission = true}])
-	_module(&"seal", "Cash-Out Seal", &"probate", U, C4,
+	_module(&"seal", "Cash-Out Seal", &"orvaken", U, C4,
 		"The stamp that turns a haul into pay.",
 		[{name = "Cash Out", energy = 0, scrap_cost = 10, energy_gain = 3, draw = 3, self_decommission = true},
 			{name = "Easy Pickings", energy = 0, draw = 2, cut_more = 2}])
 
 
-## Probate's seven guns. The Breaker Torch to the Keel Saw are the Dec 3 build (plan step 5).
-## Why: docs/why/Database.md#probate-parts
-func _seed_probate_guns() -> void:
+## Orvaken's seven guns. The Breaker Torch to the Keel Saw are the Dec 3 build (plan step 5).
+## Why: docs/why/Database.md#orvaken-parts
+func _seed_orvaken_guns() -> void:
 	const W := ModuleData.Slot.WEAPON
 	const C0 := ModuleData.Rarity.COMMON
 	const C1 := ModuleData.Rarity.UNCOMMON
 	const C2 := ModuleData.Rarity.RARE
 	const C3 := ModuleData.Rarity.EPIC
 	const C4 := ModuleData.Rarity.LEGENDARY
-	_module(&"ripper", "Tear-Down Rig", &"probate", W, C2,
+	_module(&"ripper", "Tear-Down Rig", &"orvaken", W, C2,
 		"Breaker yard tools mounted for combat.",
 		[{name = "Tear Down", energy = 2, damage = 6, hits = 3, cut = true, copies = 2}])
 	## Issued weapon. See STARTER_WEAPON for why these three exist.
-	_module(&"breaker", "Breaker Cannon", &"probate", W, C0,
+	_module(&"breaker", "Breaker Cannon", &"orvaken", W, C0,
 		"A gun that cuts ships into salvage.",
 		[{name = "Break Down", energy = 1, damage = 5, cut = true}, {name = "Shear", energy = 1, damage = 2, hits = 3, cut = true}])
-	_module(&"breakertorch", "Breaker Torch", &"probate", W, C0,
+	_module(&"breakertorch", "Breaker Torch", &"orvaken", W, C0,
 		"A cutting flame from a scrapping yard.",
 		[{name = "Plasma Cutter", energy = 1, heat = 1, damage = 7, cut = true},
 			{name = "Peel", energy = 0, heat = 2, damage = 3, cut = true}])
-	_module(&"pry", "Pry Jaws", &"probate", W, C1,
+	_module(&"pry", "Pry Jaws", &"orvaken", W, C1,
 		"Hydraulic grips taken off a salvage tug.",
 		[{name = "Pry Open", energy = 1, damage = 5, hits = 2, cut = true},
 			{name = "Clamp On", energy = 1, damage = 4, cut = true, block = 4}])
-	_module(&"bailiff", "Scrap Driver", &"probate", W, C2,
+	_module(&"bailiff", "Scrap Driver", &"orvaken", W, C2,
 		"A freight launcher refitted to throw wreckage.",
 		[{name = "Full Load", energy = 1, pile_damage = 3, pile_cap = 15},
 			{name = "Ballast Shot", energy = 1, damage = 5, cut = true, pile_block = 4}])
-	_module(&"hopper", "Hopper Gun", &"probate", W, C3,
+	_module(&"hopper", "Hopper Gun", &"orvaken", W, C3,
 		"An ore bin bolted over a wide barrel.",
 		[{name = "Empty the Hopper", energy = 2, scrap_spend = 12, spend_damage = 2},
 			{name = "Rivet Storm", energy = 1, scrap_cost = 4, damage = 3, hits = 5}])
-	_module(&"keelsaw", "Keel Saw", &"probate", W, C4,
+	_module(&"keelsaw", "Keel Saw", &"orvaken", W, C4,
 		"A toothed disc on three welded girders.",
 		[{name = "Through the Keel", energy = 3, damage = 5, hits = 5, cut = true},
 			{name = "Everything Goes", energy = 2, pile_damage = 2, pile_cap = 30, cut = true}])
@@ -877,7 +894,7 @@ func _seed_module_sizes() -> void:
 	# barrel. `singing` and `lattice` are precursor artifacts and read as blocks.
 	var bulky: Array[StringName] = [
 		&"dronebay", &"ripper", &"singing",
-		&"reactive", &"bulkhead", &"verity", &"lattice", &"braceframe", &"slag",
+		&"reactive", &"bulkhead", &"elitaris", &"lattice", &"braceframe", &"slag",
 		&"refinery", &"organ", &"mainbus", &"cryobat", &"keel", &"sepulchre",
 		&"sunspot", &"heatbank", &"starfurnace", &"sunheart", &"crucible",
 		&"hopper", &"nameplate", &"donorbulkhead", &"press", &"grave",
@@ -935,7 +952,7 @@ const PASSIVE_AXIS := {
 	&"chaff": [&"maneuver"], &"singing": [&"maneuver"],
 	# Seeing.
 	&"auspex": [&"sensors"], &"board": [&"sensors"], &"scope": [&"sensors"],
-	# Korvan leaves maneuver to Redline and Cygnet (catalogue §5): its servo aims.
+	# Graevor leaves maneuver to Rasken and Heskard (catalogue §5): its servo aims.
 	&"servo": [&"sensors"],
 	&"optics": [&"sensors"], &"coldsights": [&"sensors"], &"director": [&"sensors"],
 	&"evoke": [&"sensors"], &"organ": [&"sensors"],
@@ -946,12 +963,12 @@ const PASSIVE_AXIS := {
 	# The rungs that had nobody on them.
 	&"cryobat": [&"thermal"], &"gunnery": [&"sensors"],
 	&"keel": [&"hull"], &"sepulchre": [&"thermal"], &"oracle": [&"sensors"],
-	# Thalpyr's line: thermal climbs rare to legendary, plus a plate and a sight.
+	# Pyrath's line: thermal climbs rare to legendary, plus a plate and a sight.
 	&"firebrick": [&"hull"], &"annealer": [&"hull"], &"heatbank": [&"thermal"],
 	&"radiatorsail": [&"thermal"], &"starfurnace": [&"thermal"], &"sunheart": [&"thermal"],
 	&"mirrorarray": [&"sensors"],
-	# Probate's (the parts page, Nov 30): plate off dead ships climbs hull rare to legendary,
-	# a donor radiator cools, a scanner and a transponder look. Why: docs/why/Database.md#probate-parts
+	# Orvaken's (the parts page, Nov 30): plate off dead ships climbs hull rare to legendary,
+	# a donor radiator cools, a scanner and a transponder look. Why: docs/why/Database.md#orvaken-parts
 	&"nameplate": [&"hull"], &"donorbulkhead": [&"hull"], &"grave": [&"hull"],
 	&"radiator": [&"thermal"], &"scanner": [&"sensors"], &"transponder": [&"sensors"],
 }
@@ -1056,7 +1073,7 @@ const TIER_DELTA := [
 
 ## Per-manufacturer deltas and three names, one word each (Jon, Oct 15).
 const MANUFACTURER_HULLS := {
-	&"korvan": {
+	&"graevor": {
 		# Jon's pick, Oct 15 (the name page, group G: "The works floor" with
 		# Hammer for Rivet -- "rivet is weird")
 		names = ["Hammer", "Anvil", "Foundry"],
@@ -1066,23 +1083,23 @@ const MANUFACTURER_HULLS := {
 		perk_id = &"hold_fire",
 		# One hold row fewer at every weight (Jon, Dec 2): 4x2, 5x3, 6x4.
 		d = {max_hull = 5, heat_cap = 2, dodge = -0.02, initiative = -1, hold_rows = -1}},
-	&"thalpyr": {
+	&"pyrath": {
 		# Jon's pick, Oct 15 (the name page, group O "Flare, Prominence, Nova")
 		names = ["Flare", "Prominence", "Nova"],
 		# Meltdown, its own (Jon, Dec 7: set bonuses gone). Why: docs/why/Combat.md#meltdown
 		perk_id = &"meltdown",
 		d = {heat_cap = 8, dissipation = -1, stealth = -2, fuel_factor = 0.1, hold_rows = -1}},
-	&"probate": {
+	&"orvaken": {
 		# Jon's pick, Oct 15 (the name page, group S "The salvage crew")
 		names = ["Picker", "Wrecker", "Breaker"],
 		# Hoard, its own (Jon, Dec 3); Salvage Rack stays its grade-A perk. Why: docs/why/Combat.md#hoard
 		perk_id = &"hoard",
 		d = {max_hull = 8, heat_cap = 2, dissipation = -1, initiative = -1,
 			fuel_factor = 0.2, stealth = -1, utility_slots = 1, weapon_slots = -1}},
-	# Redline was the worst in the game (8.6% vs 31.8%): -6 hull goes. It takes `salvage_rack`.
+	# Rasken was the worst in the game (8.6% vs 31.8%): -6 hull goes. It takes `salvage_rack`.
 	# `cheap_parts` was measured to do nothing, and `spare_bay` needs a hardpoint no hull carries.
-	# Why: docs/why/Database.md#redline-balance
-	&"redline": {
+	# Why: docs/why/Database.md#rasken-balance
+	&"rasken": {
 		# Jon's pick, Oct 15 (the name page, group B "Lights out")
 		names = ["Ghostlight", "Moonrunner", "Blackout"],
 		# Was spare_bay. A chop shop that registers no serials is a salvage
@@ -1090,21 +1107,21 @@ const MANUFACTURER_HULLS := {
 		perk_id = &"salvage_rack",
 		d = {max_hull = -3, dodge = 0.06, initiative = 1, fuel_factor = -0.1,
 			sensors = 1, stealth = 2}},
-	&"cygnet": {
+	&"heskard": {
 		# Jon's pick, Oct 15 (the name page, group I "Crows")
 		names = ["Raven", "Murder", "Nightfall"],
-		# Drones are cards, so draw suits Cygnet.
+		# Drones are cards, so draw suits Heskard.
 		perk_id = &"quick_hands",
 		d = {max_hull = -3, dissipation = 1, dodge = 0.03, initiative = 1,
 			fuel_factor = -0.1, sensors = 2, utility_slots = 1, weapon_slots = -1}},
-	&"verity": {
+	&"elitaris": {
 		# Jon's pick, Oct 15 (the name page, group L "Heirloom, Endowment, Inheritance")
 		names = ["Heirloom", "Endowment", "Inheritance"],
 		perk_id = &"overspec_reactor",
 		d = {max_hull = -2, reactor = 1, hand_size = -1, dodge = 0.05, initiative = 1,
 			fuel_factor = -0.1, sensors = 2, stealth = 1, weapon_slots = -1}},
-	# Calyx was strongest at every weight, measured twice. The hull bonus did not fit its identity.
-	&"calyx": {
+	# Vitrene was strongest at every weight, measured twice. The hull bonus did not fit its identity.
+	&"vitrene": {
 		# Jon's pick, Oct 15, in chat: a tree, a small group of trees, then
 		# the grown room that keeps them
 		names = ["Sapling", "Copse", "Vivarium"],
@@ -1141,7 +1158,7 @@ func _manufacturer_hull(manufacturer: StringName, w: HullData.Weight, spec: Dict
 			h.cargo_slots = h.hold_grid.x * h.hold_grid.y
 			continue
 		h.set(k, h.get(k) + d[k])
-	# Floors, as a delta table cannot see collisions: Verity or Calyx would build a gunless light.
+	# Floors, as a delta table cannot see collisions: Elitaris or Vitrene would build a gunless light.
 	h.weapon_slots = maxi(1, h.weapon_slots)
 	h.system_slots = maxi(1, h.system_slots)
 	h.utility_slots = maxi(1, h.utility_slots)
@@ -1159,7 +1176,7 @@ func _manufacturer_hull(manufacturer: StringName, w: HullData.Weight, spec: Dict
 	set_exhaust(h, DEFAULT_EXHAUST)
 	return h
 
-## Folder per manufacturer with art, others wear Korvan's: better than a procedural box.
+## Folder per manufacturer with art, others wear Graevor's: better than a procedural box.
 ## Keyed on class and weight so a grade is visible. Four sprites per weight beat a fitting engine.
 ## Why: docs/why/Database.md#hull-art
 func hull_sprite(w: HullData.Weight, cls: int = 0, half: bool = false,
@@ -1168,15 +1185,15 @@ func hull_sprite(w: HullData.Weight, cls: int = 0, half: bool = false,
 	if n == "":
 		return null
 	# The filenames are identical inside each folder, so the folder is the
-	# whole difference between a Korvan and a Thalpyr medium.
+	# whole difference between a Graevor and a Pyrath medium.
 	var sub := "half/" if half else ""
 	return load("res://art/sprites/hulls/%s/%s%s.png" % [hull_art_dir(manufacturer), sub, n]) as Texture2D
 
 ## Manufacturers with their own hull art, and each weight's base picture (Jon, Oct 14, 15).
 const HULL_ART := {
-	&"korvan": {"light": "zero", "medium": "zero", "heavy": "zero"},
-	&"thalpyr": {"light": "zero", "medium": "zero", "heavy": "zero"},
-	&"probate": {"light": "zero", "medium": "zero", "heavy": "zero"},
+	&"graevor": {"light": "zero", "medium": "zero", "heavy": "zero"},
+	&"pyrath": {"light": "zero", "medium": "zero", "heavy": "zero"},
+	&"orvaken": {"light": "zero", "medium": "zero", "heavy": "zero"},
 }
 
 ## A manufacturer is finished when its own hulls are drawn: a key in HULL_ART. The yard keeps the
@@ -1184,8 +1201,8 @@ const HULL_ART := {
 func has_own_hulls(manufacturer: StringName) -> bool:
 	return HULL_ART.has(manufacturer)
 
-## What the manufacturers without art wear: Korvan's old three, kept
-## when Korvan got its new set (Jon, Nov 16), so only Korvan's own hulls changed.
+## What the manufacturers without art wear: Graevor's old three, kept
+## when Graevor got its new set (Jon, Nov 16), so only Graevor's own hulls changed.
 const BORROWED_ART := {"light": "c", "medium": "a", "heavy": "a"}
 
 
@@ -1198,9 +1215,9 @@ func _art_base(manufacturer: StringName) -> Dictionary[String, String]:
 	return out
 
 ## The folder a manufacturer's hulls are drawn from: its own where it has one,
-## Korvan's otherwise (the manufacturers under tarps).
+## Graevor's otherwise (the manufacturers under tarps).
 func hull_art_dir(manufacturer: StringName) -> String:
-	return String(manufacturer) if HULL_ART.has(manufacturer) else "korvan"
+	return String(manufacturer) if HULL_ART.has(manufacturer) else "graevor"
 
 ## Key for measured tables. Other folders carry a prefix as file names repeat across them.
 func hull_art_key(w: HullData.Weight, cls: int = 0, manufacturer: StringName = &"") -> String:
@@ -1208,7 +1225,7 @@ func hull_art_key(w: HullData.Weight, cls: int = 0, manufacturer: StringName = &
 	if n == "":
 		return ""
 	var dir := hull_art_dir(manufacturer)
-	return n if dir == "korvan" else "%s/%s" % [dir, n]
+	return n if dir == "graevor" else "%s/%s" % [dir, n]
 
 ## Guarded on `ResourceLoader.exists`: a missing path makes `load()` log an error every call.
 ## Null is the honest answer, and every drawing site has a procedural fallback.
@@ -1357,7 +1374,7 @@ func apply_hull_lines(h: HullData) -> void:
 	else:
 		h.gun_sides.clear()
 
-## Hand-placed in the rig bench (`art/tools/rig_bench.py korvan`): re-run after replacing a sprite.
+## Hand-placed in the rig bench (`art/tools/rig_bench.py graevor`): re-run after replacing a sprite.
 ## A stale point fails silently, so `-- mounts` is what makes it fail loudly.
 ## Why: docs/why/Database.md#hull-mounts
 const HULL_MOUNTS := {
@@ -1421,7 +1438,7 @@ const HULL_MOUNTS := {
 		system = [Vector2(135, 84), Vector2(196, 84), Vector2(262, 84)],
 		utility = [Vector2(176, 50)],
 	},
-	# Korvan's Nov 16 set: a weapon point is where its gun's anchor goes, the top outline row or
+	# Graevor's Nov 16 set: a weapon point is where its gun's anchor goes, the top outline row or
 	# the row under the belly (`guns` says which). Why: docs/why/Database.md#on-ship-guns
 	"hull_light_zero": {
 		weapon = [Vector2(196, 18), Vector2(134, 63), Vector2(95, 18)],
@@ -1441,41 +1458,41 @@ const HULL_MOUNTS := {
 		system = [Vector2(120, 75), Vector2(170, 75), Vector2(272, 75)],
 		utility = [Vector2(192, 35)],
 	},
-	# Thalpyr's Nov 20 set: Jon's Mount Placer points (Nov 20), in the order grades open them;
-	# a weapon point is where its gun's anchor goes, as Korvan's zero set. Why: docs/why/Database.md#hull-mounts
-	"thalpyr/hull_light_zero": {
+	# Pyrath's Nov 20 set: Jon's Mount Placer points (Nov 20), in the order grades open them;
+	# a weapon point is where its gun's anchor goes, as Graevor's zero set. Why: docs/why/Database.md#hull-mounts
+	"pyrath/hull_light_zero": {
 		weapon = [Vector2(207, 44), Vector2(207, 76), Vector2(85, 15)],
 		guns = [&"top", &"belly", &"top"],
 		system = [Vector2(134, 47), Vector2(76, 32), Vector2(76, 58)],
 		utility = [Vector2(121, 19), Vector2(144, 19)],
 	},
-	"thalpyr/hull_medium_zero": {
+	"pyrath/hull_medium_zero": {
 		weapon = [Vector2(256, 45), Vector2(247, 89), Vector2(131, 16), Vector2(130, 93)],
 		guns = [&"top", &"belly", &"top", &"belly"],
 		system = [Vector2(191, 60), Vector2(116, 38), Vector2(116, 75)],
 		utility = [Vector2(186, 20), Vector2(162, 95)],
 	},
-	"thalpyr/hull_heavy_zero": {
+	"pyrath/hull_heavy_zero": {
 		weapon = [Vector2(314, 51), Vector2(301, 97), Vector2(165, 21), Vector2(145, 110), Vector2(239, 120)],
 		guns = [&"top", &"belly", &"top", &"belly", &"belly"],
 		system = [Vector2(239, 70), Vector2(147, 43), Vector2(147, 91)],
 		utility = [Vector2(239, 25)],
 	},
-	# Probate's Nov 29 set: written by art/tools/probate_hulls.py from its columns (a weapon's row read
-	# off the art, as Korvan's zero set), in the order grades open them; re-run it after a new picture.
-	"probate/hull_light_zero": {
+	# Orvaken's Nov 29 set: written by art/tools/orvaken_hulls.py from its columns (a weapon's row read
+	# off the art, as Graevor's zero set), in the order grades open them; re-run it after a new picture.
+	"orvaken/hull_light_zero": {
 		weapon = [Vector2(126, 86), Vector2(223, 35), Vector2(-7, -48)],
 		guns = [&"belly", &"belly", &"belly"],
 		system = [Vector2(101, 67), Vector2(126, 67), Vector2(160, 67)],
 		utility = [Vector2(171, 12), Vector2(156, 36), Vector2(194, 28)],
 	},
-	"probate/hull_medium_zero": {
+	"orvaken/hull_medium_zero": {
 		weapon = [Vector2(220, 91), Vector2(138, 24), Vector2(138, 100), Vector2(-13, -65)],
 		guns = [&"belly", &"top", &"belly", &"belly"],
 		system = [Vector2(135, 39), Vector2(135, 75), Vector2(220, 61)],
 		utility = [Vector2(294, 47), Vector2(265, 23), Vector2(247, 21)],
 	},
-	"probate/hull_heavy_zero": {
+	"orvaken/hull_heavy_zero": {
 		weapon = [Vector2(227, 130), Vector2(300, 50), Vector2(91, 44), Vector2(161, 127), Vector2(342, -60)],
 		guns = [&"belly", &"top", &"top", &"belly", &"belly"],
 		system = [Vector2(91, 77), Vector2(162, 83), Vector2(269, 85)],
@@ -1531,7 +1548,7 @@ const HULL_EXHAUST := {
 	"hull_heavy_s": [
 		{id = 24, at = Vector2i(44, 64), back = false},
 	],
-	# Korvan's Nov 16 set: one plume per nozzle, centred on it, the frame's right edge on its mouth.
+	# Graevor's Nov 16 set: one plume per nozzle, centred on it, the frame's right edge on its mouth.
 	# The light: Nov 19 bell stern, exits at x 56 over rows 23-39 and 51-67.
 	"hull_light_zero": [
 		{id = 2, at = Vector2i(4, 22), back = false},
@@ -1547,38 +1564,38 @@ const HULL_EXHAUST := {
 		{id = 22, at = Vector2i(41, 75), back = false},
 		{id = 23, at = Vector2i(48, 87), back = false},
 	],
-	# Thalpyr's Nov 20 set: one plume per bell, the frame's right edge on the bell's mouth
+	# Pyrath's Nov 20 set: one plume per bell, the frame's right edge on the bell's mouth
 	# (x 38, 77, 107), centred on each bell's rows.
-	"thalpyr/hull_light_zero": [
+	"pyrath/hull_light_zero": [
 		{id = 9, at = Vector2i(10, 27), back = false},
 		{id = 9, at = Vector2i(10, 46), back = false},
 	],
-	"thalpyr/hull_medium_zero": [
+	"pyrath/hull_medium_zero": [
 		{id = 2, at = Vector2i(25, 28), back = false},
 		{id = 2, at = Vector2i(25, 47), back = false},
 		{id = 2, at = Vector2i(25, 66), back = false},
 	],
-	"thalpyr/hull_heavy_zero": [
+	"pyrath/hull_heavy_zero": [
 		{id = 2, at = Vector2i(55, 32), back = false},
 		{id = 2, at = Vector2i(55, 51), back = false},
 		{id = 2, at = Vector2i(55, 70), back = false},
 		{id = 2, at = Vector2i(55, 89), back = false},
 	],
-	# Probate's Nov 29 set: the frame's right edge on each nozzle's mouth, centred on its rows.
+	# Orvaken's Nov 29 set: the frame's right edge on each nozzle's mouth, centred on its rows.
 	# The light's one square nozzle (x 62, rows 48-82); three round ones on the medium and heavy (the
 	# heavy's mouths at x 29 and 35, so a short strip: a plume past the canvas's left edge is cut off).
-	"probate/hull_light_zero": [
+	"orvaken/hull_light_zero": [
 		{id = 15, at = Vector2i(10, 45), back = false},
 		# Jon, Dec 1 (pick A): "a small second flame there ... so it really is an engine": the white hull's
 		# squared stub (its face x 88, rows 15-24) burns as a second, smaller drive.
 		{id = 0, at = Vector2i(60, 12), back = false},
 	],
-	"probate/hull_medium_zero": [
+	"orvaken/hull_medium_zero": [
 		{id = 2, at = Vector2i(23, 31), back = false},
 		{id = 2, at = Vector2i(23, 52), back = false},
 		{id = 2, at = Vector2i(23, 72), back = false},
 	],
-	"probate/hull_heavy_zero": [
+	"orvaken/hull_heavy_zero": [
 		{id = 9, at = Vector2i(1, 46), back = false},
 		{id = 9, at = Vector2i(7, 70), back = false},
 		{id = 9, at = Vector2i(1, 95), back = false},
@@ -1664,32 +1681,32 @@ const HULL_LINES := {
 		ventral = [Vector2(75, 81), Vector2(105, 91), Vector2(134, 89), Vector2(164, 91), Vector2(194, 91), Vector2(223, 91), Vector2(253, 91), Vector2(282, 90), Vector2(312, 85)],
 		flank = [Vector2(75, 58), Vector2(105, 59), Vector2(134, 59), Vector2(164, 59), Vector2(194, 59), Vector2(223, 59), Vector2(253, 59), Vector2(282, 59), Vector2(312, 62)],
 	},
-	"probate/hull_heavy_zero": {
+	"orvaken/hull_heavy_zero": {
 		dorsal = [Vector2(29, 47), Vector2(74, 47), Vector2(118, 47), Vector2(163, 47), Vector2(208, 47), Vector2(253, 47), Vector2(298, 47), Vector2(342, 63), Vector2(387, 50)],
 		ventral = [Vector2(29, 114), Vector2(74, 121), Vector2(118, 120), Vector2(163, 121), Vector2(208, 121), Vector2(253, 121), Vector2(298, 121), Vector2(342, 118), Vector2(387, 109)],
 		flank = [Vector2(29, 80), Vector2(74, 84), Vector2(118, 83), Vector2(163, 84), Vector2(208, 84), Vector2(253, 84), Vector2(298, 84), Vector2(342, 90), Vector2(387, 79)],
 	},
-	"probate/hull_light_zero": {
+	"orvaken/hull_light_zero": {
 		dorsal = [Vector2(85, 44), Vector2(96, 9), Vector2(108, 7), Vector2(120, 5), Vector2(131, 5), Vector2(142, 5), Vector2(154, 5), Vector2(166, 5), Vector2(177, 8)],
 		ventral = [Vector2(85, 86), Vector2(96, 86), Vector2(108, 87), Vector2(120, 87), Vector2(131, 87), Vector2(142, 87), Vector2(154, 87), Vector2(166, 85), Vector2(177, 47)],
 		flank = [Vector2(85, 65), Vector2(96, 47), Vector2(108, 47), Vector2(120, 46), Vector2(131, 46), Vector2(142, 46), Vector2(154, 46), Vector2(166, 45), Vector2(177, 27)],
 	},
-	"probate/hull_medium_zero": {
+	"orvaken/hull_medium_zero": {
 		dorsal = [Vector2(75, 32), Vector2(105, 23), Vector2(135, 17), Vector2(165, 17), Vector2(196, 17), Vector2(226, 20), Vector2(256, 17), Vector2(286, 30), Vector2(316, 49)],
 		ventral = [Vector2(75, 91), Vector2(105, 96), Vector2(135, 96), Vector2(165, 96), Vector2(196, 91), Vector2(226, 92), Vector2(256, 96), Vector2(286, 96), Vector2(316, 92)],
 		flank = [Vector2(75, 61), Vector2(105, 59), Vector2(135, 56), Vector2(165, 56), Vector2(196, 54), Vector2(226, 56), Vector2(256, 56), Vector2(286, 63), Vector2(316, 70)],
 	},
-	"thalpyr/hull_heavy_zero": {
+	"pyrath/hull_heavy_zero": {
 		dorsal = [Vector2(107, 35), Vector2(138, 31), Vector2(170, 31), Vector2(201, 31), Vector2(232, 31), Vector2(263, 31), Vector2(294, 31), Vector2(326, 37), Vector2(357, 50)],
 		ventral = [Vector2(107, 104), Vector2(138, 112), Vector2(170, 116), Vector2(201, 116), Vector2(232, 116), Vector2(263, 116), Vector2(294, 116), Vector2(326, 116), Vector2(357, 101)],
 		flank = [Vector2(107, 69), Vector2(138, 71), Vector2(170, 73), Vector2(201, 73), Vector2(232, 73), Vector2(263, 73), Vector2(294, 73), Vector2(326, 76), Vector2(357, 75)],
 	},
-	"thalpyr/hull_light_zero": {
+	"pyrath/hull_light_zero": {
 		dorsal = [Vector2(57, 27), Vector2(81, 24), Vector2(105, 24), Vector2(129, 24), Vector2(154, 24), Vector2(178, 24), Vector2(202, 30), Vector2(226, 41), Vector2(250, 48)],
 		ventral = [Vector2(57, 62), Vector2(81, 75), Vector2(105, 73), Vector2(129, 81), Vector2(154, 81), Vector2(178, 81), Vector2(202, 81), Vector2(226, 81), Vector2(250, 81)],
 		flank = [Vector2(57, 44), Vector2(81, 49), Vector2(105, 48), Vector2(129, 52), Vector2(154, 52), Vector2(178, 52), Vector2(202, 55), Vector2(226, 61), Vector2(250, 64)],
 	},
-	"thalpyr/hull_medium_zero": {
+	"pyrath/hull_medium_zero": {
 		dorsal = [Vector2(77, 31), Vector2(106, 26), Vector2(134, 26), Vector2(163, 26), Vector2(192, 26), Vector2(221, 26), Vector2(250, 30), Vector2(278, 42), Vector2(307, 52)],
 		ventral = [Vector2(77, 81), Vector2(106, 87), Vector2(134, 94), Vector2(163, 94), Vector2(192, 94), Vector2(221, 93), Vector2(250, 94), Vector2(278, 93), Vector2(307, 94)],
 		flank = [Vector2(77, 56), Vector2(106, 56), Vector2(134, 60), Vector2(163, 60), Vector2(192, 60), Vector2(221, 59), Vector2(250, 62), Vector2(278, 67), Vector2(307, 73)],
@@ -1780,13 +1797,13 @@ func set_exhaust(h: HullData, id: int, cls: int = 0) -> void:
 ## Kept as content for a tooltip or shipyard, where `hull_class()` is ready.
 ## Why: docs/why/Database.md#hull-class-names
 const CLASS_NAMES := {
-	&"korvan":  ["Cutter", "Frigate", "Monitor"],
-	&"thalpyr":  ["Skiff", "Corvette", "Dreadnought"],
-	&"probate": ["Trawler", "Scow", "Barge"],
-	&"redline": ["Sloop", "Runner", "Clipper"],
-	&"cygnet":  ["Pinnace", "Tender", "Carrier"],
-	&"verity":  ["Yawl", "Schooner", "Barque"],
-	&"calyx":   ["Coracle", "Pirogue", "Umiak"],
+	&"graevor":  ["Cutter", "Frigate", "Monitor"],
+	&"pyrath":  ["Skiff", "Corvette", "Dreadnought"],
+	&"orvaken": ["Trawler", "Scow", "Barge"],
+	&"rasken": ["Sloop", "Runner", "Clipper"],
+	&"heskard":  ["Pinnace", "Tender", "Carrier"],
+	&"elitaris":  ["Yawl", "Schooner", "Barque"],
+	&"vitrene":   ["Coracle", "Pirogue", "Umiak"],
 }
 
 ## Not called `class_name()`: that is a GDScript keyword.
@@ -1838,13 +1855,13 @@ func at_tier(frame: HullData, tier: int) -> HullData:
 ## No `spare_bay` or `cheap_parts`: one moves unrigged geometry, one is a measured no-op.
 ## Why: docs/why/Database.md#tier-perks
 const TIER_PERKS := {
-	&"korvan":  [&"salvage_rack", &"deep_tanks", &"overspec_reactor"],
-	&"thalpyr":  [&"salvage_rack", &"deep_tanks", &"baffled_vents"],
-	&"probate": [&"deep_tanks", &"salvage_rack", &"overspec_reactor"],
-	&"redline": [&"deep_tanks", &"baffled_vents", &"quick_hands"],
-	&"cygnet":  [&"salvage_rack", &"deep_tanks", &"baffled_vents"],
-	&"verity":  [&"deep_tanks", &"baffled_vents", &"quick_hands"],
-	&"calyx":   [&"salvage_rack", &"deep_tanks", &"quick_hands"],
+	&"graevor":  [&"salvage_rack", &"deep_tanks", &"overspec_reactor"],
+	&"pyrath":  [&"salvage_rack", &"deep_tanks", &"baffled_vents"],
+	&"orvaken": [&"deep_tanks", &"salvage_rack", &"overspec_reactor"],
+	&"rasken": [&"deep_tanks", &"baffled_vents", &"quick_hands"],
+	&"heskard":  [&"salvage_rack", &"deep_tanks", &"baffled_vents"],
+	&"elitaris":  [&"deep_tanks", &"baffled_vents", &"quick_hands"],
+	&"vitrene":   [&"salvage_rack", &"deep_tanks", &"quick_hands"],
 }
 
 ## The perks a grade confers on a hull of this manufacturer. Empty at C.
@@ -1869,11 +1886,11 @@ func _seed_perks() -> void:
 		&"deep_tanks": {name = "Deep Tanks", text = "Every jump costs 10% less fuel."},
 		&"quick_hands": {name = "Quick Hands", text = "+1 card a turn."},
 		&"cheap_parts": {name = "Cheap Parts", text = "Station repairs cost half."},
-		# Probate's hulls' own (Jon, Dec 3; `Combat._hoard` reads HOARD_PER and HOARD_MAX). `own`:
+		# Orvaken's hulls' own (Jon, Dec 3; `Combat._hoard` reads HOARD_PER and HOARD_MAX). `own`:
 		# no derelict rolls it (`loose_perks`). Why: docs/why/Combat.md#hoard
 		&"hoard": {name = "Hoard", text = "Start each fight with 1 Block for every 5 scrap you hold, up to 8.",
 			own = true},
-		# Korvan's and Thalpyr's hulls' own (Jon, Dec 7), in place of the set bonuses.
+		# Graevor's and Pyrath's hulls' own (Jon, Dec 7), in place of the set bonuses.
 		# `Combat.begin_turn` and `Combat._overheat` read them. Why: docs/why/Combat.md#hold-fire
 		&"hold_fire": {name = "Hold Fire", text = "A turn you don't attack gives +2 energy next turn.",
 			own = true},

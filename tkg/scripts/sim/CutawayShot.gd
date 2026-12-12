@@ -4,7 +4,7 @@ extends Node
 ## Its clock steps 1/30 s a frame, so the push-in shows its true 0.4 s however slowly it drew.
 ## Why: docs/why/CutawayShot.md#shot-purpose
 
-## The thirteen Thalpyr parts `proc` fits. They had no picture when it was
+## The thirteen Pyrath parts `proc` fits. They had no picture when it was
 ## written; every one has a picture now, so `proc` shows them as drawn.
 const PROC: Array[StringName] = [&"heliostat", &"plasma", &"sunheart", &"crucible", &"starfurnace",
 	&"heathaze", &"mirrorarray", &"radiatorsail", &"annealer", &"flare", &"heliograph",
@@ -57,7 +57,7 @@ func _run() -> void:
 	Rng.forced = Harness.seed_arg(4242)
 	var wt: int = {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}.get(Harness.arg("weight", "medium"), HullData.Weight.MEDIUM)
 	# `manufacturer` and `grade` pick a chassis with its starter kit; `fit=full` fills every mount.
-	var mk := StringName(Harness.arg("manufacturer", "korvan"))
+	var mk := StringName(Harness.arg("manufacturer", "graevor"))
 	Run.start_new_run(mk, int(wt))
 	if Harness.arg("grade", "") != "":
 		Run.fit_chassis(mk, wt as HullData.Weight, int(Harness.arg("grade", "0")))
@@ -72,7 +72,7 @@ func _run() -> void:
 		var css := cs as ModuleData.Slot
 		if Run.slots_for(css) > 0 and Run.slots_used(css) >= Run.slots_for(css):
 			Run.uninstall_module(Run.module_at(css, 0))
-	# `proc`: Thalpyr's thirteen parts, fitted where free and the rest in the hold and wreck.
+	# `proc`: Pyrath's thirteen parts, fitted where free and the rest in the hold and wreck.
 	var proc_left: Array[ModuleData] = []
 	# `takemap` wears candidate pictures over procedural drawing, to judge takes before install.
 	if Harness.arg("takemap") != "":

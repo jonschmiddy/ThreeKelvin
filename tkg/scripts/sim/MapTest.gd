@@ -64,7 +64,7 @@ func run() -> void:
 	for i in rolls:
 		# Forced, not reseeded: `start_new_run` rolls its own master seed and discards a reseed.
 		Rng.forced = list[i] if not list.is_empty() else first + i
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var map := Run.map
 		if map.is_empty():
 			unreachable.append("seed %d produced no map" % Rng.forced)
@@ -184,7 +184,7 @@ func run() -> void:
 		_stations_same(list[0])
 	if list.size() > 0:
 		Rng.forced = list[0]
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		_depth_rule(Run.map)
 	_chart_words()
 	if not "nokinds" in OS.get_cmdline_user_args():
@@ -293,10 +293,10 @@ func _station_list(map: Array) -> Array[int]:
 ## Stations are the seed's: later loot, foe and event rolls cannot change them (`Rng.derive`).
 func _stations_same(sd: int) -> void:
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var first := _station_list(Run.map)
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var second := _station_list(Run.map)
 	_ok("seed %d gives the same %d stations twice" % [sd, first.size()],
 		not first.is_empty() and first == second)
@@ -438,7 +438,7 @@ func _every_kind(seeds: int) -> void:
 		for s in seeds:
 			var sd := 900001 + k * 1000 + s
 			Rng.forced = sd
-			Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+			Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 			Rng.reseed(sd, 0)
 			Run.galaxy_kind = k
 			Run.galaxy = GalaxyGen.roll(k)

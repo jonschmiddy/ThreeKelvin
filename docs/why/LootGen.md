@@ -23,7 +23,7 @@ True when a manufacturer's parts and hulls may appear in this run: it is
 switched on (`DB.ACTIVE_MANUFACTURERS`) AND this run has it unlocked
 (`Run.unlocked_manufacturers`, read off the flight record at run start --
 see `Unlocks.open_now`). Unbranded (manufacturer &"") always passes, so a
-fresh profile's pool is Korvan plus unbranded and is never empty.
+fresh profile's pool is Graevor plus unbranded and is never empty.
 
 THE ONE GATE. Every drop, shelf, yard hull, derelict hull, reward and the
 custodian's body is rolled through `roll_module` or `roll_hull`, and both ask
@@ -51,16 +51,16 @@ Above `static func hull_pool() -> Array[HullData]:`:
 The frames a derelict or a yard can offer in this run: every manufacturer's
 three that `can_appear` (the plain frames went on Dec 9).
 It drew from all of `DB.hull_frames` -- every manufacturer's, whatever was
-switched on or unlocked -- so a fresh profile met Thalpyr, Probate and Calyx
+switched on or unlocked -- so a fresh profile met Pyrath, Orvaken and Vitrene
 chassis on the blocks before it could fly any of them. Never empty: should
-nothing pass, Korvan's three, as Korvan is always open.
+nothing pass, Graevor's three, as Graevor is always open.
 ```
 
 Jon, Dec 3 ("1A"): a manufacturer's frames also wait for its own hull art
 (`frame_drawn`, `DB.has_own_hulls`), in every mode, developer mode included, so no
-derelict or yard offers a Redline hull in Korvan's borrowed paint. Its modules, guns
+derelict or yard offers a Rasken hull in Graevor's borrowed paint. Its modules, guns
 and cards stay in the pool as `can_appear` says. When the active list
-(`DB.ACTIVE_MANUFACTURERS`, Korvan and Thalpyr on Dec 3) already shuts a manufacturer
+(`DB.ACTIVE_MANUFACTURERS`, Graevor and Pyrath on Dec 3) already shuts a manufacturer
 out this changes nothing; it holds once that list widens. A manufacturer added to
 `DB.HULL_ART` rejoins the hull pool with no other change.
 
@@ -96,8 +96,8 @@ legible -- C through the outer half, S only in the inner.
 ```
 
 A rerolled perk never comes from a manufacturer's OWN perks (`DB.loose_perks`,
-the `own` mark in `_seed_perks`): Hoard (Probate's hulls, Dec 3) is the one.
-The lead's call, Dec 3: it is Probate's hull identity, and putting it in the
+the `own` mark in `_seed_perks`): Hoard (Orvaken's hulls, Dec 3) is the one.
+The lead's call, Dec 3: it is Orvaken's hull identity, and putting it in the
 pool would have reshuffled the perk of every seeded derelict, since a pick is
 an index into the list. The pool is the same six, in the same order, as
 before Hoard existed.

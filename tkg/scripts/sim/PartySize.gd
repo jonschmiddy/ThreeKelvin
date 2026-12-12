@@ -158,7 +158,7 @@ func _play_hand(s: Ship, enemies: Array) -> bool:
 func _fight(fd: Dictionary, n: int, alone: bool, sd: int) -> Dictionary:
 	cur = null
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.jumps = int(fd.jumps)
 	Run.party_jumps = 0
 	if fd.key == "custodian":

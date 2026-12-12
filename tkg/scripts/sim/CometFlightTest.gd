@@ -46,7 +46,7 @@ func _run() -> void:
 	var n_sys := 0
 	for sd: int in SEEDS:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var k_sys := 0
 		for raw in Run.map:
 			var n: MapGen.MapNode = raw

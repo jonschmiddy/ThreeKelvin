@@ -1,9 +1,9 @@
 The reasoning behind the on-ship gun pictures (`tkg/scripts/data/ShipGun.gd`, made by `tkg/art/tools/ship_guns.py`); each heading is referenced by a `Why:` line.
 
-## Thalpyr guns
+## Pyrath guns
 
-Thalpyr's seven guns (Nov 20) are drawn in the hulls' lit bronze: brass highlights, and
-thin orange glows in coils, muzzles and vents. Two of `ship_guns.py`'s Korvan steps broke
+Pyrath's seven guns (Nov 20) are drawn in the hulls' lit bronze: brass highlights, and
+thin orange glows in coils, muzzles and vents. Two of `ship_guns.py`'s Graevor steps broke
 them, so a gun's entry in the artist's guns.json can turn them off:
 
 - `"own_colours": true`: after the area shrink each pixel takes the drawing's own nearest
@@ -15,20 +15,20 @@ them, so a gun's entry in the artist's guns.json can turn them off:
   versions' colorations are really weird and don't make sense".
 
 `ship_guns.py SRC --keep` installs a folder's guns alongside the ones already installed,
-so Thalpyr's guns go in without reinstalling Korvan's from their sources.
+so Pyrath's guns go in without reinstalling Graevor's from their sources.
 
 ## Manufacturer-drawn yard guns
 
 The three unbranded yard guns (Mining Laser, Slug Thrower, Cutting Torch) stand on any hull,
-so on a Korvan or Thalpyr hull they are drawn in that manufacturer's colours (Jon, Nov 23: pick B of
+so on a Graevor or Pyrath hull they are drawn in that manufacturer's colours (Jon, Nov 23: pick B of
 A palette map, B map plus manufacturer detail, C PixelLab redraw; the decision sheet in tk-scratch). In play
 the gun stays unbranded: same rules, name, hold icon and card. Only the picture on the hull
 changes.
 
 - `art/tools/manufacturer_guns.py` makes each manufacturer's copy in code from the installed plain gun, at 0
   generations: every pixel goes to the manufacturer's ramp at its own brightness, then the manufacturer's detail
-  is drawn at whole pixels. Korvan gets a steel collar, rivets and a hazard stencil in the hull band's
-  colour. Thalpyr gets brass bands, a furnace vent, muzzle soot and a warm lens. The detail is
+  is drawn at whole pixels. Graevor gets a steel collar, rivets and a hazard stencil in the hull band's
+  colour. Pyrath gets brass bands, a furnace vent, muzzle soot and a warm lens. The detail is
   placed per gun (`GEO`) and lit from above on both sides. `ship_guns.py` runs it after every
   install, so the copies follow the plain gun.
 - Each manufacturer's copies sit in their own folder, `art/sprites/guns/<manufacturer>/`, with a `guns.json`
@@ -40,11 +40,11 @@ changes.
   picture on any hull. An unbranded gun with no manufacturer copy falls back to the plain
   picture, or to none: the Singing Core, a precursor relic, has only its hold icon.
 
-## Probate parts
+## Orvaken parts
 
-Probate's pictures (Nov 30) come from Jon's picked module drawings, exported with a manifest
+Orvaken's pictures (Nov 30) come from Jon's picked module drawings, exported with a manifest
 (the picks export in tk-scratch, `art/modules_final`: key, cells, facing, mount point in drawn pixels).
-`art/tools/probate_parts.py SRC [CARDS]` installs all 25 parts (Dec 4, plan step 5; the first seven
+`art/tools/orvaken_parts.py SRC [CARDS]` installs all 25 parts (Dec 4, plan step 5; the first seven
 Nov 30), and with CARDS (`art/cards_final`, the locked card pictures and their manifest) the 44 card
 pictures, each copied as it is to its card's art key. `PARTS` maps a drawing's key to a module id:
 three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts are `breakertorch`,
@@ -52,12 +52,12 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
 
 - Every picture is shrunk from the big drawing, never redrawn (Jon, Nov 19, the hold icons). Each
   pixel takes the drawing's own nearest colour (`ship_guns.shrink_own`), so the weld glow and the
-  green LEDs survive the shrink, as Thalpyr's glows did.
-- The guns go through `ship_guns.install(..., keep_others=True)` as Thalpyr's did: `own_colours`
+  green LEDs survive the shrink, as Pyrath's glows did.
+- The guns go through `ship_guns.install(..., keep_others=True)` as Pyrath's did: `own_colours`
   and a plain vertical flip for the belly (`relight: false`). Each is scaled to stand as long as
-  a Korvan gun of the same cells (0.6 of 52 px a cell). The manifest's mount is the foot's own
+  a Graevor gun of the same cells (0.6 of 52 px a cell). The manifest's mount is the foot's own
   row; the install's anchor is the row past it.
-- The yard guns' Probate copies (`manufacturer_guns.py`): the hull's warm grey steel, a lapped
+- The yard guns' Orvaken copies (`manufacturer_guns.py`): the hull's warm grey steel, a lapped
   rust patch riveted over the housing with an orange-hot weld bead down its seam, and a
   faded-red clamp band on the barrel, all sampled from the three Nov 29 hulls.
 - On a belly mount the Tear-Down Rig is its top picture flipped upside down, like every gun (Jon,
@@ -66,27 +66,27 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
 - The launch gun rests on solid hull, as the yard's posts do: nothing past its contact row over
   air, its foot at the mount within a row of the hull (GunOverlapTest, and the Mount Placer's red
   tint). The Breaker Cannon was first stood with its blade hanging under its body onto the hull,
-  which hung over air on every Probate nose; a Nov 30 round sank the light's front mount 9 rows to
+  which hung over air on every Orvaken nose; a Nov 30 round sank the light's front mount 9 rows to
   seat it. Jon, Dec 1: "The blade should sit away from the ships". The cannon is now drawn blade out
-  on every mount (`probate_parts.py` BLADE_OUT: the drawing is its belly picture, the top its flip),
+  on every mount (`orvaken_parts.py` BLADE_OUT: the drawing is its belly picture, the top its flip),
   its body on the hull, so the sunk mount, the "seat" option and the pending list are gone.
-- Jon sets the mounts himself (Nov 30) on the Mount Placer he used for Korvan and Thalpyr
-  (`art/tools/mount_placer.py probate`, https://claude.ai/artifact/UwYwoecGpsQc7pZiHanj88). The
+- Jon sets the mounts himself (Nov 30) on the Mount Placer he used for Graevor and Pyrath
+  (`art/tools/mount_placer.py orvaken`, https://claude.ai/artifact/UwYwoecGpsQc7pZiHanj88). The
   yard guns there wear the manufacturer's paint, and a gun is tinted red where it hangs over air by
   GunOverlapTest's seat rule. The rule's foot is the gun's contact row at the mount (the anchor
   column and one either side): a barrel reaching past the nose is no fault, as Jon approved on
-  Korvan and Thalpyr; the first rule took the whole row and tinted every long gun on a nose. Its saves (db collection `rigs`, or rigging-probate.json) go in through
-  `art/tools/apply_mounts.py SAVED --check`, not `read_rig.py --apply`: Probate's mounts live in
-  probate_hulls.py's MOUNTS, which re-splices HULL_MOUNTS, so they are written there (weapons as
+  Graevor and Pyrath; the first rule took the whole row and tinted every long gun on a nose. Its saves (db collection `rigs`, or rigging-orvaken.json) go in through
+  `art/tools/apply_mounts.py SAVED --check`, not `read_rig.py --apply`: Orvaken's mounts live in
+  orvaken_hulls.py's MOUNTS, which re-splices HULL_MOUNTS, so they are written there (weapons as
   column, side, row) and the seat, mounts and stands tests run after.
 - The five guns of Dec 4 (Breaker Torch, Pry Jaws, Scrap Driver, Hopper Gun, Keel Saw) are each
   drawn facing the nose and standing on their base, so the drawing is the top picture and the belly
   its flip, as the rig. Their anchor is the manifest's mount, which is their seat on any mount, but
   the Keel Saw's (below). They
-  stood on Jon's Dec 1 mounts, placed for the cannon and the rig, until he placed Probate's mounts
+  stood on Jon's Dec 1 mounts, placed for the cannon and the rig, until he placed Orvaken's mounts
   again with all seven in the Mount Placer (Dec 4): both of the light's guns hang under it now, the
   medium's three moved a few pixels, the heavy kept its four. Each alone on every mount of the three hulls
-  (`GunClipTest manufacturer=probate ids=<one>`) found two older faults, fixed beside them: the
+  (`GunClipTest manufacturer=orvaken ids=<one>`) found two older faults, fixed beside them: the
   refit page's window left no room for the ship's bob (ShipScreen.md, Bob room), and the ship-loss
   picture ran through the Wrecker's nose, its canvas's last column (ShipLoss.md, A clear edge).
   `GunSheet ids=breakertorch,pry,bailiff,hopper,keelsaw every` draws each on every mount.

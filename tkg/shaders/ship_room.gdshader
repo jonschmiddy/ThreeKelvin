@@ -17,7 +17,7 @@ uniform float gain = 1.0;
 uniform float hull_amb = 0.6;
 // the lamps' beat this frame (a launch's stutter, Old's hum): it scales the light, not the emissive
 uniform float lamp_k = 1.0;
-// Thalpyr's warm under-light on hulls: colour and strength, rising with row cubed
+// Pyrath's warm under-light on hulls: colour and strength, rising with row cubed
 uniform vec4 under = vec4(0.0);
 // mode 2: the hull's top and foot rows in the frame
 instance uniform vec2 rows = vec2(0.0, 1.0);

@@ -576,7 +576,7 @@ func run(tree: SceneTree) -> void:
 			weight = int(HullData.Weight.HEAVY)
 		elif a == "weight=light":
 			weight = int(HullData.Weight.LIGHT)
-	Run.start_new_run(&"korvan", weight)
+	Run.start_new_run(&"graevor", weight)
 
 	# Somewhere to go. The first node that is a plain SYSTEM and in range, so
 	# the drawer photographed is the full one rather than a bookend's.

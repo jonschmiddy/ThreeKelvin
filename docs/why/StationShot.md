@@ -5,7 +5,7 @@ The reasoning behind `tkg/scripts/sim/StationShot.gd`, moved out of the code ver
 Above `func run(tree: SceneTree) -> void:`:
 
 ```text
-The station, photographed. `godot --path . -- stationshot [manufacturer=thalpyr]`
+The station, photographed. `godot --path . -- stationshot [manufacturer=pyrath]`
 
 Same reason ChartShot and ShipShot exist, and one more besides: `-- station`
 opens this screen but nothing has ever taken a picture of it, so the busiest
@@ -20,7 +20,7 @@ headless run of this hangs and looks exactly like a crash.
 
 ## Berth flags
 
-Inside `run()`, above `var berths: Array[StringName] = [&"thalpyr"]`:
+Inside `run()`, above `var berths: Array[StringName] = [&"pyrath"]`:
 
 ```text
 `manufacturer=none` photographs a station NOBODY holds, which is the case the
@@ -33,9 +33,9 @@ cities and 60% of capitals, so the contested case is common -- and it is
 exactly the case no amount of clicking will reliably reach, which is what
 this tool is for.
 
-  manufacturer=thalpyr              one berth
-  manufacturer=thalpyr,cygnet       contested
-  manufacturer=thalpyr,cygnet,korvan   three, at the smaller flag
+  manufacturer=pyrath              one berth
+  manufacturer=pyrath,heskard       contested
+  manufacturer=pyrath,heskard,graevor   three, at the smaller flag
 ```
 
 ## Fit flag
@@ -44,7 +44,7 @@ Inside `run()`, above `for a8 in OS.get_cmdline_user_args():`:
 
 ```text
 `fit=full`: every hardpoint the hull has, filled with its own manufacturer's
-parts, to see how a fitted hull reads -- `manufacturer=korvan` for the
+parts, to see how a fitted hull reads -- `manufacturer=graevor` for the
 manufacturer whose parts are all drawn. `fit=full:heavy:3` refits the
 chassis first, at that weight and grade. Couplings go on first, since a
 part that raises the reactor makes room for the rest; then the smallest

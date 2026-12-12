@@ -90,7 +90,7 @@ they are longer than one sentence and stay only as examples of the plain voice.
 | Encounter body | A bare rock turns past your bow. One face has a mineral seam down it, and the rock has no transponder. No one mines this far out, because hauling the ore back costs more than it sells for. The best of the seam runs under an overhang that looks ready to fall. Taking the seam is a day of cutting. There is no other ship out here and none on the way. |
 | Outcome | You leave the two crews to sort out the pod. Their argument is still on the open channel long after the pod is out of range. |
 | Death line | A neutron star's beam killed the crew. The hull held. |
-| Manufacturer | Korvan stamps parts to an old navy specification. The navy is gone, and its war ended two hundred years ago, but Korvan kept the jigs. It never designed a weapon of its own. The parts are not clever, and they still work. |
+| Manufacturer | Graevor stamps parts to an old navy specification. The navy is gone, and its war ended two hundred years ago, but Graevor kept the jigs. It never designed a weapon of its own. The parts are not clever, and they still work. |
 | Part | Charges for a turn, then hits hard. |
 | Material | Power cells with the serials ground off. Each one holds a perfect charge, better than any legal cell. |
 | Card keyword | Removed for the rest of this fight. It does not return when the deck reshuffles. |

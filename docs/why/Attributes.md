@@ -6,8 +6,8 @@ Above `const ATTR_MAX := 10`:
 
 ```text
 Ten, not six. Six cells could not separate twenty-one chassis: half the
-Thermal column landed on the same number and the difference between a Korvan
-medium and a Thalpyr medium — which is most of what those two manufacturers ARE —
+Thermal column landed on the same number and the difference between a Graevor
+medium and a Pyrath medium — which is most of what those two manufacturers ARE —
 rounded away. Every constant below was rescaled with it, not multiplied
 through: the point of the wider scale is that the ships spread out in it.
 HOW MANY CELLS THE BAR DRAWS. NOT a ceiling on the value.

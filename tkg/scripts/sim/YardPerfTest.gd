@@ -34,7 +34,7 @@ func _run() -> void:
 
 
 ## Four frames into the hall every open banner's hulls are baked or on a worker, none waiting
-## its turn: one at a time, a click on Probate in its first 8 s froze for its bakes (Jon, Dec 9).
+## its turn: one at a time, a click on Orvaken in its first 8 s froze for its bakes (Jon, Dec 9).
 func _handed_out(cs: ChassisSelect) -> void:
 	var waiting: Array[String] = []
 	for m: StringName in DB.STARTABLE:
@@ -53,9 +53,9 @@ func _handed_out(cs: ChassisSelect) -> void:
 ## A worker's bake is the main thread's, byte for byte, with three manufacturers baking at once.
 func _same_bakes() -> void:
 	var hulls: Array[HullData] = []
-	for m: StringName in [&"thalpyr", &"redline", &"calyx", &"korvan"]:
+	for m: StringName in [&"pyrath", &"rasken", &"vitrene", &"graevor"]:
 		hulls.append(DB.at_tier(DB.hull_for(m, HullData.Weight.HEAVY), 1))
-	# (a seed of its own each: Redline's and Calyx's heavies wear Korvan's picture)
+	# (a seed of its own each: Rasken's and Vitrene's heavies wear Graevor's picture)
 	var seed_of := func(x: HullData) -> int: return 9100 + absi(hash(x.manufacturer)) % 1000
 	HullGrade.bake_ahead(hulls, seed_of)
 	for x in hulls:
@@ -71,11 +71,11 @@ func _same_bakes() -> void:
 			got != null and got.get_size() == want.get_size() and got.get_data() == want.get_data())
 
 
-## A Thalpyr bake whose picture up to the marks was kept for the session is a fresh bake, byte for
+## A Pyrath bake whose picture up to the marks was kept for the session is a fresh bake, byte for
 ## byte, for a new seed as for the first (docs/why/HullGrade.md#held-for-the-session).
 func _held_same() -> void:
 	for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.HEAVY]:
-		var x := DB.at_tier(DB.hull_for(&"thalpyr", w), 0)
+		var x := DB.at_tier(DB.hull_for(&"pyrath", w), 0)
 		var key := HullGrade.key_for(x)
 		if key == "":
 			continue

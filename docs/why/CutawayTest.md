@@ -68,8 +68,8 @@ Above `func _check_swap_marks() -> void:`:
 ```text
 THE SWAP MARKS (Jon: "When you are swapping modules on the ship... can the
 swappable modules already installed get highlighted? Just so you know what
-can or cannot be swapped with that part."). On three hulls -- Korvan's light,
-Thalpyr's medium, Redline's heavy -- each slot's mounts fitted with parts of
+can or cannot be swapped with that part."). On three hulls -- Graevor's light,
+Pyrath's medium, Rasken's heavy -- each slot's mounts fitted with parts of
 different sizes and its last mount left empty, a part of each slot in the
 hold and another in this system's pile; once with room in the hold and once
 with it packed with crates. For each slot, a part carried from the hold, lifted off
@@ -121,7 +121,7 @@ Above `func _check_routines() -> void:`:
 ```text
 THE RUN'S ROUTINES ON THE LEFT PANEL (science, plan S8): one line, "ROUTINES
 · N OF 9", under the hull's perks, the names on hover (`RoutineBox`). On
-Korvan's light, medium and heavy in `_check_layouts`' used state (a part and a
+Graevor's light, medium and heavy in `_check_layouts`' used state (a part and a
 crate in the hold, two malfunctions in the deck), with 0, 1 and all 9 bought,
 and the heavy once more with all 9 and twelve malfunctions:
  - with none there is no row (nothing drawn, no hover);
@@ -132,7 +132,7 @@ and the heavy once more with all 9 and twelve malfunctions:
    fullest panel there is: both lines two digits wide, side by side);
  - its hover names every routine bought and no perk, and the cutaway's own
    card shows nothing over it (one hover).
-Then a hull swap (`Run.transfer_to_hull`, Korvan's medium for Thalpyr's
+Then a hull swap (`Run.transfer_to_hull`, Graevor's medium for Pyrath's
 heavy): the same routines listed, the perks changed.
 ```
 
@@ -170,7 +170,7 @@ marked as seen, as they are about the popup's shape, not the reveal.
 Above `func _check_plumes() -> void:`:
 
 ```text
-Jon, Nov 19: on Korvan's medium at S the cutaway lifted HULL PLATING back off the
+Jon, Nov 19: on Graevor's medium at S the cutaway lifted HULL PLATING back off the
 stern onto the exhaust, its last letter in the flame. The layout checks above read
 the hull's pixels, which do not include the flame (it is its own layer), so they
 passed with a part sitting in the plume. This reads the flame's reach the way the

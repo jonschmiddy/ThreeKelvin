@@ -91,7 +91,7 @@ func _run() -> void:
 	_ok("on the title, off", LowHull.tier == 0 and LowHull.on == 0.0 and not hs._active)
 
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var m: MapGen.MapNode = raw
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
@@ -343,7 +343,7 @@ func _run() -> void:
 		fmoved, HullScramble.started_log.size(), str(fkinds.keys())],
 		fmoved == 0 and HullScramble.started_log.size() > 20)
 	Router.combat = null
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var m: MapGen.MapNode = raw
 		if m.type == MapGen.NodeType.STATION:
@@ -371,7 +371,7 @@ func _run() -> void:
 
 	# REDUCED MOTION
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await _secs(LowHull.EASE_S + 0.3)
 	await _tag_levels()
@@ -825,7 +825,7 @@ func _voice() -> void:
 func _portrait() -> void:
 	print("her portrait, in step")
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	_set_share(0.2)
 	await _secs(1.2)

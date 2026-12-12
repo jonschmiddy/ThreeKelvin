@@ -62,7 +62,7 @@ func _screen() -> SectorScreen:
 func _local() -> SectorScreen:
 	Router.animate_in_harness = true
 	Rng.forced = int(_arg("seed", "4242"))
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for n: MapGen.MapNode in Run.map:
 		if n.index > 0 and n.type == MapGen.NodeType.SYSTEM and not n.cleared 				and n.region != MapGen.Region.FAUNA:
 			Run.at = n.index
@@ -90,7 +90,7 @@ func _fight() -> SectorScreen:
 ## Docked at a city station with two berths, the yard up (`tab=services` on the command line).
 func _station() -> void:
 	Rng.forced = int(_arg("seed", "4242"))
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# `mats=a,b,c`: those materials put in the hold first (the `material_hold` stage).
 	for id in _arg("mats").split(",", false):
 		Run.stow(MaterialData.by_id(StringName(id)))
@@ -98,8 +98,8 @@ func _station() -> void:
 	here.type = MapGen.NodeType.STATION
 	here.development = MapGen.Development.CITY
 	here.security = 4
-	here.berths = [&"thalpyr", &"cygnet"]
-	here.manufacturer = &"thalpyr"
+	here.berths = [&"pyrath", &"heskard"]
+	here.manufacturer = &"pyrath"
 	here.danger = 5
 	Run.hp = Run.max_hp() - 5
 	Router.park_at_station(here)

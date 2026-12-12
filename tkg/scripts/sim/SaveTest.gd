@@ -112,7 +112,7 @@ func fingerprint() -> Dictionary:
 			Array(Run.board_owned), Run.black_box_spent,
 			",".join(Array(Run.owned_routines()).map(func(x: StringName) -> String: return String(x)))],
 		# WHAT THE WORLD MAY HOLD (VERSION 34). Fixtured below to three, so a
-		# load that fell back to the profile's own (Korvan alone here) shows.
+		# load that fell back to the profile's own (Graevor alone here) shows.
 		unlocked = ",".join(Array(Run.unlocked_manufacturers).map(
 			func(m: StringName) -> String: return String(m))),
 		# Every material as a sorted list, so String and StringName keys still compare equal.
@@ -316,7 +316,7 @@ func run() -> void:
 		Run.stow(MaterialData.of(MaterialTable.by_id(seeded)))
 	Run.dross = [&"slag", &"arcfault"] as Array[StringName]
 	Run.whale_boon = true
-	Run.unlocked_manufacturers = [&"korvan", &"thalpyr", &"probate"] as Array[StringName]
+	Run.unlocked_manufacturers = [&"graevor", &"pyrath", &"orvaken"] as Array[StringName]
 	Run.kills = 4
 	# a co-op dive's lead ship, ahead of this one
 	Run.party_jumps = Run.jumps + 9
@@ -520,7 +520,7 @@ func run() -> void:
 	Run.board = [] as Array[StringName]
 	Run.board_owned = PackedInt32Array([0, 0, 0])
 	Run.black_box_spent = false
-	Run.unlocked_manufacturers = [&"calyx"] as Array[StringName]
+	Run.unlocked_manufacturers = [&"vitrene"] as Array[StringName]
 	Run.jumps = 0
 	Run.party_jumps = 0
 	Run.custodian_seen = 0
@@ -536,9 +536,9 @@ func run() -> void:
 	Run.map = []
 	Run.installed = []
 	Run.cargo = []
-	Run.hull = (DB.hull_for(&"korvan", HullData.Weight.LIGHT) as HullData).duplicate(true) as HullData
+	Run.hull = (DB.hull_for(&"graevor", HullData.Weight.LIGHT) as HullData).duplicate(true) as HullData
 	Run.found_hull = null
-	Run.old_hull = (DB.hull_for(&"korvan", HullData.Weight.HEAVY) as HullData).duplicate(true) as HullData
+	Run.old_hull = (DB.hull_for(&"graevor", HullData.Weight.HEAVY) as HullData).duplicate(true) as HullData
 	Run.galaxy_kind = 0
 	Run.galaxy = GalaxyGen.params(0).duplicate()
 	Run.galaxy_seed = 0
@@ -620,7 +620,7 @@ func run_version_test() -> void:
 
 	# SAVE & EXIT MID-FIGHT: the fight is noted on the save and comes back on
 	# load, so CONTINUE can start it over. And a save without one brings none.
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	SaveGame.save()
 	var fight := {ids = ["raider", "raider"], clears = true, share = true}
 	SaveGame.mark_fight(fight)
@@ -634,7 +634,7 @@ func run_version_test() -> void:
 	Router.fight_on_resume = {}
 
 	# VERSION 39: a 38 save without `clocks` loads with every system at t 0, as a 38 build drew.
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Run.map_clock[Run.at] = 512.5
 	ParkedShips.spots[Run.at] = {"at": -9, "p": Vector2(140.5, -60.25), "v": Vector2.ZERO, "head": 0.5, "mode": &"free"}
 	SaveGame.save()
@@ -663,13 +663,13 @@ func run_version_test() -> void:
 		float(SaveGame._clocks_from([{index = 2, t = 2.5}], 100).get(2, 0.0))])
 	# A NEW RUN STARTS EVERY CLOCK AGAIN: its systems are not the last run's
 	Run.map_clock[Run.at] = 3.0
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	check("a new run keeps no map clock of the last", 0, Run.map_clock.size())
 
 	# VERSION 40 (Jon, Nov 4) saves the lead ship's jumps; a 39 save grows on its own jumps.
 	# Why: docs/why/SaveTest.md#version-rules
 	# (this build writes 44; the lead ship's jumps came in at 40)
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Run.jumps = 7
 	Run.party_jumps = 21
 	Run.custodian_seen = 3
@@ -704,7 +704,7 @@ func run_version_test() -> void:
 	SaveGame.load_into_run()
 	check("a negative one reads 0", 0, Run.party_jumps)
 	Run.party_jumps = 18
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	check("a new run clears the lead ship's jumps and the badge's seen count", "0 0",
 		"%d %d" % [Run.party_jumps, Run.custodian_seen])
 
@@ -713,7 +713,7 @@ func run_version_test() -> void:
 	# a 40 save has none and loads at 0, the game a 40 build played, and keeps
 	# a live Hellbender it already had (pulling one mid-chase is worse).
 	Run.forced_ascension = 7
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Run.forced_ascension = -1
 	check("a run started at ascension 7 is at 7, with its Hellbender", "7 true",
 		"%d %s" % [Run.ascension, Run.hellbender_alive()])
@@ -746,7 +746,7 @@ func run_version_test() -> void:
 		w40.close()
 	SaveGame.load_into_run()
 	check("an ascension past the ladder reads its top (%d)" % Run.ASCENSION_MAX, Run.ASCENSION_MAX, Run.ascension)
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	check("a new run with nothing asked starts at 0, with no Hellbender", "0 false 0",
 		"%d %s %d" % [Run.ascension, Run.hellbender_alive(), Run.hellbender_max])
 	_science_versions()
@@ -755,11 +755,12 @@ func run_version_test() -> void:
 	_hoard_versions()
 	_own_perk_versions()
 	_old_manufacturer_ids()
+	_renamed_manufacturer_ids()
 	_damaged_saves()
 
 	# THE ONE BEFORE STILL READS (VERSION 30): a 29 save is this shape without
 	# `parked`, and loads with every ship at its system's edge, as it did.
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	ParkedShips.spots[Run.at] = {"at": 0, "p": Vector2.ZERO, "v": Vector2.ZERO, "head": 0.0, "mode": &"rail"}
 	SaveGame.save()
 	var fr := FileAccess.open(SaveGame.path, FileAccess.READ)
@@ -780,7 +781,7 @@ func run_version_test() -> void:
 			if bool((nd as Dictionary).get("twin", false)):
 				twins_written += 1
 			(nd as Dictionary).erase("twin")
-	Run.unlocked_manufacturers = [&"korvan"] as Array[StringName]
+	Run.unlocked_manufacturers = [&"graevor"] as Array[StringName]
 	var fo := FileAccess.open(SaveGame.path, FileAccess.WRITE)
 	if fo != null:
 		fo.store_string(JSON.stringify(old_save, "", true, true))
@@ -811,14 +812,14 @@ func run_version_test() -> void:
 	RunHistory.path = HISTORY
 	RunHistory.clear()
 	var old := {"version": RunHistory.VERSION, "runs": [{
-		"outcome": int(RunHistory.Outcome.WON), "chassis_maker": "korvan"}]}
+		"outcome": int(RunHistory.Outcome.WON), "chassis_maker": "graevor"}]}
 	var g := FileAccess.open(RunHistory.path, FileAccess.WRITE)
 	if g != null:
 		g.store_string(JSON.stringify(old))
 		g.close()
 	var won := Unlocks.won_with()
 	check("a pre-rename record still unlocks its manufacturer",
-		true, won.has(&"korvan"))
+		true, won.has(&"graevor"))
 	RunHistory.clear()
 	RunHistory.path = RunHistory.PATH
 
@@ -829,7 +830,7 @@ func run_version_test() -> void:
 ## DAMAGED SAVES: a field of the wrong kind refuses the whole save, and the run is not touched.
 ## Why: docs/why/SaveTest.md#damaged-saves
 func _damaged_saves() -> void:
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	SaveGame.save()
 	var base := FileAccess.get_file_as_string(SaveGame.path)
 	var sets: Array = [
@@ -841,7 +842,7 @@ func _damaged_saves() -> void:
 		["jumps is a list", "jumps", [1]], ["rng is a string", "rng", "x"],
 		["rng cursor is a list", "rng", {"master": 1, "world": [1]}],
 		["galaxy value is a list", "galaxy", {"arms": [1]}],
-		["standing value is a list", "standing", {"korvan": [1]}],
+		["standing value is a list", "standing", {"graevor": [1]}],
 		["board_owned holds a list", "board_owned", [[1], 0, 0]],
 		["hull weight is a list", "hull", {"weight": [1]}],
 		["hull tier_perks is a string", "hull", {"tier_perks": "x"}],
@@ -875,7 +876,7 @@ func _damaged_saves() -> void:
 	_write(JSON.parse_string(base))
 	check("a whole save still loads", true, SaveGame.load_into_run())
 	for kind in GalaxyGen.count():
-		Run.start_new_run(&"korvan", 1)
+		Run.start_new_run(&"graevor", 1)
 		Run.galaxy_kind = kind
 		Run.galaxy = GalaxyGen.roll(kind)
 		SaveGame.save()
@@ -912,7 +913,7 @@ func _refused(what: String, base: String, change: Callable) -> void:
 ## MOORED ON THE STATION'S RIGHT (VERSION 43, Nov 13): the save keeps the station
 ## node, a load puts it back, and a 42 save (none) loads moored on the left.
 func _moored_versions() -> void:
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Moored.moor(Run.at)
 	SaveGame.save()
 	var s43 := _read_save()
@@ -929,15 +930,15 @@ func _moored_versions() -> void:
 	Moored.at = -1
 
 
-## HOARD (VERSION 49, Jon, Dec 3): Probate's own perk was Salvage Rack. A 48 save's Probate ship,
+## HOARD (VERSION 49, Jon, Dec 3): Orvaken's own perk was Salvage Rack. A 48 save's Orvaken ship,
 ## and the one you are moving out of, load with Hoard; a 49 save, another manufacturer's hull and a found
-## hull keep the perk they were saved with; a grade-A Probate keeps Salvage Rack on its ladder.
+## hull keep the perk they were saved with; a grade-A Orvaken keeps Salvage Rack on its ladder.
 func _hoard_versions() -> void:
-	Run.start_new_run(&"probate", 1)
-	Run.fit_chassis(&"probate", HullData.Weight.MEDIUM, 2)
-	check("a new Probate ship's own perk is Hoard, Salvage Rack its grade A's",
+	Run.start_new_run(&"orvaken", 1)
+	Run.fit_chassis(&"orvaken", HullData.Weight.MEDIUM, 2)
+	check("a new Orvaken ship's own perk is Hoard, Salvage Rack its grade A's",
 		"hoard true", "%s %s" % [Run.hull.perk_id, str(Run.hull.tier_perks.has(&"salvage_rack"))])
-	Run.found_hull = DB.at_tier(DB.hull_for(&"probate", HullData.Weight.LIGHT) as HullData, 0)
+	Run.found_hull = DB.at_tier(DB.hull_for(&"orvaken", HullData.Weight.LIGHT) as HullData, 0)
 	Run.found_hull.perk_id = &"salvage_rack"
 	SaveGame.save()
 	var s49 := _read_save()
@@ -948,30 +949,30 @@ func _hoard_versions() -> void:
 		"%s %s" % [Run.hull.perk_id, Run.found_hull.perk_id] if SaveGame.load_into_run() else "refused")
 	s49["version"] = 48
 	_write(s49)
-	check("a 48 save's Probate ship loads with Hoard, its grade-A Salvage Rack kept, the found hull left",
+	check("a 48 save's Orvaken ship loads with Hoard, its grade-A Salvage Rack kept, the found hull left",
 		"hoard true salvage_rack", "%s %s %s" % [Run.hull.perk_id, str(Run.hull.tier_perks.has(&"salvage_rack")),
 			Run.found_hull.perk_id] if SaveGame.load_into_run() else "refused")
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Run.hull.perk_id = &"salvage_rack"
 	SaveGame.save()
 	var k48 := _read_save()
 	k48["version"] = 48
 	_write(k48)
-	check("a 48 save's Korvan ship with a rolled Salvage Rack keeps it", "salvage_rack",
+	check("a 48 save's Graevor ship with a rolled Salvage Rack keeps it", "salvage_rack",
 		String(Run.hull.perk_id) if SaveGame.load_into_run() else "refused")
 
 
-## CYGNET 5'S DRONES (VERSION 44 to 49): gone with the set bonuses (VERSION 50, Jon, Dec 7). A 49 save
+## HESKARD 5'S DRONES (VERSION 44 to 49): gone with the set bonuses (VERSION 50, Jon, Dec 7). A 49 save
 ## that kept some loads, and this build writes no `hive_drones` and puts none out.
 func _hive_versions() -> void:
-	Run.start_new_run(&"cygnet", 1)
+	Run.start_new_run(&"heskard", 1)
 	SaveGame.save()
 	var s50 := _read_save()
 	check("this build writes no kept drones", false, s50.has("hive_drones"))
 	s50["hive_drones"] = [5, 3, 3]
 	s50["version"] = 49
 	_write(s50)
-	check("a 49 save with Cygnet 5's drones loads, the drones dropped", "loaded",
+	check("a 49 save with Heskard 5's drones loads, the drones dropped", "loaded",
 		"loaded" if SaveGame.load_into_run() else "refused")
 	var cb := Combat.new()
 	cb.plan(DB.enemies[&"cutter"], 1)
@@ -979,11 +980,11 @@ func _hive_versions() -> void:
 	check("and its next fight starts with no drones out", 0, cb.drones.size())
 
 
-## OWN PERKS (VERSION 50, Jon, Dec 7): Korvan's hulls carry Hold Fire where they carried Baffled Vents,
-## Thalpyr's Meltdown where they carried Overspec Reactor. A 49 save's ship and the one you are moving out
+## OWN PERKS (VERSION 50, Jon, Dec 7): Graevor's hulls carry Hold Fire where they carried Baffled Vents,
+## Pyrath's Meltdown where they carried Overspec Reactor. A 49 save's ship and the one you are moving out
 ## of load with them; a 50 save and a found hull keep what they were saved with; a grade ladder is untouched.
 func _own_perk_versions() -> void:
-	for row: Array in [[&"korvan", &"baffled_vents", &"hold_fire"], [&"thalpyr", &"overspec_reactor", &"meltdown"]]:
+	for row: Array in [[&"graevor", &"baffled_vents", &"hold_fire"], [&"pyrath", &"overspec_reactor", &"meltdown"]]:
 		var mf: StringName = row[0]
 		Run.start_new_run(mf, 1)
 		Run.fit_chassis(mf, HullData.Weight.HEAVY, 3)
@@ -1008,28 +1009,28 @@ func _own_perk_versions() -> void:
 			"%s %s %s %s" % [row[2], row[2], ladder, row[1]],
 			"%s %s %s %s" % [Run.hull.perk_id, Run.old_hull.perk_id, str(Run.hull.tier_perks), Run.found_hull.perk_id]
 			if SaveGame.load_into_run() else "refused")
-	Run.start_new_run(&"probate", 1)
+	Run.start_new_run(&"orvaken", 1)
 	Run.hull.perk_id = &"baffled_vents"
 	SaveGame.save()
 	var p49 := _read_save()
 	p49["version"] = 49
 	_write(p49)
-	check("a 49 save's Probate ship with a rolled Baffled Vents keeps it", "baffled_vents",
+	check("a 49 save's Orvaken ship with a rolled Baffled Vents keeps it", "baffled_vents",
 		String(Run.hull.perk_id) if SaveGame.load_into_run() else "refused")
 	Run.pad.clear()
 	Run.old_hull = null
 	Run.found_hull = null
 
 
-## OLD MANUFACTURER IDS (Jon, Dec 9: "Saves don't matter at all right now"): a save and a flight record
-## naming a manufacturer this build does not have (Solari, now Thalpyr) load, and everything under it is skipped.
-## Why: docs/why/SaveGame.md#old-manufacturer-ids
+## UNKNOWN MANUFACTURER IDS (Jon, Dec 9: "Saves don't matter at all right now"): a save and a flight record
+## naming a manufacturer this build has never had load, and everything under it is skipped. A renamed one's old
+## id loads as its new one (`_renamed_manufacturer_ids`). Why: docs/why/SaveGame.md#old-manufacturer-ids
 func _old_manufacturer_ids() -> void:
-	const OLD := "solari"
-	Run.start_new_run(&"korvan", 1)
+	const OLD := "oldforge"
+	Run.start_new_run(&"graevor", 1)
 	Run.pad.append(MaterialData.of(MaterialTable.by_id(&"exotic")))
-	Run.old_hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.LIGHT) as HullData, 1)
-	Run.found_hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM) as HullData, 0)
+	Run.old_hull = DB.at_tier(DB.hull_for(&"graevor", HullData.Weight.LIGHT) as HullData, 1)
+	Run.found_hull = DB.at_tier(DB.hull_for(&"graevor", HullData.Weight.MEDIUM) as HullData, 0)
 	SaveGame.save()
 	var sv := _read_save()
 	sv["version"] = 49
@@ -1039,7 +1040,7 @@ func _old_manufacturer_ids() -> void:
 	sv["hull"]["perk_id"] = "overspec_reactor"
 	sv["found_hull"]["manufacturer"] = OLD
 	var job := ContractData.new()
-	job.manufacturer = &"korvan"
+	job.manufacturer = &"graevor"
 	job.id = 1
 	var kept: Dictionary = job.to_wire()
 	var gone: Dictionary = kept.duplicate()
@@ -1054,7 +1055,7 @@ func _old_manufacturer_ids() -> void:
 			continue
 		if mixed < 0:
 			mixed = i
-			row["berths"] = [OLD, "korvan"]
+			row["berths"] = [OLD, "graevor"]
 			row["manufacturer"] = OLD
 			row["shop_hull"] = (sv["hull"] as Dictionary).duplicate(true)
 		elif only_old < 0:
@@ -1063,40 +1064,123 @@ func _old_manufacturer_ids() -> void:
 			row["manufacturer"] = OLD
 	_write(sv)
 	var loaded := SaveGame.load_into_run()
-	check("a save naming an old manufacturer id loads", true, loaded)
+	check("a save naming an unknown manufacturer id loads", true, loaded)
 	if not loaded:
 		return
-	check("the ship under the old id flies as Korvan's hull of its weight, perk kept (no Meltdown fix)",
-		"korvan/%d/overspec_reactor" % int(HullData.Weight.HEAVY),
+	check("the ship under the unknown id flies as Graevor's hull of its weight, perk kept (no Meltdown fix)",
+		"graevor/%d/overspec_reactor" % int(HullData.Weight.HEAVY),
 		"%s/%d/%s" % [Run.hull.manufacturer, int(Run.hull.weight), Run.hull.perk_id])
-	check("the found hull under the old id is skipped", true, Run.found_hull == null)
-	check("the old hull you are moving out of keeps its own id", &"korvan", Run.old_hull.manufacturer)
-	check("launched as the old id reads as none", &"", Run.launched_as)
+	check("the found hull under the unknown id is skipped", true, Run.found_hull == null)
+	check("the old hull you are moving out of keeps its own id", &"graevor", Run.old_hull.manufacturer)
+	check("launched as the unknown id reads as none", &"", Run.launched_as)
 	var jobs: PackedStringArray = []
 	for c: ContractData in Run.contracts:
 		jobs.append("%d:%s" % [c.id, c.manufacturer])
-	check("the job for the old id is skipped, the other kept", "1:korvan", " ".join(jobs))
+	check("the job for the unknown id is skipped, the other kept", "1:graevor", " ".join(jobs))
 	var m: MapGen.MapNode = Run.map[mixed]
-	check("a station's bay under the old id is skipped, its manufacturer and yard hull too", "[&\"korvan\"]//true",
+	check("a station's bay under the unknown id is skipped, its manufacturer and yard hull too", "[&\"graevor\"]//true",
 		"%s/%s/%s" % [str(m.berths), m.manufacturer, m.shop_hull == null])
 	if only_old >= 0:
 		var o: MapGen.MapNode = Run.map[only_old]
-		check("a station with only the old bay posts from a dock desk", true,
+		check("a station with only the unknown bay posts from a dock desk", true,
 			o.berths.is_empty() and DB.manufacturers.has(Contracts.dock_desk(o)))
-	# And a flight record's win under the old id unlocks nothing, not even as a blank win would.
+	# And a flight record's win under the unknown id unlocks nothing, not even as a blank win would.
 	RunHistory.path = HISTORY
 	RunHistory.clear()
 	var g := FileAccess.open(RunHistory.path, FileAccess.WRITE)
 	if g != null:
 		g.store_string(JSON.stringify({"version": RunHistory.VERSION, "runs": [
 			{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": OLD},
-			{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "korvan"}]}))
+			{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "graevor"}]}))
 		g.close()
-	check("a win under the old id is skipped, the Korvan win kept", "[&\"korvan\"]", str(Unlocks.won_with().keys()))
+	check("a win under the unknown id is skipped, the Graevor win kept", "[&\"graevor\"]", str(Unlocks.won_with().keys()))
 	RunHistory.clear()
 	RunHistory.path = RunHistory.PATH
 	Run.pad.clear()
 	Run.old_hull = null
+	Run.found_hull = null
+
+
+## RENAMED MANUFACTURER IDS (Dec 9 to 12: Korvan, Solari or Thalpyr, Probate, Redline, Cygnet, Verity and Calyx
+## are Graevor, Pyrath, Orvaken, Rasken, Heskard, Elitaris and Vitrene): a friend's alpha save and flight record
+## naming the old ids load with nothing lost, each under its new id. Why: docs/why/SaveGame.md#old-manufacturer-ids
+func _renamed_manufacturer_ids() -> void:
+	var olds: PackedStringArray = []
+	for k: StringName in DB.OLD_IDS:
+		olds.append("%s:%s" % [k, DB.current_id(k)])
+	check("every old id names a manufacturer this build has",
+		"korvan:graevor solari:pyrath thalpyr:pyrath probate:orvaken redline:rasken cygnet:heskard verity:elitaris calyx:vitrene",
+		" ".join(olds))
+	check("an old manufacturer's material reads as its row now (korvan_cold_iron, solari_lens, cygnet_flux)",
+		"graevor_cold_iron pyrath_lens heskard_flux", "%s %s %s" % [MaterialTable.by_id(&"korvan_cold_iron").get("id"),
+		MaterialTable.by_id(&"solari_lens").get("id"), MaterialTable.by_id(&"cygnet_flux").get("id")])
+	Run.start_new_run(&"graevor", 1)
+	Run.found_hull = DB.at_tier(DB.hull_for(&"orvaken", HullData.Weight.MEDIUM) as HullData, 0)
+	SaveGame.save()
+	var sv := _read_save()
+	sv["version"] = 49
+	sv["launched_as"] = "korvan"
+	sv["hull"]["manufacturer"] = "solari"
+	sv["hull"]["weight"] = int(HullData.Weight.HEAVY)
+	sv["hull"]["perk_id"] = "overspec_reactor"
+	sv["found_hull"]["manufacturer"] = "probate"
+	sv["unlocked"] = ["korvan", "thalpyr", "probate"]
+	sv["standing"] = {"calyx": 3, "korvan": 1}
+	var job := ContractData.new()
+	job.manufacturer = &"graevor"
+	job.id = 1
+	var row: Dictionary = job.to_wire()
+	row["manufacturer"] = "redline"
+	sv["contracts"] = [row]
+	var at := -1
+	for i in (sv["map"] as Array).size():
+		var n: Dictionary = sv["map"][i]
+		if int(n.get("type", -1)) == int(MapGen.NodeType.STATION):
+			at = i
+			n["berths"] = ["cygnet", "thalpyr"]
+			n["manufacturer"] = "verity"
+			n["shop_hull"] = (sv["hull"] as Dictionary).duplicate(true)
+			n["shop_hull"]["manufacturer"] = "korvan"
+			break
+	_write(sv)
+	var loaded := SaveGame.load_into_run()
+	check("a save naming the old manufacturer ids loads", true, loaded)
+	if not loaded:
+		return
+	check("a 49 save's Solari heavy flies as Pyrath's heavy, its Meltdown fix made", "pyrath/%d/meltdown" % int(HullData.Weight.HEAVY),
+		"%s/%d/%s" % [Run.hull.manufacturer, int(Run.hull.weight), Run.hull.perk_id])
+	check("the found Probate hull is Orvaken's", &"orvaken", Run.found_hull.manufacturer if Run.found_hull != null else &"")
+	check("launched as Korvan reads as Graevor", &"graevor", Run.launched_as)
+	check("the unlocked Korvan, Thalpyr and Probate are Graevor, Pyrath and Orvaken", "graevor pyrath orvaken",
+		" ".join(Array(Run.unlocked_manufacturers).map(func(x: StringName) -> String: return String(x))))
+	check("standing with Calyx and Korvan is Vitrene's and Graevor's", "3/1",
+		"%d/%d" % [int(Run.standing.get(&"vitrene", 0)), int(Run.standing.get(&"graevor", 0))])
+	var jobs: PackedStringArray = []
+	for c: ContractData in Run.contracts:
+		jobs.append("%d:%s" % [c.id, c.manufacturer])
+	check("a Redline job is Rasken's", "1:rasken", " ".join(jobs))
+	if at >= 0:
+		var m: MapGen.MapNode = Run.map[at]
+		check("a station's Cygnet and Thalpyr bays, its Verity flag and its Korvan yard hull are today's",
+			"[&\"heskard\", &\"pyrath\"]/elitaris/graevor",
+			"%s/%s/%s" % [str(m.berths), m.manufacturer, m.shop_hull.manufacturer if m.shop_hull != null else &""])
+	# And a flight record's wins under old ids unlock as their new ones; the file is not rewritten.
+	RunHistory.path = HISTORY
+	RunHistory.clear()
+	var g := FileAccess.open(RunHistory.path, FileAccess.WRITE)
+	if g != null:
+		g.store_string(JSON.stringify({"version": RunHistory.VERSION, "runs": [
+			{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "korvan",
+				"manufacturers": [{"id": "probate", "n": 3}]},
+			{"outcome": int(RunHistory.Outcome.WON), "chassis_maker": "verity"}]}))
+		g.close()
+	var wins: Array = Unlocks.won_with().keys()
+	wins.sort()
+	check("wins with Korvan and Verity unlock as Graevor's and Elitaris's", "[&\"elitaris\", &\"graevor\"]", str(wins))
+	var first: Dictionary = RunHistory.load_all()[0]
+	check("the record's build tally reads Probate as Orvaken", "orvaken", str(first["manufacturers"][0]["id"]))
+	RunHistory.clear()
+	RunHistory.path = RunHistory.PATH
 	Run.found_hull = null
 
 
@@ -1108,7 +1192,7 @@ func _old_manufacturer_ids() -> void:
 func _science_versions() -> void:
 	check("this build writes VERSION 50 (42's science, 43's mooring, 44's drones, 45 no DATA, 46 scrap, 47 patches, 48 scrap piles, 49 Hoard, 50 Hold Fire and Meltdown)",
 		50, SaveGame.VERSION)
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	var dealt := Run.board.duplicate()
 	check("a new run is dealt a whole board", 9, dealt.size())
 	Run.board_owned = PackedInt32Array([1, 2, 0])
@@ -1207,7 +1291,7 @@ func _science_versions() -> void:
 	# full hull (fitted with nothing of the last run's on it)
 	Run.board_owned = PackedInt32Array([3, 3, 3])
 	Run.black_box_spent = true
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	check("a new run after a used one: nothing owned, the box unspent, a board",
 		"[0, 0, 0] false 0 9", "%s %s %d %d" % [str(Array(Run.board_owned)),
 			str(Run.black_box_spent), Run.owned_routines().size(), Run.board.size()])

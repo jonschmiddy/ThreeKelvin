@@ -18,7 +18,7 @@ const TIERS: Array[StringName] = [&"common", &"uncommon", &"rare", &"epic", &"le
 const RETIRED: Dictionary = {
 	&"mooring_pins": &"gasket_rings",
 	&"packing_foam": &"hull_paint",
-	&"sweep_mirrors": &"korvan_cold_iron",
+	&"sweep_mirrors": &"graevor_cold_iron",
 	&"hellbender_chitin": &"hellbender_plate",
 	&"hellbender_tooth": &"one_true_metre",
 	&"pressed_relics": &"void_labels",
@@ -149,12 +149,14 @@ static func grant(row: Dictionary) -> String:
 	return String(row.get("name", ""))
 
 
-## A cut id answers with the row that replaced it, so an old save or a found frame's pay still
-## lands. Why: docs/why/MaterialTable.md#retired-ids
+## A cut id answers with the row that replaced it, and a renamed manufacturer's (`korvan_cold_iron`) with its row
+## now, so an old save or a found frame's pay still lands. Why: docs/why/MaterialTable.md#retired-ids
 static func by_id(id: StringName) -> Dictionary:
 	if _by_id.is_empty():
 		_index(all())
-	return _by_id.get(id, _by_id.get(RETIRED.get(id, &""), {}))
+	if _by_id.has(id):
+		return _by_id[id]
+	return _by_id.get(RETIRED.get(id, DB.current_id(id)), {})
 
 
 static var _all: Array[Dictionary] = []
@@ -204,15 +206,15 @@ const ROWS := [
 		source = &"wreck", text = "Hatch motors unbolted from a wreck."},
 	{id = &"radiator_fins", name = "RADIATOR FINS", tier = &"uncommon", cells = "3x1", value = 19,
 		source = &"wreck", text = "Radiator fins stripped off a cold hull."},
-	{id = &"verity_gaskets", name = "ELITARIS GASKETS", tier = &"rare", cells = "1x1", value = 30,
+	{id = &"elitaris_gaskets", name = "ELITARIS GASKETS", tier = &"rare", cells = "1x1", value = 30,
 		source = &"wreck", text = "Hatch gaskets from an Elitaris hull."},
-	{id = &"thalpyr_lens", name = "PYRATH LENS STOCK", tier = &"rare", cells = "1x1", value = 38,
+	{id = &"pyrath_lens", name = "PYRATH LENS STOCK", tier = &"rare", cells = "1x1", value = 38,
 		source = &"wreck", text = "Heat-rated lenses made by Pyrath."},
 	{id = &"navigators_gel", name = "NAVIGATOR'S GEL", tier = &"rare", cells = "1x1", value = 44,
 		source = &"wreck", text = "Inertial reference gel from a ship's nav core."},
 	{id = &"grown_conduit", name = "GROWN CONDUIT", tier = &"rare", cells = "3x1", value = 44,
 		source = &"wreck", text = "Living conduit cut from a Vitrene hull."},
-	{id = &"korvan_cold_iron", name = "GRAEVOR COLD IRON", tier = &"epic", cells = "2x1", value = 85,
+	{id = &"graevor_cold_iron", name = "GRAEVOR COLD IRON", tier = &"epic", cells = "2x1", value = 85,
 		source = &"wreck", text = "Vacuum-cooled iron made to Graevor's navy spec."},
 	{id = &"wrong_mass", name = "WRONG MASS", tier = &"epic", cells = "1x1", value = 110,
 		source = &"wreck", precursor = true, text = "A precursor lump far heavier than its size."},
@@ -288,13 +290,13 @@ const ROWS := [
 		source = &"event", text = "Used pressure suits in a locker."},
 	{id = &"mirror_foil", name = "MIRROR FOIL", tier = &"uncommon", cells = "2x1", value = 25,
 		source = &"event", text = "A roll of reflective sun-shield foil."},
-	{id = &"redline_teeth", name = "VELKETT SAW TEETH", tier = &"rare", cells = "1x1", value = 34,
-		source = &"event", text = "Saw teeth made by Velkett."},
-	{id = &"cygnet_flux", name = "HALVICK FLUX", tier = &"rare", cells = "1x1", value = 33,
-		source = &"event", text = "Board flux for Halvick drone repairs."},
-	{id = &"probate_ledger_stock", name = "LEDGER STOCK", tier = &"rare", cells = "1x1", value = 27,
+	{id = &"rasken_teeth", name = "RASKEN SAW TEETH", tier = &"rare", cells = "1x1", value = 34,
+		source = &"event", text = "Saw teeth made by Rasken."},
+	{id = &"heskard_flux", name = "HESKARD FLUX", tier = &"rare", cells = "1x1", value = 33,
+		source = &"event", text = "Board flux for Heskard drone repairs."},
+	{id = &"orvaken_ledger_stock", name = "LEDGER STOCK", tier = &"rare", cells = "1x1", value = 27,
 		source = &"event", text = "Archive paper for an Orvaken claim file."},
-	{id = &"calyx_agar", name = "VITRENE GROWTH GEL", tier = &"rare", cells = "1x1", value = 37,
+	{id = &"vitrene_agar", name = "VITRENE GROWTH GEL", tier = &"rare", cells = "1x1", value = 37,
 		source = &"event", text = "Sterile growing gel from Vitrene, still sealed."},
 	{id = &"vault_packing", name = "VAULT PACKING", tier = &"epic", cells = "1x1", value = 72,
 		source = &"event", text = "Shielded crates with no port on the label."},

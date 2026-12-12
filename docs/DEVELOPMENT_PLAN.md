@@ -46,7 +46,7 @@ and `.github/scripts/validate.sh`, none of which can go stale.
 > | **B1** | batch-01 is built on run-state flags the whitelist defers | **Half answered.** The flag store was never built, because the option system carries run state instead: an option can place options elsewhere on the map (`docs/briefs/ENCOUNTER_GENERATION.md`), and since 0.4.1 such a follow-up is a row in QUESTS (`Run.event_quests`, ad962625). Events are still lambdas in `OptionTable`, which is the half Phase 7 still owes |
 > | **B2** | card dimensions frozen at a size the code contradicts | **Dead.** Settled at 112×160 in `CardView.gd`, with the reasoning in comments. Card art shipped at 92×60 per `ArtCheck.CARD_ART` |
 > | **B3** | two incompatible manufacturer palettes | **Dead.** `Database.gd`'s `_seed_manufacturers()` is the one palette, `colour` + `field` per manufacturer |
-> | **B4** | six of seven manufacturers are switched off | **Still true for five of seven.** `DB.ACTIVE_MANUFACTURERS` is `[korvan, thalpyr]`. Since 0.2.0 a manufacturer you have not unlocked appears nowhere (19903ad1), and since 0.4.2 a win unlocks by the manufacturer you launched with (674c314a). Writing the other five is after the alpha |
+> | **B4** | six of seven manufacturers are switched off | **Still true for five of seven.** `DB.ACTIVE_MANUFACTURERS` is `[graevor, pyrath]`. Since 0.2.0 a manufacturer you have not unlocked appears nowhere (19903ad1), and since 0.4.2 a win unlocks by the manufacturer you launched with (674c314a). Writing the other five is after the alpha |
 > | **B5** | existing events would fail the whitelist they're about to be held to | **Mostly dead.** `tools/encounter_lint.py --strict` runs in the gate and fails on anything new. Fifteen findings that predate it are held in `tools/encounter_lint_baseline.txt` |
 > | **B6** | the economy is already lethal (3 to 5% win rate over 40 runs) | **Dead as stated.** The Oct 22 balance (Phase 5) moved every number. Read the current one off `-- sim`, never off this file |
 
@@ -323,7 +323,7 @@ Most of this phase turned out to be built already and never measured. What
 finishing it actually took:
 
 - **The chip the gate is named after did not exist.** `Run.has_set` has been
-  deciding whether Pyrath plasma gains damage and whether Halvick drones act
+  deciding whether Pyrath plasma gains damage and whether Heskard drones act
   twice for as long as those bonuses have existed, and the player was told
   nowhere. The only place a set bonus appeared was the chassis picker, which
   is the one screen you are not on while it matters. `HudBar`'s own header
@@ -340,18 +340,18 @@ finishing it actually took:
   manufacturer's voice, and never said whose. The flag rather than the badge:
   the chassis list badges seven you are choosing between, this is the one you
   are inside of. A station nobody holds hides it rather than flying a blank.
-- **Velkett's hem was eating Velkett's mark.** Its strips ran sixteen units up
+- **Rasken's hem was eating Rasken's mark.** Its strips ran sixteen units up
   a twenty-two unit flag, straight through the emblem at unit 11: two bars of
   the mark colour on a column of the mark colour. Replaced with a short hem and
   two threads pulled long; nothing in it now goes above eight.
 
 **Ruling: the primitive budget counts SHAPES, not draw calls.** A row of
 identical teeth drawn in a loop is one shape; a narrowing stack is one shape.
-Under draw calls `probate` is six rects and fails a budget of four, and it
+Under draw calls `orvaken` is six rects and fails a budget of four, and it
 cannot come down without becoming a different mark. Under shapes it is a bucket
 and its teeth, and every emblem passes. The budget was only ever a proxy for
 legibility at 16px, and that is gated directly, so the proxy defers to it.
-`thalpyr` came down 5 → 3 anyway. Opposite rays are collinear and touch the
+`pyrath` came down 5 → 3 anyway. Opposite rays are collinear and touch the
 disc, so one bar through does the work of two stubs, and the render is byte
 identical.
 
@@ -528,8 +528,8 @@ infrequent they are", "combats need to feel epic". Cody dove star to star.*
    2:35 (30a1ad3d). The Hellbender keeps Last Stand.
 5. **Re-run the Custodian balance** after steps 2 and 3. It was tuned on Oct 22
    to a 56% win rate for a built ship.
-   **Done for step 2, Oct 29.** Graevor only (`manufacturer=korvan
-   unlocked=korvan`, as the Oct 22 runs were), seeds 777 and 977, 200 runs
+   **Done for step 2, Oct 29.** Graevor only (`manufacturer=graevor
+   unlocked=graevor`, as the Oct 22 runs were), seeds 777 and 977, 200 runs
    each, so 400 a line. The built ship is `sturdy`, the lens Oct 22's 56%
    came from; the human-like pilot is `human`. Under hull ×2 with the
    Custodian at 200: the built ship beats it in 55% of arrivals (Oct 22: 56%;
@@ -787,7 +787,7 @@ build is planned yet.
 
 - ~~**Set bonus texts that do not match the code.**~~ Done Nov 14
   (feat/loose-ends): seven of the fourteen were wrong. Graevor 3, Pyrath 3 and
-  Halvick 5 now do what they say; Elitaris 5, Halvick 3, Vitrene 3 and Vitrene 5 say
+  Heskard 5 now do what they say; Elitaris 5, Heskard 3, Vitrene 3 and Vitrene 5 say
   what they do. Dec 7: the set bonuses are gone, and `HullBonusTest`
   replaced `SetBonusTest` (`docs/why/Combat.md#set-bonuses-removed`).
 - ~~**The three reds**~~ (open ruling 4). Swept Nov 14: the literal

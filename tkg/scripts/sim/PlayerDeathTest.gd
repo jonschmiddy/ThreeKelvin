@@ -74,7 +74,7 @@ func _run() -> void:
 func _feedback_after_death() -> void:
 	for survive in [false, true]:
 		Rng.forced = SEED
-		Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+		Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 		Run.hull.dodge = 0.0
 		Run.installed.clear()
 		var cb := Combat.new()
@@ -103,7 +103,7 @@ func _feedback_after_death() -> void:
 ## One fight to the death. Returns what was seen.
 func _die(animated: bool) -> Dictionary:
 	Rng.forced = SEED
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var records_before := RunHistory.load_all().size()
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:

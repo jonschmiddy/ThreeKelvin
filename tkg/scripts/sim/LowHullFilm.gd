@@ -157,7 +157,7 @@ func _run() -> void:
 	var ash := Harness.arg("ash", "0") == "1"
 	print("film %s preset %s hull %.2f" % [scene, LowHull.Preset.keys()[LowHull.preset], hull])
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.hand_size_override = 5
 	_to_system()
 	var measure := {}

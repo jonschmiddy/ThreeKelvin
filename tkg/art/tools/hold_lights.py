@@ -18,7 +18,7 @@ each way, the drawn rows above and below it no lighter than ship_guns.EDGE_LUMA.
 or a highlight on lit brass, is not a lamp; stamping it would add a speck or a dark line.
 
 The spec for the 67 icons on the hold-icons branch, and the sheets that judged it, are
-tk-scratch/hold_icons/lights (mkspec.py, sheet.py). The Korvan 1:1 re-shrinks (mainbus,
+tk-scratch/hold_icons/lights (mkspec.py, sheet.py). The Graevor 1:1 re-shrinks (mainbus,
 cryobat, plate) have no lights, so the line map clean/reshrink.py used is not modelled here.
 """
 import io

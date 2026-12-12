@@ -1,17 +1,17 @@
 extends Node
 
-## No view cuts a gun: Korvan's medium and heavy, the longest gun each mount takes on every mount,
+## No view cuts a gun: Graevor's medium and heavy, the longest gun each mount takes on every mount,
 ## through LOCAL, the cutaway, a fight, the yard and the refit page; every gun's whole box inside
 ## every clip above it (`MountPoints.clipped_guns`). `-- sheet=GunClipTest` (headless);
-## `manufacturer=probate ids=breaker,ripper`: that manufacturer's three hulls with those guns in turn.
+## `manufacturer=orvaken ids=breaker,ripper`: that manufacturer's three hulls with those guns in turn.
 ## Why: docs/why/Database.md#on-ship-guns
 
 ## The manufacturers whose own guns are drawn for the hull: theirs never stand as a hold icon.
-const DRAWN: Array[StringName] = [&"korvan", &"thalpyr", &"probate"]
+const DRAWN: Array[StringName] = [&"graevor", &"pyrath", &"orvaken"]
 
 var h := Harness.new()
 var _shots := ""
-var _mf: StringName = &"korvan"
+var _mf: StringName = &"graevor"
 var _ids: PackedStringArray = []
 
 
@@ -21,11 +21,11 @@ func _ready() -> void:
 
 func _run() -> void:
 	_shots = Harness.arg("shots", "")
-	_mf = StringName(Harness.arg("manufacturer", "korvan"))
+	_mf = StringName(Harness.arg("manufacturer", "graevor"))
 	_ids = Harness.arg("ids", "").split(",", false)
 	await Harness.frames(get_tree(), 10)
 	var weights: Array[HullData.Weight] = [HullData.Weight.MEDIUM, HullData.Weight.HEAVY]
-	if _mf != &"korvan":
+	if _mf != &"graevor":
 		weights.push_front(HullData.Weight.LIGHT)
 	for w: HullData.Weight in weights:
 		await _views(w)
@@ -37,12 +37,12 @@ func _run() -> void:
 	var cs := Router.current as ChassisSelect
 	var sets := 0
 	for i in (DB.STARTABLE.size() if cs != null else 0):
-		if DB.STARTABLE[i] in DRAWN and DB.STARTABLE[i] != &"korvan":
+		if DB.STARTABLE[i] in DRAWN and DB.STARTABLE[i] != &"graevor":
 			cs._select(i)
 			await Harness.frames(get_tree(), 120)
 			_check("ship choice, %s" % DB.STARTABLE[i], "choice_%s" % DB.STARTABLE[i])
 			sets += 1
-	h._ok("the ship choice showed Thalpyr's and Probate's sets (%d)" % sets, sets == 2)
+	h._ok("the ship choice showed Pyrath's and Orvaken's sets (%d)" % sets, sets == 2)
 	h.verdict("guncliptest")
 	get_tree().quit(h.code())
 

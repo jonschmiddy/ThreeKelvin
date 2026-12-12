@@ -16,7 +16,7 @@ func run(tree: SceneTree) -> void:
 	_tree = tree
 	await tree.process_frame
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_system()
 	await Harness.frames(_tree, 40)
 	var map := Router.current as SystemMapScreen

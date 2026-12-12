@@ -8,15 +8,15 @@ extends RefCounted
 
 ## Each manufacturer's foot, Jon's picks (Dec 9).
 const FOOT := {
-	&"korvan": &"guidon",
-	&"thalpyr": &"starray",
-	&"probate": &"frayed",
-	&"redline": &"raked",
-	&"verity": &"cornered",
-	&"cygnet": &"swarm",
-	&"calyx": &"bite",
+	&"graevor": &"guidon",
+	&"pyrath": &"starray",
+	&"orvaken": &"frayed",
+	&"rasken": &"raked",
+	&"elitaris": &"cornered",
+	&"heskard": &"swarm",
+	&"vitrene": &"bite",
 }
-## The banner page's navy guidon with its shallow fork: Korvan's, and any banner's without a foot of its own.
+## The banner page's navy guidon with its shallow fork: Graevor's, and any banner's without a foot of its own.
 const TODAY := &"guidon"
 ## Each foot's cuts, [node column, first node row]: from that row down, no link crosses the column (the
 ## column's own nodes hang alone, a strand), so the cloth on each side is its own tail. At most `MAX_CUTS`.
@@ -35,7 +35,7 @@ const MAX_CUTS := 3
 static var W: int = YardBanner.cloth_size().x
 static var H: int = YardBanner.cloth_size().y
 static var D: int = H - 100
-## Verity's tassels' threads are painted (`YardClothTex`), not cloth: the cords in the accent, the knots'
+## Elitaris's tassels' threads are painted (`YardClothTex`), not cloth: the cords in the accent, the knots'
 ## heads and the skirts' threads, light and dark, in the emblem's colour.
 const CORD := 1
 const HEAD := 2
@@ -84,17 +84,17 @@ static func _rnd(v: float) -> int:
 static func _px(s: StringName, x: int, r: int) -> bool:
 	match s:
 		&"starray":
-			# one ray of Thalpyr's star
+			# one ray of Pyrath's star
 			return r <= int(floorf(74.0 + D + 25.0 * pow(1.0 - absf(x - (W - 1) / 2.0) / (W / 2.0), 2.2)))
 		&"frayed":
 			return _frayed(x, r)
 		&"raked":
-			# Redline's slant, cut for speed
+			# Rasken's slant, cut for speed
 			return r <= int(floorf(99.0 + D - x * 21.0 / (W - 1)))
 		&"cornered":
 			return r <= _hem(x) or thread(s, x, r) > 0
 		&"swarm":
-			# Cygnet's four tails, like its drones
+			# Heskard's four tails, like its drones
 			for g in [W / 4, W / 2, 3 * W / 4]:
 				if x >= g - 2 and x <= g + 1:
 					return r <= 85 + D
@@ -108,7 +108,7 @@ static func _px(s: StringName, x: int, r: int) -> bool:
 	return float(x) <= W / 2.0 * d or float(x) >= W - 1.0 - (W / 2.0 - 1.0) * d
 
 
-## Probate's: three strips ripped deep, their ends fraying out into loose threads.
+## Orvaken's: three strips ripped deep, their ends fraying out into loose threads.
 static func _frayed(x: int, r: int) -> bool:
 	var p1 := W / 4
 	var p2 := W * 2 / 3
@@ -130,12 +130,12 @@ static func _rip(x: int, r: int, p: float, top: int, slope: int) -> bool:
 	return x >= p - 1 - (w >> 1) and x <= p + ((w + 1) >> 1)
 
 
-## Verity's hem, dipping to a shallow point in the middle.
+## Elitaris's hem, dipping to a shallow point in the middle.
 static func _hem(x: int) -> int:
 	return 79 + D + _rnd(6.0 * (1.0 - absf(x + 0.5 - W / 2.0) / (W / 2.0)))
 
 
-## What thread, if any, is at (x, r) of a foot (0 none): `CORD`, `HEAD`, `SKEIN` or `SKEIN_DARK`. Verity's
+## What thread, if any, is at (x, r) of a foot (0 none): `CORD`, `HEAD`, `SKEIN` or `SKEIN_DARK`. Elitaris's
 ## tassels hang from its hem's two corners and its point.
 static func thread(s: StringName, x: int, r: int) -> int:
 	if s != &"cornered" or r <= _hem(x):
@@ -170,7 +170,7 @@ static func _tassel(x: int, r: int, c: int, top: int, end: int) -> int:
 	return SKEIN_DARK if posmod(d, 2) != 0 or posmod(d >> 1, 3) == 2 else SKEIN
 
 
-## Calyx's: a grown, softly uneven foot with one round bite taken out of it.
+## Vitrene's: a grown, softly uneven foot with one round bite taken out of it.
 static func _bite(x: int, r: int) -> bool:
 	if r > 96 + D + _rnd(1.5 * sin(x / 4.0 + 0.7)):
 		return false

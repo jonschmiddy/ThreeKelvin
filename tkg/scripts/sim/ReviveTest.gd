@@ -57,7 +57,7 @@ func _ready() -> void:
 func _run() -> void:
 	_tree = get_tree()
 	await Harness.frames(_tree, 2)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_pick_places()
 	print("\n=== the host's rules, three ships on loopback ===")
 	await _tow_tests()
@@ -97,11 +97,11 @@ func _party_of_three(port: int) -> Array:
 	var t := DirectTransport.new()
 	t.port = port
 	t.advertise = "127.0.0.1"
-	var code := host.host_party("Vela", &"redline", t)
+	var code := host.host_party("Vela", &"rasken", t)
 	var a := _peer("a")
-	a.join_party(code, "Ash", &"korvan", DirectTransport.new())
+	a.join_party(code, "Ash", &"graevor", DirectTransport.new())
 	var b := _peer("b")
-	b.join_party(code, "Bo", &"thalpyr", DirectTransport.new())
+	b.join_party(code, "Bo", &"pyrath", DirectTransport.new())
 	var seated := await _wait_until(func() -> bool:
 		return host.party_size() == 3 and a.party_size() == 3 and b.party_size() == 3, 5.0)
 	if not _ok("three ships in the party", seated):
@@ -286,7 +286,7 @@ func _leave_tests() -> void:
 # --- the ship side, on the real Run ------------------------------------------
 
 func _fuel_tests() -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var t: MapGen.MapNode = null
 	for raw in Run.in_range():
 		var n: MapGen.MapNode = raw
@@ -315,7 +315,7 @@ func _fuel_tests() -> void:
 
 
 func _wreck_tests() -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var ended: Array = []
 	var on_end := func(won: bool, why: String) -> void: ended.append([won, why])
 	Sig.run_ended.connect(on_end)
@@ -352,16 +352,16 @@ func _wreck_tests() -> void:
 ## The real decision in `Run.die`: offline it dies as it always has; in a dive with a partner
 ## flying (the autoload `Net` hosting one loopback guest) it is a wreck.
 func _die_tests() -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.die("Solo.")
 	_ok("solo: a loss ends the run, no wreck", Run.dead and not Run.disabled)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var t := DirectTransport.new()
 	t.port = PORT_BASE + 2
 	t.advertise = "127.0.0.1"
-	var code := Net.host_party("Vela", &"redline", t)
+	var code := Net.host_party("Vela", &"rasken", t)
 	var g := _peer("guest")
-	g.join_party(code, "Ash", &"korvan", DirectTransport.new())
+	g.join_party(code, "Ash", &"graevor", DirectTransport.new())
 	if not _ok("the game's own session hosts a guest",
 			await _wait_until(func() -> bool: return Net.party_size() == 2, 5.0)):
 		Net.leave_party()

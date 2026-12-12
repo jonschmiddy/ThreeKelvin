@@ -9,17 +9,17 @@ extends RefCounted
 enum Kind { SHOT, SPAN }
 enum Sync { ONSET, HIT }
 
-const KF := preload("res://scripts/ui/ShipRoomKorvanFilm.gd")
-const SC := preload("res://scripts/ui/ShipRoomThalpyrCycle.gd")
+const KF := preload("res://scripts/ui/ShipRoomGraevorFilm.gd")
+const SC := preload("res://scripts/ui/ShipRoomPyrathCycle.gd")
 ## The mixer's hero lift per room (concept A's 4 dB, Old A's extra 5.5).
-const HERO_DB := {&"korvan": 4.0, &"thalpyr": 4.0, &"old": 9.5, &"probate": 4.0}
+const HERO_DB := {&"graevor": 4.0, &"pyrath": 4.0, &"old": 9.5, &"orvaken": 4.0}
 ## The flicker as Jon set it: the cue map's gains + flick_1.wav's 12.2 dB over them + his 10 dB.
 ## Why: docs/why/HangarSound.md#flicker-and-buzz
 const FLICK_DB := 12.2 + 10.0
 const FLICK_GAIN := {&"dip": -10.0, &"out": -4.0, &"back": -12.0}
 ## The buzz: -9.8 dB vs the bed (the lamp's lane) + Jon's 10 dB.
 const BUZZ_DB := -9.8 + 10.0
-## The rooms' air sounds (Jon, Dec 5: "SOLARI B", "OLD B"): Thalpyr's quench, Old's drips and brownout, dB vs the bed,
+## The rooms' air sounds (Jon, Dec 5: "SOLARI B", "OLD B"): Pyrath's quench, Old's drips and brownout, dB vs the bed,
 ## each set by capture to the level the air3 audition gave it. Why: docs/why/HangarSound.md#air
 const AIR_GAIN := {&"quench": 6.7, &"drip": -5.2, &"dip": 7.3}
 ## Their darkness: the audition's low-pass (quench 3.5 kHz with its depth, dip 6 kHz, drips 4.6 kHz) at crispness B2.
@@ -46,17 +46,17 @@ class Cue:
 	var cut := 0.0
 	## How long a crew shot counts against the two at once.
 	var dur := 1.4
-	## -1 every lap; 0 or 1 on even or odd laps only (Thalpyr's big pour alternates).
+	## -1 every lap; 0 or 1 on even or odd laps only (Pyrath's big pour alternates).
 	var lap := -1
 	## Its place among the cues of its id in a lap, and how many there are (the variation's occurrence).
 	var n := 0
 	var per := 1
 	## Extra variation key: the flicker's place in the lamp's schedule.
 	var k := -1
-	## Its own period, s (0: the plan's loop): Probate's welders and tired lamp run on clocks the line's loop does
+	## Its own period, s (0: the plan's loop): Orvaken's welders and tired lamp run on clocks the line's loop does
 	## not divide. `at` is then its place in that period.
 	var every := 0.0
-	## Its pitch before the variation (Probate's welders: each his own).
+	## Its pitch before the variation (Orvaken's welders: each his own).
 	var pitch := 1.0
 	## A span's fade in and out, s.
 	var fin := 0.05
@@ -111,8 +111,8 @@ const FIELDS: Array[String] = ["id", "kind", "at", "end", "x", "y", "files", "ga
 static var _baked: Dictionary[StringName, Array] = {}
 
 
-## The rooms with a sound plan: all four (Probate's since Jon's Dec 2 pick, mix B with welders W1).
-const SOUNDED: Array[StringName] = [&"korvan", &"thalpyr", &"old", &"probate"]
+## The rooms with a sound plan: all four (Orvaken's since Jon's Dec 2 pick, mix B with welders W1).
+const SOUNDED: Array[StringName] = [&"graevor", &"pyrath", &"old", &"orvaken"]
 
 
 static func has_plan(id: StringName) -> bool:
@@ -138,14 +138,14 @@ static func _plan(r: ShipRoom, cues: bool) -> Plan:
 	p.room = r.id
 	p.hero_db = float(HERO_DB.get(r.id, 4.0))
 	match r.id:
-		&"korvan":
-			_korvan(p, r as ShipRoomKorvan, cues)
-		&"thalpyr":
-			_thalpyr(p, r as ShipRoomThalpyr, cues)
+		&"graevor":
+			_graevor(p, r as ShipRoomGraevor, cues)
+		&"pyrath":
+			_pyrath(p, r as ShipRoomPyrath, cues)
 		&"old":
 			_old(p, r as ShipRoomOld, cues)
-		&"probate":
-			_probate(p, r as ShipRoomProbate, cues)
+		&"orvaken":
+			_orvaken(p, r as ShipRoomOrvaken, cues)
 	return p
 
 
@@ -299,25 +299,25 @@ static func spans(on: Callable, loop: float, step: float = 1.0 / 60.0) -> Array[
 	return out
 
 
-# ------------------------------------------------------------------ Korvan's Parts depot (mix18 on a 30 s clock)
+# ------------------------------------------------------------------ Graevor's Parts depot (mix18 on a 30 s clock)
 ## The life draws film frame pyround(t x 30): a state at room time t is the state at that frame.
 static func _kf(t: float) -> float:
 	return float(KF.pyround(t * 30.0) % KF.NF) / 30.0
 
 
-static func _korvan(p: Plan, r: ShipRoomKorvan, cues: bool) -> void:
+static func _graevor(p: Plan, r: ShipRoomGraevor, cues: bool) -> void:
 	KF.ensure()
 	p.loop = KF.T
 	p.beds.assign([&"k_bed_1", &"k_bed_2"])
 	p.seg = 15.0
 	p.air = &"k_air_1"
-	_korvan_moves(p)
+	_graevor_moves(p)
 	if cues:
-		_korvan_shots(p)
-		_korvan_crew(p, r)
+		_graevor_shots(p)
+		_graevor_crew(p, r)
 
 
-static func _korvan_shots(p: Plan) -> void:
+static func _graevor_shots(p: Plan) -> void:
 	var crane: Array[StringName] = [&"k_crane_1", &"k_crane_2"]
 	var door: Array[StringName] = [&"k_door_1", &"k_door_2"]
 	# the crane brakes mid hall on each 15 s pass: the first frame it is at its slowest (two frames tie)
@@ -360,7 +360,7 @@ static func _sagging(tf: float) -> bool:
 	return s / 10000.0 / float(row.size()) < 0.99
 
 
-static func _korvan_crew(p: Plan, r: ShipRoomKorvan) -> void:
+static func _graevor_crew(p: Plan, r: ShipRoomGraevor) -> void:
 	var weld: Array[StringName] = [&"weld_1", &"weld_2"]
 	var grind: Array[StringName] = [&"grind_1", &"grind_2"]
 	for ab in spans(func(t: float) -> bool: return KF.weld_pose(fposmod(_kf(t), 10.0)).y == 1, p.loop):
@@ -394,7 +394,7 @@ static func _korvan_crew(p: Plan, r: ShipRoomKorvan) -> void:
 			c.dark = 0.4
 	var landed := func(t: float) -> bool:
 		var tc := KF.win(_kf(t), KF.DOOR_AT)
-		return ShipRoomKorvanBack.stack_crate_shown(tc) and not ShipRoomKorvanBack.stack_crate_shown(tc - 0.1)
+		return ShipRoomGraevorBack.stack_crate_shown(tc) and not ShipRoomGraevorBack.stack_crate_shown(tc - 0.1)
 	for e in edges(landed, p.loop):
 		var c := _cue(p, &"crew.crate.set", e, 527, 40, crate, -16.0)
 		c.sync = Sync.HIT
@@ -403,12 +403,12 @@ static func _korvan_crew(p: Plan, r: ShipRoomKorvan) -> void:
 
 
 ## Was crate i in the courier's hands just before `t`?
-static func _was_carried(r: ShipRoomKorvan, i: int, t: float) -> bool:
+static func _was_carried(r: ShipRoomGraevor, i: int, t: float) -> bool:
 	var cs := r.front.crates_at(fposmod(_kf(t - 1.0 / 30.0), 30.0))
 	return cs.size() > i and cs[i].z > 0.5
 
 
-static func _korvan_moves(p: Plan) -> void:
+static func _graevor_moves(p: Plan) -> void:
 	var vmax := 0.0
 	var xs: Array = KF.D["crane"]["x"]
 	for f in KF.NF:
@@ -450,8 +450,8 @@ static func _on_screen(x: float) -> float:
 	return clampf(1.0 - maxf(0.0, maxf(-x, x - 960.0)) / 160.0, 0.0, 1.0)
 
 
-# ------------------------------------------------------------------ Thalpyr's casting bed (show18)
-static func _thalpyr(p: Plan, r: ShipRoomThalpyr, cues: bool) -> void:
+# ------------------------------------------------------------------ Pyrath's casting bed (show18)
+static func _pyrath(p: Plan, r: ShipRoomPyrath, cues: bool) -> void:
 	p.loop = SC.LOOP
 	p.beds.assign([&"s_bed_1", &"s_bed_2"])
 	p.seg = 15.0
@@ -464,12 +464,12 @@ static func _thalpyr(p: Plan, r: ShipRoomThalpyr, cues: bool) -> void:
 	embers.wet = 0.35
 	p.layers.append(embers)
 	if cues:
-		_thalpyr_shots(p)
-		_thalpyr_crew(p)
-		_thalpyr_air(p, r)
+		_pyrath_shots(p)
+		_pyrath_crew(p)
+		_pyrath_air(p, r)
 
 
-static func _thalpyr_shots(p: Plan) -> void:
+static func _pyrath_shots(p: Plan) -> void:
 	var roar: Array[StringName] = [&"s_roar_1", &"s_roar_2"]
 	var pour: Array[StringName] = [&"s_pour_1", &"s_pour_2"]
 	for e in edges(func(t: float) -> bool: return SC.roar_k(t) > 0.0, p.loop):
@@ -489,8 +489,8 @@ static func _thalpyr_shots(p: Plan) -> void:
 
 
 ## Each mould's quench (Jon, Dec 5, quench B: the steam valve's burst): the frame the air's steam starts off it,
-## read off the code that puffs it (`ShipRoomThalpyr.atmos_steam`), at the mould.
-static func _thalpyr_air(p: Plan, r: ShipRoomThalpyr) -> void:
+## read off the code that puffs it (`ShipRoomPyrath.atmos_steam`), at the mould.
+static func _pyrath_air(p: Plan, r: ShipRoomPyrath) -> void:
 	for j in 6:
 		var x := float(SC.TAPS[j])
 		var on := func(t: float) -> bool:
@@ -501,12 +501,12 @@ static func _thalpyr_air(p: Plan, r: ShipRoomThalpyr) -> void:
 			c.air = &"steam"
 
 
-static func _thalpyr_crew(p: Plan) -> void:
+static func _pyrath_crew(p: Plan) -> void:
 	var weld: Array[StringName] = [&"weld_1", &"weld_2"]
 	var grind: Array[StringName] = [&"grind_1", &"grind_2"]
-	for ab in spans(func(t: float) -> bool: return ShipRoomThalpyrCrew.weld_state(t)[1] == 1, p.loop):
-		_span(p, &"crew.weld.lift", ab, ShipRoomThalpyrCrew.LIFT_X, 388, weld, -6.0, 4, 0.7)
-	for ab in spans(func(t: float) -> bool: return ShipRoomThalpyrCrew.grind_on(t), p.loop):
+	for ab in spans(func(t: float) -> bool: return ShipRoomPyrathCrew.weld_state(t)[1] == 1, p.loop):
+		_span(p, &"crew.weld.lift", ab, ShipRoomPyrathCrew.LIFT_X, 388, weld, -6.0, 4, 0.7)
+	for ab in spans(func(t: float) -> bool: return ShipRoomPyrathCrew.grind_on(t), p.loop):
 		_span(p, &"crew.grind.fettler", ab, 294, 302, grind, -12.0, 1, 0.8)
 	var plate: Array[StringName] = [&"plate_1", &"plate_2"]
 	for j in 6:
@@ -529,7 +529,7 @@ static func _thalpyr_crew(p: Plan) -> void:
 		# its trolley rolls in to be loaded and is pushed out with the plate
 		for ab in _trolley_runs(j):
 			var t0 := SC.pour_t(j) + ab.x
-			var xm := (ShipRoomThalpyrCrew.trolley_at(j, ab.x + 0.01) + ShipRoomThalpyrCrew.trolley_at(j, ab.y - 0.01)) * 0.5
+			var xm := (ShipRoomPyrathCrew.trolley_at(j, ab.x + 0.01) + ShipRoomPyrathCrew.trolley_at(j, ab.y - 0.01)) * 0.5
 			_span(p, &"crew.trolley.roll", Vector2(t0, t0 + ab.y - ab.x), xm, 212, [&"trolley_1"], -12.0, 2, 0.6)
 
 
@@ -537,19 +537,19 @@ static func _thalpyr_crew(p: Plan) -> void:
 static func _trolley_runs(j: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var step := 1.0 / 30.0
-	var prev := ShipRoomThalpyrCrew.trolley_at(j, 0.0)
+	var prev := ShipRoomPyrathCrew.trolley_at(j, 0.0)
 	var a := -1.0
 	var last := -1.0
 	for i in range(1, int(60.0 / step)):
 		var ue := i * step
-		var x := ShipRoomThalpyrCrew.trolley_at(j, ue)
+		var x := ShipRoomPyrathCrew.trolley_at(j, ue)
 		var moving := not is_nan(x) and not is_nan(prev) and x != prev
 		if moving:
 			if a < 0.0 or ue - last > 0.5:
 				if a >= 0.0:
 					out.append(Vector2(a, last))
 				var x0 := prev
-				a = _refine(func(u: float) -> bool: return ShipRoomThalpyrCrew.trolley_at(j, u) != x0, ue - step, ue)
+				a = _refine(func(u: float) -> bool: return ShipRoomPyrathCrew.trolley_at(j, u) != x0, ue - step, ue)
 			last = ue
 		prev = x
 	if a >= 0.0:
@@ -642,32 +642,32 @@ static func _old_layers(p: Plan, r: ShipRoomOld) -> void:
 	p.layers.append(buzz)
 
 
-# ------------------------------------------------------------------ Probate's Hook line (Jon, Dec 2: mix B, welders W1)
+# ------------------------------------------------------------------ Orvaken's Hook line (Jon, Dec 2: mix B, welders W1)
 ## Mix B, "The breakers": the torch and the heavy drops lead; the line runs and bangs to a stop under them; the belt
-## hums; the three belly welders crackle on their own arcs (W1: Korvan's crackle, each welder his own pitch, at
-## Korvan's welder's -6 dB). Gains are dB vs the bed. No sorter or signaller now (Jon, Dec 3), so no call.
-## Why: docs/why/HangarSound.md#probate
+## hums; the three belly welders crackle on their own arcs (W1: Graevor's crackle, each welder his own pitch, at
+## Graevor's welder's -6 dB). Gains are dB vs the bed. No sorter or signaller now (Jon, Dec 3), so no call.
+## Why: docs/why/HangarSound.md#orvaken
 const P_GAIN := {&"travel": -12.0, &"stop": -6.0, &"torch": 0.0, &"heavy": 0.0, &"mid": -4.0, &"small": -8.0,
 	&"rebound": -18.0, &"belt": -10.0, &"dip": -16.0, &"back": -22.0, &"buzz": -22.0, &"weld": -6.0,
 	&"grind": -9.0}
 ## The workers on the lifts (light, heavy, medium): the cue's name, its files and its pitch, so each is told apart.
-## The light and the heavy weld (Korvan's crackle); the medium grinds (Korvan's ladder grinder: its files, its -9 dB,
-## its crew priority and darkness), by `ShipRoomProbateLift.kind`.
+## The light and the heavy weld (Graevor's crackle); the medium grinds (Graevor's ladder grinder: its files, its -9 dB,
+## its crew priority and darkness), by `ShipRoomOrvakenLift.kind`.
 const P_WELDERS := [[&"weld.light", [&"weld_1"], 1.10], [&"weld.heavy", [&"weld_2"], 0.88],
 	[&"grind.medium", [&"grind_1", &"grind_2"], 1.0]]
 ## The torch's sound runs this long past its burn before its 0.6 s fade (the page's 0.35 s tail).
 const P_TORCH_TAIL := 0.2
 ## How dark the welders' crackle is (Jon, Dec 2, on the first in-game film: "PERFECT, but it needs to be way less
-## sharp... like the korvan/solari ship selection menus"): their treble was 10 dB over Korvan's welders, the room's
-## 2.5-7 kHz 8 dB over Korvan's and Thalpyr's. Why: docs/why/HangarSound.md#probate
+## sharp... like the korvan/solari ship selection menus"): their treble was 10 dB over Graevor's welders, the room's
+## 2.5-7 kHz 8 dB over Graevor's and Pyrath's. Why: docs/why/HangarSound.md#orvaken
 const P_WELD_DARK := 0.7
-## Darkness added to every Probate sound, cues and layers: V1, 0.05, matches Korvan's and Thalpyr's measured tilt
+## Darkness added to every Orvaken sound, cues and layers: V1, 0.05, matches Graevor's and Pyrath's measured tilt
 ## above 2.5 kHz; V2, one step softer (about 3 and 6 dB less at 2.5-7 and over 7 kHz), is 0.2.
 const P_SOFT := 0.05
 
 
 ## The strip's whole loop: every hook round its parts and its bare stop (6 hooks x the line's period x the lcm).
-static func probate_loop(ln: ShipRoomProbateLine) -> float:
+static func orvaken_loop(ln: ShipRoomOrvakenLine) -> float:
 	var l := 1
 	for hk in ln.hooks:
 		var n := hk.parts.size() + 1
@@ -678,11 +678,11 @@ static func probate_loop(ln: ShipRoomProbateLine) -> float:
 			a = b
 			b = m
 		l = l * n / a
-	return ln.period * ShipRoomProbateLine.HOOKS * l
+	return ln.period * ShipRoomOrvakenLine.HOOKS * l
 
 
 ## The frame a part's one rebound comes back down on the belt, from its baked fall (-1: it does not bounce).
-static func rebound_of(pt: ShipRoomProbateLine.Part) -> int:
+static func rebound_of(pt: ShipRoomOrvakenLine.Part) -> int:
 	if pt.impact < 0:
 		return -1
 	var y0 := pt.frames[pt.impact].y
@@ -697,17 +697,17 @@ static func rebound_of(pt: ShipRoomProbateLine.Part) -> int:
 
 
 ## The line's speed 0..1 at t: the slope of its own ease over the move (its peak, 1.5 a move, is 1).
-static func probate_speed(ln: ShipRoomProbateLine, t: float) -> float:
-	var u := fposmod(t, ln.period) / ShipRoomProbateLine.MOVE
+static func orvaken_speed(ln: ShipRoomOrvakenLine, t: float) -> float:
+	var u := fposmod(t, ln.period) / ShipRoomOrvakenLine.MOVE
 	if u >= 1.0:
 		return 0.0
 	var e := 0.01
-	return (ShipRoomProbateLine.smooth(u + e) - ShipRoomProbateLine.smooth(u - e)) / (2.0 * e) / 1.5
+	return (ShipRoomOrvakenLine.smooth(u + e) - ShipRoomOrvakenLine.smooth(u - e)) / (2.0 * e) / 1.5
 
 
-static func _probate(p: Plan, r: ShipRoomProbate, cues: bool) -> void:
+static func _orvaken(p: Plan, r: ShipRoomOrvaken, cues: bool) -> void:
 	var ln := r.line
-	p.loop = probate_loop(ln)
+	p.loop = orvaken_loop(ln)
 	p.beds.assign([&"p_bed_1", &"p_bed_2"])
 	p.seg = 15.0
 	p.drift = 60.0
@@ -718,7 +718,7 @@ static func _probate(p: Plan, r: ShipRoomProbate, cues: bool) -> void:
 	travel.gain = float(P_GAIN[&"travel"])
 	travel.dark = 0.45
 	travel.wet = 0.35
-	travel.level = func(t: float) -> float: return probate_speed(ln, t)
+	travel.level = func(t: float) -> float: return orvaken_speed(ln, t)
 	p.layers.append(travel)
 	var belt := Layer.new()
 	belt.id = &"belt.run"
@@ -741,17 +741,17 @@ static func _probate(p: Plan, r: ShipRoomProbate, cues: bool) -> void:
 	buzz.synced = true
 	p.layers.append(buzz)
 	if cues:
-		_probate_line(p, ln)
-		_probate_welds(p)
-		_probate_lamp(p, lamp)
+		_orvaken_line(p, ln)
+		_orvaken_welds(p)
+		_orvaken_lamp(p, lamp)
 	for c in p.cues:
 		c.dark += P_SOFT
 	for ly in p.layers:
 		ly.dark += P_SOFT
 
 
-static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
-	var fps := float(ShipRoomProbateLine.FPS)
+static func _orvaken_line(p: Plan, ln: ShipRoomOrvakenLine) -> void:
+	var fps := float(ShipRoomOrvakenLine.FPS)
 	# the stop's bang: the first frame the line stands (its own `moving`)
 	for e in edges(func(t: float) -> bool: return not ln.line_at(t)[0].moving, p.loop):
 		var c := _cue(p, &"line.stop", e, ln.stx, 40, [&"p_stop_1", &"p_stop_2"], float(P_GAIN[&"stop"]))
@@ -762,9 +762,9 @@ static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
 		if ev[0] == &"torch":
 			var c := _hero(p, _cue(p, &"torch.cut", at, float(ev[2]), float(ev[3]), [&"p_torch_1", &"p_torch_2"],
 				float(P_GAIN[&"torch"])))
-			c.cut = ShipRoomProbateLine.TC - ShipRoomProbateLine.TS + P_TORCH_TAIL
+			c.cut = ShipRoomOrvakenLine.TC - ShipRoomOrvakenLine.TS + P_TORCH_TAIL
 	# the landings, and each light part's one rebound, off every cut's baked fall, each at the instant its frame first
-	# shows (`ShipRoomProbateLine.frame_of` rounds, so frame n is on from n - 0.5)
+	# shows (`ShipRoomOrvakenLine.frame_of` rounds, so frame n is on from n - 0.5)
 	var top := float(ln.belt.get("top", 186))
 	for k in int(roundf(p.loop / ln.period)):
 		var sp := ln.stop_part(k)
@@ -793,20 +793,20 @@ static func _probate_line(p: Plan, ln: ShipRoomProbateLine) -> void:
 			b.dark = 0.3
 
 
-## Each worker under a belly, one span a run on his own loop, at his tool tip (`ShipRoomProbateLift.welder_at`): a
+## Each worker under a belly, one span a run on his own loop, at his tool tip (`ShipRoomOrvakenLift.welder_at`): a
 ## welder's arc (`weld_windows`) is not crew, so an arc on screen always sounds (Jon, Dec 2: "the welders also don't
-## make sound when they weld"); the grinder (`grind_windows`) is crew, as Korvan's is.
-static func _probate_welds(p: Plan) -> void:
+## make sound when they weld"); the grinder (`grind_windows`) is crew, as Graevor's is.
+static func _orvaken_welds(p: Plan) -> void:
 	for j in P_WELDERS.size():
-		var w: Array = ShipRoomProbateLift.WELD[j]
+		var w: Array = ShipRoomOrvakenLift.WELD[j]
 		var period := float(w[0])
-		var spot: Array = ShipRoomProbateLift.WSPOTS[j]
+		var spot: Array = ShipRoomOrvakenLift.WSPOTS[j]
 		var who: Array = P_WELDERS[j]
 		var files: Array[StringName] = []
 		files.assign(who[1])
-		var grind := ShipRoomProbateLift.kind(j) == &"grind"
-		var tip := float(ShipRoomProbateLift.welder_at(j, 0.0).tip.x)
-		var runs := ShipRoomProbateLift.grind_windows(j, float(w[1]), float(w[1]) + period) if grind 			else ShipRoomProbateLift.weld_windows(j, float(w[1]), float(w[1]) + period)
+		var grind := ShipRoomOrvakenLift.kind(j) == &"grind"
+		var tip := float(ShipRoomOrvakenLift.welder_at(j, 0.0).tip.x)
+		var runs := ShipRoomOrvakenLift.grind_windows(j, float(w[1]), float(w[1]) + period) if grind 			else ShipRoomOrvakenLift.weld_windows(j, float(w[1]), float(w[1]) + period)
 		for ab in runs:
 			var c: Cue
 			if grind:
@@ -822,22 +822,22 @@ static func _probate_welds(p: Plan) -> void:
 
 
 ## The tired wall lamp's ticks (Old's filament ticks): one as it drops, a softer one each time it comes back, on
-## its own beat (`ShipRoomProbateLife.tired_k`).
-static func _probate_lamp(p: Plan, at: Vector2) -> void:
-	var fps := float(ShipRoomProbateLine.FPS)
+## its own beat (`ShipRoomOrvakenLife.tired_k`).
+static func _orvaken_lamp(p: Plan, at: Vector2) -> void:
+	var fps := float(ShipRoomOrvakenLine.FPS)
 	var per := 2
 	while per < 1000:
 		var same := true
 		for q in per:
-			if ShipRoomProbateLife.tired_k(q) != ShipRoomProbateLife.tired_k(q + per):
+			if ShipRoomOrvakenLife.tired_k(q) != ShipRoomOrvakenLife.tired_k(q + per):
 				same = false
 				break
 		if same:
 			break
 		per += 1
 	for q in per:
-		var a := ShipRoomProbateLife.tired_k(q - 1)
-		var b := ShipRoomProbateLife.tired_k(q)
+		var a := ShipRoomOrvakenLife.tired_k(q - 1)
+		var b := ShipRoomOrvakenLife.tired_k(q)
 		if a == b:
 			continue
 		var dip := b < a

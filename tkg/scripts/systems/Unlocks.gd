@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Each manufacturer unlocks by winning with the one before; order follows `DB.STARTABLE`.
 const CHAIN: Array[StringName] = [
-	&"korvan", &"thalpyr", &"probate", &"redline", &"cygnet", &"verity", &"calyx",
+	&"graevor", &"pyrath", &"orvaken", &"rasken", &"heskard", &"elitaris", &"vitrene",
 ]
 
 ## The manufacturer you must win with to earn this one, or empty for the first.
@@ -29,8 +29,8 @@ static func won_with() -> Dictionary:
 		# Why: docs/why/Unlocks.md#blank-manufacturer
 		if m == &"":
 			m = _first_unwon(out)
-		# A win under an id this build does not have (a renamed manufacturer) is skipped.
-		# Why: docs/why/SaveGame.md#old-manufacturer-ids
+		# A renamed manufacturer's win reads as today's (`RunHistory.load_all`); an id this build does not have
+		# is skipped. Why: docs/why/SaveGame.md#old-manufacturer-ids
 		if m != &"" and DB.manufacturers.has(m):
 			out[m] = true
 	return out
@@ -46,7 +46,7 @@ static func _first_unwon(won: Dictionary) -> StringName:
 			return m
 	return &""
 
-## Dev mode opens everything, as a build you cannot start as Calyx in cannot test Calyx.
+## Dev mode opens everything, as a build you cannot start as Vitrene in cannot test Vitrene.
 static func unlocked(manufacturer: StringName) -> bool:
 	if DevMode.enabled:
 		return true
@@ -97,3 +97,15 @@ static func lock_line(manufacturer: StringName) -> String:
 	var known := unlocked(need)
 	var who := DB.short_name(DB.manufacturer_name(need)).to_upper() if known else "???"
 	return "Win a run with %s to unlock." % who
+
+
+## A flight record's old manufacturer ids (a renamed manufacturer) read as today's, in memory only: the file and its
+## VERSION stay as they are. Why: docs/why/SaveGame.md#old-manufacturer-ids
+static func current_ids(r: Dictionary) -> void:
+	for k in ["chassis_manufacturer", "chassis_maker"]:
+		if r.has(k):
+			r[k] = String(DB.current_id(r[k]))
+	if typeof(r.get("manufacturers")) == TYPE_ARRAY:
+		for m: Variant in r["manufacturers"]:
+			if typeof(m) == TYPE_DICTIONARY and (m as Dictionary).has("id"):
+				m["id"] = String(DB.current_id(m["id"]))

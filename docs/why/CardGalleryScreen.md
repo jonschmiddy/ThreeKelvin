@@ -65,8 +65,8 @@ Inside `_fill()`, above `if manufacturer == &"(unbranded)":`:
 
 ```text
 THE CARD'S OWN MANUFACTURER, not its part's (Jon, Oct 18): a shared card a
-Korvan part grants is drawn unbranded, so it files under UNBRANDED
-and never under KORVAN.
+Graevor part grants is drawn unbranded, so it files under UNBRANDED
+and never under GRAEVOR.
 ```
 
 ## Malfunctions

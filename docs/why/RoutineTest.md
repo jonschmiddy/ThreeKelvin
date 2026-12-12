@@ -28,7 +28,7 @@ which is how all twelve can be owned at once when a board holds nine.
    capacity by 0 (here and not in AttrTest, whose file is another lane's);
  - WARM START and FIRST LOOK on the first turn only, a late joiner too;
  - COLD OPEN 10 to 6, 2 to 0, and no line at 0;
- - PATCH CREW +3 capped, +6 with Calyx's three, on a pacify, never on a flee;
+ - PATCH CREW +3 capped, +6 with Vitrene's three, on a pacify, never on a flee;
  - BLACK BOX on PlayerDeathTest's seed 6061 against a cutter: the ship lives
    at 1, the box is spent, the next killing hit kills, and so does an event's
    toll; overheat and junk count as the fight's; and on the fight screen the

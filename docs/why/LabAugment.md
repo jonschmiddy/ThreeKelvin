@@ -40,7 +40,7 @@ Above the centreline row pick in `_schematic`:
 ```text
 THE CENTRELINE is the row the part's body is widest on, and the affix lines
 leave the schematic's mount on it. Ties go to the row nearest the middle.
-Before (Nov 17), the first widest row won: the redrawn Korvan sprites fill
+Before (Nov 17), the first widest row won: the redrawn Graevor sprites fill
 their 40x40 cell almost edge to edge, so Bulkhead Array's widest row became
 row 3, its top edge, and the line up to the first affix ring (y 118) crossed
 the "HAS ..." words under the title (y 145). stationdecktest's AUGMENT box
@@ -57,7 +57,7 @@ THE PART'S THIRD LINE NAMES ITS AFFIXES ONLY WHERE THE FAN LEAVES ROOM. The
 line up to the first affix ring (y 118) leaves the schematic's mount and can
 run through the words at y 145 when they reach far enough right: the
 centreline fix above kept the mount low, but a short schematic and three
-long names still met it. With Probate's 25 parts in the pool,
+long names still met it. With Orvaken's 25 parts in the pool,
 stationdecktest's seeded hold rolled a Voidwhale Ganglion with Gyro-Trimmed,
 Signature-Damped and Deregulated (under the 270 cap), and the box test
 caught a line of the fan through those words. The words are tested against

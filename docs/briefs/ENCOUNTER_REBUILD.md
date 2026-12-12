@@ -64,7 +64,7 @@ turns into a corridor.
 *The economic half of this argument has since weakened, and it is worth being
 honest about which leg the design now stands on.* The original second reason was
 that the economy could not absorb compounding income: `handbook.md` records 16%
-win rate Korvan-only and 22% with the pool open, against a 40–55% band. **The
+win rate Graevor-only and 22% with the pool open, against a 40–55% band. **The
 target has since moved — the base game is now meant to be generous and clearly
 winnable** (§8), so "it would pay too much" is no longer decisive on its own.
 
@@ -360,7 +360,7 @@ precondition for tuning anything else — including whatever difficulty ladder
 gets designed later, which is **out of scope here and not assumed by anything
 below**.
 
-A likely consequence worth watching: `DB.ACTIVE_MANUFACTURERS` is `[korvan]`
+A likely consequence worth watching: `DB.ACTIVE_MANUFACTURERS` is `[graevor]`
 (blocker B4) because six switched on made things worse. If the base game becomes
 winnable, that constraint may simply dissolve — difficulty stops needing
 scarcity to enforce it.
@@ -426,7 +426,7 @@ Until that exists the rebuild cannot be measured, only played.
   `MapGen` fills `berths` from **all seven** manufacturers regardless of
   `ACTIVE_MANUFACTURERS`, which gates loot only (`LootGen._allowed`). So
   `needs_berth` and manufacturer gating work fine today — but an option sited at
-  a Verity berth that pays a Verity part will roll an option the loot filter then
+  a Elitaris berth that pays a Elitaris part will roll an option the loot filter then
   declines to fill. Either gate options by the active list too, or make the
   reward manufacturer-agnostic. Resolves itself if B4 dissolves (§8).
 - **`PULSAR` and `DERELICT` become options, not types** — but the pulsar is

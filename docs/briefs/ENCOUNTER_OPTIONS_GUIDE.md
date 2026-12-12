@@ -218,7 +218,7 @@ a dead hull are the two things that can happen in any system.
 | `regions` | `MapGen.Region.` `FRONTIER` `TERRITORY` `COSMOPOLITAN` `LAWLESS` `FAUNA` `DEEP` |
 | `needs_fauna = true` | the system has living things in it |
 | `needs_berth = true` | any manufacturer has a berth here |
-| `berth = &"verity"` | that specific manufacturer has one |
+| `berth = &"elitaris"` | that specific manufacturer has one |
 
 **Gate lightly.** A heavily gated option is one most players never see. The
 current table over-gates: at the outer rim almost nothing qualifies, which is why

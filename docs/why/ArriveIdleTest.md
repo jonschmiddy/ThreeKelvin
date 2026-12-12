@@ -6,7 +6,7 @@ Above `var _tree: SceneTree`:
 
 ```text
 A NEW RUN'S FIRST ARRIVAL, THE ENGINES AND THE HOVER:
-  godot --headless --fixed-fps 60 --path . -- sheet=ArriveIdleTest [manufacturer=thalpyr] [weight=light]
+  godot --headless --fixed-fps 60 --path . -- sheet=ArriveIdleTest [manufacturer=pyrath] [weight=light]
 
 Jon, Oct 13, of the first sector: "your ship sputters to a stop... the
 engines turn OFF and then there is a hitch... the ship is highlighted and

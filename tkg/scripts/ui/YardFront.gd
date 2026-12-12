@@ -39,7 +39,7 @@ var sets: Dictionary = {}
 var manufacturer: StringName = &""
 var locked: bool = false
 var picked: int = -1
-## The banner last clicked, or -1: the hall opens on Korvan's room with none chosen, so none is dimmed.
+## The banner last clicked, or -1: the hall opens on Graevor's room with none chosen, so none is dimmed.
 var chosen: int = -1
 var hover_w: int = -1
 var ready_hall: bool = false

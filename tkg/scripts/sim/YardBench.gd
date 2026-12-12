@@ -166,7 +166,7 @@ func _profile_select(m: StringName) -> void:
 ## What a click costs: each banner, then each ship picked and pointed at.
 func _clicks() -> void:
 	if OS.get_cmdline_user_args().has("profile"):
-		for m: StringName in [&"korvan", &"thalpyr"]:
+		for m: StringName in [&"graevor", &"pyrath"]:
 			for w: HullData.Weight in [HullData.Weight.HEAVY, HullData.Weight.LIGHT]:
 				var h := DB.at_tier(DB.hull_for(m, w), 0)
 				var u0 := Time.get_ticks_usec()
@@ -180,14 +180,14 @@ func _clicks() -> void:
 					(u2 - u1) / 1000.0, (Time.get_ticks_usec() - u2) / 1000.0])
 		for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.HEAVY]:
 			var u := Time.get_ticks_usec()
-			Run.fit_chassis(&"korvan", w, 0)
+			Run.fit_chassis(&"graevor", w, 0)
 			print("    fit_chassis %d: %.1f ms" % [w, (Time.get_ticks_usec() - u) / 1000.0])
 			u = Time.get_ticks_usec()
 			_cs._hover = int(w)
 			_cs._show_band()
 			print("    _show_band %d: %.1f ms" % [w, (Time.get_ticks_usec() - u) / 1000.0])
-		await _profile_select(&"korvan")
-		await _profile_select(&"thalpyr")
+		await _profile_select(&"graevor")
+		await _profile_select(&"pyrath")
 	for i in DB.STARTABLE.size() + 1:
 		var u := Time.get_ticks_usec()
 		_cs._select(i % DB.STARTABLE.size())

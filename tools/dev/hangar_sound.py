@@ -11,12 +11,12 @@ approved mixes were built from. Docs: docs/why/HangarSound.md.
       needs no sound3 folder or packages. Rerun after changing a room's life or HangarCues (HangarSoundTest says so)
   ... python -I tools/dev/hangar_sound.py hall PROBE.wav
       the Godot hall's decay and level from a probe capture (`-- sheet=HangarSoundFilm probe=1`)
-  ... --with imageio-ffmpeg python -I tools/dev/hangar_sound.py probate
-      Probate's Hook line (Jon, Dec 2: mix B, welders W1): its p_* files from tk-scratch/makers/probate/hangar/sound
+  ... --with imageio-ffmpeg python -I tools/dev/hangar_sound.py orvaken
+      Orvaken's Hook line (Jon, Dec 2: mix B, welders W1): its p_* files from tk-scratch/makers/orvaken/hangar/sound
       and its bus numbers (the page mixer's B with W1, its bus watched), merged into hangar.json; the other rooms'
       files are left as they are
   ... python -I tools/dev/hangar_sound.py air
-      the rooms' air sounds Jon picked on Dec 5 (Thalpyr's quench B, Old's drips B and brownout B) from
+      the rooms' air sounds Jon picked on Dec 5 (Pyrath's quench B, Old's drips B and brownout B) from
       TK_SCRATCH/shipselect/air_sound, and Old's buzz on its spread lamp, merged into hangar.json; the other files
       are left as they are
 
@@ -56,12 +56,12 @@ EQ21 = [22, 32, 44, 63, 90, 125, 175, 250, 350, 500, 700, 1000, 1400, 2000, 2800
 #   mono: a point source (the mixer narrows these to 30 %), stereo: as it is, narrow=w: mid + w x side (a hero's 60 %)
 #   loop: folded into a seamless loop (the mixer's loop_to without the resample), rate: stored sample rate
 FILES = {
-    "k_bed_1": ("korvan_bedA/A1.wav", dict(loop=True, dark=0.1)),
-    "k_bed_2": ("korvan_bedA/A2.wav", dict(loop=True, dark=0.1)),
-    "k_crane_1": ("korvan_craneA/A1.wav", dict(narrow=0.6)),
-    "k_crane_2": ("korvan_craneA/A2.wav", dict(narrow=0.6)),
-    "k_door_1": ("korvan_doorA/A1.wav", dict(narrow=0.6)),
-    "k_door_2": ("korvan_doorA/A2.wav", dict(narrow=0.6)),
+    "k_bed_1": ("graevor_bedA/A1.wav", dict(loop=True, dark=0.1)),
+    "k_bed_2": ("graevor_bedA/A2.wav", dict(loop=True, dark=0.1)),
+    "k_crane_1": ("graevor_craneA/A1.wav", dict(narrow=0.6)),
+    "k_crane_2": ("graevor_craneA/A2.wav", dict(narrow=0.6)),
+    "k_door_1": ("graevor_doorA/A1.wav", dict(narrow=0.6)),
+    "k_door_2": ("graevor_doorA/A2.wav", dict(narrow=0.6)),
     "engine_1": ("engine/A1.wav", dict(mono=True)),
     "sag_1": ("sag/A2.wav", dict(mono=True)),
     "crane_travel_1": ("crane_travel/B2.wav", dict(mono=True, loop=True)),
@@ -72,13 +72,13 @@ FILES = {
     "grind_2": ("grind/B1.wav", dict(mono=True, loop=True)),
     "crate_1": ("crate/A2.wav", dict(mono=True)),
     "crate_2": ("crate/C2.wav", dict(mono=True)),
-    "s_bed_1": ("thalpyr_bedA/A1.wav", dict(loop=True, dark=0.1)),
-    "s_bed_2": ("thalpyr_bedA/A2.wav", dict(loop=True, dark=0.1)),
-    "s_roar_1": ("thalpyr_roarA/A1.wav", dict(narrow=0.6)),
-    "s_roar_2": ("thalpyr_roarA/A2.wav", dict(narrow=0.6)),
-    "s_pour_1": ("thalpyr_pourA/A1.wav", dict(mono=True)),
-    "s_pour_2": ("thalpyr_pourA/A2.wav", dict(mono=True)),
-    "s_embers_1": ("thalpyr_embers/D1.wav", dict(loop=True, dark=0.3)),
+    "s_bed_1": ("pyrath_bedA/A1.wav", dict(loop=True, dark=0.1)),
+    "s_bed_2": ("pyrath_bedA/A2.wav", dict(loop=True, dark=0.1)),
+    "s_roar_1": ("pyrath_roarA/A1.wav", dict(narrow=0.6)),
+    "s_roar_2": ("pyrath_roarA/A2.wav", dict(narrow=0.6)),
+    "s_pour_1": ("pyrath_pourA/A1.wav", dict(mono=True)),
+    "s_pour_2": ("pyrath_pourA/A2.wav", dict(mono=True)),
+    "s_embers_1": ("pyrath_embers/D1.wav", dict(loop=True, dark=0.3)),
     "plate_1": ("plate/B1.wav", dict(mono=True)),
     "plate_2": ("plate/B2.wav", dict(mono=True)),
     "chain_1": ("chain/A1.wav", dict(mono=True, loop=True)),
@@ -89,7 +89,7 @@ FILES = {
     "o_lamp_2": ("old_lampA/A2.wav", dict(narrow=0.6)),
     "o_hum_1": ("hum/B1.wav", dict(loop=True, dark=0.3, narrow=0.8)),
 }
-ROOMS = {"korvan": "k", "thalpyr": "s", "old": "o"}
+ROOMS = {"graevor": "k", "pyrath": "s", "old": "o"}
 
 
 def to_mono(x):
@@ -137,7 +137,7 @@ def measure_file(name, x, spec):
 
 
 def air_loop(room):
-    """The mixer's synthesized room air, 30 s (the length its breath was tuned on for Old; Korvan's and Thalpyr's
+    """The mixer's synthesized room air, 30 s (the length its breath was tuned on for Old; Graevor's and Pyrath's
     60 s mixes breathe 3 and 10 times, here 2 and 5 a lap), stored at 22.05 kHz: nothing in it is above 1 kHz."""
     x = M.air(room, 30 * SR, int(M.h01(room, "A", "air") * 2 ** 31))
     return M.norm(x, -20.0)
@@ -278,10 +278,10 @@ def hall(path):
     print(json.dumps(dict(game=g, mixer=ref)))
 
 
-# ------------------------------------------------------------------ Probate's Hook line (Jon, Dec 2: mix B + welders W1)
-PB = SCRATCH / "makers" / "probate" / "hangar" / "sound"
+# ------------------------------------------------------------------ Orvaken's Hook line (Jon, Dec 2: mix B + welders W1)
+PB = SCRATCH / "makers" / "orvaken" / "hangar" / "sound"
 # name: (take under PB/takes, how it is stored): mix B's takes, as the page mixed them (its tools/mixes.py SPEC["B"])
-PROBATE = {
+ORVAKEN = {
     "p_bed_1": ("bed/B1.wav", dict(loop=True, dark=0.1)),
     "p_bed_2": ("bed/B2.wav", dict(loop=True, dark=0.1)),
     "p_travel_1": ("line_travel/A1.wav", dict(loop=True, narrow=0.8)),
@@ -299,13 +299,13 @@ PROBATE = {
 }
 
 
-def probate_buzz():
-    """The tired wall lamp's buzz over one lamp period (`ShipRoomProbateLife.tired_k`, 201 frames = 6.7 s), so the
+def orvaken_buzz():
+    """The tired wall lamp's buzz over one lamp period (`ShipRoomOrvakenLife.tired_k`, 201 frames = 6.7 s), so the
     game plays it at the room clock's place (a synced layer): 100 Hz mains and its harmonics under 3 kHz (670 whole
     cycles a lap), soft-clipped, faint while the lamp holds, swelling on each dip. Its envelope reads tired_k's
     schedule from the life file, so it cannot drift from the lamp."""
-    src = (REPO / "tkg" / "scripts" / "ui" / "ShipRoomProbateLife.gd").read_text(encoding="utf-8")
-    assert "posmod(fr, 201)" in src, "tired_k's period changed: update probate_buzz"
+    src = (REPO / "tkg" / "scripts" / "ui" / "ShipRoomOrvakenLife.gd").read_text(encoding="utf-8")
+    assert "posmod(fr, 201)" in src, "tired_k's period changed: update orvaken_buzz"
     n = int(round(201 / 30 * SR))
     t = np.arange(n) / SR
     tone = sum(np.sin(2 * np.pi * 100 * h * t) / h ** 1.3 for h in range(1, 30) if 100 * h < 3000)
@@ -319,7 +319,7 @@ def probate_buzz():
     return M.norm(tone * env[:, None], -20.0)
 
 
-def probate_bus():
+def orvaken_bus():
     """Mix B with welders W1 as Jon picked it, run through the page mixer with its bus watched: the level the bus gave
     it and the compressor's threshold, as `bus_numbers` keeps them for the other rooms."""
     got = {}
@@ -355,10 +355,10 @@ def probate_bus():
     return {k: (round(v, 2) if isinstance(v, float) else v) for k, v in got.items()}
 
 
-def probate():
-    """Probate's files and its bus numbers, merged into hangar.json; the other rooms' files are left as they are."""
+def orvaken():
+    """Orvaken's files and its bus numbers, merged into hangar.json; the other rooms' files are left as they are."""
     data = json.loads((OUT / "hangar.json").read_text(encoding="utf-8"))
-    for name, (src, spec) in PROBATE.items():
+    for name, (src, spec) in ORVAKEN.items():
         x = M.tame(M.read(PB / "takes" / src))                  # as sound3's game stems were tamed
         if spec.get("mono"):
             x = to_mono(x)
@@ -367,16 +367,16 @@ def probate():
         if spec.get("loop"):
             x = fold_loop(x)
         y = write(OUT / f"{name}.wav", M.norm(x, -20.0))
-        data["files"][name] = measure_file(name, y, spec) | dict(src=f"makers/probate/hangar/sound/takes/{src}")
+        data["files"][name] = measure_file(name, y, spec) | dict(src=f"makers/orvaken/hangar/sound/takes/{src}")
         print(name, data["files"][name]["loud"], data["files"][name]["onset"], data["files"][name]["hit"], flush=True)
-    y = write(OUT / "p_buzz_1.wav", probate_buzz())
-    data["files"]["p_buzz_1"] = measure_file("p_buzz_1", y, dict(loop=True)) | dict(src="hangar_sound.py probate_buzz")
-    data["rooms"]["probate"] = probate_bus()
-    print("probate", data["rooms"]["probate"], flush=True)
+    y = write(OUT / "p_buzz_1.wav", orvaken_buzz())
+    data["files"]["p_buzz_1"] = measure_file("p_buzz_1", y, dict(loop=True)) | dict(src="hangar_sound.py orvaken_buzz")
+    data["rooms"]["orvaken"] = orvaken_bus()
+    print("orvaken", data["rooms"]["orvaken"], flush=True)
     (OUT / "hangar.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
 
 
-# ------------------------------------------------------------------ the rooms' air (Jon, Dec 5: THALPYR B, OLD B)
+# ------------------------------------------------------------------ the rooms' air (Jon, Dec 5: PYRATH B, OLD B)
 AIR = SCRATCH / "shipselect" / "air_sound"
 # name: (file under AIR, its level window s, its sync): each as the air3 audition's mix.py loaded it, levelled as it
 # levelled them (the loudest 50 ms, 400 ms for the long ones, K-weighted), so `loud` here is that window's level
@@ -527,8 +527,8 @@ if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "build"
     if cmd == "build":
         build()
-    elif cmd == "probate":
-        probate()
+    elif cmd == "orvaken":
+        orvaken()
     elif cmd == "air":
         air()
     elif cmd == "measure":

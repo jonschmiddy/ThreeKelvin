@@ -9,13 +9,13 @@ var _out := ""
 var _screen: PartyScreen
 ## name, manufacturer, weight, state (here / fight / away / lost), hull share, heat share, hold
 const CREW: Array = [
-	["MERCER", &"thalpyr", HullData.Weight.HEAVY, &"here", 1.0, 0.27, Vector2i(5, 3)],
-	["VELA", &"probate", HullData.Weight.LIGHT, &"away", 0.9, 0.2, Vector2i(4, 2)],
-	["OKONKWO", &"korvan", HullData.Weight.LIGHT, &"fight", 0.6, 0.5, Vector2i(4, 2)],
-	["REYES", &"probate", HullData.Weight.MEDIUM, &"lost", 0.0, 0.0, Vector2i(5, 4)],
-	["NAKATA", &"korvan", HullData.Weight.HEAVY, &"here", 0.8, 0.1, Vector2i(6, 4)],
-	["DIALLO", &"thalpyr", HullData.Weight.LIGHT, &"away", 0.5, 0.6, Vector2i(4, 2)],
-	["BRENNAN", &"probate", HullData.Weight.HEAVY, &"here", 0.95, 0.3, Vector2i(6, 6)],
+	["MERCER", &"pyrath", HullData.Weight.HEAVY, &"here", 1.0, 0.27, Vector2i(5, 3)],
+	["VELA", &"orvaken", HullData.Weight.LIGHT, &"away", 0.9, 0.2, Vector2i(4, 2)],
+	["OKONKWO", &"graevor", HullData.Weight.LIGHT, &"fight", 0.6, 0.5, Vector2i(4, 2)],
+	["REYES", &"orvaken", HullData.Weight.MEDIUM, &"lost", 0.0, 0.0, Vector2i(5, 4)],
+	["NAKATA", &"graevor", HullData.Weight.HEAVY, &"here", 0.8, 0.1, Vector2i(6, 4)],
+	["DIALLO", &"pyrath", HullData.Weight.LIGHT, &"away", 0.5, 0.6, Vector2i(4, 2)],
+	["BRENNAN", &"orvaken", HullData.Weight.HEAVY, &"here", 0.95, 0.3, Vector2i(6, 6)],
 ]
 const SETS := {1: [0], 2: [0, 1], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 6]}
 
@@ -31,7 +31,7 @@ func _run() -> void:
 	await tree.process_frame
 	Hints.reset()
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_own_hold(Vector2i(5, 3))
 	for n in [1, 2, 5, 6]:
 		await _show(n)
@@ -49,13 +49,13 @@ func _run() -> void:
 			_screen._on_give_done(2, PartyGive.FULL)
 			await _flash_on(2)
 			_shot("party_5_full_hold_flash")
-	# Your own hold at its largest, a Probate 6 x 6, with six partners
-	Run.start_new_run(&"probate", int(HullData.Weight.HEAVY))
+	# Your own hold at its largest, a Orvaken 6 x 6, with six partners
+	Run.start_new_run(&"orvaken", int(HullData.Weight.HEAVY))
 	_own_hold(Vector2i(6, 6))
 	await _show(6)
-	_shot("party_6_own_probate_6x6")
+	_shot("party_6_own_orvaken_6x6")
 	# and at its smallest, 4 x 2
-	Run.start_new_run(&"korvan", int(HullData.Weight.LIGHT))
+	Run.start_new_run(&"graevor", int(HullData.Weight.LIGHT))
 	_own_hold(Vector2i(4, 2))
 	await _show(2)
 	_shot("party_2_own_4x2")

@@ -51,10 +51,10 @@ func _no_tv_anywhere() -> void:
 		and Audio.SHIP_ZOOM_DB.size() == 2)
 
 
-## The station at a level with `hull` on the blocks (a medium Korvan by default), its Shipyard on show.
+## The station at a level with `hull` on the blocks (a medium Graevor by default), its Shipyard on show.
 func _station(dev: int, hull: HullData = null, credits: int = 5000) -> StationScreen:
 	Rng.forced = 5151 + dev
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	await Harness.frames(_tree, 2)
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
@@ -62,7 +62,7 @@ func _station(dev: int, hull: HullData = null, credits: int = 5000) -> StationSc
 	here.security = 4
 	here.berths.clear()
 	here.manufacturer = &""
-	here.shop_hull = hull if hull != null else DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM), 2)
+	here.shop_hull = hull if hull != null else DB.at_tier(DB.hull_for(&"graevor", HullData.Weight.MEDIUM), 2)
 	here.taken.clear()
 	here.stocked = true
 	Run.add_credits(credits - Run.credits)
@@ -558,16 +558,16 @@ func _mine(dev: int) -> void:
 	await _until(func() -> bool: return st._cutaway == null)
 
 
-## The sale hull's own perk (Jon, Dec 7: set bonuses gone): a Korvan hull lists Hold Fire first, from KORVAN HULL, and
+## The sale hull's own perk (Jon, Dec 7: set bonuses gone): a Graevor hull lists Hold Fire first, from GRAEVOR HULL, and
 ## the COMES WITH IT line holds its words alone, no set chip or SET line beside them; a heavy grade S with four
 ## perks still fits.
 func _own_perk() -> void:
 	var st := await _station(MapGen.Development.CITY)
 	var sale := await _open(st) if st != null and st._scene_ship != null else null
-	if h._ok("own perk: a Korvan hull for sale opens", sale != null and sale.hull.manufacturer == &"korvan"):
-		_own_says("own perk: Korvan", sale)
+	if h._ok("own perk: a Graevor hull for sale opens", sale != null and sale.hull.manufacturer == &"graevor"):
+		_own_says("own perk: Graevor", sale)
 		await _close(st)
-	var big := DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.HEAVY), 3)
+	var big := DB.at_tier(DB.hull_for(&"graevor", HullData.Weight.HEAVY), 3)
 	st = await _station(MapGen.Development.UNCLAIMED, big)
 	sale = await _open(st) if st != null and st._scene_ship != null else null
 	if h._ok("own perk: the heavy %s grade S opens (%d perks)" % [big.name, big.perks().size()],
@@ -578,7 +578,7 @@ func _own_perk() -> void:
 		await _close(st)
 
 
-## Hold Fire on the first perk row, from KORVAN HULL; the COMES WITH IT line its one label, as before the set chip.
+## Hold Fire on the first perk row, from GRAEVOR HULL; the COMES WITH IT line its one label, as before the set chip.
 func _own_says(lv: String, sale: YardSaleView) -> void:
 	var box := sale._perk_box
 	var head := box.get_child(0) as HBoxContainer if box.get_child_count() > 0 else null

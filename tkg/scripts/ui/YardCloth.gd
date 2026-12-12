@@ -346,7 +346,7 @@ func _step(g: int) -> void:
 	t_sim += HS
 
 
-## The lamps this frame: Thalpyr's furnaces flicker, the Old hangar's sodium fails as the room's does,
+## The lamps this frame: Pyrath's furnaces flicker, the Old hangar's sodium fails as the room's does,
 ## and a launch's stutter (`lamp_k`) takes every lamp.
 func _frame_light() -> void:
 	if _room == null:

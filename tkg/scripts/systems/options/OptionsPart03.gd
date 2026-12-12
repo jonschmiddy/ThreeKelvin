@@ -414,7 +414,7 @@ static func entries() -> Array[Dictionary]:
 			max_danger = 6,
 			regions = [MapGen.Region.LAWLESS, MapGen.Region.TERRITORY,
 				MapGen.Region.COSMOPOLITAN],
-			berth = &"verity",
+			berth = &"elitaris",
 			choices = [
 				{label = "Answer the handshake",
 					check = {attr = &"sensors", need = 4},

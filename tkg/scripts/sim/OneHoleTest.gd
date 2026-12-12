@@ -22,7 +22,7 @@ func _run() -> void:
 	var seen := {}
 	for seed in [4242, 31337, 7, 99]:
 		Rng.forced = seed
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var area := AreaView.new()
 		for n: MapGen.MapNode in Run.map:
 			area.node = n
@@ -73,7 +73,7 @@ func _run() -> void:
 
 func _local_core(seed: int, look: StringName) -> void:
 	Rng.forced = seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var core := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.CORE:

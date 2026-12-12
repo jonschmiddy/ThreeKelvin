@@ -321,9 +321,9 @@ distinguish a manufacturer at a glance: the ground it flies on, the mark it carr
 and the shape of its own bottom edge.
 
 The cut is doing real work, not decoration. It is the one manufacturer channel that
-survives with no colour at all — Korvan ends square because decoration is for
-people whose guns jam; Redline ends torn because salvage does not finish
-edges; Verity ends in a swallowtail because it can afford to.
+survives with no colour at all — Graevor ends square because decoration is for
+people whose guns jam; Rasken ends torn because salvage does not finish
+edges; Elitaris ends in a swallowtail because it can afford to.
 The malfunction's own banner: a field and a cut, and no emblem.
 
 NO MARK, because there is nobody to mark it with. A malfunction is not built
@@ -339,8 +339,8 @@ Inside `_banner()`, above `_emblem(Vector2(b.position.x + b.size.x * 0.5,`:
 ```text
 Centred on the energy gem's row, not on the banner's own.
 
-Z_ENERGY runs y 3 to 16, so a centre of 9 puts the tallest marks — Thalpyr's
-rays, Calyx's cross — at exactly 3 to 16 as well. The manufacturer and the cost
+Z_ENERGY runs y 3 to 16, so a centre of 9 puts the tallest marks — Pyrath's
+rays, Vitrene's cross — at exactly 3 to 16 as well. The manufacturer and the cost
 then share one horizontal line across the top of the card, which is the
 line the eye starts on.
 Centre taken FROM the banner, not written next to it.
@@ -371,9 +371,9 @@ Inside `_banner()`, above `var edge := mark.darkened(0.3)`:
 ```text
 EVERY banner is outlined, and the outline goes on LAST.
 
-It started as a light-field rule — Verity and Calyx bleed into the card
+It started as a light-field rule — Elitaris and Vitrene bleed into the card
 without one. But two manufacturers fly fields that are the card's own colour:
-Redline's charcoal is #1c2127 against a #161f2c panel, and Cygnet's
+Rasken's charcoal is #1c2127 against a #161f2c panel, and Heskard's
 #16202e is nearer still. Those banners had no edge at all, so their hems
 were carving shapes out of a flag whose outline you could not see, and the
 bottom of the flag simply merged into the card.
@@ -414,14 +414,14 @@ Inside `draw_cut()`, above `hem.call(Rect2(b.position.x, base - 2 * s, b.size.x,
 ```text
 A torn hem, DRAWN rather than carved. Every other manufacturer cuts its
 shape by painting the card back over the flag, which relies on the
-field differing from the card — and Redline's #1c2127 against a
+field differing from the card — and Rasken's #1c2127 against a
 #161f2c panel IS the card. A subtraction needs two colours to
 subtract between, so this one goes on as a positive.
 
 TWO THREADS PULLED LONG, and the rest of the edge holding. The
 first version ran its strips up to SIXTEEN units on a twenty-two
 unit flag, which put them at unit 11 -- where the emblem sits.
-Redline's mark is two bars in the mark colour, and two bars on a
+Rasken's mark is two bars in the mark colour, and two bars on a
 column of the mark colour are nothing: the hem ate the mark, on
 every card the manufacturer flies. Nothing here goes above eight.
 ```

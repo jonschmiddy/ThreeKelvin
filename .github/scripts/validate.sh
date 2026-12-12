@@ -758,7 +758,7 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet turnbeattest 300 \
 
 unit_tagcleartest() {
 step "Your ship's tags stand clear of your ship, turrets and flame too"
-# Jon, Dec 8: BRIDGE: SCAN SECTOR sat on a Korvan medium's turret. Every
+# Jon, Dec 8: BRIDGE: SCAN SECTOR sat on a Graevor medium's turret. Every
 # flyable hull idle on LOCAL: no tag within LEAD of the ship as drawn.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet tagcleartest 600 \
 	"every tag clear of every flyable ship" \
@@ -1325,8 +1325,8 @@ step "A locked manufacturer appears nowhere"
 # Jon, Oct 20: "Solari things should NOT show up in the game until Solari is
 # unlocked (win the game once)." Over seeded galaxies, every wreck, kill bag,
 # shelf, yard hull, derelict hull, event part, relic analysis, contract item
-# and the custodian's body: a fresh profile finds Korvan and unbranded only and
-# every roll still rolls something; a Korvan win finds Thalpyr too; developer
+# and the custodian's body: a fresh profile finds Graevor and unbranded only and
+# every roll still rolls something; a Graevor win finds Pyrath too; developer
 # mode finds it; a save keeps its pool across CONTINUE; a party rolls the host's.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet lockedpooltest 240 \
 	"a manufacturer appears only once it is unlocked" \
@@ -1442,13 +1442,13 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet scraptest 300 	"piles top up, merge, overfl
 }
 
 unit_patchtest() {
-step "Probate patching: the rule, the 3/4 cap, spots that follow hull, the save (VERSION 47), the clicks"
-ALLOW_EXTRA="$GATE_LEAKS" gate_sheet patchtest 300 	"a Probate hull patches +5 for 5 scrap to 3/4 in the cutaway only, spots and plates save" 	"patching is wrong" 	--headless --path "$PROJECT" -- sheet=PatchTest
+step "Orvaken patching: the rule, the 3/4 cap, spots that follow hull, the save (VERSION 47), the clicks"
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet patchtest 300 	"a Orvaken hull patches +5 for 5 scrap to 3/4 in the cutaway only, spots and plates save" 	"patching is wrong" 	--headless --path "$PROJECT" -- sheet=PatchTest
 }
 
 unit_pilotpicktest() {
-step "The sim pilot: a discard or decommission gives up the card worth least; Probate keeps its piles"
-ALLOW_EXTRA="$GATE_LEAKS" gate_sheet pilotpicktest 120 	"the pilot drops its weakest card, and a Probate hold's piles never count toward its four things" 	"the sim pilot picks wrong" 	--headless --path "$PROJECT" -- sheet=PilotPickTest
+step "The sim pilot: a discard or decommission gives up the card worth least; Orvaken keeps its piles"
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet pilotpicktest 120 	"the pilot drops its weakest card, and a Orvaken hold's piles never count toward its four things" 	"the sim pilot picks wrong" 	--headless --path "$PROJECT" -- sheet=PilotPickTest
 }
 
 unit_shipdrifttest() {
@@ -1666,8 +1666,8 @@ step "A graded hull keeps its palette"
 # HullGrade bakes each weight's one hull at C, B, A and S (Jon's AB+DEF) and
 # may only use colours the sprite already has, plus the manufacturer's band
 # ramp; the lights are additive and drawn apart. Each weight on its own base
-# sprite: light c, medium a, heavy a; Thalpyr's three Nov 20 hulls and Probate's Nov 29 three (base zero).
-for wb in korvan:light:c korvan:medium:a korvan:heavy:a thalpyr:light:zero thalpyr:medium:zero thalpyr:heavy:zero probate:light:zero probate:medium:zero probate:heavy:zero; do
+# sprite: light c, medium a, heavy a; Pyrath's three Nov 20 hulls and Orvaken's Nov 29 three (base zero).
+for wb in graevor:light:c graevor:medium:a graevor:heavy:a pyrath:light:zero pyrath:medium:zero pyrath:heavy:zero orvaken:light:zero orvaken:medium:zero orvaken:heavy:zero; do
 	m="${wb%%:*}"; wb="${wb#*:}"; w="${wb%%:*}"; b="${wb##*:}"
 	n="gradesheet_${m}_$w"
 	if run_godot "$n" 180 --headless --path "$PROJECT" -- sheet=GradeSheet manufacturer="$m" weight="$w" base="$b" out="$LOG_DIR/$n"; then
@@ -1721,10 +1721,10 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet welcometest 120 \
 
 unit_yardfronttest() {
 step "The banner shipyard: pick a manufacturer, pick a ship, LAUNCH"
-# Jon's W2 v10 front door (Nov 10). A fresh profile's hall: Korvan named, six
+# Jon's W2 v10 front door (Nov 10). A fresh profile's hall: Graevor named, six
 # ??? banners, SELECT A SHIP and no LAUNCH; pointing at a hull shows its facts
 # off the live refit, a click picks it and LAUNCH appears, a click away clears it; a ??? banner brings
-# tarps, the lock line, and nothing can launch; Korvan's brings the ships and
+# tarps, the lock line, and nothing can launch; Graevor's brings the ships and
 # the pick back; LAUNCH lands on LOCAL in the picked hull; developer mode opens
 # every banner. Every state box-tested. Same exit-time leak allowance as stowtest.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet yardfronttest 240 \
@@ -1750,12 +1750,12 @@ step "LOCAL moored on the station's right, and the partners in it"
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet mirrorlocaltest 240 	"LOCAL is drawn both ways round with its partners" 	"LOCAL moored on the right misbehaved" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=MirrorLocalTest
 }
 
-unit_shiproomprobatetest() {
-step "Probate's Hook line strips its hulls and carries the parts as the mock does"
+unit_shiproomorvakentest() {
+step "Orvaken's Hook line strips its hulls and carries the parts as the mock does"
 # Jon's Dec 1 hangar mock: every hull stage one piece on its slings, every part
 # landing on the belt and riding it exactly 1 px a frame, the same each loop,
 # the crew clear of the hulls and the cut, nothing clickable moving. Frame counts.
-ALLOW_EXTRA="$GATE_LEAKS" gate_sheet shiproomprobatetest 240 	"the Hook line's strip, fall and belt hold the mock's rules" 	"the Hook line broke a rule the mock passed" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=ShipRoomProbateTest
+ALLOW_EXTRA="$GATE_LEAKS" gate_sheet shiproomorvakentest 240 	"the Hook line's strip, fall and belt hold the mock's rules" 	"the Hook line broke a rule the mock passed" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=ShipRoomOrvakenTest
 }
 
 unit_yardperftest() {
@@ -1815,8 +1815,8 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet roomatmostest 180 	"the rooms' air holds Jo
 }
 
 unit_yardatmostest() {
-step "The station Shipyard halls' air: Korvan's dials, the yard's lamps, under the yard's signs"
-# Jon, Dec 5: the five Shipyard halls take Korvan's depot's air. Each hall's dials and lamps;
+step "The station Shipyard halls' air: Graevor's dials, the yard's lamps, under the yard's signs"
+# Jon, Dec 5: the five Shipyard halls take Graevor's depot's air. Each hall's dials and lamps;
 # on the real deck its layers in the yard's draw order, under the drones and names,
 # none clickable; its lamps follow the yard's flicker; no ship moves; the kit throws no sparks.
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet yardatmostest 240 	"the Shipyard halls' air holds its dials and stays under the yard's signs" 	"a Shipyard hall's air changed a dial, a lamp, a layer's place, or reached the yard's signs" 	--headless --fixed-fps 60 --path "$PROJECT" -- sheet=YardAtmosTest
@@ -2000,7 +2000,7 @@ fi
 
 unit_hullbonustest() {
 step "Each manufacturer's hull bonus does what its text says"
-# Dec 7: the set bonuses are gone; Korvan's Hold Fire, Thalpyr's Meltdown and Probate's Hoard,
+# Dec 7: the set bonuses are gone; Graevor's Hold Fire, Pyrath's Meltdown and Orvaken's Hoard,
 # each text pinned to the check that proves it, and no set bonus left for any of the seven.
 if ALLOW_EXTRA='resources still in use at exit|RID allocations of type .* were leaked at exit' \
 		run_godot hullbonustest 180 --headless --path "$PROJECT" -- sheet=HullBonusTest; then
@@ -2138,7 +2138,7 @@ step "Every hull's mounts land on the hull"
 # replacing a hull sprite without re-running the tool leaves the old line
 # describing art that no longer exists — the ship draws its guns in clear space
 # beside itself, nothing throws, and the only way to see it is to open that hull
-# at that class. It caught exactly that on the swap of Korvan's heavy B.
+# at that class. It caught exactly that on the swap of Graevor's heavy B.
 gate_check mounts 120 \
 	"mounts" \
 	"a hardpoint is not on its hull" \
@@ -2177,7 +2177,7 @@ if [ -n "$RIPY" ]; then
 		bad "the game's shop rooms are not the room bench's export"
 		sed 's/^/        /' "$LOG_DIR/rooms.log" | head -n 6
 	fi
-	# the ship-select rooms' stands data (post lips, Korvan's berth bands) against their pictures
+	# the ship-select rooms' stands data (post lips, Graevor's berth bands) against their pictures
 	if "$RIPY" tkg/art/tools/room_stands.py --check >"$LOG_DIR/roomstands.log" 2>&1; then
 		ok "$(tail -n 1 "$LOG_DIR/roomstands.log")"
 	else

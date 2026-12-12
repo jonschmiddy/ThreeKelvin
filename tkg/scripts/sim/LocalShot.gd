@@ -22,7 +22,7 @@ func _run() -> void:
 		DisplaySettings.reduced_motion = true
 	if "nodust" in _args:
 		LocalDust.off = true
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var want := Harness.arg("sky", "calm")
 	var orbit := Harness.arg("orbit")
 	var idx := int(Harness.arg("node", "-1"))

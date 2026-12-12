@@ -56,7 +56,7 @@ func _shot(name: String, m: SystemMapScreen) -> void:
 
 func _shots() -> void:
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	var worlds: Array[int] = []
 	for raw in Run.map:

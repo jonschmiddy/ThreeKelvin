@@ -201,10 +201,13 @@ This is cheap to raise and very expensive to have forgotten.
    and `_party_lost_to`. A 24 build answers none of them: its wreck would
    never move or be repaired, and its last ship flying would never end the
    run for the wrecks.
-26: SOLARI IS THALPYR (Jon, Dec 9). No message changed, but the ids in them
-   did: a hull's and a part's manufacturer, the dive's unlocks, every
-   `thalpyr_` part. A 25 build would draw a Thalpyr partner as an unbranded
-   frame and drop its parts.
+26: ALL SEVEN MANUFACTURERS RENAMED (Jon, Dec 9 to 12: korvan, solari,
+   probate, redline, cygnet, verity and calyx are graevor, pyrath, orvaken,
+   rasken, heskard, elitaris and vitrene). No message changed, but the ids
+   in them did: a hull's and a part's manufacturer, the dive's unlocks,
+   every material named for a manufacturer. A 25 build would draw a
+   partner as Graevor's hull and drop its parts. One raise for the whole
+   rename.
 ```
 
 ## Take timeout
@@ -834,7 +837,7 @@ THE FIELD REACHES INSIDE THE FIGHT. `docs/coop-design.md` §6 makes signature th
 dial for flying together, but every consequence it lists happens on the map —
 ambushes on arrival, a Stealth penalty, the overheat burn. This is the same
 rule one level down: the loudest ship in the room is the one being shot at.
-It gives the Korvan line a job it can do for the party (soak, run hot, hold
+It gives the Graevor line a job it can do for the party (soak, run hot, hold
 the attention) and it makes venting a thing you do FOR somebody rather than
 only to survive your own reactor.
 

@@ -1,8 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-// THE ROOMS' AIR, a puff of steam or smoke (RoomAtmos) from a thing in the room: Korvan's crane's coolant line,
-// Thalpyr's quench, Probate's torch cuts, the Old hangar's cracked pipe. Each puff is three soft blobs that part
+// THE ROOMS' AIR, a puff of steam or smoke (RoomAtmos) from a thing in the room: Graevor's crane's coolant line,
+// Pyrath's quench, Orvaken's torch cuts, the Old hangar's cracked pipe. Each puff is three soft blobs that part
 // as they rise, grow and thin over a few seconds, their edges broken by a grain that moves with each blob in
 // whole pixels; stepped in sixths with a 2x2 dither on the seams, and held thin where it passes in front of a
 // stand. Its row in `data`: x0, y0, drift x, rise | birth, life, size, smoke (1) or steam (0).

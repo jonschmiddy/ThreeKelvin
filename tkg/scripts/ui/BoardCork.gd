@@ -195,7 +195,7 @@ const POOL := [
 	{"k": "safety", "s": Vector2(102, 116), "t": "DANGER", "l": ["HIGH HEAT", "PYRATH LINE", "DO NOT TOUCH"]},
 	{"k": "safety", "s": Vector2(102, 116), "t": "CAUTION", "l": ["AIRLOCK", "CHECK YOUR", "HELMET"]},
 	{"k": "safety", "s": Vector2(102, 116), "t": "WARNING", "l": ["THE SWARM", "IS NOT", "A PET"]},
-	{"k": "safety", "s": Vector2(106, 116), "t": "RECALL", "l": ["HALVICK DRONE 7", "MAY FOLLOW", "YOU HOME"], "c": WHITE, "tc": RED},
+	{"k": "safety", "s": Vector2(106, 116), "t": "RECALL", "l": ["HESKARD DRONE 7", "MAY FOLLOW", "YOU HOME"], "c": WHITE, "tc": RED},
 
 	# typed notices
 	{"k": "notice", "s": Vector2(110, 120), "t": "CREW MEETING", "icon": "horn", "l": ["DECK 2 MESS", "AFTER SHIFT", "RE: OUR PAY"], "f": "BRING A CHAIR"},

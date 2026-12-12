@@ -28,7 +28,7 @@ func _run() -> void:
 	_switch()
 	Router.animate_in_harness = true
 	Rng.forced = 1
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n := _node()
 	n.options.assign([&"dropped_load", _stays_put(), &"slipping_orbit", &"mine_drift", &"salvage_rights", &"still_under_warranty", _crowded()])
 	Router.show_local()
@@ -420,7 +420,7 @@ func _hulls(n: MapGen.MapNode) -> void:
 	for c in crowded:
 		print("  crowded: %s" % c)
 	_ok("%s on all %d hulls: nothing overlaps (%d crowd)" % [n.options[crowd], tested, crowded.size()], crowded.is_empty() and tested == DB.hull_frames.size())
-	Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM, 0)
+	Run.fit_chassis(&"graevor", HullData.Weight.MEDIUM, 0)
 	Sig.ship_changed.emit()
 
 
@@ -429,7 +429,7 @@ func _sweep(n: MapGen.MapNode) -> void:
 	Router.animate_in_harness = false
 	var crowded := {}
 	var opened := 0
-	for fr: HullData in [DB.hull_for(&"korvan", HullData.Weight.LIGHT), DB.hull_for(&"korvan", HullData.Weight.MEDIUM), DB.hull_for(&"korvan", HullData.Weight.HEAVY)]:
+	for fr: HullData in [DB.hull_for(&"graevor", HullData.Weight.LIGHT), DB.hull_for(&"graevor", HullData.Weight.MEDIUM), DB.hull_for(&"graevor", HullData.Weight.HEAVY)]:
 		Run.hull = DB.at_tier(fr, 0)
 		Sig.ship_changed.emit()
 		await Harness.frames(_tree, 3)
@@ -456,7 +456,7 @@ func _sweep(n: MapGen.MapNode) -> void:
 		print("  crowded: %s: %s" % [k, crowded[k]])
 	_ok("every encounter on a light, a medium and a heavy hull: %d opened, %d crowd" % [opened, crowded.size()],
 		opened >= 400 and crowded.is_empty())
-	Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM, 0)
+	Run.fit_chassis(&"graevor", HullData.Weight.MEDIUM, 0)
 	Router.animate_in_harness = true
 
 
@@ -553,7 +553,7 @@ func _same_as_the_card() -> void:
 	var got: Array = []
 	for lay: StringName in [&"click", &"call"]:
 		Rng.forced = 7
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var n := _node()
 		n.options.assign([&"dropped_load"])
 		var holder := Control.new()
@@ -609,7 +609,7 @@ func _docked() -> void:
 	var seen := 0
 	var lifts := {}
 	for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
-		Run.fit_chassis(&"korvan", w, 0)
+		Run.fit_chassis(&"graevor", w, 0)
 		for id: StringName in StationSides.IDS:
 			StationSides.force_side = id
 			Router.show_local()
@@ -638,7 +638,7 @@ func _docked() -> void:
 					print("  %s %d: %s" % [id, int(w), l])
 	StationSides.force_side = &""
 	ZoomLadder.force = -1
-	Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM, 0)
+	Run.fit_chassis(&"graevor", HullData.Weight.MEDIUM, 0)
 	print("  row lifted alongside: %s" % lifts)
 	for b in bad:
 		print("  docked: %s" % b)

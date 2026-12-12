@@ -12,7 +12,7 @@ THE SHORTEST WAY IN (balance/run-length, Oct 22):
 
 Kevin, the first outside playtester, reached the core in seven jumps. This
 measures what the galaxy allows: for `seeds` galaxies of every kind
-(`GalaxyGen.KINDS`), and each Korvan weight at grade C with its starter kit,
+(`GalaxyGen.KINDS`), and each Graevor weight at grade C with its starter kit,
 the fewest jumps from the start to the core under the rule the ship flies --
 a star must be in the dish (`sense_radius_of`, the core always is) and in
 reach (`reachable_from`) -- and then the same with the 45 tank: the fewest

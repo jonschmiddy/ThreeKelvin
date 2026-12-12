@@ -25,10 +25,10 @@ light-to-dark break), the plating is divided in the manufacturer's own rhythm,
 rivets ride the seams, there are ports, hatches, fittings and materials, and
 the light bands meet through ordered dithering rather than a hard edge.
 
-Korvan's own row draws a template of its base sprites' shape, so its guide is
+Graevor's own row draws a template of its base sprites' shape, so its guide is
 the spec the other six are measured against, written down (Nov 16).
 
-THE GUIDE is measured off Korvan's base for the weight (L1, the medium A, H3),
+THE GUIDE is measured off Graevor's base for the weight (L1, the medium A, H3),
 which passes -- mounts, MouthSize and YardSeatTest:
   envelope  the base's ink box: inside it the station's mouth and the screens fit
   mounts    the hull's own top and bottom edges, with room for S's count
@@ -71,7 +71,7 @@ MAT = {
     'chitin': R('#26302b', '#45524a', '#6c7a70', '#96a498', '#bfcbbd', '#dde6da'),
     'cold': R('#182636', '#283e56', '#3a5876', '#5c82a4', '#8cb6d4', '#b8dcee'),
     'gun': R('#14171d', '#1a1e26', '#2a2f39', '#3a404c', '#5c6474', '#7a8494'),
-    # Thalpyr's white heat-shield (Jon, Oct 15: "C", over bronze and black ceramic):
+    # Pyrath's white heat-shield (Jon, Oct 15: "C", over bronze and black ceramic):
     # pale ceramic tile, so the brass rings and dark nose stand out and it is
     # nobody's steel.
     'tile': R('#4a4034', '#7a6e5c', '#a89a80', '#cfc2a4', '#e8dcc0', '#f8efda'),
@@ -83,16 +83,16 @@ HEAT = R('#5c280c', '#964214', '#cc641c', '#ffa63c', '#ffdca0')
 
 # the mark and the field (Database._seed_manufacturers)
 YARDS = {
-    'korvan': ('#d97b2e', '#8a4517'),
-    'thalpyr': ('#ef9f27', '#3a2408'), 'probate': ('#b3924e', '#6e5a2e'),
-    'redline': ('#e24b4a', '#1c2127'), 'cygnet': ('#58c8d8', '#16202e'),
-    'verity': ('#8a7340', '#e8e0cc'), 'calyx': ('#3f8f6b', '#e2ece6'),
+    'graevor': ('#d97b2e', '#8a4517'),
+    'pyrath': ('#ef9f27', '#3a2408'), 'orvaken': ('#b3924e', '#6e5a2e'),
+    'rasken': ('#e24b4a', '#1c2127'), 'heskard': ('#58c8d8', '#16202e'),
+    'elitaris': ('#8a7340', '#e8e0cc'), 'vitrene': ('#3f8f6b', '#e2ece6'),
 }
 
 
 def accent(maker):
     """Five stops from the field to the mark, darkest first, and a rim: the
-    contract's interpolated ramp. A pale field (Verity, Calyx) runs the other
+    contract's interpolated ramp. A pale field (Elitaris, Vitrene) runs the other
     way, so the stops are sorted by lightness."""
     mark, field = (hx(c) for c in YARDS[maker])
     st = [tuple(round(field[k] + (mark[k] - field[k]) * t / 4) for k in range(3)) for t in range(5)]
@@ -112,20 +112,20 @@ def lum(c):
 #   shape  ('prof', [(x, top, bottom), ...])  ('ell', cx, cy, rx, ry)
 #          ('rect', x0, y0, x1, y1)  ('poly', [(x, y), ...])
 #   mat    a MAT key, or 'acc' for the manufacturer's ramp
-#   seams  plate width in px (vertical seams); 'slant' leans them (Redline)
+#   seams  plate width in px (vertical seams); 'slant' leans them (Rasken)
 #   rivets rivets along the seams and the belt
 #   belt   a horizontal seam at that fraction of the part's own height
 #   ports  [(y, x0, x1, n, w, h, lit)]: n panes across the part at height y,
 #          `lit` of them warm (lit windows are the contract's one warm light
 #          besides heat)
-#   ribs   n rib arches (Calyx)          lattice  X bracing (Cygnet, Probate)
+#   ribs   n rib arches (Vitrene)          lattice  X bracing (Heskard, Orvaken)
 #   hatch  [(x0, y0, x1, y1)]: outlined hatches, in the part's fractions
 #   greeb  n small fittings along the part's top edge
-#   stripe (y, px): a horizontal run of the accent (Redline's redline)
+#   stripe (y, px): a horizontal run of the accent (Rasken's rasken)
 #   band   (x0, x1): the manufacturer's band across this part
-#   lens   r: a heat-lit lens at the part's centre (Thalpyr)
-#   rule   a gilt hairline under the top edge (Verity)
-#   growth n rows of green growth inside (Calyx's translucent panel)
+#   lens   r: a heat-lit lens at the part's centre (Pyrath)
+#   rule   a gilt hairline under the top edge (Elitaris)
+#   growth n rows of green growth inside (Vitrene's translucent panel)
 # 'kit' lines are the thin fittings kit strips: [(x, y), ...] with a bead.
 # 'noz' (y, h): a bell nozzle at the stern, glowing inside.
 
@@ -136,7 +136,7 @@ def P(shape, mat='steel', **kw):
 
 
 def crest_on(hull, x0, x1, high, n):
-    """Thalpyr's radiator crest sitting ON the spine: its bottom follows the
+    """Pyrath's radiator crest sitting ON the spine: its bottom follows the
     hull's top edge (a pixel inside, so they join) and its top is flat at
     `high`, the ends swept down into the hull. The keel's mirror. List it
     BEFORE the hull so the hull's edge is drawn over the seam (Jon, Oct 15:
@@ -182,7 +182,7 @@ def keel(hull, x0, x1, low, **kw):
 
 
 def rings(x0, x1, top, bot, n, low=None):
-    """Thalpyr's reactor rings: n brass hoops clamped round the hull between x0
+    """Pyrath's reactor rings: n brass hoops clamped round the hull between x0
     and x1, standing proud of it, a hot seam glowing down each (Jon, Oct 15:
     "I just don't like the middle circles", then look A of three)."""
     out = []
@@ -196,7 +196,7 @@ def rings(x0, x1, top, bot, n, low=None):
 
 
 def crest(x0, x1, top, n):
-    """Thalpyr's radiator crest: a brass ridge along the spine over the reactor
+    """Pyrath's radiator crest: a brass ridge along the spine over the reactor
     rings, glowing louvres in its side. It stands where the aerials stood (Jon,
     Oct 15: "the straight fins look bad", then look B)."""
     return [P(('prof', [(x0 - .02, top + .01, top + .04), (x0 + .04, top - .09, top + .04),
@@ -205,10 +205,10 @@ def crest(x0, x1, top, n):
 
 
 SPECS = {
- # Korvan's own, written down off its three base sprites (Nov 16): a long riveted
+ # Graevor's own, written down off its three base sprites (Nov 16): a long riveted
  # steel hull, a cone nose at the right, one upright band, a stepped bridge with
  # twin masts on top, gun pods slung under the belly, paired nozzles low at the stern.
- 'korvan': {
+ 'graevor': {
   'light': {'parts': [
      P(('prof', [(0, .40, .80), (.66, .36, .82), (.84, .44, .74), (1, .56, .62)]), 'steel', seams=10, rivets=True,
        belt=.5, ports=[(.3, .3, .62, 3, 3, 2, 1)], band=(.70, .78)),
@@ -236,7 +236,7 @@ SPECS = {
    'kit': [[(.46, .08), (.46, .0)], [(.52, .08), (.53, .01)]],
    'noz': [(.54, .12), (.70, .12)]},
  },
- 'thalpyr': {
+ 'pyrath': {
   'light': {'parts': crest_on([(.04, .40, .72), (.18, .34, .82), (.38, .35, .82), (.50, .40, .74), (.60, .45, .68)], 0.08, 0.49, 0.25, 6) + [
      keel([(.04, .40, .72), (.18, .34, .82), (.38, .35, .82), (.50, .40, .74), (.60, .45, .68)], .08, .48, .91, seams=6),
      P(('prof', [(.44, .47, .65), (.8, .51, .61), (1, .55, .57)]), 'tile', seams=12, rivets=False, band=(.62, .70)),
@@ -258,7 +258,7 @@ SPECS = {
    'kit': [],
    'noz': [(.485, .12), (.655, .12)], 'noz_mat': 'acc', 'noz_out': True},
  },
- 'probate': {
+ 'orvaken': {
   'light': {'parts': [
      P(('rect', .02, .42, .38, .84), 'olive', seams=11, rivets=True, belt=.5),
      P(('rect', .36, .46, .66, .84), 'steel', seams=16, rivets=True, belt=.4, band=(.48, .62)),
@@ -292,7 +292,7 @@ SPECS = {
            [(.51, .12), (.52, .04)]],
    'noz': [(.48, .1), (.60, .08), (.70, .1), (.80, .08)]},
  },
- 'redline': {
+ 'rasken': {
   'light': {'parts': [
      P(('prof', [(0, .36, .74), (.3, .40, .76), (.7, .48, .74), (1, .63, .69)]), 'steel', seams=16, slant=.5, stripe=(.6, 2),
        band=(.32, .40), hatch=[(.12, .5, .28, .8)]),
@@ -321,7 +321,7 @@ SPECS = {
    'kit': [[(.10, .30), (.07, .0)], [(.18, .32), (.15, .04)], [(.66, .40), (.70, .2)], [(.95, .6), (1.0, .62)]],
    'noz': [(.42, .12), (.62, .12)]},
  },
- 'cygnet': {
+ 'heskard': {
   'light': {'parts': [
      P(('rect', 0, .47, .86, .56), 'cold', seams=9, rivets=True, band=(.66, .76)),
      P(('ell', .36, .47, .17, .11), 'cold', seams=8, belt=.5, ports=[(.35, .2, .8, 3, 2, 2, 1)]),
@@ -355,7 +355,7 @@ SPECS = {
            [(.22, .84), (.22, .86)], [(.40, .84), (.40, .86)], [(.58, .84), (.58, .86)]],
    'noz': [(.44, .14), (.66, .14)]},
  },
- 'verity': {
+ 'elitaris': {
   'light': {'parts': [
      P(('prof', [(0, .52, .66), (.08, .46, .72), (.5, .42, .72), (.86, .46, .66), (1, .54, .58)]), 'enamel', rule=True, belt=.6,
        ports=[(.42, .08, .26, 3, 2, 2, 3), (.42, .62, .80, 2, 3, 2, 0)], band=(.54, .60)),
@@ -383,7 +383,7 @@ SPECS = {
            [(.66, .42), (.67, .12)], [(.62, .20), (.72, .20)]],
    'noz': [(.56, .12)]},
  },
- 'calyx': {
+ 'vitrene': {
   'light': {'parts': [
      P(('ell', .52, .58, .46, .28), 'chitin', ribs=7, ports=[(.5, .45, .7, 2, 4, 1, 0)], band=(.26, .33)),
      P(('ell', .55, .88, .08, .07), 'acc', lens=2),
@@ -437,7 +437,7 @@ def _shade(r, f, x, y):
 
 
 def render(maker, weight):
-    base = Image.open(os.path.join(ROOT, 'art', 'sprites', 'hulls', 'korvan', BASES[weight] + '.png')).convert('RGBA')
+    base = Image.open(os.path.join(ROOT, 'art', 'sprites', 'hulls', 'graevor', BASES[weight] + '.png')).convert('RGBA')
     W, H = base.size
     x0, y0, x1, y1 = base.getbbox()
     ew, eh = x1 - x0 - 1, y1 - y0 - 1
@@ -531,13 +531,13 @@ def render(maker, weight):
                     tp[cx, cy] = tp[cx, cy + 1] = 3
                     if part.get('rivets') and cx % 5 == 0 and cy - 2 > t:
                         px[cx, cy - 2] = r[5] + (255,)
-        # a gilt hairline under the top edge (Verity)
+        # a gilt hairline under the top edge (Elitaris)
         if part.get('rule'):
             for cx, (t, b) in cols.items():
                 if t + 2 < b:
                     px[cx, t + 2] = acc[4] + (255,)
                     tp[cx, t + 2] = 3
-        # a horizontal run of the accent (Redline)
+        # a horizontal run of the accent (Rasken)
         if part.get('stripe'):
             sy, sh = part['stripe']
             for cx, (t, b) in cols.items():
@@ -546,7 +546,7 @@ def render(maker, weight):
                     if t < cy < b:
                         px[cx, cy] = (acc[4] if cy == cy0 else acc[2]) + (255,)
                         tp[cx, cy] = 1
-        # rib arches (Calyx): dark curves up the part, lit behind
+        # rib arches (Vitrene): dark curves up the part, lit behind
         if part.get('ribs'):
             n = part['ribs']
             for i in range(1, n + 1):
@@ -564,14 +564,14 @@ def render(maker, weight):
                         if cx - 1 in cols and mp[cx - 1, cy]:
                             px[cx - 1, cy] = _lighter(r, px[cx - 1, cy][:3]) + (255,)
                         tp[cx, cy] = 3
-        # X bracing (Cygnet, Probate's bins, Thalpyr's cages)
+        # X bracing (Heskard, Orvaken's bins, Pyrath's cages)
         if part.get('lattice'):
             for cx, (t, b) in cols.items():
                 for cy in range(t + 1, b):
                     if (cx - cy) % 6 == 0 or (cx + cy) % 6 == 0:
                         px[cx, cy] = _darker(r, px[cx, cy][:3]) + (255,)
                         tp[cx, cy] = 3
-        # green growth in rows (Calyx's translucent panel)
+        # green growth in rows (Vitrene's translucent panel)
         if part.get('growth'):
             for cx, (t, b) in cols.items():
                 for k in range(part['growth']):
@@ -622,7 +622,7 @@ def render(maker, weight):
                         px[xx, yy] = (MAT['gun'][4] if yy == t - gh else MAT['gun'][2]) + (255,)
                         sp[xx, yy] = 255
                         tp[xx, yy] = 3
-        # a heat-lit lens (Thalpyr): the contract's warm light, from inside
+        # a heat-lit lens (Pyrath): the contract's warm light, from inside
         if part.get('lens'):
             lr = part['lens']
             cx, cy = (bx0 + bx1) // 2, (by0 + by1) // 2
@@ -655,7 +655,7 @@ def render(maker, weight):
             half = hh // 2 + (bw - i) // 3
             for yy in range(cy - half, cy + half + 1):
                 # noz_out hangs the whole bell behind the stern, none of it over
-                # the hull (Thalpyr: Jon, Oct 15, "the engine bells are inside the hull")
+                # the hull (Pyrath: Jon, Oct 15, "the engine bells are inside the hull")
                 xx = (X(spec.get('noz_x', 0)) - bw + i) if spec.get('noz_out') else (x0 - 2 + i + spec.get('noz_in', 0))
                 f = (yy - (cy - half)) / max(1, 2 * half)
                 nm = acc if spec.get('noz_mat') == 'acc' else MAT[spec.get('noz_mat', 'gun')]
@@ -802,7 +802,7 @@ def guide(maker, weight, tmpl, base, env, marks, solid, tone, k=3):
     d.line([Pt(mid - span, by + 3), Pt(mid + span, by + 3)], fill=BLUE, width=3)
     ly = T_ + H * k + 14
     rows = [
-        (WHITE, 'envelope %dx%d on a %dx%d canvas: Korvan\'s %s, so the mouth and the screens fit' % (x1 - x0, y1 - y0, W, H, BASES[weight])),
+        (WHITE, 'envelope %dx%d on a %dx%d canvas: Graevor\'s %s, so the mouth and the screens fit' % (x1 - x0, y1 - y0, W, H, BASES[weight])),
         (ORANGE, 'mounts on the top and bottom edges: room for S, %d weapons, %d systems, %d utility (C has %d/%d/%d)' % (w_ + 1, s_ + 1, u_, w_, s_, u_)),
         (MAG, 'engines at the stern, nose right: the flame is rigged to these nozzles'),
         (GOLD, 'band: one run of the manufacturer\'s colour, 40 px or more, worn at C'),

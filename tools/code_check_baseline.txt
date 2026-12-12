@@ -276,7 +276,7 @@ bare scripts/ui/LabSavers.gd::_s3_manufacturer
 bare scripts/ui/LabSavers.gd::_s5_cards
 bare scripts/ui/LabSavers.gd::_shape
 bare scripts/ui/LabSavers.gd::dress
-bare scripts/ui/LabSaversThalpyr.gd::_h_card
+bare scripts/ui/LabSaversPyrath.gd::_h_card
 bare scripts/ui/LabScene.gd::_anim
 bare scripts/ui/LabScene.gd::_weights
 bare scripts/ui/LabScene.gd::banner_spots

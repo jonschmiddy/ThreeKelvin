@@ -20,7 +20,7 @@ the failure a table authored ahead of its consumer produces.
 
 ## Carry check
 
-Inside `run()`, above `Run.start_new_run(&"korvan", int(HullData.Weight.LIGHT))`:
+Inside `run()`, above `Run.start_new_run(&"graevor", int(HullData.Weight.LIGHT))`:
 
 ```text
 

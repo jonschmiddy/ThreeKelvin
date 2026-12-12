@@ -54,14 +54,14 @@ func _check_invariant() -> void:
 		for dev in 5:
 			for sec in [1, 3, 5]:
 				for danger in [1, 3, 5, 7, 10]:
-					for manufacturer in [&"korvan", &""]:
+					for manufacturer in [&"graevor", &""]:
 						for rarity in 7:
 							for cb in [false, true]:
 								# Three manufacturer relationships: the part's own
 								# holds this place, a rival does, or nobody does.
 								for berths in [[] as Array[StringName],
-										[&"korvan"] as Array[StringName],
-										[&"thalpyr", &"cygnet"] as Array[StringName]]:
+										[&"graevor"] as Array[StringName],
+										[&"pyrath", &"heskard"] as Array[StringName]]:
 									var n := _place(dev, sec, berths, danger)
 									var m := _part(rarity, manufacturer, cb)
 									var ask := Market.ask(n, m)
@@ -182,16 +182,16 @@ func _one_price() -> void:
 ## AN AUGMENT NEVER MOVES A PRICE (science, pick 3A).
 ## Why: docs/why/MarketTest.md#an-augment-never-moves-a-price
 func _augmented_price() -> void:
-	var lab := _place(2, 3, [&"korvan"] as Array[StringName], 5)
+	var lab := _place(2, 3, [&"graevor"] as Array[StringName], 5)
 	lab.index = 7
 	var places: Array[MapGen.MapNode] = []
 	for dev in 5:
 		for sec in [1, 5]:
-			for berths in [[] as Array[StringName], [&"korvan"] as Array[StringName],
-					[&"thalpyr"] as Array[StringName]]:
+			for berths in [[] as Array[StringName], [&"graevor"] as Array[StringName],
+					[&"pyrath"] as Array[StringName]]:
 				places.append(_place(dev, sec, berths, 1 + dev * 2))
 	var checked := 0
-	var plain := _part(int(ModuleData.Rarity.RARE), &"korvan", false)
+	var plain := _part(int(ModuleData.Rarity.RARE), &"graevor", false)
 	for k in Science.OFFER_SIZE:
 		var part := plain.duplicate(true) as ModuleData
 		if not Run.stow(part):
@@ -221,21 +221,21 @@ func _augmented_price() -> void:
 	print("  augmented: %d prices with each of the 3 offered affixes, all the plain part's" % checked)
 
 
-## What a Rare Korvan weapon costs and fetches in each kind of place. One row per
+## What a Rare Graevor weapon costs and fetches in each kind of place. One row per
 ## place, because the question a trade route asks is "where", not "what".
 func _print_goods() -> void:
 	Run.hull.perk_id = &"none"
-	var m := _part(int(ModuleData.Rarity.RARE), &"korvan", false)
-	print("\n  a Rare Korvan part, base %d, melts for %d anywhere" % [
+	var m := _part(int(ModuleData.Rarity.RARE), &"graevor", false)
+	print("\n  a Rare Graevor part, base %d, melts for %d anywhere" % [
 		m.scrap_value, Market.melt(m)])
 	print("  %-34s %5s %5s %6s" % ["place", "ask", "bid", "vs melt"])
 	var rows := [
 		["unclaimed rim, nobody", 0, 3, [] as Array[StringName], 1],
-		["Korvan outpost (its own yard)", 1, 3, [&"korvan"] as Array[StringName], 3],
-		["Thalpyr settlement (a rival)", 2, 3, [&"thalpyr"] as Array[StringName], 5],
-		["contested city, no Korvan", 3, 4, [&"thalpyr", &"cygnet"] as Array[StringName], 7],
-		["Korvan capital (deep glut)", 4, 5, [&"korvan", &"verity"] as Array[StringName], 9],
-		["lawless deep fence", 1, 1, [&"redline"] as Array[StringName], 10],
+		["Graevor outpost (its own yard)", 1, 3, [&"graevor"] as Array[StringName], 3],
+		["Pyrath settlement (a rival)", 2, 3, [&"pyrath"] as Array[StringName], 5],
+		["contested city, no Graevor", 3, 4, [&"pyrath", &"heskard"] as Array[StringName], 7],
+		["Graevor capital (deep glut)", 4, 5, [&"graevor", &"elitaris"] as Array[StringName], 9],
+		["lawless deep fence", 1, 1, [&"rasken"] as Array[StringName], 10],
 	]
 	for r in rows:
 		var n := _place(int(r[1]), int(r[2]), r[3], int(r[4]))

@@ -38,32 +38,32 @@ func run(tree: SceneTree) -> void:
 func _ship_sheet() -> void:
 	DirAccess.make_dir_recursive_absolute(SHEET_DIR)
 	var cases: Array = [
-		["light_bare", _build(&"redline", HullData.Weight.LIGHT, [])],
-		["light_armed", _build(&"redline", HullData.Weight.LIGHT, [
-			[ModuleData.Slot.WEAPON, 0, &"redline"],
-			[ModuleData.Slot.SYSTEM, 0, &"verity"]])],
-		["medium_bare", _build(&"korvan", HullData.Weight.MEDIUM, [])],
-		["medium_armed", _build(&"korvan", HullData.Weight.MEDIUM, [
-			[ModuleData.Slot.WEAPON, 0, &"korvan"],
-			[ModuleData.Slot.WEAPON, 1, &"thalpyr"],
-			[ModuleData.Slot.UTILITY, 0, &"cygnet"]])],
-		["heavy_bare", _build(&"probate", HullData.Weight.HEAVY, [])],
-		["heavy_armed", _build(&"probate", HullData.Weight.HEAVY, [
-			[ModuleData.Slot.WEAPON, 0, &"probate"],
-			[ModuleData.Slot.WEAPON, 1, &"probate"],
-			[ModuleData.Slot.WEAPON, 2, &"calyx"],
-			[ModuleData.Slot.SYSTEM, 0, &"probate"],
-			[ModuleData.Slot.SYSTEM, 1, &"korvan"],
-			[ModuleData.Slot.UTILITY, 0, &"probate"]])],
+		["light_bare", _build(&"rasken", HullData.Weight.LIGHT, [])],
+		["light_armed", _build(&"rasken", HullData.Weight.LIGHT, [
+			[ModuleData.Slot.WEAPON, 0, &"rasken"],
+			[ModuleData.Slot.SYSTEM, 0, &"elitaris"]])],
+		["medium_bare", _build(&"graevor", HullData.Weight.MEDIUM, [])],
+		["medium_armed", _build(&"graevor", HullData.Weight.MEDIUM, [
+			[ModuleData.Slot.WEAPON, 0, &"graevor"],
+			[ModuleData.Slot.WEAPON, 1, &"pyrath"],
+			[ModuleData.Slot.UTILITY, 0, &"heskard"]])],
+		["heavy_bare", _build(&"orvaken", HullData.Weight.HEAVY, [])],
+		["heavy_armed", _build(&"orvaken", HullData.Weight.HEAVY, [
+			[ModuleData.Slot.WEAPON, 0, &"orvaken"],
+			[ModuleData.Slot.WEAPON, 1, &"orvaken"],
+			[ModuleData.Slot.WEAPON, 2, &"vitrene"],
+			[ModuleData.Slot.SYSTEM, 0, &"orvaken"],
+			[ModuleData.Slot.SYSTEM, 1, &"graevor"],
+			[ModuleData.Slot.UTILITY, 0, &"orvaken"]])],
 	]
 	# And the two gauges the art reads, on a ship that is otherwise unchanged.
-	var hot := _build(&"thalpyr", HullData.Weight.MEDIUM, [
-		[ModuleData.Slot.WEAPON, 0, &"thalpyr"], [ModuleData.Slot.WEAPON, 1, &"thalpyr"]])
+	var hot := _build(&"pyrath", HullData.Weight.MEDIUM, [
+		[ModuleData.Slot.WEAPON, 0, &"pyrath"], [ModuleData.Slot.WEAPON, 1, &"pyrath"]])
 	hot.heat = hot.heat_cap + 4
 	hot.hp = int(hot.max_hp * 0.35)
-	cases.append(["thalpyr_cold", _build(&"thalpyr", HullData.Weight.MEDIUM, [
-		[ModuleData.Slot.WEAPON, 0, &"thalpyr"], [ModuleData.Slot.WEAPON, 1, &"thalpyr"]])])
-	cases.append(["thalpyr_overheating", hot])
+	cases.append(["pyrath_cold", _build(&"pyrath", HullData.Weight.MEDIUM, [
+		[ModuleData.Slot.WEAPON, 0, &"pyrath"], [ModuleData.Slot.WEAPON, 1, &"pyrath"]])])
+	cases.append(["pyrath_overheating", hot])
 
 	for c in cases:
 		var view := ShipView.new()
@@ -83,7 +83,7 @@ func _ship_sheet() -> void:
 # --- the real screen, with a party in it -----------------------------------
 
 func _convoy_shot(tree: SceneTree) -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# `convoy solo` is the control: hidden must be
 	# pixel-identical, as an empty child still spends separation.
 	# Why: docs/why/ConvoyTest.md#convoy-solo
@@ -107,7 +107,7 @@ func _convoy_shot(tree: SceneTree) -> void:
 ## Driven by hand: `_process` advances with delta, so a capture loop lands on arbitrary moments.
 ## Why: docs/why/ConvoyTest.md#flare-shot
 func _flare_shot(tree: SceneTree) -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	fake_party(1)
 	Router.show_sector()
 	# 460 frames, as `_convoy_shot` records: a jump taken
@@ -168,7 +168,7 @@ func _find_slot(n: Node) -> ConvoySlot:
 ## The one thing `-- nettest` cannot check: whether a partner four shells coreward is visible.
 ## Why: docs/why/ConvoyTest.md#chart-shot
 func _chart_shot(tree: SceneTree) -> void:
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	fake_party(3)
 	# Three depths, so the marker is tested against
 	# the visibility filter, not beside your own ship.
@@ -210,13 +210,13 @@ static func _spots_by_depth(count: int) -> Array:
 
 ## Seven, so the column can be photographed past the four it was measured for.
 const CREW: Array = [
-	["MERCER", &"thalpyr", HullData.Weight.HEAVY],
-	["VELA", &"redline", HullData.Weight.LIGHT],
-	["OKONKWO", &"calyx", HullData.Weight.MEDIUM],
-	["ASWORTH", &"korvan", HullData.Weight.HEAVY],
-	["DIALLO", &"probate", HullData.Weight.MEDIUM],
-	["NAKATA", &"verity", HullData.Weight.LIGHT],
-	["BRENNAN", &"cygnet", HullData.Weight.MEDIUM],
+	["MERCER", &"pyrath", HullData.Weight.HEAVY],
+	["VELA", &"rasken", HullData.Weight.LIGHT],
+	["OKONKWO", &"vitrene", HullData.Weight.MEDIUM],
+	["ASWORTH", &"graevor", HullData.Weight.HEAVY],
+	["DIALLO", &"orvaken", HullData.Weight.MEDIUM],
+	["NAKATA", &"elitaris", HullData.Weight.LIGHT],
+	["BRENNAN", &"heskard", HullData.Weight.MEDIUM],
 ]
 
 ## Three friends who are not there. Public so `-- convoy` and anything else that
@@ -232,9 +232,9 @@ static func fake_party(count: int) -> void:
 		var who: Array = CREW[i]
 		var b := _build(who[1], who[2], [
 			[ModuleData.Slot.WEAPON, 0, who[1]],
-			[ModuleData.Slot.WEAPON, 1, &"verity"],
+			[ModuleData.Slot.WEAPON, 1, &"elitaris"],
 			[ModuleData.Slot.SYSTEM, 0, who[1]],
-			[ModuleData.Slot.UTILITY, 0, &"cygnet"]])
+			[ModuleData.Slot.UTILITY, 0, &"heskard"]])
 		b.pilot = who[0]
 		# Each one visibly worse off than the last, so the gauges are testable
 		# from the picture rather than only from the code.

@@ -131,7 +131,7 @@ func _run() -> void:
 	await _shaders()
 	_clock("shaders drawn")
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	for i in 10:
 		await _tree.process_frame

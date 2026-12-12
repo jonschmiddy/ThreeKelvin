@@ -29,22 +29,22 @@ THE SEVEN EVERY LAB RUNS, dressed by its owner (`LabSaverDress`):
   6  THE GALAXY: the run's galaxy turning as a toy, your route traced on it,
      the core pulsing
 
-THREE MORE PER OWNER, each only at that owner's labs (`OWN`): Korvan K1-K3,
-Thalpyr SOL1-SOL3 (`LabSaversThalpyr`), Probate P1-P3, Redline R1-R3, Cygnet
-C1-C3, Verity VER1-VER3, Calyx CX1-CX3, and the independent labs' I1-I3.
+THREE MORE PER OWNER, each only at that owner's labs (`OWN`): Graevor K1-K3,
+Pyrath SOL1-SOL3 (`LabSaversPyrath`), Orvaken P1-P3, Rasken R1-R3, Heskard
+C1-C3, Elitaris VER1-VER3, Vitrene CX1-CX3, and the independent labs' I1-I3.
 
 Everything is drawn on `LabLogin`'s canvas, in its window's px, on the lab's
 clock (`since_on`, the lamp clock, from when this saver came up:
 `rest_t`) and the look's own (`_t`): never the wall.
 ```
 
-## Korvan savers
+## Graevor savers
 
 Above `func _kc(a: float) -> Color:`:
 
 ```text
-================================================================== K: Korvan Heavy Works
-Three savers only Korvan runs (Nov 7, Jon: "Want more per owner."):
+================================================================== K: Graevor Heavy Works
+Three savers only Graevor runs (Nov 7, Jon: "Want more per owner."):
   K1 PROOF RANGE: a test gun fires a round into a plate every 2.4 s, and the
      count of rounds without a misfire (the posting board's 71,204) goes up
   K2 SPEC CHECK: a stamped part on its jig, a gauge stepping bolt hole to
@@ -53,31 +53,31 @@ Three savers only Korvan runs (Nov 7, Jon: "Want more per owner."):
      years, a dot each, replayed year by year
 ```
 
-## Probate savers
+## Orvaken savers
 
 Above `const P_BRASS := Color("#b3924e")`:
 
 ```text
-================================================================== P: Probate Salvage's own
+================================================================== P: Orvaken Salvage's own
 
-Three savers only a Probate Lab runs (r6 owners, Nov 7). Jon: "Love
-these. Want more per owner." Probate follows other people's wrecks and
+Three savers only a Orvaken Lab runs (r6 owners, Nov 7). Jon: "Love
+these. Want more per owner." Orvaken follows other people's wrecks and
 files the claim first; scrap is paid on the weight.
 
-  P1  WRECK WATCH: ships cross Probate's watch; one slows, stops and goes
-      quiet, and Probate files its claim on it
+  P1  WRECK WATCH: ships cross Orvaken's watch; one slows, stops and goes
+      quiet, and Orvaken files its claim on it
   P2  CLAIM FILING: a claim of salvage typed out line by line, then stamped
   P3  SALVAGE ASSAY: a piece of a wreck towed onto the scale, weighed, its
       metal split by share, and paid on the weight
 ```
 
-## redlines own
+## raskens own
 
 Above `func _red(k: float) -> Color:`:
 
 ```text
-================================================================== REDLINE's own (r6, Nov 7)
-Jon on the seven: "Love these. Want more per owner." Three that only Redline
+================================================================== RASKEN's own (r6, Nov 7)
+Jon on the seven: "Love these. Want more per owner." Three that only Rasken
 Shipyards would run, each its own idea:
   R1  NO RECORD: a refit job's record typed in, then the serial, the port and
       the owner marked out; RECORD KEPT: NONE. (What it sells.)
@@ -89,14 +89,14 @@ Owner red is the owner's own colour (`DB.manufacturer_colour`), so the same
 looks dressed for another owner take that owner's colour.
 ```
 
-## cygnet dynamics
+## heskard dynamics
 
 Above `func _oc() -> Color:`:
 
 ```text
-================================================================== Cygnet Dynamics
+================================================================== Heskard Dynamics
 (r6, Nov 7: Jon kept all seven, "OWNER", and wants more per owner. These
-three are Cygnet's own: drones, cells, units that report in, no people.)
+three are Heskard's own: drones, cells, units that report in, no people.)
   C1  UNIT STATUS: the swarm's roll call. A honeycomb of launch cells, each
       unit flashing its signal arcs as it reports in; now and then one stops
       reporting and is replaced. Pointed at, the middle cell is yours.
@@ -106,12 +106,12 @@ three are Cygnet's own: drones, cells, units that report in, no people.)
       its middle cell, zooming in without end. Pointed at, the zoom stops.
 ```
 
-## verity ateliers own three
+## elitaris ateliers own three
 
 Above `var _vr_said := false`:
 
 ```text
-================================================================== Verity Ateliers' own three
+================================================================== Elitaris Ateliers' own three
 (review_lab r6, Nov 7: Jon kept all seven, per owner, "Want more per owner.")
   VER1  THE HULL REGISTER: the signed hulls, one entry at a time, its manufacturer's
         signature drawn in under the number

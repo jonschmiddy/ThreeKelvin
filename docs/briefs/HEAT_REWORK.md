@@ -86,7 +86,7 @@ What this version buys:
 - **Dissipation becomes a multiplier on a decision instead of a drip that
   happens to you.** The stat's prominence is finally earned.
 - **Fifteen vent cards get better** and become real deck picks rather than
-  competing against free automatic cooling. On a Calyx hull with
+  competing against free automatic cooling. On a Vitrene hull with
   `dissipation = 1` plus baffled vents, Bleed Heat goes from 3 to 5.
 - **Heat accumulates honestly**, so `heat_scale` and `damage_equals_heat` can
   sustain themselves and the run-hot archetype has room to be authored. That
@@ -103,7 +103,7 @@ closer to the heat you just generated**, which is the intended effect — the bu
 now measures what you actually did rather than what survived a free refund.
 
 Do not compensate by softening overheat. It is deliberately a linear 1:1 hull
-burn with no cliff and no cap, and Thalpyr's 5-set halving it is a set bonus that
+burn with no cliff and no cap, and Pyrath's 5-set halving it is a set bonus that
 should stay meaningful.
 
 ---

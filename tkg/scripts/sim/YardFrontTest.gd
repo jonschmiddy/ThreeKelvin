@@ -45,13 +45,13 @@ func _run() -> void:
 	await _away(cs)
 	await _launch(cs)
 	await _dev()
-	await _won_probate()
+	await _won_orvaken()
 	_finish()
 
 
 ## Nothing picked: the instruction alone, no LAUNCH (Jon, Nov 11), seven banners, one named.
 func _rest(cs: ChassisSelect) -> void:
-	_ok("a fresh profile shows Korvan's set: the first banner's manufacturer", cs.manufacturer() == &"korvan" and cs.open())
+	_ok("a fresh profile shows Graevor's set: the first banner's manufacturer", cs.manufacturer() == &"graevor" and cs.open())
 	_ok("nothing is picked and LAUNCH is hidden", cs._picked < 0 and not cs.launchable()
 		and not cs._band.key.visible and not cs._band.armed)
 	_ok("the band says SELECT A SHIP", _band_says(cs, "SELECT A SHIP"))
@@ -60,7 +60,7 @@ func _rest(cs: ChassisSelect) -> void:
 		Audio.music_asked == &"yard" and Router._room_for(cs) == &"" and HangarSound.shared().room == cs._yard.room)
 	_ok("no hull carries a tag over the room (Jon, Dec 10: it covered the crew)",
 		cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return s.tooltip_text == ""))
-	_ok("seven banners hang, Korvan's named and six ???", cs._yard.banners.size() == DB.STARTABLE.size()
+	_ok("seven banners hang, Graevor's named and six ???", cs._yard.banners.size() == DB.STARTABLE.size()
 		and cs._yard.banners[0].open and cs._yard.banners.slice(1).all(func(b: YardBanner) -> bool: return not b.open))
 	_ok("three hulls stand, none under a tarp", cs._yard.sets.size() == 3
 		and cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return not s.tarped))
@@ -73,25 +73,25 @@ func _rest(cs: ChassisSelect) -> void:
 
 ## A banner is its cloth (Jon, Nov 11): below its foot, on the floor or the band, it is not there.
 func _banner_cloth(cs: ChassisSelect) -> void:
-	var thalpyr: YardBanner = cs._yard.banners[1]
+	var pyrath: YardBanner = cs._yard.banners[1]
 	var top := float(YardBanner.ROD_Y - YardBanner.TRUSS_Y + 4)
 	var mid := Vector2(YardBanner.MARGIN + YardBanner.BW / 2.0, top + YardBanner.CLOTH / 2.0)
 	var below := Vector2(mid.x, top + YardBanner.CLOTH + 6.0)
 	_ok("a point on the cloth is the banner, one under its foot and one on the band are not",
-		thalpyr._has_point(mid) and not thalpyr._has_point(below)
-		and not thalpyr._has_point(Vector2(mid.x, 470.0 - thalpyr.global_position.y)))
+		pyrath._has_point(mid) and not pyrath._has_point(below)
+		and not pyrath._has_point(Vector2(mid.x, 470.0 - pyrath.global_position.y)))
 	_ok("the cloth is %d by %d, Jon's B (Dec 12): wider for the names, a little shorter" % [YardBanner.BW, YardBanner.CLOTH],
 		YardBanner.BW == 60 and YardBanner.CLOTH == 88)
-	await _click(cs, thalpyr.global_position + below)
-	await _click(cs, Vector2(thalpyr.global_position.x + mid.x, 470.0))
-	_ok("clicks under a banner, on the wall and the band, pick nothing", cs.manufacturer() == &"korvan" and cs.open())
+	await _click(cs, pyrath.global_position + below)
+	await _click(cs, Vector2(pyrath.global_position.x + mid.x, 470.0))
+	_ok("clicks under a banner, on the wall and the band, pick nothing", cs.manufacturer() == &"graevor" and cs.open())
 
 
 ## A ??? set's tarps answer nothing (Jon, Nov 24): the arrow, no tooltip, no hover, and a click on one picks
 ## nothing and brings no LAUNCH. Why: docs/why/ChassisSelect.md#tarps-are-not-ships
 func _tarp_click(cs: ChassisSelect) -> void:
-	var thalpyr: YardBanner = cs._yard.banners[1]
-	await _click(cs, thalpyr.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	var pyrath: YardBanner = cs._yard.banners[1]
+	await _click(cs, pyrath.global_position + Vector2(YardBanner.MARGIN + 24, 50))
 	_ok("a ??? banner with nothing picked: tarps, the lock line, no LAUNCH", not cs.open()
 		and _band_says(cs, "LOCKED MANUFACTURER") and not cs._band.key.visible)
 	var tarp: YardStandSet = cs._yard.set_of(HullData.Weight.MEDIUM)
@@ -108,10 +108,10 @@ func _tarp_click(cs: ChassisSelect) -> void:
 	await _enter(null)
 	await _click(cs, on)
 	_ok("a click on a tarp picks nothing and brings no LAUNCH", cs._picked < 0 and not cs._band.key.visible
-		and _band_says(cs, Unlocks.lock_line(&"thalpyr").to_upper()))
+		and _band_says(cs, Unlocks.lock_line(&"pyrath").to_upper()))
 	_fit(cs, "a tarp clicked")
 	await _click(cs, cs._yard.banners[0].global_position + Vector2(YardBanner.MARGIN + 24, 50))
-	_ok("Korvan's banner again: nothing picked, LAUNCH hidden", cs.open() and cs._picked < 0 and not cs._band.key.visible)
+	_ok("Graevor's banner again: nothing picked, LAUNCH hidden", cs.open() and cs._picked < 0 and not cs._band.key.visible)
 
 
 ## Pointing and clicking the hulls themselves.
@@ -123,7 +123,7 @@ func _pick(cs: ChassisSelect) -> void:
 		and _band_says(cs, Run.hull.name.to_upper()) and _band_says(cs, "CLICK TO PICK"))
 	_ok("and under its size what the size buys, in the band", _band_says(cs, "MEDIUM HULL")
 		and _band_says(cs, ChassisSelect.WEIGHT_BLURB[int(HullData.Weight.MEDIUM)].to_upper()))
-	_ok("and the live refit is that hull", Run.hull.weight == HullData.Weight.MEDIUM and Run.hull.manufacturer == &"korvan")
+	_ok("and the live refit is that hull", Run.hull.weight == HullData.Weight.MEDIUM and Run.hull.manufacturer == &"graevor")
 	_ok("the blur comes up behind it", cs._yard.hover_w == int(HullData.Weight.MEDIUM))
 	_fit(cs, "pointing at the medium")
 	await _click(cs, _mid(medium))
@@ -159,16 +159,16 @@ func _pick(cs: ChassisSelect) -> void:
 		and kept.position == medium.position + medium.view().position + Vector2(medium._mask_at))
 
 
-## A locked banner: tarps, the lock line, no launch; Korvan's brings it all back.
+## A locked banner: tarps, the lock line, no launch; Graevor's brings it all back.
 func _locked(cs: ChassisSelect) -> void:
-	var thalpyr: YardBanner = cs._yard.banners[1]
-	await _click(cs, thalpyr.global_position + Vector2(YardBanner.MARGIN + 24, 50))
-	if not _ok("clicking a ??? banner brings its set in, locked", cs.manufacturer() == &"thalpyr" and not cs.open()):
+	var pyrath: YardBanner = cs._yard.banners[1]
+	await _click(cs, pyrath.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	if not _ok("clicking a ??? banner brings its set in, locked", cs.manufacturer() == &"pyrath" and not cs.open()):
 		return
 	_ok("its ships sit under their tarps", cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return s.tarped))
 	_ok("LAUNCH is grey and nothing can launch", not cs.launchable() and cs._band.key.visible and cs._band.key.disabled)
-	_ok("the band says what unlocks it: \"%s\"" % Unlocks.lock_line(&"thalpyr"),
-		_band_says(cs, Unlocks.lock_line(&"thalpyr").to_upper()) and _band_says(cs, "LOCKED MANUFACTURER"))
+	_ok("the band says what unlocks it: \"%s\"" % Unlocks.lock_line(&"pyrath"),
+		_band_says(cs, Unlocks.lock_line(&"pyrath").to_upper()) and _band_says(cs, "LOCKED MANUFACTURER"))
 	_ok("the tarps wait in the Old hangar (%s)" % cs._yard.room.id, cs._yard.locked and cs._yard.room.id == &"old")
 	var was := Router.current
 	cs._launch()
@@ -183,10 +183,10 @@ func _locked(cs: ChassisSelect) -> void:
 	await _click(cs, _spot(light, true))
 	_ok("a click on a tarp is not away: the carried pick stays, LAUNCH grey", cs._picked == int(HullData.Weight.MEDIUM)
 		and cs._band.key.visible and cs._band.key.disabled)
-	var korvan: YardBanner = cs._yard.banners[0]
-	await _click(cs, korvan.global_position + Vector2(YardBanner.MARGIN + 24, 50))
-	_ok("Korvan's banner brings the ships, its depot and the pick back", cs.manufacturer() == &"korvan" and cs.open()
-		and cs._yard.room.id == &"korvan"
+	var graevor: YardBanner = cs._yard.banners[0]
+	await _click(cs, graevor.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	_ok("Graevor's banner brings the ships, its depot and the pick back", cs.manufacturer() == &"graevor" and cs.open()
+		and cs._yard.room.id == &"graevor"
 		and cs._picked == int(HullData.Weight.MEDIUM) and cs.launchable()
 		and cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return not s.tarped))
 
@@ -244,8 +244,8 @@ func _launch(cs: ChassisSelect) -> void:
 		launch.pressed.emit()
 	await Harness.frames(_tree, 20)
 	_ok("LAUNCH puts you on LOCAL", Router.current is SectorScreen)
-	_ok("in the picked hull: a Korvan medium", Run.hull != null and Run.hull.weight == HullData.Weight.MEDIUM
-		and Run.hull.manufacturer == &"korvan")
+	_ok("in the picked hull: a Graevor medium", Run.hull != null and Run.hull.weight == HullData.Weight.MEDIUM
+		and Run.hull.manufacturer == &"graevor")
 
 
 ## Developer mode names every banner and stands every drawn set (the editor side only: a release has no switch).
@@ -262,30 +262,30 @@ func _dev() -> void:
 	_ok("every banner is named and marked", cs._yard.banners.all(func(b: YardBanner) -> bool: return b.open))
 	_ok("the grade chips wait for a pick, as LAUNCH does", cs._band._tiers.size() == 4
 		and cs._band._tiers.all(func(b: Button) -> bool: return not b.visible))
-	await _unfinished(cs, &"calyx", true, "developer mode")
-	var probate: YardBanner = cs._yard.banners[DB.STARTABLE.find(&"probate")]
-	await _click(cs, probate.global_position + Vector2(YardBanner.MARGIN + 24, 50))
-	_ok("a finished manufacturer (Probate) stands its own hulls", cs.open() and cs.manufacturer() == &"probate"
+	await _unfinished(cs, &"vitrene", true, "developer mode")
+	var orvaken: YardBanner = cs._yard.banners[DB.STARTABLE.find(&"orvaken")]
+	await _click(cs, orvaken.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	_ok("a finished manufacturer (Orvaken) stands its own hulls", cs.open() and cs.manufacturer() == &"orvaken"
 		and cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return not s.tarped))
 	cs._pick_weight(HullData.Weight.HEAVY)
 	await Harness.frames(_tree, 3)
-	_ok("and its heavy can be picked and launched", cs.launchable() and Run.hull.manufacturer == &"probate")
+	_ok("and its heavy can be picked and launched", cs.launchable() and Run.hull.manufacturer == &"orvaken")
 	_ok("the grade chips appear with LAUNCH", cs._band.key.visible
 		and cs._band._tiers.all(func(b: Button) -> bool: return b.visible))
-	_fit(cs, "developer mode, a Probate heavy")
-	var calyx: YardBanner = cs._yard.banners[DB.STARTABLE.find(&"calyx")]
-	await _click(cs, calyx.global_position + Vector2(YardBanner.MARGIN + 24, 50))
-	_ok("a Probate pick carried to Calyx's tarps cannot launch", cs._picked >= 0 and not cs.launchable()
-		and cs._band.key.disabled and Run.hull.manufacturer == &"probate")
+	_fit(cs, "developer mode, a Orvaken heavy")
+	var vitrene: YardBanner = cs._yard.banners[DB.STARTABLE.find(&"vitrene")]
+	await _click(cs, vitrene.global_position + Vector2(YardBanner.MARGIN + 24, 50))
+	_ok("a Orvaken pick carried to Vitrene's tarps cannot launch", cs._picked >= 0 and not cs.launchable()
+		and cs._band.key.disabled and Run.hull.manufacturer == &"orvaken")
 	Run.hull = null
 
 
-## A player who has won with Probate has met Redline's unlock, but Redline is not drawn:
-## ??? over tarps and COMING SOON, never Korvan's borrowed hulls (Jon, Dec 3: "just tarps and COMING SOON").
-func _won_probate() -> void:
+## A player who has won with Orvaken has met Rasken's unlock, but Rasken is not drawn:
+## ??? over tarps and COMING SOON, never Graevor's borrowed hulls (Jon, Dec 3: "just tarps and COMING SOON").
+func _won_orvaken() -> void:
 	DevMode.enabled = false
 	var runs: Array = []
-	for m: StringName in [&"korvan", &"thalpyr", &"probate"]:
+	for m: StringName in [&"graevor", &"pyrath", &"orvaken"]:
 		runs.append({"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": String(m)})
 	var f := FileAccess.open(RunHistory.path, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"version": RunHistory.VERSION, "runs": runs}))
@@ -293,13 +293,13 @@ func _won_probate() -> void:
 	Router.new_run(4242)
 	await Harness.frames(_tree, 6)
 	var cs := Router.current as ChassisSelect
-	if not _ok("won with Probate: a new run opens the hull pick", cs != null):
+	if not _ok("won with Orvaken: a new run opens the hull pick", cs != null):
 		return
-	_ok("Redline's unlock is met (%s)" % Unlocks.lock_line(&"redline"), Unlocks.unlocked(&"redline"))
+	_ok("Rasken's unlock is met (%s)" % Unlocks.lock_line(&"rasken"), Unlocks.unlocked(&"rasken"))
 	_ok("the three drawn banners are named, the four undrawn ???",
 		cs._yard.banners.all(func(b: YardBanner) -> bool: return b.open == DB.has_own_hulls(b.manufacturer)))
-	await _unfinished(cs, &"redline", false, "won with Probate")
-	await _unfinished(cs, &"calyx", false, "won with Probate")
+	await _unfinished(cs, &"rasken", false, "won with Orvaken")
+	await _unfinished(cs, &"vitrene", false, "won with Orvaken")
 	Run.hull = null
 
 
@@ -389,11 +389,11 @@ func _labels(root: Node) -> Array[Label]:
 	return out
 
 
-## THE ROOM (Jon, Nov 22-24): Korvan's ships in its Parts depot, each hull on two posts
+## THE ROOM (Jon, Nov 22-24): Graevor's ships in its Parts depot, each hull on two posts
 ## that clear its belly guns and stand level, behind the hull, their feet on the berth's row.
 func _lit_as_deck(cs: ChassisSelect) -> void:
 	var y := cs._yard
-	_ok("Korvan's ships stand in its depot", y.room != null and y.room.id == &"korvan")
+	_ok("Graevor's ships stand in its depot", y.room != null and y.room.id == &"graevor")
 	var ok := true
 	for w: HullData.Weight in y.sets:
 		var s: YardStandSet = y.sets[w]

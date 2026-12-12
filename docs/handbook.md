@@ -12,7 +12,7 @@ is that you now have to open it, which is the point.*
 
 ---
 
-## Developer Mode, and the Korvan focus
+## Developer Mode, and the Graevor focus
 
 Two switches decide how much of the game is visible. Both are deliberate and both
 will mislead you about the state of the project if you do not know they are there.
@@ -42,7 +42,7 @@ shows the star chart's view-mode buttons. Turn it off to see the game a player s
   the build a friend gets: for that, launch the export from a clean profile. `-- devtest`
   (in the merge gate) checks both sides.
 
-**`DB.ACTIVE_MANUFACTURERS = [&"korvan", &"thalpyr"]` — only Graevor and Pyrath parts
+**`DB.ACTIVE_MANUFACTURERS = [&"graevor", &"pyrath"]` — only Graevor and Pyrath parts
 DROP.** Pyrath joined on Oct 17 with its 25 parts. `STARTABLE` is still all seven, so run
 start still offers seven manufacturers and their attribute signatures still differ. The
 combination is intentional and has a cost worth stating plainly: a ship of one of the other
@@ -477,11 +477,11 @@ explored and rejected. Nothing was taken from them.
 
 ## Manufacturers (seven, each a playstyle)
 
-`korvan` ballistics + charged ordnance (starter) · `thalpyr` weaponised heat ·
-`probate` scrap economy and sustain · `redline` evasion, refits, contraband ·
-`verity` thin perfect deck · `cygnet` drones · `calyx` regeneration and adaptation.
+`graevor` ballistics + charged ordnance (starter) · `pyrath` weaponised heat ·
+`orvaken` scrap economy and sustain · `rasken` evasion, refits, contraband ·
+`elitaris` thin perfect deck · `heskard` drones · `vitrene` regeneration and adaptation.
 
-Graevor/Pyrath mirror each other (manage heat vs. surf it); Orvaken/Velkett mirror each
+Graevor/Pyrath mirror each other (manage heat vs. surf it); Orvaken/Rasken mirror each
 other (melt it down vs. repurpose it).
 
 *Names, colours and taglines are defined once, in `Database.gd`'s
@@ -492,8 +492,8 @@ disagrees with the code, the code is right.*
 **Each one builds a chassis in all three weight classes**, and you pick both at run
 start — manufacturer *and* light/medium/heavy. Two genuinely different questions: the
 manufacturer is who you are (which cards, which hull bonus, which attribute signature), the
-weight is how much ship (hull, hardpoints, hand size, evasion). Picking Velkett does
-not force a paper hull; it means a Velkett heavy is the fastest heavy in the game.
+weight is how much ship (hull, hardpoints, hand size, evasion). Picking Rasken does
+not force a paper hull; it means a Rasken heavy is the fastest heavy in the game.
 
 The hull sets four of the six attributes and carries its manufacturer's one bonus (Dec 7:
 Graevor's Hold Fire, Pyrath's Meltdown, Orvaken's Hoard; the set bonuses are gone).
@@ -502,7 +502,7 @@ Every hull you find or buy is a manufacturer's: the plain Skiff, Medium and Bulk
 
 **Hulls are authored as baseline + signature**, not as 21 stat blocks — `WEIGHT_BASE`
 holds what a weight class is, `MANUFACTURER_HULLS` holds one row of deltas per manufacturer. Writing
-all 21 by hand would scatter each identity across three rows, so "what IS Thalpyr" would
+all 21 by hand would scatter each identity across three rows, so "what IS Pyrath" would
 only be answerable by diffing tables, and a signature could drift between weights
 unnoticed. Pyrath is `+8 heat cap, -1 dissipation, -2 stealth, +0.1 fuel factor` on every frame it welds.
 Starting kits install only what fits, so a light frame launches with fewer modules than
@@ -541,7 +541,7 @@ the price of the scope cut and it is paid in difficulty rather than in content:
 | loot pool | wins / 500 | win rate | hull deaths |
 |---|---|---|---|
 | all seven manufacturers dropping | 111 | **22%** | 160 |
-| `ACTIVE_MANUFACTURERS = [korvan]` | 78 | **16%** | 218 |
+| `ACTIVE_MANUFACTURERS = [graevor]` | 78 | **16%** | 218 |
 
 Same build, one constant apart, 500 runs a side — about 2.6 standard errors, so it
 is outside noise. **Earlier 250- and 300-run samples of the Graevor-only config read

@@ -98,7 +98,7 @@ func _run() -> void:
 	var places: Array[int] = [-1, SystemLayout.STAR_B, 0, 1, 2]
 	# (a system of one star, every plan today's planner's on the worker)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var one_l: SystemLayout = null
 	for raw in Run.map:
 		var nd: MapGen.MapNode = raw

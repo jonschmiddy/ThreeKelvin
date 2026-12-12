@@ -25,7 +25,7 @@ Above `const GAIN := Color("#ffffff")`:
 What a fitted module ADDED. Bright white, and the white is the point.
 
 The base cells stay the MANUFACTURER's colour — that is the ship, and it is
-what makes a Thalpyr row read as Thalpyr before you have read a word. So the
+what makes a Pyrath row read as Pyrath before you have read a word. So the
 bonus has to wear a colour no manufacturer flies, or it just reads as more chassis.
 
 White is the one that is left. The seven accents are #d97b2e, #ef9f27,
@@ -35,7 +35,7 @@ also the brightest thing on the panel, which is correct: a bonus should be
 where the eye lands.
 
 The version before this was teal with a bright ring around it, because teal
-collides with Cygnet and Calyx and needed structure to survive them. White
+collides with Heskard and Vitrene and needed structure to survive them. White
 needs no ring.
 ```
 
@@ -44,12 +44,12 @@ needs no ring.
 Above `const LOSS := Color("#d4614f")`:
 
 ```text
-What a fitted module TOOK AWAY — a Thalpyr flare rack costs stealth, and the
+What a fitted module TOOK AWAY — a Pyrath flare rack costs stealth, and the
 row has to be able to say so.
 
 Drawn as an UNLIT cell with a red slash through it, never as a red fill:
-Redline's accent is #e24b4a, so a filled red cell is indistinguishable from a
-Redline ship's ordinary ones. An unlit cell struck through reads as absence
+Rasken's accent is #e24b4a, so a filled red cell is indistinguishable from a
+Rasken ship's ordinary ones. An unlit cell struck through reads as absence
 against every accent in the game, because it is not competing on colour at
 all — the cell is dark like an empty one, and the slash says something took it.
 ```
@@ -75,7 +75,7 @@ Above `func setup(rows: Array[Dictionary], accent: Color = UITheme.CHILL,`:
 
 ```text
 `accent` tints the filled cells. The chassis select passes the manufacturer's
-colour, which is what makes a Thalpyr attribute row read as Thalpyr before you
+colour, which is what makes a Pyrath attribute row read as Pyrath before you
 have read a word of it; the ship tab passes the hull's manufacturer for the same
 reason. Steel is the fallback for an unbranded frame.
 

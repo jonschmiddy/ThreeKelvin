@@ -140,8 +140,8 @@ Above `static func _item(manufacturer: StringName, r: RandomNumberGenerator) -> 
 ```text
 What got left out there. A NAME AND NOTHING ELSE — see recover().
 
-Only a part this run can find (`LootGen.can_appear`): a Thalpyr station on a
-profile that has not unlocked Thalpyr still posts its work, but the crate it
+Only a part this run can find (`LootGen.can_appear`): a Pyrath station on a
+profile that has not unlocked Pyrath still posts its work, but the crate it
 asks for is unmarked rather than named after a part the player has never
 seen and cannot meet.
 ```

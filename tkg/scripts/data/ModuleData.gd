@@ -122,11 +122,11 @@ static func rarity_ink(r: Rarity) -> Color:
 	return Color("#b9b3a6") if r == Rarity.CONTRABAND else rarity_colour(r)
 
 ## Fixed by class, never rarity, so a rarer module never makes a larger deck by construction.
-## Two for all but Verity, which keeps its thin deck as a ruling.
+## Two for all but Elitaris, which keeps its thin deck as a ruling.
 ## Why: docs/why/ModuleData.md#grant-count-law
 func grant_count() -> int:
 	var base := 2
-	if manufacturer == &"verity":
+	if manufacturer == &"elitaris":
 		base = maxi(1, base - 1)
 	for a in affixes:
 		base += a.grant_delta

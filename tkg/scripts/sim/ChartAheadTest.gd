@@ -111,7 +111,7 @@ func _through_the_doors(sd: int) -> void:
 
 func _isolation(sd: int) -> void:
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var sz := MapChart.CHART_AT
 	var ref := _reference(sz)
 	var mine := [Run.galaxy_kind, Run.galaxy.duplicate(true), Run.galaxy_seed, Run.galaxy_spin]

@@ -6,24 +6,24 @@ extends RefCounted
 ## by adding a key here and the room hooks (`ShipRoom.atmos_levels`, `atmos_work`).
 ## Why: docs/why/RoomAtmos.md#one-kit
 
-## Jon's values (Dec 4 evening) for haze, metal, dust and steam, his Dec 5 cuts and swaps (Korvan's embers and
-## the kit's sparks, Thalpyr's dust, the Old hangar's metal and sparks; Probate's and Old's embers become slag and
+## Jon's values (Dec 4 evening) for haze, metal, dust and steam, his Dec 5 cuts and swaps (Graevor's embers and
+## the kit's sparks, Pyrath's dust, the Old hangar's metal and sparks; Orvaken's and Old's embers become slag and
 ## rust), the new layers near 50 for the levels page, then every room at his picks there (wake 0 in all four).
 ## Why: docs/why/RoomAtmos.md#dec-5-picks
 const DIALS := {
-	&"korvan": {haze = 50, metal = 0, dust = 100, steam = 0, embers = 0, sparks = 0, shimmer = 100, shade = 100, mist = 50,
+	&"graevor": {haze = 50, metal = 0, dust = 100, steam = 0, embers = 0, sparks = 0, shimmer = 100, shade = 100, mist = 50,
 		plate = 0, wet = 50, drips = 50, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 50, slag = 0, rust = 0,
 		wake = 0, shadows = 0, flash = 0, crane = 0, shake = 50, screens = 0, door = 0},
-	&"thalpyr": {haze = 50, metal = 100, dust = 0, steam = 100, embers = 100, sparks = 0, shimmer = 100, shade = 100,
+	&"pyrath": {haze = 50, metal = 100, dust = 0, steam = 100, embers = 100, sparks = 0, shimmer = 100, shade = 100,
 		mist = 100, plate = 0, wet = 0, drips = 0, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 50, slag = 0,
 		rust = 0, wake = 0, shadows = 0, flash = 0, crane = 0, shake = 0, screens = 0, door = 0},
-	&"probate": {haze = 50, metal = 100, dust = 100, steam = 100, embers = 0, sparks = 0, shimmer = 100, shade = 100,
+	&"orvaken": {haze = 50, metal = 100, dust = 100, steam = 100, embers = 0, sparks = 0, shimmer = 100, shade = 100,
 		mist = 100, plate = 0, wet = 0, drips = 0, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 50, slag = 0,
 		rust = 0, wake = 0, shadows = 0, flash = 0, crane = 0, shake = 50, screens = 0, door = 0},
 	&"old": {haze = 50, metal = 0, dust = 100, steam = 0, embers = 0, sparks = 0, shimmer = 0, shade = 100, mist = 100,
 		plate = 0, wet = 50, drips = 50, tired = 50, stir = 0, bounce = 0, cool = 0, pick = 0, slag = 0, rust = 0,
 		wake = 0, shadows = 0, flash = 0, crane = 0, shake = 0, screens = 0, door = 0},
-	# The station Shipyard's five halls start at Korvan's levels (Jon, Dec 5), less what a hall has nothing to
+	# The station Shipyard's five halls start at Graevor's levels (Jon, Dec 5), less what a hall has nothing to
 	# draw from. Why: docs/why/RoomAtmos.md#shipyards
 	&"yard_unclaimed": {haze = 50, metal = 0, dust = 100, steam = 0, embers = 0, sparks = 0, shimmer = 100, shade = 100,
 		mist = 50, plate = 0, wet = 50, drips = 50, tired = 0, stir = 100, bounce = 0, cool = 0, pick = 0, slag = 0,
@@ -60,7 +60,7 @@ const KD := 0.45
 ## `fall`, `face`) and what else it has (heat, puddles, drips, a pipe, rust, its own sparks).
 ## Why: docs/why/RoomAtmos.md#scenes
 const SCENES := {
-	&"korvan": {
+	&"graevor": {
 		foot = 206, tint = Color(0.60, 0.68, 0.80), mist = Color(0.42, 0.48, 0.58), steam = Color(0.70, 0.76, 0.86),
 		embers = &"weld", ember = Color(1.0, 0.72, 0.38), spark = Color(1.0, 0.86, 0.56),
 		fixtures = true,
@@ -80,7 +80,7 @@ const SCENES := {
 			Vector4(640, 430, 18, 4)],
 		drips = [Vector3(322, -8, 374), Vector3(211, -8, 453), Vector3(636, -8, 430)],
 	},
-	&"thalpyr": {
+	&"pyrath": {
 		foot = 211, tint = Color(0.92, 0.64, 0.40), mist = Color(0.50, 0.34, 0.22), steam = Color(0.86, 0.74, 0.62),
 		embers = &"rise", ember = Color(1.0, 0.55, 0.20), spark = Color(1.0, 0.80, 0.45),
 		lamps = [
@@ -94,7 +94,7 @@ const SCENES := {
 		mist_two = true,
 		door = {rect = Rect2i(903, 182, 35, 21), kind = &"roll", every = 24.0, at = 5.0},
 	},
-	&"probate": {
+	&"orvaken": {
 		foot = 208, tint = Color(0.80, 0.70, 0.56), mist = Color(0.42, 0.37, 0.30), steam = Color(0.78, 0.74, 0.68),
 		embers = &"grit", ember = Color(0.78, 0.68, 0.55), spark = Color(1.0, 0.84, 0.50),
 		lamps = [

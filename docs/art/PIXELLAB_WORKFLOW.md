@@ -257,7 +257,7 @@ edit_image(
 
 **Modules** — `create_1_direction_object` with `style_images` (list of
 `{"base64": "...", "format": "png"}`, max 256px each), `view="top-down"`. Generate the
-Korvan starter kit as one batch so they share a look.
+Graevor starter kit as one batch so they share a look.
 
 **Enemies** — `create_image_pro` with the player hull as `style_image_url`, described
 facing left. Keeps the universe one shipyard tradition.

@@ -201,7 +201,7 @@ Above `static func manufacturer_readout(id: StringName) -> VBoxContainer:`:
 WHO HOLDS THIS BERTH, on hovering their flag.
 
 A BANNER IS THE ONE MARK IN THIS GAME THAT CARRIES NO WORDS. It is a colour
-and a hem, and a player who has not yet learned that the teal one is Cygnet
+and a hem, and a player who has not yet learned that the teal one is Heskard
 is looking at a decoration. Every other identifier on these screens says its
 own name; this one could only be looked up on the chassis screen, which you
 see once at the start of a run and never again.
@@ -212,7 +212,7 @@ colour on the name alone.
 
 What it says under the name changed on Dec 7. It had the slogan, the
 `identity` one-liner and, after the set bonuses went, the hulls' bonus. The
-slogan and one-liner were written before the bonuses existed (Korvan's still
+slogan and one-liner were written before the bonuses existed (Graevor's still
 promised "hot charge shots"). Jon: "Why not just the description of the
 manufacturer?" So it is the name and `ManufacturerData.about()`: the two
 lore lines the ship-select band shows, or the one-liner for an unmade

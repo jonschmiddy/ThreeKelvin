@@ -73,26 +73,26 @@ func _box(mp: MountPoints, m: ModuleData, i: int, at: Vector2) -> Rect2:
 ## a different picture, and only unbranded guns on that manufacturer's hull. Why: docs/why/ShipGun.md#manufacturer-drawn-yard-guns
 func _manufacturers() -> void:
 	var bad: Array[String] = []
-	for manufacturer: StringName in [&"korvan", &"thalpyr", &"probate"]:
+	for manufacturer: StringName in [&"graevor", &"pyrath", &"orvaken"]:
 		for id: StringName in [&"beam", &"slug", &"torch"]:
 			for side: StringName in [&"top", &"belly"]:
 				var p := ShipGun.of(id, side)
 				var g := ShipGun.of(id, side, manufacturer)
 				if p == null or g == null or g.tex == p.tex or g.size() != p.size() or g.anchor != p.anchor:
 					bad.append("%s %s %s" % [manufacturer, id, side])
-	h._ok("Korvan, Thalpyr and Probate draw each yard gun on both sides, on the plain canvas and anchor (wrong: %s)"
+	h._ok("Graevor, Pyrath and Orvaken draw each yard gun on both sides, on the plain canvas and anchor (wrong: %s)"
 		% ", ".join(bad), bad.is_empty())
-	h._ok("a branded gun ignores the manufacturer", ShipGun.of(&"kh20", &"top", &"thalpyr").tex == ShipGun.of(&"kh20", &"top").tex)
+	h._ok("a branded gun ignores the manufacturer", ShipGun.of(&"kh20", &"top", &"pyrath").tex == ShipGun.of(&"kh20", &"top").tex)
 	h._ok("a manufacturer with no copies falls back to the plain gun",
-		ShipGun.of(&"beam", &"top", &"redline").tex == ShipGun.of(&"beam", &"top").tex)
+		ShipGun.of(&"beam", &"top", &"rasken").tex == ShipGun.of(&"beam", &"top").tex)
 	# gun_for: the hull's manufacturer for an unbranded weapon only
 	var mp := MountPoints.new()
 	for fr: HullData in DB.hull_frames:
 		var hull := DB.at_tier(fr, HullData.TIER_NAMES.size() - 1)
-		if hull.manufacturer == &"thalpyr" and not hull.gun_sides.is_empty():
+		if hull.manufacturer == &"pyrath" and not hull.gun_sides.is_empty():
 			mp.ship = hull
 			break
-	h._ok("there is a Thalpyr hull with on-ship guns", mp.ship != null)
+	h._ok("there is a Pyrath hull with on-ship guns", mp.ship != null)
 	if mp.ship != null:
 		var side: StringName = mp.ship.gun_sides[0]
 		var beam := (DB.modules[&"beam"] as ModuleData).duplicate() as ModuleData
@@ -101,9 +101,9 @@ func _manufacturers() -> void:
 		kh20.mount = 0
 		var gb := mp.gun_for(beam, ModuleData.Slot.WEAPON)
 		var gk := mp.gun_for(kh20, ModuleData.Slot.WEAPON)
-		h._ok("on a Thalpyr hull the Mining Laser is Thalpyr's drawing",
-			gb != null and gb.tex == ShipGun.of(&"beam", side, &"thalpyr").tex and gb.tex != ShipGun.of(&"beam", side).tex)
-		h._ok("on a Thalpyr hull the KH-20 keeps Korvan's own picture", gk != null and gk.tex == ShipGun.of(&"kh20", side).tex)
+		h._ok("on a Pyrath hull the Mining Laser is Pyrath's drawing",
+			gb != null and gb.tex == ShipGun.of(&"beam", side, &"pyrath").tex and gb.tex != ShipGun.of(&"beam", side).tex)
+		h._ok("on a Pyrath hull the KH-20 keeps Graevor's own picture", gk != null and gk.tex == ShipGun.of(&"kh20", side).tex)
 	mp.free()
 	_drawn_parts()
 	_seated()
@@ -111,12 +111,12 @@ func _manufacturers() -> void:
 
 ## Every part of a manufacturer whose parts are drawn has its own pictures, none the placeholder:
 ## the 20 px sprite, the hold picture, and for a weapon an on-ship picture on both sides; and on
-## its own hull a Probate gun is its own drawing, a yard gun Probate's copy. Why: docs/why/ShipGun.md#probate-parts
+## its own hull a Orvaken gun is its own drawing, a yard gun Orvaken's copy. Why: docs/why/ShipGun.md#orvaken-parts
 func _drawn_parts() -> void:
 	var bad: Array[String] = []
 	for id: StringName in DB.modules:
 		var m := DB.modules[id] as ModuleData
-		if not m.manufacturer in [&"korvan", &"thalpyr", &"probate"]:
+		if not m.manufacturer in [&"graevor", &"pyrath", &"orvaken"]:
 			continue
 		var miss: Array[String] = []
 		if m.sprite == null:
@@ -129,13 +129,13 @@ func _drawn_parts() -> void:
 					miss.append(String(side))
 		if not miss.is_empty():
 			bad.append("%s (%s)" % [id, "/".join(miss)])
-	h._ok("every Korvan, Thalpyr and Probate part has its pictures (missing: %s)" % ", ".join(bad), bad.is_empty())
+	h._ok("every Graevor, Pyrath and Orvaken part has its pictures (missing: %s)" % ", ".join(bad), bad.is_empty())
 	var mp := MountPoints.new()
 	var ok := 0
 	var seen := 0
 	for fr: HullData in DB.hull_frames:
 		var hull := DB.at_tier(fr, HullData.TIER_NAMES.size() - 1)
-		if hull.manufacturer != &"probate" or hull.gun_sides.is_empty():
+		if hull.manufacturer != &"orvaken" or hull.gun_sides.is_empty():
 			continue
 		seen += 1
 		mp.ship = hull
@@ -146,16 +146,16 @@ func _drawn_parts() -> void:
 		yard.mount = 0
 		var go := mp.gun_for(own, ModuleData.Slot.WEAPON)
 		var gy := mp.gun_for(yard, ModuleData.Slot.WEAPON)
-		if go != null and go.tex == ShipGun.of(&"breaker", side).tex and gy != null 				and gy.tex == ShipGun.of(&"beam", side, &"probate").tex and gy.tex != ShipGun.of(&"beam", side).tex:
+		if go != null and go.tex == ShipGun.of(&"breaker", side).tex and gy != null 				and gy.tex == ShipGun.of(&"beam", side, &"orvaken").tex and gy.tex != ShipGun.of(&"beam", side).tex:
 			ok += 1
 	mp.free()
-	h._ok("on Probate's %d hulls the Breaker Cannon is its own drawing, the Mining Laser Probate's copy (%d right)"
+	h._ok("on Orvaken's %d hulls the Breaker Cannon is its own drawing, the Mining Laser Orvaken's copy (%d right)"
 		% [seen, ok], seen == 3 and ok == seen)
 
 
 ## The gun each manufacturer launches with, on the mount the launch fills first (the foremost one the
 ## lowest grade opens): nothing past its contact row over air, its foot at the mount within a row of the
-## hull (a barrel may reach past it), as the yard's posts sit on solid hull. Why: docs/why/ShipGun.md#probate-parts
+## hull (a barrel may reach past it), as the yard's posts sit on solid hull. Why: docs/why/ShipGun.md#orvaken-parts
 func _seated() -> void:
 	var bad: Array[String] = []
 	var seen := 0

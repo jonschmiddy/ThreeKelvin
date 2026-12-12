@@ -73,7 +73,7 @@ func _ladder() -> void:
 ## The box opened from NEW RUN, with a save so it is not skipped.
 func _box_case() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Rng.forced = 0
 	SaveGame.save()
 	Router.show_launcher()
@@ -93,7 +93,7 @@ func _box_case() -> void:
 	await _click(box.stops[1])
 	_ok("with no win, a click on stop 1 is refused: the pick stays at 0", box.tier == 0 and Run.picked_ascension == 0)
 	# one win at tier 0 opens tier 1 and no more
-	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "korvan", "ascension": 0}])
+	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "graevor", "ascension": 0}])
 	await _click(box.stops[2])
 	_ok("after a tier 0 win, a click on stop 2 (past best + 1) is refused", box.tier == 0 and Run.picked_ascension == 0)
 	await _click(box.stops[1])
@@ -121,7 +121,7 @@ func _box_case() -> void:
 	var spirals := true
 	for sd: int in [4242, 7, 1999, 31337, 9300]:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		Rng.forced = 0
 		if Run.ascension != 0 or Ladder.form_of_kind(Run.galaxy_kind) != Ladder.Form.SPIRAL:
 			spirals = false
@@ -136,7 +136,7 @@ func _forms() -> void:
 	for pair: Array in [[4, Ladder.Form.DISC], [8, Ladder.Form.BALL], [10, Ladder.Form.DWARF]]:
 		Run.forced_ascension = int(pair[0])
 		Rng.forced = 777
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		Rng.forced = 0
 		_ok("a tier %d run flies a %s: %s" % [int(pair[0]), Ladder.FORM_NAME[int(pair[1])], GalaxyGen.type_name(Run.galaxy_kind)],
 			Run.ascension == int(pair[0]) and Ladder.form_of_kind(Run.galaxy_kind) == pair[1])
@@ -186,7 +186,7 @@ func _tier0_sweep() -> void:
 	var bad: Array[String] = []
 	for sd in range(1, 301):
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		Rng.forced = 0
 		var k := Run.galaxy_kind
 		var nm := GalaxyGen.type_name(k)
@@ -200,7 +200,7 @@ func _tier0_sweep() -> void:
 		% ("" if bad.is_empty() else ": " + ", ".join(bad)), bad.is_empty())
 	for sd: int in [4242, 7, 9300]:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		Rng.forced = 0
 		var want := GalaxyGen.type_name(Run.galaxy_kind).to_upper()
 		Router.show_starchart()
@@ -218,7 +218,7 @@ func _tier0_sweep() -> void:
 func _record() -> void:
 	Run.forced_ascension = 3
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Rng.forced = 0
 	Run.forced_ascension = -1
 	RunHistory.record(RunHistory.Outcome.WON, "Test win.")
@@ -226,11 +226,11 @@ func _record() -> void:
 	var last: Dictionary = runs[runs.size() - 1] if not runs.is_empty() else {}
 	_ok("the won run is on the record with its tier (3)", int(last.get("ascension", -1)) == 3)
 	_ok("the best tier won is 3, so 4 opens and 5 does not", Ladder.best_won() == 3 and Ladder.can_pick(4) and not Ladder.can_pick(5))
-	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "korvan"}])
+	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "graevor"}])
 	_ok("a win from before tiers is a tier 0 win: tier 1 opens", Ladder.best_won() == 0 and Ladder.can_pick(1) and not Ladder.can_pick(2))
 	Run.hull = null
 	# the box at every tier, box-tested, with the wins that open them
-	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "korvan", "ascension": 10}])
+	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "graevor", "ascension": 10}])
 	var sizes: Array[Vector2] = []
 	for t in Ladder.count():
 		LaunchBox.last_tier = t
@@ -295,7 +295,7 @@ func _stack(box: LaunchBox, t: int) -> void:
 
 ## T-C's tag: pointing at the galaxy at tier 8 lists the eight rules in force by name, newest first.
 func _hover_case(box: LaunchBox) -> void:
-	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "korvan", "ascension": 9}])
+	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "graevor", "ascension": 9}])
 	box.pick(8)
 	await Harness.frames(_tree, 2)
 	var gr := box.galaxy.get_global_rect()
@@ -315,7 +315,7 @@ func _hover_case(box: LaunchBox) -> void:
 	await _point(Vector2(4, 4))
 	await Harness.frames(_tree, 3)
 	box.pick(1)
-	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "korvan", "ascension": 0}])
+	_write_history([{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "graevor", "ascension": 0}])
 	await Harness.frames(_tree, 2)
 
 

@@ -6,7 +6,7 @@ extends Node
 ## manufacturer's own foot, its tails parted, and a chosen one's others dimmed (Jon, Dec 9). Why: docs/why/YardBanner.md#centred,
 ## docs/why/YardBanner.md#chains, docs/why/YardBanner.md#rig-light, docs/why/YardBanner.md#feet, docs/why/YardBanner.md#chosen
 
-const ROOMS: Array[StringName] = [&"korvan", &"thalpyr", &"probate", &"old"]
+const ROOMS: Array[StringName] = [&"graevor", &"pyrath", &"orvaken", &"old"]
 const OLD := "res://art/sprites/station/shiprooms/old/"
 ## Window sizes a player runs at (the shell's whole-number scale and centring, `GameShell._fit`).
 const WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440),
@@ -151,8 +151,8 @@ func _chains() -> void:
 		var top := r.banner_top()
 		tops.append("%s %d" % [id, top])
 		ok = ok and top >= 0 and top < YardBanner.TRUSS_Y
-		if id == &"korvan":
-			ok = ok and top == ShipRoomKorvan.BEAM_FOOT
+		if id == &"graevor":
+			ok = ok and top == ShipRoomGraevor.BEAM_FOOT
 		else:
 			ok = ok and top == 0
 	h._ok("each room's chains run up to its ceiling, not the old gantry's row %d (%s)" % [YardBanner.TRUSS_Y,
@@ -164,7 +164,7 @@ func _chains() -> void:
 		quads == 7 * 2 * 34)
 
 
-## In the Old hangar the chains and rods take the lamp's light as it is now: REDLINE's lit with it, every banner's
+## In the Old hangar the chains and rods take the lamp's light as it is now: RASKEN's lit with it, every banner's
 ## as dark as the rest with it out, over the lamp's whole 30 s cycle as the cloth reads it (`YardCloth.levels`).
 func _rig() -> void:
 	var room := ShipRoom.make(&"old")
@@ -175,7 +175,7 @@ func _rig() -> void:
 	var amb := YardClothLight.rig_at(r, float(bxs[0]), PackedFloat32Array([0.0]))
 	var lit := YardClothLight.rig_at(r, float(bxs[3]), PackedFloat32Array([1.0]))
 	var side := YardClothLight.rig_at(r, float(bxs[2]), PackedFloat32Array([1.0]))
-	h._ok("with the lamp on, REDLINE's chains are lit past its neighbour's (%s, %s)" % [lit, side], lit.x > side.x)
+	h._ok("with the lamp on, RASKEN's chains are lit past its neighbour's (%s, %s)" % [lit, side], lit.x > side.x)
 	var dark := 0
 	var dark_ok := 0
 	var on_ok := 0
@@ -213,8 +213,8 @@ func _feet() -> void:
 	var threads := 0
 	for r in YardFeet.H:
 		for x in YardFeet.W:
-			threads += 1 if YardFeet.thread(YardFeet.of(&"verity"), x, r) > 0 else 0
-	h._ok("Verity's tassels are painted threads (%d px)" % threads, threads > 40)
+			threads += 1 if YardFeet.thread(YardFeet.of(&"elitaris"), x, r) > 0 else 0
+	h._ok("Elitaris's tassels are painted threads (%d px)" % threads, threads > 40)
 	h._ok("the seven picks are seven different feet (%d)" % masks.size(), masks.size() == DB.STARTABLE.size())
 	var bad := PackedStringArray()
 	for s: StringName in YardFeet.CUTS:
@@ -262,7 +262,7 @@ static func _foot_fault(s: StringName) -> String:
 	return ""
 
 
-## The hall as a fresh record hangs it (Korvan named, the rest ???): each banner its manufacturer's foot, open or
+## The hall as a fresh record hangs it (Graevor named, the rest ???): each banner its manufacturer's foot, open or
 ## locked; its click area its cloth exactly; each ??? cloth its own (one per manufacturer), in the atlas's own slot.
 func _feet_hall() -> void:
 	var y := YardFront.new()

@@ -228,7 +228,7 @@ module is allowed to grant.
 
 It matters because a shared card must look the SAME wherever it came from.
 Range is granted by Ranging Optics, the KX-9 Fire Director, the Signal Board
-and the Ranging Scope; the first two are Korvan and sit at different rarities,
+and the Ranging Scope; the first two are Graevor and sit at different rarities,
 so stamping the granting part's identity onto the card produced four Ranges in
 the catalogue wearing two manufacturers and three rarity ticks -- for one line of
 rules text that is identical in every case. The card is common and unbranded;
@@ -378,7 +378,7 @@ take it.
 Above `@export var cut: bool = false`:
 
 ```text
-PROBATE'S SCRAP ON A CARD (Nov 29 picks, the Nov 30 parts page; built Dec 3).
+ORVAKEN'S SCRAP ON A CARD (Nov 29 picks, the Nov 30 parts page; built Dec 3).
 Scrap is totes in the hold (Jon, Dec 2), so every field here reads or pays
 the totes, through `RunState.scrap_total` and `spend_scrap`: in a fight what
 the fight has cut so far counts too, and a spend takes it first.
@@ -402,13 +402,13 @@ the fight has cut so far counts too, and a spend takes it first.
   are the whole number ("Deal 1 per 3 scrap you hold, up to 15"); beside a
   printed number they add to it ("Brace 5, +1 per 6 scrap you hold").
 - `scrap_gain`: flat scrap, only on a card that also Decommissions
-  (HoldTest's Probate line).
+  (HoldTest's Orvaken line).
 
 `deals_damage` is what makes a pile or spend card an Attack: the typing, the
 glyph, `Combat.card_output`, `preview_damage`, `card_hot`, the aim and the
 pilots all asked `damage > 0`, and Full Load (damage 0, all pile) would have
 read as a Skill with a 0 preview. `credit_gain` and `credit_cost` retired with
-this: only Probate used them.
+this: only Orvaken used them.
 ```
 
 ## Foreign heat
@@ -416,9 +416,9 @@ this: only Probate used them.
 Above `const FOREIGN_HEAT := 1`:
 
 ```text
-ANOTHER MANUFACTURER'S CARD COSTS A HEAT ON A PROBATE HULL (Jon, Nov 29, 4A). The
+ANOTHER MANUFACTURER'S CARD COSTS A HEAT ON A ORVAKEN HULL (Jon, Nov 29, 4A). The
 card belongs to its part's manufacturer (`ModuleData.resolved_cards` stamps
-it, a shared card included: a Patch off a Korvan part is Korvan's). An
+it, a shared card included: a Patch off a Graevor part is Graevor's). An
 unbranded or yard part's card carries no manufacturer and is never foreign;
 nor is a malfunction. (The chassis's two free Snap Shots are gone, Dec 8: every
 card comes from a part.)

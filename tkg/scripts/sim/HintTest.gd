@@ -15,7 +15,7 @@ func run(tree: SceneTree) -> void:
 	Hints.set_process(false)
 	Hints.set_tutorial(true)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Hints.reset()
 	_ok("the hints' file is the harness's own (%s), not the player's" % Hints.store_path(),
 		Hints.store_path() != DisplaySettings.PATH)

@@ -90,19 +90,19 @@ func _floor_scrap() -> int:
 
 func _starts() -> void:
 	print("a new run's scrap")
-	for m in [&"korvan", &"thalpyr", &"calyx"]:
+	for m in [&"graevor", &"pyrath", &"vitrene"]:
 		Run.start_new_run(m, int(HullData.Weight.MEDIUM))
 		h._ok("%s starts with no pile" % m, Run.piles().is_empty() and Run.scrap_total() == 0)
-	Run.start_new_run(&"probate", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"orvaken", int(HullData.Weight.MEDIUM))
 	var ps := Run.piles()
-	h._ok("probate starts with one small pile of %d in the hold" % Run.START_SCRAP, ps.size() == 1
+	h._ok("orvaken starts with one small pile of %d in the hold" % Run.START_SCRAP, ps.size() == 1
 		and not ps[0].is_big() and ps[0].amount == Run.START_SCRAP and ps[0].hold_at.x >= 0)
 	Run.add_scrap(40)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	h._ok("a new run after a used one starts clean", Run.piles().is_empty() and Run.scrap_total() == 0)
 
 
-## Korvan and Thalpyr one row fewer (Jon, Dec 2); Probate and the rest as before.
+## Graevor and Pyrath one row fewer (Jon, Dec 2); Orvaken and the rest as before.
 func _hold_rows() -> void:
 	print("hold rows")
 	var base := {0: Vector2i(4, 3), 1: Vector2i(5, 4), 2: Vector2i(6, 5)}
@@ -111,19 +111,19 @@ func _hold_rows() -> void:
 		var ok := true
 		for w in [0, 1, 2]:
 			var hull := DB.hull_for(m, w)
-			var want: Vector2i = base[w] - (Vector2i(0, 1) if m in [&"korvan", &"thalpyr"] else Vector2i.ZERO)
+			var want: Vector2i = base[w] - (Vector2i(0, 1) if m in [&"graevor", &"pyrath"] else Vector2i.ZERO)
 			got.append("%dx%d" % [hull.hold_grid.x, hull.hold_grid.y])
 			ok = ok and hull.hold_grid == want and hull.cargo_slots == want.x * want.y
 		h._ok("%s holds %s" % [m, " ".join(got)], ok)
-	Run.start_new_run(&"korvan", int(HullData.Weight.LIGHT))
-	h._ok("a light Korvan flies a 4x2 hold", Run.hold_grid() == Vector2i(4, 2))
-	Run.fit_chassis(&"korvan", HullData.Weight.LIGHT, 3)
+	Run.start_new_run(&"graevor", int(HullData.Weight.LIGHT))
+	h._ok("a light Graevor flies a 4x2 hold", Run.hold_grid() == Vector2i(4, 2))
+	Run.fit_chassis(&"graevor", HullData.Weight.LIGHT, 3)
 	h._ok("and an S-grade one too (grades do not move the hold)", Run.hold_grid() == Vector2i(4, 2))
 
 
 func _top_up() -> void:
 	print("new scrap tops up the piles first")
-	_used(&"probate")
+	_used(&"orvaken")
 	Run.place_in_hold(ScrapPile.of(4))
 	Run.place_in_hold(ScrapPile.of(20, true))
 	Run.place_in_hold(ScrapPile.of(9))
@@ -144,7 +144,7 @@ func _top_up() -> void:
 
 func _overflow() -> void:
 	print("no room: SECTOR LOOT")
-	_used(&"korvan")
+	_used(&"graevor")
 	_fill(1)
 	Run.add_scrap(6)
 	h._ok("one free cell: a new pile of 6 takes it", Run.scrap_total() == 6 and _floor_scrap() == 0)
@@ -167,7 +167,7 @@ func _overflow() -> void:
 
 func _fight() -> void:
 	print("fight scrap goes into the hold as it is won (Dec 4)")
-	_used(&"probate")
+	_used(&"orvaken")
 	Run.place_in_hold(ScrapPile.of(5))
 	var c := Combat.new()
 	Router.combat = c
@@ -188,7 +188,7 @@ func _fight() -> void:
 
 func _spend() -> void:
 	print("spending: small piles before big")
-	_used(&"probate")
+	_used(&"orvaken")
 	Run.place_in_hold(ScrapPile.of(30, true))
 	Run.place_in_hold(ScrapPile.of(6))
 	Run.place_in_hold(ScrapPile.of(9))
@@ -201,7 +201,7 @@ func _spend() -> void:
 
 func _merges() -> void:
 	print("a pile dropped on a pile")
-	_used(&"probate")
+	_used(&"orvaken")
 	var a := ScrapPile.of(4)
 	var b := ScrapPile.of(5)
 	Run.place_in_hold(a, Vector2i(0, 0))
@@ -213,7 +213,7 @@ func _merges() -> void:
 	h._ok("small 7 on small 9 with room: one big 16 on a 2x2 holding the target's cell",
 		Run.merge_piles(c, b) and b.is_big() and b.amount == 16 and not Run.cargo.has(c)
 		and HoldPacking.cells_of(b, b.hold_at).has(Vector2i(3, 3)))
-	_used(&"probate")
+	_used(&"orvaken")
 	var d := ScrapPile.of(7)
 	var e := ScrapPile.of(6)
 	Run.place_in_hold(e, Vector2i(0, 0))
@@ -224,7 +224,7 @@ func _merges() -> void:
 		and d.hold_at == Vector2i(4, 3))
 	h._ok("a full small on a full small with no 2x2 is refused", Run.merge_refusal(d, e) == &"full"
 		and not Run.merge_piles(d, e) and e.amount == 10 and d.amount == 3)
-	_used(&"probate")
+	_used(&"orvaken")
 	var big := ScrapPile.of(45, true)
 	var s := ScrapPile.of(8)
 	Run.place_in_hold(big)
@@ -241,7 +241,7 @@ func _merges() -> void:
 ## Through a real hold grid, as a drag lets go: the drop lights the pile and merges it.
 func _drops() -> void:
 	print("the hold grid's drop")
-	_used(&"probate")
+	_used(&"orvaken")
 	var a := ScrapPile.of(3)
 	var b := ScrapPile.of(4)
 	Run.place_in_hold(a, Vector2i(0, 0))
@@ -274,7 +274,7 @@ func _drops() -> void:
 func _round_trip() -> void:
 	print("the save, VERSION %d" % SaveGame.VERSION)
 	h._ok("piles are in the save (VERSION 48 on)", SaveGame.VERSION >= 48)
-	_used(&"probate")
+	_used(&"orvaken")
 	Run.place_in_hold(ScrapPile.of(7))
 	Run.place_in_hold(ScrapPile.of(33, true))
 	var want := _amounts()
@@ -296,8 +296,8 @@ func _round_trip() -> void:
 ## A 46 or 47 save's purse becomes piles, big while a 2x2 fits; an older one gets its hull's start.
 func _old_saves() -> void:
 	print("purses from before piles")
-	for row in [[47, &"probate", 73, ["B50", "B23"]], [46, &"korvan", 12, ["B12"]], [47, &"probate", 7, ["s7"]],
-			[47, &"korvan", 0, []], [45, &"probate", 99, ["s10"]], [SaveGame.OLDEST_READ, &"korvan", 40, []]]:
+	for row in [[47, &"orvaken", 73, ["B50", "B23"]], [46, &"graevor", 12, ["B12"]], [47, &"orvaken", 7, ["s7"]],
+			[47, &"graevor", 0, []], [45, &"orvaken", 99, ["s10"]], [SaveGame.OLDEST_READ, &"graevor", 40, []]]:
 		_used(row[1])
 		SaveGame.save()
 		var d := SaveGame._read()
@@ -308,7 +308,7 @@ func _old_saves() -> void:
 		var loaded := SaveGame.load_into_run()
 		h._ok("a %d save on %s with scrap %d loads as %s (%s)" % [row[0], row[1], row[2], str(row[3]), _amounts()],
 			loaded and _amounts() == str(row[3]))
-	_used(&"probate")
+	_used(&"orvaken")
 	_fill(3)
 	SaveGame.save()
 	var d2 := SaveGame._read()
@@ -325,10 +325,10 @@ func _old_saves() -> void:
 	Run.pad.clear()
 
 
-## A Korvan saved with the old, bigger hold: what no longer fits goes on the pad, not overboard.
+## A Graevor saved with the old, bigger hold: what no longer fits goes on the pad, not overboard.
 func _shrunk_hold() -> void:
 	print("an old save's bigger hold")
-	_used(&"korvan", int(HullData.Weight.LIGHT))
+	_used(&"graevor", int(HullData.Weight.LIGHT))
 	Run.hull.hold_grid = Vector2i(4, 3)
 	_fill(0)
 	var count := Run.cargo.size()
@@ -347,7 +347,7 @@ func _shrunk_hold() -> void:
 func _damaged() -> void:
 	print("damaged piles")
 	for bad: Variant in [[5], -12]:
-		_used(&"probate")
+		_used(&"orvaken")
 		Run.place_in_hold(ScrapPile.of(5))
 		SaveGame.save()
 		var d := SaveGame._read()
@@ -366,7 +366,7 @@ func _damaged() -> void:
 func _hud() -> void:
 	print("the HUD")
 	SaveGame.clear()
-	_used(&"probate")
+	_used(&"orvaken")
 	Run.place_in_hold(ScrapPile.of(6))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
@@ -443,7 +443,7 @@ func _write(d: Dictionary) -> void:
 
 ## A fight on a used run with 27 scrap aboard (a small 7 and a big 20), against a cutter that
 ## soaks everything; Router's fight.
-func _war(manufacturer: StringName = &"probate", extra: Array = []) -> Combat:
+func _war(manufacturer: StringName = &"orvaken", extra: Array = []) -> Combat:
 	_used(manufacturer)
 	Run.place_in_hold(ScrapPile.of(7))
 	Run.place_in_hold(ScrapPile.of(20, true))
@@ -463,7 +463,7 @@ func _soak(c: Combat) -> void:
 		e.block = 0
 
 
-func _card(fields: Dictionary, who: StringName = &"probate") -> CardData:
+func _card(fields: Dictionary, who: StringName = &"orvaken") -> CardData:
 	var c := CardData.new()
 	c.name = "Test card"
 	c.manufacturer = who
@@ -500,7 +500,7 @@ func _cuts() -> void:
 		cb.haul == 6 and Run.scrap_total() == 33 and cb.overflow == 0)
 	h._ok("a gun with no Cut pays nothing", _hit(cb, _card({damage = 5}))[1] == 0)
 	# Two ships, so the kill does not end the fight: the hits after the killing one fall on a wreck.
-	var two := _war(&"probate", [DB.enemies[&"cutter"]])
+	var two := _war(&"orvaken", [DB.enemies[&"cutter"]])
 	two.enemies[0].hp = 3
 	var after := _hit(two, _card({damage = 6, hits = 3, cut = true}), 0)
 	h._ok("three hits on a hull at 3: the killing one pays, the two on the wreck do not (%d)" % after[1],
@@ -551,14 +551,14 @@ func _cut_more() -> void:
 
 
 ## No set pays more since Deep Cuts went with the set bonuses (Jon, Dec 7): a Cut pays 1 however many
-## Probate parts are fitted, 2 after Mark the Seams, and nothing for a hit block eats.
+## Orvaken parts are fitted, 2 after Mark the Seams, and nothing for a hit block eats.
 func _no_set_pay() -> void:
-	print("a Cut's pay does not grow with Probate parts")
+	print("a Cut's pay does not grow with Orvaken parts")
 	for more in [false, true]:
 		var cb := _war()
 		if more:
 			Run.installed.append((DB.modules[&"claw"] as ModuleData).duplicate(true))
-		var said := "%d Probate" % Run.manufacturer_count(&"probate")
+		var said := "%d Orvaken" % Run.manufacturer_count(&"orvaken")
 		h._ok("%s: a Cut pays 1" % said, _hit(cb, _card({damage = 4, cut = true}))[1] == 1)
 		_hit(cb, _card({cut_more = 1}))
 		h._ok("%s, after Mark the Seams: 2" % said, _hit(cb, _card({damage = 4, cut = true}))[1] == 2)
@@ -714,7 +714,7 @@ func _full_hold() -> void:
 ## and any ship takes it into its own totes. The tables are WreckLootTest's.
 func _kill_totes() -> void:
 	print("kill totes")
-	var cb := _war(&"korvan")
+	var cb := _war(&"graevor")
 	var n: MapGen.MapNode = Run.node_at()
 	var before := n.jetsam.size()
 	for e in cb.enemies:
@@ -733,7 +733,7 @@ func _kill_totes() -> void:
 	h._ok("and in it once the wreck is opened", shown != null and shown.items.has(last))
 	var total0 := Run.scrap_total()
 	var took: bool = await Run.take_from_jetsam(n, wreck, wreck.items.size() - 1)
-	h._ok("a Korvan ship takes it into its own totes (%d to %d)" % [total0, Run.scrap_total()],
+	h._ok("a Graevor ship takes it into its own totes (%d to %d)" % [total0, Run.scrap_total()],
 		took and Run.scrap_total() == total0 + Combat.KILL_SCRAP)
 	var body := Combat.core_body(n, DB.enemies[&"custodian"])
 	var tail: Array = body.items.slice(body.items.size() - 2)
@@ -741,22 +741,22 @@ func _kill_totes() -> void:
 		tail.all(func(p: HoldItem) -> bool: return p is ScrapPile and (p as ScrapPile).amount == 10))
 
 
-## ANOTHER MANUFACTURER'S CARD COSTS A HEAT ON A PROBATE HULL (Nov 29, 4A), shown and charged alike.
+## ANOTHER MANUFACTURER'S CARD COSTS A HEAT ON A ORVAKEN HULL (Nov 29, 4A), shown and charged alike.
 func _foreign_heat() -> void:
 	print("foreign heat")
-	_used(&"probate")
+	_used(&"orvaken")
 	var kh: Array[CardData] = (DB.modules[&"kh20"] as ModuleData).resolved_cards()
 	var own: CardData = kh[1] if kh[0].shared else kh[0]
 	var shared: CardData = kh[0] if kh[0].shared else kh[1]
-	h._ok("a Korvan card, heat %d, is %d on a Probate hull" % [own.heat, own.heat_now()],
+	h._ok("a Graevor card, heat %d, is %d on a Orvaken hull" % [own.heat, own.heat_now()],
 		own.foreign() and own.heat_now() == own.heat + 1)
 	h._ok("its corner and its net say so", own.shown_heat() == own.heat_now() - own.vent_total()
 		and own.net_heat() == own.heat_now() - own.vent)
-	h._ok("a shared card off a Korvan part is the part's: +1 too", shared.shared and shared.foreign()
+	h._ok("a shared card off a Graevor part is the part's: +1 too", shared.shared and shared.foreign()
 		and shared.heat_now() == shared.heat + 1)
 	var beam: CardData = (DB.modules[&"beam"] as ModuleData).resolved_cards()[0]
 	var breaker: CardData = (DB.modules[&"breaker"] as ModuleData).resolved_cards()[0]
-	h._ok("an unbranded yard card and a Probate card are not foreign", not beam.foreign()
+	h._ok("an unbranded yard card and a Orvaken card are not foreign", not beam.foreign()
 		and beam.heat_now() == beam.heat and not breaker.foreign() and breaker.heat_now() == breaker.heat)
 	h._ok("nor is a malfunction", not DB.malfunction(&"slag").foreign())
 	var cb := _war()
@@ -764,16 +764,16 @@ func _foreign_heat() -> void:
 	cb.energy = 9
 	cb.hand.insert(0, own)
 	cb.play(0)
-	h._ok("played on a Probate hull, the Korvan card makes %d heat" % Run.heat, Run.heat == own.heat + 1)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
-	h._ok("on a Korvan hull it is not foreign", not own.foreign() and own.heat_now() == own.heat)
+	h._ok("played on a Orvaken hull, the Graevor card makes %d heat" % Run.heat, Run.heat == own.heat + 1)
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
+	h._ok("on a Graevor hull it is not foreign", not own.foreign() and own.heat_now() == own.heat)
 
 
 ## Totes sell at the Exchange like a part, 3 scrap a credit, 1 at least (Jon, Dec 3: 3B); the shop
 ## never sells scrap; and a tote sale is not a trade (the lead's call).
 func _exchange() -> void:
 	print("the Exchange")
-	_used(&"korvan")
+	_used(&"graevor")
 	for row in [[10, false, 3], [7, false, 2], [2, false, 1], [50, true, 16], [35, true, 11]]:
 		var p := ScrapPile.of(row[0], row[1])
 		h._ok("a tote of %d sells for %d" % [row[0], row[2]],
@@ -787,11 +787,11 @@ func _exchange() -> void:
 	h._ok("a tote sale is not a trade; a part's is", not TradeCounter.saturates(tote) and TradeCounter.saturates(part))
 
 
-## Probate's sounds (Jon, Dec 7): the pile and spend guns fire a shot, a card's +scrap sets a tote down,
-## and in a fight a new tote rings no loot pickup. Why: docs/why/Audio.md#probate-sounds
+## Orvaken's sounds (Jon, Dec 7): the pile and spend guns fire a shot, a card's +scrap sets a tote down,
+## and in a fight a new tote rings no loot pickup. Why: docs/why/Audio.md#orvaken-sounds
 func _sounds() -> void:
 	print("sounds")
-	_used(&"probate")
+	_used(&"orvaken")
 	Audio.taping = true
 	for pair in [[&"bailiff", "Full Load"], [&"hopper", "Empty the Hopper"], [&"keelsaw", "Everything Goes"]]:
 		var card: CardData = null
@@ -807,14 +807,14 @@ func _sounds() -> void:
 	Audio.tape.clear()
 	Sig.card_played.emit(_card({scrap_gain = 2}))
 	h._ok("a card's +scrap sets a tote down (%s)" % ", ".join(_heard()), _heard().any(func(s: String) -> bool: return s.begins_with("hold_stow")))
-	# Hoard's block opens a Probate fight with the Block card's full take; Korvan's opens without it.
+	# Hoard's block opens a Orvaken fight with the Block card's full take; Graevor's opens without it.
 	Audio.tape.clear()
-	_war(&"korvan")
-	h._ok("a Korvan fight opens with no Hoard sound", _asked(Audio.HOARD_SFX) == 0)
+	_war(&"graevor")
+	h._ok("a Graevor fight opens with no Hoard sound", _asked(Audio.HOARD_SFX) == 0)
 	Audio.tape.clear()
 	# (the loot pickup is rate limited to one in 200 ms, so each check waits past it)
 	var cb := _war()
-	h._ok("Hoard's block opens a Probate fight with its sound (%d block, %s)" % [cb.block, ", ".join(_heard())],
+	h._ok("Hoard's block opens a Orvaken fight with its sound (%d block, %s)" % [cb.block, ", ".join(_heard())],
 		cb.block > 0 and _asked(Audio.HOARD_SFX) == 1)
 	Sig.resources_changed.emit()
 	await _tree.create_timer(0.3).timeout
@@ -836,7 +836,7 @@ func _sounds() -> void:
 
 ## Through the real fight screen: a Cut volley's scrap is heard as it lands, once; a plain hit makes none.
 func _cut_heard() -> void:
-	_used(&"probate")
+	_used(&"orvaken")
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
 			Run.at = m.index
@@ -876,11 +876,11 @@ func _asked(name: StringName) -> int:
 	return Audio.tape.filter(func(r: Array) -> bool: return StringName(r[6]) == name).size()
 
 
-## The seven Probate parts in the game take their new cards (the parts page, Nov 30): name, energy,
-## heat on a Probate hull, face.
+## The seven Orvaken parts in the game take their new cards (the parts page, Nov 30): name, energy,
+## heat on a Orvaken hull, face.
 func _seven_parts() -> void:
 	print("the seven parts' cards")
-	_used(&"probate")
+	_used(&"orvaken")
 	var want := {
 		&"breaker": ["Break Down|1|0|Deal 5. Cut.", "Shear|1|0|Deal 2 × 3. Cut."],
 		&"ripper": ["Tear Down|2|0|Deal 6 × 3. Cut.", "Tear Down|2|0|Deal 6 × 3. Cut."],

@@ -43,7 +43,7 @@ func _run() -> void:
 ## The dock desk from the map alone: none with a berth, stable, one per berthless station.
 func _dock_desk_rule() -> void:
 	Rng.forced = 9300
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var bare := 0
 	var desked := 0
 	var berthed_with_desk := 0
@@ -81,9 +81,9 @@ func _dock_desk_rule() -> void:
 			pins.append("%d:%s" % [np.index, Contracts.dock_desk(np)])
 	var pin := " ".join(pins)
 	_ok("seed 9300's dock desks are the text-ordered picks (%s)" % pin,
-		pin == "37:calyx 47:korvan 50:redline 86:verity 90:cygnet 113:thalpyr 191:thalpyr")
+		pin == "37:vitrene 47:graevor 50:rasken 86:elitaris 90:heskard 113:pyrath 191:pyrath")
 	# And every one of them, against the ids written out in text order here.
-	var abc := PackedStringArray(["calyx", "cygnet", "korvan", "probate", "redline", "thalpyr", "verity"])
+	var abc := PackedStringArray(["vitrene", "heskard", "graevor", "orvaken", "rasken", "pyrath", "elitaris"])
 	var by_text := true
 	for raw in Run.map:
 		var nt: MapGen.MapNode = raw
@@ -117,7 +117,7 @@ func _dock_desk_rule() -> void:
 		var n2: MapGen.MapNode = raw
 		first[n2.index] = Contracts.dock_desk(n2)
 	Rng.forced = 9300
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var same := true
 	for raw in Run.map:
 		var n3: MapGen.MapNode = raw
@@ -144,7 +144,7 @@ func _operators_fit() -> void:
 
 
 ## The station you are at, built as BoardSignTest builds it: `berth` gives it
-## Korvan, otherwise nobody holds it.
+## Graevor, otherwise nobody holds it.
 ## PATCH and REPAIR are one job with 8 or less missing: PATCH stays away then
 ## (Jon, Nov 9, stripped-down UI 7), and both come with more missing.
 func _one_repair_drone() -> void:
@@ -159,7 +159,7 @@ func _one_repair_drone() -> void:
 
 func _station(dev: int, berth: bool, seed0: int) -> MapGen.MapNode:
 	Rng.forced = seed0
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
 	here.development = dev
@@ -169,8 +169,8 @@ func _station(dev: int, berth: bool, seed0: int) -> MapGen.MapNode:
 	here.in_nebula = false
 	here.berths.clear()
 	if berth:
-		here.manufacturer = &"korvan"
-		here.berths.append(&"korvan")
+		here.manufacturer = &"graevor"
+		here.berths.append(&"graevor")
 	else:
 		here.manufacturer = &""
 	return here
@@ -204,7 +204,7 @@ func _open(st: StationScreen, id: StringName) -> bool:
 
 
 func _decks(dev: int, berth: bool) -> void:
-	var tag := "%s, %s" % [String(MapGen.Development.keys()[dev]).to_lower(), "a Korvan berth" if berth else "no berth"]
+	var tag := "%s, %s" % [String(MapGen.Development.keys()[dev]).to_lower(), "a Graevor berth" if berth else "no berth"]
 	var here := _station(dev, berth, 9100 + dev)
 	var st := await _dock(here)
 	if not _ok("%s: the station is up" % tag, st != null):
@@ -229,8 +229,8 @@ func _decks(dev: int, berth: bool) -> void:
 		who.append(String((c as ContractData).manufacturer))
 	if berth:
 		_ok("%s: no dock desk" % tag, desk == &"")
-		_ok("%s: the board posts Korvan's work (%s)" % [tag, ", ".join(who)],
-			not offers.is_empty() and who.all(func(m: String) -> bool: return m == "korvan"))
+		_ok("%s: the board posts Graevor's work (%s)" % [tag, ", ".join(who)],
+			not offers.is_empty() and who.all(func(m: String) -> bool: return m == "graevor"))
 	else:
 		_ok("%s: a dock desk (%s)" % [tag, desk], desk != &"")
 		_ok("%s: the board posts the dock desk's work (%s)" % [tag, ", ".join(who)],
@@ -240,7 +240,7 @@ func _decks(dev: int, berth: bool) -> void:
 	if not _ok("%s: the board is open and lit" % tag, await _open(st, &"work")):
 		return
 	var posts: Array[StringName] = st._board.posts
-	var lead: StringName = &"korvan" if berth else desk
+	var lead: StringName = &"graevor" if berth else desk
 	_ok("%s: %s's notice hangs first (%s)" % [tag, lead, str(posts)], not posts.is_empty() and posts[0] == lead)
 	_ok("%s: an offer's SIGN is on the board" % tag, Harness.button_with_text(st._work, "SIGN") != null)
 	_ok("%s: no NO WORK POSTED. note on a board with work" % tag, _find_label(st._work, StationScreen.NO_WORK) == null)
@@ -453,7 +453,7 @@ func _upgrade_page(zoom: LabZoom, tag: String) -> void:
 	var hp_keep := Run.hp
 	var frame := DB.hull_for(Run.hull.manufacturer, Run.hull.weight)
 	if frame == null:
-		frame = DB.hull_for(&"korvan", HullData.Weight.MEDIUM)
+		frame = DB.hull_for(&"graevor", HullData.Weight.MEDIUM)
 	Run.hull = DB.at_tier(frame, 0)
 	Run.hp = Run.max_hp()
 	_fill(5)

@@ -485,9 +485,9 @@ stayed up until something else happened to touch the screen.
 Above `func shows(m: ModuleData) -> bool:`:
 
 ```text
-Jon, Nov 16, with Korvan's full-size guns: only guns are shown on the ship; a
+Jon, Nov 16, with Graevor's full-size guns: only guns are shown on the ship; a
 system or utility part gets no picture on the hull, "it gets too cluttered".
-Every manufacturer's hull, not just Korvan's. The parts keep their mounts, slots,
+Every manufacturer's hull, not just Graevor's. The parts keep their mounts, slots,
 stats, cards and hold icons; only the drawing on the hull went.
 
 `shows` is the one answer, so drawing, hover, the tooltip, picking a part up

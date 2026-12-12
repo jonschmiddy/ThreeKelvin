@@ -34,7 +34,7 @@ func _run() -> void:
 			seed = int(a.substr(5))
 	DirAccess.make_dir_recursive_absolute(out)
 	Rng.forced = seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.CORE:
 			Run.at = n.index

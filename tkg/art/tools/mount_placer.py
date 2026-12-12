@@ -1,11 +1,11 @@
 """Build the mount placer: a manufacturer's base hulls with their guns standing on them.
 
-    python art/tools/mount_placer.py korvan --out mounts.html
-    python art/tools/mount_placer.py korvan --guns-src DIR --out mounts.html
-    python art/tools/mount_placer.py korvan --guns-src DIR1 --guns-src DIR2 --out mounts.html
+    python art/tools/mount_placer.py graevor --out mounts.html
+    python art/tools/mount_placer.py graevor --guns-src DIR --out mounts.html
+    python art/tools/mount_placer.py graevor --guns-src DIR1 --guns-src DIR2 --out mounts.html
 
 The rig bench's sibling for hulls drawn as ONE base picture per weight (`DB.HULL_ART`,
-Korvan's "zero" set) whose weapon mounts carry a side (`guns = [&"top", &"belly"]`).
+Graevor's "zero" set) whose weapon mounts carry a side (`guns = [&"top", &"belly"]`).
 It reads the same tables the rig bench does (the slot counts, `HULL_MOUNTS`,
 `HULL_EXHAUST`) and adds what the bench cannot show:
 
@@ -28,8 +28,8 @@ It reads the same tables the rig bench does (the slot counts, `HULL_MOUNTS`,
 - mounts are numbered in the order grades open them, with A and S marked;
 - the page saves through the artifact `db` capability (collection `rigs`, one doc per
   hull) and through `downloads` (rigging-<manufacturer>.json, which `read_rig.py`
-  finds); `read_rig.py --apply` writes either into `HULL_MOUNTS` (Probate's through
-  `apply_mounts.py`, as probate_hulls.py owns its mounts);
+  finds); `read_rig.py --apply` writes either into `HULL_MOUNTS` (Orvaken's through
+  `apply_mounts.py`, as orvaken_hulls.py owns its mounts);
 - a gun is tinted red where it hangs over air (GunOverlapTest's seat rule), and an unbranded
   gun wears the manufacturer's paint where it has a copy.
 
@@ -89,7 +89,7 @@ def hull_names(src, manufacturer):
 
 def mounts_table(src):
     """`HULL_MOUNTS` by key, sides included: the rig bench's reader skips `guns` and
-    keys with a folder prefix ("thalpyr/hull_light_zero")."""
+    keys with a folder prefix ("pyrath/hull_light_zero")."""
     i = src.find('const HULL_MOUNTS')
     assert i >= 0, 'HULL_MOUNTS not found'
     blk = src[i:src.index('\n}\n', i)]
@@ -298,7 +298,7 @@ def collect(manufacturer, gun_dir):
         raise SystemExit('"%s" has no HULL_ART entry: the placer is for one base picture per weight'
                          % manufacturer)
     folder = os.path.join(rb.SPRITES, 'hulls', manufacturer)
-    prefix = '' if manufacturer == 'korvan' else manufacturer + '/'
+    prefix = '' if manufacturer == 'graevor' else manufacturer + '/'
     placed, plumes, names = mounts_table(src), exhaust_table(src), hull_names(src, manufacturer)
     hulls = []
     for wi, weight in enumerate(rb.WEIGHTS):

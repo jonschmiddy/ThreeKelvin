@@ -2,8 +2,8 @@ extends Node
 
 ## A manufacturer's three hulls at grades C to S with their guns on (`ShipView`, a passive `MountPoints`),
 ## one still each; `fight` a fight (`weight=`), `hold` its parts as the hold draws them. Windowed
-## (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight] [hold] [manufacturer=thalpyr|probate]`;
-## `ids=beam,slug,torch` instead: each on the medium's top and belly mount, and a Korvan still;
+## (`render.sh`): `-- nolauncher sheet=GunSheet out=<dir> [fight] [hold] [manufacturer=pyrath|orvaken]`;
+## `ids=beam,slug,torch` instead: each on the medium's top and belly mount, and a Graevor still;
 ## `ids=... every`: each on every mount of the three hulls at S. Why: docs/why/Database.md#on-ship-guns
 
 ## A typical loadout per weight: [module id, weapon mount index] (`HULL_MOUNTS` order).
@@ -12,14 +12,14 @@ const LOADOUT := {
 	HullData.Weight.MEDIUM: [[&"km4", 0], [&"kh20", 1], [&"kh500", 2]],
 	HullData.Weight.HEAVY: [[&"km4", 0], [&"kh40", 1], [&"widow", 2]],
 }
-## Thalpyr's, a weapon on every mount the S grade opens.
-const THALPYR := {
+## Pyrath's, a weapon on every mount the S grade opens.
+const PYRATH := {
 	HullData.Weight.LIGHT: [[&"emberlance", 0], [&"sparkthrower", 1], [&"sunspot", 2]],
 	HullData.Weight.MEDIUM: [[&"emberlance", 0], [&"sunspot", 1], [&"plasma", 2], [&"sparkthrower", 3]],
 	HullData.Weight.HEAVY: [[&"emberlance", 0], [&"overpressure", 1], [&"heliostat", 2], [&"sunspot", 3], [&"plasma", 4]],
 }
-## Probate's: the cannon, the rig and the yard guns, on every mount it has (the cannon on the launch mount).
-const PROBATE := {
+## Orvaken's: the cannon, the rig and the yard guns, on every mount it has (the cannon on the launch mount).
+const ORVAKEN := {
 	HullData.Weight.LIGHT: [[&"breaker", 0], [&"ripper", 1], [&"slug", 2]],
 	HullData.Weight.MEDIUM: [[&"breaker", 0], [&"ripper", 1], [&"slug", 2], [&"beam", 3]],
 	HullData.Weight.HEAVY: [[&"breaker", 0], [&"slug", 1], [&"ripper", 2], [&"beam", 3], [&"torch", 4]],
@@ -30,7 +30,7 @@ const MARGIN := Vector2(40, 120)
 
 var h := Harness.new()
 var _vp: SubViewport
-var _mf: StringName = &"korvan"
+var _mf: StringName = &"graevor"
 
 
 func _ready() -> void:
@@ -39,7 +39,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var out := Harness.arg("out", "user://gunsheet")
-	_mf = StringName(Harness.arg("manufacturer", "korvan"))
+	_mf = StringName(Harness.arg("manufacturer", "graevor"))
 	DirAccess.make_dir_recursive_absolute(out)
 	await Harness.frames(get_tree(), 5)
 	var bg := ColorRect.new()
@@ -65,16 +65,16 @@ func _run() -> void:
 		var m := HullData.Weight.MEDIUM
 		for id in ids.split(","):
 			await _still(bg, m, 3, out, _kit(m, 3, [[StringName(id), 0], [StringName(id), 2]]), id)
-		await _still(bg, m, 3, out, _kit(m, 3, [[&"km4", 0], [&"kh20", 1], [&"km4", 2], [&"kh20", 3]]), "korvan")
+		await _still(bg, m, 3, out, _kit(m, 3, [[&"km4", 0], [&"kh20", 1], [&"km4", 2], [&"kh20", 3]]), "graevor")
 		h.verdict("gunsheet")
 		get_tree().quit(h.code())
 		return
-	var loadout: Dictionary = {&"thalpyr": THALPYR, &"probate": PROBATE}.get(_mf, LOADOUT)
+	var loadout: Dictionary = {&"pyrath": PYRATH, &"orvaken": ORVAKEN}.get(_mf, LOADOUT)
 	for w: HullData.Weight in loadout:
 		for t in 4:
 			await _still(bg, w, t, out, _kit(w, t, loadout[w]))
 		# the worst case: on every mount of the top grade, the longest gun it takes
-		if _mf != &"thalpyr":
+		if _mf != &"pyrath":
 			await _still(bg, w, 3, out, _worst(w), "worst")
 	if "hold" in OS.get_cmdline_user_args():
 		await _hold(bg, out)

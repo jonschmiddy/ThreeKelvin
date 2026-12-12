@@ -33,8 +33,8 @@ of something burning, which is exactly what makes it read as MACHINERY doing
 something rather than as heat or as chrome. The art direction's warm/cold
 rule governs objects and lighting; this is neither, it is a field.
 
-Deliberately off Cygnet's #58c8d8. Manufacturer accents sit on module plates,
-and a drop target that borrowed one would say "Cygnet" on every hardpoint of
+Deliberately off Heskard's #58c8d8. Manufacturer accents sit on module plates,
+and a drop target that borrowed one would say "Heskard" on every hardpoint of
 every ship in the game.
 ```
 
