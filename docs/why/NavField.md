@@ -336,3 +336,45 @@ lands on `b` 0 with `w` 0, so LOCAL's sky is still always its own. PAINTED's
 band (`sector_b_state`) takes the same share (`sky_on`). `-- fieldzoom=off`
 draws the old field, which has no zoom to take the wheel's.
 ```
+
+## Title field
+
+Above `var title := false` in `NavField.gd`, `var solid_sky` in `MapChart.gd`, and in
+`LauncherScreen._make_sky`:
+
+```text
+THE TITLE DRAWS WHAT THE CHART DRAWS (Jon, Dec 12: "the title menu should
+match the starchart, right?"). The title's galaxy is the chart's own MapChart,
+but beside the chart at the same zoom it was another picture: behind it the
+old far sky (`chart_bg`: three depths of stars and big soft galaxies) where
+the chart since Dec 10 stands on the shared field (the deep field of small far
+galaxies, clustered and different every run, the stars shrunk to the chart's
+step); and the galaxy itself flat, where the chart sees it through the solid
+camera (the near side nearer, the fluff, the terrain, the nebulae's bodies).
+
+Now the title keeps a field of its own (a `NavField` in `title` mode, not
+Router's, which is the run's screens') under its galaxy, the galaxy's empty
+sky keyed onto it as the chart's is (`MapChart.on_field`), and the galaxy seen
+through the solid camera (`solid_sky`; `ChartSky.solid_here`). The field is
+the chart's step about the frame's centre, still: no hop, no wheel, no drift.
+The title has no system, so no system's own sky (seed 0, no band, no sun's
+light) and no system's palette, which on the chart cuts the void to one flat
+colour: the title's void is set to that colour in each style (`TITLE_VOID`),
+again when a style is picked in the title's own Settings, and its play
+tone is off (no play under it). Its run seed is the title
+galaxy's (`Run.galaxy_seed`, rolled by the title), so the deep field is that
+galaxy's own. The field reaches the window's edges (no clip), as the galaxy
+runs on past the screen's margin, its picture set at the window's corner
+(`_place`: the title's inset is odd, and rounded to the field's 2 px texel
+it left the window's bottom row bare).
+
+Kept the title's own: its framing (`SKY_FILL`) and its turn (`TITLE_TURN`).
+
+THE GRAPHICS PICK MEASURES THIS SKY (`GpuProbe`, on a profile that never set
+GRAPHICS): it now times the galaxy through the solid camera, as the chart
+draws it, with no old far sky under it; the field is drawn once and still, so
+it is not timed and costs nothing a frame. Measured Dec 12 on the RTX 3070,
+SIMPLIFIED, `-- gfxprobe`, three launches each with other Godot runs sharing
+the card: before 4.21, 4.06, 2.51 ms; after 4.61, 3.36, 3.33 ms. No change
+shows above that noise; both are under the 6 ms line (`LOW_MS`).
+```

@@ -124,6 +124,9 @@ const MARKS_SH := preload("res://shaders/chart_marks.gdshader")
 
 ## False on the title screen, which draws its own galaxy over the leftover run map.
 var run_galaxy: bool = true
+## The title's galaxy seen through the chart's solid camera, as the chart's is, though not the run's.
+## Why: docs/why/NavField.md#title-field
+var solid_sky := false
 ## Off where the chart is only a backdrop: WASD must not work in the title menu (Jon).
 var keys: bool = true
 ## Dev only, restored: the link overlay showed lines going nowhere while systems stayed hidden.

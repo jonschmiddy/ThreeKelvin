@@ -121,6 +121,13 @@ var _painted: LocalSky = null
 var _style: StringName = &""
 ## zoomed out a step a distance (`FieldZoom`), on the camera's clock
 var zoom: FieldZoom = null
+## THE TITLE'S (`LauncherScreen`; Jon, Dec 12: "the title menu should match the starchart, right?"):
+## the chart's field, still, under no system. Why: docs/why/NavField.md#title-field
+var title := false
+## the title's void (linear): the chart's as each style's palette or paint leaves it, (4, 4, 12),
+## (9, 12, 20) and (4, 4, 4) in sRGB, with no system's palette here to cut it to that
+const TITLE_VOID := {&"simplified": Vector3(0.00121, 0.00121, 0.00367), &"painted": Vector3(0.00274, 0.00368, 0.0070),
+	&"radiant": Vector3(0.00121, 0.00121, 0.00121)}
 
 
 func _init() -> void:
@@ -133,7 +140,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_process(true)
-	if _enabled and zoom == null:
+	if _enabled and zoom == null and not title:
 		zoom = FieldZoom.new()
 		zoom.field = self
 		add_child(zoom)
@@ -356,6 +363,9 @@ static func live_local_sky() -> LocalSky:
 
 
 func _process(_delta: float) -> void:
+	if title:
+		_place()
+		return
 	if not on:
 		return
 	# (the keys' frames headless too: the harness reads them)
@@ -534,6 +544,9 @@ func _place() -> void:
 	if _box == null:
 		return
 	var p := -(get_global_rect().position / 2.0).round() * 2.0
+	# (the title's at the window's corner: its inset is odd, and rounded it left the bottom row bare)
+	if title:
+		p = -get_global_rect().position
 	if _box.position != p:
 		_box.position = p
 
@@ -551,6 +564,39 @@ func picture_at() -> Vector2:
 	if _painted != null and is_instance_valid(_painted) and _painted.get("_box") is Control:
 		return (_painted.get("_box") as Control).global_position
 	return _box.global_position if _box != null else global_position
+
+
+## The title's field (`title`): the chart's step about the frame's centre; no system's own
+## sky (its seed, band and sun) and no system's palette, so the style's own void.
+func setup_title() -> void:
+	title = true
+	_style = LocalSky.style_now()
+	visible = _enabled
+	# (to the window's edges, as the title's galaxy runs on past the screen's margin)
+	clip_contents = false
+	if not _enabled:
+		return
+	_build()
+	for k: String in ["u_skySeed", "glow_k", "band_w"]:
+		_far_mat.set_shader_parameter(k, 0.0)
+	_far_mat.set_shader_parameter("u_skyPan", Vector2.ZERO)
+	# (no play pressed in under the top band: the title has no play)
+	_grade_mat.set_shader_parameter("ramp", Vector2(9000.0, 9001.0))
+	if FieldZoom.zooming():
+		FieldZoom.set_rest(_far_mat, pow(FieldZoom.step, 2.0))
+	_title_style()
+	# (a style picked in the title's Settings: its galaxy is drawn again in it, `ChartSky._on_style`)
+	Sig.render_style_changed.connect(_title_style)
+	_place()
+
+
+## The title's field in the style now: the chart's palette leaves its void one flat colour,
+## the style's own (`TITLE_VOID`).
+func _title_style() -> void:
+	_style = LocalSky.style_now()
+	_far_mat.set_shader_parameter("void_lin", TITLE_VOID.get(_style, TITLE_VOID[&"simplified"]))
+	_deep_mat.set_shader_parameter("painted", _style == &"painted")
+	_redraw()
 
 
 ## Shown or not (Router: under LOCAL, the map and the chart, and through a move

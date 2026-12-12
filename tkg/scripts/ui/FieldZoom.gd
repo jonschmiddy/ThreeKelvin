@@ -169,6 +169,14 @@ func _push() -> void:
 		sky_on(v.backdrop, scale(), b)
 
 
+## A still field at scale `s` about the frame's centre (the title's): no hop's lead, no wheel.
+static func set_rest(m: ShaderMaterial, s: float) -> void:
+	set_on(m, s, Vector2.ZERO)
+	m.set_shader_parameter("fz_lead", 0.0)
+	m.set_shader_parameter("fz_p", Vector2.ZERO)
+	m.set_shader_parameter("fz_in", 0.0)
+
+
 ## The field's zoom on a LOCAL sky (`LocalSky`): its far sky, its clouds and
 ## galaxies, and in PAINTED the band B's band memory draws (`sector_b_state`).
 static func sky_on(sky: Node, s: float, at: Vector2) -> void:

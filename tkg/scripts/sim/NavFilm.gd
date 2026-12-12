@@ -725,6 +725,17 @@ func _reel_title() -> void:
 	ls._sky.turn_speed = LauncherScreen.TITLE_TURN
 	_mark("title_turn")
 	await _wait(float(Harness.arg("turn", "8")))
+	# (`restyle=<style>`, run with no `style=`: the style picked as Settings picks it, the title redrawn in it)
+	if Harness.arg("restyle", "") != "":
+		DisplaySettings.set_render_style(StringName(Harness.arg("restyle", "")))
+		await _until(func() -> bool: return ls._sky.sky_drawn(), 30.0)
+		await _wait(1.5)
+		for c in shown:
+			c.visible = false
+		await _wait(0.2)
+		await _still("title_sky_restyled")
+		for c in shown:
+			c.visible = true
 
 
 ## `wave=on`: the rare gravitational wave rolled across the map's grid now, so it is filmed for sure.

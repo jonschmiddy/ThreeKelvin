@@ -1972,7 +1972,7 @@ func _feed_events(m: ShaderMaterial, g: Dictionary, t: float, phi: float, _z: fl
 
 ## A point of the flat view (view px at zoom 1) where the camera shows it.
 func _solid_view(v: Vector2) -> Vector2:
-	if not (solid() and _use_map):
+	if not solid_here():
 		return v
 	return solid_fwd(v / K0) * K0
 
@@ -2265,7 +2265,12 @@ func next_supernova(t: float) -> Dictionary:
 
 ## Whether the chart is solid this frame; styles with their own push call it once a frame.
 func solid_frame(_t: float) -> bool:
-	return solid() and _use_map
+	return solid_here()
+
+
+## The galaxy through the solid camera here: the run's chart, or the title's (`MapChart.solid_sky`).
+func solid_here() -> bool:
+	return solid() and (_use_map or (chart != null and chart.solid_sky))
 
 
 ## The solid look's uniforms (`chart_solid.gdshaderinc`) on a place pass.

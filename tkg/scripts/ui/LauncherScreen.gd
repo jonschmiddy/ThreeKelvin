@@ -36,6 +36,8 @@ const POPUP_INSET_V := 96
 var _dev_box: Button = null
 var _seed_field: LineEdit = null
 var _sky: MapChart = null
+## the chart's field under it (`NavField.title`), or null with `-- field=off`
+var _field: NavField = null
 ## Real size arrives after setup(); rotating before it swept a default-size square across the view.
 ## Why: docs/why/LauncherScreen.md#sky-fit
 var _fitted: bool = false
@@ -529,7 +531,17 @@ func _option(text: String, action: Callable, primary: bool = false) -> Button:
 ## Why: docs/why/LauncherScreen.md#title-galaxy
 func _make_sky() -> void:
 	_roll_sky_galaxy()
+	# THE CHART'S FIELD under it (Jon, Dec 12: "the title menu should match the starchart, right?"):
+	# its far galaxies and stars, the galaxy's empty sky keyed onto them. Why: docs/why/NavField.md#title-field
+	if NavField.used():
+		_field = NavField.new()
+		_field.title = true
+		_field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_field)
+		_field.setup_title()
 	_sky = MapChart.new()
+	_sky.on_field = _field != null
+	_sky.solid_sky = true
 	_sky.show_icons = false
 	_sky.turn_speed = TITLE_TURN
 	_sky.run_galaxy = false

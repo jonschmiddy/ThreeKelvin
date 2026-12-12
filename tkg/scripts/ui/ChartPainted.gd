@@ -582,7 +582,7 @@ static func push(sky: ChartSky, g: Dictionary, vs: Vector2, origin: Vector2, cco
 	mp.set_shader_parameter("u_tornClD", tear.u_tornClD)
 	# Solid look uniforms go on the place pass and the
 	# camera on the sparkles, so they follow the disc.
-	var sol := ChartSky.solid() and sky._use_map
+	var sol := sky.solid_here()
 	sky.push_solid(mp, sol)
 	sky.push_solid_stars(sky._m_stars, sol)
 	# `solidtest` reads back the plane point, which no
