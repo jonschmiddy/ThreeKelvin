@@ -1,0 +1,1 @@
+- **Fixed** — A one-cell part on a shop shelf now has one solid light under it; the price tag's string no longer splits it in two.

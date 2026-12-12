@@ -459,6 +459,8 @@ func _list() -> void:
 		# ONE PAGE FOR THE SECTOR AND ITS STAR (Jon: "why are there two pages
 		# here?"): the star or empty space clicked, it is the same page
 		_star_head()
+		# the star's facts under its name, then the events, then the satellites (Jon, Dec 12)
+		_head_facts()
 		# A HULL ON OFFER, the one thing the sector's salvage rail still holds
 		# (`SectorScreen._refresh_salvage`): the same row, the same DECIDE LATER.
 		if Run.found_hull != null and not Run.salvage_hushed(screen.bag_here()):
@@ -492,11 +494,8 @@ func _list() -> void:
 			_box.add_child(_card(pair[0], pair[1]))
 	if filter >= 0 and shown.is_empty() and not all.is_empty():
 		_eyebrow("NO EVENTS HERE", DIM)
-	# what you can do here comes first, the star's facts under it (tutorial screen fix 3, Dec 8)
 	if not narrowed:
 		_gap(6)
-		_head_facts()
-	if not narrowed:
 		_satellites()
 	# No SECTOR LOOT button with nothing on the floor (Jon): only pressable things look pressable.
 	var n_loot: MapGen.MapNode = screen.view.node
@@ -604,7 +603,7 @@ func _star_head() -> void:
 	_rule()
 
 
-## The star's facts, under the events (`_list`): one star's, or each of a pair's.
+## The star's facts, under its name and above the events (`_list`): one star's, or each of a pair's.
 func _head_facts() -> void:
 	var v = screen.view
 	if v.layout != null and v.layout.twin:

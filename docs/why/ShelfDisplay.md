@@ -216,6 +216,11 @@ it can go here without covering the part.
 A TAG AND NOT A BUTTON. It is a piece of card on a string; what buys the
 part is carrying the part to the till.
 
+NO STRING ON THE SHELF (Jon, Dec 12). The tag hangs right under its part's
+lit strip, so the string had nowhere to go but across the light, where it read
+as a divider in a one-cell bar. A bar split in two means two cells; one solid
+bar is one cell.
+
 CENTRED UNDER ITS OWN ITEM. A tag is as wide as its number and the things
 above them are not -- a four-cell rail is a hundred and sixty pixels and a
 fitting is forty -- so a wide price under a narrow part hangs past it on
