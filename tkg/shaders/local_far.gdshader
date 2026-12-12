@@ -50,8 +50,9 @@ void fragment() {
 		float d = dot(q, bn) - band_off;
 		float w = exp(-d * d / (band_w * band_w));
 		float lump = 0.6 + 0.4 * kitFbm2(q / 260.0 + vec2(u_skySeed, 3.0), 3);
-		float bw = fz_on ? smoothstep(-FZ_FADE, 0.0, -log(fzSL(-0.1)) / log(FZ_Q)) : 1.0;
-		vec4 s = bw > 0.0 ? kitStar(fz_on ? fzAtL(sp, fzF(0.10, 0.08, 0.3), -0.1) : bgAt(sp, 0.10), 2.0 * (fz_on ? fzSL(-0.1) : 1.0), 6.0, 0.28 * w * lump, 97) : vec4(0.0);
+		float bsl = fz_on ? fzSL(-0.1) * fzM(fzF(0.10, 0.08, 0.3)) : 1.0;
+		float bw = fz_on ? smoothstep(-FZ_FADE, 0.0, -log(bsl) / log(FZ_Q)) : 1.0;
+		vec4 s = bw > 0.0 ? kitStar(fz_on ? fzAtL(sp, fzF(0.10, 0.08, 0.3), -0.1) : bgAt(sp, 0.10), 2.0 * bsl, 6.0, 0.28 * w * lump, 97) : vec4(0.0);
 		if (s.x > 0.5) {
 			c += kitStarTint(s.z) * (0.006 + 0.02 * s.y * s.y) * bw * bk;
 		}

@@ -137,6 +137,11 @@ func _log_frame(cur: Control) -> void:
 		var fz: FieldZoom = Router.field.zoom if Router.field != null else null
 		if fz != null:
 			o["fz"] = [snappedf(fz.z, 0.0001), _v(fz.b)]
+		# (the field's slide and how far the wheel has moved it in: `NavField.pan`, `sky_in`)
+		if Router.field != null:
+			o["fp"] = [_v(Router.field.pan), snappedf(float(Router.field.get("sky_in") if Router.field.get("sky_in") != null else 0.0), 0.0001)]
+		if cur is StarchartScreen and (cur as StarchartScreen)._chart != null:
+			o["czoom"] = [snappedf((cur as StarchartScreen)._chart.zoom, 0.0001), _v((cur as StarchartScreen)._chart.pan)]
 		# (a gravitational wave on the map's grid: its clock, while one rolls)
 		if cur is SystemMapScreen and (cur as SystemMapScreen).view._fabric != null:
 			var gw: Variant = (cur as SystemMapScreen).view._fabric._mat.get_shader_parameter("gw")
@@ -457,6 +462,10 @@ func _run() -> void:
 			await _reel_parallax()
 		"grid":
 			await _reel_grid()
+		"wheel":
+			await _reel_wheel()
+		"title":
+			await _reel_title()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -650,6 +659,72 @@ func _reel_grid() -> void:
 	_grid_wave(mp)
 	await _still("in")
 	await _wait(maxf(2.0, float(Harness.arg("holdin", "0"))))
+
+
+## THE WHEEL'S PARALLAX (Jon, Dec 12: "All the stars move in one direction"): on the map and
+## the chart, the wheel in and out toward the top-left, the middle and the bottom-right.
+func _reel_wheel() -> void:
+	_measuring = true
+	for which: String in ["SECTOR", "STARCHART"]:
+		await _depth_hop(which, which)
+		var r: Rect2 = Router.current.call(&"ladder_picture")
+		var n := int(Harness.arg("notches", "6"))
+		for spot: String in ["tl", "mid", "br"]:
+			var at: Vector2 = {"tl": r.position + r.size * 0.18, "mid": r.get_center(), "br": r.position + r.size * 0.82}[spot]
+			await _glide(at.round(), 0.3)
+			await _wait(0.3)
+			await _still("%s_%s_0" % [_scr(Router.current), spot])
+			await _wheel(at, true, n, "wheel in at " + spot, 0.12)
+			await _wait(0.8)
+			await _still("%s_%s_in" % [_scr(Router.current), spot])
+			await _wheel(at, false, n, "wheel out at " + spot, 0.12)
+			await _wait(0.8)
+
+
+## THE TITLE BESIDE THE CHART (Jon, Dec 12: "the title menu should match the starchart, right?"):
+## the chart at rest and at the title's zoom, then the title on the run's own galaxy at the
+## chart's angle, its sky alone and with its menu, then `turn=S` seconds of it turning.
+func _reel_title() -> void:
+	_measuring = true
+	await _depth_hop("STARCHART", "STARCHART")
+	await _wait(1.0)
+	await _still("chart")
+	var cs := Router.current as StarchartScreen
+	var ch := cs._chart
+	# (the galaxy as big on the screen as the title draws it: `LauncherScreen.SKY_FILL` of the short side)
+	var gal_px := LauncherScreen.SKY_FILL * 270.0
+	ch.zoom = gal_px / (ch.chart_radius() * MapChart.DISC)
+	ch.pan = Vector2.ZERO
+	ch.set_sky_rotation(ch.sky_angle)
+	await _wait(1.0)
+	_mark("chart_title_zoom", {zoom = ch.zoom, px = gal_px})
+	await _still("chart_titlezoom")
+	LauncherScreen._sky_kind = Run.galaxy_kind
+	LauncherScreen._sky_seed = Run.galaxy_seed
+	LauncherScreen._sky_params = Run.galaxy.duplicate(true)
+	LauncherScreen._sky_spin = Run.galaxy_spin
+	Router.show_launcher()
+	var ls := Router.current as LauncherScreen
+	await _until(func() -> bool: return ls._sky != null and ls._sky.sky_drawn(), 30.0)
+	# (at the chart's own angle for the still: the chart's turn speed a moment)
+	ls._sky.turn_speed = 1.0
+	await _wait(1.5)
+	_mark("title", {zoom = ls._sky.zoom, size = _v(ls._sky.size)})
+	var shown: Array[CanvasItem] = []
+	for c in ls.get_children():
+		if c != ls._sky and c is CanvasItem and (c as CanvasItem).visible and c.get_script() != NavField:
+			shown.append(c)
+	for c in shown:
+		c.visible = false
+	await _wait(0.2)
+	await _still("title_sky")
+	for c in shown:
+		c.visible = true
+	await _wait(0.2)
+	await _still("title")
+	ls._sky.turn_speed = LauncherScreen.TITLE_TURN
+	_mark("title_turn")
+	await _wait(float(Harness.arg("turn", "8")))
 
 
 ## `wave=on`: the rare gravitational wave rolled across the map's grid now, so it is filmed for sure.
