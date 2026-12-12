@@ -338,7 +338,6 @@ class PriceTag extends Control:
 	const CARD_DIM := Color("#6e6858")
 	const INK := Color("#241d14")
 	const INK_DIM := Color("#3f3a30")
-	const STRING := Color("#8d7c5c")
 	## The card's lit top edge and its shadow, as the bench's `stamp` has them.
 	const LIP := Color("#dccaa3")
 	const SHADOW := Color(8.0 / 255.0, 10.0 / 255.0, 14.0 / 255.0, 0.5)
@@ -373,9 +372,8 @@ class PriceTag extends Control:
 			return
 		var card := CARD if can else CARD_DIM
 		var ink := INK if can else INK_DIM
-		# The string up to the board's lip, and the shadow the card casts.
-		ci.draw_rect(Rect2(at + Vector2(floorf(w * 0.5), -2.0), Vector2(1.0, 2.0)),
-			Color(STRING, 0.85))
+		# No string: the card hangs straight off its part's light, where a string read as a cell
+		# divider (Jon, Dec 12). The shadow the card casts.
 		ci.draw_rect(Rect2(at + Vector2(1.0, 1.0), Vector2(w, h)), SHADOW)
 		ci.draw_rect(Rect2(at, Vector2(w, h)), card)
 		ci.draw_rect(Rect2(at, Vector2(w, 1.0)), LIP if can else card.lightened(0.3))
