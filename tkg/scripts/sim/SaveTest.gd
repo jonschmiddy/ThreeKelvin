@@ -1174,9 +1174,9 @@ func _renamed_manufacturer_ids() -> void:
 				"manufacturers": [{"id": "probate", "n": 3}]},
 			{"outcome": int(RunHistory.Outcome.WON), "chassis_maker": "verity"}]}))
 		g.close()
-	var wins: Array = Unlocks.won_with().keys()
+	var wins := PackedStringArray(Unlocks.won_with().keys().map(func(x: StringName) -> String: return String(x)))
 	wins.sort()
-	check("wins with Korvan and Verity unlock as Graevor's and Elitaris's", "[&\"elitaris\", &\"graevor\"]", str(wins))
+	check("wins with Korvan and Verity unlock as Graevor's and Elitaris's", "elitaris graevor", " ".join(wins))
 	var first: Dictionary = RunHistory.load_all()[0]
 	check("the record's build tally reads Probate as Orvaken", "orvaken", str(first["manufacturers"][0]["id"]))
 	RunHistory.clear()

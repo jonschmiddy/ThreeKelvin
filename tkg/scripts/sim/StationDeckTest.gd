@@ -81,9 +81,9 @@ func _dock_desk_rule() -> void:
 			pins.append("%d:%s" % [np.index, Contracts.dock_desk(np)])
 	var pin := " ".join(pins)
 	_ok("seed 9300's dock desks are the text-ordered picks (%s)" % pin,
-		pin == "37:vitrene 47:graevor 50:rasken 86:elitaris 90:heskard 113:pyrath 191:pyrath")
+		pin == "37:elitaris 47:heskard 50:pyrath 86:vitrene 90:graevor 113:rasken 191:rasken")
 	# And every one of them, against the ids written out in text order here.
-	var abc := PackedStringArray(["vitrene", "heskard", "graevor", "orvaken", "rasken", "pyrath", "elitaris"])
+	var abc := PackedStringArray(["elitaris", "graevor", "heskard", "orvaken", "pyrath", "rasken", "vitrene"])
 	var by_text := true
 	for raw in Run.map:
 		var nt: MapGen.MapNode = raw
