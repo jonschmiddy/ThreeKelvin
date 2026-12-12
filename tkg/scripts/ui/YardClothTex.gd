@@ -6,8 +6,8 @@ extends RefCounted
 ## another would plug in at `make`.
 ## Why: docs/why/YardBanner.md#material
 
-const W := YardBanner.BW
-const H := YardBanner.CLOTH
+static var W: int = YardBanner.take_size().x
+static var H: int = YardBanner.take_size().y
 ## How tapestry takes light (the page's MATS.tapestry): folds x1.8, light wrapped 0.15 further, darks
 ## deepened by a 1.05 power, and a mark or an accent thread glints past 0.05.
 const NEX := 1.8
@@ -113,7 +113,7 @@ static func _threads(d: PackedByteArray, m: Made, key: String, foot: StringName,
 	var em: Color = md.colour if md != null else acc[0]
 	var cols := [Color(), acc[1], em.lightened(0.15), em, em.darkened(0.3)]
 	var any := false
-	for y in range(60, H):
+	for y in range(H - 40, H):
 		for x in W:
 			var k := YardFeet.thread(foot, x, y)
 			if k == 0:
@@ -131,7 +131,7 @@ static func _threads(d: PackedByteArray, m: Made, key: String, foot: StringName,
 ## row 60 rather than the page's 86, so a higher foot has one too; the page's fork has no edge above 90.)
 static func _fringe(s: PackedByteArray, d: PackedByteArray, m: Made, f2: Color) -> void:
 	for x in range(0, W, 2):
-		for y in range(60, H - 1):
+		for y in range(H - 40, H - 1):
 			if s[(y * W + x) * 4 + 3] == 0 or s[((y + 1) * W + x) * 4 + 3] != 0:
 				continue
 			var t1 := (y + 1) * W + x

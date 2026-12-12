@@ -5,8 +5,10 @@
 
 const int NX = 13;
 const int NY = 25;
-const float CW = 48.0;
-const float CH = 100.0;
+// the cloth's width and rows (`YardBanner`'s take, docs/why/YardBanner.md#takes): the grid's nodes spread over it
+uniform vec2 cloth = vec2(48.0, 100.0);
+#define CW cloth.x
+#define CH cloth.y
 const float CT = 38.0;
 const float HS = 1.0 / 120.0;
 const float BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
@@ -26,11 +28,11 @@ vec4 tk_enc(float v) {
 }
 
 float tk_u(int i) {
-	return float(i) * 4.0;
+	return float(i) * CW / 12.0;
 }
 
 float tk_v(int j) {
-	return float(j) * 100.0 / 24.0;
+	return float(j) * CH / 24.0;
 }
 
 // The page's 4x4 dither, offset half a level: (v + 0.5) / 16 at a frame pixel.

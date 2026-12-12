@@ -267,3 +267,29 @@ meshes (about 35 ms), the same each time: they depend only on the banners' cloth
 the feet's cuts. Both are now kept by what they are made from (`YardClothMesh._kept`), and only read after:
 the atlas's two textures are shader inputs and the meshes go straight onto `MeshInstance`s. With the yard
 the title sets up off the screen (`YardAhead`), a session's first hall finds them made too.
+
+## takes
+
+Jon, Dec 11, with the seven new names (Graevor, Pyrath, Orvaken, Velkett, Halvick, Elitaris, Vitrene): "Let's give
+everyone a wider banner... it might need to be a bit shorter too?" At 48 px the widest names sat 2 to 3 px from the
+cloth's edge (ORVAKEN is 43 px in the 8 px pixel font, GRAEVOR 42), against KORVAN's 5. Three takes, off by default
+(`-- banner=A|B|C`, `YardBanner.TAKES`), all 60 px wide, which leaves ORVAKEN 9 and 8 px each side and the rest 9 to
+12: A at today's 100 rows, B at 88, C at 80. Sixty is five pixels a node column, a whole number: a 64 px try put
+5.33 px between columns and the name's letters wobbled where they crossed one. The row keeps its middles (144 + 112 i,
+`YardFront.row_x`), so a 60 px row leaves 52 px between cloths, and the gust, the lamps and the Old hangar's light
+stay where they were.
+
+A shorter take keeps the head (the name on row 7, the emblem round row 36, the head band to row 22) and each foot's
+own shape and height, and takes the rows out of the middle: the foot rides up by `DROP` (CLOTH - 100) and the feet are
+drawn across the wider cloth (`YardFeet`: a column `x` of the 48 px drawing at `x` x W / 48 where it is a place, the
+rips, tails and tassels at the same pixel widths). A cut starts at its foot's own pixel row or the first node row
+below it (`YardFeet.cuts`), so no tail parts above its gap. The grid stays 13 x 25 nodes spread over the cloth (the
+shaders' `cloth` uniform); the air's forces down the cloth (the slack, the head's stiffness, the wind's reach) stay
+in pixels, so a shorter cloth hangs in the same air at the same heights as the reference that baked it.
+
+Each take starts from its own 3 s hang, `banner/hung_A.png` (B, C) and its `.json`, baked by the reference at the
+take's size (`tk-scratch/rename/bannerref/bake_take.py <worktree> A|B|C`: `ref.js` with its CW and CH set, the hall's
+feet with each cut's row as `YardFeet.cuts` moves it). Imported as `hung.png` is: no alpha border fix, no 3D
+compression. The cost, `ShipRoomShot perf=1` in the Korvan room at 1920 x 1080 (hidden desktop, Dec 11): the
+state's GPU time unchanged (the same nodes), the lit cloth unchanged, the wall shadow 0.050 -> 0.057 to 0.060 ms,
+the whole frame's render GPU 1.83 to 1.85 ms either way.

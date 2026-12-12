@@ -14,8 +14,14 @@ signal ship_hover(w: int)
 const W := 960
 const H := 540
 ## The banners' left edges on the gantry: 112 apart, the row centred on the frame (the middle one's 48 px
-## from 456 to 504), under the Old hangar's lamp. Why: docs/why/YardBanner.md#centred
-const BANNER_X := [120, 232, 344, 456, 568, 680, 792]
+## from 456 to 504), under the Old hangar's lamp; a wider take's keep their middles. Why: docs/why/YardBanner.md#centred
+static var BANNER_X: Array[int] = row_x(YardBanner.take_size().x)
+## The row for cloths `w` wide: the middles 144 + 112 i, as the 48 px row's.
+static func row_x(w: int) -> Array[int]:
+	var out: Array[int] = []
+	for i in 7:
+		out.append(144 + 112 * i - w / 2)
+	return out
 ## The floor fades into the band's colour from this row to the frame's foot in 12 flat
 ## steps, each boundary two rows of pair dither (Jon, Nov 24: "fades into the bottom panel gradually").
 ## Why: docs/why/ShipRoom.md#fade-into-the-band

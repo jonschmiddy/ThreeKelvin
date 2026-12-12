@@ -140,7 +140,7 @@ static func light_at(r: Room, w: Vector3, n: Vector3, v: float, lv := PackedFloa
 ## A banner's rig (its chains and rod, left edge `bx`) in the light at its rod, exposed and stepped in tenths: the
 ## lights steady, or at their levels `lv` this frame. Why: docs/why/YardBanner.md#rig-light
 static func rig_at(r: Room, bx: float, lv := PackedFloat32Array()) -> Vector3:
-	var rl := light_at(r, Vector3(bx + 24, ROD_Y, 0), Vector3(0, -0.6, 0.8), 0.0, lv) * r.expo
+	var rl := light_at(r, Vector3(bx + YardBanner.BW / 2.0, ROD_Y, 0), Vector3(0, -0.6, 0.8), 0.0, lv) * r.expo
 	return Vector3(_tenth(rl.x), _tenth(rl.y), _tenth(rl.z))
 
 
@@ -149,7 +149,7 @@ static func rig_at(r: Room, bx: float, lv := PackedFloat32Array()) -> Vector3:
 static func fit(r: Room, bxs: Array) -> void:
 	var best := 0.0
 	for bx: int in bxs:
-		var l := light_at(r, Vector3(bx + 24, CT + r.tp, 0), Vector3(0, 0, 1), r.tp)
+		var l := light_at(r, Vector3(bx + YardBanner.BW / 2.0, CT + r.tp, 0), Vector3(0, 0, 1), r.tp)
 		best = maxf(best, 0.3 * l.x + 0.59 * l.y + 0.11 * l.z)
 	r.expo = r.target / best
 	var max_a := 0.0
@@ -161,7 +161,7 @@ static func fit(r: Room, bxs: Array) -> void:
 		var pa := 0.0
 		for L in r.lights:
 			if L.shadow:
-				var dd := Vector3(L.p.x - bx - 24, L.p.y - CT - 50, L.p.z).length()
+				var dd := Vector3(L.p.x - bx - YardBanner.BW / 2.0, L.p.y - CT - 50, L.p.z).length()
 				var a := 1.0 / (1.0 + pow(dd / L.reach, 2.0)) * L.pw
 				if a > pa:
 					pa = a

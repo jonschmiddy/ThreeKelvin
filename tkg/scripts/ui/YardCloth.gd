@@ -17,7 +17,7 @@ const PASSES := 14
 const OMEGA := 0.55
 ## Steps a frame at most (two at 60 fps, four at a 30 fps film).
 const MAX_STEPS := 4
-## The 3 s the page hangs its cloths before its first frame, baked (`banner/hung.png`).
+## The 3 s the page hangs its cloths before its first frame, baked (`banner/hung.png`; a take's own, `hung_A.png`).
 const T0 := 3.0
 const STRIP := Vector2i(960, 160)
 const WALL := Vector2i(960, ShipRoom.WALL_FOOT + 1)
@@ -32,7 +32,7 @@ const W_GUST := 1.0
 const GUST_X0 := 102.0
 ## Loaded only with a renderer: headless (the tests) the cloth's shaders are never compiled.
 const SH := "res://shaders/yard_cloth_%s.gdshader"
-const HUNG := "res://art/sprites/station/shiprooms/banner/hung.png"
+const HUNG := "res://art/sprites/station/shiprooms/banner/hung%s.png"
 ## The chosen banner (Jon, Dec 9: "should we dim the other banners and highlight the selected one?", then B,
 ## "YES!"): once a banner is clicked the other six take `DIM` of the room's light, inside the stepped light (a
 ## flat multiply broke the steps), and the chosen one `LIFT`, its lamp turned up. A pointed-at one has its full.
@@ -107,8 +107,7 @@ func setup(y: YardFront) -> void:
 	_build_sim()
 	_build_lit(tex)
 	_build_wall(tex[0])
-	_show_mat = ShaderMaterial.new()
-	_show_mat.shader = _sh["show"]
+	_show_mat = sized(_sh["show"])
 	_show_mat.set_shader_parameter(&"lit", _lit_vp.get_texture())
 	_show_mat.set_shader_parameter(&"state", _sim.get_texture())
 	_show_mat.set_shader_parameter(&"bx", _bx)
@@ -118,8 +117,7 @@ func setup(y: YardFront) -> void:
 	_show.size = Vector2(STRIP)
 	_show.material = _show_mat
 	y.add_child(_show)
-	_shade_mat = ShaderMaterial.new()
-	_shade_mat.shader = _sh["shade"]
+	_shade_mat = sized(_sh["shade"])
 	_shade_mat.set_shader_parameter(&"mask", _wall_vp.get_texture())
 	_set_gain()
 
@@ -168,12 +166,24 @@ func _build_sim() -> void:
 
 
 func _sim_mat(mode: int) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = _sh["sim"]
+	var m := sized(_sh["sim"])
 	m.set_shader_parameter(&"mode", mode)
 	m.set_shader_parameter(&"omega", OMEGA)
-	m.set_shader_parameter(&"hung", load(HUNG))
+	m.set_shader_parameter(&"hung", load(hung_path()))
 	m.set_shader_parameter(&"cuts", _cuts)
+	return m
+
+
+## The bake the cloth starts from: today's, or the banner take's (`YardBanner.take`).
+static func hung_path() -> String:
+	return HUNG % ("" if YardBanner.take == "" else "_" + YardBanner.take)
+
+
+## A material of one of the cloth's shaders, told the cloth's size (`yard_cloth.gdshaderinc`).
+static func sized(sh: Shader) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter(&"cloth", Vector2(YardBanner.BW, YardBanner.CLOTH))
 	return m
 
 
@@ -216,8 +226,7 @@ func _build_lit(tex: Array) -> void:
 
 
 func _lit_material(mode: int, tex: Array) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = _sh["lit"]
+	var m := sized(_sh["lit"])
 	m.set_shader_parameter(&"mode", mode)
 	m.set_shader_parameter(&"state", _sim.get_texture())
 	m.set_shader_parameter(&"atlas", tex[0])
@@ -232,8 +241,7 @@ func _build_wall(atlas: Texture2D) -> void:
 	_wall_vp = _viewport(WALL, false)
 	var meshes := [YardClothMesh.rig_2d(_bx, _n, 2), YardClothMesh.rig_2d(_bx, _n, 1), YardClothMesh.cloth_2d(_bx, _n, _cuts)]
 	for k in 3:
-		var m := ShaderMaterial.new()
-		m.shader = _sh["wall"]
+		var m := sized(_sh["wall"])
 		m.set_shader_parameter(&"part", [2, 1, 0][k])
 		m.set_shader_parameter(&"state", _sim.get_texture())
 		m.set_shader_parameter(&"atlas", atlas)

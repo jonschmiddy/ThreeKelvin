@@ -80,7 +80,8 @@ func _banner_cloth(cs: ChassisSelect) -> void:
 	_ok("a point on the cloth is the banner, one under its foot and one on the band are not",
 		thalpyr._has_point(mid) and not thalpyr._has_point(below)
 		and not thalpyr._has_point(Vector2(mid.x, 470.0 - thalpyr.global_position.y)))
-	_ok("the cloth is %d rows, a third more than the mockup's 76" % YardBanner.CLOTH, YardBanner.CLOTH >= 100)
+	_ok("the cloth is %d rows, a third more than the mockup's 76, or its banner take's" % YardBanner.CLOTH,
+		YardBanner.CLOTH >= 100 or YardBanner.CLOTH == YardBanner.size_of(YardBanner.take).y)
 	await _click(cs, thalpyr.global_position + below)
 	await _click(cs, Vector2(thalpyr.global_position.x + mid.x, 470.0))
 	_ok("clicks under a banner, on the wall and the band, pick nothing", cs.manufacturer() == &"korvan" and cs.open())

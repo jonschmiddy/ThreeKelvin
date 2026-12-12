@@ -7,8 +7,8 @@ extends RefCounted
 
 const NX := YardCloth.NX
 const NY := YardCloth.NY
-const CW := YardBanner.BW
-const CH := YardBanner.CLOTH
+static var CW: int = YardBanner.take_size().x
+static var CH: int = YardBanner.take_size().y
 
 ## Cloths made in their material, by cloth key (built once a session).
 static var _made := {}
@@ -21,7 +21,7 @@ class Grid extends RefCounted:
 	var idx := PackedInt32Array()
 
 
-## The atlas of the hall's cloths (48 px a banner; alpha 255 cloth, 128 a painted mark, 192 an accent
+## The atlas of the hall's cloths (`CW` px a banner; alpha 255 cloth, 128 a painted mark, 192 an accent
 ## thread, 0 none) and, beside it, each pixel's field colour (the rims' colour).
 ## Every yard's atlas and meshes, by what they are made from: the same each time the hall is built, so a
 ## session makes them once, and the title's yard made off the screen (`YardAhead`) makes them for the hall.
@@ -126,7 +126,7 @@ static func grid(bx: PackedFloat32Array, n: int, cuts: PackedVector2Array) -> Gr
 					if side > 0 and not strand(cuts, b, i, j):
 						continue
 					at[Vector3i(i, j, side)] = verts.size()
-					verts.append(Vector2(bx[b] + i * 4.0, 38.0 + j * 100.0 / 24.0))
+					verts.append(Vector2(bx[b] + i * CW / 12.0, 38.0 + j * CH / 24.0))
 					uvs.append(Vector2(i + 16 * side, j + NY * b))
 		for j in NY - 1:
 			for i in NX - 1:
@@ -156,7 +156,7 @@ static func strand(cuts: PackedVector2Array, b: int, i: int, j: int) -> bool:
 
 
 ## The rig's pixels as one quad each (UV = (1000 b + pixel, corner)): part 2 the two chains (rows 0-33 each, the
-## shader leaving out those above the room's ceiling), part 1 the rod (56 x 4, its bent ends a row lower and three deep).
+## shader leaving out those above the room's ceiling), part 1 the rod (`CW` + 8 x 4, its bent ends a row lower and three deep).
 static func rig_2d(bx: PackedFloat32Array, n: int, part: int) -> ArrayMesh:
 	var key := "rig|%s|%d|%d" % [bx, n, part]
 	if not _kept.has(key):
@@ -170,9 +170,9 @@ static func _rig_2d(bx: PackedFloat32Array, n: int, part: int) -> ArrayMesh:
 		for k in 68:
 			ids.append(k)
 	else:
-		for xo in 56:
+		for xo in CW + 8:
 			for r in 4:
-				if not ((xo <= 2 or xo >= 53) and r == 3):
+				if not ((xo <= 2 or xo >= CW + 5) and r == 3):
 					ids.append(xo * 4 + r)
 	var verts := PackedVector2Array()
 	var uvs := PackedVector2Array()

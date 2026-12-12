@@ -225,7 +225,7 @@ func _feet() -> void:
 		% ("; ".join(bad) if not bad.is_empty() else "all %d" % YardFeet.CUTS.size()), bad.is_empty())
 	_feet_hall()
 	_feet_mesh()
-	var hj: Variant = JSON.parse_string(FileAccess.get_file_as_string(YardCloth.HUNG.get_basename() + ".json"))
+	var hj: Variant = JSON.parse_string(FileAccess.get_file_as_string(YardCloth.hung_path().get_basename() + ".json"))
 	var want: Array[String] = []
 	for i in 7:
 		want.append(String(YardFeet.of(DB.STARTABLE[i])))
@@ -237,7 +237,7 @@ func _feet() -> void:
 ## What is wrong with a foot, or "".
 static func _foot_fault(s: StringName) -> String:
 	var m := YardFeet.mask(s)
-	for r in 74:
+	for r in 74 + YardFeet.D:
 		for x in YardFeet.W:
 			if m[r * YardFeet.W + x] == 0:
 				return "a hole at (%d, %d)" % [x, r]
@@ -251,11 +251,13 @@ static func _foot_fault(s: StringName) -> String:
 	var last := -9
 	for c: Array in cs:
 		var col: int = c[0]
-		if col < 1 or col > YardCloth.NX - 2 or col - last < 2 or int(c[1]) * 100.0 / 24.0 < 75.0:
+		if col < 1 or col > YardCloth.NX - 2 or col - last < 2 or int(c[1]) * YardFeet.H / 24.0 < 75.0 + YardFeet.D:
 			return "cut %s" % [c]
 		last = col
-		for r in range(ceili(int(c[1]) * 100.0 / 24.0), YardFeet.H):
-			if YardFeet.inside(s, 4 * col - 1, r) and YardFeet.inside(s, 4 * col, r):
+		# (a cut's gap is the two pixel columns at its node column's left, as wide as the take spreads them)
+		var px := col * YardFeet.W / 12
+		for r in range(ceili(int(c[1]) * YardFeet.H / 24.0), YardFeet.H):
+			if YardFeet.inside(s, px - 1, r) and YardFeet.inside(s, px, r):
 				return "cloth across column %d at row %d" % [col, r]
 	return ""
 
@@ -288,7 +290,7 @@ func _feet_hall() -> void:
 	var grey := true
 	for m: StringName in DB.STARTABLE:
 		var img := YardBanner.flat_cloth(m, false, YardFeet.of(m))
-		grey = grey and img.get_pixel(3, 60) == YardBanner.LOCKED_FIELD
+		grey = grey and img.get_pixel(3, 60 + YardBanner.DROP) == YardBanner.LOCKED_FIELD
 		for r in YardBanner.CLOTH:
 			grey = grey and (img.get_pixel(1, r).a > 0.0) == YardFeet.inside(YardFeet.of(m), 1, r)
 	h._ok("a locked banner keeps its manufacturer's foot in the ??? grey (Jon, Dec 9, A)", grey)
