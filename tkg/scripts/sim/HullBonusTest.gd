@@ -177,7 +177,8 @@ func _banners() -> void:
 		h._ok("%s's banner hover: %s" % [id, " / ".join(said)], ok)
 
 
-## A line the hover had before Dec 7: a set count, the hulls' bonus or the slogan.
+## A line the hover had before Dec 7: a set count, the hulls' bonus or the slogan (since Dec 12 the design
+## philosophy, which stays off every screen).
 static func _old_hover_line(t: String, m: ManufacturerData) -> bool:
 	var pid := DB.hull_bonus(m.id)
 	if t.contains("SET ·") or t.begins_with("HULLS"):

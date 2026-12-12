@@ -16,20 +16,20 @@ They exist now, so the next one should take fewer.
 
 ## §1 Read the manufacturer's own line first
 
-Every manufacturer has one sentence on the chassis screen, and **it is a
-contract, not decoration**:
+Every manufacturer has one design line (`ManufacturerData.tagline`, Jon, Dec 12), and **it is a
+contract for its cards, not decoration**. No screen shows it; it is what the cards must live up to:
 
 | Manufacturer | The line |
 | --- | --- |
-| Graevor Heavy Works | It fires. Every time. |
-| Pyrath Foundry | The line between reactor and weapon is philosophy. |
-| Orvaken Combine | Everything is salvage. Even you. |
-| Rasken Industries | Still flying? Then we did our job. |
-| Heskard Dynamics | You are never alone. |
-| Elitaris Atelier | Made once, made properly. |
-| Vitrene Biosystems | Grown, not built. |
+| Graevor Heavy Works | Reliability above all. |
+| Pyrath Foundry | Power above safety. |
+| Orvaken Combine | Nothing is without value. |
+| Rasken Industries | Stealth above the law. |
+| Heskard Dynamics | Autonomy is superiority. |
+| Elitaris Atelier | Excellence justifies expense. |
+| Vitrene Biosystems | Biology surpasses machinery. |
 
-Graevor's line turned out to be **enforceable**: ballistics run cold, ordnance
+Graevor's old line, "It fires. Every time.", turned out to be **enforceable**: ballistics run cold, ordnance
 runs hot, and the card data already told the two apart — ordnance banks the shot
 (`charge_turns`), ballistics fire (`hits`/`salvo`). Four cards were breaking it
 and nobody had noticed, because nothing was looking.

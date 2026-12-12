@@ -82,22 +82,23 @@ func _ready() -> void:
 # ---------------------------------------------------------------- manufacturers
 
 func _seed_manufacturers() -> void:
+	# The third field is each manufacturer's design philosophy (Jon, Dec 12): no screen shows it; it guides its cards.
 	var raw := [
 		# Steel on gunmetal and furnace on soot (Jon, Nov 20, his picks A and A): the two were one orange.
 		# Why: docs/why/Database.md#manufacturer-colour-options
-		[&"graevor", "Graevor Heavy Works", "It fires. Every time.", "#c3cad2", "#2e333a",
+		[&"graevor", "Graevor Heavy Works", "Reliability above all.", "#c3cad2", "#2e333a",
 			"Cold-running navy guns and hot charge shots."],
-		[&"pyrath", "Pyrath Foundry", "The line between reactor and weapon is philosophy.", "#ef9f27", "#201404",
+		[&"pyrath", "Pyrath Foundry", "Power above safety.", "#ef9f27", "#201404",
 			"Guns hit harder the hotter you run."],
-		[&"orvaken", "Orvaken Combine", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
+		[&"orvaken", "Orvaken Combine", "Nothing is without value.", "#86d9a4", "#0e2a1e",
 			"Heavy plate and scrap that pays well."],
-		[&"rasken", "Rasken Industries", "Still flying? Then we did our job.", "#e24b4a", "#1c2127",
+		[&"rasken", "Rasken Industries", "Stealth above the law.", "#e24b4a", "#1c2127",
 			"Stealth parts, refits and contraband."],
-		[&"elitaris", "Elitaris Atelier", "Made once, made properly.", "#8a7340", "#e8e0cc",
+		[&"elitaris", "Elitaris Atelier", "Excellence justifies expense.", "#8a7340", "#e8e0cc",
 			"Rare, costly parts made to order."],
-		[&"heskard", "Heskard Dynamics", "You are never alone.", "#58c8d8", "#16202e",
+		[&"heskard", "Heskard Dynamics", "Autonomy is superiority.", "#58c8d8", "#16202e",
 			"Drones that fight and intercept for you."],
-		[&"vitrene", "Vitrene Biosystems", "Grown, not built.", "#3f8f6b", "#e2ece6",
+		[&"vitrene", "Vitrene Biosystems", "Biology surpasses machinery.", "#3f8f6b", "#e2ece6",
 			"Hulls that repair themselves and cards that change as you play."],
 	]
 	for r in raw:

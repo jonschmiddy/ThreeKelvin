@@ -106,7 +106,7 @@ Seven, each a playstyle, a worldbuilding hook, and an affix pool. Mirrored pairs
 
 | Manufacturer | Identity | Mirror of |
 |---|---|---|
-| **Graevor Heavy Works** — *"It fires. Every time."* | Ballistics (cold, multi-hit, Salvo) + ordnance (Charge) + heat-costing persistent armor | Pyrath |
+| **Graevor Heavy Works** — *"Reliability above all."* | Ballistics (cold, multi-hit, Salvo) + ordnance (Charge) + heat-costing persistent armor | Pyrath |
 | **Pyrath Foundry** | Weaponised heat: damage scales with your own fever, deliberate overheating | Graevor |
 | **Orvaken Combine** | Scrap economy, armor sustain, wins slowly and richly | Rasken |
 | **Rasken Industries** | Salvage tech, evasion, refits, innate contraband affinity | Orvaken |
