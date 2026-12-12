@@ -34,6 +34,7 @@ func _run() -> void:
 	await _tall_hold()
 	await _own_perk()
 	await _mine(MapGen.Development.CITY)
+	await _unarmed()
 	h.verdict("yardbuytest")
 	_tree.quit(h.code())
 
@@ -51,10 +52,17 @@ func _no_tv_anywhere() -> void:
 		and Audio.SHIP_ZOOM_DB.size() == 2)
 
 
-## The station at a level with `hull` on the blocks (a medium Korvan by default), its Shipyard on show.
-func _station(dev: int, hull: HullData = null, credits: int = 5000) -> StationScreen:
+## The station at a level with `hull` on the blocks (a medium Korvan by default), its Shipyard on show; you fly a
+## `manufacturer` frame of `weight`, fitted with the module ids in `fit` alone when it names any.
+func _station(dev: int, hull: HullData = null, credits: int = 5000, manufacturer: StringName = &"korvan", weight: int = 1,
+		fit: Array = []) -> StationScreen:
 	Rng.forced = 5151 + dev
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(manufacturer, weight)
+	if not fit.is_empty():
+		for m in Run.installed.duplicate():
+			Run.installed.erase(m)
+		for id: StringName in fit:
+			Run.install_module((DB.modules[id] as ModuleData).duplicate(true) as ModuleData)
 	await Harness.frames(_tree, 2)
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
@@ -556,6 +564,91 @@ func _mine(dev: int) -> void:
 	h._ok("your own cutaway: the elevator draws over the yard with its column and frame line, in and out (%d frames; %s)" % [
 		strip_frames, strip_bad], strip_ok and strip_frames > 0)
 	await _until(func() -> bool: return st._cutaway == null)
+
+
+## Jon, Dec 12: the only gun off a Probate light (Breaker Cannon, Coolant Line, Ranging Scope) in an Outpost's Shipyard,
+## your cutaway open. Its 4 cards fall under the hand of 6 and the door says CANNOT UNDOCK; the elevator stays out, the
+## panel and the yard stay put, the deck's lift stays still. Why: docs/why/CutawayView.md#elevator-held-out
+func _unarmed() -> void:
+	var st := await _station(MapGen.Development.OUTPOST, null, 5000, &"probate", int(HullData.Weight.LIGHT),
+		[&"breaker", &"coolline", &"scope"])
+	if not h._ok("unarmed: a Probate light docked with one gun (%s)" % (Run.hull.name if Run.hull != null else "none"),
+			st != null and st._mine_view != null and Run.slots_used(ModuleData.Slot.WEAPON) == 1):
+		return
+	var rest := {rail = st._rail.get_global_rect(), yard = (st._scene.get_parent() as Control).get_global_rect()}
+	h._ok("unarmed: docked, UNDOCK in the heading size and the elevator RAIL_W wide (%d)" % st._rail.size.x,
+		st._undock.text == "UNDOCK" and st._undock.get_theme_font_size(&"font_size") == UITheme.FS_HEAD
+		and is_equal_approx(st._rail.size.x, StationScreen.RAIL_W))
+	_strip_start(st)
+	await _click(_hull_point(st._mine_view))
+	await _watch_in(st, func() -> CutawayView: return st._cutaway)
+	var cut := st._cutaway
+	if not h._ok("unarmed: your cutaway opens, its panel filled (%s)" % arrival, cut != null and arrival.begins_with("ok")):
+		return
+	var was := {panel = cut._hold_panel.get_global_rect(), yard = rest.yard, scene = st._scene.get_global_rect(),
+		ship = st._mine_view.position}
+	var gun := Run.module_at(ModuleData.Slot.WEAPON, 0)
+	# the hand's own path (`MountPoints._get_drag_data`): off the ship, and a real drag in hand
+	cut._mounts.lifted.emit(gun)
+	cut._mounts.force_drag({module = gun, origin = &"hull"}, null)
+	var calm := await _calm(st, cut, was, 20)
+	h._ok("unarmed: the gun in hand, %d cards for a hand of %d, the door says %s in the body size, inside the rail" % [
+		Run.deck_size(), Run.hand_size(), st._undock.text], Run.deck_size() < Run.hand_size()
+		and st._undock.text == "CANNOT UNDOCK" and st._undock.get_theme_font_size(&"font_size") == UITheme.FS_BODY
+		and st._undock.get_combined_minimum_size().x <= StationScreen.RAIL_W)
+	h._ok("unarmed: in hand, the elevator stays out, the panel and the yard stay put, the lift still (%s)" % calm, calm == "")
+	await cut._on_hold_drop({module = gun, origin = &"hull"}, _free_cell(gun))
+	cut.get_viewport().gui_cancel_drag()
+	calm = await _calm(st, cut, was, 20)
+	h._ok("unarmed: stored in the hold, mounts read %s, all of it still calm (%s)" % [cut._mount_line.text.get_slice("\n", 0), calm],
+		Run.cargo.has(gun) and Run.slots_used(ModuleData.Slot.WEAPON) == 0 and calm == "")
+	# any sort of the elevator's row stands it back in its place: the cutaway sends it out again on that sort
+	(st._rail.get_parent() as Container).queue_sort()
+	calm = await _calm(st, cut, was, 10)
+	h._ok("unarmed: its row sorted while the cutaway is open, the elevator stays out (%s)" % calm, calm == "")
+	await _watch_out(st, func() -> CutawayView: return st._cutaway)
+	await _until(func() -> bool: return st._cutaway == null)
+	var r := st._rail
+	h._ok("unarmed: shut, the elevator back in its place, RAIL_W wide and drawn (%s, a %.2f), the yard where it stood (%s)" % [
+		r.get_global_rect(), r.modulate.a, (st._scene.get_parent() as Control).get_global_rect()],
+		st._cutaway == null and r.get_global_rect().is_equal_approx(rest.rail) and r.modulate.a > 0.99
+		and (st._scene.get_parent() as Control).get_global_rect().is_equal_approx(rest.yard))
+
+
+## "" while, for `n` frames, the elevator stays RAIL_W wide and wholly off the screen's left edge, the left panel stays
+## filled where it was, the yard under your ship stays where it was, and the deck's heavy lift is not started; else the
+## first thing that moved.
+func _calm(st: StationScreen, cut: CutawayView, was: Dictionary, n: int) -> String:
+	for i in n:
+		var r := st._rail
+		var bad := ""
+		var said := panel_arrival(cut)
+		if not is_equal_approx(r.size.x, StationScreen.RAIL_W):
+			bad = "the elevator %d px wide" % r.size.x
+		elif r.modulate.a > 0.0 and r.get_global_rect().end.x > st.get_global_rect().position.x + 0.5:
+			bad = "the elevator back on screen at %s, z %d, over the panel" % [r.get_global_rect(), r.z_index]
+		elif not cut._hold_panel.get_global_rect().is_equal_approx(was.panel) or not said.begins_with("ok"):
+			bad = "the panel %s, was %s (%s)" % [cut._hold_panel.get_global_rect(), was.panel, said]
+		elif not (st._scene.get_parent() as Control).get_global_rect().is_equal_approx(was.yard) \
+				or not st._scene.get_global_rect().is_equal_approx(was.scene):
+			bad = "the yard moved under the ship (%s, was %s)" % [st._scene.get_global_rect(), was.scene]
+		elif st._heavy != null or not st._lad.is_empty() or ZoomLadder.busy() or st._scene.sink_mine != 0 \
+				or st._mine_view.position != was.ship:
+			bad = "the lift moved (heavy %s, ladder %s, sunk %d)" % [st._heavy != null, ZoomLadder.busy(), st._scene.sink_mine]
+		if bad != "":
+			return "frame %d: %s" % [i, bad]
+		await _tree.process_frame
+	return ""
+
+
+## The first hold cell `m` fits in.
+func _free_cell(m: HoldItem) -> Vector2i:
+	var g := Run.hold_grid()
+	for y in g.y:
+		for x in g.x:
+			if Run.can_place(m, Vector2i(x, y), m):
+				return Vector2i(x, y)
+	return Vector2i.ZERO
 
 
 ## The sale hull's own perk (Jon, Dec 7: set bonuses gone): a Korvan hull lists Hold Fire first, from KORVAN HULL, and

@@ -350,3 +350,19 @@ IT FOLLOWS THE SHIP: `_refresh` runs on every fit, lift, store and take, and
 hands the stack and the strip the deck again; the strip lays itself out again
 the next time it shows (at once if it is showing). `-- cutawaytest deck` checks
 it.
+
+## Elevator held out
+
+Jon, Dec 12: "If I remove my gun from my ship when refitting it in a station, the elevator and the screen kinda go
+crazy." A Probate light (Breaker Cannon, Coolant Line, Ranging Scope) in an Outpost's Shipyard: lifting the gun left
+4 cards against a hand of 6, so `Run.ready_to_fly` refused and `StationScreen._refresh_undock` (on `ship_changed`)
+relabelled the door CANNOT UNDOCK. The elevator is a child of the station's row (an `HBoxContainer`), and the cutaway
+held it out by its `position`, which the row owns: the label's change made the row sort, the sort stood the elevator
+back at x 0, and `YardEdge` keeps it at z 1 and fully opaque while the yard is zoomed, so it drew over the left panel
+(only the gauges' numbers, the perk's source and DONE showed past it). Any other sort of that row while the cutaway
+is open would do the same.
+
+So the cutaway listens to the row's `sort_children`, which Godot sends after the row has placed its children: the
+place the sort gave the elevator is its rest now, and `_slide` puts it out again in the same sort, before anything
+is drawn. Close lets go of the row and puts the elevator back at that rest. The other half of the report, the yard
+sliding out from under your ship, was the door's words widening the rail (`docs/why/StationScreen.md#undock-gate`).

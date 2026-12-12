@@ -232,6 +232,11 @@ func _measure() -> void:
 			_stand_layer.visible = false
 			for c: Control in slide_out:
 				_slide_was.append([c.position, c.modulate.a])
+				# Its row's sort stands it back in place (CANNOT UNDOCK, Dec 12): out again on that sort.
+				# Why: docs/why/CutawayView.md#elevator-held-out
+				var row := c.get_parent() as Container
+				if row != null and not row.sort_children.is_connected(_keep_out):
+					row.sort_children.connect(_keep_out)
 			# The scene's ship is hidden and this one drawn crisp: never a blurred copy under it.
 			_src.visible = false
 			_src_hidden = true
@@ -636,16 +641,30 @@ func _apply() -> void:
 		_hold_panel.position.x = roundf(lerpf(-_hold_w, 0.0, e))
 	else:
 		# the elevator out in the first half, the panel in in the second
-		var go := clampf(e / 0.5, 0.0, 1.0)
-		for i in slide_out.size():
-			var c := slide_out[i]
-			if is_instance_valid(c):
-				var p0: Vector2 = _slide_was[i][0]
-				c.position.x = roundf(lerpf(p0.x, -c.size.x - 16.0, go))
-				c.modulate.a = float(_slide_was[i][1]) * (1.0 - go)
+		_slide(e)
 		_hold_panel.position.x = roundf(lerpf(-_hold_w, 0.0, clampf((e - 0.5) / 0.5, 0.0, 1.0)))
 	# the Esc menu's curve: cubic ease-out, 0 to 1, on the push-in's own progress
 	_scrim_mat.set_shader_parameter(&"amount", 0.0 if harness_no_blur else 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 3.0))
+
+
+## The elevator (`slide_out`) at eased progress `e`: off the left edge over the push-in's first half.
+func _slide(e: float) -> void:
+	var go := clampf(e / 0.5, 0.0, 1.0)
+	for i in mini(slide_out.size(), _slide_was.size()):
+		var c := slide_out[i]
+		if is_instance_valid(c):
+			var p0: Vector2 = _slide_was[i][0]
+			c.position.x = roundf(lerpf(p0.x, -c.size.x - 16.0, go))
+			c.modulate.a = float(_slide_was[i][1]) * (1.0 - go)
+
+
+## Its row has just sorted, so the elevator stands where it rests now: that is its rest, and out it goes again.
+## Why: docs/why/CutawayView.md#elevator-held-out
+func _keep_out() -> void:
+	for i in mini(slide_out.size(), _slide_was.size()):
+		if is_instance_valid(slide_out[i]):
+			_slide_was[i][0] = slide_out[i].position
+	_slide(FxKit.ease_in_out(t))
 
 
 ## THE RENAME PROMPT, the refit screen's own (`ShipScreen.rename_prompt`), over
@@ -746,6 +765,9 @@ func _finish_close() -> void:
 	for i in mini(slide_out.size(), _slide_was.size()):
 		var c := slide_out[i]
 		if is_instance_valid(c):
+			var row := c.get_parent() as Container
+			if row != null and row.sort_children.is_connected(_keep_out):
+				row.sort_children.disconnect(_keep_out)
 			c.position = _slide_was[i][0]
 			c.modulate.a = _slide_was[i][1]
 			if c.get_parent() is Container:

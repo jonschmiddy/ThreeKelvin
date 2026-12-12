@@ -211,6 +211,13 @@ static func commit(b: Button, pad_v: int = 5, pad_h: int = 14) -> Button:
 	b.add_theme_color_override("font_disabled_color", UITheme.COLD.darkened(0.3))
 	return b
 
+## The first of `sizes` at which `c`'s words keep it `w` px wide or less, else the last: words never widen its column.
+static func fit_font(c: Control, sizes: Array, w: float) -> void:
+	for fs in sizes:
+		c.add_theme_font_size_override("font_size", int(fs))
+		if c.get_combined_minimum_size().x <= w:
+			return
+
 ## A button beside a `commit` one: the OUTLINE style whatever the theme's, its
 ## words in CHILL.
 static func quiet(b: Button) -> Button:

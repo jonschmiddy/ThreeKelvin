@@ -1587,11 +1587,12 @@ func _refresh_undock() -> void:
 		return
 	var why := Run.ready_to_fly()
 	_undock.disabled = not why.is_empty()
+	_undock.text = "UNDOCK" if why.is_empty() else "CANNOT UNDOCK"
+	# The heading size only where it fits: wider, the door widened the rail and pushed the yard off (Dec 12).
+	Widgets.fit_font(_undock, [UITheme.FS_HEAD, UITheme.FS_BODY], RAIL_W)
 	if why.is_empty():
-		_undock.text = "UNDOCK"
 		_undock.tooltip_text = ""
 		return
-	_undock.text = "CANNOT UNDOCK"
 	# The pad line points at clicking your ship, as the cutaway never showed the pad (Jon, Oct 23).
 	# Why: docs/why/StationScreen.md#undock-gate
 	var how := "Click your ship in the Shipyard to fit parts."
@@ -1602,11 +1603,6 @@ func _refresh_undock() -> void:
 
 
 ## The banner, the trade line, and the two gauges on the hull panel.
-
-
-## The banner, the trade line, and the two gauges on the hull panel.
-
-
 func _refresh_header(n: MapGen.MapNode) -> void:
 	# One fact to a line at the head of the rail, so the place's name can be a title.
 	# Why: docs/why/StationScreen.md#rail-header

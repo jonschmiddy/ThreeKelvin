@@ -822,6 +822,14 @@ showed the pad (Jon, Oct 23): clicking your ship with the pad loaded opens
 the move now, which is the screen that does.
 ```
 
+THE DOOR NEVER WIDENS THE RAIL (Dec 12, `Widgets.fit_font`). Since Nov 6 (af4ea193) the door's words are in the
+heading size, and CANNOT UNDOCK at that size made the button 184 px in a 156 px rail (`RAIL_W`). The rail grew to
+fit it, and the row it shares with the decks' pages has no slack: 156 + 8 + the yard's 780 is the screen's 944. So
+the yard was pushed 28 px right, its edge off the screen, and under your cutaway the zoomed yard slid out from under
+your ship while the ship stayed put (Jon: "the screen kinda goes crazy", on taking off the only gun). The words now
+take the heading size only where the button stays `RAIL_W` wide, else the body size: UNDOCK is as it was, CANNOT
+UNDOCK is in the small type it had before Nov 6.
+
 ## Rail header
 
 Inside `_refresh_header()`, above `var note := ""`:
