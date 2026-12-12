@@ -310,7 +310,7 @@ func _map(n: MapGen.MapNode) -> void:
 		if facts < 0 and k is HBoxContainer and k.get_child_count() > 0 and k.get_child(0) is Label \
 				and (k.get_child(0) as Label).text == "CLASS":
 			facts = i
-	_ok("the events stand above the star's facts (events at %d, CLASS at %d)" % [ev, facts], ev >= 0 and facts > ev)
+	_ok("the star's facts stand above the events (CLASS at %d, events at %d)" % [facts, ev], facts >= 0 and ev > facts)
 	var first: Array[Variant] = map.panel.first_open_card()
 	_ok("an open event card to point at", not first.is_empty())
 	await _stall(6.3)
