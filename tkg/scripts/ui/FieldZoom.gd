@@ -24,6 +24,9 @@ static var lead := 0.0
 static var wheel := 0.0
 ## the depth ideas on with no switch: all three
 const DEPTH_KEPT := 7
+## THE FIELD IN EACH STYLE (Dec 12, `-- stylefield=on`, off by default): the same things in the
+## same places drawn in the style's own hand. Why: docs/why/NavField.md#style-field
+static var style_field := "stylefield=on" in OS.get_cmdline_user_args()
 static var centre := Vector2.ZERO
 
 ## the field it zooms (`NavField`, its parent)
@@ -240,10 +243,19 @@ static func deep_layer(after: CanvasItem) -> ShaderMaterial:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
 	m.shader = DEEP
+	m.set_shader_parameter("fs_style", style_code())
 	r.material = m
 	after.get_parent().add_child(r)
 	after.get_parent().move_child(r, after.get_index() + 1)
 	return m
+
+
+## 0 today's field, 1 PAINTED's, 2 RADIANT's (`field_style.gdshaderinc`).
+static func style_code() -> int:
+	if not style_field:
+		return 0
+	var s := LocalSky.style_now()
+	return 1 if s == &"painted" else (2 if s == &"radiant" else 0)
 
 
 ## The deep layer on its far sky's zoom and slide.

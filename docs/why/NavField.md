@@ -378,3 +378,53 @@ SIMPLIFIED, `-- gfxprobe`, three launches each with other Godot runs sharing
 the card: before 4.21, 4.06, 2.51 ms; after 4.61, 3.36, 3.33 ms. No change
 shows above that noise; both are under the 6 ms line (`LOW_MS`).
 ```
+
+## Style field
+
+Above `static var style_field` in `FieldZoom.gd`, `var _glow` in `NavField.gd`, and in
+`shaders/field_style.gdshaderinc`:
+
+```text
+THE FIELD IN EACH STYLE (Dec 12, `-- stylefield=on`, off by default). The
+field was one picture in every style: the same far stars, clouds and
+galaxies, and only the tone after it differed (the palette LOCAL cut for the
+system, PAINTED's tokens on its far stars, RADIANT's tone). The galaxies were
+the same colours in all three, PAINTED's clouds were B's tokens with today's
+dither, and RADIANT's LOCAL glowed its far stars (its whole scene is wrapped
+in `RadiantGlow`) where the map and the chart did not, so stepping out of
+LOCAL in RADIANT the stars lost their glow.
+
+With the switch each style draws the same things in the same places in its
+own hand:
+
+  * PAINTED, a pixel artist's: the galaxies in B's tokens (warm on the old
+    gold ramp, the chart's dim gold, so a warm one stays warm; white on the
+    cool stars'; blue on the arms'),
+    a big one's outer steps lit on the side toward one light, up and left, and
+    shaded off the other, the hottest block of its heart its one near-white;
+    the far specks in the red stars' two; every step's edge in the clouds and
+    the big galaxies a 2x2 checker, as a hand dithers, not a 4x4 ordered
+    pattern; the brightest near stars twinkle now and then, a held pose a
+    frame at 6 a second (a cross one block, two, two with its heart lit, one),
+    each on its own rest of 9 to 25 s, so one twinkles somewhere every second
+    or two and never in step; out to the chart, where the shrunk field shows
+    many more stars at once, only the brightest of them.
+  * RADIANT, light through gas: the field's picture wrapped in LOCAL's own
+    glow (`LocalSky.GLOW_LOOK`), so the stars and the galaxies' hearts bloom
+    on the map and the chart as they do in LOCAL, and the void is LOCAL's
+    (4, 3, 9), where it went to a grey (4, 4, 4) a step out; the brightest
+    near stars throw four thin spikes as long as they are bright, fewer and
+    shorter out to the chart (every one there made it a field of crosses,
+    Dec 12 film; with none the glow alone lost its stars); a big galaxy's heart
+    lit to bloom; the clouds' brightest steps lit to where the glow takes
+    them, and the young stars' light bled into the gas round them in steps.
+  * SIMPLIFIED is today's, untouched.
+
+Nothing moves at rest but PAINTED's twinkles, each a star's own pose, held,
+at its place, on the shader's clock (PAINTED's skies are drawn every frame;
+the title's PAINTED field, drawn once, is drawn again as a pose steps,
+`NavField._title_pose`). The title's PAINTED field is the field's own
+picture with its deep layer in PAINTED's hand, not PAINTED's whole pass,
+which needs a system. RADIANT's glow is drawn when the field is
+(`NavField._redraw`), not every frame, so at rest it costs nothing.
+```

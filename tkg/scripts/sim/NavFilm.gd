@@ -466,6 +466,8 @@ func _run() -> void:
 			await _reel_wheel()
 		"title":
 			await _reel_title()
+		"stylecost":
+			await _reel_stylecost()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -571,11 +573,16 @@ func _reel_short() -> void:
 ## the map, LOCAL; a still of each at rest and each frame's cost in frames.jsonl.
 func _reel_depth() -> void:
 	_measuring = true
+	# (`rest=S`: S seconds at each distance, to film what moves at rest: PAINTED's twinkles)
+	var rest := float(Harness.arg("rest", "0"))
 	await _still("local")
+	await _wait(rest)
 	await _depth_hop("SECTOR", "L_M_tab")
 	await _still("map")
+	await _wait(rest)
 	await _depth_hop("STARCHART", "M_C_tab")
 	await _still("chart")
+	await _wait(rest)
 	await _depth_hop("SECTOR", "C_M_tab")
 	await _depth_hop("LOCAL", "M_L_tab")
 
@@ -738,6 +745,90 @@ func _reel_title() -> void:
 			c.visible = true
 
 
+## THE FIELD'S STYLE, TIMED (`-- stylefield=on`): at LOCAL, the map and the chart the field's own
+## pictures drawn every frame, today's hand and the style's in turn (`cycles=N` of 20 frames each), each
+## frame's GPU time logged with which (`ab`), and the medians printed (`STYLECOST`). One process, in
+## turns, so a card shared with other work slows both alike.
+func _reel_stylecost() -> void:
+	var n := int(Harness.arg("cycles", "15"))
+	await _style_ab("local", n)
+	await _depth_hop("SECTOR", "L_M_tab")
+	await _wait(1.0)
+	await _style_ab("map", n)
+	await _depth_hop("STARCHART", "M_C_tab")
+	await _wait(1.0)
+	await _style_ab("chart", n)
+
+
+func _style_ab(where: String, cycles: int) -> void:
+	var code := FieldZoom.style_code()
+	var deep: Variant = null
+	var scene: Variant = null
+	var glow: Variant = null
+	var f: NavField = Router.field
+	if where == "local":
+		var sky := NavField.live_local_sky()
+		if sky != null:
+			deep = sky.deep_mat
+			scene = sky.get("_scene")
+	elif f != null:
+		var pf: Variant = f.get("_painted")
+		if pf is LocalSky and is_instance_valid(pf):
+			deep = (pf as LocalSky).deep_mat
+			scene = (pf as LocalSky).get("_scene")
+		else:
+			deep = f.get("_deep_mat")
+			scene = f.get("_scene")
+			glow = f.get("_glow")
+	if not deep is ShaderMaterial or not scene is SubViewport:
+		print("STYLECOST %s: nothing to time" % where)
+		return
+	var vps: Array[SubViewport] = [scene as SubViewport]
+	if glow is SubViewport:
+		vps.append(glow as SubViewport)
+	var modes: Array[int] = []
+	for v in vps:
+		modes.append(v.render_target_update_mode)
+		RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), true)
+	var got := {false: [], true: []}
+	for c in cycles * 2:
+		var on := c % 2 == 1
+		(deep as ShaderMaterial).set_shader_parameter("fs_style", code if on else 0)
+		(scene as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		if glow is SubViewport:
+			(glow as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+		for i in 20:
+			await get_tree().process_frame
+			# (the timer reads a frame or two behind: the first frames of a turn are the last's)
+			if i < 4:
+				continue
+			var ms := 0.0
+			for v in vps:
+				ms += RenderingServer.viewport_get_measured_render_time_gpu(v.get_viewport_rid())
+			(got[on] as Array).append(ms)
+			if _log != null:
+				_log.store_line(JSON.stringify({"ab": where, "on": on, "ms": snappedf(ms, 0.0001)}))
+	(deep as ShaderMaterial).set_shader_parameter("fs_style", code)
+	for k in vps.size():
+		vps[k].render_target_update_mode = modes[k] as SubViewport.UpdateMode
+	if f != null and where != "local":
+		f.call(&"_redraw")
+	var med := func(a: Array) -> float:
+		var b := a.duplicate()
+		b.sort()
+		return b[b.size() / 2] if not b.is_empty() else 0.0
+	var mean := func(a: Array) -> float:
+		var t := 0.0
+		for x: float in a:
+			t += x
+		return t / maxf(a.size(), 1)
+	var r := {where = where, style = String(LocalSky.style_now()), code = code, glow = glow is SubViewport,
+		off_med = snappedf(med.call(got[false]), 0.001), on_med = snappedf(med.call(got[true]), 0.001),
+		off_mean = snappedf(mean.call(got[false]), 0.001), on_mean = snappedf(mean.call(got[true]), 0.001), n = (got[true] as Array).size()}
+	_mark("stylecost", r)
+	print("STYLECOST %s" % JSON.stringify(r))
+
+
 ## `wave=on`: the rare gravitational wave rolled across the map's grid now, so it is filmed for sure.
 func _grid_wave(mp: SystemMapScreen) -> void:
 	if Harness.arg("wave", "") == "on":
@@ -797,6 +888,12 @@ func _log_cost(o: Dictionary, cur: Control) -> void:
 	var f: NavField = Router.field
 	if f != null and f.get("_scene") is SubViewport:
 		vps["g_field"] = f.get("_scene")
+	# (RADIANT's glow round the field's picture, PAINTED's field's own sky: `-- stylefield=on`)
+	if f != null and f.get("_glow") is SubViewport:
+		vps["g_glow"] = f.get("_glow")
+	var pf: Variant = f.get("_painted") if f != null else null
+	if pf is LocalSky and is_instance_valid(pf) and (pf as LocalSky).get("_scene") is SubViewport:
+		vps["g_pfield"] = (pf as LocalSky).get("_scene")
 	# (the map's own picture, where its grid is drawn)
 	if is_instance_valid(cur) and cur is SystemMapScreen and cur.get("_vp") is SubViewport:
 		vps["g_map"] = cur.get("_vp")

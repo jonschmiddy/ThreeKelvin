@@ -121,6 +121,13 @@ var _painted: LocalSky = null
 var _style: StringName = &""
 ## zoomed out a step a distance (`FieldZoom`), on the camera's clock
 var zoom: FieldZoom = null
+## RADIANT (`-- stylefield=on`): the picture glowed as LOCAL's sky is, drawn when the picture is, and
+## frames left to draw it in. Why: docs/why/NavField.md#style-field
+var _glow: SubViewport = null
+var _glow_n := 0
+## the title's PAINTED twinkles: its clock, and the pose last drawn
+var _t := 0.0
+var _pose := -1
 ## THE TITLE'S (`LauncherScreen`; Jon, Dec 12: "the title menu should match the starchart, right?"):
 ## the chart's field, still, under no system. Why: docs/why/NavField.md#title-field
 var title := false
@@ -232,6 +239,7 @@ func setup(n: MapGen.MapNode) -> void:
 		_painted = null
 	_build()
 	_box.visible = true
+	_restyle()
 	var far := LocalSky.far_defaults(n)
 	for k: String in far.keys():
 		_far_mat.set_shader_parameter(k, far[k])
@@ -270,6 +278,10 @@ func _paint_field(n: MapGen.MapNode) -> void:
 func _redraw() -> void:
 	if _scene != null:
 		_scene.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _glow != null:
+		# (after its picture, whichever of the two the server draws first: this frame and the next)
+		_glow.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_glow_n = 2
 	if _far_mat != null:
 		FieldZoom.deep_from(_far_mat, _deep_mat)
 
@@ -362,9 +374,13 @@ static func live_local_sky() -> LocalSky:
 	return null
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _glow_n > 0:
+		_glow_n -= 1
+		_glow.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if title:
 		_place()
+		_title_pose(delta)
 		return
 	if not on:
 		return
@@ -556,6 +572,8 @@ func _place() -> void:
 func picture() -> Texture2D:
 	if _painted != null and is_instance_valid(_painted) and _painted.get("_scene") != null:
 		return (_painted.get("_scene") as SubViewport).get_texture()
+	if _glow != null:
+		return _glow.get_texture()
 	return _scene.get_texture() if _scene != null else null
 
 
@@ -596,7 +614,39 @@ func _title_style() -> void:
 	_style = LocalSky.style_now()
 	_far_mat.set_shader_parameter("void_lin", TITLE_VOID.get(_style, TITLE_VOID[&"simplified"]))
 	_deep_mat.set_shader_parameter("painted", _style == &"painted")
+	_restyle()
 	_redraw()
+
+
+## The field's own picture in the style (`-- stylefield=on`): its deep layer's hand, and in RADIANT
+## the glow LOCAL's sky wears (`LocalSky.GLOW_LOOK`), taken off in any other style.
+func _restyle() -> void:
+	if _deep_mat != null:
+		_deep_mat.set_shader_parameter("fs_style", FieldZoom.style_code())
+	var want := FieldZoom.style_code() == 2 and _scene != null
+	if want == (_glow != null):
+		return
+	if want:
+		_glow = RadiantGlow.wrap(_scene, Vector2(960, 540), LocalSky.GLOW_LOOK)
+		_glow.render_target_update_mode = SubViewport.UPDATE_ONCE
+		return
+	var at := _glow.get_index()
+	_glow.remove_child(_scene)
+	_box.add_child(_scene)
+	_box.move_child(_scene, at)
+	_glow.queue_free()
+	_glow = null
+
+
+## The title's PAINTED field drawn again as its twinkles step a pose (6 a second), never between.
+func _title_pose(delta: float) -> void:
+	if FieldZoom.style_code() != 1 or _deep_mat == null:
+		return
+	_t += delta
+	var p := floori(_t * 6.0)
+	if p != _pose:
+		_pose = p
+		_redraw()
 
 
 ## Shown or not (Router: under LOCAL, the map and the chart, and through a move
