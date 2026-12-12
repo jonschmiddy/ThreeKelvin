@@ -14,8 +14,8 @@ signal ship_hover(w: int)
 const W := 960
 const H := 540
 ## The banners' left edges on the gantry: 112 apart, the row centred on the frame (the middle one's 48 px
-## from 456 to 504), under the Old hangar's lamp; a wider take's keep their middles. Why: docs/why/YardBanner.md#centred
-static var BANNER_X: Array[int] = row_x(YardBanner.take_size().x)
+## from 456 to 504), under the Old hangar's lamp; the wider cloths keep their middles. Why: docs/why/YardBanner.md#centred
+static var BANNER_X: Array[int] = row_x(YardBanner.cloth_size().x)
 ## The row for cloths `w` wide: the middles 144 + 112 i, as the 48 px row's.
 static func row_x(w: int) -> Array[int]:
 	var out: Array[int] = []

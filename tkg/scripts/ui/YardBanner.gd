@@ -9,23 +9,20 @@ extends Control
 
 signal pressed
 
-## Wider for the new names, and maybe shorter (Jon, Dec 11: "Let's give everyone a wider banner... it might need
-## to be a bit shorter too?"): takes behind `-- banner=A|B|C`, off by default. Why: docs/why/YardBanner.md#takes
-const TAKES := {"A": Vector2i(60, 100), "B": Vector2i(60, 88), "C": Vector2i(60, 80)}
-## The take hung ("" today's), read once from the command line.
-static var take := _take_arg()
-static var BW: int = size_of(take).x
-## A third longer than the mockup's 76 (Jon, Nov 11: "the banners can be longer"), less a shorter take's.
-static var CLOTH: int = size_of(take).y
-## How far a shorter take's foot rides up: the head keeps its rows, the feet their shapes.
-static var DROP: int = CLOTH - 100
+## Wider for the new names and a little shorter (Jon, Dec 11: "Let's give everyone a wider banner... it might need
+## to be a bit shorter too?"; Dec 12, of three takes: B). Why: docs/why/YardBanner.md#size
+const BW := 60
+## A third longer than the mockup's 76 (Jon, Nov 11: "the banners can be longer"), then 12 rows shorter (Dec 12).
+const CLOTH := 88
+## How far the foot rides up from the 100-row cloth the feet were drawn on: the head keeps its rows.
+const DROP := CLOTH - 100
 ## The click rect's margin either side of the cloth (the rod's overhang).
 const MARGIN := 4
 const TRUSS_Y := 18
 const ROD_Y := 34
 ## The cloths' three flat bands' first rows, and the ??? cloths as the films hang them.
 const HEAD_END := 22
-static var MID_END: int = 86 + DROP
+const MID_END := 86 + DROP
 ## The ??? cloth (Jon, Nov 24): dark grey in the three lighting bands, its marks light grey.
 const LOCKED_FIELD := Color8(38, 40, 48)
 const LOCKED_INK := Color8(168, 173, 184)
@@ -66,23 +63,9 @@ static var _cloths := {}
 static var dress := {}
 
 
-static func _take_arg() -> String:
-	for a: String in OS.get_cmdline_user_args():
-		if a.begins_with("banner="):
-			var t := a.get_slice("=", 1).to_upper()
-			return t if TAKES.has(t) else ""
-	return ""
-
-
-## The take's cloth, width and rows, from the command line alone: the other classes' statics read this, never
-## `BW`, which may not be set yet when they are (YardFeet and YardBanner load each other).
-static func take_size() -> Vector2i:
-	return size_of(_take_arg())
-
-
-## A take's cloth, width and rows; "" is today's 48 x 100.
-static func size_of(t: String) -> Vector2i:
-	return TAKES.get(t, Vector2i(48, 100))
+## The cloth's width and rows, for the other classes' statics (YardFeet and YardBanner load each other).
+static func cloth_size() -> Vector2i:
+	return Vector2i(BW, CLOTH)
 
 
 func _init() -> void:

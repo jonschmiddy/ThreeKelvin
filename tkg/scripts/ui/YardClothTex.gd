@@ -6,8 +6,8 @@ extends RefCounted
 ## another would plug in at `make`.
 ## Why: docs/why/YardBanner.md#material
 
-static var W: int = YardBanner.take_size().x
-static var H: int = YardBanner.take_size().y
+static var W: int = YardBanner.cloth_size().x
+static var H: int = YardBanner.cloth_size().y
 ## How tapestry takes light (the page's MATS.tapestry): folds x1.8, light wrapped 0.15 further, darks
 ## deepened by a 1.05 power, and a mark or an accent thread glints past 0.05.
 const NEX := 1.8

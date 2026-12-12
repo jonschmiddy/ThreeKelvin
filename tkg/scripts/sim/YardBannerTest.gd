@@ -225,7 +225,7 @@ func _feet() -> void:
 		% ("; ".join(bad) if not bad.is_empty() else "all %d" % YardFeet.CUTS.size()), bad.is_empty())
 	_feet_hall()
 	_feet_mesh()
-	var hj: Variant = JSON.parse_string(FileAccess.get_file_as_string(YardCloth.hung_path().get_basename() + ".json"))
+	var hj: Variant = JSON.parse_string(FileAccess.get_file_as_string(YardCloth.HUNG.get_basename() + ".json"))
 	var want: Array[String] = []
 	for i in 7:
 		want.append(String(YardFeet.of(DB.STARTABLE[i])))
@@ -254,7 +254,7 @@ static func _foot_fault(s: StringName) -> String:
 		if col < 1 or col > YardCloth.NX - 2 or col - last < 2 or int(c[1]) * YardFeet.H / 24.0 < 75.0 + YardFeet.D:
 			return "cut %s" % [c]
 		last = col
-		# (a cut's gap is the two pixel columns at its node column's left, as wide as the take spreads them)
+		# (a cut's gap is the two pixel columns at its node column's left, as wide as the cloth spreads them)
 		var px := col * YardFeet.W / 12
 		for r in range(ceili(int(c[1]) * YardFeet.H / 24.0), YardFeet.H):
 			if YardFeet.inside(s, px - 1, r) and YardFeet.inside(s, px, r):

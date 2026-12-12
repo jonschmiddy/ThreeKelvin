@@ -7,8 +7,8 @@ extends RefCounted
 
 const NX := YardCloth.NX
 const NY := YardCloth.NY
-static var CW: int = YardBanner.take_size().x
-static var CH: int = YardBanner.take_size().y
+static var CW: int = YardBanner.cloth_size().x
+static var CH: int = YardBanner.cloth_size().y
 
 ## Cloths made in their material, by cloth key (built once a session).
 static var _made := {}

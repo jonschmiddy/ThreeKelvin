@@ -5,8 +5,8 @@
 
 const int NX = 13;
 const int NY = 25;
-// the cloth's width and rows (`YardBanner`'s take, docs/why/YardBanner.md#takes): the grid's nodes spread over it
-uniform vec2 cloth = vec2(48.0, 100.0);
+// the cloth's width and rows (`YardBanner.BW`, `CLOTH`, docs/why/YardBanner.md#size): the grid's nodes spread over it
+uniform vec2 cloth = vec2(60.0, 88.0);
 #define CW cloth.x
 #define CH cloth.y
 const float CT = 38.0;

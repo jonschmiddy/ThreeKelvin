@@ -6,8 +6,8 @@ extends RefCounted
 ## gentle stir across one banner now and then when nobody points. Frame px; the page's tSim in seconds.
 ## Why: docs/why/YardBanner.md#pointer
 
-static var CW: float = YardBanner.take_size().x
-static var CH: float = YardBanner.take_size().y
+static var CW: float = YardBanner.cloth_size().x
+static var CH: float = YardBanner.cloth_size().y
 const CT := 38.0
 const HS := YardCloth.HS
 

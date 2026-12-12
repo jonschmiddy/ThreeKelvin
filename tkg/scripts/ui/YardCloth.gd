@@ -17,7 +17,7 @@ const PASSES := 14
 const OMEGA := 0.55
 ## Steps a frame at most (two at 60 fps, four at a 30 fps film).
 const MAX_STEPS := 4
-## The 3 s the page hangs its cloths before its first frame, baked (`banner/hung.png`; a take's own, `hung_A.png`).
+## The 3 s the page hangs its cloths before its first frame, baked (`banner/hung.png`).
 const T0 := 3.0
 const STRIP := Vector2i(960, 160)
 const WALL := Vector2i(960, ShipRoom.WALL_FOOT + 1)
@@ -32,7 +32,7 @@ const W_GUST := 1.0
 const GUST_X0 := 102.0
 ## Loaded only with a renderer: headless (the tests) the cloth's shaders are never compiled.
 const SH := "res://shaders/yard_cloth_%s.gdshader"
-const HUNG := "res://art/sprites/station/shiprooms/banner/hung%s.png"
+const HUNG := "res://art/sprites/station/shiprooms/banner/hung.png"
 ## The chosen banner (Jon, Dec 9: "should we dim the other banners and highlight the selected one?", then B,
 ## "YES!"): once a banner is clicked the other six take `DIM` of the room's light, inside the stepped light (a
 ## flat multiply broke the steps), and the chosen one `LIFT`, its lamp turned up. A pointed-at one has its full.
@@ -169,14 +169,9 @@ func _sim_mat(mode: int) -> ShaderMaterial:
 	var m := sized(_sh["sim"])
 	m.set_shader_parameter(&"mode", mode)
 	m.set_shader_parameter(&"omega", OMEGA)
-	m.set_shader_parameter(&"hung", load(hung_path()))
+	m.set_shader_parameter(&"hung", load(HUNG))
 	m.set_shader_parameter(&"cuts", _cuts)
 	return m
-
-
-## The bake the cloth starts from: today's, or the banner take's (`YardBanner.take`).
-static func hung_path() -> String:
-	return HUNG % ("" if YardBanner.take == "" else "_" + YardBanner.take)
 
 
 ## A material of one of the cloth's shaders, told the cloth's size (`yard_cloth.gdshaderinc`).

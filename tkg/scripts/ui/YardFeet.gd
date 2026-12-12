@@ -30,10 +30,10 @@ const CUTS := {
 	&"bite": [],
 }
 const MAX_CUTS := 3
-## The cloth's size (`YardBanner`'s take): the feet are drawn for 48 x 100, a wider cloth's spread across it
-## and a shorter one's ridden up by `D`, each foot its own height. Why: docs/why/YardBanner.md#takes
-static var W: int = YardBanner.take_size().x
-static var H: int = YardBanner.take_size().y
+## The cloth's size (`YardBanner.cloth_size`): the feet are drawn for 48 x 100, spread across the wider cloth
+## and ridden up by `D` on the shorter one, each foot its own height. Why: docs/why/YardBanner.md#size
+static var W: int = YardBanner.cloth_size().x
+static var H: int = YardBanner.cloth_size().y
 static var D: int = H - 100
 ## Verity's tassels' threads are painted (`YardClothTex`), not cloth: the cords in the accent, the knots'
 ## heads and the skirts' threads, light and dark, in the emblem's colour.
