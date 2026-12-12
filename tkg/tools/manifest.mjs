@@ -73,15 +73,15 @@ function vet(mods) {
   }
 }
 
-const MANUFACTURER_ORDER = ['Korvan Heavy Works','Thalpyr Forge','Probate Salvage',
-  'Redline Shipyards','Cygnet Dynamics','Verity Ateliers','Calyx Biosystems','Unbranded'];
-const SHORT = {'Korvan Heavy Works':'Korvan','Thalpyr Forge':'Thalpyr',
-  'Probate Salvage':'Probate','Redline Shipyards':'Redline',
-  'Cygnet Dynamics':'Cygnet','Verity Ateliers':'Verity',
-  'Calyx Biosystems':'Calyx','Unbranded':'Unbranded'};
-const TARGET = {'Korvan Heavy Works':40,'Unbranded':20,'Thalpyr Forge':40,
-  'Probate Salvage':40,'Redline Shipyards':40,'Cygnet Dynamics':40,
-  'Verity Ateliers':40,'Calyx Biosystems':40};
+const MANUFACTURER_ORDER = ['Graevor Heavy Works','Pyrath Foundry','Orvaken Combine',
+  'Velkett Industries','Halvick Dynamics','Elitaris Atelier','Vitrene Biosystems','Unbranded'];
+const SHORT = {'Graevor Heavy Works':'Graevor','Pyrath Foundry':'Pyrath',
+  'Orvaken Combine':'Orvaken','Velkett Industries':'Velkett',
+  'Halvick Dynamics':'Halvick','Elitaris Atelier':'Elitaris',
+  'Vitrene Biosystems':'Vitrene','Unbranded':'Unbranded'};
+const TARGET = {'Graevor Heavy Works':40,'Unbranded':20,'Pyrath Foundry':40,
+  'Orvaken Combine':40,'Velkett Industries':40,'Halvick Dynamics':40,
+  'Elitaris Atelier':40,'Vitrene Biosystems':40};
 // The gauge names as the block prints them. An axis IS a gauge now — THERMAL is
 // one entry that moves both how much heat you hold and how fast you lose it,
 // MANEUVER is one entry that moves dodge and initiative — so there is nothing
@@ -663,7 +663,7 @@ auditVerdict,
 + 'teal sitting two steps from Rare’s blue.</p>',
 '<p class="note"><b>Contraband is black, and has no parts yet.</b> It is the one grade that '
 + 'is a fact about who sold you the thing rather than how well it was made, and it comes only '
-+ 'from Probate Salvage, Redline and Cygnet — the scrappers, the hackers and the '
++ 'from Orvaken Combine, Velkett and Halvick — the scrappers, the hackers and the '
 + 'technologists, the three manufacturers with a reason to move something off the manifest. Black is '
 + 'darker than the screen it is drawn on, so a contraband plate has no visible ground at all: '
 + 'only a bone edge, the shape of a part with nothing filled in.</p>',
@@ -705,7 +705,7 @@ auditVerdict,
 '<p class="note"><b>The number beside a card is what it costs</b> — energy on '
 + 'the left, heat on the right in orange. <code>1 | 1°</code> is one energy and '
 + 'one heat; a card with nothing on the right costs no heat at all, which for '
-+ 'Korvan ballistics is most of them.</p>',
++ 'Graevor ballistics is most of them.</p>',
 '<p class="note"><b>Pair</b> on a plate means the part grants <b>two copies of '
 + 'one card</b> rather than two different ones — how a part says <i>this is the '
 + 'only thing I do, and I do it twice</i>. It is right for the parts whose flavour '

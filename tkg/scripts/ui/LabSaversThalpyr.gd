@@ -186,7 +186,7 @@ func _paint_1() -> void:
 	var y_old: int = yv.call(M_OLD)
 	var y_ours: int = yv.call(M_OURS)
 	var lo_s := _pick("OLD SAFE LIMIT 1400 K", "OLD LIMIT 1400 K", cr - cl - 40)
-	var hi_s := _pick("FORGE LIMIT 2100 K", "OUR LIMIT 2100 K", cr - cl - 40)
+	var hi_s := _pick("PYRATH LIMIT 2100 K", "OUR LIMIT 2100 K", cr - cl - 40)
 	k.text(cl + 4, y_old + 4, lo_s, k.ink(0.6))
 	k.text(cl + 4, y_ours - 8, hi_s, LabBoard.mixc(LabBoard.BG, mk, 0.95))
 	k._keep.append(Rect2i(cl + 2, y_ours - 10, LabBoard.tw(hi_s) + 4, 9))

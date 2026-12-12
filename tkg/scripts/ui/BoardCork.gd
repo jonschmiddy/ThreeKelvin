@@ -170,7 +170,7 @@ const POOL := [
 
 	# receipts
 	{"k": "receipt", "s": Vector2(64, 124), "t": "FUEL STOP", "u": "DOCK 2", "it": [["FUEL", "40"], ["SNACK", "3"], ["GUM", "1"], ["TIP", "0"]], "tot": "44"},
-	{"k": "receipt", "s": Vector2(64, 124), "t": "KORVAN", "u": "SPARES", "it": [["BOLTS", "6"], ["SEAL", "12"], ["FUSE", "2"], ["FUSE", "2"], ["FUSE", "2"]], "tot": "24"},
+	{"k": "receipt", "s": Vector2(64, 124), "t": "GRAEVOR", "u": "SPARES", "it": [["BOLTS", "6"], ["SEAL", "12"], ["FUSE", "2"], ["FUSE", "2"], ["FUSE", "2"]], "tot": "24"},
 
 	# postcards
 	{"k": "postcard", "s": Vector2(114, 82), "t": "ICE MOON", "sky": Color("#1c3058"), "pl": Color("#c8e0f0"), "ring": false},
@@ -192,10 +192,10 @@ const POOL := [
 	{"k": "calendar", "s": Vector2(100, 112), "t": "JUNE", "x": 17, "o": 21, "n": "PAY DAY"},
 
 	# safety
-	{"k": "safety", "s": Vector2(102, 116), "t": "DANGER", "l": ["HIGH HEAT", "THALPYR LINE", "DO NOT TOUCH"]},
+	{"k": "safety", "s": Vector2(102, 116), "t": "DANGER", "l": ["HIGH HEAT", "PYRATH LINE", "DO NOT TOUCH"]},
 	{"k": "safety", "s": Vector2(102, 116), "t": "CAUTION", "l": ["AIRLOCK", "CHECK YOUR", "HELMET"]},
 	{"k": "safety", "s": Vector2(102, 116), "t": "WARNING", "l": ["THE SWARM", "IS NOT", "A PET"]},
-	{"k": "safety", "s": Vector2(106, 116), "t": "RECALL", "l": ["CYGNET DRONE 7", "MAY FOLLOW", "YOU HOME"], "c": WHITE, "tc": RED},
+	{"k": "safety", "s": Vector2(106, 116), "t": "RECALL", "l": ["HALVICK DRONE 7", "MAY FOLLOW", "YOU HOME"], "c": WHITE, "tc": RED},
 
 	# typed notices
 	{"k": "notice", "s": Vector2(110, 120), "t": "CREW MEETING", "icon": "horn", "l": ["DECK 2 MESS", "AFTER SHIFT", "RE: OUR PAY"], "f": "BRING A CHAIR"},

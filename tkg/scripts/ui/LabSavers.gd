@@ -3051,8 +3051,8 @@ const R1_WORK := ["NEW PAINT OVER OLD", "SERIALS FILED OFF", "VENTS BAFFLED", "Q
 func _r1_job(k: int) -> Array:
 	var h := absi(hash(k * 104729 + 7))
 	var ms: Array = DB.manufacturers.keys()
-	var from := "KORVAN"
-	var port := "KORVAN"
+	var from := "GRAEVOR"
+	var port := "GRAEVOR"
 	if not ms.is_empty():
 		from = DB.short_name(DB.manufacturer_name(ms[(h / 7) % ms.size()] as StringName)).to_upper()
 		port = DB.short_name(DB.manufacturer_name(ms[(h / 13) % ms.size()] as StringName)).to_upper()
@@ -4402,7 +4402,7 @@ const C1_SPEC := 9
 const C1_OVER := 10
 const C1_TRIM := 1.4
 const C1_HOLD := 1.2
-const C1_PARTS := ["CALYX BARB", "VITAL WEAVE", "ADAPTIVE NODULE", "SPORE VENT"]
+const C1_PARTS := ["VITRENE BARB", "VITAL WEAVE", "ADAPTIVE NODULE", "SPORE VENT"]
 
 
 func _c1_grow_s() -> float:

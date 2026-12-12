@@ -51,7 +51,7 @@ This is the whole of the employment relationship and it wants no more romance th
 
 Three consequences worth holding on to:
 
-- **Nobody is coming for you.** Every manufacturer's terms say so, in seven different registers. Korvan says it plainly, Verity says it beautifully, Redline does not put it in writing at all. It is the only thing all seven agree on.
+- **Nobody is coming for you.** Every manufacturer's terms say so, in seven different registers. Graevor says it plainly, Elitaris says it beautifully, Velkett does not put it in writing at all. It is the only thing all seven agree on.
 - **Your death is a line item.** It is recorded, it is priced, and the next contract is written the same afternoon. `RunHistory` is not a memorial; it is somebody's ledger.
 - **There is no promotion.** You do not rise within a manufacturer. There is no rank to reach, no inner circle, no point at which they start telling you things. The relationship is exactly as deep on your two hundredth dive as on your first, and a player who expects otherwise is having the correct experience.
 
@@ -65,19 +65,19 @@ Their backstories are already written and live in `Database.BACKSTORY` — that 
 
 *These are not the `tagline` field. `ManufacturerData.tagline` is set-bonus flavour the UI prints; the italics below are distilled from `BACKSTORY` and say where each one stands on the heat death, which the code does not record anywhere. Two different jobs — do not collapse them into one.* A manufacturer that needs a paragraph is a manufacturer that is explaining.
 
-**Korvan Heavy Works** — *"The frames were drawn for a war that ended. They will outlast this too."* Korvan does not discuss the end because Korvan does not discuss anything. The jigs are set, the parts are stamped, and the invoices go out on the same schedule they have gone out on for two hundred years. Nobody has asked who is still receiving them.
+**Graevor Heavy Works** — *"The frames were drawn for a war that ended. They will outlast this too."* Graevor does not discuss the end because Graevor does not discuss anything. The jigs are set, the parts are stamped, and the invoices go out on the same schedule they have gone out on for two hundred years. Nobody has asked who is still receiving them.
 
-**Thalpyr Forge** — *"Heat is only waste if you fail to aim it."* The only manufacturer that sounds pleased. Thalpyr's position is that a universe full of unspent warmth is an engineering opportunity that has been sitting there the entire time, and that everyone else's grief is a failure of nerve.
+**Pyrath Foundry** — *"Heat is only waste if you fail to aim it."* The only manufacturer that sounds pleased. Pyrath's position is that a universe full of unspent warmth is an engineering opportunity that has been sitting there the entire time, and that everyone else's grief is a failure of nerve.
 
-**Probate Salvage** — *"Everything ends. We file first."* Probate does not prospect and does not speculate. It follows disasters and it invoices. The end of the universe is the largest disaster on the schedule and Probate's only observable preparation for it is paperwork.
+**Orvaken Combine** — *"Everything ends. We file first."* Orvaken does not prospect and does not speculate. It follows disasters and it invoices. The end of the universe is the largest disaster on the schedule and Orvaken's only observable preparation for it is paperwork.
 
-**Redline Shipyards** — no position, no comment, no address. Redline will buy your heat for more than the rate and will not issue a receipt. What Redline thinks about the heat death is not recorded anywhere, which is consistent with everything else about Redline.
+**Velkett Industries** — no position, no comment, no address. Velkett will buy your heat for more than the rate and will not issue a receipt. What Velkett thinks about the heat death is not recorded anywhere, which is consistent with everything else about Velkett.
 
-**Verity Ateliers** — *"We repair what we sold you. Forever."* Verity has made fewer than four hundred hulls in two centuries and maintains every one of them. The word in the warranty is *perpetuity*, and the warranty was drafted by people who knew what the sky was doing.
+**Elitaris Atelier** — *"We repair what we sold you. Forever."* Elitaris has made fewer than four hundred hulls in two centuries and maintains every one of them. The word in the warranty is *perpetuity*, and the warranty was drafted by people who knew what the sky was doing.
 
-**Cygnet** — the literature does not address it. Cygnet solved autonomy and then spent forty years not discussing that either. Pilots report that the drones anticipate them. Deliveries to Cygnet berths are accepted, weighed and receipted without a person appearing at any point in the process, and this is not remarked upon in any Cygnet document because Cygnet documents do not remark on things.
+**Halvick** — the literature does not address it. Halvick solved autonomy and then spent forty years not discussing that either. Pilots report that the drones anticipate them. Deliveries to Halvick berths are accepted, weighed and receipted without a person appearing at any point in the process, and this is not remarked upon in any Halvick document because Halvick documents do not remark on things.
 
-**Calyx Biosystems** — *"Every specification has a tolerance. So does this one."* Calyx hulls are cultured, trimmed and warranted, and every contract carries a clause about feeding one something it was not rated for. Calyx is the only manufacturer whose paperwork implies it expects the end to be survivable by something, and it is not clear from the wording that the something is us.
+**Vitrene Biosystems** — *"Every specification has a tolerance. So does this one."* Vitrene hulls are cultured, trimmed and warranted, and every contract carries a clause about feeding one something it was not rated for. Vitrene is the only manufacturer whose paperwork implies it expects the end to be survivable by something, and it is not clear from the wording that the something is us.
 
 ---
 

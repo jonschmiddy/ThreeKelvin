@@ -42,12 +42,12 @@ shows the star chart's view-mode buttons. Turn it off to see the game a player s
   the build a friend gets: for that, launch the export from a clean profile. `-- devtest`
   (in the merge gate) checks both sides.
 
-**`DB.ACTIVE_MANUFACTURERS = [&"korvan", &"thalpyr"]` — only Korvan and Thalpyr parts
-DROP.** Thalpyr joined on Oct 17 with its 25 parts. `STARTABLE` is still all seven, so run
+**`DB.ACTIVE_MANUFACTURERS = [&"korvan", &"thalpyr"]` — only Graevor and Pyrath parts
+DROP.** Pyrath joined on Oct 17 with its 25 parts. `STARTABLE` is still all seven, so run
 start still offers seven manufacturers and their attribute signatures still differ. The
 combination is intentional and has a cost worth stating plainly: a ship of one of the other
 five never finds a second part of its own (their 3+/5+ set bonuses were **unreachable
-while the loot was narrowed**, until the sets were removed on Dec 7). When the pool was Korvan alone it cost six points of win rate
+while the loot was narrowed**, until the sets were removed on Dec 7). When the pool was Graevor alone it cost six points of win rate
 (measured; see Current state). Adding a manufacturer back is one line.
 
 **The whole-map reveal was deleted rather than gated.** Dev mode should not include not
@@ -132,7 +132,7 @@ everything in it is rendered with obsessive care.
   3/4 + two-plane lighting; `docs/art/ART_CONTRACT.md` §2a records why and what it cost.
 - **The void is never flat black.** Deep indigo-to-black dithered gradients with nebula
   wash coloured per region. Cheapest richness available, and it gives regions colour
-  signatures (Korvan rusty amber, fauna teal bioluminescence, precursor violet).
+  signatures (Graevor rusty amber, fauna teal bioluminescence, precursor violet).
 - **Objects are lush.** Weathered plating, stencilled hull numbers, decals, lit viewports
   with interior detail, station windows with warm light and silhouettes inside, barnacles
   and scars on megafauna. Spend the pixel budget here.
@@ -461,7 +461,7 @@ Decided, do not silently reverse:
   not bars", on the grounds that a bar hides the number that matters. That reason
   survives exactly where it is true, which is above the cap, where a cell is a
   bill to count. Below the cap it was buying nothing and costing something: a cap
-  is 8 on the lightest frame and 26 on Thalpyr's heavy and every vent module moves it, so
+  is 8 on the lightest frame and 26 on Pyrath's heavy and every vent module moves it, so
   the gauge changed length as you refitted, for a number the label beside it has
   always printed in full. Ten cells hold still. The divider is now where the
   gauge changes what a cell MEANS, which is why it stays a break and not a tick.
@@ -481,7 +481,7 @@ explored and rejected. Nothing was taken from them.
 `probate` scrap economy and sustain · `redline` evasion, refits, contraband ·
 `verity` thin perfect deck · `cygnet` drones · `calyx` regeneration and adaptation.
 
-Korvan/Thalpyr mirror each other (manage heat vs. surf it); Probate/Redline mirror each
+Graevor/Pyrath mirror each other (manage heat vs. surf it); Orvaken/Velkett mirror each
 other (melt it down vs. repurpose it).
 
 *Names, colours and taglines are defined once, in `Database.gd`'s
@@ -492,11 +492,11 @@ disagrees with the code, the code is right.*
 **Each one builds a chassis in all three weight classes**, and you pick both at run
 start — manufacturer *and* light/medium/heavy. Two genuinely different questions: the
 manufacturer is who you are (which cards, which hull bonus, which attribute signature), the
-weight is how much ship (hull, hardpoints, hand size, evasion). Picking Redline does
-not force a paper hull; it means a Redline heavy is the fastest heavy in the game.
+weight is how much ship (hull, hardpoints, hand size, evasion). Picking Velkett does
+not force a paper hull; it means a Velkett heavy is the fastest heavy in the game.
 
 The hull sets four of the six attributes and carries its manufacturer's one bonus (Dec 7:
-Korvan's Hold Fire, Thalpyr's Meltdown, Probate's Hoard; the set bonuses are gone).
+Graevor's Hold Fire, Pyrath's Meltdown, Orvaken's Hoard; the set bonuses are gone).
 Every hull you find or buy is a manufacturer's: the plain Skiff, Medium and Bulk frames are gone
 (Jon, Dec 9: "The only ships you can get should be manufacturers").
 
@@ -504,7 +504,7 @@ Every hull you find or buy is a manufacturer's: the plain Skiff, Medium and Bulk
 holds what a weight class is, `MANUFACTURER_HULLS` holds one row of deltas per manufacturer. Writing
 all 21 by hand would scatter each identity across three rows, so "what IS Thalpyr" would
 only be answerable by diffing tables, and a signature could drift between weights
-unnoticed. Thalpyr is `+8 heat cap, -1 dissipation, -2 stealth, +0.1 fuel factor` on every frame it welds.
+unnoticed. Pyrath is `+8 heat cap, -1 dissipation, -2 stealth, +0.1 fuel factor` on every frame it welds.
 Starting kits install only what fits, so a light frame launches with fewer modules than
 a heavy one carrying the same kit.
 
@@ -534,7 +534,7 @@ The predicted first-run failures — typed-array assignment, inner-class type hi
 blocker was the missing class cache described above.
 
 Balance sim: **16% win rate**, 58.0 avg jumps, 7.7 avg kills, 0 errors, at 500 runs
-— with the loot pool narrowed to Korvan. Off that narrowing it is **22%**, and
+— with the loot pool narrowed to Graevor. Off that narrowing it is **22%**, and
 that six-point gap is the most useful number in this file right now, because it is
 the price of the scope cut and it is paid in difficulty rather than in content:
 
@@ -544,13 +544,13 @@ the price of the scope cut and it is paid in difficulty rather than in content:
 | `ACTIVE_MANUFACTURERS = [korvan]` | 78 | **16%** | 218 |
 
 Same build, one constant apart, 500 runs a side — about 2.6 standard errors, so it
-is outside noise. **Earlier 250- and 300-run samples of the Korvan-only config read
+is outside noise. **Earlier 250- and 300-run samples of the Graevor-only config read
 22% and were believed.** They were under-powered, and the standard-error warning
 three paragraphs down was already in this file when they were trusted. The pool lost
 roughly three quarters of its modules, so a build improves more slowly and dies to
 attrition — which is what the hull-death column says out loud.
 
-Filling Korvan's ladder is what buys it back; 22% is the number to get back to.
+Filling Graevor's ladder is what buys it back; 22% is the number to get back to.
 
 That is a sixfold improvement and it was measured, not estimated. The same 200-run sim
 against the commit *before* manufacturer hulls (`4f7f6ec`) scores **2%**, 32.2 jumps,
@@ -558,7 +558,7 @@ against the commit *before* manufacturer hulls (`4f7f6ec`) scores **2%**, 32.2 j
 
 | | wins | jumps | kills | hull deaths |
 |---|---|---|---|---|
-| `4f7f6ec` — one Korvan frame, six manufacturers gated off | 2% | 32.2 | 3.6 | 76% |
+| `4f7f6ec` — one Graevor frame, six manufacturers gated off | 2% | 32.2 | 3.6 | 76% |
 | seven manufacturer hulls, `ACTIVE_MANUFACTURERS` reopened | 10% | 52.8 | 6.3 | 50% |
 | all three weight classes per manufacturer | **13%** | 56.0 | 6.0 | 49% |
 | the market, materials and the fabricator | **17%** | 82.3 | 7.4 | 41% |
@@ -671,8 +671,8 @@ either.
   in pockets that fit a 3×3 in 1,226 places and a 10×6 in three. An S differs
   from a C by 116 pixels. It needs a PLAINER BASE HULL, not tuning.
 
-**Hull art:** three Korvan pictures and three Thalpyr ones, one per weight, under
-`art/sprites/hulls/`; `HullGrade` bakes the four grades from each. Korvan's folder still
+**Hull art:** three Graevor pictures and three Pyrath ones, one per weight, under
+`art/sprites/hulls/`; `HullGrade` bakes the four grades from each. Graevor's folder still
 holds nine older per-grade files (`hull_*_{a,b,c,s}` beyond the three in `HULL_ART`)
 that no game path draws. A hull without a picture still falls back to the
 procedural path, and `ShipView` picks per hull. Meta-progression is now exactly one

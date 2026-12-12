@@ -1,1 +1,1 @@
-- **Changed** — Probate parts now turn up in the loot once a Thalpyr win has unlocked Probate. They work on any ship.
+- **Changed** — Orvaken parts now turn up in the loot once a Pyrath win has unlocked Orvaken. They work on any ship.

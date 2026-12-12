@@ -515,7 +515,7 @@ func _sign_on(st: StationScreen, tag: String, dev: int, deep: bool) -> void:
 	# AT REST: the owner's savers, the one up drawn whole
 	st._glass_press.notification(Control.NOTIFICATION_MOUSE_EXIT)
 	await Harness.frames(_tree, 3)
-	var owner := "INDEPENDENT" if deep else "KORVAN"
+	var owner := "INDEPENDENT" if deep else "GRAEVOR"
 	var list := login.savers()
 	var own: Array = LabSavers.OWN[LabSavers.owner_key(login.owner_id)]
 	var all_in := list.size() == 10 and own.all(func(c: String) -> bool: return list.has(c)) and LabSavers.KEPT.all(func(c: String) -> bool: return list.has(c))

@@ -1,14 +1,14 @@
 # Building a manufacturer
 
-How Korvan and the unbranded stock were written, in the order it happened, so
-the next manufacturers can be built the same way rather than rediscovered. Korvan and Thalpyr are done; five remain.
+How Graevor and the unbranded stock were written, in the order it happened, so
+the next manufacturers can be built the same way rather than rediscovered. Graevor and Pyrath are done; five remain.
 
 `docs/catalogue.md` is the **rules** — what a module is, what it may grant, what
 a grade is worth. This is the **method**: the sequence, the checks at each step,
 the questions to ask at the end, and the traps that cost real time on the first
 two manufacturers.
 
-One manufacturer is roughly **40 cards across 20-25 parts**. Korvan took a day and
+One manufacturer is roughly **40 cards across 20-25 parts**. Graevor took a day and
 about eight passes, most of them because the checks in step 4 did not exist yet.
 They exist now, so the next one should take fewer.
 
@@ -21,15 +21,15 @@ contract, not decoration**:
 
 | Manufacturer | The line |
 | --- | --- |
-| Korvan Heavy Works | It fires. Every time. |
-| Thalpyr Forge | The line between reactor and weapon is philosophy. |
-| Probate Salvage | Everything is salvage. Even you. |
-| Redline Shipyards | Still flying? Then we did our job. |
-| Cygnet Dynamics | You are never alone. |
-| Verity Ateliers | Made once, made properly. |
-| Calyx Biosystems | Grown, not built. |
+| Graevor Heavy Works | It fires. Every time. |
+| Pyrath Foundry | The line between reactor and weapon is philosophy. |
+| Orvaken Combine | Everything is salvage. Even you. |
+| Velkett Industries | Still flying? Then we did our job. |
+| Halvick Dynamics | You are never alone. |
+| Elitaris Atelier | Made once, made properly. |
+| Vitrene Biosystems | Grown, not built. |
 
-Korvan's line turned out to be **enforceable**: ballistics run cold, ordnance
+Graevor's line turned out to be **enforceable**: ballistics run cold, ordnance
 runs hot, and the card data already told the two apart — ordnance banks the shot
 (`charge_turns`), ballistics fire (`hits`/`salvo`). Four cards were breaking it
 and nobody had noticed, because nothing was looking.
@@ -53,7 +53,7 @@ after; it is the only number that says whether the pass is done.
 In `tkg/scripts/autoload/Database.gd`, as `_module()` calls, grouped by manufacturer.
 All the laws are in `docs/catalogue.md`; the four that shape a pass most are:
 
-- **Every module grants two cards** (§2). Verity grants one.
+- **Every module grants two cards** (§2). Elitaris grants one.
 - **Shape decides the card grades** (§3). 1-2 cells is grade-plus-lower; 3-4
   cells is two at grade. This also decides which parts *may* be a pair.
 - **About one in four parts is a pair** (§5) — two copies of one card, right for
@@ -67,9 +67,9 @@ Every gauge should be reachable at +1, +2, +3 and +4. **A rung nobody can buy is
 a rung that does not exist**, and a player building for an attribute finds that
 out by not finding the part.
 
-**Do not fill a gap with a part from another manufacturer.** Korvan is heavy, slow and loud, so
-its maneuver and stealth rungs were left empty for Redline and Cygnet. Writing a
-nimble Korvan part to complete a table is the Spinal Mount mistake — a
+**Do not fill a gap with a part from another manufacturer.** Graevor is heavy, slow and loud, so
+its maneuver and stealth rungs were left empty for Velkett and Halvick. Writing a
+nimble Graevor part to complete a table is the Spinal Mount mistake — a
 heat-scaling gun on the low-heat manufacturer, which was caught only because a person
 read it and said so.
 
@@ -80,7 +80,7 @@ the yard's problem**, never a manufacturer's.
 
 **A manufacturer with its own hull art declares each picture's part spots** (bow, bridge, guns,
 comm mast, radiators, engines, hold, flank, plating) in `tkg/scripts/data/HullParts.gd`, by eye on
-the sprite (`docs/art/ART_CONTRACT.md`). The Thalpyr rework and every new hull ship with them;
+the sprite (`docs/art/ART_CONTRACT.md`). The Pyrath rework and every new hull ship with them;
 `-- sheet=HullPartsTest` fails until they do.
 
 ## §4 Run the gates
@@ -97,7 +97,7 @@ the sprite (`docs/art/ART_CONTRACT.md`). The Thalpyr rework and every new hull s
     no two effects share one name
     no card is named after a keyword
     no card repeats its own name in its effect
-    Korvan ballistics run cold; only its ordnance runs hot
+    Graevor ballistics run cold; only its ordnance runs hot
     all N parts fit the smallest hold
     art on ground / ink on void, both at 3.0:1
 
@@ -158,10 +158,10 @@ Six questions. All of them are answerable with a script over
 `user://modules.json`; none should be answered by impression.
 
 **Does every card speak the manufacturer's language?** Check the manufacturer's line from §1
-mechanically where you can. Korvan: which attacks cost heat, and do they charge?
+mechanically where you can. Graevor: which attacks cost heat, and do they charge?
 
-**Are the unbranded cards general enough for any frame?** No drones (Cygnet), no
-scrap (Probate), no heat-scaling or brace-from-heat (Thalpyr). Yard stock has
+**Are the unbranded cards general enough for any frame?** No drones (Halvick), no
+scrap (Orvaken), no heat-scaling or brace-from-heat (Pyrath). Yard stock has
 to work on anything.
 
 **Is every gauge covered, at every rung the manufacturer can honestly reach?**
@@ -175,7 +175,7 @@ test and the average will not show it. Five cards failed it and **three were
 worse than a common a player already has** — Ripple Fire dealt 6 where the
 common Slug deals 8.
 
-**Does the flavour sound like the manufacturer?** Korvan is clipped ex-military
+**Does the flavour sound like the manufacturer?** Graevor is clipped ex-military
 surplus and averages 8 words. Three tells that a line has drifted:
 
 - **it explains the mechanic** — the card already says that

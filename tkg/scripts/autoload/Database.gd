@@ -68,19 +68,19 @@ func _seed_manufacturers() -> void:
 	var raw := [
 		# Steel on gunmetal and furnace on soot (Jon, Nov 20, his picks A and A): the two were one orange.
 		# Why: docs/why/Database.md#manufacturer-colour-options
-		[&"korvan", "Korvan Heavy Works", "It fires. Every time.", "#c3cad2", "#2e333a",
+		[&"korvan", "Graevor Heavy Works", "It fires. Every time.", "#c3cad2", "#2e333a",
 			"Cold-running navy guns and hot charge shots."],
-		[&"thalpyr", "Thalpyr Forge", "The line between reactor and weapon is philosophy.", "#ef9f27", "#201404",
+		[&"thalpyr", "Pyrath Foundry", "The line between reactor and weapon is philosophy.", "#ef9f27", "#201404",
 			"Guns hit harder the hotter you run."],
-		[&"probate", "Probate Salvage", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
+		[&"probate", "Orvaken Combine", "Everything is salvage. Even you.", "#86d9a4", "#0e2a1e",
 			"Heavy plate and scrap that pays well."],
-		[&"redline", "Redline Shipyards", "Still flying? Then we did our job.", "#e24b4a", "#1c2127",
+		[&"redline", "Velkett Industries", "Still flying? Then we did our job.", "#e24b4a", "#1c2127",
 			"Stealth parts, refits and contraband."],
-		[&"verity", "Verity Ateliers", "Made once, made properly.", "#8a7340", "#e8e0cc",
+		[&"verity", "Elitaris Atelier", "Made once, made properly.", "#8a7340", "#e8e0cc",
 			"Rare, costly parts made to order."],
-		[&"cygnet", "Cygnet Dynamics", "You are never alone.", "#58c8d8", "#16202e",
+		[&"cygnet", "Halvick Dynamics", "You are never alone.", "#58c8d8", "#16202e",
 			"Drones that fight and intercept for you."],
-		[&"calyx", "Calyx Biosystems", "Grown, not built.", "#3f8f6b", "#e2ece6",
+		[&"calyx", "Vitrene Biosystems", "Grown, not built.", "#3f8f6b", "#e2ece6",
 			"Hulls that repair themselves and cards that change as you play."],
 	]
 	for r in raw:
@@ -108,13 +108,13 @@ const LORE := {
 ## Keyed by id so a missing entry is blank, not a shifted column.
 ## Why: docs/why/Database.md#manufacturer-backstory
 const BACKSTORY := {
-	&"korvan": "Korvan stamps parts to an old navy specification. The navy is gone, and its war ended two hundred years ago, but Korvan kept the jigs. It never designed a weapon of its own. The parts are not clever, and they still work.",
-	&"thalpyr": "Thalpyr is a guild of thermal engineers. They lost an argument about safety margins and left to prove they were right. Their hulls take more heat than their crews can. The company line is that heat is only waste if you fail to aim it.",
-	&"probate": "Probate is nine breaker yards that stopped competing and joined up. It does not prospect, explore or build from raw stock. It follows other people's wrecks and files the claim first. Its hulls are made from ships that once had names.",
-	&"redline": "Redline runs chop shops under a trademark. It registers no serials, honours no warranty, and has never been found at the address on its invoices. It sells speed and parts with no record. How legal that is depends on how closely your inspector looks.",
-	&"verity": "Verity has built fewer than four hundred hulls in two centuries, each made to order and signed. It does not mass produce, discount, or replace what it sold you. It will always repair it, at a price.",
-	&"cygnet": "Cygnet's drone designers solved autonomy forty years ago and have not discussed it since. A Cygnet ship is a hangar with an engine for the swarm to come back to. Pilots say the drones act before they are told. Cygnet has never explained it.",
-	&"calyx": "Calyx is a clinical, corporate biotech firm. Its hulls are grown to a specification, then trimmed, and they heal and adapt. Every contract has a clause about feeding a hull something it was not rated for. No customer has seen what happens.",
+	&"korvan": "Graevor stamps parts to an old navy specification. The navy is gone, and its war ended two hundred years ago, but Graevor kept the jigs. It never designed a weapon of its own. The parts are not clever, and they still work.",
+	&"thalpyr": "Pyrath is a guild of thermal engineers. They lost an argument about safety margins and left to prove they were right. Their hulls take more heat than their crews can. The company line is that heat is only waste if you fail to aim it.",
+	&"probate": "Orvaken is nine breaker yards that stopped competing and joined up. It does not prospect, explore or build from raw stock. It follows other people's wrecks and files the claim first. Its hulls are made from ships that once had names.",
+	&"redline": "Velkett runs chop shops under a trademark. It registers no serials, honours no warranty, and has never been found at the address on its invoices. It sells speed and parts with no record. How legal that is depends on how closely your inspector looks.",
+	&"verity": "Elitaris has built fewer than four hundred hulls in two centuries, each made to order and signed. It does not mass produce, discount, or replace what it sold you. It will always repair it, at a price.",
+	&"cygnet": "Halvick's drone designers solved autonomy forty years ago and have not discussed it since. A Halvick ship is a hangar with an engine for the swarm to come back to. Pilots say the drones act before they are told. Halvick has never explained it.",
+	&"calyx": "Vitrene is a clinical, corporate biotech firm. Its hulls are grown to a specification, then trimmed, and they heal and adapt. Every contract has a clause about feeding a hull something it was not rated for. No customer has seen what happens.",
 }
 
 ## Sixteen cards from three keywords, readable at a glance, not sixteen written sentences.
@@ -390,7 +390,7 @@ func _seed_modules() -> void:
 		[{name = "Fire Director", energy = 0, heat = 3, lock_on = 5, energy_gain = 1}, &"range"])
 
 	# --- Thalpyr: heat as ammunition
-	_module(&"plasma", "Thalpyr Plasma Lance", &"thalpyr", W, C1,
+	_module(&"plasma", "Pyrath Plasma Lance", &"thalpyr", W, C1,
 		"Fires a jet of burning gas.",
 		[{name = "Plasma Lance", energy = 1, heat = 3, damage = 2, hits = 2, heat_scale = 3, copies = 2}])
 	_module(&"ventcan", "Thermal Purge Cannon", &"thalpyr", W, C2,
@@ -402,13 +402,13 @@ func _seed_modules() -> void:
 		# second is the same trade at half size, Thalpyr's own verb, so its own card.
 		[{name = "Overdrive", energy = 0, heat = 4, energy_gain = 2},
 			{name = "Open the Throttle", energy = 0, heat = 2, energy_gain = 1}])
-	_module(&"shroud", "Thalpyr Heat Shroud", &"thalpyr", S, C2,
+	_module(&"shroud", "Pyrath Heat Shroud", &"thalpyr", S, C2,
 		"A skin that hardens as it warms.",
 		# ONE AND ONE. A plain Thalpyr plate would be Bolt On in Thalpyr colours, so
 		# it is Bolt On (catalogue §6, Jon, Oct 15).
 		[{name = "Shroud", energy = 1, brace_from_heat = true}, &"brace"])
 	## Thalpyr had no utility, so no kit. Korvan's servo read hot: a better mark paid in heat.
-	_module(&"flare", "Thalpyr Flare Rack", &"thalpyr", U, C1,
+	_module(&"flare", "Pyrath Flare Rack", &"thalpyr", U, C1,
 		"Burning charges that light up a target.",
 		[{name = "Flare", energy = 1, heat = 2, lock_on = 6}, &"range"])
 
@@ -516,12 +516,12 @@ func _seed_modules() -> void:
 	_module(&"ghost", "Ghost Drive", &"redline", U, C2,
 		"Hides the ship's signal for a moment.",
 		[{name = "Slip", energy = 1, negate_next = true, copies = 1}])
-	_module(&"needle", "Redline Needle Gun", &"redline", W, C1,
+	_module(&"needle", "Velkett Needle Gun", &"redline", W, C1,
 		"A small weapon with the serial filed off.",
 		[{name = "Needle", energy = 1, damage = 6, draw = 1, copies = 2}])
 
 	# --- Cygnet: drones
-	_module(&"dronebay", "Cygnet Drone Bay", &"cygnet", W, C1,
+	_module(&"dronebay", "Halvick Drone Bay", &"cygnet", W, C1,
 		"Launches small attack craft that fly themselves.",
 		[{name = "Sortie", energy = 1, drone_damage = 3, copies = 2}])
 	_module(&"wasp", "Shield Wasp Cradle", &"cygnet", S, C1,
@@ -533,7 +533,7 @@ func _seed_modules() -> void:
 
 	# --- Verity: precision
 	# Issued weapon hits harder per card: Verity grants one fewer card, so it is the only copy.
-	_module(&"markone", "Verity Mark I", &"verity", W, C0,
+	_module(&"markone", "Elitaris Mark I", &"verity", W, C0,
 		"The ateliers' cheapest gun.",
 		[{name = "Sidearm", energy = 1, damage = 7, copies = 2}])
 	_module(&"rail", "Aurelian Rail", &"verity", W, C2,
@@ -544,7 +544,7 @@ func _seed_modules() -> void:
 		## Draw three, throw one: a filter, so it is not the same card as Redline's Jury-Rig.
 		## Why: docs/why/Database.md#verity-cards
 		[{name = "Foresight", energy = 0, draw = 3, discard = 1, copies = 2}])
-	_module(&"verity", "Verity Deflector", &"verity", S, C3,
+	_module(&"verity", "Elitaris Deflector", &"verity", S, C3,
 		"A field that pushes shots aside.",
 		[{name = "Deflect", energy = 1, block = 12, copies = 2}])
 
@@ -555,13 +555,13 @@ func _seed_modules() -> void:
 	## Trimmed from 5/heal 2: sustain made Calyx the strongest of seven at every weight.
 	## The old death figures were re-measured 2026-10-17: use the current ones.
 	## Why: docs/why/Database.md#calyx-balance
-	_module(&"barb", "Calyx Barb", &"calyx", W, C0,
+	_module(&"barb", "Vitrene Barb", &"calyx", W, C0,
 		"A grown spike that feeds as it cuts.",
 		[{name = "Barb", energy = 1, damage = 4, heal = 1, copies = 2}])
 	_module(&"nodule", "Adaptive Nodule", &"calyx", W, C2,
 		"A grown lump that learns how you fight.",
 		[{name = "Adapt", energy = 1, damage = 5, adapt = 2, copies = 2}])
-	_module(&"sporevent", "Calyx Spore Vent", &"calyx", U, C2,
+	_module(&"sporevent", "Vitrene Spore Vent", &"calyx", U, C2,
 		"Grown coolant from a living hull.",
 		[{name = "Bloom", energy = 0, vent = 6, heal = 3, copies = 1}])
 
@@ -2051,7 +2051,7 @@ func _seed_enemies() -> void:
 		{name = "Barrage", text = "Deal 5 × 3", damage = 5, hits = 3},
 		{name = "Harden", text = "Gain 4 block", block = 4},
 	], [])
-	_enemy(&"sentinel", "Probate Sentinel", "corporate security", 232, 8, 42, &"hulk", [
+	_enemy(&"sentinel", "Orvaken Sentinel", "corporate security", 232, 8, 42, &"hulk", [
 		{name = "Lock Plates", text = "Gain 5 block", block = 5},
 		{name = "Pulse", text = "Deal 11", damage = 11},
 		{name = "Sweep", text = "Deal 4 × 3", damage = 4, hits = 3},

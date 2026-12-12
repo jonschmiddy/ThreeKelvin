@@ -443,7 +443,7 @@ static func _voice(manufacturer: StringName, kind: ContractData.Kind, place: Str
 const _LINES := {
 	&"korvan": {
 		ContractData.Kind.FETCH: [
-			"Bring back the Korvan mount a crew left at {PLACE}.",
+			"Bring back the Graevor mount a crew left at {PLACE}.",
 			"Pick up the part our inventory lists at {PLACE}.",
 		],
 		ContractData.Kind.HUNT: [
@@ -451,12 +451,12 @@ const _LINES := {
 			"Destroy the contact at {PLACE}.",
 		],
 		ContractData.Kind.HEAT: [
-			"Bring {N} heat to any Korvan yard.",
+			"Bring {N} heat to any Graevor yard.",
 		],
 	},
 	&"thalpyr": {
 		ContractData.Kind.FETCH: [
-			"A Forge part has gone cold at {PLACE}, and we want it back.",
+			"A Pyrath part has gone cold at {PLACE}, and we want it back.",
 			"Someone left good hardware at {PLACE}.",
 		],
 		ContractData.Kind.HUNT: [
@@ -464,20 +464,20 @@ const _LINES := {
 			"Burn the contact at {PLACE}.",
 		],
 		ContractData.Kind.HEAT: [
-			"Arrive at any Forge yard with {N} heat still on the hull.",
+			"Arrive at any Pyrath yard with {N} heat still on the hull.",
 		],
 	},
 	&"probate": {
 		ContractData.Kind.FETCH: [
-			"Probate has a claim on what is at {PLACE}.",
-			"Bring back Probate's item from {PLACE}.",
+			"Orvaken has a claim on what is at {PLACE}.",
+			"Bring back Orvaken's item from {PLACE}.",
 		],
 		ContractData.Kind.HUNT: [
-			"A hostile is sitting on a Probate claim at {PLACE}.",
+			"A hostile is sitting on an Orvaken claim at {PLACE}.",
 			"Disable the contact at {PLACE} so it can be salvaged.",
 		],
 		ContractData.Kind.HEAT: [
-			"Deliver {N} heat to any Probate yard, paid by weight.",
+			"Deliver {N} heat to any Orvaken yard, paid by weight.",
 		],
 	},
 	&"redline": {
@@ -514,7 +514,7 @@ const _LINES := {
 			"The contact at {PLACE} is destroying our units.",
 		],
 		ContractData.Kind.HEAT: [
-			"Deliver {N} heat to any Cygnet yard.",
+			"Deliver {N} heat to any Halvick yard.",
 		],
 	},
 	&"calyx": {
@@ -526,7 +526,7 @@ const _LINES := {
 			"Something at {PLACE} is eating our samples.",
 		],
 		ContractData.Kind.HEAT: [
-			"Deliver {N} heat to any Calyx yard.",
+			"Deliver {N} heat to any Vitrene yard.",
 		],
 	},
 }

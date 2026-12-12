@@ -584,8 +584,8 @@ func _own_says(lv: String, sale: YardSaleView) -> void:
 	var head := box.get_child(0) as HBoxContainer if box.get_child_count() > 0 else null
 	var row := box.get_child(1) as HBoxContainer if box.get_child_count() > 1 else null
 	var got := [(row.get_child(0) as Label).text, (row.get_child(1) as Label).text] if row != null else []
-	h._ok("%s: the first perk is HOLD FIRE from KORVAN HULL (%s)" % [lv, got], sale.hull.perk_id == &"hold_fire"
-		and got == ["HOLD FIRE", "KORVAN HULL"])
+	h._ok("%s: the first perk is HOLD FIRE from GRAEVOR HULL (%s)" % [lv, got], sale.hull.perk_id == &"hold_fire"
+		and got == ["HOLD FIRE", "GRAEVOR HULL"])
 	h._ok("%s: the COMES WITH IT line holds its words alone (%d)" % [lv, head.get_child_count() if head != null else -1],
 		head != null and head.get_child_count() == 1 and (head.get_child(0) as Label).text == "COMES WITH IT")
 

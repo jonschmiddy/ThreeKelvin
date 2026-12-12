@@ -381,11 +381,11 @@ func _hud() -> void:
 		and icon.tooltip_text.begins_with("SCRAP 6 / %d" % ScrapPile.SMALL_CAP))
 	var want_small := "SCRAP 7 / %d
 A small bin of scrap.
-Probate ships patch their hull with scrap. The max stack size is %d." % [ScrapPile.SMALL_CAP, ScrapPile.SMALL_CAP]
+Orvaken ships patch their hull with scrap. The max stack size is %d." % [ScrapPile.SMALL_CAP, ScrapPile.SMALL_CAP]
 	var want_big := "SCRAP 35 / %d
 A large bin of scrap.
-Probate ships patch their hull with scrap. The max stack size is %d." % [ScrapPile.BIG_CAP, ScrapPile.BIG_CAP]
-	h._ok("Jon's words, small and big (Dec 2)", ScrapIcon.tip_text(ScrapPile.of(7)) == Widgets.tip(want_small)
+Orvaken ships patch their hull with scrap. The max stack size is %d." % [ScrapPile.BIG_CAP, ScrapPile.BIG_CAP]
+	h._ok("Jon's words, small and big (Dec 2; Orvaken since Dec 11)", ScrapIcon.tip_text(ScrapPile.of(7)) == Widgets.tip(want_small)
 		and ScrapIcon.tip_text(ScrapPile.of(35, true)) == Widgets.tip(want_big))
 	var card := MaterialIcon.tip_for(ScrapPile.of(7)) as Label
 	h._ok("the cutaway's card says the same", card != null and card.text == ScrapIcon.tip_text(ScrapPile.of(7)))

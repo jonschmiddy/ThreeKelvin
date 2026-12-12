@@ -153,20 +153,20 @@ SAVE MY LOGS for reports.
 
 ## Known issues
 
-- **Only Korvan, Thalpyr and unbranded parts drop** (`Database.ACTIVE_MANUFACTURERS`),
-  and Thalpyr's only once a Korvan win has unlocked it (`LootGen.can_appear`; a
+- **Only Graevor, Pyrath and unbranded parts drop** (`Database.ACTIVE_MANUFACTURERS`),
+  and Pyrath's only once a Graevor win has unlocked it (`LootGen.can_appear`; a
   locked manufacturer's parts and hulls appear nowhere). The other five
   manufacturers can be unlocked and flown, but have 4 to 7 parts each and use
-  Korvan's hull art.
+  Graevor's hull art.
 - **Set bonuses are gone** (Jon, Dec 7). Each manufacturer's bonus is its hulls'
-  own perk: Korvan's Hold Fire, Thalpyr's Meltdown, Probate's Hoard; the other four
+  own perk: Graevor's Hold Fire, Pyrath's Meltdown, Orvaken's Hoard; the other four
   have none yet.
 - **A fight is not saved.** Quitting mid-fight starts the fight again on CONTINUE.
 - **`-- sheet=FieldEdgeTest`** reports a step of about 2.7 levels at the chart's
   bottom edge inside a cloud. It is not in the gate.
 - **`-- charttest` can crash on a machine short of memory.** Rerun it with other
   programs closed before reading a crash as a bug.
-- **Korvan heavy wins with the human pilot** (`-- sim human`) fell from 38% to 23%
+- **Graevor heavy wins with the human pilot** (`-- sim human`) fell from 38% to 23%
   between Oct 17 and Oct 18, from merges that did not touch fuel. Flagged, not yet
   re-measured.
 - **`art/tools/boxes.py` is broken** (its header says why). Do not run it.
@@ -207,7 +207,7 @@ tags. `git show archive/<name>` says what each was.
    one ring per jump, deep loot, and a harder Custodian. See `CHANGELOG.md`.
 4. **0.4.1-alpha.1** (built Oct 22 night): event quests and a COMPLETED section in QUESTS, R
    turns materials, a co-op claim fix. **0.4.2-alpha.1** (built Oct 23): the hull-swap softlock fixed and stuck saves
-   mended, Thalpyr unlocking after a win in another hull, A.S.H. no longer repeating and a COMMS
+   mended, Pyrath unlocking after a win in another hull, A.S.H. no longer repeating and a COMMS
    log, weapons only on the ship, higher-grade loot giving its pips, full ships staying full,
    lock-on stacking. **Next:** the friends' playtest of 0.4.2-alpha.1 (Oct 23), on HOST PARTY. Each fix lands with
    its line in `changes/`, then cut the version: `tools/dev/cut_changelog.py`, `config/version`

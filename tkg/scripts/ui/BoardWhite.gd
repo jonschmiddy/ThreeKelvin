@@ -171,7 +171,7 @@ const MORE := [
 	{"k": "list", "t": "SNACK ORDER", "it": ["JO - NOODLES", "MAX - NOODLES", "REN - SOUP", "TIK - ALL OF IT"], "x": [3], "m": "strike", "c": BLUE, "ic": BLACK, "xc": RED},
 	{"k": "list", "t": "BEFORE YOU DOCK", "it": ["VENT HEAT", "CHECK SEALS", "WAVE AT DOCK 3"], "x": [0, 1], "m": "box", "c": GREEN, "ic": BLACK, "xc": GREEN},
 	{"k": "list", "t": "FREE!", "it": ["BOX OF CABLES", "ONE SOCK", "OLD BUNK", "ADVICE"], "x": [2], "m": "dash", "c": GREEN, "ic": BLACK, "xc": BLUE},
-	{"k": "list", "t": "SPARE PARTS", "it": ["THALPYR COIL", "CYGNET EYE", "3 BOLTS", "GLUE"], "x": [1], "m": "box", "c": BLACK, "ic": BLUE, "xc": RED},
+	{"k": "list", "t": "SPARE PARTS", "it": ["PYRATH COIL", "HALVICK EYE", "3 BOLTS", "GLUE"], "x": [1], "m": "box", "c": BLACK, "ic": BLUE, "xc": RED},
 	{"k": "list", "t": "PARTY", "it": ["CUPS", "MUSIC", "SNACKS", "NO WELDING"], "x": [0, 1], "m": "tick", "c": RED, "ic": BLUE, "xc": GREEN},
 	{"k": "list", "t": "TOP SECRET", "it": ["NOTHING", "TO SEE", "HERE"], "x": [], "m": "num", "c": RED, "ic": BLACK},
 	{"k": "list", "t": "RAFFLE PRIZES", "it": ["HOT SHOWER", "BUNK BY THE VENT", "TIK'S HAT", "1 DAY OFF"], "x": [0], "m": "num", "c": BLUE, "ic": GREEN, "xc": RED},

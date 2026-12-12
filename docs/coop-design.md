@@ -228,7 +228,7 @@ This is the dial for together-or-apart, and it is continuous rather than a vote.
 
 At four ships the summed signature is the point. A full party flying nose to tail is the loudest object in the sector.
 
-**Chassis choice is the party role, and no new stats are needed.** `HullData` already carries signed `sensors` and `stealth`, and its own header notes Thalpyr runs negative on stealth because a ship that hot cannot hide. Redline light hulls see far, run cold and scout. Korvan heavy hulls are loud and half blind and hold the line. Weight class becomes party composition for free.
+**Chassis choice is the party role, and no new stats are needed.** `HullData` already carries signed `sensors` and `stealth`, and its own header notes Pyrath runs negative on stealth because a ship that hot cannot hide. Velkett light hulls see far, run cold and scout. Graevor heavy hulls are loud and half blind and hold the line. Weight class becomes party composition for free.
 
 ### ~~Two doors on every contact~~ — REJECTED
 
@@ -377,7 +377,7 @@ Do not guard the wreck with an enemy. That makes it a taxi fare.
 
 A dead ship is cold, and in this universe cold is invisible. The wreck is safe precisely because it is dead. **You are the problem.** You arrive hot and you light it up.
 
-So the approach carries a heat ceiling. Arriving cold means no fights on the way in, and venting before arrival at the cost of turns and cards. Heavy hulls dissipate badly, so a Korvan rescue is genuinely hard and a Redline rescue is what that chassis is for. A new encounter type, built from the game's core mechanic, needing no new enemy art.
+So the approach carries a heat ceiling. Arriving cold means no fights on the way in, and venting before arrival at the cost of turns and cards. Heavy hulls dissipate badly, so a Graevor rescue is genuinely hard and a Velkett rescue is what that chassis is for. A new encounter type, built from the game's core mechanic, needing no new enemy art.
 
 ### The hold is the limit, and that is the scene
 
