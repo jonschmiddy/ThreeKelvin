@@ -49,8 +49,26 @@ var lit_elsewhere := false
 var _over: HoldItem = null
 var _why: String = ""
 
+## Two takes on showing where a carried thing goes (Jon, Dec 12), off by default: `-- tillcue=A`
+## a dim breathing edge, `B` a tag over the till. Why: docs/why/TradeCounter.md#till-cue
+static var cue := _cue_arg()
+## Take A's breath (s) and its edge's alpha at the bottom and top of it; over the desk it is full.
+const BREATH_S := 1.8
+const CUE_LO := 0.22
+const CUE_HI := 0.6
+## Picked up anywhere, something this till will take; since `_armed_at` on the game's clock.
+var _armed := false
+var _armed_at := 0.0
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+static func _cue_arg() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a == "tillcue=A" or a == "tillcue=B":
+			return a.substr(8)
+	return ""
 
 
 ## Static and public so screens quote the same number; a price belongs to the place.
@@ -103,6 +121,29 @@ func _accepts(from: StringName) -> bool:
 	return from == FROM_SHELF if side == Side.CHARGES else from != FROM_SHELF
 
 
+## Whether dropping this drag's payload here would go through: from the right side, not refused.
+func takes(data: Variant) -> bool:
+	if typeof(data) != TYPE_DICTIONARY or not (data as Dictionary).has("module"):
+		return false
+	var m: HoldItem = (data as Dictionary).module
+	return m != null and _accepts(StringName((data as Dictionary).get("origin", &""))) \
+		and refusal(side, m) == ""
+
+
+## What the cue shows now: "edge" (take A, until the thing is over the desk), "tag" (take B) or "".
+func cue_showing() -> String:
+	if not _armed or not is_visible_in_tree():
+		return ""
+	if cue == "B":
+		return "tag"
+	return "edge" if _over == null else ""
+
+
+## The tag's words: what dropping does here, in the fewest.
+func cue_words() -> String:
+	return "DROP TO BUY" if side == Side.CHARGES else "DROP TO SELL"
+
+
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 	if typeof(data) != TYPE_DICTIONARY or not (data as Dictionary).has("module"):
 		return false
@@ -127,13 +168,10 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
-	var m: HoldItem = (data as Dictionary).module
-	var ok := m != null and _at.y >= _desk_top() \
-		and _accepts(StringName((data as Dictionary).get("origin", &""))) \
-		and refusal(side, m) == ""
+	var ok := _at.y >= _desk_top() and takes(data)
 	_clear()
 	if ok:
-		took.emit(m)
+		took.emit((data as Dictionary).module)
 
 
 ## Where the desk's top surface is. Everything above it is the room.
@@ -144,9 +182,17 @@ func _desk_top() -> float:
 
 
 func _notification(what: int) -> void:
+	# Every control hears a drag begin, wherever it starts: the cue arms off the payload, once.
+	if what == NOTIFICATION_DRAG_BEGIN and cue != "":
+		_armed = is_visible_in_tree() and takes(get_viewport().gui_get_drag_data())
+		_armed_at = GameClock.now()
+		queue_redraw()
 	# Cleared on exit and on any drag end, or a stale quote stays for a thing no longer moving.
 	if what == NOTIFICATION_MOUSE_EXIT or what == NOTIFICATION_DRAG_END:
 		_clear()
+	if what == NOTIFICATION_DRAG_END and _armed:
+		_armed = false
+		queue_redraw()
 
 
 func _clear() -> void:
@@ -276,11 +322,7 @@ func _draw() -> void:
 	# The lit edge is the hit box; an edge, not a wash, so the held object stays visible.
 	# Why: docs/why/TradeCounter.md#drawn-counter
 	if carrying:
-		var ink2 := LIVE if ok else UITheme.LEAVE
-		draw_rect(Rect2(0.0, dy, w, 2.0), ink2)
-		draw_rect(Rect2(0.0, h - 2.0, w, 2.0), ink2)
-		draw_rect(Rect2(0.0, dy, 2.0, h - dy), ink2)
-		draw_rect(Rect2(w - 2.0, dy, 2.0, h - dy), ink2)
+		_edge(self, Rect2(0.0, dy, w, h - dy), LIVE if ok else UITheme.LEAVE)
 
 
 ## The authored counter, with only the live parts drawn over it: the price on
@@ -305,16 +347,12 @@ func _draw_art(w: float, dy: float, carrying: bool, ok: bool) -> void:
 		win.position.y + 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		UITheme.FS_SMALL, ink)
 	if carrying:
-		var desk := Rect2(ax, dy, aw, DESK_H)
-		var ink2 := LIVE if ok else UITheme.LEAVE
-		draw_rect(Rect2(desk.position.x, desk.position.y, desk.size.x, 2.0), ink2)
-		draw_rect(Rect2(desk.position.x, desk.end.y - 2.0, desk.size.x, 2.0), ink2)
-		draw_rect(Rect2(desk.position.x, desk.position.y, 2.0, desk.size.y), ink2)
-		draw_rect(Rect2(desk.end.x - 2.0, desk.position.y, 2.0, desk.size.y), ink2)
+		_edge(self, Rect2(ax, dy, aw, DESK_H), LIVE if ok else UITheme.LEAVE)
 
 
 ## While something is held over it: the price on a small screen, edge green for yes, red for no.
 func _paint_quote(c: CanvasItem, at: Vector2) -> void:
+	_paint_cue(c, at)
 	if _over == null:
 		return
 	var ok := _why == ""
@@ -328,7 +366,25 @@ func _paint_quote(c: CanvasItem, at: Vector2) -> void:
 	c.draw_rect(box, EDGE, false, 1.0)
 	c.draw_string(f, box.position + Vector2(6.0, 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		UITheme.FS_SMALL, ink)
-	var r := Rect2(at, size)
+	_edge(c, Rect2(at, size), ink)
+
+
+## Take A's breathing edge, or take B's tag hung over the till with its arrow down at it.
+## Why: docs/why/TradeCounter.md#till-cue
+func _paint_cue(c: CanvasItem, at: Vector2) -> void:
+	var what := cue_showing()
+	if what == "edge":
+		var k := 0.5 - 0.5 * cos(TAU * (GameClock.now() - _armed_at) / BREATH_S)
+		_edge(c, Rect2(at, size), Color(LIVE, lerpf(CUE_LO, CUE_HI, k)))
+	elif what == "tag":
+		var ls := [[cue_words(), UITheme.ICE]]
+		var box := HoloTag.measure(ls)
+		var r := Rect2(at + Vector2(floorf((size.x - box.x) * 0.5), -box.y - float(HoloTag.GAP)), box)
+		HoloTag.draw_tag(c, r, ls, 1.0, 1, minf(GameClock.now() - _armed_at, HoloTag.OPEN))
+
+
+## The lit edge, two pixels inside `r`: the hit box drawn.
+static func _edge(c: CanvasItem, r: Rect2, ink: Color) -> void:
 	c.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 2.0), ink)
 	c.draw_rect(Rect2(r.position.x, r.end.y - 2.0, r.size.x, 2.0), ink)
 	c.draw_rect(Rect2(r.position.x, r.position.y, 2.0, r.size.y), ink)
