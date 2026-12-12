@@ -414,3 +414,35 @@ counts its map as opened (`Router._on_run_started`), as resuming is not
 arriving. LOCATION held wins: it is the player's own "every arrival zooms
 onto your ship".
 ```
+
+## Grid
+
+Above `func _grid_sky(delta: float) -> void:`, and in `map_fabric.gdshader` and `SkyWeather`'s `RIPPLE_H`:
+
+```text
+THE MAP'S GRID BREATHES (Jon, Dec 10-11, picked over fourteen takes). The
+grid had gone faint on the new sky's clouds: the field's key lets the field
+through wherever the map's picture is near black, and most of a line was that
+faint, so over a cloud the line vanished. Now each line is written over the
+sky the key will show there (`map_keysafe.gdshaderinc`), so it reads on a
+cloud as on the void, and it draws at every zoom, the opening view too.
+
+How it moves, in the order Jon picked it:
+- I's glow: "I like this a lot. It's really slick and dynamic", but the rings
+  pulsing out of the sun and worlds were "weird", so no rings.
+- M's breath: the whole sheet swells and fades together once every 7 s
+  (0.03 to 0.2), on an eased curve so it has no edge and no flash.
+- The wave: M's film had caught the sky's rare gravitational wave, and Jon
+  kept it ("It's perfect, but keep the rare wave... It's kinda slick. Maybe
+  once every 15 seconds or so?", then "Just a subtle ripple"). So the grid
+  rolls its own ripple (`SkyWeather._step_ripple`) on a clock apart from the
+  weather's slots, so no other event comes more often. One starts every 10 to
+  20 s, never before the last has crossed the sheet. The first starts 1 to 4 s
+  after the map opens, so it crosses the sun within about 10 s and a player
+  meets one early. It is half the old height (0.6 plane units, was 1.2); its
+  chirp and speed are as before. The slots' rare `gwave` still comes as often
+  as before, at this same lower height; while it is live the grid's own waits.
+  With reduced motion there is none.
+
+The grid still thins away as the zoom ladder nears LOCAL (the item's fade).
+```

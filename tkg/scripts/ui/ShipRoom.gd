@@ -35,6 +35,9 @@ var atmos: RoomAtmos = null
 
 ## How many rooms have been built: once a room change, never a pick (`YardPerfTest`).
 static var builds := 0
+## Each walker drawn, [look, its left column on the frame, its feet row], kept only while `tracing` (`YardWalkTest`).
+static var walk_trace: Array[Array] = []
+static var tracing := false
 
 var _mat_room: ShaderMaterial
 var _mat_thing: ShaderMaterial
@@ -135,12 +138,10 @@ static func is_kept(room_id: StringName) -> bool:
 	return _kept.has("%s|%s|%s" % [room_id, DisplaySettings.graphics_low, RoomAtmosDials.on()])
 
 
-## Every node a room shows outside its own two layers (its air's twins of the pick light), with them.
-## Only live ones: when the game closes, the layers that were on the screen are freed before the keeper asks.
+## The room's two layers. Only live ones: when the game closes, the layers that were on the screen are freed
+## before the keeper asks.
 func nodes() -> Array[CanvasItem]:
 	var all: Array = [under, above]
-	if is_instance_valid(atmos):
-		all.append_array([atmos.ghost_lit, atmos.ghost_wake])
 	var out: Array[CanvasItem] = []
 	for n: Variant in all:
 		if is_instance_valid(n):
@@ -298,14 +299,86 @@ func post_image() -> Image:
 ## The hulls (or tarps) and their posts are placed: the posts' contact shadows go down.
 func placed(s: Array) -> void:
 	sets = s
-	_shadows.texture = ImageTexture.create_from_image(contact_shadows(s))
+	var key := sets_key(s)
+	var tex: Texture2D = _kept_shadows.get(key) if key != "" else null
+	if tex == null:
+		tex = ImageTexture.create_from_image(contact_shadows(s))
+		if key != "":
+			if _kept_shadows.size() >= 24:
+				_kept_shadows.clear()
+			_kept_shadows[key] = tex
+	_shadows.texture = tex
 	_placed()
+	for st: Variant in s:
+		var v := (st as YardStandSet).view() if st is YardStandSet else null
+		if v != null:
+			v.set_meta(&"rest_rows", v.get_instance_shader_parameter(&"rows"))
 	if atmos != null:
 		atmos.placed(s)
 
 
+## A hull off its posts takes its own grade up with it: the rows its light is graded over (top to foot) move
+## `off` from where it stood (its lift and the screen's shake), so no edge of that grade stays in the room for it
+## to rise through. Why: docs/why/ShipRoom.md#the-grade-rises-with-the-hull
+func hull_moved(s: YardStandSet, off: Vector2) -> void:
+	var v := s.view()
+	if v == null:
+		return
+	var o := off.round()
+	var r: Variant = v.get_meta(&"rest_rows", null)
+	if r is Vector2:
+		v.set_instance_shader_parameter(&"rows", (r as Vector2) + Vector2(o.y, o.y))
+	_rows_moved(s, o)
+
+
+## A room whose hull light keeps more than `rows` where the hull stood moves it `off` (whole px) too.
+func _rows_moved(_s: YardStandSet, _off: Vector2) -> void:
+	pass
+
+
+## The rows a hull's light is graded over now (top, foot), as its room's shader reads them.
+func hull_rows(s: YardStandSet) -> Vector2:
+	var v := s.view()
+	var r: Variant = v.get_instance_shader_parameter(&"rows") if v != null else null
+	return r if r is Vector2 else Vector2(-1, -1)
+
+
 func _placed() -> void:
 	pass
+
+
+## Sets stood off the screen (`YardFront.warm_step`): their placing worked out and kept, so `placed` with the same
+## sets finds it. Why: docs/why/ShipRoom.md#stood-once
+func warm(s: Array) -> void:
+	var key := sets_key(s)
+	if key == "":
+		return
+	if not _kept_shadows.has(key):
+		if _kept_shadows.size() >= 24:
+			_kept_shadows.clear()
+		_kept_shadows[key] = ImageTexture.create_from_image(contact_shadows(s))
+	_warm(s, key)
+
+
+## A room's own placing for `warm`.
+func _warm(_s: Array, _key: String) -> void:
+	pass
+
+
+## The posts' contact shadows by the sets that stood them (`sets_key`), kept for the session.
+static var _kept_shadows: Dictionary[String, Texture2D] = {}
+
+
+## The sets as stood (`YardStandSet.stood`), one key: empty when one is not a hull worked out so (a tarp), whose
+## room then works its placing out again. Why: docs/why/ShipRoom.md#stood-once
+static func sets_key(s: Array) -> String:
+	var keys := PackedStringArray()
+	for st: Variant in s:
+		var set := st as YardStandSet
+		if set == null or set.stood == null:
+			return ""
+		keys.append("%d:%s" % [set.weight, set.stood.key])
+	return "#".join(keys)
 
 
 func tick(dt: float) -> void:

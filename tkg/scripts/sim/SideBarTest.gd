@@ -495,6 +495,29 @@ func _toolbar_rows() -> void:
 		and is_equal_approx(mr.size.y, float(StarchartScreen.BAR_H)))
 	_ok("its danger pips are the chart's blocks (%d of %s; the chart's %s)" % [m_pips, m_pip, c_pip],
 		m_pips == MapGen.DANGER_MAX and m_pip == c_pip)
+	# THE BAND AND LOCAL REGION BACK ON THE SCREEN, out of VIEW (Jon, Dec 10: "I want it above
+	# the scale bar", "I want the bottom panel there")
+	var ch := c._chart.get_global_rect()
+	var rb := c._region_btn.get_global_rect()
+	_ok("the chart's KEY band under the chart, and LOCAL REGION over its scale bar, neither in VIEW (band %s, LOCAL REGION %s)" % [
+			c._key_band.get_global_rect() if c._key_band != null else Rect2(), rb],
+		c._key_band != null and c._key_band.get_global_rect().position.y >= ch.end.y
+		and c._region_btn.get_parent() == c._chart and ch.encloses(rb)
+		and rb.end.y <= ch.end.y - MapChart.BAR_PAD - MapChart.BAR_LABEL_H + 0.5
+		and not c.view_menu.drop.is_ancestor_of(c._region_btn) and not c.view_menu.drop.is_ancestor_of(c._key_row))
+	var r0 := c._region_btn.text
+	c._region_btn.pressed.emit()
+	await Harness.frames(_tree, 2)
+	_ok("and a press on it ticks it (\"%s\" -> \"%s\")" % [r0, c._region_btn.text], r0 != c._region_btn.text
+		and c._region_btn.text.contains(StarchartScreen.REGION_LABEL))
+	c._region_btn.pressed.emit()
+	await Harness.frames(_tree, 2)
+	Router.show_system()
+	await Harness.frames(_tree, 6)
+	m = Router.current as SystemMapScreen
+	_ok("the map's KEY band under the map, not in VIEW (%s)" % (m._key_band.get_global_rect() if m._key_band != null else Rect2()),
+		m._key_band != null and m._key_band.get_global_rect().position.y >= m._frame.get_global_rect().end.y
+		and not m.view_menu.drop.is_ancestor_of(m._key_row))
 	Router.show_system()
 	await Harness.frames(_tree, 6)
 	m = Router.current as SystemMapScreen

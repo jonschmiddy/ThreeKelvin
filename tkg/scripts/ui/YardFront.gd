@@ -42,7 +42,6 @@ var _fall: TextureRect
 var _vignette: ColorRect
 var _blur: ColorRect
 var _blur_mat: ShaderMaterial
-var _ghost: Ghost
 var _k: float = 0.0
 var _sharp_set: YardStandSet = null
 ## LAUNCH's heavy lift (`ShipLift`, Jon's L1) under way, its clock and what it calls when the hull is gone.
@@ -106,10 +105,6 @@ func setup() -> void:
 	_blur.material = _blur_mat
 	_blur.visible = false
 	add_child(_blur)
-	_ghost = Ghost.new()
-	_ghost.size = Vector2(W, H)
-	_ghost.visible = false
-	add_child(_ghost)
 	ready_hall = true
 
 
@@ -143,14 +138,13 @@ func show_set(m: StringName, open: bool, tier: int = 0) -> void:
 	var widths := {}
 	if open:
 		for w: HullData.Weight in sets:
-			var sp: Texture2D = (DB.hull_for(m, w) as HullData).sprite
-			widths[w] = sp.get_image().get_used_rect().size.x if sp != null else 0
+			widths[w] = _ink_width((DB.hull_for(m, w) as HullData).sprite)
 	room.centres = ShipRoom.berths(widths)
 	for w: HullData.Weight in sets:
 		var hull: HullData = DB.at_tier(DB.hull_for(m, w), tier) if open else null
 		var kit: Array[ModuleData] = []
 		if open:
-			kit = YardMounts.kit_for(m, w, tier)
+			kit = _kit(m, w, tier)
 		(sets[w] as YardStandSet).setup(room, w, hull, kit, m)
 	if locked:
 		for w: HullData.Weight in sets:
@@ -158,7 +152,82 @@ func show_set(m: StringName, open: bool, tier: int = 0) -> void:
 	room.placed(sets.values())
 	cloth.attach(room)
 	if _sharp_set != null:
-		_ghost.set_source(_sharp_set)
+		_keep_sharp(_sharp_set)
+
+
+## Each chassis's launch kit, worked out once a hall (a grade chip asked for three again on every click).
+## Why: docs/why/ShipRoom.md#stood-once
+var _kits: Dictionary[String, Array] = {}
+## A hull picture's ink width, read once (its pixels come back from the renderer).
+static var _widths: Dictionary[Texture2D, int] = {}
+
+
+func _kit(m: StringName, w: HullData.Weight, tier: int) -> Array[ModuleData]:
+	var k := "%s|%d|%d" % [m, w, tier]
+	if not _kits.has(k):
+		_kits[k] = YardMounts.kit_for(m, w, tier)
+	var out: Array[ModuleData] = []
+	out.assign(_kits[k])
+	return out
+
+
+static func _ink_width(sp: Texture2D) -> int:
+	if sp == null:
+		return 0
+	if not _widths.has(sp):
+		_widths[sp] = sp.get_image().get_used_rect().size.x
+	return _widths[sp]
+
+
+## Developer mode's grade chips: the shown banner's other grades stood off the screen while the hall idles, a hull
+## a step and the room's placing the step after (`ChassisSelect._process` spaces the steps), so a chip's first click finds them kept (`YardStandSet.stood`,
+## `ShipRoom.warm`). Stood on the click, they cost that frame 40 to 90 ms (Jon, Dec 10). Only a grade whose three
+## pictures are baked is stood; true when a frame's step was taken. Why: docs/why/ShipRoom.md#stood-once
+func warm_step(tiers: Array[int]) -> bool:
+	if not ready_hall or locked or room == null:
+		return false
+	var m := manufacturer
+	for t in tiers:
+		var done := "%s|%s|%d" % [room.id, m, t]
+		if _warmed.has(done):
+			continue
+		var hulls := {}
+		for w: HullData.Weight in sets:
+			var h := DB.at_tier(DB.hull_for(m, w), t)
+			if not HullGrade.baked(h, HullWear.seed_for(h, "", Rng.master)):
+				return false
+			hulls[w] = h
+		if _warm_at != done:
+			_drop_warm()
+			_warm_at = done
+		for w: HullData.Weight in sets:
+			if not _warm_sets.has(w):
+				var s := YardStandSet.new()
+				s.setup(room, w, hulls[w], _kit(m, w, t), m)
+				s.caster_image()
+				_warm_sets[w] = s
+				return true
+		var stood: Array = []
+		for w: HullData.Weight in sets:
+			stood.append(_warm_sets[w])
+		room.warm(stood)
+		_drop_warm()
+		_warmed[done] = true
+		return true
+	return false
+
+
+## The grades `warm_step` has stood, by room, manufacturer and grade; the one it is standing and its sets so far.
+var _warmed: Dictionary[String, bool] = {}
+var _warm_at := ""
+var _warm_sets: Dictionary = {}
+
+
+func _drop_warm() -> void:
+	for s: YardStandSet in _warm_sets.values():
+		s.free()
+	_warm_sets.clear()
+	_warm_at = ""
 
 
 ## A room alone, with no stands: a yard drawn off the screen builds and draws it so (`YardAhead`).
@@ -178,14 +247,6 @@ func _set_room(rid: StringName) -> void:
 	if was != null:
 		was._let_go(true)
 	room.park()
-	# the pick light's twin is drawn straight after the hover's sharp copy (the copy's own children are its mounts)
-	if room.atmos != null:
-		var at := _ghost.get_index() + 1
-		for n: CanvasItem in [room.atmos.ghost_lit, room.atmos.ghost_wake]:
-			if n != null:
-				add_child(n)
-				move_child(n, at)
-				at += 1
 	add_child(room.under)
 	move_child(room.under, 0)
 	var after := 0
@@ -207,13 +268,21 @@ func set_picked(w: int) -> void:
 		_focus(w)
 
 
-## The ship drawn sharp over the blur: the one pointed at, else the picked one.
+## The ship the blur leaves sharp: the one pointed at, else the picked one.
 func _focus(w: int) -> void:
-	if _ghost == null:
+	if _blur_mat == null:
 		return
 	_sharp_set = sets.get(w) as YardStandSet if w >= 0 else _sharp_set
 	if _sharp_set != null:
-		_ghost.set_source(_sharp_set)
+		_keep_sharp(_sharp_set)
+
+
+## The blur leaves `s`'s hull and guns as the room drew them, and whatever stands in front of them (Jon, Dec 10:
+## "the people get covered up" by the sharp copy that was drawn over them). Why: docs/why/ChassisSelect.md#held-blur
+func _keep_sharp(s: YardStandSet) -> void:
+	_blur_mat.set_shader_parameter(&"focus", s.focus_mask())
+	var r := s.focus_rect()
+	_blur_mat.set_shader_parameter(&"focus_rect", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 
 
 func _process(delta: float) -> void:
@@ -238,13 +307,10 @@ func _process(delta: float) -> void:
 		_k = k
 		_blur_mat.set_shader_parameter(&"k", _k)
 		_blur.visible = _k > 0.0
-		_ghost.visible = _k > 0.0 and _sharp_set != null
-		_ghost.queue_redraw()
-	elif _ghost.visible:
-		_ghost.queue_redraw()
 
 
 func _exit_tree() -> void:
+	_drop_warm()
 	# (another yard may already be showing its room: leave only our own)
 	if room != null and HangarSound.shared().room == room:
 		HangarSound.shared().show_room(null, null)
@@ -300,10 +366,14 @@ func lift_off(w: int, shake: Control, done: Callable) -> ShipLift:
 	# the hull flies with its berth (its click box goes with it, and nothing is clickable now);
 	# its posts stay where they stand and sink
 	var p0 := s.position
+	var sh0 := shake.position
 	L.move_view = false
 	L.moved = func(o: Vector2) -> void:
 		s.position = p0 + o
 		s.pin_posts()
+		# its own light's rows go up with it (Jon, Dec 10: "a weird horizontal line") Why: docs/why/ShipRoom.md#the-grade-rises-with-the-hull
+		if room != null:
+			room.hull_moved(s, o + shake.position - sh0)
 		if o.y <= -12.0 and not s.lifted:
 			s.lifted = true
 			# clear of its posts: the room's air stops casting the hull (only its posts, where they stand)
@@ -311,6 +381,11 @@ func lift_off(w: int, shake: Control, done: Callable) -> ShipLift:
 				room.atmos.launched(s, p0)
 	lift = L
 	return L
+
+
+## The ship the hover's blur keeps sharp, or null.
+func sharp_set() -> YardStandSet:
+	return _sharp_set
 
 
 ## The berth the band's words tie to.
@@ -321,40 +396,3 @@ func tie_point(w: HullData.Weight) -> Vector2:
 
 func set_of(w: HullData.Weight) -> YardStandSet:
 	return sets.get(w)
-
-
-## The sharp copy of the ship pointed at, over the blurred room.
-class Ghost extends Control:
-	var source: YardStandSet = null
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-
-	func set_source(s: YardStandSet) -> void:
-		source = s
-		material = s.sharp_material() if s != null else null
-		YardMounts.ghost_mounts(self, s)
-		_lit_as(s)
-		queue_redraw()
-
-	## The sharp copy is lit as the hull on its posts is: the per-hull values its room's hull light reads (Korvan's
-	## berth band and rows, the others' rows), on the copy and its mounts. Without them the copy fell back to the
-	## shader's defaults and lost its top light (Jon's Dec 5 screenshot of the heavy in focus).
-	func _lit_as(s: YardStandSet) -> void:
-		var v := s.view() if s != null else null
-		if v == null:
-			return
-		for n: StringName in [&"li", &"rows"]:
-			var val: Variant = v.get_instance_shader_parameter(n)
-			if val == null:
-				continue
-			set_instance_shader_parameter(n, val)
-			for c in get_children():
-				if c is CanvasItem:
-					(c as CanvasItem).set_instance_shader_parameter(n, val)
-
-	func _draw() -> void:
-		if source != null and is_instance_valid(source):
-			source.draw_sharp(self, global_position)
-			YardMounts.follow(self, source)

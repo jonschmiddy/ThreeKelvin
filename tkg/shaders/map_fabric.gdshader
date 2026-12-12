@@ -9,6 +9,12 @@ render_mode unshaded, blend_mix;
 // zooming in?" -- it was this grid, rebuilt in GDScript every frame).
 // The star's disc and each world's are left clear.
 
+// THE BREATH (Jon picked M, Dec 11): the whole sheet swells and fades as one,
+// each line written over the sky the key will show, so it reads on a cloud too.
+// Why: docs/why/SystemMapScreen.md#grid
+
+#include "res://shaders/map_keysafe.gdshaderinc"
+
 uniform vec2 origin = vec2(480.0, 270.0);
 uniform float zoom = 1.0;
 uniform float tilt = 0.38;
@@ -23,14 +29,22 @@ uniform vec2 hole = vec2(18.0);
 // each world's clear disc on screen: x, y, radius
 uniform vec3 worlds[16];
 uniform int n_worlds = 0;
-// A GRAVITATIONAL WAVE (`SkyWeather` `gwave`, very rare): a chirp rolling
-// across the grid -- its direction on the plane (x, z), its clock, and its
-// height in plane units. Only the grid moves, never the worlds or the orbits.
+// A GRAVITATIONAL WAVE (`SkyWeather`'s ripple): a chirp rolling across the
+// grid -- its direction on the plane (x, z), its clock, and its height in
+// plane units. Only the grid moves, never the worlds or the orbits.
 uniform vec4 gw = vec4(0.0);
+// how much brighter a line is at the wave's crest
+const float GW_LIT = 0.8;
 // how far the finer grid's own lines (a corner's COLOR.g 1) have faded in
 uniform float fine_k = 1.0;
 // the drawn grid's spacing on the plane (`SystemView._Fabric`: 30 / 2^level)
 uniform float gap = 30.0;
+// the map's own clock, s (`SystemMapScreen._grid_sky`)
+uniform float clock = 0.0;
+// the breath: once every this many s, between these strengths
+const float BREATH_S = 7.0;
+const float BREATH_LO = 0.03;
+const float BREATH_HI = 0.2;
 
 varying vec2 sp;
 // where across the segment's two-pixel quad this is: -1 to 1, 0 its middle
@@ -56,7 +70,7 @@ vec2 sink(float x, float z) {
 			float ph = 0.5 * tc + tc * tc * tc / 18.0 + 2.0 * max(tau - 3.0, 0.0);
 			float h = A * sin(6.2831853 * ph);
 			d += h;
-			gwa = 1.0 + 0.8 * abs(h) / max(gw.w, 1e-3);
+			gwa = 1.0 + GW_LIT * abs(h) / max(gw.w, 1e-3);
 		}
 	}
 	return vec2(d, gwa);
@@ -79,10 +93,9 @@ void vertex() {
 	float dl = length(dir);
 	vec2 nrm = dl > 1e-4 ? vec2(-dir.y, dir.x) / dl : vec2(0.0, 1.0);
 	// TOO TIGHT TO DRAW: where the plane falls steeply into a well, or lies far
-	// off, the next line of the grid comes within a few pixels of this one on
-	// screen; packed that tight the lines beat against the pixels in moire bands
-	// that crawl at every sliver of zoom. Its neighbour's distance, a grid step
-	// across on the plane, measured on screen, fades it out below six pixels.
+	// off, lines packed within a few pixels beat against the pixels in moire
+	// bands that crawl at every sliver of zoom. Its neighbour's distance, a grid
+	// step across on the plane, measured on screen, fades it out below six pixels.
 	vec2 pd = vec2(UV.x - x, UV.y - z);
 	vec2 pn = length(pd) > 1e-5 ? vec2(-pd.y, pd.x) / length(pd) : vec2(1.0, 0.0);
 	// (an even line's nearest drawn neighbour is two steps off until the odd ones
@@ -96,8 +109,10 @@ void vertex() {
 	float r2 = x * x + z * z;
 	float fade = max(0.0, 1.0 - pow(sqrt(r2) / edge, 2.0)) * tight;
 	float far = 0.6 + 0.4 * (z + edge) / (2.0 * edge);
-	float deep = min(1.0, dw.x / 40.0);
-	COLOR = vec4(0.62, 0.64, 0.68, (0.06 + deep * 0.1) * fade * far * dw.y * mix(1.0, fine_k, odd) * ma);
+	// (the breath on an eased curve, so it has no edge and no flash)
+	float b = 0.5 - 0.5 * cos(6.2831853 * clock / BREATH_S);
+	float a0 = mix(BREATH_LO, BREATH_HI, b * b * (3.0 - 2.0 * b));
+	COLOR = vec4(0.62, 0.64, 0.68, a0 * fade * far * dw.y * mix(1.0, fine_k, odd) * ma);
 	sp = s;
 	across = side;
 	// (not snapped: its short segments, each end snapped apart, stair-stepped
@@ -115,4 +130,7 @@ void fragment() {
 		vec2 e = sp - w.xy;
 		if (dot(e, e) < w.z * w.z) discard;
 	}
+	// (a line not yet faded in is left out: written whole it cut the lines it crossed)
+	if (COLOR.a < 0.004) discard;
+	COLOR = key_mark(FRAGCOORD.xy, SCREEN_UV, COLOR.rgb, COLOR.a);
 }

@@ -3,7 +3,7 @@ extends Node
 ## WHAT A SHIP COMES WITH, BOX-TESTED (Jon's B2, Nov 12): every open manufacturer's three ships picked, and
 ## its band with nothing picked (Jon's G, Dec 7), an unmade one's in developer mode, a fresh profile's locked and
 ## COMING SOON bands; every word, emblem, stack, LAUNCH and chip clear of each other and inside the band; the
-## fitted list is what launches; the weapons on the hull and its sharp copy. `-- sheet=YardInfoFit`
+## fitted list is what launches; the weapons on the hull, sharp under the hover. `-- sheet=YardInfoFit`
 ## Why: docs/why/ChassisSelect.md#what-a-ship-comes-with, docs/why/YardBand.md#rest-band
 
 var harness := Harness.new()
@@ -42,9 +42,13 @@ func _run() -> void:
 			bad += _fit(cs, "%s under tarps (dev)" % m)
 			_ok("%s under tarps (dev): its name, COMING SOON, no lore" % m, _says(cs, DB.manufacturer_name(m).to_upper())
 				and _says(cs, "COMING SOON") and not _says(cs, "SELECT A SHIP"))
+			_in_column(cs, "%s under tarps (dev)" % m, ["COMING SOON"])
 			continue
 		bad += _fit(cs, "%s, nothing picked" % m)
 		_rest_words(cs, DB.manufacturers[m])
+		var md: ManufacturerData = DB.manufacturers[m]
+		var bonus: Dictionary = DB.hull_perks.get(DB.hull_bonus(m), {})
+		_in_column(cs, "%s, nothing picked" % m, [md.lore[0].to_upper(), md.lore[1].to_upper(), str(bonus.get("name", "")).to_upper()])
 		rests += 1
 		for w: HullData.Weight in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
 			cs._pick_weight(w)
@@ -96,10 +100,27 @@ func _locked_bands() -> int:
 		var empty := false
 		for e in cs._band.find_children("*", "Control", true, false):
 			empty = empty or (e is YardInfo.BigEmblem and (e as YardInfo.BigEmblem).manufacturer == null)
+		_in_column(cs, "%s locked" % m, [String(c[1])])
 		_ok("%s locked: the ??? box, LOCKED MANUFACTURER, \"%s\", no lore" % [m, c[1]], not cs.open() and empty
 			and _says(cs, "???") and _says(cs, "LOCKED MANUFACTURER") and _says(cs, String(c[1]))
 			and not _says(cs, "SELECT A SHIP") and not _says(cs, DB.manufacturer_name(m).to_upper()))
 	return bad
+
+
+## The lore, the bonus and the lock line start in one column for every manufacturer, open, locked or unmade, so a
+## switch moves no words (Jon, Dec 10: "the description text for the manufacturers shifts to the right oddly").
+func _in_column(cs: ChassisSelect, when: String, words: Array) -> void:
+	var at: Array[int] = []
+	for s: String in words:
+		var x := -1
+		for c in cs._band.find_children("*", "Label", true, false):
+			var l := c as Label
+			if l.is_visible_in_tree() and l.text.replace("
+", " ").contains(s):
+				x = int(l.position.x)
+		at.append(x)
+	_ok("%s: the words start at the band's one column %d (%s)" % [when, YardBand.text_x(), at],
+		at.all(func(x: int) -> bool: return x == YardBand.text_x()))
 
 
 ## Does a band word say `s`? A stacked label's lines read as one line.
@@ -150,7 +171,7 @@ func _fit(cs: ChassisSelect, when: String) -> int:
 	return bad
 
 
-## The fitted list is what launches; the weapons are on the hull and its sharp copy.
+## The fitted list is what launches; the weapons are on the hull and the hover keeps them sharp.
 func _loadout(cs: ChassisSelect, w: HullData.Weight, when: String) -> void:
 	var said: Array[String] = []
 	for c in cs._band.find_children("*", "Label", true, false):
@@ -166,10 +187,7 @@ func _loadout(cs: ChassisSelect, w: HullData.Weight, when: String) -> void:
 		for p: ModuleData in s.mounts.fitted:
 			guns += 1 if p.slot == ModuleData.Slot.WEAPON else 0
 	_ok("%s: the hull carries its weapons (%d)" % [when, guns], guns > 0 and s.mounts.is_inside_tree())
-	var copy := false
-	for c in cs._yard._ghost.get_children():
-		copy = copy or c is MountPoints
-	_ok("%s: and so does its sharp copy over the blur" % when, copy)
+	_ok("%s: and the blur leaves its guns sharp with it" % when, _guns_kept(s))
 	_ok("%s: the deck's spread is the deck" % when, YardInfo.deck().size() == Run.deck_size())
 	# the weapons fill from the nose back (Jon, Nov 13): no empty weapon mount ahead of a filled one
 	var n := Run.slots_for(ModuleData.Slot.WEAPON)
@@ -180,6 +198,30 @@ func _loadout(cs: ChassisSelect, w: HullData.Weight, when: String) -> void:
 			if Run.module_at(ModuleData.Slot.WEAPON, i) != null and Run.module_at(ModuleData.Slot.WEAPON, j) == null:
 				front = front and pts[i].x >= pts[j].x
 	_ok("%s: the starting weapons are on the foremost weapon mounts" % when, front)
+
+
+## Every gun pixel hanging off the hull is inside what the hover keeps sharp (`YardStandSet.focus_mask`).
+static func _guns_kept(s: YardStandSet) -> bool:
+	var tex := s.focus_mask()
+	if tex == null:
+		return false
+	var img := tex.get_image()
+	var at := s.focus_rect().position - (s.position + s.view().position)
+	var n := 0
+	for p: Array in s.mounts.gun_pictures_canvas():
+		var r: Rect2 = p[0]
+		var g := p[1] as Image
+		if g == null or r.size.x < 1.0 or r.size.y < 1.0:
+			continue
+		for gy in g.get_height():
+			for gx in g.get_width():
+				if g.get_pixel(gx, gy).a8 == 0:
+					continue
+				var c := Vector2i((r.position + Vector2(gx, gy) * r.size / Vector2(g.get_size()) - at).floor())
+				if c.x < 0 or c.y < 0 or c.x >= img.get_width() or c.y >= img.get_height() or img.get_pixel(c.x, c.y).a8 < 128:
+					return false
+				n += 1
+	return n > 0
 
 
 static func _in_strip(c: Node) -> bool:

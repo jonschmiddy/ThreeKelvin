@@ -32,8 +32,16 @@ Stacked lines are one label each with its line spacing set to the pitch,
 so the box tests (`YardInfoFit`, `YardFrontTest`) see one box, not lines whose boxes
 overlap by their leading.
 
+Jon, Dec 10: "The center text between korvan solari and probate aren't aligned... the description text for
+the manufacturers shifts to the right oddly." Midway was worked out per manufacturer, from its own name's width
+and its own text's, so the column started at 371 for Korvan and about 327 for Solari and Probate (measured off
+the stills). Now `YardBand.text_x` works it out once over every manufacturer: the widest stacked name (LOCKED
+MANUFACTURER among them) and the widest line of lore or bonus, the same air either side of that, which puts the
+column at x 340. Every manufacturer's lore and bonus start there, and so does the lock line of a locked or unmade
+one, so a switch moves no words. `YardInfoFit` holds every band to the one column.
+
 Locked: the empty ??? box and LOCKED MANUFACTURER in the badge's place and size, and
-`Unlocks.lock_line` (COMING SOON for an unmade one) centred in the band, so LAUNCH,
+`Unlocks.lock_line` (COMING SOON for an unmade one) in the lore's column (centred in the band until Dec 10), so LAUNCH,
 which shows grey when a pick is carried over, keeps its spot. In developer mode an
 unmade manufacturer is named (`Unlocks.named`), so its badge stands there instead.
 

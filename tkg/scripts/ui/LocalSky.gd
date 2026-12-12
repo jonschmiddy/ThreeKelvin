@@ -135,6 +135,10 @@ var _neb: ColorRect
 var _grade_mat: ShaderMaterial
 var _palette: ColorRect
 var _palette_mat: ShaderMaterial
+## the field's clouds and galaxies over the palette (`FieldZoom.deep_layer`), or
+## null (PAINTED): none at rest on LOCAL, coming in as it zooms out, so its
+## picture held through a hop and the field agree
+var deep_mat: ShaderMaterial = null
 var star: Node2D = null
 var _worlds: Node2D
 var _views := {}
@@ -310,6 +314,19 @@ func setup(n: MapGen.MapNode) -> void:
 	_key = key
 	node = n
 	_build()
+	deep_mat = null
+	var after := _deep_after()
+	if after != null:
+		deep_mat = FieldZoom.deep_layer(after)
+		deep_mat.set_shader_parameter("painted", painted)
+
+
+## Where the field's clouds and galaxies go in this sky: over its palette cut, or
+## in PAINTED over its painted far picture's tone (`_build`'s fourth).
+func _deep_after() -> CanvasItem:
+	if painted and is_instance_valid(_scene) and _scene.get_child_count() > 3:
+		return _scene.get_child(3) as CanvasItem
+	return _palette if _palette != null and is_instance_valid(_palette) else null
 
 
 func _restyle() -> void:
@@ -1477,6 +1494,10 @@ func _build_palette() -> void:
 	var img := _scene.get_texture().get_image()
 	var cloud := _neb_mat != null
 	var extra := PackedVector3Array()
+	if FieldZoom.depth & 4:
+		# (depth C's brighter near stars pushed the cut's own near-black out, and
+		# the void went to the sun's darkest brown: kept)
+		extra.append(Vector3(4, 4, 12) / 255.0)
 	if not cloud:
 		for gt: Vector3 in SkyGalaxiesS.TONES:
 			extra.append(gt)

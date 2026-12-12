@@ -32,3 +32,16 @@ The map's LOCATION is back on the picture over the scale bar, where it was,
 and out of the drop-down, so it is one control in one place (every control
 earns its place). The chart's LOCAL REGION stays in VIEW; he asked only for
 the map's.
+
+Dec 10, playing the build (Jon): "In the star chart... why is local gone?",
+"where is the bottom panel for the SECTOR view?", "and where is the bottom
+panel for the starchart?", then "I want it above the scale bar" and "I don't
+want it in VIEW, I want the bottom panel there." So 5B is undone for the key
+and for LOCAL REGION. The KEY band along the foot is back on both screens as
+it was before Nov 28 (`SystemMapScreen.key_foot`, the chart's the same band:
+same place, same size, sliding on the calm ladder and fading on the old one),
+and LOCAL REGION stands over the chart's scale bar again, as the map's
+LOCATION stands over its own. Neither is in VIEW, so each is one control in
+one place. VIEW keeps what had no place on the band or by the scale bar: the
+map's NAMES and ORBITS (once toolbar buttons), the chart's THRUSTER REACH and
+SENSOR RANGE (once in the chart's top corner), and dev mode's chart buttons.

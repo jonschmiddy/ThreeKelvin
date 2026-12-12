@@ -233,6 +233,8 @@ static func build(v) -> SubViewport:
 	var ba := atan2(0.922, 0.387) + (fposmod(float(v.node.index) * 0.6180339, 1.0) - 0.5) * 1.1
 	ms.set_shader_parameter("band_n", Vector2(cos(ba), sin(ba)))
 	ms.set_shader_parameter("band_off", (fposmod(float(v.node.index) * 0.4142136, 1.0) - 0.5) * 160.0)
+	# (the map's over the field: its band is the field's, zoomed with the camera, `FieldZoom.sky_on`)
+	ms.set_shader_parameter("band_k", 0.0 if "field_under" in v and v.field_under else 1.0)
 	var sr := ColorRect.new()
 	sr.size = Vector2(480, 270)
 	sr.material = ms

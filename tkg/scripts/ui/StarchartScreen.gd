@@ -227,11 +227,12 @@ func _build() -> void:
 	chart_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.add_child(chart_wrap)
 
-	# The three switches that stood in the chart's corners, in VIEW (5B); still tinted to
-	# the rings they govern. Why: docs/why/StarchartScreen.md#corner-toggles
+	# Bottom right, on the scale bar it belongs with, as the map's LOCATION is (Jon, Dec 10:
+	# "I want it above the scale bar"). Why: docs/why/StarchartScreen.md#corner-toggles
+	_region_btn = _corner_toggle(_on_region, 112.0)
+	# The two ring switches that stood in the top corner stay in VIEW (5B), tinted to their rings.
 	_reach_btn = view_menu.add_switch(Widgets.button("", _on_reach))
 	_sight_btn = view_menu.add_switch(Widgets.button("", _on_sight))
-	_region_btn = view_menu.add_switch(Widgets.button("", _on_region))
 
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 4)
@@ -294,16 +295,17 @@ func _build() -> void:
 		_ladder_side.add_theme_stylebox_override("panel", NavField.plate_style())
 	mid.add_child(_ladder_side)
 
-	# --- key: icons are only better than labels if you can learn them; in VIEW under the switches
-	var key := VBoxContainer.new()
+	# --- key: icons are only better than labels if you can learn them; on the band along the
+	# foot again, the map's (Jon, Dec 10: "I want the bottom panel there")
+	var key := HBoxContainer.new()
 	key.name = "Key"
-	key.add_theme_constant_override("separation", 3)
+	key.add_theme_constant_override("separation", 8)
+	key.add_child(UITheme.body("KEY", UITheme.COLD, UITheme.FS_SMALL))
 	# Colours come from `MapGen.swatch`: the old literals named colours not on the map.
 	# Why: docs/why/StarchartScreen.md#legend-colours
 	for item in _legend_items():
 		key.add_child(item)
-	view_menu.rule()
-	view_menu.add_key(key)
+	root.add_child(SystemMapScreen.key_foot(key))
 	_key_row = key
 	_dev_buttons()
 
@@ -1082,6 +1084,52 @@ func _on_view_dragged() -> void:
 	_region_on = false
 	_paint_region()
 
+## One pressable corner label over the scale bar, `wide` px. A child of the chart, so it
+## follows the chart's rect with no second set of margins.
+func _corner_toggle(cb: Callable, wide: float) -> Button:
+	var b := Widgets.button("", cb)
+	# No chrome: a button plate over a starfield reads as a dialog dropped on the galaxy.
+	b.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
+	b.add_theme_color_override("font_hover_color", UITheme.ICE)
+	b.add_theme_color_override("font_pressed_color", UITheme.HOT)
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(st, UITheme.empty())
+	# Black copies of the words a pixel each way behind the button (`show_behind_parent`), so
+	# ember words stay readable over a galaxy's warm light.
+	# Why: docs/why/StarchartScreen.md#corner-word-shadow
+	var shs: Array[Label] = []
+	for o: Vector2 in [Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var sh := Label.new()
+		sh.show_behind_parent = true
+		sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sh.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
+		sh.add_theme_color_override("font_color", Color(0, 0, 0, 0.85))
+		sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		sh.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sh.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sh.offset_left = o.x
+		sh.offset_top = o.y
+		sh.offset_right = o.x
+		sh.offset_bottom = o.y
+		b.add_child(sh)
+		shs.append(sh)
+	b.draw.connect(func() -> void:
+		for sh: Label in shs:
+			if sh.text != b.text:
+				sh.text = b.text)
+	b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	# Measured off the chart's own constants, so retuning either keeps the two together.
+	b.offset_left = -(wide + MapChart.BAR_PAD)
+	b.offset_right = -MapChart.BAR_PAD
+	# Text sits at the edge: a Button centres its label, leaving the words short of the bar.
+	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# One 14 px line over the SCALE BLOCK, as the map's LOCATION sits over its own.
+	var scale_top := MapChart.BAR_PAD + MapChart.BAR_LABEL_H
+	b.offset_top = -(14.0 + scale_top)
+	b.offset_bottom = -scale_top
+	_chart.add_child(b)
+	return b
+
 ## DEV ONLY, in VIEW under their own rule ("dev mode can add extra buttons to the view drop
 ## down", Jon, Nov 28): they show the generated map the player is meant to be earning.
 func _dev_buttons() -> void:
@@ -1232,16 +1280,22 @@ func ladder_cam(k: float) -> void:
 		_chart.ladder_at(k)
 
 
-## The key, corner toggles, YOU and scale bar fade with the camera move (`ZoomLadder`).
+## The key band, LOCAL REGION, YOU and scale bar fade with the camera move (`ZoomLadder`).
 ## The side bar and toolbar stay and swap in place (Jon, Oct 13).
 ## Why: docs/why/StarchartScreen.md#ladder-ui-fade
 var _strip_row: Control = null
 var _key_row: Control = null
-## VIEW: the switches, the key, and in dev mode its buttons (5B).
+## the KEY row's band (`SystemMapScreen.key_foot`, the map's; back Dec 10)
+var _key_band: Panel:
+	get: return _key_row.get_parent().get_parent().get_child(0) as Panel if _key_row != null and _key_row.get_parent() != null else null
+## VIEW: the ring switches, and in dev mode its buttons (5B).
 var view_menu: ViewMenu
 
 
 func ladder_chrome(k: float) -> void:
+	# (on the calm ladder the KEY band slides, `ladder_foot`; it never fades)
+	for c: CanvasItem in ([_region_btn] if ZoomLadder.calm_moving() else [_key_row, _key_band, _region_btn]):
+		ZoomLadder.fade_chrome(c, k)
 	if k > 0.0 and view_menu != null and view_menu.is_open():
 		view_menu.set_open(false)
 	if _chart != null:
@@ -1249,9 +1303,9 @@ func ladder_chrome(k: float) -> void:
 		_chart.queue_redraw()
 
 
-## No band along the foot since the key went into VIEW (5B).
+## The KEY band's holder, which the ladder slides as the map's (`SystemMapScreen.ladder_foot`).
 func ladder_foot() -> Control:
-	return null
+	return _key_band.get_parent() as Control if _key_band != null and is_instance_valid(_key_band) else null
 
 
 ## The side bar, for the ladder to swap in place (`SideSwap`).

@@ -132,6 +132,16 @@ func _log_frame(cur: Control) -> void:
 		return
 	var o := {"f": Engine.get_process_frames(), "d": Engine.get_frames_drawn(), "t": snappedf(GameClock.now(), 0.0001),
 		"s": _scr(cur), "ptr": _v(_ptr), "down": _ptr_down}
+	if _measuring:
+		_log_cost(o, cur)
+		var fz: FieldZoom = Router.field.zoom if Router.field != null else null
+		if fz != null:
+			o["fz"] = [snappedf(fz.z, 0.0001), _v(fz.b)]
+		# (a gravitational wave on the map's grid: its clock, while one rolls)
+		if cur is SystemMapScreen and (cur as SystemMapScreen).view._fabric != null:
+			var gw: Variant = (cur as SystemMapScreen).view._fabric._mat.get_shader_parameter("gw")
+			if gw is Vector4 and (gw as Vector4).w > 0.0:
+				o["gw"] = snappedf((gw as Vector4).z, 0.01)
 	o["ship"] = _ship_on(cur)
 	if ZoomLadder.busy():
 		var L := ZoomLadder.active
@@ -386,6 +396,12 @@ func _run() -> void:
 	Router.animate_in_harness = true
 	Audio.taping = true
 	Rng.forced = Harness.seed_arg(4242)
+	# (`style=painted|radiant`: the reel in another rendering style)
+	if Harness.arg("style", "") != "":
+		DisplaySettings.render_style = StringName(Harness.arg("style", ""))
+	# (`rm`: reduced motion, the hops cut)
+	if "rm" in OS.get_cmdline_user_args():
+		DisplaySettings.reduced_motion = true
 	Run.start_new_run(&"korvan", HullData.Weight.MEDIUM)
 	StarchartScreen._primed_for = Run.galaxy_seed
 	_overlay()
@@ -396,6 +412,24 @@ func _run() -> void:
 			if n.in_nebula and n.type == MapGen.NodeType.SYSTEM:
 				Run.at = n.index
 				break
+	# (`at=twin`: the run moved to its first system with two suns, for the grid's twin wells)
+	if Harness.arg("at", "") == "twin":
+		for n: MapGen.MapNode in Run.map:
+			if n.type == MapGen.NodeType.SYSTEM and SystemLayout.of(n).twin:
+				Run.at = n.index
+				break
+	# (`at=sysK`: the run moved to its K-th system, a map's clouds another stretch's)
+	if Harness.arg("at", "").begins_with("sys"):
+		var k := int(Harness.arg("at", "").substr(3))
+		for n: MapGen.MapNode in Run.map:
+			if n.type == MapGen.NodeType.SYSTEM:
+				k -= 1
+				if k < 0:
+					Run.at = n.index
+					break
+	# (`skyseed=N`: the sky of run seed N in place of this run's, `FieldZoom.seed_override`)
+	if Harness.arg("skyseed", "") != "":
+		FieldZoom.seed_override = int(Harness.arg("skyseed", ""))
 	Sig.screen_changed.connect(func() -> void: _mark("screen", {screen = _scr(Router.current)}))
 	var sys := Run.at
 	_park(sys)
@@ -411,6 +445,18 @@ func _run() -> void:
 			await _reel_short()
 		"drift":
 			await _reel_drift()
+		"depth":
+			await _reel_depth()
+		"map":
+			await _reel_map()
+		"skies":
+			await _reel_skies()
+		"tour":
+			await _reel_tour()
+		"parallax":
+			await _reel_parallax()
+		"grid":
+			await _reel_grid()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -510,6 +556,177 @@ func _reel_short() -> void:
 	await _wait(0.45)
 	await _key(KEY_TAB, "Tab again")
 	await _settle(2.0)
+
+
+## THE FIELD'S ZOOM (Dec 10, `fieldzoom=K|off`): LOCAL, the map, the chart, a hold,
+## the map, LOCAL; a still of each at rest and each frame's cost in frames.jsonl.
+func _reel_depth() -> void:
+	_measuring = true
+	await _still("local")
+	await _depth_hop("SECTOR", "L_M_tab")
+	await _still("map")
+	await _depth_hop("STARCHART", "M_C_tab")
+	await _still("chart")
+	await _depth_hop("SECTOR", "C_M_tab")
+	await _depth_hop("LOCAL", "M_L_tab")
+
+
+## The map at rest: LOCAL, then the map, a still of each (`at=sysK` for another system's clouds).
+func _reel_map() -> void:
+	await _still("local")
+	await _depth_hop("SECTOR", "L_M_tab")
+	await _still("map")
+
+
+## MANY RUNS' SKIES (Jon, Dec 10: "different every time"): a still of each
+## distance's sky for `skies=N` run seeds (`sky_<distance>_<k>.png`), the sky
+## seed set in place of the run's (`FieldZoom.seed_override`).
+func _reel_skies() -> void:
+	var n := int(Harness.arg("skies", "12"))
+	for which: String in ["", "SECTOR", "STARCHART"]:
+		if which != "":
+			await _depth_hop(which, which)
+		for k in n:
+			await _sky(1000 + k * 37, "sky_%s_%d" % [_scr(Router.current), k])
+	FieldZoom.seed_override = -1
+
+
+## Six runs' skies, each a trip out to the chart and back.
+func _reel_tour() -> void:
+	_measuring = true
+	for k in int(Harness.arg("skies", "6")):
+		FieldZoom.seed_override = 1000 + k * 37
+		_mark("sky", {seed = FieldZoom.seed_override})
+		await _wait(1.0)
+		await _depth_hop("SECTOR", "L_M_tab")
+		await _depth_hop("STARCHART", "M_C_tab")
+		await _depth_hop("SECTOR", "C_M_tab")
+		await _depth_hop("LOCAL", "M_L_tab")
+	FieldZoom.seed_override = -1
+
+
+## DEPTH (Jon: "is the depth? Is there parallax?"): LOCAL, the map with a slow
+## drag there and back, the chart the same, and home; a still of each at rest.
+## Run once a `fielddepth=` for films side by side (the same frames each time).
+func _reel_parallax() -> void:
+	_measuring = true
+	await _still("local")
+	await _depth_hop("SECTOR", "L_M_tab")
+	await _still("map")
+	await _drag(Vector2(380, 300), Vector2(200, 250), 2.4, "drag_map")
+	await _drag(Vector2(200, 250), Vector2(380, 300), 2.4, "drag_map_back")
+	await _depth_hop("STARCHART", "M_C_tab")
+	await _still("chart")
+	await _drag(Vector2(420, 300), Vector2(240, 350), 2.4, "drag_chart")
+	await _drag(Vector2(240, 350), Vector2(420, 300), 2.4, "drag_chart_back")
+	await _depth_hop("SECTOR", "C_M_tab")
+	await _depth_hop("LOCAL", "M_L_tab")
+
+
+## THE MAP'S GRID (Dec 10): the map at its opening zoom, the wheel in beside the sun to about
+## 1.0, a held breath; a still at each end, the pointer aside.
+func _reel_grid() -> void:
+	_measuring = true
+	await _depth_hop("SECTOR", "L_M_tab")
+	var mp := Router.current as SystemMapScreen
+	if mp == null:
+		return
+	await _glide(Vector2(820, 430), 0.3)
+	await _wait(1.0)
+	_mark("grid_open", {zoom = mp.view.zoom})
+	_grid_wave(mp)
+	await _still("open")
+	# (`hold=S`: S seconds at rest at the opening view first, to see the grid breathe)
+	await _wait(float(Harness.arg("hold", "0")))
+	var n := roundi(log(1.0 / maxf(float(mp.view.zoom), 0.01)) / log(SystemMapScreen.ZOOM_STEP))
+	# (`near=K`: in on body K in place of the sun; `holdin=S`: S seconds at rest in there)
+	var near := int(Harness.arg("near", "-1"))
+	var at: Vector2 = mp._ladder_origin() + (mp.overlay.place_rel(near) if near >= 0 else Vector2(0, 20))
+	await _wheel(at, true, n, "map wheel in just under the sun" if near < 0 else "map wheel in on body %d" % near, 0.12)
+	await _settle(1.2)
+	await _glide(Vector2(820, 430), 0.3)
+	await _wait(0.5)
+	_mark("grid_in", {zoom = mp.view.zoom})
+	_grid_wave(mp)
+	await _still("in")
+	await _wait(maxf(2.0, float(Harness.arg("holdin", "0"))))
+
+
+## `wave=on`: the rare gravitational wave rolled across the map's grid now, so it is filmed for sure.
+func _grid_wave(mp: SystemMapScreen) -> void:
+	if Harness.arg("wave", "") == "on":
+		var why: String = mp.view._weather.force(&"gwave")
+		_mark("wave", {why = why})
+
+
+## The sky of run seed `seed`, drawn, as a still.
+func _sky(seed: int, name: String) -> void:
+	FieldZoom.seed_override = seed
+	for i in 3:
+		await get_tree().process_frame
+	await _still(name)
+
+
+## A hop by its tab, settled only once the move has begun and ended, then a held second and a half.
+func _depth_hop(which: String, label: String) -> void:
+	_hop_n += 1
+	_mark("hop", {n = _hop_n, label = label, route = "tab", from = _scr(Router.current)})
+	var was := Router.current
+	await _click(_tab(which), "tab " + which)
+	await _until(func() -> bool: return ZoomLadder.busy() or Router.current != was, 2.0)
+	await _settle(1.5)
+
+
+## The screen as drawn, at the window's size (`out=`/still_<name>.png).
+func _still(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null and not img.is_empty():
+		img.save_png(_dir + "/still_%s.png" % name)
+	# (and the field alone, behind everything: `still_<name>_field.png`)
+	var fp: Variant = Router.field.picture() if Router.field != null and Router.field.visible else null
+	if fp is Texture2D:
+		var fi := (fp as Texture2D).get_image()
+		if fi != null and not fi.is_empty():
+			fi.save_png(_dir + "/still_%s_field.png" % name)
+	# (and whether this system's sky has the galaxy's band: the field's copy of LOCAL's)
+	var fm: Variant = Router.field.get("_far_mat") if Router.field != null else null
+	var bw: Variant = (fm as ShaderMaterial).get_shader_parameter("band_w") if fm is ShaderMaterial else null
+	_mark("still", {name = name, w = img.get_width() if img != null else 0, band = bw})
+
+
+var _measuring := false
+var _last_us := 0
+var _measured: Dictionary = {}
+
+
+## Each frame's cost: real time since the last (`rt`, ms), and the GPU time of
+## the window, the field's picture and LOCAL's sky (`g_root`, `g_field`, `g_sky`).
+func _log_cost(o: Dictionary, cur: Control) -> void:
+	var now := Time.get_ticks_usec()
+	if _last_us > 0:
+		o["rt"] = snappedf(float(now - _last_us) / 1000.0, 0.001)
+	_last_us = now
+	var vps := {"g_root": get_viewport()}
+	var f: NavField = Router.field
+	if f != null and f.get("_scene") is SubViewport:
+		vps["g_field"] = f.get("_scene")
+	# (the map's own picture, where its grid is drawn)
+	if is_instance_valid(cur) and cur is SystemMapScreen and cur.get("_vp") is SubViewport:
+		vps["g_map"] = cur.get("_vp")
+	for s: Variant in [cur, ZoomLadder.prebuilt]:
+		if is_instance_valid(s) and s is SectorScreen and (s as SectorScreen)._view != null:
+			var b: LocalSky = (s as SectorScreen)._view.backdrop
+			if b != null and is_instance_valid(b) and b.get("_scene") is SubViewport:
+				vps["g_sky"] = b.get("_scene")
+				break
+	for k: String in vps.keys():
+		var rid: RID = (vps[k] as Viewport).get_viewport_rid()
+		if not _measured.has(rid):
+			_measured[rid] = true
+			RenderingServer.viewport_set_measure_render_time(rid, true)
+			continue
+		o[k] = snappedf(RenderingServer.viewport_get_measured_render_time_gpu(rid), 0.001)
 
 
 ## The field's drift: slow drags and wheel on chart, map and LOCAL (Jon: where did parallax

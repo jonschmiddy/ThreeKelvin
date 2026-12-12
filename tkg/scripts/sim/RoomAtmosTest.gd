@@ -430,18 +430,17 @@ func _pick_light(y: YardFront) -> void:
 		if n.k > 0.0:
 			lit += 1 if n.set_node == y.sets[HullData.Weight.HEAVY] else 0
 			dim += 0 if n.set_node == y.sets[HullData.Weight.HEAVY] else 1
-	h._ok("pointing at the heavy lights it and dims the other two (%d lit, %d dimmed, over the sharp copy %s)" % [lit, dim,
-		a.ghost_lit.k > 0.0], lit == 1 and dim == 2 and a.ghost_lit.k > 0.0 and a.ghost_lit.get_index() == y._ghost.get_index() + 1)
+	h._ok("pointing at the heavy lights it and dims the other two (%d lit, %d dimmed), the blur leaving it as drawn" % [lit,
+		dim], lit == 1 and dim == 2 and y.sharp_set() == y.sets[HullData.Weight.HEAVY])
 	var still := true
 	var i := 0
 	for s: YardStandSet in y.sets.values():
 		still = still and s.position == at[i]
 		i += 1
 	h._ok("the pick light moves no stand", still)
-	# wake is 0 in every room (Jon, Dec 5): nothing is built; with it up, it lights over the sharp copy
-	h._ok("your pick wakes up only with its dial up (%s nozzles), lit over the sharp copy" %
+	# wake is 0 in every room (Jon, Dec 5): nothing is built; with it up, it lights the pick
+	h._ok("your pick wakes up only with its dial up (%s nozzles)" %
 		(str(a.wake.nozzles.size()) if a.wake != null else "off"),
-		(a.wake == null) == (a.amount(&"wake") <= 0.0) and
-		(a.wake == null or (a.wake.k > 0.0 and a.ghost_wake.get_index() == y._ghost.get_index() + 2)))
+		(a.wake == null) == (a.amount(&"wake") <= 0.0) and (a.wake == null or a.wake.k > 0.0))
 	y._on_hover(HullData.Weight.HEAVY, false)
 	await Harness.frames(get_tree(), 20)

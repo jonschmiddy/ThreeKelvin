@@ -81,8 +81,22 @@ only then are columns under a gun allowed, still seated on the hull's own unders
 gun's), level within 15 rows, 80 % of the spread, 12 px in. The gun is the view's child and the view draws after
 the posts, so the gun hangs in front of the post; no contact line is drawn where a gun hangs below the hull.
 No pair at all is an error that names the hull and the span (the posts stand at the old spots only so the screen
-still draws). A tarp is measured the same way with no guns.
+still draws). A tarp is measured the same way with no guns, on the tarps' shared underside
+(`tarps-share-their-posts`).
 Korvan's launch kit gives heavy 377/521 top 258, light 128/266 top 278, medium 696/783 top 284 (PORT.md's table).
+
+## tarps-share-their-posts
+
+Jon, Dec 10: "The ships under the tarps are exactly the same, so the stands should be exactly the same." Every
+locked or unmade manufacturer's tarps hang in the Old hangar, each placed the same way (its art's middle on the
+berth, its hem over the stand tops), but each manufacturer's drape is its own picture, so the posts, measured off
+each tarp's own underside, stood somewhere else for every manufacturer. Now the posts of a weight are placed by the
+same rule on one underside shared by every manufacturer's tarp of that weight (`YardStandSet.tarps_under`): a
+column counts only where every tarp has cloth, and its row is the highest hem there. The rule then picks one pair
+for all of them, and since a post's top is that highest hem less the tuck, every tarp's cloth reaches it: a drape
+that hangs lower covers more of the post, and none leaves air over it. The tarps themselves do not move. The open
+rooms (Korvan, Thalpyr, Probate) keep their own posts, measured off each hull (Jon: "I like the default stands for
+the unlocked manufacturers as they are").
 
 ## fade-into-the-band
 
@@ -174,3 +188,84 @@ Shown again, it goes on from its own clock where it was left instead of from its
 pick light is let go when it is parked. `YardAhead` builds each room the hull pick can show behind
 the title, so a first click builds none either. Kept, the three rooms off the screen hold about
 18 MB of memory and 62 MB of video memory (`YardLagBench`, Dec 9), about 6 and 21 MB a room.
+
+## the-grade-rises-with-the-hull
+
+Jon, Dec 10, on LAUNCH from the hull pick: "There is a weird horizontal line (shadow?) on the ship as it is
+taking off from the ship selection screen? Weird." Every room grades a hull's light from its top row to its foot
+(`rows`, and Korvan's `li`), and those rows were set once, in the frame, when the hulls were placed. Korvan's grade
+is the film's hull light: full to 42 % of the way down, a half step, then the belly's shade at 0.3, stepped hard.
+Lifting, the hull moved and its rows did not, so the step stayed in the room and the hull rose through it: a dark
+band across the whole hull that slid down it as it climbed. Measured on LAUNCH stills of all nine sets (Korvan,
+Thalpyr, Probate, each weight): Korvan's three showed the line; Thalpyr's and Probate's grades are smooth, so their
+hulls only brightened toward the belly as they rose, with no line.
+
+The fix keeps every grade as it was at rest and moves its rows with the hull: `YardFront.lift_off` tells the room
+where the hull is each frame, its lift and the screen's shake (`ShipRoom.hull_moved`), and the room shifts the rows
+it read off the hull when it was placed (`rows`; Korvan's `li` on the view and its guns; Thalpyr's `hull_box`) by
+that offset. Korvan's finish (`ship_room_korvan_post.gdshader`) had the same fault in its haze and deck sheen: their
+map (`air1`) was baked with the hulls at rest cut out of the haze, so a rising hull's top went into the far wall's
+thick haze at the wall's foot and greyed above a line. The launched hull's pixels (a mask of the hull and its guns,
+built on its first frame off the posts) now read that map where they stood. Room light that belongs to the room
+(the lamps' cones, the berth lamps' light map, the moving lights) stays in the room, as before, and the hull
+passes through it. `ShipLiftTest` checks every frame of a launch that the rows the hull is lit over, and Korvan's
+finish's offset, are where the hull is.
+
+At rest nothing changed: every offset is 0 until the lift moves the hull. The grade's own step (Korvan's hard half
+step 42 % of the way down) is the film's look at rest and now rides on the hull as it leaves.
+
+## walkers-glide
+
+Jon, Dec 10: "The framerate of people walking between Korvan, Solari, and Probate ship selection screens...
+doesn't seem the same? Probate is HELLA smooth, while Solari and Korvan is kinda jittery."
+
+All three rooms draw their people on a 30 fps clock (Korvan's film frame, Probate's mock frame; Thalpyr every
+frame), so the clock was not it. The walk was. Korvan's and Thalpyr's walkers (`ShipRoomKorvanLife.Walker`,
+`ShipRoomThalpyrCrew.walker_at` and its plate handlers' `_walk`, Korvan's courier) kept their films' "feet
+planted" rule: the body moved only when the pose changed, a whole `advance` (1.5 to 3.75 px) at a time, about
+five times a second, and stood still in between. Probate's carrier and lamp tech glide: the body goes a pixel at
+a time at its pace, and only the pose steps by distance. Now every walker glides; the pose still changes once per
+`advance`, so the stride's rate is the films' own.
+
+`YardWalkTest` follows every walker as it is drawn (`ShipRoom.walk_trace`), 30 s a room at 60 fps. Before:
+Korvan 5.8 moves a second of 1.9 px, 406 jumps and 2,079 stalled frames over 99 walker-seconds; Thalpyr 5.2 moves
+a second of 1.8 px, 686 jumps and 4,234 stalled frames over 221; Probate 24.9 moves a second of 1 px, none. After:
+every room moves a pixel at a time (Korvan 11.2, Thalpyr 9.4 moves a second), no jumps, no stalls. A jump is a move
+of more than a pixel that could have been made a pixel at a time; a stalled frame is one on which steady motion
+between two moves would already have moved the walker a pixel.
+
+Thalpyr's lamp tech shines only standing at his three spots: gliding, he passes within half a pixel of one
+mid-walk, so `Pose.walk` says he is walking and the beam waits.
+
+## stood-once
+
+Jon, Dec 10: "Swapping between C B A S hulls in the ship selection screen causes a LOT of lag for a
+second." Developer mode's grade chips stand the banner's three hulls again at the new grade
+(`ChassisSelect._pick_tier`, `YardFront.show_set`). Timed windowed on the PC (`YardLagBench grades
+parts`), a grade's first click on a banner baked its three pictures on the main thread, as only the
+grade shown first was baked ahead: Korvan's B 1.4 to 2.0 s, Thalpyr's B 4.0 to 4.6 s, Probate's B 1.9
+to 2.2 s. A grade seen before still cost 45 to 110 ms on one frame: each hull's launch kit fitted on
+`Run` again with every listener of `Sig` hearing it (about 20 ms), each set's posts searched for
+again (13 to 20 ms for the three), the posts' contact shadows and the room's own placing baked again
+(4 to 16 ms, Probate's hull mask the most), then the picked ship refitted (10 to 15 ms, most of it
+the HUD bar redrawing twice) and the band rebuilt (about 10 ms).
+
+Now every grade's hulls bake on workers behind the hall (docs/why/ChassisSelect.md#hulls-baked-ahead).
+A hall keeps its kits (`YardFront._kit`), fitted with `Sig` quiet: the ship it was is the ship it is
+once the fit is put back, so nothing needs to hear it. A set keeps what standing a hull works out
+(`YardStandSet.stood`: belly guns, posts and their pictures, the caster for the air) by what that
+work reads (the room, the berth, the hull's pixels and its guns'), and a room keeps its contact
+shadows and Probate its placing by the three sets' keys (`ShipRoom.sets_key`); the keys are what the
+work reads, not the grade, and they live for the session, so nothing kept can go stale. Once a
+banner's grades are baked, the hall stands each one off the screen while it idles (`YardFront.warm_step`):
+from half a second after the last click, a hull every fourth frame, so the frames it costs are spread
+thin and never a click's, and even a chip's first click finds its grade kept. The picked ship's refit and the
+band follow on the next two frames, not the click's.
+
+`YardLagBench grades`, windowed on the PC, median of three runs each: a grade's first click went from
+1.3 to 4.6 s to 6 to 12 ms of work, and its worst frame from 1.3 to 4.6 s to 12 to 38 ms; a switch
+with a hull picked from 77 to 130 ms to 22 to 44 ms. What is left is the refit's HUD bar (about 7 ms)
+and the band (about 5 ms), each on its own frame, over the room's own frame (Thalpyr's is 12 ms and
+more). The kept work costs Korvan's and Probate's halls nothing after the click; the warming adds 5 to
+10 ms (a hull's posts worked out) to one frame in four for a second or two after a banner shows, in
+developer mode only.

@@ -125,10 +125,12 @@ and fading out only there; the picture keeps the clicks and the marks
 
 Nov 28 (Jon, simpler UI pass 5B): the three corner switches moved into the
 VIEW drop-down on the toolbar (`ViewMenu`), with the key that ran along the
-foot; the scale bar stays on the chart. What follows is why they stood where
-they did before that.
+foot. Dec 10 (Jon, playing it: "In the star chart... why is local gone?", "I
+want it above the scale bar"): LOCAL REGION is back over the scale bar and out
+of VIEW, and the key is back on its band. THRUSTER REACH and SENSOR RANGE stay
+in VIEW. What follows is why each stood where it did before 5B.
 
-Inside `_build()`, above `_region_btn = _corner_toggle(_on_region, 0, 112.0)`:
+Inside `_build()`, above `_region_btn = _corner_toggle(_on_region, 112.0)`:
 
 ```text
 OVER THE CHART, bottom right, sitting on the scale bar it belongs with.
@@ -140,7 +142,7 @@ A child of the CHART rather than of the panel around it, so it follows
 the chart's rect and needs no second set of margins to stay put.
 ```
 
-Inside `_build()`, above `_reach_btn = _corner_toggle(_on_reach, 0, 150.0, true)`:
+Inside `_build()`, where `_reach_btn` stood before 5B (`_corner_toggle(_on_reach, 0, 150.0, true)`):
 
 ```text
 TOP right, not stacked under the scale block. These two answer "how far
@@ -745,8 +747,10 @@ Above `var _strip_row: Control = null`:
 
 ```text
 THE CHART'S UI, k of the way gone (`ZoomLadder`: it leaves before the camera
-moves and comes back after it lands): the key, the corner toggles, and YOU
-and the scale bar drawn over the galaxy. NOT the destination panel nor the
+moves and comes back after it lands): the key and its band, LOCAL REGION,
+and YOU and the scale bar drawn over the galaxy (on the calm move the band
+slides down off the screen instead, `ladder_foot`, as the map's does; VIEW
+shuts if it was open). NOT the destination panel nor the
 depth strip: the side bar and the toolbar stay through the move and swap in
 place for the next screen's (`ladder_side`, `ladder_bar`, `SideSwap`; Jon,
 Oct 13, "the side bar goes blank and then draws the new side bar").

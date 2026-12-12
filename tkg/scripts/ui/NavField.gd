@@ -100,6 +100,8 @@ var _grade_mat: ShaderMaterial = null
 var _pal: ColorRect = null
 var _pal_mat: ShaderMaterial = null
 var _copy2: BackBufferCopy = null
+## the deep field, over the palette's cut in its own steps (`FieldZoom`)
+var _deep_mat: ShaderMaterial = null
 ## the uniforms as last drawn, to tell a change
 var _sig := ""
 var _enabled := true
@@ -107,6 +109,8 @@ var _enabled := true
 ## sky of its own with nothing in front of its far sky (`LocalSky.field_only`)
 var _painted: LocalSky = null
 var _style: StringName = &""
+## zoomed out a step a distance (`FieldZoom`), on the camera's clock
+var zoom: FieldZoom = null
 
 
 func _init() -> void:
@@ -119,6 +123,23 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_process(true)
+	if _enabled and zoom == null:
+		zoom = FieldZoom.new()
+		zoom.field = self
+		add_child(zoom)
+
+
+## The field at the zoom's step (`FieldZoom`): its scale and where it stands; drawn again if it `moved`.
+func zoom_drawn(s: float, at: Vector2, moved: bool) -> void:
+	if _painted != null and is_instance_valid(_painted):
+		# (PAINTED: the field's own painted sky, drawn every frame)
+		FieldZoom.sky_on(_painted, s, at)
+		return
+	if _far_mat == null:
+		return
+	FieldZoom.set_on(_far_mat, s, at)
+	if moved:
+		_redraw()
 
 
 func _build() -> void:
@@ -166,6 +187,7 @@ func _build() -> void:
 	_pal.material = _pal_mat
 	_pal.visible = false
 	_scene.add_child(_pal)
+	_deep_mat = FieldZoom.deep_layer(_pal)
 
 
 func _rect() -> ColorRect:
@@ -231,6 +253,8 @@ func _paint_field(n: MapGen.MapNode) -> void:
 func _redraw() -> void:
 	if _scene != null:
 		_scene.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _far_mat != null:
+		FieldZoom.deep_from(_far_mat, _deep_mat)
 
 
 ## LOCAL's sky over this system, as it stands: its far sky's settings, its tone,
@@ -269,6 +293,9 @@ func feed(sky: LocalSky) -> void:
 	var parts: Array = []
 	for u: Dictionary in FAR.get_shader_uniform_list():
 		var nm := String(u.name)
+		# (the zoom's values are the field's own: `FieldZoom`)
+		if nm.begins_with("fz_"):
+			continue
 		var v: Variant = fm.get_shader_parameter(nm)
 		if nm == "glow_k":
 			v = 0.0
@@ -462,6 +489,13 @@ func picture() -> Texture2D:
 	if _painted != null and is_instance_valid(_painted) and _painted.get("_scene") != null:
 		return (_painted.get("_scene") as SubViewport).get_texture()
 	return _scene.get_texture() if _scene != null else null
+
+
+## Where the field's picture lies on the window: its top-left, a texel 2 px.
+func picture_at() -> Vector2:
+	if _painted != null and is_instance_valid(_painted) and _painted.get("_box") is Control:
+		return (_painted.get("_box") as Control).global_position
+	return _box.global_position if _box != null else global_position
 
 
 ## Shown or not (Router: under LOCAL, the map and the chart, and through a move

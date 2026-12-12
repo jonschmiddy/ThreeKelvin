@@ -47,6 +47,10 @@ var _sol: Dictionary = {}
 # this frame's light (set by `_light`, read by the hulls' bounce)
 var _pools: Array[PackedFloat32Array] = []
 var _hull_lights: Array[PackedFloat32Array] = []
+## Each hull's box as placed (`_bounce`), and whose it is.
+var _box_rest := PackedVector4Array()
+var _box := PackedVector4Array()
+var _boxed: Array[YardStandSet] = []
 var _pour_w := PackedFloat32Array([0, 0, 0, 0, 0, 0])
 ## this frame's door, arc, grinder and lamp weights, for the CPU's light (`l3_at`)
 var _lw: Dictionary[StringName, Variant] = {}
@@ -388,12 +392,14 @@ func _bounce() -> void:
 	var box := PackedVector4Array([Vector4(-1, -1, 0, 1), Vector4(-1, -1, 0, 1), Vector4(-1, -1, 0, 1)])
 	var bnc := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
 	var i := 0
+	_boxed.clear()
 	for st: Variant in sets:
 		var s := st as YardStandSet
 		if s == null or s._view == null or i >= 3:
 			continue
 		var r := s.thing
 		box[i] = Vector4(r.position.x - 12, r.end.x + 12, r.position.y, r.end.y - 1)
+		_boxed.append(s)
 		var hb: Array = hulls.get(HullData.weight_name(s.weight).to_lower(), [])
 		if hb.size() >= 4:
 			var ww := int(hb[2])
@@ -408,10 +414,26 @@ func _bounce() -> void:
 	var m := mats[Mode.HULL]
 	m.set_shader_parameter(&"hull_box", box)
 	m.set_shader_parameter(&"hull_bounce", bnc)
+	_box_rest = box
+	_box = box.duplicate()
 
 
 func _placed() -> void:
 	_bounce()
+
+
+## A launched hull's rows rise with it (its columns stay its berth's). Why: docs/why/ShipRoom.md#the-grade-rises-with-the-hull
+func _rows_moved(s: YardStandSet, off: Vector2) -> void:
+	var i := _boxed.find(s)
+	if i >= 0:
+		_box = _box_rest.duplicate()
+		_box[i] += Vector4(0.0, 0.0, off.y, off.y)
+		mats[Mode.HULL].set_shader_parameter(&"hull_box", _box)
+
+
+func hull_rows(s: YardStandSet) -> Vector2:
+	var i := _boxed.find(s)
+	return Vector2(_box[i].z, _box[i].w) if i >= 0 and i < _box.size() else Vector2(-1, -1)
 
 
 ## The fields read straight from their bytes: field k's value at a byte is the byte as get_pixel gives it (read off

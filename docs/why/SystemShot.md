@@ -149,7 +149,7 @@ Above `func _key_check(scr: Control) -> int:`:
 THE KEY ALONG THE BOTTOM FITS (`SystemMapScreen.KEY`, science's SCIENCE the
 eighth beacon in it): the screen where Main puts it, in the 960 x 540 window,
 and every entry of the row (a glyph and its word) inside the screen's content
-area, clear of every other entry, its word as wide as its words need and its
+area and its band along the foot, clear of every other entry, its word as wide as its words need and its
 glyph drawn where it stands; every tag a beacon can wear in it, each with a
 glyph and a colour no other entry has. The row asking for more than the area would
 widen the whole screen past the window's edge, so its minimum width is

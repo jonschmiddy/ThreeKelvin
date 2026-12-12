@@ -16,6 +16,8 @@ const PERK_SPACING := 0
 const FIT_X := 504
 ## The card stack's place, left of LAUNCH and a little off it (Jon, Nov 13: "nudge the cards over to the left").
 const STACK_AT := Vector2(694, 438)
+## The weight's blurb under the hull's size: the left column, short of ATTRIBUTES.
+const BLURB_W := YardBand.COL_A - YardBand.COL_L - 10
 ## A still can hold the deck spread out (`YardStandsShot deckopen`).
 static var hold_open := false
 
@@ -49,10 +51,11 @@ static func left_column(band: YardBand, m: ManufacturerData, chosen: bool) -> vo
 	if not chosen:
 		band.word("CLICK TO PICK", UITheme.FS_SMALL, x, y + 2, YardBand.MINT_DIM)
 		y += 14
-	var weight := band.word("%s HULL" % HullData.weight_name(Run.hull.weight).to_upper(), UITheme.FS_SMALL, x, y + 1, YardBand.COLD)
-	weight.mouse_filter = Control.MOUSE_FILTER_PASS
-	weight.tooltip_text = Widgets.tip("%s\n%s" % [HullData.weight_name(Run.hull.weight),
-		ChassisSelect.WEIGHT_BLURB[int(Run.hull.weight)]])
+	band.word("%s HULL" % HullData.weight_name(Run.hull.weight).to_upper(), UITheme.FS_SMALL, x, y + 1, YardBand.COLD)
+	# what the size buys, under it: the hull's tag over the room covered its crew (Jon, Dec 10)
+	# Why: docs/why/ChassisSelect.md#weight-in-the-band
+	var blurb := YardBand.wrapped(ChassisSelect.WEIGHT_BLURB[int(Run.hull.weight)].to_upper(), UITheme.FS_SMALL, BLURB_W)
+	band.lines(blurb, UITheme.FS_SMALL, x, y + 13, 11, YardBand.REST)
 
 
 ## The hardpoint column, spelled out: each fitted part and its slot, the mounts

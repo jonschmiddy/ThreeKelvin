@@ -101,3 +101,178 @@ and the right's under the side panel; the bottom's goes from 24 to 4 px too.
 Nothing else of RADIANT's look moves: the picture, its glow and its key are as
 they were. The other styles keep their 24.
 ```
+
+## Field zoom
+
+Above `const STEP := 2.0` in `FieldZoom.gd`, and `shaders/field_zoom.gdshaderinc`:
+
+```text
+THE FIELD ZOOMS WITH THE CAMERA (Jon, Dec 10, after turning down three depth
+looks, A, B and C on `field-depth`: "I just want a smooth transition from the
+backdrop star/galaxy field as you zoom out from LOCAL > SECTOR > STARCHART ...
+I want to have a zooming effect in the current view that fits what you would
+see in that view"). One picture, one zoom: on a hop out every star, far galaxy,
+far nebula and LOCAL's galaxy band moves toward your ship and shrinks at the
+same rate, by STEP a distance (2.0) (LOCAL 1, the map STEP, the chart STEP squared);
+coming back the same zoom runs the other way. No layer moves at its own rate,
+nothing streams, no copy of a thing dissolves into another.
+
+ON THE CAMERA'S CLOCK. The zoom is the calm move's own (`ZoomLadder.calm_zoom`:
+its eased progress and your ship's place on the line it takes), so it starts
+and ends with the camera and its centre is the camera's. The world point under
+your ship stays under it, as the screens' own camera keeps it; where the field
+stands after a hop (`b`) is kept, so the next hop sets off from it and nothing
+moves at rest. The centre is your ship on the move's straight line from rest
+to rest (`calm_zoom_end`), never its live place after the handoff: the ship
+settling on LOCAL moved the sky a pixel after the camera had stopped. Into
+LOCAL the world point under your ship eases, over the move, to where LOCAL's
+sky always stands (`b` 0), so LOCAL's sky is the same every time you come back
+to it (the ship orbits on the map: without it, the sky came back 76 px off). A
+screen change with no calm move (reduced motion, a fade, a jump's arrival)
+puts the step for the screen arriving at once, about the frame's centre,
+under the cut.
+
+EACH DISTANCE ITS OWN SKY, AND IT NEVER RUNS OUT (rounds 2 and 3, Jon: "I
+don't really want to be seeing Galaxies in LOCAL... it should just be the
+local star and the planets and the local stellar neighborhood. When you get to
+the STARCHART... that's when you should only really be seeing galaxies (think
+the hubble deep field)"; then "the galaxies in the starchart are kinda equally
+distributed. Also no nebulae in the SECTOR map?"). LOCAL the stars, the map
+the gas clouds, the chart the galaxies.
+
+LOCAL and the map see the neighbourhood: three independent sets of stars
+(today's deep, mid and near, cells 11, 24 and 52, a step of about 2.2 between
+them), today's faint haze and LOCAL's galaxy band; no far galaxies. (The haze
+and band stay to the map: they are cut to the palette, so a fade wears them
+away from their edges in a sweep, and on the way out of LOCAL that sweep
+showed; past the map it is lost in the bigger change.) Zoomed
+out, a near star takes the size and light of a mid one, a mid one of a deep
+one, and a deep one, shrunk below its own size, fades out over one depth step
+(`FZ_FADE`) as it goes below a pixel; zooming in, the same stars fade in from
+below a pixel and grow. Each star stays one block wide at every scale (a block
+is `2 fz_s` world px), so one star never lights two blocks or none.
+
+THE MAP'S CLOUDS (`field_deep.gdshader`) come in on the way out of LOCAL
+(`fzClouds`, none at LOCAL's step; LOCAL's own sky draws them too, so the
+picture held through the hop and the field agree) and go with the neighbourhood past the map. One site a
+1100 world px cell, most cells with one, so a map sees none to three; a
+system's seed moves its stretch of sky and sets how rich it is, so some sit by
+a big bright cloud and some see only a faint edge (a thin layer of threads
+over everything read as contour lines, and lone dark clouds on the dark sky
+as stains: both cut). Each cloud glows red-pink or reflects blue: a warped
+soft body with threads through it, a dark dust lane across some (which dims
+the stars behind it too), a bright young star or two (a block and its cross)
+in the bright ones. They add to the sky, so its stars show through, in
+four stepped colours with a light ordered dither at the step edges, no smooth
+airbrush and no glow.
+
+Past the map (`fzNear`, steps 1 to 2) the neighbourhood and its clouds fade,
+all but the brightest few stars, and the deep field comes in on the same zoom:
+galaxies laid out in the chart's own px, so at rest on the chart they are
+their own size and on the way in from the map twice it and shrinking. CLUMPED,
+not one a cell (round 2's evenly spaced cells read as a grid): a slow density
+decides how many galaxies a 22 px patch holds (none to three, jittered) --
+rich clusters (a dense knot round a big elliptical), loose groups of a few
+round a brightest one, faint filaments, empty voids, a thin scatter of lone
+field galaxies, and one or two big nearer ones up front. Crowded places hold
+more of the big ellipticals, the field more small blue spirals. Shapes:
+ellipticals, near face-on spirals with a body under their arms, edge-on
+streaks split by dust when big, irregulars and merging pairs; warm, white and
+blue; faint red specks, none in the voids. They are drawn AFTER the field's
+palette cut, in four steps of their own colours: cut to the system's palette
+they came out grey dust. At LOCAL's own step with the band on, LOCAL's sky is
+today's less its far galaxies.
+
+THE BAND: ours, seen from inside, so Jon may count it as a galaxy in LOCAL;
+on unless `-- fieldband=off` (`FieldZoom.band`), and gone with the
+neighbourhood by the chart either way.
+
+LOCAL's far sky is the same shader, so the same step is set on every LOCAL sky
+up or coming (`_push`, after the ladder has moved its camera: process
+priority 1000), and the held picture's key still finds the field in it.
+PAINTED zooms the same way on the same clock: its far sky (LOCAL's and the
+field's own painted sky, `_paint_field`) is the same shader under B's paint
+pass, and the clouds and galaxies go over its painted picture (`_deep_after`)
+in B's own tokens (`NEB_P`); the painted chart (`chart_b_place`'s `skyAt`)
+leaves its little far galaxies and stars out on the field, as the other
+styles' `u_bgOn` does, so the chart's deep field is the field's.
+`-- fieldzoom=K` sets the step, `fieldzoom=off` is the field as it was.
+
+EVERY RUN ITS OWN SKY (Jon, Dec 10: "I would like a LOT of variety in it...
+I want it to be different every time... I want the backdrop to be
+BEAUTIFUL"). The run's galaxy seed (`fz_run`, `FieldZoom.sky_seed`) and the
+system's seed pick it, so it differs run to run, stays put all run, and every
+co-op peer and film of a run sees the same. `fzRun` is the run's, `fzSys` the
+system's in this run.
+
+LOCAL, by system: denser or sparser stars; the band at its own angle and
+strength; now and then a nearby open cluster (a few dozen bright stars,
+`fzCluster`). Still no galaxies. (Warmer or cooler stars by system were
+tried, by moving each star's colour and by thinning its warm or cool ones:
+either way RADIANT's LOCAL no longer drew the field's own stars,
+`FieldEdgeTest` 40% and 11% against 99%, so the stars keep today's colours.)
+
+The map, by run and system: the run picks a colour pair (magenta and blue,
+rose and teal, gold and violet and five more), the system how rich its stretch
+is (some sit by a few big clouds, some see one at an edge). Each cloud is one
+of six kinds: glowing gas with a hot heart in the pair's other colour (some
+with a dark lane, the bright ones with a young star), a soft blue reflection
+round its star, a dark cloud in front of its own glow and lit on one side,
+pillars, a shell of threads round a dead star, a knot of young blue stars.
+(A dark cloud's lit rim drawn alone was a contour line of its envelope: it
+read as a snake. It now sits in front of a soft glow, so the rim is lit cloud.)
+The ramps stay under 0.4, so no cloud outshines the orbits and markers, and
+the red ones are pink and rose, never warning red.
+
+The chart, by run: how many clusters and where, how old the mix is (red
+ellipticals) or young (blue spirals), how many pairs merging, how many far red
+specks, a big near galaxy up front or none (face-on spiral, edge-on with its
+dust lane, giant elliptical), and in some runs the light of the galaxies
+behind the rich clusters bent into blue arcs.
+
+A FIX OR THREE (Jon on round 4's twelve runs): the chart's big near galaxy
+fades out as it reaches the side panel or the bars (where it stands on the
+screen now: run 12's sat under the panel); a system's map has the cloud it
+sits by in view (its cell's site moved there), one system in ten quiet
+(four of twelve maps were near empty); pillars and dust lanes are darker gas
+with a lit edge, never cut to black (run 2's read as shards).
+
+DEPTH, THREE IDEAS (Dec 10, on round 4: "the objects in the back seem
+flat... is the depth? Is there parallax?"). Jon kept all three, B after
+its fix below ("Yeah land this is fire af"): they are on in every style with
+no switch (`FieldZoom.DEPTH_KEPT`). For films each goes on alone by
+`-- fielddepth=A|B|C|all` (`FieldZoom.depth`, `fz_depth`), and
+`fielddepth=off` is round 4:
+
+- A, parallax in the zoom. On a hop each layer zooms at its own rate
+  (`fzSL`, `FZ_A`, `NEB_A`, `GAL_A`): the near stars ahead of the hop, the
+  mid less, the haze and band a little behind, the clouds more, the
+  galaxies most (the big near one less, `FG_A`); how far ahead (`fz_lead`)
+  is a sine of the hop's progress,
+  so it is none at either end and each distance at rest is round 4's, on
+  the same clock and about the same centre (`fz_p`).
+- B, parallax when the view moves. Each layer slides by its own spread
+  share of the pan (`fzF`), one set where a sun and planets stand (LOCAL
+  and the map, `FZ_B`) and one on the chart (`FZ_BC`), eased between over
+  the hop. LOCAL and the map: near stars 0.2, mid 0.12, deep 0.06, the band
+  0.08, clouds 0.04, haze 0.03, galaxies 0.01, the farthest specks none.
+  The chart: near stars 0.75, mid 0.45, deep 0.25, the band 0.3, clouds
+  0.15, haze 0.1, the big near galaxy 0.12 (`FG_BC`), galaxies 0.02. The
+  first B had the chart's set everywhere, and on the map the near stars went
+  with the sun (which slides 1) so nearly that Jon read them as in front of
+  it ("it looks like some stars are in the foreground"): a star light-years
+  behind a system barely moves against its sun. The sun, its glow and the
+  planets are drawn over the field, so no backdrop star shows on them in any
+  style. PAINTED's map band slides at B's rate too: the field's own painted
+  sky holds its camera, so its band took the pan only through `fz_b`
+  (`FieldZoom.sky_on`). Still when the camera is still.
+- C, depth in the things. A glowing cloud is lit on the side toward its
+  young star, darker in its core and brightest at its rim; some dust sits
+  in front of the stars and hides them, some behind; far clouds and small
+  galaxies are fainter and a little bluer; the brightest near stars are
+  brighter with a one-block cross (`fzCross`); the big galaxies fall off
+  softly from a bright core in dithered steps. Its brighter stars changed
+  LOCAL's picture enough that the palette cut lost its own near-black and
+  the void fell to the sun's darkest brown on every screen, so under C the
+  near-black goes into the palette as an extra (`LocalSky._build_palette`).
+```

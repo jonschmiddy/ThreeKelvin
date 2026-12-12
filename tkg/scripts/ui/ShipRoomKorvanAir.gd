@@ -73,6 +73,17 @@ func build_post(c: Control) -> void:
 	c.add_child(_post)
 
 
+## A launched hull's pixels (`mask`, its top left now at `at`) take the haze and sheen of where they stood, `off`
+## back: the finish's maps were baked round the hulls at rest. null: none. Why: docs/why/ShipRoom.md#the-grade-rises-with-the-hull
+func lifted(mask: Texture2D, at: Vector2, off: Vector2) -> void:
+	if _post_mat == null:
+		return
+	_post_mat.set_shader_parameter(&"lift_mask", mask)
+	var sz := Vector2(mask.get_size()) if mask != null else Vector2.ZERO
+	_post_mat.set_shader_parameter(&"lift_rect", Vector4(at.x, at.y, sz.x, sz.y))
+	_post_mat.set_shader_parameter(&"lift_off", off)
+
+
 func draw(t: float, u: Dictionary[StringName, Variant]) -> void:
 	var op := F.opening(F.win(t, F.DOOR_AT))
 	for m in [_add_mat]:

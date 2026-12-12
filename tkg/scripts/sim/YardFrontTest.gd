@@ -58,7 +58,8 @@ func _rest(cs: ChassisSelect) -> void:
 	_ok("the yard plays no score and no room tone; its room's own sound plays (asks %s, room '%s', hangar %s)"
 		% [Audio.music_asked, Router._room_for(cs), HangarSound.shared().room.id if HangarSound.shared().room else &""],
 		Audio.music_asked == &"yard" and Router._room_for(cs) == &"" and HangarSound.shared().room == cs._yard.room)
-	_ok("a hull's tooltip is its blurb, without its size first", cs._yard.sets.values().all(_blurb_only))
+	_ok("no hull carries a tag over the room (Jon, Dec 10: it covered the crew)",
+		cs._yard.sets.values().all(func(s: YardStandSet) -> bool: return s.tooltip_text == ""))
 	_ok("seven banners hang, Korvan's named and six ???", cs._yard.banners.size() == DB.STARTABLE.size()
 		and cs._yard.banners[0].open and cs._yard.banners.slice(1).all(func(b: YardBanner) -> bool: return not b.open))
 	_ok("three hulls stand, none under a tarp", cs._yard.sets.size() == 3
@@ -68,11 +69,6 @@ func _rest(cs: ChassisSelect) -> void:
 	cs._launch()
 	_ok("and launching with nothing picked does nothing", Router.current == was)
 	_fit(cs, "at rest")
-
-
-func _blurb_only(s: YardStandSet) -> bool:
-	var blurb := ChassisSelect.WEIGHT_BLURB[int(s.weight)]
-	return s.tooltip_text == Widgets.tip(blurb) and not blurb.begins_with(HullData.weight_name(s.weight))
 
 
 ## A banner is its cloth (Jon, Nov 11): below its foot, on the floor or the band, it is not there.
@@ -124,6 +120,8 @@ func _pick(cs: ChassisSelect) -> void:
 	await _enter(medium)
 	_ok("pointing at the medium hull shows its facts", cs._hover == int(HullData.Weight.MEDIUM)
 		and _band_says(cs, Run.hull.name.to_upper()) and _band_says(cs, "CLICK TO PICK"))
+	_ok("and under its size what the size buys, in the band", _band_says(cs, "MEDIUM HULL")
+		and _band_says(cs, ChassisSelect.WEIGHT_BLURB[int(HullData.Weight.MEDIUM)].to_upper()))
 	_ok("and the live refit is that hull", Run.hull.weight == HullData.Weight.MEDIUM and Run.hull.manufacturer == &"korvan")
 	_ok("the blur comes up behind it", cs._yard.hover_w == int(HullData.Weight.MEDIUM))
 	_fit(cs, "pointing at the medium")
@@ -151,7 +149,13 @@ func _pick(cs: ChassisSelect) -> void:
 		and not _band_says(cs, "CLICK TO PICK") and cs.launchable())
 	await Harness.frames(_tree, 20)
 	_ok("the blur holds round the picked ship with the pointer gone (k %.2f)" % cs._yard._k,
-		is_equal_approx(cs._yard._k, 1.0) and cs._yard._ghost.visible and cs._yard._ghost.source == medium)
+		is_equal_approx(cs._yard._k, 1.0) and cs._yard.sharp_set() == medium)
+	# the blur is the last thing drawn over the room and keeps the ship as drawn: nothing is laid over its crew
+	# (Jon, Dec 10: "When you hover over a ship... the people get covered up")
+	var kept := medium.focus_rect()
+	_ok("nothing is drawn over the room after the blur, which keeps the medium where it stands (%s)" % kept,
+		cs._yard._blur.get_index() == cs._yard.get_child_count() - 1
+		and kept.position == medium.position + medium.view().position + Vector2(medium._mask_at))
 
 
 ## A locked banner: tarps, the lock line, no launch; Korvan's brings it all back.

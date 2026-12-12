@@ -13,6 +13,11 @@ uniform vec4 m_rect[4];
 uniform vec4 m_src[4];
 // plain boxes of it: the hook block, the spreader, the two cargo drones
 uniform vec4 m_box[4];
+// a launched hull: its pixels' mask, where the mask stands now (x, y, w, h) and how far it is from where it stood;
+// its pixels read the haze and the sheen's deck mask where they stood (the maps were baked round the hulls at rest)
+uniform sampler2D lift_mask : filter_nearest, repeat_disable;
+uniform vec4 lift_rect = vec4(0.0);
+uniform vec2 lift_off = vec2(0.0);
 
 varying vec2 fp;
 
@@ -75,7 +80,13 @@ bool in_crane(ivec2 q) {
 void fragment() {
 	ivec2 q = ivec2(floor(fp));
 	vec3 o = px(q);
-	vec4 m = texelFetch(air1, q, 0);
+	ivec2 qa = q;
+	vec2 lp = vec2(q) - lift_rect.xy;
+	if (lift_rect.z > 0.0 && lp.x >= 0.0 && lp.y >= 0.0 && lp.x < lift_rect.z && lp.y < lift_rect.w
+			&& texelFetch(lift_mask, ivec2(lp), 0).a > 0.5) {
+		qa = clamp(q - ivec2(round(lift_off)), ivec2(0), ivec2(959, 539));
+	}
+	vec4 m = texelFetch(air1, qa, 0);
 	if (m.w > 0.5) {
 		vec3 s = vec3(0.0);
 		for (int dy = -1; dy <= 1; dy++) {

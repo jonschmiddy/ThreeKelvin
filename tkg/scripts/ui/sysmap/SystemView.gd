@@ -2914,8 +2914,8 @@ class _Fabric extends Node2D:
 				job.id = -1
 
 	func _draw() -> void:
-		if _level >= 0:
-			draw_mesh(_mesh(_level), null)
+		# (the coarsest level too, so the grid shows at the opening view)
+		draw_mesh(_mesh(_level), null)
 
 	## A heavy giant's well is wider, 34 to 45 px, so its far reach stays a quarter of a star's.
 	## Why: docs/why/SystemView.md#giant-wells

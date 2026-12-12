@@ -171,10 +171,6 @@ func _batch(y: YardFront, file: String) -> void:
 
 
 func _drop_room(y: YardFront) -> void:
-	if y.room.atmos != null:
-		for n: CanvasItem in [y.room.atmos.ghost_lit, y.room.atmos.get(&"ghost_wake") as CanvasItem]:
-			if is_instance_valid(n):
-				n.queue_free()
 	y.room.under.queue_free()
 	y.room.above.queue_free()
 	y.room = null

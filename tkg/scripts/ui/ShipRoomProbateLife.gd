@@ -389,6 +389,8 @@ func walker(ci: CanvasItem, look: StringName, x: float, feet: int, fr: int, left
 	var fh := int(m.frame_h)
 	var src := Rect2(posmod(fr, 8) * fw, 0, fw, fh)
 	var dl := ShipRoomProbateLine.jsround(x - fw / 2.0)
+	if ShipRoom.tracing:
+		ShipRoom.walk_trace.append([String(look), ShipRoomProbateLine.jsround(x) * 2 - dl - fw if left else dl, feet])
 	if left:
 		ci.draw_set_transform(Vector2(ShipRoomProbateLine.jsround(x) * 2, 0), 0.0, Vector2(-1, 1))
 		ci.draw_texture_rect_region(tex[look], Rect2(dl, feet - fh, fw, fh), src)

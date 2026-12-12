@@ -1,9 +1,9 @@
 class_name ViewMenu
 extends Button
 
-## ONE VIEW BUTTON (Jon, Nov 28, 5B): the map's and the chart's switches and their key in one
-## drop-down off the toolbar, instead of a row of switches and a key along the foot. Dev mode's
-## extra buttons go in the same drop-down. Why: docs/why/ViewMenu.md#one-view-button
+## ONE VIEW BUTTON (Jon, Nov 28, 5B): the map's NAMES and ORBITS and the chart's ring switches in
+## one drop-down off the toolbar; dev mode's extra buttons go in it too. The key and LOCAL REGION
+## went back on the screen (Jon, Dec 10). Why: docs/why/ViewMenu.md#one-view-button
 
 const WIDTH := 64.0
 ## The drop-down's width; its rows are its own.
@@ -63,13 +63,6 @@ func add_switch(b: Button) -> Button:
 	return b
 
 
-## A key row: a glyph and its word, nothing pressable about it.
-func add_key(item: Control) -> void:
-	_start_section()
-	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_col.add_child(item)
-
-
 ## A dev-only button, under its own rule.
 func add_dev(b: Button) -> Button:
 	_start_section()
@@ -78,7 +71,7 @@ func add_dev(b: Button) -> Button:
 	return b
 
 
-## A rule between groups: switches, key, dev.
+## A rule between groups: switches, dev.
 func rule() -> void:
 	_section += 1
 

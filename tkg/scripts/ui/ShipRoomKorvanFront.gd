@@ -525,7 +525,8 @@ func _courier_state(u: float, at: PackedFloat32Array) -> Array[Vector3]:
 			var w: Vector2i = dat
 			var dist := absi(w.y - w.x)
 			var steps := int(22.0 * minf(v, dur) / adv)
-			var moved := mini(dist, F.pyround(steps * adv))
+			# (he glides a pixel at a time, his pose a step per `adv`: docs/why/ShipRoom.md#walkers-glide)
+			var moved := mini(dist, F.pyround(22.0 * minf(v, dur)))
 			x = w.x + (moved if w.y > w.x else -moved)
 			left = w.y < w.x
 			fi = steps % 8 if not done else -1

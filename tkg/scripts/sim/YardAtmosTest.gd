@@ -192,7 +192,7 @@ func _order(lv: String, y: YardScene, air: YardAtmos) -> void:
 			clicks += 1
 		var p := n.get_parent()
 		if p != air.early and p != air.under and p != air.above:
-			outside += 1 if n != a.ghost_lit and n != a.ghost_wake else 0
+			outside += 1
 	for c: Control in [air.early, air.under, air.above]:
 		clicks += 0 if c.mouse_filter == Control.MOUSE_FILTER_IGNORE else 1
 	h._ok("%s: none of the air's %d layers can be clicked, and all sit in the yard's three (%d elsewhere)" % [lv,

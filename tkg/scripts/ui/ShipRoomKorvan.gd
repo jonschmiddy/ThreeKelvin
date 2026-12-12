@@ -101,6 +101,8 @@ func _placed() -> void:
 	_uniform(&"posts", posts)
 	for st: Variant in sets:
 		_hull_rows(st as YardStandSet)
+	if air != null:
+		air.lifted(null, Vector2.ZERO, Vector2.ZERO)
 
 
 ## The film lit a hull's rows from its top to its foot with its guns on (hull_light's r0, r1), and its
@@ -120,12 +122,67 @@ func _hull_rows(s: YardStandSet) -> void:
 			used = used.merge(Rect2(r.position + u.position * k, u.size * k))
 	var rows := Vector2(at.y + floorf(used.position.y), at.y + ceilf(used.end.y) - 1)
 	var band := berth_band(centre(s.weight))
+	var li := Vector4(band.x, rows.x, rows.y, band.y)
+	s._view.set_meta(&"rest_li", li)
+	_set_li(s, li, false)
+
+
+## The view and its guns get `li`; moving (`only_lit`), only those that had it, not a flame lit since.
+func _set_li(s: YardStandSet, li: Vector4, only_lit: bool) -> void:
 	var todo: Array[Node] = [s._view]
 	while not todo.is_empty():
 		var n: Node = todo.pop_back()
-		if n is CanvasItem:
-			(n as CanvasItem).set_instance_shader_parameter(&"li", Vector4(band.x, rows.x, rows.y, band.y))
+		if n is CanvasItem and (not only_lit or (n as CanvasItem).get_instance_shader_parameter(&"li") != null):
+			(n as CanvasItem).set_instance_shader_parameter(&"li", li)
 		todo.append_array(n.get_children())
+
+
+## Off its posts, the hull's row light (its top-lit rows, then the belly's shade) rises with it, and the finish's
+## haze and sheen on its pixels are read where it stood: both stayed in the room and slid up the hull as lines
+## (Jon, Dec 10). Why: docs/why/ShipRoom.md#the-grade-rises-with-the-hull
+func _rows_moved(s: YardStandSet, off: Vector2) -> void:
+	var v := s.view()
+	var li: Variant = v.get_meta(&"rest_li", null)
+	if li is Vector4:
+		_set_li(s, (li as Vector4) + Vector4(0.0, off.y, off.y, 0.0), true)
+	if not v.has_meta(&"lift_mask"):
+		v.set_meta(&"lift_mask", ImageTexture.create_from_image(_lift_mask(s)))
+	var m: ImageTexture = v.get_meta(&"lift_mask")
+	air.lifted(m, (v.get_meta(&"lift_at") as Vector2) + off, off)
+
+
+## The hull and its guns' pixels as one mask (alpha), its top left in the frame where it stands (meta `lift_at`).
+func _lift_mask(s: YardStandSet) -> Image:
+	var v := s.view()
+	var body := v.canvas()
+	# (where it stood: its ink's place, as `YardStandSet` placed it, whatever has moved since)
+	var at := Vector2(s.thing.position - body.get_used_rect().position)
+	var pics: Array = s.mounts.gun_pictures_canvas() if s.mounts != null else []
+	var r := Rect2(Vector2.ZERO, Vector2(body.get_size()))
+	for p: Array in pics:
+		r = r.merge(p[0] as Rect2)
+	var box := Rect2i(Vector2i(r.position.floor()), Vector2i(r.end.ceil()) - Vector2i(r.position.floor()))
+	var m := Image.create(box.size.x, box.size.y, false, Image.FORMAT_RGBA8)
+	var b := body.duplicate() as Image
+	b.convert(Image.FORMAT_RGBA8)
+	m.blend_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), -box.position)
+	for p: Array in pics:
+		var g := (p[1] as Image).duplicate() as Image if p[1] != null else null
+		if g == null:
+			continue
+		g.convert(Image.FORMAT_RGBA8)
+		var pr: Rect2 = p[0]
+		if Vector2i(pr.size) != g.get_size() and pr.size.x >= 1.0 and pr.size.y >= 1.0:
+			g.resize(int(pr.size.x), int(pr.size.y), Image.INTERPOLATE_NEAREST)
+		m.blend_rect(g, Rect2i(Vector2i.ZERO, g.get_size()), Vector2i(pr.position) - box.position)
+	v.set_meta(&"lift_at", at + Vector2(box.position))
+	return m
+
+
+func hull_rows(s: YardStandSet) -> Vector2:
+	var v := s.view()
+	var li: Variant = v.get_instance_shader_parameter(&"li") if v != null else null
+	return Vector2((li as Vector4).y, (li as Vector4).z) if li is Vector4 else Vector2(-1, -1)
 
 
 ## The band of columns the berth lamps' ship light (light7) covers round column `x`: the film baked one

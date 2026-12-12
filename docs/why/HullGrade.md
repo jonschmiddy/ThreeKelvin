@@ -183,6 +183,22 @@ checks a worker's bake equals the main thread's, byte for byte.
 ```
 
 
+## Quit drain
+
+Above `static func drain() -> void:`:
+
+```text
+EVERY BAKE STILL OUT, WAITED FOR, as the game quits (`Router`'s PREDELETE,
+beside `ShipFlight.drain`). For its first seconds the title sends the next
+run's hulls to workers, one a frame (`YardAhead`), and a window closed then
+left a bake's lambda running into the engine's shutdown: the process never
+ended (2 of 2 window closes 2 s after the title came up, Dec 10, each killed
+by its time limit). The window is moved off the screen before the quit now
+(`GameShell.close_now`), so that hang would be a game nobody can see still
+running.
+```
+
+
 ## Held for the session
 
 Above `static var own_held := true`:
