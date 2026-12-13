@@ -1,6 +1,7 @@
 extends Node
 
-## Two edges of Combat: a card costing scrap, and a turn that starts after a drone wins.
+## Edges of Combat: a card costing scrap, a turn that starts after a drone wins, Feedback, and a deck smaller than the
+## hand or none at all.
 ## Run as `-- sheet=CombatEdgeTest`.
 
 var h := Harness.new()
@@ -16,6 +17,7 @@ func _run() -> void:
 	_drone_ends_it()
 	_feedback_hits_the_attacker()
 	_feedback_shared()
+	_short_decks()
 	h.verdict("combatedgetest")
 	get_tree().quit(h.code())
 
@@ -170,3 +172,85 @@ func _drone_ends_it() -> void:
 	h._ok("the charge does not fire after the win (heat %d to %d)" % [heat, Run.heat],
 		Run.heat == heat)
 	h._ok("and no new turn is announced (%d)" % starts[0], starts[0] == 0)
+
+
+## ANY DECK MAY FLY (Jon, Dec 12: "I think it's okay if a player undocks with no modules equipped"): a Orvaken light
+## dealt 4 cards for a hand of 6, with a gun (won) and without (fled), and with no cards at all (lost, and fled),
+## each played turn by turn to its end. Why: docs/why/RunState.md#ready-to-fly
+func _short_decks() -> void:
+	var won := _short_fight("four cards, a gun", [&"breaker", &"coolline"], 30)
+	h._ok("four cards, a gun: the fight is won (%s)" % won.result, won.result == &"victory")
+	# (its Patch repairs a Cutter's hits on a light hull as fast as they land, even from 6 hull: it flees)
+	var gunless := _short_fight("four cards, no gun", [&"coolline", &"scope"], -1, 4, true)
+	h._ok("four cards, no gun: after four turns FLEE gets away (%s)" % gunless.result, gunless.result == &"fled")
+	var bare := _short_fight("no cards", [], -1, 3)
+	h._ok("no cards: the fight is lost (%s)" % bare.result, bare.result == &"dead")
+	var ran := _short_fight("no cards, flee", [], -1, 2, true)
+	h._ok("no cards: after two turns FLEE gets away or fails and the turn goes on (%s, %s)" % [ran.result, ran.flee_failed],
+		ran.result == &"fled" or (ran.flee_failed and ran.result == &"dead"))
+
+
+## One fight from a Orvaken light fitted with `ids` (nothing else, no malfunctions), a Rustjaw Cutter at hull `foe_hp`
+## (-1 its own), played by the gate's pilot (`Policy`); after `flee_after` turns it tries FLEE once. Checks every deal
+## takes all there is (deck and discard left empty) and every END TURN runs the foe's turn and moves the turn on.
+func _short_fight(what: String, ids: Array, foe_hp: int, flee_after: int = -1, flee := false) -> Combat:
+	h.seed_run(777)
+	Run.start_new_run(&"orvaken", int(HullData.Weight.LIGHT))
+	Run.installed.clear()
+	Run.dross.clear()
+	for id in ids:
+		var m := DB.modules[id].duplicate(true) as ModuleData
+		m.mount = Run.free_mount(m.slot)
+		Run.installed.append(m)
+	Run.hp = Run.max_hp()
+	Run.heat = 0
+	var cards := Run.deck_size()
+	h._ok("%s: %d cards for a hand of %d, and the dock lets it fly (%s)" % [what, cards, Run.hand_size(),
+		"; ".join(Run.ready_to_fly())], cards == ids.size() * 2 and cards < Run.hand_size() and Run.ready_to_fly().is_empty())
+	var cb := Combat.new()
+	cb.start(DB.enemies[&"cutter"], 1)
+	if foe_hp > 0:
+		cb.enemies[0].hp = foe_hp
+	var pilot := Policy.new()
+	var turns := 0
+	var dealt: Array[int] = []
+	var short := ""
+	# (a lambda copies a local int, so the count is in an array)
+	var hits := [0]
+	var on_hit := func(on_you: bool, _w: int, _d: int, _a: int, _m: int, _n: int) -> void:
+		if on_you:
+			hits[0] += 1
+	Sig.combat_hit.connect(on_hit)
+	while not cb.finished and turns < 60:
+		turns += 1
+		# the deal took every card there is: nothing left in the deck or the discard
+		dealt.append(cb.hand.size())
+		if short == "" and (cb.hand.size() > cards or (cards > 0 and cb.hand.is_empty())
+				or not cb.deck.is_empty() or not cb.discard.is_empty()):
+			short = "turn %d: hand %d, deck %d, discard %d" % [turns, cb.hand.size(), cb.deck.size(), cb.discard.size()]
+		if flee and turns > flee_after:
+			cb.flee()
+			if cb.finished:
+				break
+			flee = false
+		var acted := true
+		while acted and not cb.finished:
+			acted = false
+			while cb.choosing > 0:
+				cb.choose(pilot.choice(cb))
+				acted = true
+			var best := pilot.best_card(cb)
+			if best >= 0:
+				cb.play(best)
+				acted = true
+		if not cb.finished:
+			var t0 := cb.turn
+			cb.end_turn()
+			if not cb.finished and cb.turn != t0 + 1:
+				short = "END TURN left the turn at %d" % cb.turn
+				break
+	Sig.combat_hit.disconnect(on_hit)
+	h._ok("%s: %d turns to %s, each deal all there was (%s), each END TURN the foe's turn and the next (%d shots at you)%s"
+		% [what, turns, cb.result, str(dealt), hits[0], "" if short == "" else ": " + short],
+		cb.finished and turns >= 2 and short == "" and hits[0] > 0)
+	return cb

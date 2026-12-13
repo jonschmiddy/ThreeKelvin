@@ -2276,16 +2276,13 @@ func pad_to_hold(m: HoldItem) -> bool:
 	return true
 
 
-## Undocking needs an empty pad and a deck bigger than the hand, since a swap empties the deck.
+## Undocking needs an empty pad and nothing else: any deck may fly, even none (Jon, Dec 12).
 ## Why: docs/why/RunState.md#ready-to-fly
 func ready_to_fly() -> Array[String]:
 	var why: Array[String] = []
 	if not pad.is_empty():
 		why.append("%d thing%s still on the pad" % [pad.size(),
 			"" if pad.size() == 1 else "s"])
-	if deck_size() < hand_size():
-		why.append("deck of %d is smaller than a hand of %d"
-			% [deck_size(), hand_size()])
 	return why
 
 
