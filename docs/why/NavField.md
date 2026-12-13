@@ -441,3 +441,38 @@ deep layer: a back buffer copy and a rect that reads the sky as drawn so far (fa
 galaxies, stars) and draws it again. It sits before the sun, the worlds and the marks, so it
 never touches them. The same pass is in LOCAL's sky, the map's and chart's field, PAINTED's own
 field sky and the title. With no take it is never built.
+
+Nothing in the pass is a pattern fixed to the screen: no ordered dither, no halftone, no grain.
+A screen-fixed pattern stays put while the sky moves under it, so it crawls on every drag and
+re-forms on every zoom, which breaks the zoom rule ("zooming in should only make things bigger
+and sharper; a patch keeps its shape") and is the shimmer that killed the tilting chart. Every
+line, step, rim and halo is worked out from the sky's own picture, so it moves with its cloud.
+The brushwork take that was first planned for P3 needed a stroke grain. Anchoring that grain in
+the field's world space does not work from this pass: the band, the clouds and the galaxies each
+slide and zoom at their own depth (`fzAtL`), so a grain fixed to any one of them slides across
+the others on a drag. P3 became line work instead, which takes its lines from the clouds' own
+edges.
+
+- P1 cel: four flat tones, no dither; a darker line inside each tone's lower-right edge and a lit
+  one on its upper-left; the stars drawn as sprites (a dot, a round 3x3, a 5x5 disc by brightness),
+  the faintest left out.
+- P2 print: three inks by hue (teal for blues and greens, violet for purples, ochre for golds and
+  reds, grey for no colour), each in three flat tones near the sky's own light, stars in two whites,
+  the void the paper. Reds go to ochre, as a red sky reads as danger. No ink is the chart's arm blue
+  or bulge gold.
+- P3 line work: inside each tone's edge a line every other pixel, out to 5 px in, the heart past
+  them flat. On a zoom the lines keep to their edges, a pixel wide, as the cloud grows. Small things
+  (far galaxies) stay flat, as lines round them read as rings.
+- R1 light through gas: lit from the system's star (the chart's core): edges facing it rimmed, thick
+  hearts lifted a step or two, lanes with gas on both sides gone to silhouette, thin gas lit or
+  shadowed in shafts by the gas between it and the light. Calm near the light and in the play.
+- R2 long exposure: the void black, colour fuller and pulled off red, filaments sharpened, dense
+  knots glowing in two flat steps, and each bright star a disc in a ring sized by its light. No
+  crosses.
+- R3 one light: the core's light from one way; every cloud and galaxy shaded in four flat steps by
+  the slope of its own light, shade cooler, lit side paler, and a cloud nearer the core shading the
+  one behind it.
+
+The light comes from `LocalSky._take_lights` at LOCAL and `NavField._take_lights` on the map, the
+chart and the title (eased across a hop). LOCAL's palette is cut with the repaint hidden, or the
+take would cut its own colours.

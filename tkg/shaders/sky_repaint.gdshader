@@ -4,12 +4,14 @@ render_mode unshaded, blend_disabled;
 // THE SKY REPAINTED (Dec 12, round 2 of the style field, `-- stylefield=P1|P2|P3|R1|R2|R3`, off by
 // default): the sky's own picture so far -- its far sky, clouds, galaxies and stars, before the sun,
 // the worlds and the marks -- drawn again in one take's hand, the same things in the same places.
+// Nothing here is a pattern fixed to the screen (no dither, no grain): every line, step and halo is
+// worked out from the sky itself, so it moves with its cloud on a drag and only grows on a zoom.
 // Why: docs/why/NavField.md#sky-takes
 
 uniform sampler2D sky : hint_screen_texture, filter_nearest;
 // (its mipmaps: the sky's broad shapes, for the flow, the light and the knots)
 uniform sampler2D skym : hint_screen_texture, filter_linear_mipmap;
-// 1 cel, 2 print, 3 brush (PAINTED); 4 light through gas, 5 long exposure, 6 one light (RADIANT)
+// 1 cel, 2 print, 3 line work (PAINTED); 4 light through gas, 5 long exposure, 6 one light (RADIANT)
 uniform int take = 0;
 // the style's void (sRGB)
 uniform vec3 void_c = vec3(0.035, 0.047, 0.078);
@@ -20,23 +22,12 @@ uniform vec2 core_at = vec2(-3000.0, -1500.0);
 uniform vec2 play = vec2(9000.0, 9001.0);
 uniform vec3 calm = vec3(0.0);
 
-const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-// a printer's screen: dots that grow from a cell's middle
-const float CLUSTER[16] = float[16](12.0, 5.0, 6.0, 13.0, 4.0, 0.0, 1.0, 7.0, 11.0, 3.0, 2.0, 8.0, 15.0, 10.0, 9.0, 14.0);
-
-// P2's inks (sRGB): the void's two navies, slate, violet in three, teal in three, ochre in two, and the
-// stars' two whites. None is the chart's arm blue or its bulge gold.
-const vec3 INK[13] = vec3[13](
-	vec3(0.043, 0.063, 0.125), vec3(0.078, 0.110, 0.200), vec3(0.165, 0.224, 0.361),
-	vec3(0.169, 0.129, 0.259), vec3(0.290, 0.204, 0.400), vec3(0.478, 0.353, 0.588),
-	vec3(0.059, 0.188, 0.251), vec3(0.114, 0.400, 0.439), vec3(0.227, 0.659, 0.604),
-	vec3(0.290, 0.204, 0.094), vec3(0.541, 0.392, 0.188),
-	vec3(0.784, 0.847, 0.910), vec3(1.0, 0.949, 0.847));
-
-float bayer(ivec2 p) {
-	ivec2 q = p & ivec2(3);
-	return (BAYER[q.y * 4 + q.x] + 0.5) / 16.0;
-}
+// P2's inks: teal for the blues and greens, violet for the purples, ochre for the golds and reds, grey
+// for what has no colour, each in three tones near the sky's own light; and the stars' two whites.
+// None is the chart's arm blue or its bulge gold.
+const vec3 INK_HUE[4] = vec3[4](vec3(0.25, 0.75, 0.8), vec3(0.6, 0.42, 0.9), vec3(0.9, 0.66, 0.3), vec3(0.55, 0.6, 0.72));
+const float INK_L[3] = float[3](0.075, 0.13, 0.25);
+const vec3 INK_WHITE[2] = vec3[2](vec3(0.784, 0.847, 0.910), vec3(1.0, 0.949, 0.847));
 
 vec3 T(ivec2 p) {
 	ivec2 s = textureSize(sky, 0);
@@ -57,10 +48,6 @@ float D(vec3 c) {
 	return max(L(c) - L(void_c), 0.0);
 }
 
-float h21(vec2 p) {
-	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
-}
-
 // a colour's own hue at a density over the void
 vec3 at_d(vec3 c, float d) {
 	float d0 = D(c);
@@ -74,7 +61,7 @@ vec3 at_d(vec3 c, float d) {
 // (left, up, right, down)
 const ivec2 NB[4] = ivec2[4](ivec2(-1, 0), ivec2(0, -1), ivec2(1, 0), ivec2(0, 1));
 const float CEL_T[4] = float[4](0.012, 0.05, 0.1, 0.17);
-const float CEL_LV[5] = float[5](0.0, 0.024, 0.075, 0.135, 0.215);
+const float CEL_LV[5] = float[5](0.0, 0.03, 0.085, 0.15, 0.24);
 
 int cel_band(float d) {
 	int b = 0;
@@ -148,7 +135,7 @@ vec3 cel(ivec2 ip, float w) {
 	if (lo_b < 9) {
 		vec3 under = lo_b == 0 ? void_c : cel_fill(mc, lo_b, w);
 		o = b == 1 ? mix(void_c, o, 0.5) * 0.7 : under * 0.72;
-	} else if (lo_a < 9 && b >= 2) {
+	} else if (lo_a < 9) {
 		o = cel_fill(mc, min(b + 1, 4), w);
 		o = mix(o, vec3(L(o)), -0.15);
 	}
@@ -168,7 +155,7 @@ vec3 cel(ivec2 ip, float w) {
 			vec2 dv = vec2(float(i - 2), float(j - 2));
 			float r = length(dv);
 			// (its size: by its lift, in the play a step smaller)
-			int sz = e < 0.13 ? 0 : (e < 0.26 ? 1 : 2);
+			int sz = e < 0.1 ? 0 : (e < 0.2 ? 1 : 2);
 			if (w > 0.5) {
 				sz = max(sz - 1, 0);
 			}
@@ -200,88 +187,81 @@ vec3 cel(ivec2 ip, float w) {
 }
 
 // ---------------------------------------------------------------- P2 PRINT
-// Thirteen inks, the sky pressed onto them, the steps between two inks a printer's dot screen; the
-// void one flat ink.
-vec3 print_(ivec2 ip, vec3 c, float w) {
+// A three-ink print: every patch of the sky printed in one ink by its hue (teal, violet or ochre, grey
+// where it has none) and in one of three flat tones by its light, the stars in two whites; the void the
+// paper. Bold fields, each step a hard edge where the sky's own light crosses it.
+vec3 print_(ivec2 ip, vec3 c) {
+	// (read over 2 px, so a step's own dither prints as one field; a star or a galaxy's detail kept)
+	vec3 m = M(vec2(ip), 1.0);
+	c = abs(D(c) - D(m)) < 0.04 ? m : c;
 	float d = D(c);
-	if (d < 0.006) {
+	if (d < 0.008) {
 		return void_c;
 	}
-	// (bolder: its light a third further from the void, its colour fuller; in the play as it was)
-	vec3 g = void_c + (c - void_c) * mix(1.35, 1.0, w);
-	float gl = L(g);
-	g = clamp(mix(vec3(gl), g, mix(1.35, 1.1, w)), 0.0, 1.0);
-	vec3 c8 = g * 255.0;
-	int a = -1, s = -1;
-	float ad = 1e9, sd = 1e9;
-	for (int k = -1; k < 13; k++) {
-		vec3 p = (k < 0 ? void_c : INK[max(k, 0)]) * 255.0;
-		vec3 dv = c8 - p;
-		float dd = dv.r * dv.r * 2.0 + dv.g * dv.g * 4.0 + dv.b * dv.b * 3.0;
-		if (dd < ad) {
-			s = a; sd = ad; a = k; ad = dd;
-		} else if (dd < sd) {
-			s = k; sd = dd;
-		}
+	if (d > 0.3) {
+		return c.b >= c.r ? INK_WHITE[0] : INK_WHITE[1];
 	}
-	vec3 A = a < 0 ? void_c : INK[max(a, 0)];
-	vec3 B = s < 0 ? void_c : INK[max(s, 0)];
-	vec3 v = (B - A) * 255.0;
-	float t = clamp(dot(c8 - A * 255.0, v) / max(dot(v, v), 1.0), 0.0, 1.0);
-	// (only two inks that sit near each other are screened; far apart, the nearer printed flat)
-	if (length(v) > 90.0) {
-		t = 0.0;
-	}
-	ivec2 q = ip & ivec2(3);
-	float th = (CLUSTER[q.y * 4 + q.x] + 0.5) / 16.0;
-	return t > th ? B : A;
+	vec3 v = max(c - void_c * 0.9, vec3(0.0));
+	float mx = max(v.r, max(v.g, v.b));
+	float mn = min(v.r, min(v.g, v.b));
+	float sat = (mx - mn) / max(mx, 1e-4);
+	// its hue, 0 to 6 round the wheel
+	float h = mx == v.r ? mod((v.g - v.b) / max(mx - mn, 1e-4), 6.0) : (mx == v.g ? (v.b - v.r) / max(mx - mn, 1e-4) + 2.0 : (v.r - v.g) / max(mx - mn, 1e-4) + 4.0);
+	int t = d < 0.04 ? 0 : (d < 0.1 ? 1 : 2);
+	// (a red goes to ochre with the golds: a red sky reads as danger)
+	int f = sat < 0.22 ? 3 : (h >= 4.6 && h < 5.7 ? 1 : (h < 1.25 || h >= 5.7 ? 2 : 0));
+	vec3 ink = INK_HUE[f] * (INK_L[t] / L(INK_HUE[f]));
+	return floor(ink * 255.0 + 0.5) / 255.0;
 }
 
-// ---------------------------------------------------------------- P3 BRUSH
-// The sky in strokes along its own flow (round its clouds and its galaxies' arms): each tone's edge a
-// ragged run of strokes, the colour dragged along them; the stars kept.
-vec3 brush(ivec2 ip, vec3 c, float w) {
-	vec2 p = vec2(ip);
-	// THE FLOW: across the slope of the 4 px and the 16 px means, a steady slant where there is none
-	vec2 g = vec2(D(M(p + vec2(3.0, 0.0), 2.0)) - D(M(p - vec2(3.0, 0.0), 2.0)),
-		D(M(p + vec2(0.0, 3.0), 2.0)) - D(M(p - vec2(0.0, 3.0), 2.0)));
-	vec2 gw = vec2(D(M(p + vec2(10.0, 0.0), 4.0)) - D(M(p - vec2(10.0, 0.0), 4.0)),
-		D(M(p + vec2(0.0, 10.0), 4.0)) - D(M(p - vec2(0.0, 10.0), 4.0)));
-	vec2 gg = g + gw * 0.6 + vec2(0.0004, -0.0007);
-	vec2 f = normalize(vec2(-gg.y, gg.x));
-	// a star kept as it is
-	float lc = L(c);
-	float nm = max(max(L(T(ip + ivec2(1, 0))), L(T(ip - ivec2(1, 0)))), max(L(T(ip + ivec2(0, 1))), L(T(ip - ivec2(0, 1)))));
-	bool star = lc - nm > 0.03;
-	// THE STROKE: the paper's grain drawn out along the flow, and the colour dragged with it
-	float n = 0.0;
-	vec3 sm = vec3(0.0);
-	for (int k = -3; k <= 3; k++) {
-		vec2 q = p + f * float(k);
-		n += h21(floor(q) + vec2(0.37, 0.71));
-		vec3 t = M(q, 1.0);
-		// (a star's light left where it is)
-		sm += min(t, M(p, 2.0) + vec3(0.05));
+// ---------------------------------------------------------------- P3 LINE WORK
+// The gas drawn in lines that follow its own form, as an engraver cuts it: inside each tone's edge a
+// line every other pixel out to 5 px in, the tone's colour on the tone below, the heart past them
+// flat. Each line is its cloud's own edge echoed, so it moves with the cloud; on a zoom it stays at it.
+const float LW_T[4] = float[4](0.012, 0.045, 0.09, 0.16);
+const float LW_LV[5] = float[5](0.0, 0.03, 0.08, 0.14, 0.22);
+// (the eight ways, for the distance to a tone's edge)
+const vec2 DIR8[8] = vec2[8](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
+	vec2(1.0, 1.0), vec2(-1.0, 1.0), vec2(1.0, -1.0), vec2(-1.0, -1.0));
+
+int lw_band(vec2 q) {
+	float d = D(M(q, 1.0));
+	int b = 0;
+	for (int i = 0; i < 4; i++) {
+		b += d >= LW_T[i] ? 1 : 0;
 	}
-	n = clamp((n / 7.0 - 0.5) * 3.2 + 0.5, 0.0, 1.0);
-	sm /= 7.0;
-	if (star) {
+	return b;
+}
+
+vec3 linework(ivec2 ip, vec3 c, float w) {
+	vec2 p = vec2(ip);
+	// a star kept as it is
+	float nm = max(max(L(T(ip + ivec2(1, 0))), L(T(ip - ivec2(1, 0)))), max(L(T(ip + ivec2(0, 1))), L(T(ip - ivec2(0, 1)))));
+	if (L(c) - nm > 0.03) {
 		return c;
 	}
-	float d = D(sm);
-	float amp = mix(1.0, 0.45, w);
-	// the tone's step by the stroke: its edge a ragged run of strokes
-	float x = d / 0.04 + (n - 0.5) * 1.1 * amp;
-	float b = floor(clamp(x, 0.0, 6.0));
-	vec3 o = b < 0.5 ? void_c : at_d(sm, (b + 0.15) * 0.04 * mix(1.0, 0.85, w));
-	// (each stroke a shade lighter or darker in a lit sky; in the bare void only near gas, faint)
-	float near = smoothstep(0.004, 0.02, D(M(p, 5.0)));
-	if (b < 0.5) {
-		o = void_c * (1.0 + (n > 0.72 ? 0.28 : 0.0) * near * amp);
-	} else {
-		o *= 1.0 + (n > 0.7 ? 0.12 : (n < 0.3 ? -0.1 : 0.0)) * amp;
+	vec3 m = M(p, 1.0);
+	int b = lw_band(p);
+	if (b == 0) {
+		return void_c;
 	}
-	return clamp(o, 0.0, 1.0);
+	// (a small thing, a far galaxy, flat: lines round it read as a ring)
+	vec3 hi = at_d(m, mix(LW_LV[b], D(m), w * 0.5));
+	if (D(M(p, 4.0)) < 0.015) {
+		return hi;
+	}
+	// how far in from the tone's edge, out to 6 px
+	int in_d = 7;
+	for (int r = 1; r <= 6; r++) {
+		for (int k = 0; k < 8; k++) {
+			if (in_d == 7 && lw_band(p + DIR8[k] * float(r)) < b) {
+				in_d = r;
+			}
+		}
+	}
+	// (in the play the tones keep more of the sky's own light)
+	vec3 lo = b == 1 ? void_c : at_d(m, mix(LW_LV[b - 1], D(m) * 0.6, w * 0.5));
+	return in_d <= 6 && (in_d & 1) == 0 ? lo : hi;
 }
 
 // ---------------------------------------------------------------- R1 LIGHT THROUGH GAS
@@ -293,7 +273,6 @@ vec3 through(ivec2 ip, vec3 c, float w) {
 	vec2 tl = light_at - p;
 	float dl = max(length(tl), 1.0);
 	vec2 u = tl / dl;
-	float bay = bayer(ip);
 	// (near the light the sky stays dark: the sun and the worlds are the light there)
 	float near_l = 1.0 - smoothstep(25.0, 70.0, dl);
 	float k = (1.0 - w * 0.55) * (1.0 - near_l);
@@ -303,14 +282,14 @@ vec3 through(ivec2 ip, vec3 c, float w) {
 		return c;
 	}
 	float m1 = D(M(p, 1.0));
-	vec2 g = vec2(D(M(p + vec2(2.0, 0.0), 1.0)) - D(M(p - vec2(2.0, 0.0), 1.0)),
-		D(M(p + vec2(0.0, 2.0), 1.0)) - D(M(p - vec2(0.0, 2.0), 1.0)));
+	vec2 g = vec2(D(M(p + vec2(3.0, 0.0), 1.0)) - D(M(p - vec2(3.0, 0.0), 1.0)),
+		D(M(p + vec2(0.0, 3.0), 1.0)) - D(M(p - vec2(0.0, 3.0), 1.0)));
 	float deep = D(M(p, 3.0));
 	vec3 o = c;
 	// THE HEART: thick gas lit from inside, its colour fuller, a step or two up
 	if (d0 > 0.01) {
 		float heart = smoothstep(0.05, 0.14, deep) * smoothstep(0.03, 0.08, d0);
-		float lift = 1.0 + floor(heart * 2.0 + bay) * 0.35 * k;
+		float lift = 1.0 + floor(heart * 2.0 + 0.5) * 0.5 * k;
 		vec3 h = void_c + (c - void_c) * lift;
 		o = mix(vec3(L(h)), h, 1.0 + 0.35 * heart * k);
 	}
@@ -318,13 +297,13 @@ vec3 through(ivec2 ip, vec3 c, float w) {
 	float lane = max(min(D(M(p - vec2(4.0, 0.0), 1.0)), D(M(p + vec2(4.0, 0.0), 1.0))),
 		min(D(M(p - vec2(0.0, 4.0), 1.0)), D(M(p + vec2(0.0, 4.0), 1.0)))) - m1 - 0.02;
 	if (lane > 0.0) {
-		o = lane > 0.025 + 0.03 * bay ? void_c * 0.45 : mix(o, void_c * 0.6, 0.6);
+		o = lane > 0.04 ? void_c * 0.45 : mix(o, void_c * 0.6, 0.6);
 	}
 	// THE RIM: the edge whose outside faces the light, a line of the gas's colour gone pale
 	float facing = dot(-g, u);
-	if (d0 > 0.008 && facing > 0.012 + 0.02 * bay) {
-		vec3 rim = mix(o, vec3(0.9, 0.92, 1.0) * max(L(o) * 2.6, 0.14), 0.55);
-		o = mix(o, rim, k * smoothstep(0.012, 0.05, facing));
+	if (d0 > 0.008 && facing > 0.015) {
+		vec3 rim = mix(o, vec3(0.9, 0.92, 1.0) * max(L(o) * 3.2, 0.18), 0.6);
+		o = mix(o, rim, k * (facing > 0.04 ? 1.0 : 0.6));
 	}
 	// THE SHAFTS: thin gas lit by as much of the light as the gas between lets by, in the shadow of
 	// a thick cloud a shaft of dark
@@ -336,10 +315,10 @@ vec3 through(ivec2 ip, vec3 c, float w) {
 			occ += D(M(p + u * st * float(i), 2.0));
 		}
 		float shade = 1.0 - exp(-occ * 14.0);
-		// (stepped: a level or none, a dither between)
-		if (shade > 0.55 + 0.3 * bay) {
+		// (stepped: a level or none)
+		if (shade > 0.65) {
 			o = mix(o, void_c, 0.55 * medium * k);
-		} else if ((1.0 - shade) * medium * k / (1.0 + dl / 160.0) > 0.25 + 0.5 * bay) {
+		} else if ((1.0 - shade) * medium * k / (1.0 + dl / 160.0) > 0.4) {
 			o += vec3(0.018, 0.02, 0.026);
 		}
 	}
@@ -351,7 +330,6 @@ vec3 through(ivec2 ip, vec3 c, float w) {
 // knots glowing in two steps round them, and each bright star a soft disc in a ring sized by its light.
 vec3 exposure(ivec2 ip, vec3 c, float w) {
 	vec2 p = vec2(ip);
-	float bay = bayer(ip);
 	vec3 b = max(c - void_c, vec3(0.0));
 	float l = L(b);
 	// THE FILAMENTS: the gas over its 4 px mean, drawn out
@@ -364,10 +342,10 @@ vec3 exposure(ivec2 ip, vec3 c, float w) {
 	hue = max(mix(vec3(1.0), hue, mix(1.9, 1.3, w)), vec3(0.0));
 	hue /= max(L(hue), 0.2);
 	vec3 o = hue * ls;
-	// THE KNOTS: dense gas glows round itself, two flat steps, dithered at their edges
+	// THE KNOTS: dense gas glows round itself in two flat steps
 	float kn = L(max(M(p, 3.0) - void_c, vec3(0.0)));
 	vec3 kh = max(M(p, 3.0) - void_c, vec3(0.0)) / max(kn, 1e-3);
-	float glow = (kn > 0.06 + 0.02 * bay ? 0.016 : 0.0) + (kn > 0.11 + 0.02 * bay ? 0.016 : 0.0);
+	float glow = (kn > 0.07 ? 0.016 : 0.0) + (kn > 0.12 ? 0.016 : 0.0);
 	o += kh * glow * k;
 	// THE STARS' HALOS: a soft disc and a ring with a gap, sized by the star's light; never a cross
 	float best = 0.0;
@@ -377,7 +355,7 @@ vec3 exposure(ivec2 ip, vec3 c, float w) {
 			ivec2 q = ip + ivec2(i, j);
 			vec3 sc = T(q);
 			float sl = L(sc);
-			if (sl < 0.3) {
+			if (sl < 0.22) {
 				continue;
 			}
 			float nb = max(max(L(T(q + ivec2(1, 0))), L(T(q - ivec2(1, 0)))), max(L(T(q + ivec2(0, 1))), L(T(q - ivec2(0, 1)))));
@@ -385,8 +363,9 @@ vec3 exposure(ivec2 ip, vec3 c, float w) {
 				continue;
 			}
 			float r = length(vec2(float(i), float(j)));
-			float R = 1.6 + 2.4 * smoothstep(0.3, 0.85, sl) * k;
+			float R = 1.6 + 2.4 * smoothstep(0.22, 0.8, sl) * k;
 			vec3 tint = sc / max(max(sc.r, max(sc.g, sc.b)), 1e-3);
+			tint = clamp(mix(vec3(L(tint)), tint, 1.6), 0.0, 1.0);
 			float a = 0.0;
 			if (r < 0.5) {
 				a = 1.0;
@@ -394,8 +373,6 @@ vec3 exposure(ivec2 ip, vec3 c, float w) {
 				a = 0.42;
 			} else if (abs(r - R) < 0.5) {
 				a = 0.2;
-			} else if (r < R) {
-				a = bay > 0.5 ? 0.07 : 0.0;
 			}
 			vec3 v = (r < 0.5 ? sc : tint * sl) * a;
 			if (L(v) > best) {
@@ -415,7 +392,6 @@ vec3 exposure(ivec2 ip, vec3 c, float w) {
 vec3 one_light(ivec2 ip, vec3 c, float w) {
 	vec2 p = vec2(ip);
 	float d0 = D(c);
-	float bay = bayer(ip);
 	float nm = max(max(L(T(ip + ivec2(1, 0))), L(T(ip - ivec2(1, 0)))), max(L(T(ip + ivec2(0, 1))), L(T(ip - ivec2(0, 1)))));
 	if (L(c) - nm > 0.03 || d0 < 0.006) {
 		return c;
@@ -435,10 +411,10 @@ vec3 one_light(ivec2 ip, vec3 c, float w) {
 	if (occ > 0.015) {
 		sh *= 0.65;
 	}
-	// four steps of light, dithered only right at a step
+	// four flat steps of light
 	float x = clamp((sh - 0.45) / 0.35, 0.0, 3.0);
-	float s = floor(x + (bay - 0.5) * 0.5 + 0.5);
-	float lv4 = s < 0.5 ? 0.5 : (s < 1.5 ? 0.82 : (s < 2.5 ? 1.15 : 1.5));
+	float s = floor(x + 0.5);
+	float lv4 = s < 0.5 ? 0.38 : (s < 1.5 ? 0.72 : (s < 2.5 ? 1.2 : 1.75));
 	lv4 = mix(lv4, 1.0, w * 0.5);
 	vec3 o = void_c + (c - void_c) * lv4;
 	// (the shade a little cooler, the lit side a little paler)
@@ -459,9 +435,9 @@ void fragment() {
 	if (take == 1) {
 		o = cel(ip, w);
 	} else if (take == 2) {
-		o = print_(ip, c, w);
+		o = print_(ip, c);
 	} else if (take == 3) {
-		o = brush(ip, c, w);
+		o = linework(ip, c, w);
 	} else if (take == 4) {
 		o = through(ip, c, w);
 	} else if (take == 5) {

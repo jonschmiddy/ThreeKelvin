@@ -472,6 +472,8 @@ func _run() -> void:
 			await _reel_takes()
 		"takecost":
 			await _reel_takecost()
+		"motion":
+			await _reel_motion()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -641,6 +643,25 @@ func _reel_parallax() -> void:
 	await _drag(Vector2(240, 350), Vector2(420, 300), 2.4, "drag_chart_back")
 	await _depth_hop("SECTOR", "C_M_tab")
 	await _depth_hop("LOCAL", "M_L_tab")
+
+
+## THE SKY UNDER A MOVING VIEW (round 2's takes, Dec 12): the map and the chart each dragged there and
+## back and wheeled in and out at the middle, to see that nothing in the sky crawls as the view moves.
+func _reel_motion() -> void:
+	_measuring = true
+	for which: String in ["SECTOR", "STARCHART"]:
+		await _depth_hop(which, which)
+		var r: Rect2 = Router.current.call(&"ladder_picture")
+		var a := r.position + r.size * Vector2(0.62, 0.55)
+		var b := r.position + r.size * Vector2(0.38, 0.42)
+		await _drag(a, b, 2.4, "drag_" + which)
+		await _drag(b, a, 2.4, "drag_back_" + which)
+		await _glide(r.get_center().round(), 0.3)
+		await _wheel(r.get_center(), true, 5, "wheel in", 0.2)
+		await _wait(1.2)
+		await _wheel(r.get_center(), false, 5, "wheel out", 0.2)
+		await _wait(1.0)
+	await _depth_hop("LOCAL", "LOCAL")
 
 
 ## THE MAP'S GRID (Dec 10): the map at its opening zoom, the wheel in beside the sun to about
