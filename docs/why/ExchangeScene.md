@@ -108,54 +108,60 @@ the one LOCAL runs over its far sky before the sun and worlds (`WindowSky`):
   with their pluses and four-point stars, and on a clear sky the galaxy's band in two navies, its
   middle the window's and its size as on LOCAL's screen.
 - RADIANT is the one light (`sky_repaint`): the core where LOCAL puts it (3000 px from the star,
-  toward the galaxy's middle), the key centred on the window, the void the window's own.
+  toward the galaxy's middle), the key centred on the window, the void the window's own. Its
+  world is baked lit as RADIANT lights LOCAL's worlds (`#radiant`).
 
-The sun and the world are drawn over the pass (`SpaceBackdrop.md#layers`), so the world baked one
-room pixel a pixel is the same in all three, as LOCAL's passes never repaint a world either.
-Both passes were written for the 480 x 270 game screen; their grid (`blocks`) and middle (`mid`)
-are now uniforms with those values as defaults, so LOCAL, the map and the chart draw as before.
-A style change (`Sig.render_style_changed`) rebuilds only the pass and draws the window once more;
-the world is not baked again.
+The sun and the world are drawn over the pass (`SpaceBackdrop.md#layers`), as LOCAL's passes never
+repaint a world either. Both passes were written for the 480 x 270 game screen; their grid
+(`blocks`) and middle (`mid`) are uniforms with those values as defaults, so LOCAL, the map and
+the chart draw as before. A style change (`Sig.render_style_changed`) rebuilds only the pass and
+draws the window once more. Between SIMPLIFIED and PAINTED the world is not baked again; a change
+into or out of RADIANT bakes it again in its own light.
 
 What each shows, measured Dec 13 on seed 7's Exchanges (960 x 540 stills against SIMPLIFIED):
 PAINTED changes 6,200 to 14,800 pixels a window, the navy void, B's star colours and, in a calm
-sky, the band. RADIANT changes 6 to 23: a window holds ten to twenty one-pixel stars and no gas,
-so the one light only makes those stars paler and brighter. It carries over and barely shows.
-RADIANT's other half at LOCAL, `RadiantGlow`, was tried on the window too (5,737 pixels, unseen
-at 4x) and left out. What would show is the world lit as RADIANT lights LOCAL's worlds, a new
-look for the bake, so it waits for Jon's pick. SIMPLIFIED is pixel-equal to the sky before.
+sky, the band. RADIANT's pass alone changes 6 to 23: a window holds ten to twenty one-pixel stars
+and no gas, so it only makes those stars paler and brighter. Its lit world is what shows, 2,500 to
+3,700 pixels. `RadiantGlow`, RADIANT's other half at LOCAL, was tried on the window too (5,737
+pixels, unseen at 4x) and left out. SIMPLIFIED is pixel-equal to the sky before.
 
 Cost (RTX 3070, timed one draw at a time): the window is drawn once per room or style change and
-never again, so nothing is paid a frame. That one draw is 0.07 ms on the GPU in SIMPLIFIED,
-0.29 in RADIANT and 0.55 in PAINTED (three viewports). Making PAINTED's pass is 3.6 ms on the
-CPU, 8.7 the first time in a session, nearly all of it its two room-sized viewports; RADIANT's
-0.4. Ahead of a ride (`load_plate_ahead`) the pass is a step of its own once the bake is in,
-like the shop's plate load: one piece, so it may run past `RoomsAhead.STEP_US`, on a room no
-one is looking at.
+never again, so nothing is paid a frame. That one draw is 0.07 ms on the GPU in SIMPLIFIED, 0.3
+in RADIANT and 0.55 in PAINTED (three viewports). Making PAINTED's pass is 3.6 ms on the CPU, 8.7
+the first time in a session, nearly all of it its two room-sized viewports; RADIANT's 0.4, but a
+change into RADIANT bakes the world again in the click (40 to 79 ms; out of it 33 to 58). Ahead
+of a ride (`load_plate_ahead`) the pass is a step of its own once the bake is in, like the shop's
+plate load: one piece, so it may run past `RoomsAhead.STEP_US`, on a room no one is looking at.
 
-## Radiant takes
+## Radiant
 
-Above `static func radiant_take() -> String:` (`WindowSky`):
+Above `static func cloud_on() -> bool:` (`WindowSky`):
 
-RADIANT's pass alone changed 6 to 23 pixels a window, so the window read as SIMPLIFIED's and did
-not yet "match the renderer". Three takes for Jon to pick from, behind `-- windowradiant=A|B|C`
-(none given: "off", the pass above). Each borrows one thing RADIANT already shows on LOCAL and the
-window lacked; each is drawn once, as the window is.
+RADIANT's pass alone changed 6 to 23 pixels a window, so the window read as SIMPLIFIED's. Of three
+takes, each borrowing one thing RADIANT already shows on LOCAL, Jon picked A, Dec 13: "PAINTED is
+right; RADIANT gets the lit planet. I love A... but I also really like the C."
 
-- A, the world lit as RADIANT lights LOCAL's (`SpaceBackdrop.md#radiant-light`): light from a
-  little behind, a hard terminator, a violet night with a backlit rim. In the bake, so a switch to
-  or from it while docked bakes the world again (40 to 79 ms on the RTX 3070, in the click). Seen
-  in every Exchange with a world: 2,500 to 3,700 pixels on seed 7's capital and settlement.
-- B, LOCAL's far sky behind the glass (`local_far`, as `NavField` draws it): the run's field of
-  stars at LOCAL's rest and, in a clear sky, the galaxy's band as a crowd of faint stars, a game
-  pixel a room pixel, the one light over them. Its grid is the window's (`blocks`, `block_px`;
-  LOCAL's 480 x 270 of 2 the defaults). Seen where the band crosses the glass (14,500 pixels on
-  the capital); in a cloud LOCAL's sky has no band and the field is sparse (93 on the settlement).
-- C, the cloud the system sits in, as LOCAL draws it in RADIANT (`sky_nebula`, its field baked by
-  `SkyBake.field` as LOCAL bakes it, over six frames), lit from the window's star with LOCAL's rest
-  values, the one light over it. Shown once its field is in (105 to 145 ms after the window). The
-  strongest of the three where there is a cloud (9,900 pixels on the settlement), nothing in a
-  clear sky, and seed 7's systems 0 to 39 are all clear.
+- A, now RADIANT's window: the world lit as RADIANT lights LOCAL's (`SpaceBackdrop.md#radiant-light`),
+  light from a little behind, a hard terminator, a violet night with a backlit rim. In the bake,
+  so `ExchangeScene` makes a new sky when the style crosses into or out of RADIANT.
+- C, behind `-- windowradiant=AC` until Jon says yes: A in front of the cloud the system sits in,
+  as LOCAL draws it in RADIANT (`sky_nebula`, its field baked by `SkyBake.field` as LOCAL bakes it,
+  over six frames), lit from the window's star with LOCAL's rest values, the one light over it.
+  Shown once its field is in; nothing in a clear sky. About 7% of stations sit in a cloud (79 of
+  1,135 over 30 galaxies; 28 of 30 galaxies have one).
+- B, LOCAL's far field of stars behind the glass, was not picked and is gone.
 
-LOCAL's grade and palette cut, which LOCAL runs before the one light, are not run in the window.
-The one draw on the GPU: about 0.3 ms off and A, 0.9 B, 0.55 C in a cloud.
+C's material and field wait a frame after the window is made (`_bake_cloud`), so a style change
+into RADIANT holds only A's bake in its click. Measured Dec 13 on the RTX 3070, ten clicks each at
+seed 7's settlement in an emission cloud: the click 40 to 69 ms with A, 40 to 53 with A and C, C's
+own part 0.2 to 0.6 ms. Its field then stretches two of the next seven frames to 18 to 21 ms (once
+29), and the first time in a session the frame after the click is 50 ms (its shaders built). The
+cloud is in 137 to 162 ms after the click (192 the first time). LOCAL's grade and palette cut,
+which LOCAL runs before the one light, are not run in the window. The one draw on the GPU: about
+0.3 ms with A, 0.55 with C in a cloud.
+
+Seen against the cloud (2x stills, seed 7's emission, seed 10's reflection and seed 6's dark cloud
+at settlements), the world never hides. Its shaded ground keeps 10 to 43 points of luminance (of
+255) over the gas beside it, against 26 to 48 over the clear sky. The reflection cloud comes
+closest, blue gas by blue-grey ground, and eats the haze dithered round the world's limb; the
+emission cloud's maroon stays apart from the night's blue-grey.

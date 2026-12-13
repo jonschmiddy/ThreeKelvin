@@ -120,11 +120,10 @@ var bake_later := false
 var _job: BakeJob = null
 
 ## What this draws: all of it; the sky alone (its stars, a far galaxy, the core's band), for a render
-## style's pass to repaint; the rest, over that pass; or the sky without its stars, under another's.
-## Why: docs/why/SpaceBackdrop.md#layers
-enum Layer { ALL, SKY, FRONT, SKY_UNSTARRED }
+## style's pass to repaint; or the rest, over that pass. Why: docs/why/SpaceBackdrop.md#layers
+enum Layer { ALL, SKY, FRONT }
 var layer: int = Layer.ALL
-## The world lit as RADIANT lights LOCAL's (a window's take A, `WindowSky`): the same ground, its light
+## The world lit as RADIANT lights LOCAL's (RADIANT's window, `WindowSky`): the same ground, its light
 ## from a little behind. Set before `setup`. Why: docs/why/SpaceBackdrop.md#radiant-light
 var radiant_light := false
 ## RADIANT's world light, `planet.gdshader`'s defaults: the star, the fill, the limb's catch, the
@@ -197,7 +196,7 @@ func setup(n: MapGen.MapNode) -> void:
 
 ## Bakes once a view exists, and again if its height changes by over a quarter.
 func _bake_if_ready() -> void:
-	if _node == null or (_kind != Kind.PLANET and _kind != Kind.GIANT) or not _fronted():
+	if _node == null or (_kind != Kind.PLANET and _kind != Kind.GIANT) or layer == Layer.SKY:
 		return
 	if size.y < 8.0:
 		return
@@ -686,7 +685,7 @@ func _draw() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = _seed
 	_stars(r)
-	if _fronted():
+	if layer != Layer.SKY:
 		if _has_sun:
 			_far_sun(r)
 		match _kind:
@@ -726,12 +725,8 @@ func _stars(r: RandomNumberGenerator) -> void:
 			c = _star_tint if r.randf() < 0.5 else STAR_BLUE
 			w = 2.0
 		# (FRONT rolls them undrawn, so its later rolls fall where ALL's do)
-		if layer == Layer.ALL or layer == Layer.SKY:
+		if layer != Layer.FRONT:
 			draw_rect(Rect2(Vector2(x, y), Vector2(w, w)), c, true)
-
-## Whether this draws the sun and the world (a sky layer draws neither, and bakes no world).
-func _fronted() -> bool:
-	return layer == Layer.ALL or layer == Layer.FRONT
 
 ## The system's own star, small and far, on the side the light comes from. It is
 ## the reason every shadow in the sector points the way it does.

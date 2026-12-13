@@ -236,15 +236,13 @@ same line. `Layer.SKY` draws the stars, a far galaxy and the core's band and nev
 still walks the stars' rolls without drawing them, so every later roll lands where `ALL` puts it,
 and the two layers together are `ALL`'s picture. `ALL` is drawn exactly as before, as SIMPLIFIED's
 window is today's (`ExchangeScene.md#style`).
-`Layer.SKY_UNSTARRED` is `SKY` without its stars, under a take that brings its own (RADIANT's take
-B, LOCAL's stars: `ExchangeScene.md#radiant-takes`).
 
 ## Radiant light
 
 Above `var radiant_light := false`:
 
-RADIANT's take A for the Exchange's window (`ExchangeScene.md#radiant-takes`): the world lit as
-RADIANT lights LOCAL's near worlds (`planet.gdshader`'s RADIANT branch), in the bake, so it is
+RADIANT's Exchange window (Jon, Dec 13: "RADIANT gets the lit planet"; `ExchangeScene.md#radiant`):
+the world lit as RADIANT lights LOCAL's near worlds (`planet.gdshader`'s RADIANT branch), in the bake, so it is
 still painted once. Everything rolled is the same (`rec.light` is set after the last roll), so the
 ground, its palette, craters, caps, storms, rings, moon and box are today's; only the light that
 falls on them changes. The light comes from a little behind (`LocalSky.RADIANT_LIGHT_Z`), so the

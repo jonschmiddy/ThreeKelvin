@@ -7,7 +7,6 @@ extends RefCounted
 
 const SectorPaintedS := preload("res://scripts/ui/sysmap/SectorPainted.gd")
 const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
-const TAKES: Array[String] = ["A", "B", "C"]
 
 
 ## What `dress` made in a window: the style, the front it went under, the nodes and the pass's own
@@ -19,25 +18,23 @@ class Pass:
 	var vps: Array[SubViewport] = []
 
 
-## RADIANT's window take, for Jon's pick (`-- windowradiant=A|B|C`): "off", today's pass, if not
-## given. A, the world lit as RADIANT lights LOCAL's; B, LOCAL's stars; C, the system's cloud as LOCAL
-## draws it. Why: docs/why/ExchangeScene.md#radiant-takes
-static func radiant_take() -> String:
+## RADIANT's window with the system's cloud behind the lit world, for Jon's pick (`-- windowradiant=AC`);
+## off if not given. Why: docs/why/ExchangeScene.md#radiant
+static func cloud_on() -> bool:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("windowradiant="):
-			var t := a.trim_prefix("windowradiant=").to_upper()
-			return t if t in TAKES else "off"
-	return "off"
+			return a.trim_prefix("windowradiant=").to_upper() == "AC"
+	return false
 
 
-## Take A in force: the window's world baked lit as RADIANT lights LOCAL's (`SpaceBackdrop.radiant_light`).
+## RADIANT's world, baked lit as RADIANT lights LOCAL's (`SpaceBackdrop.radiant_light`; Jon, Dec 13).
 static func lit_world() -> bool:
-	return LocalSky.style_now() == &"radiant" and radiant_take() == "A"
+	return LocalSky.style_now() == &"radiant"
 
 
 ## The style's pass under `front` in `vp`, the window's own viewport, `front` set to its layer.
 ## In SIMPLIFIED nothing is made and `front` draws the whole sky, as it always did. `drawn` is
-## called when a take's late part (C's cloud) is in, to draw the window again.
+## called when a late part (`cloud_on`'s cloud) is in, to draw the window again.
 static func dress(vp: SubViewport, front: SpaceBackdrop, n: MapGen.MapNode, style: StringName,
 		seen: Rect2, drawn := Callable()) -> Pass:
 	var out := Pass.new()
@@ -115,14 +112,10 @@ static func _painted(vp: SubViewport, back: SpaceBackdrop, n: MapGen.MapNode, se
 ## centred on the window, the void the window's own.
 static func _radiant(vp: SubViewport, back: SpaceBackdrop, n: MapGen.MapNode, seen: Rect2,
 		sun: Vector2, out: Pass, drawn: Callable) -> void:
-	var take := radiant_take()
 	var vc := RenderingServer.get_default_clear_color()
-	if take == "B":
-		out.nodes.append(_local_stars(vp, n, seen, vc))
-		back.layer = SpaceBackdrop.Layer.SKY_UNSTARRED
 	vp.add_child(back)
 	out.nodes.append(back)
-	if take == "C":
+	if cloud_on():
 		var cloud := _cloud(vp, n, sun, drawn)
 		if cloud != null:
 			out.nodes.append(cloud)
@@ -145,30 +138,8 @@ static func _radiant(vp: SubViewport, back: SpaceBackdrop, n: MapGen.MapNode, se
 	out.nodes.append_array([copy, rp])
 
 
-## Take B: LOCAL's far sky behind the glass (`local_far`, as `NavField` draws it before a LOCAL sky is
-## up), the run's field at LOCAL's rest, a game pixel a room pixel, on the window's own void.
-static func _local_stars(vp: SubViewport, n: MapGen.MapNode, seen: Rect2, vc: Color) -> ColorRect:
-	var r := _rect(Vector2(vp.size))
-	var m := ShaderMaterial.new()
-	m.shader = LocalSky.FAR
-	var far := LocalSky.far_defaults(n)
-	for k: String in far.keys():
-		m.set_shader_parameter(k, far[k])
-	m.set_shader_parameter("glow_k", 0.0)
-	FieldZoom.set_rest(m, 1.0)
-	m.set_shader_parameter("blocks", Vector2(vp.size))
-	m.set_shader_parameter("block_px", 1.0)
-	m.set_shader_parameter("centre", seen.get_center())
-	var vl := vc.srgb_to_linear()
-	m.set_shader_parameter("void_lin", Vector3(vl.r, vl.g, vl.b))
-	r.material = m
-	vp.add_child(r)
-	return r
-
-
-## Take C: the cloud the system sits in, as LOCAL draws it in RADIANT (`sky_nebula`, its field baked
-## as LOCAL bakes it), lit from the window's star at LOCAL's rest; shown once its field is in. None in
-## a clear sky.
+## C (`cloud_on`): the cloud the system sits in, as LOCAL draws it in RADIANT (`sky_nebula`, its field
+## baked as LOCAL bakes it), lit from the window's star at LOCAL's rest. None in a clear sky.
 static func _cloud(vp: SubViewport, n: MapGen.MapNode, sun: Vector2, drawn: Callable) -> ColorRect:
 	var lay := SystemLayout.of(n)
 	var kind: String = LocalSky.KIND_NAMES[lay.star]
@@ -181,6 +152,20 @@ static func _cloud(vp: SubViewport, n: MapGen.MapNode, sun: Vector2, drawn: Call
 	if not look.has("neb"):
 		return null
 	var r := _rect(Vector2(960, 540))
+	r.visible = false
+	vp.add_child(r)
+	_bake_cloud(r, n, sun, look, kind, drawn)
+	return r
+
+
+## A frame later, so a style change's click holds only the world's bake: the cloud's material and its
+## field (`SkyBake.field`, a few frames), then the cloud shown and the window drawn.
+static func _bake_cloud(r: ColorRect, n: MapGen.MapNode, sun: Vector2, look: Dictionary, kind: String,
+		drawn: Callable) -> void:
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(r) or r.get_parent() == null:
+		return
+	var lay := SystemLayout.of(n)
 	var m := ShaderMaterial.new()
 	m.shader = LocalSky.NEB_SKY
 	var sd := float(n.index % 97) * 0.731 + 3.0
@@ -194,20 +179,11 @@ static func _cloud(vp: SubViewport, n: MapGen.MapNode, sun: Vector2, drawn: Call
 	for k: String in at:
 		m.set_shader_parameter(k, at[k])
 	r.material = m
-	r.visible = false
-	vp.add_child(r)
-	_bake_cloud(r, look, sd, drawn)
-	return r
-
-
-## The cloud's field baked (`SkyBake.field`, a few frames), then the cloud shown and the window drawn.
-static func _bake_cloud(r: ColorRect, look: Dictionary, sd: float, drawn: Callable) -> void:
 	var bake := SkyBakeS.new()
 	var host: Node = r.get_parent().get_parent() if r.get_parent().get_parent() != null else r.get_parent()
 	await bake.field(host, int(look.neb), int(look.shape), sd, LocalSky.CC)
 	if not is_instance_valid(r) or bake.field0 == null:
 		return
-	var m := r.material as ShaderMaterial
 	m.set_shader_parameter("t0", bake.field0)
 	m.set_shader_parameter("t1", bake.field1)
 	m.set_shader_parameter("t2", bake.field2)

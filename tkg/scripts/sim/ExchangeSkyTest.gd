@@ -122,8 +122,8 @@ func _level(dev: int, systems: int, times: Array[Vector2]) -> void:
 
 
 ## The window in each render style, as Settings changes it while docked: SIMPLIFIED the sky alone
-## as before; PAINTED and RADIANT their pass under it at the room's size; the world never baked again.
-## Why: docs/why/ExchangeScene.md#style
+## as before; PAINTED and RADIANT their pass under it at the room's size; the world baked again only
+## into or out of RADIANT, in its light. Why: docs/why/ExchangeScene.md#style
 func _styles(systems: int) -> void:
 	var was: StringName = DisplaySettings.render_style
 	var bad := {"simplified": [], "painted": [], "radiant": [], "rebake": [], "drawn": []}
@@ -147,12 +147,18 @@ func _styles(systems: int) -> void:
 			var p: Variant = ex._sky_pass
 			var nodes: Array[Node] = p.nodes if p != null else []
 			var vps: Array[SubViewport] = p.vps if p != null else []
-			if ex._sky != sky or sky._body != body or sky.baking():
+			var lit := st == &"radiant"
+			var anew := ex._sky != sky
+			if anew != (sky.radiant_light != lit) or ex._sky.radiant_light != lit or ex._sky.baking() \
+					or (not anew and sky._body != body):
 				bad.rebake.append("%d %s" % [i, st])
+			sky = ex._sky
+			body = sky._body
 			if vp.render_target_update_mode != SubViewport.UPDATE_ONCE or vps.any(
 					func(v: SubViewport) -> bool: return v.render_target_update_mode != SubViewport.UPDATE_ONCE):
 				bad.drawn.append("%d %s" % [i, st])
-			var kids := vp.get_children()
+			# (a sky made again leaves the old one queued for freeing, gone at the frame's end)
+			var kids := vp.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
 			match st:
 				&"simplified":
 					if kids.size() != 1 or kids[0] != sky or sky.layer != SpaceBackdrop.Layer.ALL or not nodes.is_empty():
@@ -186,7 +192,8 @@ func _styles(systems: int) -> void:
 		bad.painted.is_empty())
 	h._ok("styles: RADIANT's one light under the world, its middle the window's (off: %s)" % [bad.radiant],
 		bad.radiant.is_empty())
-	h._ok("styles: a style change never bakes the world again (off: %s)" % [bad.rebake], bad.rebake.is_empty())
+	h._ok("styles: only a change into or out of RADIANT bakes the world again, in its light (off: %s)" % [
+		bad.rebake], bad.rebake.is_empty())
 	h._ok("styles: a style change draws the window and its pass once more (off: %s)" % [bad.drawn],
 		bad.drawn.is_empty())
 
@@ -226,8 +233,8 @@ func _ahead(n: MapGen.MapNode) -> void:
 		styled, steps], styled == "baked before true, nodes 2, drawn true")
 
 
-## RADIANT's take A lights the window's world, never moves it: baked with `radiant_light`, the same
-## box, disc and picture as today's, its colours changed. Why: docs/why/SpaceBackdrop.md#radiant-light
+## RADIANT's window lights its world, never moves it: baked with `radiant_light`, the same box, disc
+## and picture as the other styles', its colours changed. Why: docs/why/SpaceBackdrop.md#radiant-light
 func _lit_world(systems: int) -> void:
 	var bad := {"shape": [], "same": []}
 	var lit := 0
@@ -280,9 +287,9 @@ func _lit_world(systems: int) -> void:
 		ex.free()
 		n.type = keep[0]
 		n.development = keep[1]
-	h._ok("take A: the lit world stands in the same box and disc as today's (off: %s)" % [bad.shape],
+	h._ok("radiant: the lit world stands in the same box and disc as the others' (off: %s)" % [bad.shape],
 		bad.shape.is_empty())
-	h._ok("take A: most of the lit sphere's pixels are its own light's, %d of %d windows with a sphere (unchanged: %s)" % [
+	h._ok("radiant: most of the lit sphere's pixels are its own light's, %d of %d windows with a sphere (unchanged: %s)" % [
 		lit, systems, bad.same], bad.same.is_empty() and lit > 0)
 
 
