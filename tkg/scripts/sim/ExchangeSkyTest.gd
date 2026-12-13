@@ -293,6 +293,42 @@ func _lit_world(systems: int) -> void:
 		lit, systems, bad.same], bad.same.is_empty() and lit > 0)
 
 
+## RADIANT's window shows the cloud the station sits in, as LOCAL draws it (`WindowSky._cloud`): a
+## station in a cloud gets its gas in RADIANT; one outside gets none; PAINTED and SIMPLIFIED never do.
+## Why: docs/why/ExchangeScene.md#radiant
+func _gas() -> void:
+	var inside: MapGen.MapNode = null
+	for n: MapGen.MapNode in Run.map:
+		if n.in_nebula and NebulaField.at(n.gal) != null:
+			inside = n
+			break
+	var bad: Array[String] = []
+	for n: MapGen.MapNode in [inside, Run.map[0]]:
+		var keep := [n.type, n.development]
+		n.type = MapGen.NodeType.STATION
+		n.development = MapGen.Development.SETTLEMENT
+		var want: int = NebulaField.at(n.gal).kind if n == inside else -1
+		for st: StringName in [&"simplified", &"painted", &"radiant"]:
+			DisplaySettings.render_style = st
+			var ex := ExchangeScene.new()
+			ex.room = ExchangeScene.exchange_room_for(n.development, n.index)
+			ex.sky_node = n
+			ex._ensure_sky()
+			var gas: Array[int] = []
+			for c in ex._sky_vp.get_children():
+				var m := (c as CanvasItem).material as ShaderMaterial if c is CanvasItem else null
+				if m != null and m.shader == LocalSky.NEB_SKY:
+					gas.append(int(m.get_shader_parameter("kind")))
+			var ok := gas == ([want] if st == &"radiant" and want >= 0 else [])
+			if not ok:
+				bad.append("%d %s: %s" % [n.index, st, gas])
+			ex.free()
+		n.type = keep[0]
+		n.development = keep[1]
+	h._ok("radiant: the station in a cloud (system %d) gets its gas in RADIANT only; one outside, none (off: %s)" % [
+		inside.index if inside != null else -1, bad], inside != null and bad.is_empty())
+
+
 func _run() -> void:
 	h.seed_run(7)
 	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
@@ -303,6 +339,9 @@ func _run() -> void:
 	_styles(mini(systems, 4))
 	_ahead(Run.map[0])
 	_lit_world(mini(systems, 8))
+	var was: StringName = DisplaySettings.render_style
+	_gas()
+	DisplaySettings.render_style = was
 	# Wall time, printed and not asserted: the bake rides ahead in slices (`RoomsAhead`).
 	var fine: Array = times.map(func(v: Vector2) -> float: return v.x / 1000.0)
 	var coarse: Array = times.map(func(v: Vector2) -> float: return v.y / 1000.0)

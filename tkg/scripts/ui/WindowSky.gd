@@ -18,23 +18,15 @@ class Pass:
 	var vps: Array[SubViewport] = []
 
 
-## RADIANT's window with the system's cloud behind the lit world, for Jon's pick (`-- windowradiant=AC`);
-## off if not given. Why: docs/why/ExchangeScene.md#radiant
-static func cloud_on() -> bool:
-	for a: String in OS.get_cmdline_user_args():
-		if a.begins_with("windowradiant="):
-			return a.trim_prefix("windowradiant=").to_upper() == "AC"
-	return false
-
-
-## RADIANT's world, baked lit as RADIANT lights LOCAL's (`SpaceBackdrop.radiant_light`; Jon, Dec 13).
+## RADIANT's world, baked lit as RADIANT lights LOCAL's (`SpaceBackdrop.radiant_light`), in front of the
+## system's cloud (`_cloud`; Jon, Dec 13). Why: docs/why/ExchangeScene.md#radiant
 static func lit_world() -> bool:
 	return LocalSky.style_now() == &"radiant"
 
 
 ## The style's pass under `front` in `vp`, the window's own viewport, `front` set to its layer.
 ## In SIMPLIFIED nothing is made and `front` draws the whole sky, as it always did. `drawn` is
-## called when a late part (`cloud_on`'s cloud) is in, to draw the window again.
+## called when a late part (RADIANT's cloud) is in, to draw the window again.
 static func dress(vp: SubViewport, front: SpaceBackdrop, n: MapGen.MapNode, style: StringName,
 		seen: Rect2, drawn := Callable()) -> Pass:
 	var out := Pass.new()
@@ -115,10 +107,9 @@ static func _radiant(vp: SubViewport, back: SpaceBackdrop, n: MapGen.MapNode, se
 	var vc := RenderingServer.get_default_clear_color()
 	vp.add_child(back)
 	out.nodes.append(back)
-	if cloud_on():
-		var cloud := _cloud(vp, n, sun, drawn)
-		if cloud != null:
-			out.nodes.append(cloud)
+	var cloud := _cloud(vp, n, sun, drawn)
+	if cloud != null:
+		out.nodes.append(cloud)
 	var copy := BackBufferCopy.new()
 	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	vp.add_child(copy)
@@ -138,34 +129,15 @@ static func _radiant(vp: SubViewport, back: SpaceBackdrop, n: MapGen.MapNode, se
 	out.nodes.append_array([copy, rp])
 
 
-## C (`cloud_on`): the cloud the system sits in, as LOCAL draws it in RADIANT (`sky_nebula`, its field
-## baked as LOCAL bakes it), lit from the window's star at LOCAL's rest. None in a clear sky.
+## The cloud the system sits in, as LOCAL draws it in RADIANT (`sky_nebula`, its field baked as LOCAL
+## bakes it), lit from the window's star at LOCAL's rest. None outside a cloud (a station is never a
+## core or a pulsar, whose gas LOCAL draws anyway).
 static func _cloud(vp: SubViewport, n: MapGen.MapNode, sun: Vector2, drawn: Callable) -> ColorRect:
 	var lay := SystemLayout.of(n)
 	var kind: String = LocalSky.KIND_NAMES[lay.star]
 	var look := SkyBakeS.look_for(n, kind)
-	# (LOCAL's own two: the core's warm gas, a pulsar's remnant)
-	if lay.star == SystemLayout.StarKind.CORE:
-		look.merge({"neb": 5, "shape": 0, "hue": Vector3(0.62, 0.32, 0.2)}, true)
-	elif lay.star == SystemLayout.StarKind.PULSAR:
-		look.merge({"neb": NebulaField.Kind.REMNANT, "shape": 0, "hue": Vector3(0.3, 0.45, 0.95)}, true)
 	if not look.has("neb"):
 		return null
-	var r := _rect(Vector2(960, 540))
-	r.visible = false
-	vp.add_child(r)
-	_bake_cloud(r, n, sun, look, kind, drawn)
-	return r
-
-
-## A frame later, so a style change's click holds only the world's bake: the cloud's material and its
-## field (`SkyBake.field`, a few frames), then the cloud shown and the window drawn.
-static func _bake_cloud(r: ColorRect, n: MapGen.MapNode, sun: Vector2, look: Dictionary, kind: String,
-		drawn: Callable) -> void:
-	await RenderingServer.frame_post_draw
-	if not is_instance_valid(r) or r.get_parent() == null:
-		return
-	var lay := SystemLayout.of(n)
 	var m := ShaderMaterial.new()
 	m.shader = LocalSky.NEB_SKY
 	var sd := float(n.index % 97) * 0.731 + 3.0
@@ -178,12 +150,26 @@ static func _bake_cloud(r: ColorRect, n: MapGen.MapNode, sun: Vector2, look: Dic
 		"lscale": 1.35, "breath": 1.0, "hole_r": 116.0 * float(LocalSky.SUN_K.get(kind, 0.6))}
 	for k: String in at:
 		m.set_shader_parameter(k, at[k])
+	var r := _rect(Vector2(960, 540))
 	r.material = m
+	r.visible = false
+	vp.add_child(r)
+	_bake_cloud(r, int(look.neb), int(look.shape), sd, drawn)
+	return r
+
+
+## A frame later, so a style change's click holds only the world's bake: the cloud's field
+## (`SkyBake.field`, a few frames), then the cloud shown and the window drawn.
+static func _bake_cloud(r: ColorRect, neb: int, shape: int, sd: float, drawn: Callable) -> void:
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(r) or r.get_parent() == null:
+		return
 	var bake := SkyBakeS.new()
 	var host: Node = r.get_parent().get_parent() if r.get_parent().get_parent() != null else r.get_parent()
-	await bake.field(host, int(look.neb), int(look.shape), sd, LocalSky.CC)
+	await bake.field(host, neb, shape, sd, LocalSky.CC)
 	if not is_instance_valid(r) or bake.field0 == null:
 		return
+	var m := r.material as ShaderMaterial
 	m.set_shader_parameter("t0", bake.field0)
 	m.set_shader_parameter("t1", bake.field1)
 	m.set_shader_parameter("t2", bake.field2)

@@ -135,30 +135,30 @@ plate load: one piece, so it may run past `RoomsAhead.STEP_US`, on a room no one
 
 ## Radiant
 
-Above `static func cloud_on() -> bool:` (`WindowSky`):
+Above `static func lit_world() -> bool:` (`WindowSky`):
 
 RADIANT's pass alone changed 6 to 23 pixels a window, so the window read as SIMPLIFIED's. Of three
-takes, each borrowing one thing RADIANT already shows on LOCAL, Jon picked A, Dec 13: "PAINTED is
-right; RADIANT gets the lit planet. I love A... but I also really like the C."
+takes, each borrowing one thing RADIANT already shows on LOCAL, Jon picked A and C, Dec 13
+("RADIANT gets the lit planet. I love A... but I also really like the C"), then said yes to both
+together. B, LOCAL's far field of stars behind the glass, was not picked and is gone.
 
-- A, now RADIANT's window: the world lit as RADIANT lights LOCAL's (`SpaceBackdrop.md#radiant-light`),
-  light from a little behind, a hard terminator, a violet night with a backlit rim. In the bake,
-  so `ExchangeScene` makes a new sky when the style crosses into or out of RADIANT.
-- C, behind `-- windowradiant=AC` until Jon says yes: A in front of the cloud the system sits in,
-  as LOCAL draws it in RADIANT (`sky_nebula`, its field baked by `SkyBake.field` as LOCAL bakes it,
-  over six frames), lit from the window's star with LOCAL's rest values, the one light over it.
-  Shown once its field is in; nothing in a clear sky. About 7% of stations sit in a cloud (79 of
-  1,135 over 30 galaxies; 28 of 30 galaxies have one).
-- B, LOCAL's far field of stars behind the glass, was not picked and is gone.
+- A, the world lit as RADIANT lights LOCAL's (`SpaceBackdrop.md#radiant-light`): light from a
+  little behind, a hard terminator, a violet night with a backlit rim. In the bake, so
+  `ExchangeScene` makes a new sky when the style crosses into or out of RADIANT.
+- C, behind A: the cloud the station sits in, as LOCAL draws it in RADIANT (`sky_nebula`, its
+  field baked by `SkyBake.field` as LOCAL bakes it, over six frames), lit from the window's star
+  with LOCAL's rest values, the one light over it. Shown once its field is in; none outside a
+  cloud. About 7% of stations sit in one (79 of 1,135 over 30 galaxies; 28 of 30 galaxies have
+  one). Of 68 over seeds 1 to 30: 26 in a remnant, 15 dark, 12 reflection, 9 emission, 6 planetary.
 
-C's material and field wait a frame after the window is made (`_bake_cloud`), so a style change
-into RADIANT holds only A's bake in its click. Measured Dec 13 on the RTX 3070, ten clicks each at
-seed 7's settlement in an emission cloud: the click 40 to 69 ms with A, 40 to 53 with A and C, C's
-own part 0.2 to 0.6 ms. Its field then stretches two of the next seven frames to 18 to 21 ms (once
-29), and the first time in a session the frame after the click is 50 ms (its shaders built). The
-cloud is in 137 to 162 ms after the click (192 the first time). LOCAL's grade and palette cut,
-which LOCAL runs before the one light, are not run in the window. The one draw on the GPU: about
-0.3 ms with A, 0.55 with C in a cloud.
+C's field waits a frame after the window is made (`_bake_cloud`), so a style change into RADIANT
+holds only A's bake in its click. Measured Dec 13 on the RTX 3070, ten clicks each at seed 7's
+settlement in an emission cloud: the click 40 to 69 ms with A alone, 40 to 53 with the cloud, the
+cloud's own part 0.2 to 0.6 ms. Its field then stretches two of the next seven frames to 18 to
+21 ms (once 29), and the first time in a session the frame after the click is 50 ms (its shaders
+built). The cloud is in 137 to 162 ms after the click (192 the first time). LOCAL's grade and
+palette cut, which LOCAL runs before the one light, are not run in the window. The one draw on
+the GPU: about 0.3 ms in a clear sky, 0.55 in a cloud.
 
 Seen against the cloud (2x stills, seed 7's emission, seed 10's reflection and seed 6's dark cloud
 at settlements), the world never hides. Its shaded ground keeps 10 to 43 points of luminance (of
