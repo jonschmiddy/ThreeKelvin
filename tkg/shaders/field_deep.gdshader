@@ -17,7 +17,6 @@ render_mode unshaded, blend_premul_alpha;
 #include "res://shaders/chart_kit.gdshaderinc"
 #include "res://shaders/chart_bg.gdshaderinc"
 #include "res://shaders/field_zoom.gdshaderinc"
-#include "res://shaders/field_style.gdshaderinc"
 
 // each galaxy kind's steps, darkest to brightest (sRGB): warm, white, blue
 const vec3 RAMP_W[4] = vec3[4](vec3(0.12, 0.09, 0.07), vec3(0.25, 0.17, 0.11), vec3(0.44, 0.31, 0.19), vec3(0.66, 0.52, 0.34));
@@ -134,11 +133,6 @@ vec3 galInto(vec3 best, vec2 q, vec2 ctr, int t, float sz, vec3 g, float lit, fl
 	bool dc = (fz_depth & 4) != 0;
 	float far = dc ? clamp((6.0 - sz) / 3.0, 0.0, 1.0) : 0.0;
 	float st = dc && sz > 9.0 ? floor(pow(s.x, 0.7) * lit * 4.0 + 0.3 + dd) : floor(s.x * lit * mix(1.0, 0.75, far) * 4.0 + 0.45);
-	if (fs_style == 1 && sz > 9.0 && st >= 1.0 && st <= 2.0) {
-		// (PAINTED: its outer steps lit on the side toward the light, up and left, and shaded off the other)
-		float side = dot(d / max(length(d), 1e-3), vec2(-0.7071, -0.7071));
-		st += side > 0.45 ? 1.0 : (side < -0.55 && st <= 1.0 ? -1.0 : 0.0);
-	}
 	if (st <= best.x) {
 		return best;
 	}
@@ -166,21 +160,11 @@ float youngStar(vec2 nq, vec2 at, bool cross) {
 	return cross && ((o.x <= 1.0 && o.y <= 3.0) || (o.y <= 1.0 && o.x <= 3.0)) ? 4.0 : 0.0;
 }
 
-// RADIANT: a young star's light bled into the gas round it (0..1), `k` its reach in tens of blocks
-float youngHalo(vec2 nq, vec2 at, float k) {
-	if (fs_style != 2) {
-		return 0.0;
-	}
-	float r = length(nq - at) / (fzSL(NEB_A) * fzM(fzF(BG_F_NEB, NEB_B, NEB_BC)) * 20.0 * k);
-	return exp(-r * r * 2.2);
-}
-
 // THE MAP'S CLOUDS at sp: (step 0..4, or 9 a young star; its ramp), how much a
 // dark cloud dims the sky behind (`dark`), and (C) how far off the cloud is (`far`)
-vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far, out float halo) {
+vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 	dark = 0.0;
 	far = 0.0;
-	halo = 0.0;
 	bool dc = (fz_depth & 4) != 0;
 	// a system's own in this run: how rich its stretch is, where it sits (one in
 	// ten quiet; the rest with clouds in view: Jon saw four near-empty maps in twelve)
@@ -192,7 +176,7 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far, out float halo) {
 	// (the cloud the system sits by, in view of its map: its cell's site moved there)
 	vec2 home = vec2(u_skySeed * 37.0, u_skySeed * 11.0) + (sys.xy - 0.5) * 40000.0 + (fzSys(4051).xy - 0.5) * vec2(700.0, 400.0);
 	ivec2 hc = rich < 0.1 ? ivec2(-999999) : ivec2(floor(home / NEB_CELL));
-	float dith = fs_style == 1 ? fsChecker(blk) * 0.15 : (kitBayer4(blk) - 0.5) * 0.3;
+	float dith = (kitBayer4(blk) - 0.5) * 0.3;
 	float best = 0.0;
 	float ramp = 0.0;
 	ivec2 c0 = ivec2(floor(nq / NEB_CELL));
@@ -264,7 +248,6 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far, out float halo) {
 				l = pow(env, 1.4) * (0.5 + 0.5 * smoothstep(0.2, 0.9, body));
 				ra = rb;
 				st = youngStar(nq, ctr, true);
-				halo = max(halo, youngHalo(nq, ctr, 1.6));
 			} else if (kd == 2) {
 				// dark dust, lit along its rim on the side toward its light
 				// (a dark body in front of its own soft glow, so its edge reads as lit
@@ -292,7 +275,6 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far, out float halo) {
 					vec3 yh = kitHash3(c + ivec2(31 * y + 7, 211));
 					vec2 at = ctr + (yh.xy - 0.5) * rad * mix(0.25, 0.8, yh.z);
 					st = max(st, youngStar(nq, at, yh.z > 0.55));
-					halo = max(halo, youngHalo(nq, at, yh.z > 0.55 ? 1.0 : 0.6));
 				}
 			}
 			float farc = dc ? 1.0 - g.x : 0.0;
@@ -327,7 +309,6 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far, out float halo) {
 						break;
 					}
 					st = max(st, youngStar(nq, ctr + (yh.xy - 0.5) * rad * 0.7, true));
-					halo = max(halo, youngHalo(nq, ctr + (yh.xy - 0.5) * rad * 0.7, 1.3));
 				}
 			}
 			if (st >= 9.0) {
@@ -368,9 +349,6 @@ vec3 deepField(vec2 sp) {
 	vec2 off = vec2(911.0, 377.0) + r3.xy * 6000.0;
 	vec2 q = fzAtL(sp, fzF(BG_F_GAL, GAL_B, GAL_BC), GAL_A) / fz_deep + off;
 	float dd = (fz_depth & 4) != 0 ? (kitBayer4(ivec2(floor((sp + vec2(480.0, 270.0)) * 0.5))) - 0.5) * 0.5 : 0.0;
-	if (fs_style == 1) {
-		dd = fsChecker(ivec2(floor((sp + vec2(480.0, 270.0)) * 0.5))) * 0.2;
-	}
 	// the clumps near here: clusters (centre, radius, richness), groups (centre, radius, peak)
 	vec4 cl[9];
 	int ncl = 0;
@@ -522,8 +500,7 @@ void fragment() {
 	float nw = fzClouds() * fzNear();
 	if (nw > 0.0) {
 		float far = 0.0;
-		float halo = 0.0;
-		vec2 cs = clouds(sp, blk, dark, far, halo);
+		vec2 cs = clouds(sp, blk, dark, far);
 		if (cs.x >= 9.0) {
 			neb = YOUNG;
 		} else if (cs.x >= 1.0) {
@@ -531,13 +508,6 @@ void fragment() {
 			neb = painted ? NEB_P[ni] : NEB[ni];
 			// (C: the far ones a little bluer)
 			neb = mix(neb, neb * vec3(0.78, 0.9, 1.2), far * 0.8);
-			// (RADIANT: the gas's brightest steps lit to where its glow takes them)
-			neb *= fs_style == 2 && cs.x >= 3.0 ? 1.3 : 1.0;
-		}
-		if (halo > 0.0 && cs.x < 9.0) {
-			// (RADIANT: in steps, dithered at their edges, as its glow is)
-			float hs = floor(halo * 3.0 + (kitBayer4(blk) - 0.5) * 0.6) / 3.0;
-			neb = max(neb, YOUNG * 0.3 * hs * vec3(0.8, 0.9, 1.0));
 		}
 		neb *= nw;
 		dark *= nw;
@@ -551,24 +521,15 @@ void fragment() {
 		if (b.x >= 1.0) {
 			int s = int(b.x) - 1;
 			gal = b.z > 0.55 && s >= 2 ? CORE : (b.y < 0.5 ? RAMP_W[s] : (b.y < 1.5 ? RAMP_N[s] : RAMP_B[s]));
-			if (fs_style == 1) {
-				// (PAINTED: B's tokens, the hottest block of a big one's heart its one near-white)
-				gal = b.z > 0.9 && s >= 3 ? GAL_PHOT : (b.z > 0.55 && s >= 2 ? GAL_PCORE : (b.y < 0.5 ? GAL_PW[s] : (b.y < 1.5 ? GAL_PN[s] : GAL_PB[s])));
-			} else if (fs_style == 2 && b.z > 0.55 && s >= 2) {
-				// (RADIANT: a big one's heart bright enough to bloom)
-				gal = CORE * 1.2;
-			}
 			// (C: the far small ones a little bluer)
 			gal = mix(gal, gal * vec3(0.8, 0.9, 1.2), max(-b.z, 0.0) * 0.8);
 			ga = w;
 		} else if (b.x < 0.0) {
-			gal = fs_style == 1 ? SPECK_P[b.y > 0.5 ? 1 : 0] : SPECK * (0.6 + 0.4 * b.y);
+			gal = SPECK * (0.6 + 0.4 * b.y);
 			ga = w;
 		}
 	}
 	// the clouds add to the sky (its stars show through), a dark one dims it,
 	// a galaxy covers both
-	// (the near stars' arms in the style: behind a galaxy, dimmed by a dark cloud, as their stars are)
-	vec3 arms = fsArms(sp) * (1.0 - ga) * (1.0 - dark);
-	COLOR = vec4(gal * ga + neb * (1.0 - ga) + arms, ga + dark * (1.0 - ga));
+	COLOR = vec4(gal * ga + neb * (1.0 - ga), ga + dark * (1.0 - ga));
 }

@@ -1087,20 +1087,18 @@ func _process(delta: float) -> void:
 	_step(delta)
 
 
-## A take's repaint (`-- stylefield=P1..R3`) lit by this system's star, the core off past it the way the
-## system lies from the core, and kept calm in the play and round the star. A field's own sky is the field's.
+## RADIANT's one light (`FieldZoom.one_light`) from the core, off past the star the way the system lies
+## from it; calm in the play and round the star. A field's own sky is the field's.
 func _take_lights() -> void:
 	var rp := FieldZoom.repaint_of(deep_mat)
-	if rp == null or field_only:
+	if rp == null or field_only or not rp.visible:
 		return
 	var at := (star.position / 2.0) if star != null else Vector2(240.0, -300.0)
 	var away := Vector2(-3000.0, -1500.0)
 	if node != null and node.gal != Vector2.ZERO:
 		away = -node.gal.normalized() * 3000.0
 	var core := at if layout.star == SystemLayout.StarKind.CORE else at + away
-	FieldZoom.repaint_lights(rp, at, core, PLAY / 2.0, Vector3(at.x, at.y, 45.0))
-	# (the star's own glow's reach, zoomed as it is, for R1's steps of its light)
-	(rp.material as ShaderMaterial).set_shader_parameter("light_r", _glow_r * _zl(Z_STAR) / 2.0)
+	FieldZoom.repaint_lights(rp, core, PLAY / 2.0, Vector3(at.x, at.y, 45.0))
 
 
 ## The sky's pictures drawn this frame or not (PAINTED's far picture and its
@@ -1500,7 +1498,7 @@ func _build_palette() -> void:
 		_cam_rest = true
 		_step(0.0)
 		await RenderingServer.frame_post_draw
-	# (a take's repaint, `-- stylefield=P1..R3`, off while the palette is cut, or it would cut its own colours)
+	# (RADIANT's one light off while the palette is cut, or it would cut its own colours)
 	var rp := FieldZoom.repaint_of(deep_mat)
 	if rp != null:
 		rp.visible = false

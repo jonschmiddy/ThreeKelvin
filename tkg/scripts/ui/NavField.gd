@@ -121,19 +121,12 @@ var _painted: LocalSky = null
 var _style: StringName = &""
 ## zoomed out a step a distance (`FieldZoom`), on the camera's clock
 var zoom: FieldZoom = null
-## RADIANT (`-- stylefield=on`): the picture glowed as LOCAL's sky is, drawn when the picture is, and
-## frames left to draw it in. Why: docs/why/NavField.md#style-field
-var _glow: SubViewport = null
-var _glow_n := 0
-## the title's PAINTED twinkles: its clock, and the pose last drawn
-var _t := 0.0
-var _pose := -1
 ## THE TITLE'S (`LauncherScreen`; Jon, Dec 12: "the title menu should match the starchart, right?"):
 ## the chart's field, still, under no system. Why: docs/why/NavField.md#title-field
 var title := false
-## the title's galaxy (`LauncherScreen`), whose core lights a take's repaint there
+## the title's galaxy (`LauncherScreen`), whose core lights RADIANT's sky there (`FieldZoom.one_light`)
 var core_of: MapChart = null
-## a take's light and core (`-- stylefield=P1..R3`; window px), eased across a hop, and as last drawn
+## RADIANT's one light: the system's star and the core (window px), eased across a hop, and as last drawn
 var _lights := Vector4(INF, 0.0, 0.0, 0.0)
 var _lights_drawn := Vector4(INF, 0.0, 0.0, 0.0)
 ## the title's void (linear): the chart's as each style's palette or paint leaves it, (4, 4, 12),
@@ -244,7 +237,7 @@ func setup(n: MapGen.MapNode) -> void:
 		_painted = null
 	_build()
 	_box.visible = true
-	_restyle()
+	_relight()
 	var far := LocalSky.far_defaults(n)
 	for k: String in far.keys():
 		_far_mat.set_shader_parameter(k, far[k])
@@ -283,10 +276,6 @@ func _paint_field(n: MapGen.MapNode) -> void:
 func _redraw() -> void:
 	if _scene != null:
 		_scene.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if _glow != null:
-		# (after its picture, whichever of the two the server draws first: this frame and the next)
-		_glow.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_glow_n = 2
 	if _far_mat != null:
 		FieldZoom.deep_from(_far_mat, _deep_mat)
 
@@ -380,12 +369,8 @@ static func live_local_sky() -> LocalSky:
 
 
 func _process(delta: float) -> void:
-	if _glow_n > 0:
-		_glow_n -= 1
-		_glow.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if title:
 		_place()
-		_title_pose(delta)
 		_take_lights(delta)
 		return
 	if not on:
@@ -403,11 +388,10 @@ func _process(delta: float) -> void:
 	_take_lights(delta)
 
 
-## A take's repaint (`-- stylefield=P1..R3`) lit: on the map by its star, the core off past it the way
-## the system lies from the core; on the chart and the title by the galaxy's core. Eased across a hop.
+## RADIANT's one light (`FieldZoom.one_light`): on the map from the core off past the system's star the
+## way the system lies from it; on the chart and the title from the galaxy's core. Eased across a hop.
 func _take_lights(delta: float) -> void:
-	var dm: Variant = _painted.deep_mat if _painted != null and is_instance_valid(_painted) else _deep_mat
-	var rp := FieldZoom.repaint_of(dm)
+	var rp := FieldZoom.repaint_of(_deep_mat)
 	if rp == null or not rp.visible:
 		return
 	var want := _light_want()
@@ -422,12 +406,11 @@ func _take_lights(delta: float) -> void:
 	var core := (Vector2(_lights.z, _lights.w) - at) / 2.0
 	# (on the map the system's star's own patch kept calm; the chart's core is the galaxy's own)
 	var calm := Vector3(light.x, light.y, 55.0) if Router.current is SystemMapScreen and not title else Vector3.ZERO
-	FieldZoom.repaint_lights(rp, light, core, Vector2(9000.0, 9001.0), calm)
-	if dm == _deep_mat:
-		_redraw()
+	FieldZoom.repaint_lights(rp, core, Vector2(9000.0, 9001.0), calm)
+	_redraw()
 
 
-## Where a take's light and core stand now (window px), or x INF to keep them.
+## Where the one light's star and core stand now (window px), or x INF to keep them.
 func _light_want() -> Vector4:
 	var ch: MapChart = null
 	if title:
@@ -625,8 +608,6 @@ func _place() -> void:
 func picture() -> Texture2D:
 	if _painted != null and is_instance_valid(_painted) and _painted.get("_scene") != null:
 		return (_painted.get("_scene") as SubViewport).get_texture()
-	if _glow != null:
-		return _glow.get_texture()
 	return _scene.get_texture() if _scene != null else null
 
 
@@ -667,43 +648,16 @@ func _title_style() -> void:
 	_style = LocalSky.style_now()
 	_far_mat.set_shader_parameter("void_lin", TITLE_VOID.get(_style, TITLE_VOID[&"simplified"]))
 	_deep_mat.set_shader_parameter("painted", _style == &"painted")
-	_restyle()
+	_relight()
 	_redraw()
 
 
-## The field's own picture in the style (`-- stylefield=on`): its deep layer's hand, and in RADIANT
-## the glow LOCAL's sky wears (`LocalSky.GLOW_LOOK`), taken off in any other style.
-func _restyle() -> void:
-	if _deep_mat != null:
-		_deep_mat.set_shader_parameter("fs_style", FieldZoom.style_code())
+## RADIANT's one light shown in RADIANT only (`FieldZoom.retake`), lit afresh next frame.
+func _relight() -> void:
 	var rp := FieldZoom.repaint_of(_deep_mat)
 	if rp != null:
 		FieldZoom.retake(rp)
 		_lights_drawn = Vector4(INF, 0.0, 0.0, 0.0)
-	var want := FieldZoom.style_code() == 2 and _scene != null
-	if want == (_glow != null):
-		return
-	if want:
-		_glow = RadiantGlow.wrap(_scene, Vector2(960, 540), LocalSky.GLOW_LOOK)
-		_glow.render_target_update_mode = SubViewport.UPDATE_ONCE
-		return
-	var at := _glow.get_index()
-	_glow.remove_child(_scene)
-	_box.add_child(_scene)
-	_box.move_child(_scene, at)
-	_glow.queue_free()
-	_glow = null
-
-
-## The title's PAINTED field drawn again as its twinkles step a pose (6 a second), never between.
-func _title_pose(delta: float) -> void:
-	if FieldZoom.style_code() != 1 or _deep_mat == null:
-		return
-	_t += delta
-	var p := floori(_t * 6.0)
-	if p != _pose:
-		_pose = p
-		_redraw()
 
 
 ## Shown or not (Router: under LOCAL, the map and the chart, and through a move
