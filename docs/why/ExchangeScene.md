@@ -132,3 +132,30 @@ CPU, 8.7 the first time in a session, nearly all of it its two room-sized viewpo
 0.4. Ahead of a ride (`load_plate_ahead`) the pass is a step of its own once the bake is in,
 like the shop's plate load: one piece, so it may run past `RoomsAhead.STEP_US`, on a room no
 one is looking at.
+
+## Radiant takes
+
+Above `static func radiant_take() -> String:` (`WindowSky`):
+
+RADIANT's pass alone changed 6 to 23 pixels a window, so the window read as SIMPLIFIED's and did
+not yet "match the renderer". Three takes for Jon to pick from, behind `-- windowradiant=A|B|C`
+(none given: "off", the pass above). Each borrows one thing RADIANT already shows on LOCAL and the
+window lacked; each is drawn once, as the window is.
+
+- A, the world lit as RADIANT lights LOCAL's (`SpaceBackdrop.md#radiant-light`): light from a
+  little behind, a hard terminator, a violet night with a backlit rim. In the bake, so a switch to
+  or from it while docked bakes the world again (40 to 79 ms on the RTX 3070, in the click). Seen
+  in every Exchange with a world: 2,500 to 3,700 pixels on seed 7's capital and settlement.
+- B, LOCAL's far sky behind the glass (`local_far`, as `NavField` draws it): the run's field of
+  stars at LOCAL's rest and, in a clear sky, the galaxy's band as a crowd of faint stars, a game
+  pixel a room pixel, the one light over them. Its grid is the window's (`blocks`, `block_px`;
+  LOCAL's 480 x 270 of 2 the defaults). Seen where the band crosses the glass (14,500 pixels on
+  the capital); in a cloud LOCAL's sky has no band and the field is sparse (93 on the settlement).
+- C, the cloud the system sits in, as LOCAL draws it in RADIANT (`sky_nebula`, its field baked by
+  `SkyBake.field` as LOCAL bakes it, over six frames), lit from the window's star with LOCAL's rest
+  values, the one light over it. Shown once its field is in (105 to 145 ms after the window). The
+  strongest of the three where there is a cloud (9,900 pixels on the settlement), nothing in a
+  clear sky, and seed 7's systems 0 to 39 are all clear.
+
+LOCAL's grade and palette cut, which LOCAL runs before the one light, are not run in the window.
+The one draw on the GPU: about 0.3 ms off and A, 0.9 B, 0.55 C in a cloud.

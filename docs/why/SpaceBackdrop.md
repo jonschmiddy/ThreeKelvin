@@ -236,3 +236,23 @@ same line. `Layer.SKY` draws the stars, a far galaxy and the core's band and nev
 still walks the stars' rolls without drawing them, so every later roll lands where `ALL` puts it,
 and the two layers together are `ALL`'s picture. `ALL` is drawn exactly as before, as SIMPLIFIED's
 window is today's (`ExchangeScene.md#style`).
+`Layer.SKY_UNSTARRED` is `SKY` without its stars, under a take that brings its own (RADIANT's take
+B, LOCAL's stars: `ExchangeScene.md#radiant-takes`).
+
+## Radiant light
+
+Above `var radiant_light := false`:
+
+RADIANT's take A for the Exchange's window (`ExchangeScene.md#radiant-takes`): the world lit as
+RADIANT lights LOCAL's near worlds (`planet.gdshader`'s RADIANT branch), in the bake, so it is
+still painted once. Everything rolled is the same (`rec.light` is set after the last roll), so the
+ground, its palette, craters, caps, storms, rings, moon and box are today's; only the light that
+falls on them changes. The light comes from a little behind (`LocalSky.RADIANT_LIGHT_Z`), so the
+terminator is hard and most of the face is night. Each pixel's ground colour is taken as an albedo
+and lit with the shader's own weights (`R_WK`, `R_WRAP`, `R_LPOW`, `R_EDGE`), its night filled
+with LOCAL's clear-sky fill and a backlit rim, washed by a near world's haze
+(`LocalSky.NEAR_HAZE`), toned, stepped in twentieths on the window's 2x2 dither. Then RADIANT's
+shade (`LocalSky.GLOW_LOOK`: a grey dark toward deep violet at its own brightness) and the
+window's own pull toward the void, so it still sits behind the passing ships. The fill is the
+clear sky's even in a cloud (LOCAL takes the cloud's colour there); not matched. The bake is about
+30% longer than today's (median 135 against 104 ms over 40 seed-7 skies, headless).

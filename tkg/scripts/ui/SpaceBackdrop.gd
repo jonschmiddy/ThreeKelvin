@@ -50,6 +50,8 @@ class Recipe extends RefCounted:
 	var lit_p: float = 0.05
 	## Where the system's star is, in the sphere's own space.
 	var light: Vector3 = Vector3(0.0, 0.0, 1.0)
+	## Lit as RADIANT lights LOCAL's worlds (`radiant_light`).
+	var radiant: bool = false
 
 
 ## A world bake between its rolls and its texture: what was rolled, and the next row to paint.
@@ -118,9 +120,21 @@ var bake_later := false
 var _job: BakeJob = null
 
 ## What this draws: all of it; the sky alone (its stars, a far galaxy, the core's band), for a render
-## style's pass to repaint; or the rest, over that pass. Why: docs/why/SpaceBackdrop.md#layers
-enum Layer { ALL, SKY, FRONT }
+## style's pass to repaint; the rest, over that pass; or the sky without its stars, under another's.
+## Why: docs/why/SpaceBackdrop.md#layers
+enum Layer { ALL, SKY, FRONT, SKY_UNSTARRED }
 var layer: int = Layer.ALL
+## The world lit as RADIANT lights LOCAL's (a window's take A, `WindowSky`): the same ground, its light
+## from a little behind. Set before `setup`. Why: docs/why/SpaceBackdrop.md#radiant-light
+var radiant_light := false
+## RADIANT's world light, `planet.gdshader`'s defaults: the star, the fill, the limb's catch, the
+## exposure (`r_wk`); the wrap, the face's fall and the terminator's width (`r_wrap`, `r_lpow`, `r_edge`).
+const R_WK := Vector4(3.2, 1.0, 12.0, 1.15)
+const R_WRAP := 0.02
+const R_LPOW := 0.7
+const R_EDGE := 0.07
+## LOCAL's night fill on a clear sky (`LocalSky`'s `nf_here`), linear.
+const R_FILL := Vector3(0.02, 0.02, 0.03)
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -183,7 +197,7 @@ func setup(n: MapGen.MapNode) -> void:
 
 ## Bakes once a view exists, and again if its height changes by over a quarter.
 func _bake_if_ready() -> void:
-	if _node == null or (_kind != Kind.PLANET and _kind != Kind.GIANT) or layer == Layer.SKY:
+	if _node == null or (_kind != Kind.PLANET and _kind != Kind.GIANT) or not _fronted():
 		return
 	if size.y < 8.0:
 		return
@@ -410,6 +424,10 @@ func _bake_begin(n: MapGen.MapNode) -> BakeJob:
 	# Slightly toward the viewer as well as to the side, so the terminator falls
 	# across the visible face instead of exactly down the limb.
 	rec.light = Vector3(_light.x, _light.y, 0.62).normalized()
+	if radiant_light:
+		var u := _light.normalized()
+		rec.light = Vector3(u.x, u.y, LocalSky.RADIANT_LIGHT_Z).normalized()
+		rec.radiant = true
 	job.rec = rec
 	return job
 
@@ -554,8 +572,9 @@ func _surface(nx: float, ny: float, rec: Recipe, px: int, py: int) -> Color:
 			v = 1.0
 
 	var base := _ramp(rec.pal, v)
-	var lam := clampf(nx * rec.light.x + ny * rec.light.y + nz * rec.light.z, 0.0, 1.0)
-	var col := _quantise(base, lam, px, py)
+	var ld := nx * rec.light.x + ny * rec.light.y + nz * rec.light.z
+	var lam := clampf(ld, 0.0, 1.0)
+	var col := _radiant_px(base, ld, nz, px, py) if rec.radiant else _quantise(base, lam, px, py)
 
 	# Windows on the dark side only, where the eye is not already busy.
 	if rec.lit and lam < 0.13 and v > 0.58 and _hash(px * 3, py * 7, rec.salt + 91) < rec.lit_p:
@@ -587,8 +606,10 @@ func _moon_px(mx: float, my: float, rec: Recipe) -> Color:
 	var mz := sqrt(maxf(0.0, 1.0 - mx * mx - my * my))
 	var v := _fbm(mx * 4.0, my * 4.0, rec.salt + 400)
 	var base := Color(0.44, 0.46, 0.5).lerp(Color(0.62, 0.63, 0.66), v)
-	var lam := clampf(mx * rec.light.x + my * rec.light.y + mz * rec.light.z, 0.0, 1.0)
-	return _quantise(base, lam, int(mx * 40.0), int(my * 40.0))
+	var ld := mx * rec.light.x + my * rec.light.y + mz * rec.light.z
+	if rec.radiant:
+		return _radiant_px(base, ld, mz, int(mx * 40.0), int(my * 40.0))
+	return _quantise(base, clampf(ld, 0.0, 1.0), int(mx * 40.0), int(my * 40.0))
 
 ## Five bands with a 2x2 dither over the joins, as five hard bands read as rings.
 func _quantise(base: Color, lam: float, px: int, py: int) -> Color:
@@ -605,6 +626,36 @@ func _quantise(base: Color, lam: float, px: int, py: int) -> Color:
 	# Cold light, warm ship: mixing to the void keeps the backdrop behind without an alpha.
 	out = out.lerp(UITheme.VOID, 0.35 if step > 1 else 0.5)
 	return out
+
+## One pixel of the world in RADIANT's light, as `planet.gdshader` lights LOCAL's near worlds: its
+## ground an albedo, a hard terminator, the night's fill and backlit rim, toned and stepped; then
+## RADIANT's shade on its darks (`LocalSky.GLOW_LOOK`) and the window's pull toward the void.
+func _radiant_px(base: Color, ld: float, nz: float, px: int, py: int) -> Color:
+	const BAYER := [0.0, 0.5, 0.75, 0.25]
+	var lam := pow(clampf((ld + R_WRAP) / (1.0 + R_WRAP), 0.0, 1.0), R_LPOW) * smoothstep(-R_WRAP, R_EDGE, ld)
+	var alb := Vector3(pow(base.r, 2.2), pow(base.g, 2.2), pow(base.b, 2.2))
+	var st := _star_tint.srgb_to_linear()
+	var tint := Vector3(st.r, st.g, st.b) / maxf(st.r, maxf(st.g, st.b))
+	var c := alb * (tint * R_WK.x * lam + R_FILL * R_WK.y * (0.55 + 0.45 * nz))
+	c += R_FILL * R_WK.z * pow(1.0 - nz, 2.0) * (0.5 + (alb.x + alb.y + alb.z) / 3.0)
+	var haze: Vector3 = LocalSky.NEAR_HAZE
+	var wash := haze.x + haze.y * pow(1.0 - nz, 1.5)
+	c = c * (1.0 - wash) + R_FILL * haze.z * wash
+	var b: float = float(BAYER[(py & 1) * 2 + (px & 1)]) + 0.125
+	var o := Color()
+	for i in 3:
+		o[i] = floorf(pow(1.0 - exp(-c[i] * R_WK.w), 1.0 / 2.2) * 20.0 + b) / 20.0
+	# (RADIANT's shade: a grey dark toward the shade's colour at its own brightness)
+	var g: Dictionary = LocalSky.GLOW_LOOK
+	var lin := o.srgb_to_linear()
+	var l := 0.2126 * lin.r + 0.7152 * lin.g + 0.0722 * lin.b
+	var sh: Vector3 = g.shade_tint
+	var tl := sh * (l / (0.2126 * sh.x + 0.7152 * sh.y + 0.0722 * sh.z))
+	var m := maxf(lin.r, maxf(lin.g, lin.b))
+	var sat := 1.0 - minf(lin.r, minf(lin.g, lin.b)) / m if m > 1e-5 else 0.0
+	var k := float(g.shade) * (1.0 - smoothstep(0.0, float(g.dark_hi), l)) * (1.0 - smoothstep(0.25, 0.7, sat))
+	lin = Color(lerpf(lin.r, tl.x, k), lerpf(lin.g, tl.y, k), lerpf(lin.b, tl.z, k))
+	return lin.linear_to_srgb().lerp(UITheme.VOID, 0.35)
 
 ## Five shades from one hue: the ramp a pixel artist would mix by hand, only
 ## rolled. Ordered dark to light, so _ramp() can index it with a surface value.
@@ -635,7 +686,7 @@ func _draw() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = _seed
 	_stars(r)
-	if layer != Layer.SKY:
+	if _fronted():
 		if _has_sun:
 			_far_sun(r)
 		match _kind:
@@ -675,8 +726,12 @@ func _stars(r: RandomNumberGenerator) -> void:
 			c = _star_tint if r.randf() < 0.5 else STAR_BLUE
 			w = 2.0
 		# (FRONT rolls them undrawn, so its later rolls fall where ALL's do)
-		if layer != Layer.FRONT:
+		if layer == Layer.ALL or layer == Layer.SKY:
 			draw_rect(Rect2(Vector2(x, y), Vector2(w, w)), c, true)
+
+## Whether this draws the sun and the world (a sky layer draws neither, and bakes no world).
+func _fronted() -> bool:
+	return layer == Layer.ALL or layer == Layer.FRONT
 
 ## The system's own star, small and far, on the side the light comes from. It is
 ## the reason every shadow in the sector points the way it does.

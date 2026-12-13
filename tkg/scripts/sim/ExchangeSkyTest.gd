@@ -226,6 +226,66 @@ func _ahead(n: MapGen.MapNode) -> void:
 		styled, steps], styled == "baked before true, nodes 2, drawn true")
 
 
+## RADIANT's take A lights the window's world, never moves it: baked with `radiant_light`, the same
+## box, disc and picture as today's, its colours changed. Why: docs/why/SpaceBackdrop.md#radiant-light
+func _lit_world(systems: int) -> void:
+	var bad := {"shape": [], "same": []}
+	var lit := 0
+	for i in systems:
+		var n: MapGen.MapNode = Run.map[i]
+		var keep := [n.type, n.development]
+		n.type = MapGen.NodeType.STATION
+		n.development = MapGen.Development.CITY
+		var ex := ExchangeScene.new()
+		ex.room = ExchangeScene.exchange_room_for(n.development, i)
+		var pair: Array[SpaceBackdrop] = []
+		for on in [false, true]:
+			var sky := SpaceBackdrop.new()
+			sky.radiant_light = on
+			sky.size = ShopScene.PANEL
+			sky.bake_in = ex._sky_seen()
+			sky.setup(n)
+			sky.finish_bake()
+			pair.append(sky)
+		var a := pair[0]
+		var b := pair[1]
+		if a._body == null or b._body == null:
+			if a._body != b._body:
+				bad.shape.append(i)
+		else:
+			var ia := a._body.get_image()
+			var ib := b._body.get_image()
+			var cover := ia.get_size() == ib.get_size() and a._body_off == b._body_off \
+				and a._disc_r == b._disc_r and a._disc_top == b._disc_top
+			# (only the sphere is lit: a window that shows the rings alone keeps their colours)
+			var k := float(a._body_px)
+			var rr := a._disc_r / k
+			var c := Vector2((a._body_box.x / k - 1.0) * 0.5, a._disc_top / k + rr)
+			var differ := 0
+			var sphere := 0
+			for y in (ia.get_height() if cover else 0):
+				for x in ia.get_width():
+					var d := (a._body_off + Vector2(x, y) - Vector2.ONE * (k - 1.0) * 0.5) / k - c
+					if d.length() < rr - 1.0:
+						sphere += 1
+						if ia.get_pixel(x, y) != ib.get_pixel(x, y):
+							differ += 1
+			if not cover:
+				bad.shape.append(i)
+			lit += 1 if sphere > 0 else 0
+			if sphere > 0 and differ * 4 < sphere:
+				bad.same.append("%d (%d of %d)" % [i, differ, sphere])
+		for sky in pair:
+			sky.free()
+		ex.free()
+		n.type = keep[0]
+		n.development = keep[1]
+	h._ok("take A: the lit world stands in the same box and disc as today's (off: %s)" % [bad.shape],
+		bad.shape.is_empty())
+	h._ok("take A: most of the lit sphere's pixels are its own light's, %d of %d windows with a sphere (unchanged: %s)" % [
+		lit, systems, bad.same], bad.same.is_empty() and lit > 0)
+
+
 func _run() -> void:
 	h.seed_run(7)
 	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
@@ -235,6 +295,7 @@ func _run() -> void:
 		_level(dev, systems, times)
 	_styles(mini(systems, 4))
 	_ahead(Run.map[0])
+	_lit_world(mini(systems, 8))
 	# Wall time, printed and not asserted: the bake rides ahead in slices (`RoomsAhead`).
 	var fine: Array = times.map(func(v: Vector2) -> float: return v.x / 1000.0)
 	var coarse: Array = times.map(func(v: Vector2) -> float: return v.y / 1000.0)

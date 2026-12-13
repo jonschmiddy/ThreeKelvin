@@ -249,12 +249,14 @@ func _ensure_sky(later := false) -> void:
 	var seen := _sky_seen()
 	# A NEW STATION IS A NEW SKY. `SpaceBackdrop.setup` keys on the node's
 	# index, which a later map reuses, so a different node gets a fresh one; so does another window.
-	if _sky == null or _sky_for != sky_node or _sky.frame_in != frame or _sky.bake_in != seen:
+	if _sky == null or _sky_for != sky_node or _sky.frame_in != frame or _sky.bake_in != seen \
+			or _sky.radiant_light != WindowSkyS.lit_world():
 		WindowSkyS.undress(_sky_pass)
 		_sky_pass = null
 		if _sky != null:
 			_sky.queue_free()
 		_sky = SpaceBackdrop.new()
+		_sky.radiant_light = WindowSkyS.lit_world()
 		_sky.size = PANEL
 		_sky_vp.add_child(_sky)
 		_sky_for = sky_node
@@ -281,7 +283,7 @@ func _style_sky() -> void:
 		return
 	WindowSkyS.undress(_sky_pass)
 	_sky_look = _sky_look_now()
-	_sky_pass = WindowSkyS.dress(_sky_vp, _sky, sky_node, LocalSky.style_now(), _sky.bake_in)
+	_sky_pass = WindowSkyS.dress(_sky_vp, _sky, sky_node, LocalSky.style_now(), _sky.bake_in, _render_sky)
 
 
 ## Whether this sky's pass is made, for the style and LOW in force now.
@@ -290,12 +292,16 @@ func _sky_styled() -> bool:
 
 
 func _sky_look_now() -> String:
-	return "%s|%s" % [LocalSky.style_now(), DisplaySettings.graphics_low]
+	return "%s|%s|%s" % [LocalSky.style_now(), DisplaySettings.graphics_low, WindowSkyS.radiant_take()]
 
 
 ## A style chosen in Settings while docked: the window drawn once more, its world not baked again.
 func _on_render_style() -> void:
 	if _sky == null:
+		return
+	if _sky.radiant_light != WindowSkyS.lit_world():
+		# (RADIANT's take A lights the world in its bake: a new sky)
+		_ensure_sky()
 		return
 	_style_sky()
 	_sky.queue_redraw()

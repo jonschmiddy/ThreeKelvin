@@ -31,9 +31,12 @@ uniform float breath = 1.0;
 uniform vec2 band_n = vec2(0.2, 0.98);
 uniform float band_off = 0.0;
 uniform float band_w = 0.0;
+// the grid in blocks and a block's game px: LOCAL's 480 x 270 of 2 (an Exchange window's, its room's pixels of 1)
+uniform vec2 blocks = vec2(480.0, 270.0);
+uniform float block_px = 2.0;
 
 void fragment() {
-	vec2 g = (floor(SCREEN_UV * vec2(480.0, 270.0)) + 0.5) * 2.0;
+	vec2 g = (floor(SCREEN_UV * blocks) + 0.5) * block_px;
 	vec2 sp = g - centre;
 	// (zoomed a step a distance: `field_zoom.gdshaderinc`)
 	vec3 c = void_lin + (fz_on ? fzLight(sp, stars_seen) : bgLight(sp, stars_seen)) * expo;
@@ -75,7 +78,7 @@ void fragment() {
 		// worth of ordered dither across it, in the star's own colour, lets the
 		// palette fall from one plate to the next in a pattern (only in the glow:
 		// the void round it stays clean)
-		float th = kitBayer4(ivec2(floor(SCREEN_UV * vec2(480.0, 270.0))));
+		float th = kitBayer4(ivec2(floor(SCREEN_UV * blocks)));
 		o += (th - 0.5) * 0.045 * gf * (star_light / max(star_light.r, max(star_light.g, star_light.b)));
 	}
 	COLOR = vec4(o, 1.0);
