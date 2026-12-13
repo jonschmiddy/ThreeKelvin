@@ -1,0 +1,1 @@
+- **Changed** — The ship-select banners are wider and a little shorter, so every manufacturer's name has room.

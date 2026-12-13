@@ -20,7 +20,7 @@ func _run() -> void:
 	# a fresh player, as far as the scratch store knows
 	Hints.reset()
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	var dir := Harness.arg("clip")
 	if dir != "":

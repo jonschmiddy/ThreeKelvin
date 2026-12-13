@@ -213,9 +213,9 @@ built as it is: `docs/why/check.md` (the static set), `docs/why/claude_hooks.md`
 These were settled deliberately. Each has a reason. If a change would contradict one,
 say so and ask rather than quietly working around it. The reasons are in `docs/rulings.md`.
 
-- **Hulls ARE built by a manufacturer** — seven branded chassis, plus three unbranded salvage frames
-- **Each manufacturer's hulls carry one bonus; there are no set bonuses** (Jon, Dec 7): Korvan's Hold Fire, Solari's Meltdown, Probate's Hoard, as the hull's own perk
-- **Korvan draws on the shared cards; the other six grant their own** (Jon, Oct 15)
+- **Hulls ARE built by a manufacturer** — seven branded chassis, and no plain frames (Dec 9)
+- **Each manufacturer's hulls carry one bonus; there are no set bonuses** (Jon, Dec 7): Graevor's Hold Fire, Pyrath's Meltdown, Orvaken's Hoard, as the hull's own perk
+- **Graevor draws on the shared cards; the other six grant their own** (Jon, Oct 15)
 - **You launch with one branded weapon and generic yard stock**
 - **A gauge is the chassis PLUS everything bolted to it** — `Run.max_hp()`, `heat_cap()`, `dissipation()`, `dodge()`, `initiative()`, `fuel_factor()` all sum `installed`
 - **`fuel_factor` cuts both ways, so no module carries it**
@@ -284,7 +284,7 @@ say so and ask rather than quietly working around it. The reasons are in `docs/r
 
 **Individual fights are not the difficulty — the economy is.** The Nov 3 study flew
 enemy hull x4 (tk-scratch/hull-study/STUDY.md). In it, the human pilot on a fresh
-Korvan profile beats a Rustjaw Cutter for about seven hull, in about nine turns. It
+Graevor profile beats a Rustjaw Cutter for about seven hull, in about nine turns. It
 loses 4% of those fights, over every depth. The same study has harder fights. A lone Vex
 Marauder is lost 60% of the time, a lone Dreg Hulk 35%, and a pack of two 63.5%.
 Enemy fire causes 61% of that pilot's deaths (54% at x2). At x4, then, fights carry

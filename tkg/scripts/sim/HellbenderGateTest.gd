@@ -29,7 +29,7 @@ func _frames(n: int) -> void:
 func _start(seed_v: int, asc: int) -> void:
 	Rng.forced = seed_v
 	Run.forced_ascension = asc
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.forced_ascension = -1
 
 

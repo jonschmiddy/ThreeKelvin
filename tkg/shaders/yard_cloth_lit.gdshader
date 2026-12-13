@@ -77,7 +77,7 @@ vec4 light_at(vec3 w, vec3 n, float v, ivec2 p, int q, float g) {
 			l *= inversesqrt(d2);
 			att = 1.0 / (1.0 + d2 * lk[k].z);
 		}
-		att *= lv[k].x + lv[k].y * v / CH;
+		att *= lv[k].x + lv[k].y * v / 100.0;
 		float nl0 = dot(n, l);
 		float wr = min(0.9, lk[k].x + WRAP);
 		float c = max(0.0, (nl0 + wr) / (1.0 + wr)) + lk[k].y * max(0.0, -nl0);
@@ -100,14 +100,14 @@ vec4 light_at(vec3 w, vec3 n, float v, ivec2 p, int q, float g) {
 }
 
 void fragment() {
-	int tu = clamp(int(floor(tuv.x)), 0, 47);
-	int tv = clamp(int(floor(tuv.y)), 0, 99);
-	vec4 tx = texelFetch(atlas, ivec2(tu + 48 * bi, tv), 0);
+	int tu = clamp(int(floor(tuv.x)), 0, int(CW) - 1);
+	int tv = clamp(int(floor(tuv.y)), 0, int(CH) - 1);
+	vec4 tx = texelFetch(atlas, ivec2(tu + int(CW) * bi, tv), 0);
 	if (tx.a < 0.25) {
 		discard;
 	}
 	if (mode == 1) {
-		ALBEDO = texelFetch(field, ivec2(tu + 48 * bi, tv), 0).rgb;
+		ALBEDO = texelFetch(field, ivec2(tu + int(CW) * bi, tv), 0).rgb;
 	} else {
 		float a = tx.a * 255.0;
 		bool ink = abs(a - 128.0) < 20.0;

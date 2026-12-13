@@ -1,7 +1,7 @@
 class_name PatchSpots
 extends RefCounted
 
-## Where damage may land on a Probate hull: solid plate only, never glass, the hull's edge or a mount.
+## Where damage may land on a Orvaken hull: solid plate only, never glass, the hull's edge or a mount.
 ## Read once per sprite from the hull's own pixels (the mock's bake.py rules). Why: docs/why/RunState.md#patching
 
 ## Half a box around a candidate: plate on all of it (the mock's 6 px in from the edge, plus the spot).

@@ -121,9 +121,9 @@ static func from_wire(d: Dictionary) -> ShipBuild:
 	var w := clampi(int(d.get("weight", int(HullData.Weight.MEDIUM))),
 		int(HullData.Weight.LIGHT), int(HullData.Weight.HEAVY)) as HullData.Weight
 	b.hull = DB.hull_for(StringName(d.get("manufacturer", &"")), w)
-	# Falls back to the unbranded frame: a wrong-looking partner is easier to notice than none.
+	# Falls back to Graevor's hull: a wrong-looking partner is easier to notice than none.
 	if b.hull == null:
-		b.hull = DB.hull_for(&"", w)
+		b.hull = DB.hull_for(&"graevor", w)
 	# The grade picks the sprite; `at_tier()` returns a duplicate, so shared frames stay ungraded.
 	# Why: docs/why/ShipBuild.md#from-wire
 	b.tier = clampi(int(d.get("tier", 0)), 0, HullData.TIER_NAMES.size() - 1)

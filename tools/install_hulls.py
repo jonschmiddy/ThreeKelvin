@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
 import pixeltools as pt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GAME = os.path.join(HERE, "..", "tkg", "art", "sprites", "hulls", "korvan")
+GAME = os.path.join(HERE, "..", "tkg", "art", "sprites", "hulls", "graevor")
 STAGE = os.path.join(HERE, "out", "install")
 
 PAD = 76          # exhaust room, left of the ship, in the full sheet

@@ -11,10 +11,10 @@ const WRECK := 5
 const TOWER := 2
 ## More partners for the PARTY shot: name, manufacturer, weight.
 const EXTRA: Array = [
-	["OKONKWO", &"korvan", HullData.Weight.LIGHT],
-	["NAKATA", &"korvan", HullData.Weight.HEAVY],
-	["DIALLO", &"solari", HullData.Weight.LIGHT],
-	["BRENNAN", &"probate", HullData.Weight.HEAVY],
+	["OKONKWO", &"graevor", HullData.Weight.LIGHT],
+	["NAKATA", &"graevor", HullData.Weight.HEAVY],
+	["DIALLO", &"pyrath", HullData.Weight.LIGHT],
+	["BRENNAN", &"orvaken", HullData.Weight.HEAVY],
 ]
 
 
@@ -29,7 +29,7 @@ func _run() -> void:
 	await tree.process_frame
 	Hints.reset()
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Net.dive_seed = Run.galaxy_seed
 	_party(Run.at)
 
@@ -107,8 +107,8 @@ func _party(here: int) -> void:
 	Net.tows = {}
 	Net.roster[1] = {"id": 1, "name": "YOU", "hull": &"", "ready": true, "order": 0,
 		"build": ShipBuild.local().to_wire(), "at": here, "kit": PartyKit.local()}
-	_partner(TOWER, "MERCER", &"solari", HullData.Weight.HEAVY, false, here, 1)
-	_partner(WRECK, "REYES", &"probate", HullData.Weight.MEDIUM, true, here, 2)
+	_partner(TOWER, "MERCER", &"pyrath", HullData.Weight.HEAVY, false, here, 1)
+	_partner(WRECK, "REYES", &"orvaken", HullData.Weight.MEDIUM, true, here, 2)
 	Net.state = NetSession.State.DIVING
 	Sig.party_changed.emit()
 

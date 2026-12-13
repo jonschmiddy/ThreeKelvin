@@ -56,7 +56,7 @@ func _run() -> void:
 	var frames := maxi(10, int(Harness.arg("frames", "120")))
 	_machine("before")
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_pick_places()
 	var done_k: Array[int] = []
 	for want in scales:

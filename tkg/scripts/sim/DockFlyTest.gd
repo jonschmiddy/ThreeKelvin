@@ -883,7 +883,7 @@ func _run() -> void:
 	ZoomLadder.force = 1
 	ZoomLadder.fixed_dt = 1.0 / 30.0
 	Rng.forced = 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# (nothing jumps you on the way: the trip is the subject)
 	for raw in Run.map:
 		(raw as MapGen.MapNode).ambush_rolled = true

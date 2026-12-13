@@ -36,7 +36,7 @@ func _run() -> void:
 	ZoomLadder.force = 1
 	ZoomLadder.fixed_dt = 1.0 / 30.0
 	Rng.forced = 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var st := -1
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw

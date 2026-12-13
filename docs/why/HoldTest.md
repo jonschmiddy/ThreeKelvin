@@ -212,7 +212,7 @@ A keyword is the rule; a card is a thing that uses it. When the two share a
 name the card says one thing twice and the glossary loses its referent —
 "Lock On — Lock on +4" tells a player nothing they could not read off the
 corner, and the word "lock on" now means both a mechanic and a particular
-piece of Korvan hardware.
+piece of Graevor hardware.
 
 The catalogue already knew this and had written it down once: the shared
 brace card is called Bolt On "and not Brace — Brace is the KEYWORD". That
@@ -228,25 +228,25 @@ The one thing it cannot see is a keyword no card uses yet — which cannot
 collide with anything either, until a card uses it, at which point it can.
 ```
 
-## Korvan runs cold
+## Graevor runs cold
 
-Above `func _korvan_runs_cold() -> void:`:
+Above `func _graevor_runs_cold() -> void:`:
 
 ```text
-KORVAN BALLISTICS RUN COLD. The manufacturer says so in the one line a
+GRAEVOR BALLISTICS RUN COLD. The manufacturer says so in the one line a
 player reads before choosing it: "Ex-military surplus parts. Ballistics run
 cold; ordnance and brace run hot."
 
 THE MECHANICS ALREADY TELL THE TWO APART and nothing had noticed. An
 ordnance card BANKS THE SHOT — it charges, and the heat is the price of
 holding it. A ballistic card FIRES — hits and salvo, volume rather than
-patience. So the rule needs no new field: a Korvan attack may cost heat if
+patience. So the rule needs no new field: a Graevor attack may cost heat if
 and only if it charges.
 
 Four cards failed it when this was written, and every one was a gun whose
 own flavour said ballistic: a rotary cannon, a three-barrel ripsaw and both
 cards off the KH-500. They cost the manufacturer the one advantage it has — a
-Korvan gun that heats you up is a worse Solari gun.
+Graevor gun that heats you up is a worse Pyrath gun.
 
 ARMOUR IS EXEMPT AND HOT BY THE SAME LINE. Bulwark and Bulkhead pay heat to
 hold a plate up, which is the other half of the sentence.
@@ -267,19 +267,19 @@ double-click and a right-click handed to an icon do nothing; no icon gives
 up drag data; the grid takes no drop; and every part is in the cell it was.
 ```
 
-## Probate line
+## Orvaken line
 
-Above `func _probate_line() -> void:`:
+Above `func _orvaken_line() -> void:`:
 
 ```text
-PROBATE'S LINE, CHECKED (the Nov 30 parts page, which replaced "no Probate
-card deals more than 6 without the hold"): every Probate attack card Cuts,
+ORVAKEN'S LINE, CHECKED (the Nov 30 parts page, which replaced "no Probate
+card deals more than 6 without the hold"): every Orvaken attack card Cuts,
 reads your pile or spends scrap, so every gun is part of the scrap loop; no
 card both spends scrap and Cuts, so a card cannot pay for itself; flat
 `scrap_gain` only on a card that also Decommissions, so free scrap costs the
-card. And scrap is Probate's: no other manufacturer's card, unbranded or
+card. And scrap is Orvaken's: no other manufacturer's card, unbranded or
 shared, reads or pays it, the same neutrality the catalogue keeps for drones
-and heat (catalogue §16). Shared cards on Probate parts are exempt: a Patch
-is a Patch. Like Korvan's cold ballistics, the manufacturer's line written
+and heat (catalogue §16). Shared cards on Orvaken parts are exempt: a Patch
+is a Patch. Like Graevor's cold ballistics, the manufacturer's line written
 as a rule a list can break (building-a-manufacturer §1).
 ```

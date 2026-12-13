@@ -33,7 +33,7 @@ func _run() -> void:
 
 func _start(seed_n: int) -> void:
 	h.seed_run(seed_n)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 
 func _station() -> MapGen.MapNode:
 	for raw in Run.map:
@@ -119,7 +119,7 @@ func _off_world() -> void:
 	if not h._ok("the run has a station", n != null):
 		return
 	_empty_materials()
-	_give(&"verity_gaskets", 6)
+	_give(&"elitaris_gaskets", 6)
 	var sells := Science.can_grade_up(n)
 	for b in DB.BRANCHES.size():
 		sells = sells or Science.can_buy(b)
@@ -134,7 +134,7 @@ func _off_world() -> void:
 	sim.apply_science()
 	sim.policy.fight_cb = sim._option_fight
 	sim.seed_base = 4242
-	sim._play_one(&"korvan", -1, 0)
+	sim._play_one(&"graevor", -1, 0)
 	h._ok("a played run with science off: board unbought (%s), %d readings, no haul, jumps %d"
 			% [Array(Run.board_owned), int(sim.policy.sci.met), Run.jumps],
 		Array(Run.board_owned) == [0, 0, 0] and int(sim.policy.sci.met) == 0
@@ -234,7 +234,7 @@ func _dock() -> void:
 	Run.credits = 200
 	_empty_materials()
 	# 27 points, the DATA-era fixture's: four steps (4, 4, 4, then a 10) and 5 over
-	_give(&"verity_gaskets", 6)
+	_give(&"elitaris_gaskets", 6)
 	_give(&"scrap_optics", 1)
 	_give(&"coil_stock", 1)
 	var worth := {}
@@ -259,7 +259,7 @@ func _dock() -> void:
 	# and a 4 the second: `Science.cheapest` pays low grades first and can overpay.)
 	_empty_materials()
 	Run.board_owned = PackedInt32Array([1, 0, 0])
-	_give(&"verity_gaskets", 2)
+	_give(&"elitaris_gaskets", 2)
 	_give(&"scrap_optics", 2)
 	var want := Policy.cheapest_step()
 	p.research(n)
@@ -273,14 +273,14 @@ func _dock() -> void:
 	var tier0 := Run.hull.tier
 	var cost0 := Science.grade_cost()
 	var k := cost0 / 4 + 1
-	_give(&"verity_gaskets", k)
+	_give(&"elitaris_gaskets", k)
 	var before := _augmented()
 	p.lab(n)
 	h._ok("a finished board's %d points take the hull a grade (%d to %d, cost %d); the %d left do not augment (%d to %d)"
 			% [k * 4, tier0, Run.hull.tier, cost0, Science.hold_points(), before, _augmented()],
 		cost0 > 0 and Run.hull.tier == tier0 + 1 and int(p.sci.grades) == 1 and _augmented() == before
 		and Science.hold_points() == k * 4 - cost0 and Science.hold_points() < Science.AUGMENT_POINTS)
-	_give(&"verity_gaskets", 1)
+	_give(&"elitaris_gaskets", 1)
 	p.lab(n)
 	h._ok("then %d points: no grade (wants %d), one part augmented (%d), credits untouched (%d)"
 			% [Science.hold_points() + Science.AUGMENT_POINTS, Science.grade_cost(), _augmented(), Run.credits],
@@ -306,12 +306,12 @@ func _keeps() -> void:
 	var tier0 := Run.hull.tier
 	Run.board_owned = PackedInt32Array([3, 3, 3])
 	Run.hull.tier = Science.GRADE_POINTS.size()
-	_give(&"verity_gaskets", 2)
+	_give(&"elitaris_gaskets", 2)
 	var c0 := Run.credits
 	p.sell_hold(n)
 	var done_sold := Science.hold_points() == 0 and Run.credits > c0
 	Run.board_owned = PackedInt32Array([0, 0, 0])
-	_give(&"verity_gaskets", 2)
+	_give(&"elitaris_gaskets", 2)
 	_give(&"coil_stock", 1)
 	p.sell_hold(n)
 	var kept := Science.hold_points()
@@ -386,7 +386,7 @@ func _dock_pull() -> void:
 		_empty_materials()
 		var bare := p.human_score(here, t)
 		p.pilot.state = st
-		_give(&"verity_gaskets", 1)
+		_give(&"elitaris_gaskets", 1)
 		var held := p.human_score(here, t)
 		p.pilot.state = st
 		gaps.append(snappedf(held - bare, 0.01))
@@ -407,7 +407,7 @@ func _strip_spare_cells() -> void:
 	var keep := m.affixes
 	var bus := _affix("Bus-Fed")
 	m.affixes = [bus] as Array[AffixData]
-	_give(&"verity_gaskets", 2)
+	_give(&"elitaris_gaskets", 2)
 	var hull_reactor := Run.hull.reactor
 	# Squeeze the reactor so the fitted parts need Bus-Fed's level: without it
 	# the cap is 1 to 3 cells short, which SPARE CELLS' 3 covers.
@@ -445,7 +445,7 @@ func _runs() -> void:
 	var played := 0
 	while played < MAX_RUNS and (played < 5 or steps == 0):
 		var i := played
-		sim._play_one(&"korvan", -1, i)
+		sim._play_one(&"graevor", -1, i)
 		print("  seed %d: hauls %d (%d points), steps %d, readings %d, jumps %d, %s" % [
 			sim.seed_base + i, sim.sc_hauls[i], sim.sc_haul_points[i], sim.sc_steps[i], sim.sc_met[i], Run.jumps,
 			"won" if Run.won else Run.death_reason.substr(0, 30)])

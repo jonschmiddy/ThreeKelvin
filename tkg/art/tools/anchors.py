@@ -21,12 +21,12 @@ import pixeltools as pt
 
 # One folder per manufacturer, the filenames identical inside each. EVERY
 # folder is measured on every run, so the table it writes is always the whole
-# table: Korvan's keys are the bare file name (as they always were) and every
-# other manufacturer's carry its folder, "solari/hull_light_zero" -- the key
+# table: Graevor's keys are the bare file name (as they always were) and every
+# other manufacturer's carry its folder, "pyrath/hull_light_zero" -- the key
 # `DB.hull_art_key` files a hull's tables under.
 HULLS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                      "..", "sprites", "hulls")
-MANUFACTURERS = ("korvan", "solari", "probate")
+MANUFACTURERS = ("graevor", "pyrath", "orvaken")
 
 # A column counts as hull rather than nose-taper or nozzle when it is at least
 # this fraction of the deepest column. 0.45 keeps the flat middle and drops the
@@ -137,7 +137,7 @@ def main():
                     names.append((mf, stem))
     for mf, stem in names:
         p = os.path.join(HULLS, mf, stem + ".png")
-        n = stem if mf == "korvan" else "%s/%s" % (mf, stem)
+        n = stem if mf == "graevor" else "%s/%s" % (mf, stem)
         r = lines(p)
         if r is None:
             print("  %-24s NO HULL FOUND" % n)

@@ -47,7 +47,7 @@ func run(tree: SceneTree) -> void:
 		await _check_local()
 		return _finish()
 	seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_node = Run.node_at()
 	_node.jetsam.clear()
 	_node.taken.clear()
@@ -361,7 +361,7 @@ func _check_layouts() -> void:
 	for pair in [["light", HullData.Weight.LIGHT], ["medium", HullData.Weight.MEDIUM], ["heavy", HullData.Weight.HEAVY]]:
 		var wname: String = pair[0]
 		seed_run(4242)
-		Run.start_new_run(&"korvan", int(pair[1]))
+		Run.start_new_run(&"graevor", int(pair[1]))
 		var node := Run.node_at()
 		node.jetsam.clear()
 		node.taken.clear()
@@ -596,19 +596,19 @@ func _check_layouts() -> void:
 
 ## THE HULL'S PERKS, ONE ROW EACH (Jon's B, Dec 6): name left, source right (`Widgets.perk_source`), the rule the
 ## row's own hover and nowhere else (Jon, Dec 9), MALFUNCTIONS kept; the freed height in three equal gaps, no hole
-## under DONE; Korvan's light C to heavy S, Solari's heavy S, Probate's heavy A and S, a malfunction lodged in each;
+## under DONE; Graevor's light C to heavy S, Pyrath's heavy S, Orvaken's heavy A and S, a malfunction lodged in each;
 ## nothing on the left panel over anything else and DONE on screen. Why: docs/why/ShipScreen.md#perk-corner
 func _check_perk_rows() -> void:
 	# (the last three at LOCAL's own height, 491, as `CutawayShot` prints it; headless type sets a line taller, so the
-	# fullest, Probate's heavy S fitted with a malfunction, 12 px gaps in the game (`CutawayShot`), has 3 here: the floors
+	# fullest, Orvaken's heavy S fitted with a malfunction, 12 px gaps in the game (`CutawayShot`), has 3 here: the floors
 	# of the full ones are the headless ones, over `CutawayView.SCROLL_AT`, where the perks would start to scroll)
-	for c in [["light C", HullData.Weight.LIGHT, 0, &"korvan", 459, CutawayView.GAP_MIN + 2],
-			["medium A", HullData.Weight.MEDIUM, 2, &"korvan", 459, CutawayView.GAP_MIN + 2],
-			["heavy C", HullData.Weight.HEAVY, 0, &"korvan", 459, CutawayView.GAP_MIN + 2],
-			["heavy S", HullData.Weight.HEAVY, 3, &"korvan", 459, 5],
-			["solari heavy S", HullData.Weight.HEAVY, 3, &"solari", 491, CutawayView.GAP_MIN + 2],
-			["probate heavy A", HullData.Weight.HEAVY, 2, &"probate", 491, 6],
-			["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491, CutawayView.SCROLL_AT + 1]]:
+	for c in [["light C", HullData.Weight.LIGHT, 0, &"graevor", 459, CutawayView.GAP_MIN + 2],
+			["medium A", HullData.Weight.MEDIUM, 2, &"graevor", 459, CutawayView.GAP_MIN + 2],
+			["heavy C", HullData.Weight.HEAVY, 0, &"graevor", 459, CutawayView.GAP_MIN + 2],
+			["heavy S", HullData.Weight.HEAVY, 3, &"graevor", 459, 5],
+			["pyrath heavy S", HullData.Weight.HEAVY, 3, &"pyrath", 491, CutawayView.GAP_MIN + 2],
+			["orvaken heavy A", HullData.Weight.HEAVY, 2, &"orvaken", 491, 6],
+			["orvaken heavy S", HullData.Weight.HEAVY, 3, &"orvaken", 491, CutawayView.SCROLL_AT + 1]]:
 		var wname: String = c[0]
 		var mid: StringName = c[3]
 		seed_run(4242)
@@ -695,12 +695,12 @@ func _check_perk_rows() -> void:
 
 
 ## THE PERKS' SAFETY NET (Jon, Dec 9: "if it gets SUPER long or busy .. we can have a scroll section for the
-## perks?"): a hull forced to eight perks at Probate's heavy S scrolls them under the wheel, the theme's bar showing;
+## perks?"): a hull forced to eight perks at Orvaken's heavy S scrolls them under the wheel, the theme's bar showing;
 ## every row reachable, whole in view and its hover its rule. Why: docs/why/CutawayView.md#left-panel
 func _check_perk_scroll() -> void:
 	seed_run(4242)
-	Run.start_new_run(&"probate", int(HullData.Weight.HEAVY))
-	Run.fit_chassis(&"probate", HullData.Weight.HEAVY, 3)
+	Run.start_new_run(&"orvaken", int(HullData.Weight.HEAVY))
+	Run.fit_chassis(&"orvaken", HullData.Weight.HEAVY, 3)
 	var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
 	Run.dross = junk
 	var more: Array[StringName] = []
@@ -824,8 +824,8 @@ func _foot_of(cut: CutawayView) -> Node:
 ## Why: docs/why/CutawayView.md#left-panel
 func _check_name_plate() -> void:
 	seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
-	Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM, 0)
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
+	Run.fit_chassis(&"graevor", HullData.Weight.MEDIUM, 0)
 	var host := Control.new()
 	host.size = Vector2(960, 459)
 	_tree.root.add_child(host)
@@ -900,10 +900,10 @@ func _grants() -> int:
 ## THE DECK (Jon, Dec 8; Dec 9, its block): the stack beside the mounts' lines under the gauges, and pointed at,
 ## the deck a fight deals from (`DeckBuilder.build`: the parts' cards and a malfunction, nothing free) fanned over
 ## the picture right of the panel, every card on screen; it follows a part lifted off and put back, and goes
-## when the pointer leaves. Korvan's light at 459 and Probate's heavy S (the fullest panel) at LOCAL's 491.
+## when the pointer leaves. Graevor's light at 459 and Orvaken's heavy S (the fullest panel) at LOCAL's 491.
 ## Why: docs/why/CutawayView.md#the-deck
 func _check_deck() -> void:
-	for c in [["light", HullData.Weight.LIGHT, 0, &"korvan", 459], ["probate heavy S", HullData.Weight.HEAVY, 3, &"probate", 491]]:
+	for c in [["light", HullData.Weight.LIGHT, 0, &"graevor", 459], ["orvaken heavy S", HullData.Weight.HEAVY, 3, &"orvaken", 491]]:
 		var wname: String = c[0]
 		seed_run(4242)
 		Run.start_new_run(c[3], int(c[1]))
@@ -1038,7 +1038,7 @@ func _check_routines() -> void:
 		var wname := "%s, %d routine%s%s" % [pair[0], bought, "" if bought == 1 else "s",
 			"" if ndross == 2 else ", %d malfunctions" % ndross]
 		seed_run(4242)
-		Run.start_new_run(&"korvan", int(pair[1]))
+		Run.start_new_run(&"graevor", int(pair[1]))
 		var node := Run.node_at()
 		node.jetsam.clear()
 		node.taken.clear()
@@ -1150,12 +1150,12 @@ func _routine_hover_misses(row: RoutineBox) -> String:
 
 
 ## A HULL SWAP KEEPS THE ROUTINES (they are the flight computer's) and changes
-## the perks (they are the hull's): the cutaway open on Korvan's medium with
-## four bought, the ship moved into Solari's heavy, and the panel refreshed by
+## the perks (they are the hull's): the cutaway open on Graevor's medium with
+## four bought, the ship moved into Pyrath's heavy, and the panel refreshed by
 ## the swap's own signal.
 func _routines_after_swap() -> void:
 	seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.cargo.clear()
 	Run.board_owned = PackedInt32Array([2, 1, 1])
 	var host := Control.new()
@@ -1168,8 +1168,8 @@ func _routines_after_swap() -> void:
 	var tip_before := cut._routines.tooltip_text
 	var perks_before := _perk_tips(cut)
 	var line_before := (cut._routines.get_child(0) as Label).text if cut._routines.get_child_count() > 0 else ""
-	var other := DB.hull_for(&"solari", HullData.Weight.HEAVY)
-	if not _ok("a Solari heavy to swap into", other != null):
+	var other := DB.hull_for(&"pyrath", HullData.Weight.HEAVY)
+	if not _ok("a Pyrath heavy to swap into", other != null):
 		cut.queue_free()
 		host.queue_free()
 		return
@@ -1184,7 +1184,7 @@ func _routines_after_swap() -> void:
 		names_before.size() == 4 and names_after == names_before and line_after == line_before
 		and line_after == "ROUTINES · 4 OF 9" and cut._routines.tooltip_text == tip_before and miss == "")
 	_ok("and the perks changed with the hull (%s)" % Run.hull.manufacturer,
-		Run.hull.manufacturer == &"solari" and _perk_tips(cut) != perks_before)
+		Run.hull.manufacturer == &"pyrath" and _perk_tips(cut) != perks_before)
 	cut.queue_free()
 	host.queue_free()
 	await _settle()
@@ -1194,7 +1194,7 @@ func _routines_after_swap() -> void:
 ## routines" (one "routine"), none with none; and never DATA (gone Nov 28).
 func _check_game_over() -> void:
 	seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.death_reason = "The hull gave out."
 	var go := GameOverScreen.new()
 	var texts: Array[String] = []
@@ -1445,7 +1445,7 @@ func _check_swap_marks() -> void:
 	var swaps_marked := 0
 	var swaps_refused := 0
 	var drops := 0
-	for hull in [[&"korvan", HullData.Weight.LIGHT], [&"solari", HullData.Weight.MEDIUM], [&"redline", HullData.Weight.HEAVY]]:
+	for hull in [[&"graevor", HullData.Weight.LIGHT], [&"pyrath", HullData.Weight.MEDIUM], [&"rasken", HullData.Weight.HEAVY]]:
 		for state in ["roomy", "packed"]:
 			var wname := "%s %s %s" % [hull[0], HullData.weight_name(hull[1]).to_lower(), state]
 			seed_run(4242)
@@ -1811,7 +1811,7 @@ func _tipless(g: Control) -> bool:
 ## Why: docs/why/CutawayTest.md#real-local
 func _check_local() -> void:
 	seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# A WEAPON, A SYSTEM AND A UTILITY FITTED, one apiece, so LOCAL and the fight
 	# have a part of every kind to leave off the hull (`_parts_on_hull`)
 	_one_of_each()
@@ -2272,7 +2272,7 @@ func _free_cell(m: HoldItem) -> Vector2i:
 ## Why: docs/why/CutawayTest.md#reactor-rule
 func _check_power() -> void:
 	seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.cargo.clear()
 	var host := Control.new()
 	host.size = Vector2(960, 459)

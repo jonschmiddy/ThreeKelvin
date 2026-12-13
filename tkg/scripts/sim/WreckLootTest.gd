@@ -15,7 +15,7 @@ func _ready() -> void:
 func _run() -> void:
 	await get_tree().process_frame
 	h.seed_run(5150)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_bounds()
 	_own_template()
 	_pair_sum()
@@ -335,7 +335,7 @@ func _coop() -> void:
 	var parts_seen: Array = []
 	for seat in [0, 1, 3]:
 		Rng.forced = gseed
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		# This machine's own seat, and its private streams somewhere else.
 		Rng.reseed(Run.galaxy_seed, seat)
 		for i in 17 + seat * 11:
@@ -399,7 +399,7 @@ func _coop() -> void:
 ## A save keeps every wreck, what it holds and what was taken out of it.
 func _save() -> void:
 	Rng.forced = 777
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	for c in _systems():
 		if c.region != MapGen.Region.FAUNA:

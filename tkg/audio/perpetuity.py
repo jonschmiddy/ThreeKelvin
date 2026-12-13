@@ -3,7 +3,7 @@
 
     python3 perpetuity.py [--out DIR] [--loop] [--hp HZ]
 
-The word is Verity's: *"We repair what we sold you. Forever."* -- the
+The word is Elitaris's: *"We repair what we sold you. Forever."* -- the
 warranty clause drafted by people who knew what the sky was doing.  This is
 the eternal things' own music, and its home is the archive reading room,
 where the player reads their paperwork.

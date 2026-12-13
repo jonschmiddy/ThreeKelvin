@@ -761,7 +761,7 @@ func _draw_cutter(wounded: float) -> void:
 	px(70, 50, 10, 2, Color("#8ec8e6"))
 	px(70, 50, 6, 1, Color("#cfe8f5"))
 
-	# Korvan gun, slung under the prow with the barrel out front.
+	# Graevor gun, slung under the prow with the barrel out front.
 	_hull(_profile([Vector3i(58, 72, 84), Vector3i(84, 72, 84)]), _brass, 0.5)
 	for i in 4:
 		px(61 + i * 6, 78, 3, 2, Color("#a8873f"))

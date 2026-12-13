@@ -1,7 +1,7 @@
 extends Node
 
 ## The station Shipyard halls' air (`YardAtmos`, the ship-select rooms' kit): each of the five halls builds its
-## air at Korvan's levels (less what it has nothing to draw from), its lamps are its own on its wall, every layer
+## air at Graevor's levels (less what it has nothing to draw from), its lamps are its own on its wall, every layer
 ## sits under the yard's signs, names and drones and none is clickable, nothing that can be clicked
 ## moves, its lamps follow the yard's own flicker, and GRAPHICS LOW does what it does in the rooms.
 ## Counts work, never times it. Why: docs/why/RoomAtmos.md#shipyards
@@ -10,13 +10,13 @@ const LEVELS := {
 	MapGen.Development.UNCLAIMED: "unclaimed", MapGen.Development.OUTPOST: "outpost",
 	MapGen.Development.SETTLEMENT: "settlement", MapGen.Development.CITY: "city", MapGen.Development.CAPITAL: "capital",
 }
-## Korvan's dials a hall has nothing to draw from: no ship is picked in the yard, nothing heavy lands, and the
+## Graevor's dials a hall has nothing to draw from: no ship is picked in the yard, nothing heavy lands, and the
 ## city's and the capital's clean floors hold no water. Mist is off there too (Jon, Dec 6).
 const OFF := {
 	"unclaimed": [&"pick", &"shake"], "outpost": [&"pick", &"shake"], "settlement": [&"pick", &"shake"],
 	"city": [&"pick", &"shake", &"wet", &"drips", &"mist"], "capital": [&"pick", &"shake", &"wet", &"drips", &"mist"],
 }
-## Levels Jon set by eye off Korvan's (Dec 6, the Shipyard Air page).
+## Levels Jon set by eye off Graevor's (Dec 6, the Shipyard Air page).
 const JON := {"capital": {&"haze": 25.0}}
 const SPARKS: Array[int] = [RoomAtmos.Kind.SPARK, RoomAtmos.Kind.EMBER, RoomAtmos.Kind.BOUNCE, RoomAtmos.Kind.HOP,
 	RoomAtmos.Kind.SEAM]
@@ -42,12 +42,12 @@ func _run() -> void:
 	_tree.quit(h.code())
 
 
-## Korvan's levels, less the ones a hall cannot draw; its lamps the yard's own, on its wall; its puddles on its
+## Graevor's levels, less the ones a hall cannot draw; its lamps the yard's own, on its wall; its puddles on its
 ## deck, each drip falling into one.
 func _dials(lv: String) -> void:
 	var id := StringName("yard_" + lv)
 	var d := RoomAtmosDials.dials(id)
-	var k := RoomAtmosDials.dials(&"korvan")
+	var k := RoomAtmosDials.dials(&"graevor")
 	var off: Array = OFF[lv]
 	var same := not d.is_empty()
 	var bad: Array[StringName] = []
@@ -56,7 +56,7 @@ func _dials(lv: String) -> void:
 		if not d.has(key) or d[key] != want:
 			same = false
 			bad.append(key)
-	h._ok("%s: Korvan's dials, %s at 0, Jon's %s (off: %s)" % [lv, off, JON.get(lv, {}), bad], same)
+	h._ok("%s: Graevor's dials, %s at 0, Jon's %s (off: %s)" % [lv, off, JON.get(lv, {}), bad], same)
 	var s := RoomAtmosDials.scene(id)
 	var yl: Array = ((YardScene.doc().get("levels", {}) as Dictionary).get(lv, {}) as Dictionary).get("lamps", [])
 	var lamps: Array = s.get("lamps", [])
@@ -87,7 +87,7 @@ func _dials(lv: String) -> void:
 ## The station at a level, its Shipyard on show.
 func _yard(dev: int) -> YardScene:
 	Rng.forced = 4242 + dev
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	await Harness.frames(_tree, 2)
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION

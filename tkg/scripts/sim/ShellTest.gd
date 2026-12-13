@@ -212,7 +212,7 @@ func _picture() -> Image:
 ## A pointer pushed at the window pixel must reach the ship slot through the undrawn container.
 func _hover_check() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	var sc: SectorScreen = null
 	var art: ShipView = null

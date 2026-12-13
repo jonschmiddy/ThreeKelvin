@@ -11,11 +11,11 @@ copies with it. The gun stays unbranded in play; only its picture on that manufa
 Why: docs/why/ShipGun.md#manufacturer-drawn-yard-guns
 
 The recipe, 0 generations: every pixel to the manufacturer's ramp at its own brightness, the
-outline to the manufacturer's ink (a lit emitter to the furnace ramp on Solari), then the manufacturer's
+outline to the manufacturer's ink (a lit emitter to the furnace ramp on Pyrath), then the manufacturer's
 detail at whole pixels, placed per gun (GEO) and re-shaded lit from above on both sides.
-Korvan: a steel collar, a rivet line, a hazard stencil in the hull band's colour.
-Solari: brass bands, a furnace vent with a dithered glow, soot at the muzzle, a warm lens.
-Probate: a lapped rust patch riveted over the housing, an orange-hot weld bead down its seam,
+Graevor: a steel collar, a rivet line, a hazard stencil in the hull band's colour.
+Pyrath: brass bands, a furnace vent with a dithered glow, soot at the muzzle, a warm lens.
+Orvaken: a lapped rust patch riveted over the housing, an orange-hot weld bead down its seam,
 a faded-red clamp band on the barrel.
 """
 import io
@@ -32,29 +32,29 @@ hexc = lambda s: tuple(int(s[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
 
 # Sampled from the finished hulls and each manufacturer's own guns, dark to light.
 RAMP = {
-    "korvan": [hexc(h) for h in ("#08080f", "#161523", "#262735", "#2e333a", "#3e404e", "#4e5360",
+    "graevor": [hexc(h) for h in ("#08080f", "#161523", "#262735", "#2e333a", "#3e404e", "#4e5360",
                                  "#656c78", "#7b828d", "#9ea5ae", "#c3cad2", "#e4e8ee")],
-    "solari": [hexc(h) for h in ("#0a0402", "#1a0e08", "#2d1e17", "#3d2a1e", "#4c3626", "#614128",
+    "pyrath": [hexc(h) for h in ("#0a0402", "#1a0e08", "#2d1e17", "#3d2a1e", "#4c3626", "#614128",
                                  "#7a5530", "#8b673e", "#b99062", "#d9b67a", "#f2dca8")],
-    # Probate's hull steel: warm grey, sampled from the three Nov 29 hulls
-    "probate": [hexc(h) for h in ("#0a0807", "#1d1a1e", "#302f29", "#3d3a37", "#4c4b42", "#5e5c5a",
+    # Orvaken's hull steel: warm grey, sampled from the three Nov 29 hulls
+    "orvaken": [hexc(h) for h in ("#0a0807", "#1d1a1e", "#302f29", "#3d3a37", "#4c4b42", "#5e5c5a",
                                   "#746f62", "#8f897d", "#aca594", "#c2bfab", "#e1ddcb")],
 }
-INK = {"korvan": hexc("#08080f"), "solari": hexc("#0a0402"), "probate": hexc("#0a0807")}
-# Solari's guns sit darker: soot, with brass only on the lit edge.
-GAMMA = {"korvan": 1.0, "solari": 1.25, "probate": 1.1}
+INK = {"graevor": hexc("#08080f"), "pyrath": hexc("#0a0402"), "orvaken": hexc("#0a0807")}
+# Pyrath's guns sit darker: soot, with brass only on the lit edge.
+GAMMA = {"graevor": 1.0, "pyrath": 1.25, "orvaken": 1.1}
 FURNACE = [hexc(h) for h in ("#5c1e06", "#993a0d", "#ef9f27", "#ffd080", "#fff0c8")]
-HAZARD = hexc("#daa559")   # the band on Korvan's own hull
+HAZARD = hexc("#daa559")   # the band on Graevor's own hull
 STEEL = [hexc(h) for h in ("#e4e8ee", "#c3cad2", "#9ea5ae", "#6c727c", "#4e5360")]  # lit top to shadow
 BRASS = [hexc(h) for h in ("#f2dca8", "#d9b67a", "#b99062", "#8b673e", "#583c26")]
-# Probate's hull rust plate, its weld glow and its faded red, dark to light (sampled like the steel)
+# Orvaken's hull rust plate, its weld glow and its faded red, dark to light (sampled like the steel)
 RUST = [hexc(h) for h in ("#261c17", "#453224", "#63452e", "#82613a", "#b57f45", "#d1964e")]
 WELD = [hexc(h) for h in ("#b34a22", "#ea6f28", "#fbb847", "#fcd759")]
 FADED_RED = [hexc(h) for h in ("#b46360", "#9f444a", "#7f343b", "#5d2730", "#442527")]  # lit top to shadow
 
 # Where each detail goes, in the top sprite's pixels; the belly copy's rows are mirrored.
 # barrel (x0, x1, y0, y1), collar x, bands [x], rivets (x0, x1, y), hazard (x, y, w, h),
-# vent ([x], y0, y1), muzzle x or None, soot (x0, x1); Probate's patch (x, y, w, h) on the
+# vent ([x], y0, y1), muzzle x or None, soot (x0, x1); Orvaken's patch (x, y, w, h) on the
 # housing (its weld seam on the barrel side) and red band x.
 GEO = {
     "beam": dict(barrel=(31, 92, 6, 16), collar=31, bands=[41, 62, 83], rivets=(6, 28, 15),
@@ -67,7 +67,7 @@ GEO = {
                   hazard=(6, 9, 6, 3), vent=([28, 30, 32], 8, 11), muzzle=None, soot=(51, 54),
                   patch=(22, 3, 11, 6), red=49),
 }
-MANUFACTURERS = ("korvan", "solari", "probate")
+MANUFACTURERS = ("graevor", "pyrath", "orvaken")
 
 
 def ramp_at(ramp, l):
@@ -92,7 +92,7 @@ def solid(c):
 
 def remap(im, manufacturer):
     """Every pixel to the manufacturer's ramp at its own value; outline to the manufacturer's ink; a lit
-    emitter (the torch's flame tip) to the furnace ramp on Solari, untouched on Korvan."""
+    emitter (the torch's flame tip) to the furnace ramp on Pyrath, untouched on Graevor."""
     out = im.copy()
     p = out.load()
     for y in range(im.height):
@@ -102,8 +102,8 @@ def remap(im, manufacturer):
                 continue
             l = luma(c)
             if is_emitter(c):
-                if manufacturer in ("solari", "probate"):
-                    p[x, y] = ramp_at(FURNACE if manufacturer == "solari" else WELD, l)
+                if manufacturer in ("pyrath", "orvaken"):
+                    p[x, y] = ramp_at(FURNACE if manufacturer == "pyrath" else WELD, l)
                 continue
             if l < 22:
                 p[x, y] = INK[manufacturer]
@@ -132,10 +132,10 @@ def band(p, h, x, win, ramp, ink, grow=1):
             p[x, y] = ramp[min(len(ramp) - 1, round(t * (len(ramp) - 1)))]
 
 
-def korvan_detail(p, h, g, fy, win):
+def graevor_detail(p, h, g, fy, win):
     """A steel clamp collar where the bores leave the housing, a rivet line, a hazard stencil."""
     for x in (g["collar"], g["collar"] + 1):
-        band(p, h, x, win, STEEL, INK["korvan"])
+        band(p, h, x, win, STEEL, INK["graevor"])
     rx0, rx1, ry = g["rivets"]
     ry = fy(ry)
     for x in range(rx0, rx1 + 1, 3):
@@ -150,7 +150,7 @@ def korvan_detail(p, h, g, fy, win):
                 p[x, y] = HAZARD if ((x - j) // 2) % 2 == 0 else hexc("#2e333a")
 
 
-def solari_vent(p, h, g, fy):
+def pyrath_vent(p, h, g, fy):
     """Slits glowing core-hot, dark lips, the glow falling off dithered either side."""
     xs, ya, yb = g["vent"]
     ya, yb = sorted((fy(ya), fy(yb)))
@@ -171,10 +171,10 @@ def solari_vent(p, h, g, fy):
             p[x, y] = tuple(round(c[i] + (FURNACE[1][i] - c[i]) * k) for i in range(3)) + (255,)
 
 
-def solari_detail(p, h, g, fy, win):
+def pyrath_detail(p, h, g, fy, win):
     """Brass bands down the bore, soot at the business end, the vent, the laser's lens."""
     for x in g["bands"]:
-        band(p, h, x, win, BRASS, INK["solari"])
+        band(p, h, x, win, BRASS, INK["pyrath"])
     # the soot is a checker thinning backwards
     sx0, sx1 = g["soot"]
     for x in range(sx0, sx1 + 1):
@@ -185,7 +185,7 @@ def solari_detail(p, h, g, fy, win):
             strong = x >= (sx0 + sx1) // 2
             if (x + y) % 2 == 0 if strong else (x + y) % 4 == 0:
                 p[x, y] = tuple(max(0, int(v * 0.55)) for v in c[:3]) + (255,)
-    solari_vent(p, h, g, fy)
+    pyrath_vent(p, h, g, fy)
     if g["muzzle"] is not None:
         x = g["muzzle"]
         e = extents(p, h, x, *win)
@@ -194,7 +194,7 @@ def solari_detail(p, h, g, fy, win):
                 p[x, y] = FURNACE[3] if e[0] + 1 < y < e[1] - 1 else FURNACE[2]
 
 
-def probate_detail(p, h, g, fy, win):
+def orvaken_detail(p, h, g, fy, win):
     """A rust patch lapped over the housing (lit top edge, dark under, a rivet in each corner),
     the weld bead down its barrel-side seam glowing, and a faded-red clamp band on the bore."""
     px, py, pw, ph = g["patch"]
@@ -206,7 +206,7 @@ def probate_detail(p, h, g, fy, win):
         if y == y0:
             p[x, y] = RUST[-1]
         elif y == y1 or x == px:
-            p[x, y] = INK["probate"]
+            p[x, y] = INK["orvaken"]
         else:
             p[x, y] = ramp_at(RUST, luma(c) * 0.7 + 55)
     for x, y in ((px + 1, y0 + 1), (px + pw - 3, y0 + 1), (px + 1, y1 - 1), (px + pw - 3, y1 - 1)):
@@ -217,11 +217,11 @@ def probate_detail(p, h, g, fy, win):
     for i, y in enumerate(range(y0, y1 + 1)):
         if solid(p[xs, y]):
             p[xs, y] = WELD[2] if 0 < i < y1 - y0 and i % 2 else WELD[1]
-    band(p, h, g["red"], win, FADED_RED, INK["probate"])
-    band(p, h, g["red"] + 1, win, FADED_RED, INK["probate"])
+    band(p, h, g["red"], win, FADED_RED, INK["orvaken"])
+    band(p, h, g["red"] + 1, win, FADED_RED, INK["orvaken"])
 
 
-DETAIL = {"korvan": korvan_detail, "solari": solari_detail, "probate": probate_detail}
+DETAIL = {"graevor": graevor_detail, "pyrath": pyrath_detail, "orvaken": orvaken_detail}
 
 
 def manufacturer_gun(im, gid, side, manufacturer):

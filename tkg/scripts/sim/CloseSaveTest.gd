@@ -55,7 +55,7 @@ func _park() -> MapGen.MapNode:
 func _loot_case() -> void:
 	print("a wreck looted on LOCAL, then the window closed")
 	h.seed_run(6061)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n := _park()
 	Run.jumps = 3   # a used run, past its launch
 	Router.show_local()
@@ -94,7 +94,7 @@ func _loot_case() -> void:
 func _fight_case() -> void:
 	print("closed mid-fight")
 	h.seed_run(6062)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_park()
 	Run.jumps = 3
 	Router.show_local()

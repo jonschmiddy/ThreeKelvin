@@ -77,7 +77,7 @@ func _run() -> void:
 		force.site = StringName(Harness.arg("site"))
 	MiniGames.force = force
 	var wt := {"light": HullData.Weight.LIGHT, "heavy": HullData.Weight.HEAVY}.get(Harness.arg("weight"), HullData.Weight.MEDIUM) as int
-	Run.start_new_run(&"korvan", wt)
+	Run.start_new_run(&"graevor", wt)
 	var n := _system()
 	if n == null:
 		_h._fail("no system to read in")

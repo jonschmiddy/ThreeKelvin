@@ -54,7 +54,7 @@ func _run() -> void:
 	var seen := 0
 	for sd: int in VIEW_SEEDS:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			var nd: MapGen.MapNode = raw
 			if not nd.twin or seen >= n_views:
@@ -74,7 +74,7 @@ func _run() -> void:
 	var lseen := 0
 	for sd: int in VIEW_SEEDS:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			var nd: MapGen.MapNode = raw
 			if not nd.twin or lseen >= n_views:
@@ -123,7 +123,7 @@ static func _comers_in(n: MapGen.MapNode, L: SystemLayout) -> bool:
 
 func _floor_seed(sd: int) -> void:
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw
 		if not MapGen.twin_ok(n):
@@ -556,7 +556,7 @@ func _painted() -> void:
 	var bad: Array[String] = []
 	# (4242 until Nov 22: tier 0 dropped the Flocculent Spiral and 4242 lost its twins in a cloud)
 	Rng.forced = 1999
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var nd: MapGen.MapNode = raw
 		if nd.type != MapGen.NodeType.SYSTEM or (nd.twin and twins >= 6) or (not nd.twin and ones >= 4):

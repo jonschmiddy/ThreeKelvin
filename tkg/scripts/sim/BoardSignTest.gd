@@ -93,16 +93,16 @@ func _body(src: String, f: String) -> String:
 func _station(dev: int, heat: bool) -> MapGen.MapNode:
 	for s in 40:
 		Rng.forced = 9100 + s
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var here: MapGen.MapNode = Run.node_at()
 		here.type = MapGen.NodeType.STATION
 		here.development = dev
 		here.security = 4
 		here.danger = 5
-		here.manufacturer = &"korvan"
+		here.manufacturer = &"graevor"
 		here.berths.clear()
-		here.berths.append(&"korvan")
-		here.berths.append(&"probate")
+		here.berths.append(&"graevor")
+		here.berths.append(&"orvaken")
 		var offers := Contracts.board(here)
 		if offers.size() < 2:
 			continue
@@ -112,7 +112,7 @@ func _station(dev: int, heat: bool) -> MapGen.MapNode:
 			# a job somewhere else, open (the SIGNED, ELSEWHERE card), and one
 			# done and payable here (a DELIVER sticky)
 			var far := ContractData.new()
-			far.manufacturer = &"probate"
+			far.manufacturer = &"orvaken"
 			far.kind = ContractData.Kind.FETCH
 			far.at = 1
 			far.posted_at = 2
@@ -121,7 +121,7 @@ func _station(dev: int, heat: bool) -> MapGen.MapNode:
 			# a second, different job (a repeat of `far` is refused)
 			var other := ContractData.from_wire(far.to_wire())
 			other.posted_at = 3
-			other.manufacturer = &"korvan"
+			other.manufacturer = &"graevor"
 			var done := Run.take_contract(other)
 			done.state = ContractData.State.READY
 		else:

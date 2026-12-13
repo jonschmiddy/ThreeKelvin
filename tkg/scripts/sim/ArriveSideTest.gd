@@ -59,7 +59,7 @@ func _solver_sweep() -> void:
 		var systems := 0
 		for sd: int in SEEDS:
 			Rng.forced = sd
-			Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+			Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 			var done := 0
 			for raw in Run.map:
 				var n: MapGen.MapNode = raw
@@ -181,7 +181,7 @@ func _map() -> SystemMapScreen:
 
 func _map_part() -> void:
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	var worlds: Array[int] = []
 	for raw in Run.map:

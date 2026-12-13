@@ -31,7 +31,7 @@ func run() -> void:
 
 	_gates_are_real()
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n_checked := 0
 
 	for n in Run.map:
@@ -136,7 +136,7 @@ func run() -> void:
 	var skies: Array[String] = []
 	for seed in [4242, 11, 90210, 31337, 7, 1000, 5150, 8675309, 42, 99, 2024, 777]:
 		Rng.forced = seed
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var pulsars := 0
 		var reds := 0
 		var blues := 0
@@ -254,7 +254,7 @@ func _science_rolls() -> void:
 	var rs_moved := 0
 	for seed in SCIENCE_SEEDS:
 		Rng.forced = seed
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			var n: MapGen.MapNode = raw
 			if n.type == MapGen.NodeType.STATION or n.type == MapGen.NodeType.CORE \
@@ -308,7 +308,7 @@ func _science_rolls() -> void:
 ## no hull, no heat. Its pay is the desk's material (`ScienceHaul`, MiniGameTest and DeskVisit).
 func _science_pay() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var by_danger := {}
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw
@@ -453,7 +453,7 @@ func _comet_readings() -> void:
 	var bad_roll: Array[String] = []
 	for seed in SCIENCE_SEEDS:
 		Rng.forced = seed
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			var n: MapGen.MapNode = raw
 			if n.type != MapGen.NodeType.SYSTEM:
@@ -482,7 +482,7 @@ func _comet_readings() -> void:
 		% [share, "" if bad_roll.is_empty() else ": " + bad_roll[0]], share >= 0.07 and share <= 0.13 and bad_roll.is_empty())
 	var pay_bad: Array[String] = []
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw
 		if n.type == MapGen.NodeType.SYSTEM and n.danger == 5:

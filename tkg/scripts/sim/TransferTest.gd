@@ -13,7 +13,7 @@ func run(tree: SceneTree) -> void:
 	await tree.process_frame
 
 	seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_node = Run.node_at()
 	_node.jetsam.clear()
 	_node.taken.clear()

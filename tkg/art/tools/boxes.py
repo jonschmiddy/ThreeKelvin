@@ -10,7 +10,7 @@ exactly its dimensions and nothing else, so anything that looks wrong IS wrong.
 
 THE ART IS THE SPEC NOW, and these numbers follow it rather than lead it. They
 were 75x30, 100x40 and 125x50 — an agreed 2.5:1 settled by putting boxes on
-screen — and the Korvan hulls were then drawn to their own proportions and
+screen — and the Graevor hulls were then drawn to their own proportions and
 installed at native size by `tools/install_hulls.py`. What is below is measured
 back off those hulls: half of each weight's bare canvas, which is the space a
 hull actually occupies in a layout.
@@ -18,7 +18,7 @@ hull actually occupies in a layout.
 BROKEN IN TWO OTHER WAYS, both older than that and neither fixed here, because
 writing twelve placeholder PNGs somewhere wrong is worse than writing none.
 SPRITES still points at the flat `art/sprites` the hulls left when they moved
-into `hulls/korvan/`, and `--restore` names that same dead path; and the boxes
+into `hulls/graevor/`, and `--restore` names that same dead path; and the boxes
 are emitted at 1x, from before the doubling moved into the art, so a screen
 calling `magnify(1)` would draw them half the size of the hulls they stand in
 for. Re-point and re-scale both before trusting this tool again.

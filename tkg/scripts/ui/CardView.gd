@@ -322,14 +322,14 @@ static func draw_cut(ci: CanvasItem, manufacturer: StringName, b: Rect2, mark: C
 		if x1 > x0 and y1 > y0:
 			ci.draw_rect(Rect2(x0, y0, x1 - x0, y1 - y0), col, true)
 	match manufacturer:
-		&"solari":
+		&"pyrath":
 			# Vent slots. A forge hem: the flag ends where the heat gets out.
 			hem.call(Rect2(b.position.x, base - 4 * s, b.size.x, 3.0 * s),
 				mark.darkened(0.5))
 			for i in 3:
 				hem.call(Rect2(b.position.x + (2 + i * 4) * s, base - 3 * s,
 					s, s), mark)
-		&"probate":
+		&"orvaken":
 			# A bolted lip. Thick plate, big fasteners, done by someone paid by
 			# the hour.
 			hem.call(Rect2(b.position.x, base - 5 * s, b.size.x, 4.0 * s),
@@ -337,24 +337,24 @@ static func draw_cut(ci: CanvasItem, manufacturer: StringName, b: Rect2, mark: C
 			for i in 2:
 				hem.call(Rect2(b.position.x + (2 + i * 6) * s, base - 4 * s,
 					3.0 * s, 2.0 * s), mark)
-		&"verity":
+		&"elitaris":
 			# A hairline seam: two bands with one dark line between them.
 			hem.call(Rect2(b.position.x, base - 6 * s, b.size.x, 2.0 * s), mark)
 			hem.call(Rect2(b.position.x, base - 4 * s, b.size.x, s), back)
 			hem.call(Rect2(b.position.x, base - 3 * s, b.size.x, 2.0 * s), mark)
-		&"cygnet":
+		&"heskard":
 			# A signal notch — one gap in a plain band, off centre, like a port
 			# cut for an aerial.
 			hem.call(Rect2(b.position.x, base - 4 * s, b.size.x, 3.0 * s),
 				mark.darkened(0.5))
 			hem.call(Rect2(b.position.x + 8 * s, base - 4 * s, 2.0 * s, 3.0 * s), back)
 			hem.call(Rect2(b.position.x + 8 * s, base - 4 * s, 2.0 * s, s), mark)
-		&"calyx":
+		&"vitrene":
 			# A sealed edge. No fasteners, no seam, no texture — the hem of a
 			# thing grown in one piece rather than assembled.
 			hem.call(Rect2(b.position.x, base - 5 * s, b.size.x, 4.0 * s), mark)
-		&"redline":
-			# Redline's hem is drawn, not carved, as its field matches the card. Strips stay low.
+		&"rasken":
+			# Rasken's hem is drawn, not carved, as its field matches the card. Strips stay low.
 			# The first version at sixteen ate the emblem on every card the manufacturer flies.
 			# Why: docs/why/CardView.md#banner-hems
 			hem.call(Rect2(b.position.x, base - 2 * s, b.size.x, 2.0 * s), mark)
@@ -365,7 +365,7 @@ static func draw_cut(ci: CanvasItem, manufacturer: StringName, b: Rect2, mark: C
 			# The two that let go are one unit wide and off the even pitch, as a snag is.
 			hem.call(Rect2(b.position.x + 3 * s, base - 8 * s, s, 8.0 * s), mark)
 			hem.call(Rect2(b.position.x + 9 * s, base - 6 * s, s, 6.0 * s), mark)
-		&"korvan":
+		&"graevor":
 			# Flat, with a riveted steel band. Decoration is for people whose
 			# guns jam.
 			hem.call(Rect2(b.position.x, base - 4 * s, b.size.x, 3.0 * s),
@@ -389,41 +389,41 @@ static func draw_emblem(ci: CanvasItem, manufacturer: StringName, c: Vector2, s:
 	var r := func(off: Vector2, sz: Vector2, col: Color) -> void:
 		ci.draw_rect(Rect2(c + off * s, sz * s), col, true)
 	match manufacturer:
-		&"korvan":
+		&"graevor":
 			# Pitch 4 on whole numbers: a half-pixel gap does not exist and the rasteriser chose.
 			# Why: docs/why/CardView.md#emblems
 			r.call(Vector2(-4.5, -5), Vector2(9, 2), mark)
 			r.call(Vector2(-3.5, -1), Vector2(7, 2), mark)
 			r.call(Vector2(-2.5, 3), Vector2(5, 2), mark)
-		&"solari":
+		&"pyrath":
 			# Three rects, not five: opposite rays are collinear, and a bar draws the same.
 			# Why: docs/why/CardView.md#emblems
 			r.call(Vector2(-0.5, -4.5), Vector2(1, 9), mark)
 			r.call(Vector2(-4.5, -0.5), Vector2(9, 1), mark)
 			r.call(Vector2(-1.5, -1.5), Vector2(3, 3), mark)
-		&"probate":
+		&"orvaken":
 			# A bucket narrowing to its teeth. The bite is the manufacturer.
 			r.call(Vector2(-4.5, -4.5), Vector2(9, 2), mark)
 			r.call(Vector2(-3.5, -2.5), Vector2(7, 2), mark)
 			r.call(Vector2(-2.5, -0.5), Vector2(5, 2), mark)
 			for i in 3:
 				r.call(Vector2(-2.5 + i * 2, 2.5), Vector2(1, 2), mark)
-		&"redline":
+		&"rasken":
 			# The namesake line, severed, still flying.
 			r.call(Vector2(-4.5, -1.5), Vector2(4, 3), mark)
 			r.call(Vector2(0.5, -1.5), Vector2(4, 3), mark)
-		&"verity":
+		&"elitaris":
 			# Two rules and the hairline between them. Luxury is what you leave
 			# off.
 			r.call(Vector2(-4.5, -2.5), Vector2(9, 2), mark)
 			r.call(Vector2(-4.5, 0.5), Vector2(9, 2), mark)
-		&"cygnet":
+		&"heskard":
 			# Drone diamond under two signal arcs, one antenna drop.
 			r.call(Vector2(-1.5, -0.5), Vector2(3, 3), mark)
 			r.call(Vector2(-4.5, -2.5), Vector2(9, 1), mark)
 			r.call(Vector2(-3.5, -4.5), Vector2(7, 1), mark)
 			r.call(Vector2(-0.5, 2.5), Vector2(1, 2), mark)
-		&"calyx":
+		&"vitrene":
 			# A clinical cross, symmetric on both axes. Nothing that actually
 			# grew is this tidy; the wrongness is the point.
 			r.call(Vector2(-1.5, -4.5), Vector2(3, 9), mark)

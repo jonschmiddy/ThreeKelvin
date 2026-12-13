@@ -46,7 +46,7 @@ func _begin() -> void:
 	if seq.flame_s > 0.0:
 		_flame(true)
 	hull = JumpHull.of(art, self)
-	place = JumpPlace.measure(view, art)
+	place = JumpPlace.measure(view, art, hull)
 	stage = JumpStage.new()
 	view.add_child(stage)
 	seq.setup(stage, place, hull)

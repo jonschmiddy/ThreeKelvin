@@ -19,7 +19,7 @@ What it holds:
   the row steps aside. REPLAY TUTORIAL unretires it.
 - **Danger.** The fuel and hull tags, red, with their second lines; no stall cue under them.
 - **The chart and the map.** PICK A STAR on the grey plate; DANGER and FUEL over the list; the star
-  cue; the events above the star's facts; the event cue.
+  cue; the star's facts above the events (Jon, Dec 12; events came first from Dec 8); the event cue.
 - **The hold's new part** and **the first fight's card**: not lit at 5.8 s, lit at 6, hopping, still
   lit 20 s later with nothing moved, aimed or played; out on any pickup; not back (the part: until
   your ship is opened again; the card: that fight). A second fight has no card cue.

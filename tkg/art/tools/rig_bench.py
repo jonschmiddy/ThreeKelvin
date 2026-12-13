@@ -1,7 +1,7 @@
 """Build the rigging bench for a manufacturer's hulls.
 
-    python art/tools/rig_bench.py korvan
-    python art/tools/rig_bench.py solari --out /tmp/solari-bench.html
+    python art/tools/rig_bench.py graevor
+    python art/tools/rig_bench.py pyrath --out /tmp/pyrath-bench.html
 
 Produces a self-contained page: every hull that manufacturer has art for, every exhaust
 strip in the library, mounts you drag, thrusters you drop, alignment snapping,
@@ -11,8 +11,8 @@ hull list, the slot counts and the seed positions are all read from the repo.
 WHY A TOOL AND NOT A ONE-OFF. Rigging is not a thing you do once. Every manufacturer
 that gains art needs the same pass, and the numbers that drive it move
 underneath: WEIGHT_BASE sets a slot count, TIER_DELTA adds to it at A and S, and
-six of the seven manufacturers change it again. A page built by hand against Korvan's
-numbers would be quietly wrong for Probate, which trades a weapon for a utility.
+six of the seven manufacturers change it again. A page built by hand against Graevor's
+numbers would be quietly wrong for Orvaken, which trades a weapon for a utility.
 So the counts are PARSED from Database.gd, and this file fails loudly if the
 shape it expects has moved rather than guessing.
 
@@ -92,7 +92,7 @@ def manufacturer_delta(src, manufacturer):
 
     Entries do NOT end on a predictable line, so a lazy `.*?` hunting for a
     closing brace runs straight past this manufacturer into the next one -- which is
-    how Korvan first came back carrying Probate's `weapon_slots = -1`, and every
+    how Graevor first came back carrying Orvaken's `weapon_slots = -1`, and every
     manufacturer came back with identical deltas. Cut the block at the next entry
     instead, and read only inside its own `d = {...}`.
     """

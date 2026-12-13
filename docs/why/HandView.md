@@ -81,7 +81,7 @@ and becomes a hand.
 
 Cards are 96 wide on a 640 screen, so five is the last size that fits laid
 flat. Six was already 20 pixels over before the card grew taller, and a
-deck-thickening affix or a Korvan draw bonus puts you at eight without
+deck-thickening affix or a Graevor draw bonus puts you at eight without
 trying.
 ```
 

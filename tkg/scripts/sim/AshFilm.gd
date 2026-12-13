@@ -57,7 +57,7 @@ func _run() -> void:
 	Ash.reload()
 	Ash.set_on(true)
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.hand_size_override = 5
 	# HER VOICE ON EVERY LINE: the lines with no take yet (`AshLines.VOICE`)
 	# taken out of her bags, so the film hears her each time

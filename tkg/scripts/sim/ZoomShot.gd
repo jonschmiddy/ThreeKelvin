@@ -10,7 +10,7 @@ const ZOOMS: Array[float] = [0.42, 0.8, 1.5, 2.5, 4.0, 6.0]
 func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Router.show_starchart()
 	for i in 60:
 		await RenderingServer.frame_post_draw

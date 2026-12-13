@@ -13,7 +13,7 @@ const COST_MAX_US := 8000
 ## saver's start, off saver 5's wipes (3.4 s apart, 0.12 s long) and inside
 ## VER3's drawing.
 const REST_AT := 7.3
-const OWNERS: Array[StringName] = [&"korvan", &"solari", &"probate", &"redline", &"cygnet", &"verity", &"calyx", &""]
+const OWNERS: Array[StringName] = [&"graevor", &"pyrath", &"orvaken", &"rasken", &"heskard", &"elitaris", &"vitrene", &""]
 
 
 func _ok(what: String, c: bool) -> bool:
@@ -102,7 +102,7 @@ func _tables() -> void:
 
 func _station(dev: int, o: StringName) -> MapGen.MapNode:
 	Rng.forced = 9400 + dev
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
 	here.development = dev
@@ -214,7 +214,7 @@ func _lab(dev: int, o: StringName) -> void:
 	_ok("%s: every one of the ten draws at rest, pointed at and signing in, each passing the box test inside the window and inside 960x540 landed (%d of 10%s)" % [tag, drawn,
 		"" if fails.is_empty() else ": " + "; ".join(fails.slice(0, 6))], drawn == 10 and fails.is_empty())
 	_ok("%s: the glass, the one key, stayed where it was (%s)" % [tag, st._glass_press.get_global_rect()], st._glass_press.get_global_rect().is_equal_approx(press))
-	if o == &"verity":
+	if o == &"elitaris":
 		await _ver3_fade(st, tag)
 	# THE CLICK STILL LANDS ON RESEARCH, the owner's own first saver up
 	LabLogin.forced = String(LabSavers.OWN[o][0])
@@ -272,14 +272,14 @@ func _ver3_fade(st: StationScreen, tag: String) -> void:
 
 ## THE TURN, on the lab's clock, with a short hold.
 func _turn() -> void:
-	var here := _station(MapGen.Development.SETTLEMENT, &"cygnet")
+	var here := _station(MapGen.Development.SETTLEMENT, &"heskard")
 	# (its owner known only from its first berth, as `_refresh_bench` falls back to)
 	here.manufacturer = &""
 	var st := await _open_lab(here)
 	if not _ok("the turn: the lab's screen is up", st != null):
 		return
 	var login := st._login
-	_ok("the turn: a lab with no manufacturer set runs its first berth's savers (%s)" % login.owner_id, login.owner_id == &"cygnet"
+	_ok("the turn: a lab with no manufacturer set runs its first berth's savers (%s)" % login.owner_id, login.owner_id == &"heskard"
 		and login.savers().has("C1"))
 	LabLogin.forced = ""
 	var hold_was := LabLogin.hold_s
@@ -351,7 +351,7 @@ func _heard(name: StringName) -> Array:
 
 ## THE GLASS HEARD.
 func _sounds() -> void:
-	var here := _station(MapGen.Development.SETTLEMENT, &"korvan")
+	var here := _station(MapGen.Development.SETTLEMENT, &"graevor")
 	var st := await _open_lab(here)
 	if not _ok("the sounds: the lab's screen is up", st != null):
 		return

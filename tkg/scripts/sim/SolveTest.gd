@@ -198,7 +198,7 @@ func _run() -> void:
 func _real_cases() -> void:
 	for sd: int in SEEDS:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var withg: Array = []
 		var without: Array = []
 		var twins: Array = []
@@ -342,7 +342,7 @@ func _phase_cases() -> void:
 	for pick: Array in ([[7, 1], [9300, -1]] if _short else [[7, 1], [7, -1], [9300, -1]]):
 		var sd: int = pick[0]
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var best: SystemLayout = null
 		var best_n := -1
 		var best_i := -1

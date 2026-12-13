@@ -52,7 +52,7 @@ signal hull_burned(amount: int, cause: StringName)
 signal hit_landed(amount: int, to_player: bool, who: int, absorbed: int)
 ## A volley's Cuts paid this scrap, as it lands with its "+N SCRAP" (after `hit_landed`).
 signal cut_landed(scrap: int)
-## Hoard opened this fight with this block (Probate's hull perk).
+## Hoard opened this fight with this block (Orvaken's hull perk).
 signal hoarded(block: int)
 
 # Emitted by NetSession only. It never touches a screen: it says what happened.

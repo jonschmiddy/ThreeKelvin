@@ -266,7 +266,7 @@ func _run() -> void:
 		return
 	# (`weight=light|medium|heavy`: the hull flown)
 	var wt := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}
-	Run.start_new_run(&"korvan", int(wt.get(Harness.arg("weight", "medium"), HullData.Weight.MEDIUM)))
+	Run.start_new_run(&"graevor", int(wt.get(Harness.arg("weight", "medium"), HullData.Weight.MEDIUM)))
 	# `fit=full` fills every mount with its manufacturer's parts, by `StationShot`'s rule.
 	if "fit=full" in _args:
 		_fit_full()

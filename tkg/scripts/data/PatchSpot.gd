@@ -1,7 +1,7 @@
 class_name PatchSpot
 extends RefCounted
 
-## One damage spot on a Probate hull (Jon, Dec 1): where it sits on the full sprite sheet, its look,
+## One damage spot on a Orvaken hull (Jon, Dec 1): where it sits on the full sprite sheet, its look,
 ## and whether a plate is welded over it. A spot is 5 hull. Why: docs/why/RunState.md#patching
 
 enum Kind { HOLE, SCORCH, DENT }

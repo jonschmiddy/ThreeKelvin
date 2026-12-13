@@ -58,7 +58,7 @@ func _run() -> void:
 		StationSides.force_interior = StringName(Harness.arg("interior", ""))
 	DockMouth.forget(true)
 	Rng.forced = Harness.seed_arg(7)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var st := -1
 	for raw in Run.map:
 		if (raw as MapGen.MapNode).type == MapGen.NodeType.STATION:

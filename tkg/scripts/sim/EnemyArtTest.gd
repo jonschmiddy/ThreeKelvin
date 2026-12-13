@@ -98,7 +98,7 @@ func _pictures() -> void:
 ## The same fight asked twice, the same galaxy twice, and the spread across it.
 func _looks() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var seen := {}
 	var first := {}
 	var systems := 0
@@ -124,7 +124,7 @@ func _looks() -> void:
 			shown == DB.enemy_looks(id))
 	# a second run of the same galaxy draws the same ships
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var same := 0
 	var asked := 0
 	for k in first:
@@ -151,7 +151,7 @@ func _plan(ids: Array) -> Array:
 ## Won, the wrecks wear the fight's pictures, in order, and keep them through a save.
 func _wrecks(tree: SceneTree) -> void:
 	Rng.forced = 777
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(n):
@@ -246,7 +246,7 @@ var _clear := 0.0
 ## Answers how far the furthest ship runs past the view's right edge, or a lone ship's offset.
 func _fight(tree: SceneTree, p: Array, centred: bool = false) -> float:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(n):
 			Run.at = n.index

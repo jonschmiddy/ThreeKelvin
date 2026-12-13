@@ -32,7 +32,7 @@ func run(tree: SceneTree) -> void:
 	# `Rng.forced`, not `Rng.reseed`: `start_new_run` rolls its own seed, so galaxies differed.
 	# Why: docs/why/ChartBench.md#bench-seed
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	# `kind=N`: the run's galaxy made that kind (as ChartLook's), to time one kind
 	for a in OS.get_cmdline_user_args():
 		if (a as String).begins_with("kind="):

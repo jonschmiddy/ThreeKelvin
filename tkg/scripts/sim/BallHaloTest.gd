@@ -67,7 +67,7 @@ func _run() -> void:
 
 func _case(st: StringName, seed_v: int, kind: int) -> void:
 	Rng.forced = seed_v
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	if kind >= 0:
 		Run.galaxy_kind = kind
 		Run.galaxy = GalaxyGen.roll(kind)

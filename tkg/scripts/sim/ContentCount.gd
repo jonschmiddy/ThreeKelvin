@@ -4,12 +4,12 @@ extends Harness
 ## Counts unique cards by name, not grants. Malfunctions live in `DB.MALFUNCTIONS`, not on modules.
 ## Why: docs/why/ContentCount.md#content-count
 
-## Korvan, unbranded stock and malfunctions first, as those are being written.
+## Graevor, unbranded stock and malfunctions first, as those are being written.
 const TARGET := {
-	&"korvan": 40,
+	&"graevor": 40,
 	&"(unbranded)": 20,
-	&"solari": 40, &"probate": 40, &"redline": 40,
-	&"cygnet": 40, &"verity": 40, &"calyx": 40,
+	&"pyrath": 40, &"orvaken": 40, &"rasken": 40,
+	&"heskard": 40, &"elitaris": 40, &"vitrene": 40,
 }
 const MALFUNCTION_TARGET := 15
 

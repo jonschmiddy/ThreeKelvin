@@ -37,7 +37,7 @@ other hold item.
 
 WHERE IT COMES FROM AND GOES (Dec 3). Cuts in a fight (into the hold as each
 lands, Dec 4, `Combat`'s Cut); every kill's tote in its wreck, for any ship to take
-(`Combat`'s Kill scrap); a card's +scrap. It goes to patches (Probate, in
+(`Combat`'s Kill scrap); a card's +scrap. It goes to patches (Orvaken, in
 space, to 3/4), to the cards that spend it, and to the Exchange's counter,
 which buys a tote like a part at 3 scrap a credit (`Market.scrap_bid`); no
 station sells scrap and no price is paid in it (Jon, Dec 3: 3B, 5A).

@@ -20,7 +20,7 @@ func _run() -> void:
 	await _tree.process_frame
 	LocalEventDrawer.quiet = true
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n := _system()
 	var cases: Dictionary = await OutcomeCheck.find_cases(n)
 	for c in ["jon", "gain", "mix", "card", "nothing", "credits", "big", "reading"]:

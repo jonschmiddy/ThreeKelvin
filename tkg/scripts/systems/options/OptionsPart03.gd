@@ -407,14 +407,14 @@ static func entries() -> Array[Dictionary]:
 			id = &"still_under_warranty",
 			title = "Still under warranty",
 			subject = {stage = &"single", pieces = [&"r5_split_derelict_1"], tumble = 1.0},
-			body = "A Verity wreck still has one live service bay, and it pings any passing ship to name itself as the owner.",
+			body = "An Elitaris wreck still has one live service bay, and it pings any passing ship to name itself as the owner.",
 			tags = [&"salvage"], site = &"derelict",
 			group = &"wreck",
 			weight = 6,
 			max_danger = 6,
 			regions = [MapGen.Region.LAWLESS, MapGen.Region.TERRITORY,
 				MapGen.Region.COSMOPOLITAN],
-			berth = &"verity",
+			berth = &"elitaris",
 			choices = [
 				{label = "Answer the handshake",
 					check = {attr = &"sensors", need = 4},
@@ -424,7 +424,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "It takes your registry on the second try, and one bay opens.", module = true},
 					partial = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(20))
-						return {text = "Only the side locker opens, and you sell the Verity spares in it."},
+						return {text = "Only the side locker opens, and you sell the Elitaris spares in it."},
 					botched = func() -> Dictionary:
 						Run.add_credits(-15)
 						return {text = "It flags you as the wrong owner, and the lock arcs down your flank."}},

@@ -1,10 +1,10 @@
 extends Node
 
 ## The ship-select rooms as a player meets them, to lay beside the approved films:
-## `room=korvan|solari|old|probate at=0,5,10 out=<dir> [pick=medium] [film=S] [set=calyx]`, with `--fixed-fps 30`
+## `room=graevor|pyrath|old|orvaken at=0,5,10 out=<dir> [pick=medium] [film=S] [set=vitrene]`, with `--fixed-fps 30`
 ## so the room's clock steps as the films' did; needs a window (render.sh). docs/tests.md. Banners: `bt=` `strip=1` `state=1` `banners=off` `events=<json>` `perf=1` `dev=1` `dress=`; a lift: `launch=1`, `sink=1`; the hangar hall: `hallprobe=1` (docs/tests.md).
 ## The room's air: `atmos=off` or `atmos=haze:0,metal:100` (`RoomAtmosDials`); `frames=N [from=S]` a still a frame.
-## `batch=<json>` many clips in one run (`_batch`). `hover=light|medium|heavy [hover_at=S]` points at a ship (the pick light). `hulldbg=1..4`: Korvan's depot lights its hulls with one source switched off (ship_room_korvan.gdshader `dbg`).
+## `batch=<json>` many clips in one run (`_batch`). `hover=light|medium|heavy [hover_at=S]` points at a ship (the pick light). `hulldbg=1..4`: Graevor's depot lights its hulls with one source switched off (ship_room_graevor.gdshader `dbg`).
 
 var _out := ""
 var _events: Array = []
@@ -26,15 +26,15 @@ func _run() -> void:
 	# `look=flat`: no tube's curve or scanlines, so a capture lies pixel for pixel on the film
 	if Harness.arg("look") == "flat":
 		DisplaySettings.set_look(DisplaySettings.Look.FLAT)
-	var room := Harness.arg("room", "korvan")
+	var room := Harness.arg("room", "graevor")
 	_dress(Harness.arg("dress"))
 	var cs := await _pick_screen()
-	# Solari's casting bed needs Solari open: a won Korvan flight on the scratch record opens it
-	if room == "solari" and cs != null and not Unlocks.unlocked(&"solari"):
-		Run.fit_chassis(&"korvan", HullData.Weight.MEDIUM, 0)
-		Run.launched_as = &"korvan"
+	# Pyrath's casting bed needs Pyrath open: a won Graevor flight on the scratch record opens it
+	if room == "pyrath" and cs != null and not Unlocks.unlocked(&"pyrath"):
+		Run.fit_chassis(&"graevor", HullData.Weight.MEDIUM, 0)
+		Run.launched_as = &"graevor"
 		RunHistory.record(RunHistory.Outcome.WON, "ShipRoomShot")
-		# (the first pick's room goes before the second's is built: two Korvan rooms at once overrun
+		# (the first pick's room goes before the second's is built: two Graevor rooms at once overrun
 		# the shader instance buffer)
 		Router.show_launcher()
 		await Harness.frames(get_tree(), 3)
@@ -48,13 +48,13 @@ func _run() -> void:
 		cs._select([0, 1, 2][k % 3])
 		for f in 20:
 			await get_tree().process_frame
-	# `set=calyx`: that manufacturer's banner instead (a locked one's tarps in the Old hangar)
+	# `set=vitrene`: that manufacturer's banner instead (a locked one's tarps in the Old hangar)
 	var firm := Harness.arg("set", "")
-	if firm == "" and room == "probate":
-		firm = "probate"
-	cs._select(maxi(0, DB.STARTABLE.find(StringName(firm))) if firm != "" else (0 if room == "korvan" else 1))
-	# (should the record still not open it, its set stands in its room anyway: Solari's, Probate's)
-	if room in ["solari", "probate"] and cs._yard.room.id != StringName(room):
+	if firm == "" and room == "orvaken":
+		firm = "orvaken"
+	cs._select(maxi(0, DB.STARTABLE.find(StringName(firm))) if firm != "" else (0 if room == "graevor" else 1))
+	# (should the record still not open it, its set stands in its room anyway: Pyrath's, Orvaken's)
+	if room in ["pyrath", "orvaken"] and cs._yard.room.id != StringName(room):
 		cs._yard.show_set(StringName(room), true, 0)
 	var pick := Harness.arg("pick", "")
 	if pick != "":
@@ -68,9 +68,9 @@ func _run() -> void:
 		_hover_at(y, {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}[hv],
 			float(Harness.arg("hover_at", "0")))
 	_banner_args(y)
-	# `hulldbg=N`: Korvan's depot lights its hulls with one source off (`ShipRoomKorvan.hull_debug`)
-	if y.room is ShipRoomKorvan:
-		(y.room as ShipRoomKorvan).hull_debug(int(Harness.arg("hulldbg", "0")))
+	# `hulldbg=N`: Graevor's depot lights its hulls with one source off (`ShipRoomGraevor.hull_debug`)
+	if y.room is ShipRoomGraevor:
+		(y.room as ShipRoomGraevor).hull_debug(int(Harness.arg("hulldbg", "0")))
 	print("shiproomshot: %s room, %s set" % [y.room.id, y.manufacturer])
 	for w: HullData.Weight in y.sets:
 		var s: YardStandSet = y.sets[w]
@@ -147,7 +147,7 @@ func _batch(y: YardFront, file: String) -> void:
 		var open := not y.locked
 		if y.hover_w >= 0:
 			y._on_hover(y.hover_w as HullData.Weight, false)
-		# the old room goes first, a frame before the next is built: two Korvan rooms at once overrun the shader
+		# the old room goes first, a frame before the next is built: two Graevor rooms at once overrun the shader
 		# instance buffer (every other clip's life drew black)
 		var rid := y.room.id
 		await _drop_room(y)
@@ -333,7 +333,7 @@ func _launch_shots(cs: ChassisSelect, room: String) -> void:
 	print("shiproomshot: %d launch stills" % k)
 
 
-## `dress=verity:cornered,calyx:bite,...`: the hall's banners, left to right, as those manufacturers with those
+## `dress=elitaris:cornered,vitrene:bite,...`: the hall's banners, left to right, as those manufacturers with those
 ## feet (`YardFeet`), to lay a manufacturer's feet side by side; `-` leaves a banner as it is.
 func _dress(arg: String) -> void:
 	YardBanner.dress.clear()

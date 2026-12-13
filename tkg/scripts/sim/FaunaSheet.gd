@@ -42,7 +42,7 @@ func _run() -> void:
 
 func _film(tree: SceneTree, id: String, out: String) -> void:
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.hand_size_override = 5
 	for n: MapGen.MapNode in Run.map:
 		if n.type != MapGen.NodeType.STATION and n.type != MapGen.NodeType.START \
@@ -148,7 +148,7 @@ func _film(tree: SceneTree, id: String, out: String) -> void:
 
 func _restcheck(tree: SceneTree, id: String) -> void:
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.start_combat(DB.enemies[StringName(id)], [], false, false)
 	for f in 90:
 		await RenderingServer.frame_post_draw

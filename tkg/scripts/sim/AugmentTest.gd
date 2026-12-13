@@ -21,7 +21,7 @@ func _ready() -> void:
 func _run() -> void:
 	await get_tree().process_frame
 	Rng.forced = 777
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Sig.log_line.connect(func(t: String, _k: StringName) -> void: _lines.append(t))
 	print("\n=== AUGMENT ===")
 	_prices()
@@ -389,7 +389,7 @@ func _board() -> void:
 		_ok("  FRAME step %d: %s for %d points ('%s', logged once)" % [k + 1, DB.routines[want].name, cost - _pts(), line],
 			line != "" and _lines.count(line) == 1 and Run.has_routine(want) and Run.board_owned[0] == k + 1)
 	_ok("FRAME bought in order at %s, the hold empty, no credits" % [paid], paid == [4, 10, 15] and _pts() == 0 and Run.credits == 0)
-	# (10 crates, not 20: Korvan's medium hold is 5x3 since Dec 2 and carried only 15)
+	# (10 crates, not 20: Graevor's medium hold is 5x3 since Dec 2 and carried only 15)
 	_purse(10)
 	var had := _pts()
 	_ok("a finished branch sells nothing", had > 0 and not Science.can_buy(0) and Science.buy(0) == "" and _pts() == had)
@@ -425,7 +425,7 @@ func _overpay() -> void:
 func _grade() -> void:
 	var lab: MapGen.MapNode = _stations()[0]
 	var keep := Run.hull
-	Run.hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM), 0)
+	Run.hull = DB.at_tier(DB.hull_for(&"graevor", HullData.Weight.MEDIUM), 0)
 	Sig.ship_changed.emit()
 	Run.hp = Run.max_hp() - 5
 	var max0 := Run.max_hp()
@@ -444,7 +444,7 @@ func _grade() -> void:
 	_ok("  an artifact on a board step is worth its 20 points, not a whole bill",
 		Science.paid([MaterialData.of(MaterialTable.by_id(&"relic"))], 99) == 20
 		and Science.paid([MaterialData.of(MaterialTable.by_id(&"relic"))], 99, true) == 99)
-	Run.hull = DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.MEDIUM), 3)
+	Run.hull = DB.at_tier(DB.hull_for(&"graevor", HullData.Weight.MEDIUM), 3)
 	_purse(12, 1000, 0)
 	_ok("S grade: no step above it", Science.next_grade(Run.hull) == null and Science.grade_cost() == 0
 		and not Science.can_grade_up(lab) and Science.grade_up(lab) == "")
@@ -467,7 +467,7 @@ func _science_off() -> void:
 	var m := (DB.modules[&"kh20"] as ModuleData).duplicate(true) as ModuleData
 	m.affixes = [_affix("Gyro-Trimmed")] as Array[AffixData]
 	# The crates out first, or a full hold refuses the part (it passed by that accident on the old
-	# 20-cell hold); then a purse that fits beside it in Korvan's 15 cells.
+	# 20-cell hold); then a purse that fits beside it in Graevor's 15 cells.
 	_purse(0, 1000)
 	_ok("science off: the part is in the hold", Run.stow(m) and Run.cargo.has(m))
 	_purse(6, 1000, 2)

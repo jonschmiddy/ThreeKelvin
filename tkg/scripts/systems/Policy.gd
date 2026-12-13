@@ -10,7 +10,7 @@ extends RefCounted
 var hot: bool = false
 
 ## Unchanged after the 2026-08-25 sweep: paired at 500 galaxies, the dial moves nothing.
-## The hot policy models Solari on a Korvan ship; it matters once Solari is on (B4).
+## The hot policy models Pyrath on a Graevor ship; it matters once Pyrath is on (B4).
 ## Why: docs/why/Policy.md#vent-thresholds
 var vent_cold: float = 0.7
 var vent_hot: float = 1.15
@@ -67,10 +67,10 @@ static func _worth(m: HoldItem) -> int:
 		return 1 << 30
 	if m is MaterialData:
 		return (m as MaterialData).value
-	# Scrap patches a Probate hull: kept over most crates, not over parts. Anywhere else it is
+	# Scrap patches a Orvaken hull: kept over most crates, not over parts. Anywhere else it is
 	# only what the Exchange pays. Why: docs/why/Policy.md#cargo-policy
 	if m is ScrapPile:
-		return (m as ScrapPile).amount * 3 if Run.is_probate() else Market.scrap_bid(m as ScrapPile)
+		return (m as ScrapPile).amount * 3 if Run.is_orvaken() else Market.scrap_bid(m as ScrapPile)
 	return Market.base_value(m as ModuleData)
 
 
@@ -208,7 +208,7 @@ func _kills(c: CardData, cb: Combat) -> bool:
 	return cb.card_output(c) * maxi(1, c.hits) >= cb.enemy.hp
 
 
-## Hold Fire (Korvan's hull perk): with a charge loading or in hand, fire nothing this turn,
+## Hold Fire (Graevor's hull perk): with a charge loading or in hand, fire nothing this turn,
 ## unless this gun kills.
 func _hold_fire(c: CardData, cb: Combat) -> bool:
 	if not Run.hull.has_perk(&"hold_fire") or cb.attacks_this_turn > 0 or cb.enemy == null:
@@ -260,15 +260,15 @@ func manage_cargo() -> void:
 	patch_hull()
 
 
-## A Probate pilot's piles are its repair stock, so they never count toward HOLD_LIMIT.
+## A Orvaken pilot's piles are its repair stock, so they never count toward HOLD_LIMIT.
 ## Why: docs/why/Policy.md#cargo-policy
 func _shed_to_limit() -> void:
-	var probate := Run.is_probate()
+	var orvaken := Run.is_orvaken()
 	while true:
 		var counted := 0
 		var cheapest: HoldItem = null
 		for it in Run.cargo:
-			if probate and it is ScrapPile:
+			if orvaken and it is ScrapPile:
 				continue
 			counted += 1
 			if cheapest == null or _worth(it) < _worth(cheapest):
@@ -278,7 +278,7 @@ func _shed_to_limit() -> void:
 		_shed(cheapest)
 
 
-## A Probate pilot patches every spot the rule allows (Dec 1), through the one rule the cutaway asks.
+## A Orvaken pilot patches every spot the rule allows (Dec 1), through the one rule the cutaway asks.
 ## Called out of a fight, beside the hold; the rule refuses in one anyway. Returns how many.
 func patch_hull() -> int:
 	var n := 0
@@ -403,9 +403,9 @@ func sell_hold(n: MapGen.MapNode) -> void:
 		guard += 1
 		var item: HoldItem = Run.cargo[i]
 		var mat := item as MaterialData
-		# A Probate pilot keeps its scrap to patch with; anyone else sells it, as no trade.
+		# A Orvaken pilot keeps its scrap to patch with; anyone else sells it, as no trade.
 		# Why: docs/why/Policy.md#cargo-policy
-		if item is ScrapPile and not Run.is_probate():
+		if item is ScrapPile and not Run.is_orvaken():
 			Run.take_from_hold(item)
 			Run.add_credits(Market.scrap_bid(item as ScrapPile))
 			continue

@@ -70,7 +70,7 @@ func play(entry: String, seed_value: int = 4242) -> void:
 	rows = []
 	_t0 = -1.0
 	Rng.forced = seed_value
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.hand_size_override = 5
 	if not tree.process_frame.is_connected(_sample):
 		tree.process_frame.connect(_sample)

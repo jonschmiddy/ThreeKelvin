@@ -46,7 +46,7 @@ and `.github/scripts/validate.sh`, none of which can go stale.
 > | **B1** | batch-01 is built on run-state flags the whitelist defers | **Half answered.** The flag store was never built, because the option system carries run state instead: an option can place options elsewhere on the map (`docs/briefs/ENCOUNTER_GENERATION.md`), and since 0.4.1 such a follow-up is a row in QUESTS (`Run.event_quests`, ad962625). Events are still lambdas in `OptionTable`, which is the half Phase 7 still owes |
 > | **B2** | card dimensions frozen at a size the code contradicts | **Dead.** Settled at 112×160 in `CardView.gd`, with the reasoning in comments. Card art shipped at 92×60 per `ArtCheck.CARD_ART` |
 > | **B3** | two incompatible manufacturer palettes | **Dead.** `Database.gd`'s `_seed_manufacturers()` is the one palette, `colour` + `field` per manufacturer |
-> | **B4** | six of seven manufacturers are switched off | **Still true for five of seven.** `DB.ACTIVE_MANUFACTURERS` is `[korvan, solari]`. Since 0.2.0 a manufacturer you have not unlocked appears nowhere (19903ad1), and since 0.4.2 a win unlocks by the manufacturer you launched with (674c314a). Writing the other five is after the alpha |
+> | **B4** | six of seven manufacturers are switched off | **Still true for five of seven.** `DB.ACTIVE_MANUFACTURERS` is `[graevor, pyrath]`. Since 0.2.0 a manufacturer you have not unlocked appears nowhere (19903ad1), and since 0.4.2 a win unlocks by the manufacturer you launched with (674c314a). Writing the other five is after the alpha |
 > | **B5** | existing events would fail the whitelist they're about to be held to | **Mostly dead.** `tools/encounter_lint.py --strict` runs in the gate and fails on anything new. Fifteen findings that predate it are held in `tools/encounter_lint_baseline.txt` |
 > | **B6** | the economy is already lethal (3 to 5% win rate over 40 runs) | **Dead as stated.** The Oct 22 balance (Phase 5) moved every number. Read the current one off `-- sim`, never off this file |
 
@@ -98,7 +98,7 @@ sibling, and the ship screen shows the delta at the point of choice.
 - The provenance footer was cut on purpose. The text box runs to the bottom of
   the card, and rarity is the colour of the name (`CardView.gd`).
 - The Grant Count Law was replaced by a stricter one: **every module grants
-  exactly two cards**, and Verity grants one (`docs/catalogue.md` §2,
+  exactly two cards**, and Elitaris grants one (`docs/catalogue.md` §2,
   `ModuleData.grant_count()`). Rarity can only make the cards better, so the
   gate holds by construction.
 - The deck delta is drawn as `deck 14 → 15` (`Widgets.gd`).
@@ -123,15 +123,15 @@ something real, and all seven manufacturers have modules worth installing.
 **Status, Oct 23.**
 
 - **Done:** modules carry Sensors and Stealth, and both do work (Phase 6). The
-  palette is ruled (B3). Korvan and Solari are full manufacturers: 95 modules
-  in all at 0.1.0, Solari with 25 parts and 40 cards (`docs/catalogue.md`).
+  palette is ruled (B3). Graevor and Pyrath are full manufacturers: 95 modules
+  in all at 0.1.0, Pyrath with 25 parts and 40 cards (`docs/catalogue.md`).
 - **Fixed since:** a part that rolled a grade up now gets that grade's pips. A
   Rare Ranging Optics read SENSORS +1 and added nothing (5ec934e7, 0.4.2).
 - **Left:** the other five manufacturers. They can be unlocked and flown, but
-  have 4 to 7 parts each and use Korvan's hull art (`HANDOFF.md`, Known issues).
+  have 4 to 7 parts each and use Graevor's hull art (`HANDOFF.md`, Known issues).
   Set bonuses are gone (Jon, Dec 7); when one of the four is made, its hulls get
-  their one bonus as Korvan, Solari and Probate did. `docs/building-a-manufacturer.md` is
-  the method. Every new or reworked hull picture (the Phase 16 manufacturers, the Solari
+  their one bonus as Graevor, Pyrath and Orvaken did. `docs/building-a-manufacturer.md` is
+  the method. Every new or reworked hull picture (the Phase 16 manufacturers, the Pyrath
   rework) declares its part spots in `HullParts.gd` (`HullPartsTest`). The first half of the gate was not re-measured for this pass.
 
 ### Phase 3 — Attributes exist and are visible — **done, less Notoriety**
@@ -323,7 +323,7 @@ Most of this phase turned out to be built already and never measured. What
 finishing it actually took:
 
 - **The chip the gate is named after did not exist.** `Run.has_set` has been
-  deciding whether Solari plasma gains damage and whether Cygnet drones act
+  deciding whether Pyrath plasma gains damage and whether Heskard drones act
   twice for as long as those bonuses have existed, and the player was told
   nowhere. The only place a set bonus appeared was the chassis picker, which
   is the one screen you are not on while it matters. `HudBar`'s own header
@@ -340,18 +340,18 @@ finishing it actually took:
   manufacturer's voice, and never said whose. The flag rather than the badge:
   the chassis list badges seven you are choosing between, this is the one you
   are inside of. A station nobody holds hides it rather than flying a blank.
-- **Redline's hem was eating Redline's mark.** Its strips ran sixteen units up
+- **Rasken's hem was eating Rasken's mark.** Its strips ran sixteen units up
   a twenty-two unit flag, straight through the emblem at unit 11: two bars of
   the mark colour on a column of the mark colour. Replaced with a short hem and
   two threads pulled long; nothing in it now goes above eight.
 
 **Ruling: the primitive budget counts SHAPES, not draw calls.** A row of
 identical teeth drawn in a loop is one shape; a narrowing stack is one shape.
-Under draw calls `probate` is six rects and fails a budget of four, and it
+Under draw calls `orvaken` is six rects and fails a budget of four, and it
 cannot come down without becoming a different mark. Under shapes it is a bucket
 and its teeth, and every emblem passes. The budget was only ever a proxy for
 legibility at 16px, and that is gated directly, so the proxy defers to it.
-`solari` came down 5 → 3 anyway. Opposite rays are collinear and touch the
+`pyrath` came down 5 → 3 anyway. Opposite rays are collinear and touch the
 disc, so one bar through does the work of two stubs, and the render is byte
 identical.
 
@@ -395,7 +395,7 @@ the alpha to end. 15 is design only.
 
 **Already fixed in 0.4.2** (Oct 23), not repeated below:
 - **Hull-swap softlock:** parts stranded on the pad, no UNDOCK (Geno).
-- **Solari unlock:** a win unlocks Solari even after ending in another hull (Geno).
+- **Pyrath unlock:** a win unlocks Pyrath even after ending in another hull (Geno).
 - **Grade pips:** higher-grade loot gives its pips (Geno).
 - **Hull gauge:** fitting hull plating moves the HULL gauge at once (Geno).
 - **A.S.H.:** no longer repeats herself, and COMMS lists what she said (Jeremy).
@@ -484,7 +484,7 @@ infrequent they are", "combats need to feel epic". Cody dove star to star.*
 1. **A sim study** of all ship health at 1.5×, 2× and 3×, plus a variant where
    everything hits harder. Measure turns per fight, hull lost per fight, fights
    lost, the run win rate and **credits at the end of a won run** (Geno won with
-   Solari holding about 5,900 credits; is the economy loose at the end?). Machine
+   Pyrath holding about 5,900 credits; is the economy loose at the end?). Machine
    time only: about 2 hours on the PC, about 4 on the Mac. It can start during
    Phase 10.
    **Done Oct 27, on two rings** (chore/combat-study: `-- sim enemyhp=X
@@ -508,7 +508,7 @@ infrequent they are", "combats need to feel epic". Cody dove star to star.*
    hull. That is twice the Oct 29 number. Damage is unchanged. The Hellbender
    keeps 90 and the Custodian 200. The study flew 400 runs a level (seeds 777
    and 977) at ×2, ×2.5, ×3 and ×4; see tk-scratch/hull-study/STUDY.md. For the
-   human pilot on a fresh Korvan profile, a fight takes 10.8 turns instead of
+   human pilot on a fresh Graevor profile, a fight takes 10.8 turns instead of
    6.4. Fights lost go from 23.1% to 27.8%. Run wins go from 33 to 23 of 400
    (8.25% to 5.75%). Fewer ships reach the core (29% to 25%). Packs of two are
    lost about two times in three (63.5%, from 50.5%). Jon left the Custodian's
@@ -528,8 +528,8 @@ infrequent they are", "combats need to feel epic". Cody dove star to star.*
    2:35 (30a1ad3d). The Hellbender keeps Last Stand.
 5. **Re-run the Custodian balance** after steps 2 and 3. It was tuned on Oct 22
    to a 56% win rate for a built ship.
-   **Done for step 2, Oct 29.** Korvan only (`manufacturer=korvan
-   unlocked=korvan`, as the Oct 22 runs were), seeds 777 and 977, 200 runs
+   **Done for step 2, Oct 29.** Graevor only (`manufacturer=graevor
+   unlocked=graevor`, as the Oct 22 runs were), seeds 777 and 977, 200 runs
    each, so 400 a line. The built ship is `sturdy`, the lens Oct 22's 56%
    came from; the human-like pilot is `human`. Under hull ×2 with the
    Custodian at 200: the built ship beats it in 55% of arrivals (Oct 22: 56%;
@@ -548,7 +548,7 @@ infrequent they are", "combats need to feel epic". Cody dove star to star.*
    attacks do not change. So from jump 20 it carries 243, and from jump 33 it
    carries more than any deep Hulk or Sentinel. Flown with the station rulings
    below in tk-scratch/station-study/STUDY.md: against no growth it costs
-   fresh Korvan 10 wins in 1,200 runs and the built ship 23 in 1,200. The cap
+   fresh Graevor 10 wins in 1,200 runs and the built ship 23 in 1,200. The cap
    is for the player who circles, and moves the sim's wins by 0 to 2 runs.
    **The badge that shows the growth is built** (Nov 4, badge 9b, "The eye
    opens, loud": "Yeah, 9B like this"). An eye 6 px after GOAL: REACH THE
@@ -786,8 +786,8 @@ build is planned yet.
 ### Loose ends
 
 - ~~**Set bonus texts that do not match the code.**~~ Done Nov 14
-  (feat/loose-ends): seven of the fourteen were wrong. Korvan 3, Solari 3 and
-  Cygnet 5 now do what they say; Verity 5, Cygnet 3, Calyx 3 and Calyx 5 say
+  (feat/loose-ends): seven of the fourteen were wrong. Graevor 3, Pyrath 3 and
+  Heskard 5 now do what they say; Elitaris 5, Heskard 3, Vitrene 3 and Vitrene 5 say
   what they do. Dec 7: the set bonuses are gone, and `HullBonusTest`
   replaced `SetBonusTest` (`docs/why/Combat.md#set-bonuses-removed`).
 - ~~**The three reds**~~ (open ruling 4). Swept Nov 14: the literal
@@ -837,7 +837,7 @@ changing how anything they touch plays.
 
 | Ruling | Jon's words | Where |
 |---|---|---|
-| Other five manufacturers (ruling 5) | After the alpha; the chain stays Korvan then Solari for the friends' alpha | Oct 27; the plan |
+| Other five manufacturers (ruling 5) | After the alpha; the chain stays Graevor then Pyrath for the friends' alpha | Oct 27; the plan |
 | Unique art (ruling 9) | "Unique cards AND modules get their own art ALWAYS. I have a lot of PixelLab credits." No borrowed pictures | Oct 27; the plan |
 | Criticals (ruling 10) | No critical hits | Oct 27; the plan |
 | Chassis hull against pips (ruling 12) | C: show the real hull beside the pips; the tooltip says a pip is about 7 hull, rounded | Oct 27; Phase 10 |
@@ -846,8 +846,8 @@ changing how anything they touch plays.
 | Riding the galaxy (ruling 16) | A design page later, after the alpha data and the combat study | Oct 27; Phase 15 |
 | LOCAL while docked | Greyed out with "Docked. Press UNDOCK to leave."; UNDOCK is the only way out | Oct 27; Phase 10 |
 | Enemy toughness (ruling 14, ×2 replaced by ×4, Nov 3) | "combat:B": hull ×2 for every ordinary enemy, ships and creatures, only together with the Custodian re-tuned against it ("the harder game"). The Hellbender keeps 90: the study found it never killed at any scale | Oct 29; feat/enemy-hull-x2 |
-| The Custodian against hull ×2 (ruling 17, amended by G3, Nov 3) | "Custodian: A": keep 200. Korvan only, under ×2: a built ship beats it in 55% of arrivals (Oct 22: 56%), and the human-like pilot wins 8.25% of its runs (Oct 22: 8%) | Oct 30; feat/enemy-hull-x2, Phase 11 step 5 |
-| Enemy hull ×4 (replaces ruling 14's ×2), no second combat resource (the Custodian's 200 amended by G3, Nov 3) | "Enemies should have more health and the fights should last longer. That's all." Then "Enemy hull: D". Every ordinary enemy has four times its first hull, twice ×2. Damage is the same. The Hellbender keeps 90 and the Custodian starts at 200. Human pilot, fresh Korvan: 10.8 turns a fight (6.4), 27.8% of fights lost (23.1%), 23 run wins of 400 (33). A built ship beats the Custodian in 61.4% of arrivals (54.8%). The Custodian's size and packs stay as they are | Nov 3; Phase 11 steps 2, 3 (dropped) and 5, feat/enemy-hull-x4 |
+| The Custodian against hull ×2 (ruling 17, amended by G3, Nov 3) | "Custodian: A": keep 200. Graevor only, under ×2: a built ship beats it in 55% of arrivals (Oct 22: 56%), and the human-like pilot wins 8.25% of its runs (Oct 22: 8%) | Oct 30; feat/enemy-hull-x2, Phase 11 step 5 |
+| Enemy hull ×4 (replaces ruling 14's ×2), no second combat resource (the Custodian's 200 amended by G3, Nov 3) | "Enemies should have more health and the fights should last longer. That's all." Then "Enemy hull: D". Every ordinary enemy has four times its first hull, twice ×2. Damage is the same. The Hellbender keeps 90 and the Custodian starts at 200. Human pilot, fresh Graevor: 10.8 turns a fight (6.4), 27.8% of fights lost (23.1%), 23 run wins of 400 (33). A built ship beats the Custodian in 61.4% of arrivals (54.8%). The Custodian's size and packs stay as they are | Nov 3; Phase 11 steps 2, 3 (dropped) and 5, feat/enemy-hull-x4 |
 | The Custodian grows with your jumps (rule G3, cap B) | "Custodian: G3", then the cap "B": 200 hull through jump 15, then 200 x 1.04 a jump, at most 400 from jump 33. "It can grow to twice its strength." Hull only; its attacks do not change. Applied as its fight starts (`EnemyTemplate.hull_at`), never to the template | Nov 3; Phase 11 step 5, feat/stations-custodian |
 | Every station has all five decks | "every station always has all 5 floors": PROMENADE, SHIPYARD, EXCHANGE, HIRING BOARD and LABORATORY at every level, each in its own art. A station with no manufacturer posts work for a dock desk, which takes the work back | Nov 3; Phase 11 step 6, feat/stations-custodian |
 | Stations are rarer and spaced (S3) | "I think having two stations next to each other should never happen." Then "Stations: S3": never two in one system, none within 0.18 of another (a light hull's jump), and half as many, about 36 a galaxy instead of 73. Picked knowing a built ship that does not plan fuel strands on a dry tank in 4.75% of sim runs | Nov 3; Phase 11 step 6, feat/stations-custodian |

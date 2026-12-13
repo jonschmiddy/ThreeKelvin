@@ -34,7 +34,7 @@ func _run() -> void:
 		Router.combat = null
 		Router.current_fight = {}
 		Rng.forced = Harness.seed_arg(4242)
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var idx := -1
 		for m: MapGen.MapNode in Run.map:
 			if m.type == MapGen.NodeType.SYSTEM and not m.cleared and m.danger >= 3:

@@ -145,7 +145,7 @@ ship draws — it is whether the ship that draws is the one described. It
 needs no renderer at all: the view composites into an Image, and the
 Image is the file. See ConvoyTest.
 A PixelLab prompt, built from a manufacturer rather than from memory:
-  godot --headless --path . -- artprompt korvan structures
+  godot --headless --path . -- artprompt graevor structures
 RUN THIS BEFORE GENERATING ANY MANUFACTURER'S PARTS. It reads the fiction live from
 DB.manufacturers so a prompt cannot drift from the tooltip a player reads,
 and it carries the two settings that were learned expensively: force the

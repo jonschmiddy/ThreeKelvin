@@ -57,7 +57,7 @@ func _run() -> void:
 	SkillCheck.forced = int(SkillCheck.Band.MET)
 	await _tree.process_frame
 	Rng.forced = Harness.seed_arg(1)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n := _node(int(Harness.arg("node", "11")))
 	var ids: Array[StringName] = EVENTS.duplicate()
 	if Harness.arg("ids") != "":
@@ -151,7 +151,7 @@ func _sides() -> void:
 	_node(st.index)
 	Router.park_at_station(st)
 	for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
-		Run.fit_chassis(&"korvan", w, 0)
+		Run.fit_chassis(&"graevor", w, 0)
 		for id: StringName in StationSides.IDS:
 			StationSides.force_side = id
 			Router.show_local()

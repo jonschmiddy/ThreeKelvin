@@ -115,7 +115,7 @@ func _cut_one(id: String, half: bool) -> void:
 
 func _open(id: String) -> SectorScreen:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.hand_size_override = 5
 	for n: MapGen.MapNode in Run.map:
 		if n.type != MapGen.NodeType.STATION and n.type != MapGen.NodeType.START \

@@ -20,12 +20,12 @@ hull rolled the way the game rolls it:
     analysis and an event's floor part (`LootGen.roll_module`, both ways);
   - the custodian's body at the core (`Combat.core_body`);
   - every contract board's fetch item (`Contracts.board`).
-A FRESH profile (no record, developer mode off) finds Korvan and unbranded
+A FRESH profile (no record, developer mode off) finds Graevor and unbranded
 and nothing else, and every one of those still rolls something; a record with
-a Korvan WIN finds Solari too and nothing past it; DEVELOPER MODE finds Solari
+a Graevor WIN finds Pyrath too and nothing past it; DEVELOPER MODE finds Pyrath
 too. No profile finds a manufacturer `DB.ACTIVE_MANUFACTURERS` leaves out.
 
 Then the two ways a run could change its mind: a save from a fresh profile
-loaded after a Korvan win is recorded still finds no Solari (and the next new
+loaded after a Graevor win is recorded still finds no Pyrath (and the next new
 run does), and in a party the host's unlocks are the world's.
 ```

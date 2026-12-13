@@ -229,7 +229,7 @@ func _cards() -> void:
 	var after: int = life.frame(DeskTimeline.A + 31.0, 41.0, false)[&"g_phase"]
 	_ok("the tap wipes it into the picture (wipe %.2f, then phase %d)" % [wiping.z, after], wiping.x > 0.5 and wiping.z > 0.0 and after == 5)
 	var h := HullData.new()
-	h.manufacturer = &"korvan"
+	h.manufacturer = &"graevor"
 	h.weight = HullData.Weight.MEDIUM
 	var rooms := [DeskScene.room_for(h)]
 	h.weight = HullData.Weight.HEAVY

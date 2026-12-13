@@ -407,7 +407,7 @@ func _run() -> void:
 	# (`rm`: reduced motion, the hops cut)
 	if "rm" in OS.get_cmdline_user_args():
 		DisplaySettings.reduced_motion = true
-	Run.start_new_run(&"korvan", HullData.Weight.MEDIUM)
+	Run.start_new_run(&"graevor", HullData.Weight.MEDIUM)
 	StarchartScreen._primed_for = Run.galaxy_seed
 	_overlay()
 	# (`at=nebula`: the run moved to the first system that sits in a cloud, so a

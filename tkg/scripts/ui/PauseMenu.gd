@@ -320,7 +320,7 @@ func _ship() -> Control:
 	top.add_child(UITheme.body("%s TIER" % Run.hull.tier_letter(),
 		m.colour if m != null else UITheme.CHILL, UITheme.FS_SMALL))
 	v.add_child(top)
-	v.add_child(UITheme.body(m.name.to_upper() if m != null else "UNBRANDED SALVAGE",
+	v.add_child(UITheme.body(m.name.to_upper() if m != null else "UNBRANDED",
 		m.colour if m != null else UITheme.CHILL, UITheme.FS_SMALL))
 	v.add_child(UITheme.body("%s · HAND %d · DECK %d" % [
 		HullData.weight_name(Run.hull.weight).to_upper(), Run.hand_size(), Run.deck_size()],

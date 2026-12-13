@@ -42,7 +42,7 @@ func setup(p: ScrapPile, from: StringName) -> void:
 
 ## Jon's words (Dec 2), count and cap first; also the cutaway's card (`MaterialIcon.tip_for`).
 static func tip_text(p: ScrapPile) -> String:
-	return Widgets.tip("SCRAP %d / %d\nA %s bin of scrap.\nProbate ships patch their hull with scrap. The max stack size is %d."
+	return Widgets.tip("SCRAP %d / %d\nA %s bin of scrap.\nOrvaken ships patch their hull with scrap. The max stack size is %d."
 		% [p.amount, p.cap(), "large" if p.is_big() else "small", p.cap()])
 
 

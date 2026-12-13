@@ -45,7 +45,7 @@ func _run() -> void:
 	await _tree.process_frame
 	Router.animate_in_harness = true
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	var fade_frames := int(ceil(Audio.IDLE_FADE_S * 60.0))
 

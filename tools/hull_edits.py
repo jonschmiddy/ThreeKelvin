@@ -25,7 +25,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "..", "tkg", "art", "tools"))
-import korvan_palette as kp
+import graevor_palette as kp
 import pixeltools as pt
 
 LIGHT = 45.0          # above this luma a pixel is a mark, below it is the recess

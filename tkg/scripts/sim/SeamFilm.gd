@@ -27,7 +27,7 @@ func _run() -> void:
 	ZoomLadder.fixed_dt = 1.0 / 30.0
 	DisplaySettings.reduced_motion = "rm" in _args
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	StarchartScreen._primed_for = Run.galaxy_seed
 	_f0 = Engine.get_frames_drawn()
 	if Harness.arg("what", "loot") == "decks":
@@ -89,9 +89,9 @@ func _loot() -> void:
 	var node: MapGen.MapNode = Run.node_at()
 	var wreck := Run.new_wreck(node, DB.enemies[&"cutter"])
 	for i in 3:
-		Run.stow(LootGen.roll_module(3, &"korvan"))
-	wreck.items.append(LootGen.roll_module(4, &"korvan"))
-	wreck.items.append(LootGen.roll_module(3, &"solari"))
+		Run.stow(LootGen.roll_module(3, &"graevor"))
+	wreck.items.append(LootGen.roll_module(4, &"graevor"))
+	wreck.items.append(LootGen.roll_module(3, &"pyrath"))
 	wreck.items.append(MaterialData.of(MaterialTable.all()[2]))
 	var pile := Run.sector_jetsam(node, true)
 	pile.items.append(LootGen.roll_module(3))

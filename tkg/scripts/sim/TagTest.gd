@@ -65,7 +65,7 @@ func _pure() -> void:
 	_ok("a CAPS title line goes: \"%s\"" % TagLayer.plain("ENERGY\n\nWhat you have left to spend."),
 		TagLayer.plain("ENERGY\n\nWhat you have left to spend.") == "What you have left to spend.")
 	_ok("a first line that is not a title stays",
-		TagLayer.plain("Korvan Heavy Works\nIt fires. Every time.") == "Korvan Heavy Works It fires. Every time.")
+		TagLayer.plain("Graevor Heavy Works\nIt fires. Every time.") == "Graevor Heavy Works It fires. Every time.")
 	_ok("wrapped lines read as one run of words",
 		TagLayer.plain("DRAW\n\nWhat is left to draw;\nclick to look.") == "What is left to draw; click to look.")
 	var bound := Rect2(0, 0, 960, 540)
@@ -335,7 +335,7 @@ func _local_tags() -> void:
 	print("\n--- a tag at the thing")
 	Router.animate_in_harness = true
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for n: MapGen.MapNode in Run.map:
 		if n.index > 0 and n.type == MapGen.NodeType.SYSTEM and not n.cleared \
 				and n.region != MapGen.Region.FAUNA:

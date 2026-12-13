@@ -18,7 +18,7 @@ func run() -> void:
 			# Uses `Rng.forced`, not `Rng.reseed`: reseeding before `start_new_run` drew a
 			# different galaxy each run.
 			Rng.forced = seed_i
-			Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+			Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 			var stations := 0
 			for n in Run.map:
 				if (n as MapGen.MapNode).type == MapGen.NodeType.STATION:
@@ -72,7 +72,7 @@ func _outside_sight() -> void:
 ## drawn beyond sight.
 func _one_chart(seed_i: int, flown: int) -> int:
 	Rng.forced = seed_i
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_walk(flown)
 	var here: MapGen.MapNode = Run.node_at()
 	Run.chart_from(here)

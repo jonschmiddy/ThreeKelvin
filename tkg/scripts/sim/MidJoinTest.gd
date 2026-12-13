@@ -72,11 +72,11 @@ func _host_side() -> void:
 	var t := DirectTransport.new()
 	t.port = PORT_HOSTING
 	t.advertise = "127.0.0.1"
-	if not _ok("(host) the game's session hosts a party", Net.host_party("Kevin", &"korvan", t) != ""):
+	if not _ok("(host) the game's session hosts a party", Net.host_party("Kevin", &"graevor", t) != ""):
 		return
 	# VELA: a roster row only, nobody on the wire (CoreWinTest's way); her ask
 	# for a Vex Marauder landed first
-	Net.roster[777] = Net._slot(777, "Vela", &"korvan", 1)
+	Net.roster[777] = Net._slot(777, "Vela", &"graevor", 1)
 	var y := _plan(&"marauder", [])
 	Net._open_or_join(at, y.foe_ids(), y.foe_hp(), y.foe_brace(), y.foe_hp_now(), y.grown, 777)
 	_said.clear()
@@ -141,8 +141,8 @@ func _guest_side() -> void:
 	var t := DirectTransport.new()
 	t.port = PORT_GUEST
 	t.advertise = "127.0.0.1"
-	var code := _host.host_party("Vela", &"redline", t)
-	Net.join_party(code, "Kevin", &"korvan", DirectTransport.new())
+	var code := _host.host_party("Vela", &"rasken", t)
+	Net.join_party(code, "Kevin", &"graevor", DirectTransport.new())
 	var seated := await _until(func() -> bool:
 		return Net.state == NetSession.State.IN_PARTY and _host.party_size() == 2, 6.0)
 	if not _ok("(guest) the game's session joins a host in this process", seated):
@@ -648,7 +648,7 @@ func _stunned_join() -> void:
 			and not sc._stun_note.visible)
 	# A THIRD PILOT walks in now (turn 3, after this ship's turn began): said
 	# here, stunned
-	_host.roster[888] = _host._slot(888, "Mercer", &"korvan", 5)
+	_host.roster[888] = _host._slot(888, "Mercer", &"graevor", 5)
 	_host._push_roster()
 	await _until(func() -> bool: return Net.name_of(888) != "", 3.0)
 	_said.clear()
@@ -851,7 +851,7 @@ func _picked_name(f: SharedFight, i: int) -> String:
 func _new_run() -> void:
 	Rng.forced = 4242
 	print("  [seed] 4242")
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_systems.clear()
 	for n: MapGen.MapNode in Run.map:
 		if n.index > 0 and n.type == MapGen.NodeType.SYSTEM and not n.cleared \

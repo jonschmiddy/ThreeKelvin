@@ -498,14 +498,14 @@ it against her own count from the run's start or load.
 
 ## Unlocked manufacturers
 
-Above `var unlocked_manufacturers: Array[StringName] = [&"korvan"]`:
+Above `var unlocked_manufacturers: Array[StringName] = [&"graevor"]`:
 
 ```text
 THE MANUFACTURERS THIS RUN'S WORLD MAY HOLD, read off the flight record once
 at run start (`Unlocks.for_new_run`) and kept: what drops, sells and comes
 off a derelict is these, within `DB.ACTIVE_MANUFACTURERS`, plus unbranded
 (`LootGen.can_appear`). Saved (SaveGame VERSION 34), so CONTINUE finds the
-world it left even if the record has moved on since. Korvan before any run
+world it left even if the record has moved on since. Graevor before any run
 has started, which is what a fresh profile has.
 ```
 
@@ -536,7 +536,7 @@ Above `func start_new_run(manufacturer: StringName = &"", w: int = -1) -> void:`
 Begin a run in a given manufacturer's chassis.
 
 The argument is optional and empty means "roll one", which is not a
-convenience: HeadlessSim calls this directly, and a default of Korvan would
+convenience: HeadlessSim calls this directly, and a default of Graevor would
 have every one of two hundred simulated runs fly the same ship and report a
 win rate for one seventh of the game. Random here means the sim exercises all
 seven starts for free.
@@ -875,8 +875,8 @@ from.
 The starting kit is one shape — a weapon, two systems, a utility — and the
 frames are not. Four manufacturers drop a weapon mount, so on a LIGHT frame their
 generic weapon had nowhere to go and two cards vanished, while the same ship
-sat on spare system and utility mounts the kit could not reach. Probate,
-Cygnet, Verity and Calyx lights opened two cards down on Korvan's for no
+sat on spare system and utility mounts the kit could not reach. Orvaken,
+Heskard, Elitaris and Vitrene lights opened two cards down on Graevor's for no
 reason anyone chose.
 
 The floor is a function of HAND SIZE, because that is what makes it matter:
@@ -934,7 +934,7 @@ thousand runs, which did not make heat manageable between systems, it deleted
 it. A jump you were making anyway must not be a free vent.
 
 At half rate a medium frame carries a hard fight about six systems, a light
-frame three, and a Solari heavy most of the way to the next station — the
+frame three, and a Pyrath heavy most of the way to the next station — the
 same trade those hulls already make in combat, now visible on the map. The
 floor of one exists so that the worst dissipation in the game still cools
 eventually rather than fossilising at capacity for the rest of the run.
@@ -1106,8 +1106,8 @@ Above `func manufacturer_count(id: StringName) -> int:`:
 Modules from this manufacturer, PLUS the hull if it built one.
 
 The hull counting is what made choosing a chassis a build decision instead
-of a stat decision: a Korvan hull put you one module from Standard Issue,
-and swapping to a found Redline frame cost you that piece. It is also the
+of a stat decision: a Graevor hull put you one module from Standard Issue,
+and swapping to a found Rasken frame cost you that piece. It is also the
 price of the reversal — hull swaps are no longer identity-neutral, which the
 old "hulls have no manufacturer" ruling existed to guarantee.
 ```
@@ -1159,7 +1159,7 @@ right. The first version was `cap/6 + diss/2.5`, which read 3 or 4 for every
 chassis in the game — the Emberwright caps at 20 and vents 2, the Brood
 Tender caps at 12 and vents 4, and the two terms cancelled so cleanly that
 the heat manufacturer and the drone manufacturer scored identically. Weighting
-capacity harder and subtracting a floor spreads it 2-6, with Solari at the
+capacity harder and subtracting a floor spreads it 2-6, with Pyrath at the
 top where the whole manufacturer says it should be.
 
 They are not interchangeable in fiction and must not be in the formula:
@@ -1167,8 +1167,8 @@ capacity is how much you can take, dissipation is how fast you get rid of it,
 and only the first decides whether you survive sitting in a corona.
 
 Divisors widened once already. At 2.4/2.0 the attribute saturated: five of
-the seven heavy frames pinned at 6, so a Probate ore barge and a Solari
-Furnace Baron read identically on the axis Solari exists to own. A ceiling
+the seven heavy frames pinned at 6, so a Orvaken ore barge and a Pyrath
+Furnace Baron read identically on the axis Pyrath exists to own. A ceiling
 that everything large reaches is not a measurement. Now exactly one chassis
 in the game reads 6, and it is the one built by the heat manufacturer.
 ```
@@ -1237,7 +1237,7 @@ Above `const HEAT_STEALTH_COST := 4.0`:
 ```text
 Heat comes off the top of Stealth rather than out of the modules that grant
 it, because it is the one thing on the ship you cannot bolt a cover over. A
-cold Redline is the quietest thing in the galaxy; the same hull at capacity is
+cold Rasken is the quietest thing in the galaxy; the same hull at capacity is
 a lit match, and no amount of baffling changes that. Four of ten at capacity —
 enough to lose a check you would pass cold, not enough to erase a build.
 
@@ -1276,7 +1276,7 @@ really does fail a check it would have passed intact.
 
 ABOUT 7, ROUNDED, AND THE SUM DONE ON YOUR OWN SHIP. It said "A
 pip is 7 hull", and Geno (friends' alpha) held that against
-Korvan's 29, 40 and 57 hull at 4, 6 and 8 pips: 6 x 7 is 42, not
+Graevor's 29, 40 and 57 hull at 4, 6 and 8 pips: 6 x 7 is 42, not
 40. The pips are hull over 7 rounded to the nearest, so the honest
 line says about 7 and then does the sum on the hull you have. The 7
 is HULL_REF over ATTR_MAX, not typed.
@@ -1448,8 +1448,8 @@ Two words share the name: `scrap_module`, `scrap_value` and the found hull's
 button still mean selling a part for credits. Since Dec 3 the button says SELL
 and the log says "Sold"; the code names stay (a 50-file rename buys nothing).
 
-A Probate hull starts with one small pile of 10; any other hull starts with
-none. Only a Probate hull patches with scrap outside a station, up to 3/4
+A Orvaken hull starts with one small pile of 10; any other hull starts with
+none. Only a Orvaken hull patches with scrap outside a station, up to 3/4
 (3B), and it may still pay credits for repairs. Per player like credits,
 never on the wire: no PROTOCOL change. Not on the flight record (`RunHistory`).
 ```
@@ -1459,15 +1459,15 @@ never on the wire: no PROTOCOL change. Not on the flight record (`RunHistory`).
 Above `const PATCH := 5`:
 
 ```text
-PROBATE PATCHES ITS OWN HULL WITH SCRAP (Jon, Dec 1; the mock he approved,
-"patching is great"). Damage shows on a Probate hull as spots: one for every
+ORVAKEN PATCHES ITS OWN HULL WITH SCRAP (Jon, Dec 1; the mock he approved,
+"patching is great"). Damage shows on a Orvaken hull as spots: one for every
 5 hull missing, rounded down, on solid plate (never glass, the edge or a
 mount: `PatchSpots`). Spots stay where they land and save with the run. A
 plate welded over one stays for good, a station repair included; a new hull
 starts clean.
 
 The rule is one place, `patch_refusal` and `patch`, which the cutaway's click,
-Policy and BotPilot all call: Probate only, never in a fight ("You cannot
+Policy and BotPilot all call: Orvaken only, never in a fight ("You cannot
 repair your ship during combat"), a clean +5 hull for 5 scrap, no patch under
 5 scrap, and only while hull + 5 stays at or under 3/4 of max hull (Jon's 3B:
 the rest is station work). Patching is in the cutaway only ("Should only be in
@@ -1756,7 +1756,7 @@ How much further than you can FLY you can SEE, per pip of SENSORS.
 
 0.25 a pip against a base of the map's own jump radius: a dish worth two pips
 shows you half again as far as you can go. Most hulls launch with no sensors
-at all -- Korvan, Solari and Probate all read zero -- so this is a thing you
+at all -- Graevor, Pyrath and Orvaken all read zero -- so this is a thing you
 build toward rather than a thing you are given, which is what makes fitting a
 dish a decision instead of a formality.
 The sight a ship has with NO dish at all, as a multiple of the map's own
@@ -2185,12 +2185,12 @@ from a broken save), `free_mount` takes weapon mounts in `mount_order`: by the
 mount's x on the hull's art, nose first (every hull faces +x in its art, and the
 LOCAL mirror flips the drawing, not the indices), level x by index. Systems and
 utilities still fill lowest first. A part the player bolted on keeps its mount,
-and a save keeps what it stored. Measured on the starter kits: the Korvan-art
+and a save keeps what it stored. Measured on the starter kits: the Graevor-art
 light and heavy were already nose first (their first two mounts share the
-nose's x); Korvan's three-mount medium (Korvan's Anvil, Redline's Moonrunner)
+nose's x); Graevor's three-mount medium (Graevor's Anvil, Rasken's Moonrunner)
 moves its second gun from the top deck aft (201, 42) to the nose's lower mount
-(271, 89); Solari's Prominence and Nova take their nose mount (292, 63) and
-(340, 80) first. The two-mount mediums of the manufacturers on Korvan's art already
+(271, 89); Pyrath's Prominence and Nova take their nose mount (292, 63) and
+(340, 80) first. The two-mount mediums of the manufacturers on Graevor's art already
 filled the forward mount first.
 
 ## Disabled

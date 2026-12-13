@@ -39,9 +39,9 @@ A CLEAR PIXEL ROUND THE HULL TOO, not only round each gun (Dec 4). The
 picture is grown for the guns that stand past the canvas, with a clear pixel
 round each so the picture's edge never runs through one; the hull itself was
 trusted to stop short of its canvas. Several pictures run to their last
-column: the Probate medium's nose (its full sheet), most half sheets, one of
-Korvan's bare ones. GunClipTest's ship-loss check found the Wrecker's, on
-probate-fight's head with the cannon and rig as much as with the new guns.
+column: the Orvaken medium's nose (its full sheet), most half sheets, one of
+Graevor's bare ones. GunClipTest's ship-loss check found the Wrecker's, on
+orvaken-fight's head with the cannon and rig as much as with the new guns.
 Grown on the right or the bottom, `pad` does not move; on the left or the top
 it moves by the pixel, as it does for a gun there.
 ```

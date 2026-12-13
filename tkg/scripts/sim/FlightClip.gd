@@ -46,7 +46,7 @@ func _ready() -> void:
 			_pulse = Vector2(float(pp[0]), float(pp[1]))
 		elif (a as String).begins_with("tapesecs="):
 			_tape_secs = float((a as String).substr(9))
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var m: MapGen.MapNode = raw
 		if m.index != Run.at and Run.can_jump_to(m) and m.type == MapGen.NodeType.SYSTEM:

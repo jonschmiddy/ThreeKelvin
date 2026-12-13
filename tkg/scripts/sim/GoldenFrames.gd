@@ -303,15 +303,15 @@ func _dock(level: int) -> StationScreen:
 	LabScene.pin_clock = 6.0
 	YardScene.pin_clock = 6.0
 	Rng.forced = SEED
-	Run.start_new_run(&"solari", 1)
+	Run.start_new_run(&"pyrath", 1)
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
 	here.development = level
 	here.security = 4
 	Router.park_at_station(here)
 	here.berths.clear()
-	here.berths.append(&"solari")
-	here.manufacturer = &"solari"
+	here.berths.append(&"pyrath")
+	here.manufacturer = &"pyrath"
 	here.danger = 5
 	for i in 3:
 		Run.stow(LootGen.roll_module(4 + i, &"", true))

@@ -189,7 +189,7 @@ func _hang(fr: Rect2, catch_y: float) -> void:
 
 # ----------------------------------------------------------------------- sky
 
-## The sky goes ahead of the rest of the plate, its bake (22 to 47 ms) painted a slice a frame,
+## The sky goes ahead of the rest of the plate, its bake (24 to 256 ms headless) painted a slice a frame,
 ## so no one frame carries it; `_choose_view` finds it made. True while a step was taken.
 ## Why: docs/why/ExchangeScene.md#plate-ahead
 func load_plate_ahead(until_us := 0) -> bool:
@@ -233,18 +233,20 @@ func _ensure_sky(later := false) -> void:
 		_sky_vp.disable_3d = true
 		_sky_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		add_child(_sky_vp)
+	var fr: Variant = room.get("sky_frame", null)
+	var frame := Rect2(float(fr[0]), float(fr[1]), float(fr[2]), float(fr[3])) if fr is Array else Rect2()
+	var seen := _sky_seen()
 	# A NEW STATION IS A NEW SKY. `SpaceBackdrop.setup` keys on the node's
-	# index, which a later map reuses, so a different node gets a fresh one.
-	if _sky == null or _sky_for != sky_node:
+	# index, which a later map reuses, so a different node gets a fresh one; so does another window.
+	if _sky == null or _sky_for != sky_node or _sky.frame_in != frame or _sky.bake_in != seen:
 		if _sky != null:
 			_sky.queue_free()
 		_sky = SpaceBackdrop.new()
 		_sky.size = PANEL
 		_sky_vp.add_child(_sky)
 		_sky_for = sky_node
-	var fr: Variant = room.get("sky_frame", null)
-	_sky.frame_in = Rect2(float(fr[0]), float(fr[1]), float(fr[2]), float(fr[3])) \
-		if fr is Array else Rect2()
+	_sky.frame_in = frame
+	_sky.bake_in = seen
 	_sky.bake_later = later
 	if sky_node != null:
 		_sky.setup(sky_node)
@@ -256,6 +258,28 @@ func _ensure_sky(later := false) -> void:
 	# A bake still being painted ahead renders when its last slice is in.
 	if not _sky.baking():
 		_sky_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## The only sky anyone sees here, round every opening's hole: its world is baked there at one room
+## pixel a pixel, as the passing ships are drawn. Why: docs/why/ExchangeScene.md#sky-scale
+func _sky_seen() -> Rect2:
+	var panel := Rect2(Vector2.ZERO, PANEL)
+	if view_only:
+		return panel
+	var seen := Rect2()
+	for o in room.get("openings", []):
+		var d: Dictionary = o
+		var r := Rect2(float(d.x), float(d.y), float(d.w), float(d.h))
+		var hole := r if not d.has("runs") else Rect2()
+		for run: Array in d.get("runs", []):
+			var rw := float(run[2])
+			var rx := r.size.x - float(run[1]) - rw if bool(d.get("fx", false)) else float(run[1])
+			var ry := r.size.y - float(run[0]) - 1.0 if bool(d.get("fy", false)) else float(run[0])
+			var span := Rect2(r.position + Vector2(rx, ry), Vector2(rw, 1.0))
+			hole = span if not hole.has_area() else hole.merge(span)
+		if hole.has_area():
+			seen = hole if not seen.has_area() else seen.merge(hole)
+	return seen.intersection(panel)
 
 
 # --------------------------------------------------------------------- ships

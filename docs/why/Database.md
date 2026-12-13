@@ -2,7 +2,7 @@ The reasoning behind `tkg/scripts/autoload/Database.gd`, moved out of the code v
 
 ## Content database
 
-Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]`:
+Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"graevor", &"pyrath", &"orvaken"]`:
 
 ```text
 Content database.
@@ -16,7 +16,7 @@ codebase only ever sees ModuleData / HullData / EnemyTemplate.
 
 ## Loot pool gate
 
-Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"korvan", &"solari", &"probate"]`:
+Above `const ACTIVE_MANUFACTURERS: Array[StringName] = [&"graevor", &"pyrath", &"orvaken"]`:
 
 ```text
 Loot-pool gate. While this is non-empty, only these manufacturers can drop;
@@ -27,40 +27,40 @@ the sim can A/B a narrow pool against the full one.
 Manufacturer-agnostic modules are never gated: Exotic is harvested and Artifact is
 precursor tech, so they have no manufacturer to gate on.
 
-NARROWED TO KORVAN, deliberately, and this is the second time. It was opened
+NARROWED TO GRAEVOR, deliberately, and this is the second time. It was opened
 to all seven when manufacturer hulls landed, because a chassis select offering
-seven manufacturers over a Korvan-only loot pool would have made six choices
+seven manufacturers over a Graevor-only loot pool would have made six choices
 unplayable. STARTABLE has now been cut to match, so that objection is answered
 rather than ignored: there is one manufacturer, and it is the only one you can fly.
 
 The reason is depth over breadth. Seven manufacturers at three modules each is seven
 shallow loot streams; one manufacturer with a full ladder is a run where the next
-wreck can plausibly hold something you want. Korvan is the one to do first —
+wreck can plausibly hold something you want. Graevor is the one to do first —
 ballistics and charged ordnance, no gimmick, the tutorial manufacturer.
 
 Restoring the others means putting this back to [] and STARTABLE back to all
 seven. Nothing else is gated on it.
 
-SOLARI JOINS (Oct 17), the second manufacturer with a full ladder: 25 parts,
-40 cards, its own three hulls and their mounts and engines. A Solari run can
-now find its second and third Solari part, so its 3+ and 5+ sets are
-reachable, and a Solari Territory rolls Solari rather than falling back to
-unbranded. The cost is Korvan's: a Korvan run's branded drops are now split
+PYRATH JOINS (Oct 17), the second manufacturer with a full ladder: 25 parts,
+40 cards, its own three hulls and their mounts and engines. A Pyrath run can
+now find its second and third Pyrath part, so its 3+ and 5+ sets are
+reachable, and a Pyrath Territory rolls Pyrath rather than falling back to
+unbranded. The cost is Graevor's: a Graevor run's branded drops are now split
 two ways. `-- sim runs=200 seed=777` before and after is in the commit.
 
 AND ONLY ONCE UNLOCKED (Jon, Oct 20: "Solari things should NOT show up in the
 game until Solari is unlocked (win the game once)"). This list says what MAY
 drop; the run's `Run.unlocked_manufacturers` says what this profile has
 earned, and a part or hull appears only where both agree
-(`LootGen.can_appear`). A fresh profile's world is Korvan plus unbranded;
-a Korvan win adds Solari. Putting Probate on this list later works the same
-way: it appears once a Solari win has unlocked it.
+(`LootGen.can_appear`). A fresh profile's world is Graevor plus unbranded;
+a Graevor win adds Pyrath. Putting Orvaken on this list later works the same
+way: it appears once a Pyrath win has unlocked it.
 ```
 
-Probate joins (Jon, Dec 3: "I would want Probate parts to be in the loot when a
-player beats the game with Solari"). Its parts drop once a Solari win (or
+Orvaken joins (Jon, Dec 3: "I would want Probate parts to be in the loot when a
+player beats the game with Solari"). Its parts drop once a Pyrath win (or
 developer mode) has unlocked it. They pay in credits, brace and damage, so they
-work on any hull; only patching with scrap needs a Probate ship. The four
+work on any hull; only patching with scrap needs a Orvaken ship. The four
 undrawn manufacturers stay off the list.
 
 ## Starting kit
@@ -70,8 +70,8 @@ Above `const GENERIC_KIT: Array[StringName] = [&"beam", &"plating", &"board", &"
 ```text
 ONE branded weapon, and yard stock for the rest.
 
-This used to hand you a manufacturer's whole catalogue — five Korvan modules,
-four Redline — which meant the run opened with its set bonus already earned
+This used to hand you a manufacturer's whole catalogue — five Graevor modules,
+four Rasken — which meant the run opened with its set bonus already earned
 and its identity already finished. Nothing you found afterwards could change
 what you were; the best it could do was be a slightly better version of it.
 
@@ -100,19 +100,19 @@ The one module each yard sends you off with. Common or Uncommon — never Rare,
 which it used to be for three of them.
 
 The rule was "each manufacturer's cheapest weapon", which sounded even and was not:
-Probate, Verity and Calyx had no common weapon at all, so their floor was C2.
+Orvaken, Elitaris and Vitrene had no common weapon at all, so their floor was C2.
 That leaked somewhere invisible. Market.melt() reads scrap_value, which is a
-table indexed by RARITY, so a Probate player could scrap their free gun for
-roughly four times what a Korvan player got before anything had happened —
+table indexed by RARITY, so a Orvaken player could scrap their free gun for
+roughly four times what a Graevor player got before anything had happened —
 with salvage_rack multiplying exactly that. An economic head start nothing on
 screen accounted for, in a game whose difficulty lives in the economy.
 
-Breaker Cannon, Verity Mark I and Calyx Barb were written to close it, and
+Breaker Cannon, Elitaris Mark I and Vitrene Barb were written to close it, and
 they also even out a common tier of the drop pool that was six-sevenths
-Korvan.
+Graevor.
 
-STILL UNEVEN, deliberately for now: Redline and Cygnet start on Uncommons,
-which melt for 16 against Korvan's 8. Solari did too, until its common Ember
+STILL UNEVEN, deliberately for now: Rasken and Heskard start on Uncommons,
+which melt for 16 against Graevor's 8. Pyrath did too, until its common Ember
 Lance was written (Jon, Oct 15); the Plasma Lance is now its first upgrade.
 ```
 
@@ -122,21 +122,21 @@ Above `const STARTABLE: Array[StringName] = [`:
 
 ```text
 The manufacturers you can start as, in the order the chassis select shows them.
-Korvan first because it is the tutorial ship: no gimmick, all three slots
+Graevor first because it is the tutorial ship: no gimmick, all three slots
 filled, nothing that needs explaining before the first fight.
 
-ALL SEVEN, even though only Korvan, Solari and Probate parts drop — see ACTIVE_MANUFACTURERS. The focus
+ALL SEVEN, even though only Graevor, Pyrath and Orvaken parts drop — see ACTIVE_MANUFACTURERS. The focus
 is on what gets BUILT, not on what you may fly, and the run-start choice is
 the one place the other six manufacturers still pay for themselves: seven attribute
 signatures, seven hulls, seven palettes, all authored and all reachable.
 
-THE COST, on the record. A loot pool gated to Korvan and Solari means a
-Probate ship finds no second Probate part, so the 3+ and 5+ set bonuses of the
+THE COST, on the record. A loot pool gated to Graevor and Pyrath means a
+Orvaken ship finds no second Orvaken part, so the 3+ and 5+ set bonuses of the
 other five are unreachable for as long as ACTIVE_MANUFACTURERS is narrowed. You
 can fly them; you cannot complete them.
 ```
 
-Dec 3: Probate's parts drop now (see Loot pool gate), so its sets can be
+Dec 3: Orvaken's parts drop now (see Loot pool gate), so its sets can be
 completed. Dec 7: there are no sets to complete any more; each flown
 manufacturer's bonus is on its hull. Since Dec 3 the yard flies only manufacturers with their own hulls
 (`Unlocks.flyable`), so the undrawn four are neither flown nor dropped.
@@ -231,7 +231,7 @@ THE SHARED VOCABULARY. Cards more than one module is allowed to grant.
 
 Every card used to be a literal written inside the one module that granted
 it, which meant nothing could be shared even when it plainly should be: a
-Korvan plate and an unbranded plate both Brace, and writing that twice makes
+Graevor plate and an unbranded plate both Brace, and writing that twice makes
 two cards that have to be kept in step by somebody remembering to.
 
 So a module's card list takes either a Dictionary — a card only it has — or a
@@ -255,7 +255,7 @@ written where it is granted, because that is what makes it that part's card.
 Inside `_seed_affixes()`, above `&"range":    {name = "Range", energy = 0, rarity = 0, lock_on = 2},`:
 
 ```text
-+2 AND NOT +3, so that Korvan's own Lock On has a reason to cost energy.
++2 AND NOT +3, so that Graevor's own Lock On has a reason to cost energy.
 At +3 the shared card was 0 energy for one point less than a 1-energy
 manufacturer card, which is a full energy for one point of mark — nobody would
 ever pay it, and the Targeting Servo was a worse Ranging Optics. Surfaced
@@ -263,23 +263,23 @@ by holdtest's single-verb report, which exists to put exactly this kind of
 near-twin next to itself.
 ```
 
-## Korvan ladder
+## Graevor ladder
 
-Inside `_seed_modules()`, above `_module(&"kh40", "KH-40 Ripsaw", &"korvan", W, C1,`:
+Inside `_seed_modules()`, above `_module(&"kh40", "KH-40 Ripsaw", &"graevor", W, C1,`:
 
 ```text
-The nine rungs Korvan was missing, and the shape they were authored to.
+The nine rungs Graevor was missing, and the shape they were authored to.
 
 RARITY BUYS A VERB, NOT A NUMBER. A Legendary is not a bigger lump of a
 Common, it is a cleverer one. Where a rung below already says the thing, the
 rung above says a different thing rather than the same thing louder.
 
 The spine of the weapon line is SALVO. Salvo pays from your second attack
-in a turn, so a Korvan turn is ordered: cheap gun first, big gun after.
+in a turn, so a Graevor turn is ordered: cheap gun first, big gun after.
 
 Nov 16, pairing B ("Load, then fire", Jon): the sets reward a two-turn
 rhythm instead of doubling salvo. Stockpile (3) pays 1 energy after a turn you
-fired nothing; Payday (5) pays 2 for each Korvan charge that lands. A
+fired nothing; Payday (5) pays 2 for each Graevor charge that lands. A
 charge landing at the start of a turn counts as the first attack, so every gun
 that turn has its Salvo, and Feed loads more Salvo on the quiet turn. Full Auto
 became a charge gun so three weapon parts (KM-4, KH-88, Widowmaker) feed the
@@ -290,62 +290,62 @@ Cold Store cool); Siege Round hits for 60, well past Drumfire's 40, to pay for
 the wait and the heat. The old reason, kept for the record: Full Broadside made salvo fire on
 the first attack, so every point of it was worth double to a committed build.
 Dec 7: the sets are gone (`docs/why/Combat.md#set-bonuses-removed`); Stockpile's
-trigger is the Korvan hull's own Hold Fire at +2, and Payday went with them.
+trigger is the Graevor hull's own Hold Fire at +2, and Payday went with them.
 
 Utility is built on LOCK-ON for the mirror reason: lock-on adds per HIT, so
-it multiplies by the thing Korvan's guns already do. Servo into Jackhammer
+it multiplies by the thing Graevor's guns already do. Servo into Jackhammer
 was the manufacturer's best combo and its only one; there are now four rungs of it.
 (Nov 16: the Jackhammer now charges, and a charge never gets Lock on, so the
 mark goes into Walking Fire or Drumfire instead.)
 
-What Korvan does NOT get, however well it would fit: heat_scale and
-damage_equals_heat (Solari IS weaponised heat), Cut and scrap (Probate),
-drones and evoke (Cygnet), negate_next (Redline), adapt and heal (Calyx).
+What Graevor does NOT get, however well it would fit: heat_scale and
+damage_equals_heat (Pyrath IS weaponised heat), Cut and scrap (Orvaken),
+drones and evoke (Heskard), negate_next (Rasken), adapt and heal (Vitrene).
 A manufacturer that borrows another's verb at a higher rarity does not read as
 stronger, it reads as the other manufacturer.
 ```
 
-## Solari line
+## Pyrath line
 
-Inside `_seed_modules()`, above `_module(&"emberlance", "Ember Lance", &"solari", W, C0,`:
+Inside `_seed_modules()`, above `_module(&"emberlance", "Ember Lance", &"pyrath", W, C0,`:
 
 ```text
---- Solari, the rest of the line (Jon, Oct 15: "Let's make the modules and
-cards now", from the manufacturer plan's Solari tab). Two checks hold it to
-the motto (HoldTest `_solari_runs_hot`, `_solari_heat_not_waste`): every
-Solari attack costs heat or reads it, and every Solari vent buys something.
+--- Pyrath, the rest of the line (Jon, Oct 15: "Let's make the modules and
+cards now", from the manufacturer plan's Pyrath tab). Two checks hold it to
+the motto (HoldTest `_pyrath_runs_hot`, `_pyrath_heat_not_waste`): every
+Pyrath attack costs heat or reads it, and every Pyrath vent buys something.
 
-The issued gun, and a COMMON, so Solari launches on a common like Korvan.
+The issued gun, and a COMMON, so Pyrath launches on a common like Graevor.
 Glowshot is weak cold and fair at eight heat; Kindle is free and exists to
 start the gauge climbing.
 ```
 
-## Probate parts
+## Orvaken parts
 
-Above `func _seed_probate_kit() -> void:` and `func _seed_probate_guns() -> void:`, and in
+Above `func _seed_orvaken_kit() -> void:` and `func _seed_orvaken_guns() -> void:`, and in
 `PASSIVE_AXIS` (built Dec 4, plan step 5, from the Nov 30 parts page and Jon's Dec 3 picks):
 
 ```text
-PROBATE'S 25 PARTS. Seven came in with the fight side (Dec 3); the other
+ORVAKEN'S 25 PARTS. Seven came in with the fight side (Dec 3); the other
 eighteen are the parts page's, at its grades and cells, with its 44 cards
 (25 parts x 2, less 3 pairs and 3 shared halves: Bolt On, Patch, Sort).
-Every Probate attack Cuts, reads the pile or spends scrap, none both spends
+Every Orvaken attack Cuts, reads the pile or spends scrap, none both spends
 and Cuts, and flat scrap comes only with Decommission (HoldTest
-`_probate_line`).
+`_orvaken_line`).
 
 Two functions and not a block in `_seed_modules`: that function is past
 code_check's 100 lines and may not grow. They are called last, after the
 yard's Scuttle Chute: `-- content` (and the manifest) counts a shared card
 for the first manufacturer in the table that grants it, and seeded where the old
 block was, the Scrap Chute took Sort from the yard's count (unbranded 19 of
-20, Probate 45). The five Probate parts that were in `_seed_modules` keep
+20, Orvaken 45). The five Orvaken parts that were in `_seed_modules` keep
 their order among themselves (claw, slag, refinery, ripper, breaker);
 Reclaim stays with the repairs and the Trunk Line with the couplings.
 
 IDS. Three drawings' keys are other parts' ids: `torch` (the yard's Cutting
-Torch), `keel` (the Precursor Keel) and `bulkhead` (Korvan's Bulkhead Array).
+Torch), `keel` (the Precursor Keel) and `bulkhead` (Graevor's Bulkhead Array).
 Those parts are `breakertorch`, `keelsaw` and `donorbulkhead`; the PARTS map
-in art/tools/probate_parts.py says which drawing is which.
+in art/tools/orvaken_parts.py says which drawing is which.
 
 CARD ORDER. On a 1-2 cell part `ModuleData.card_rarities` gives the first
 card the part's grade and the second the grade below, so the card the page
@@ -360,8 +360,8 @@ are bulky (2x2), the Cargo Winch and the Salvage Beacon are equipment
 GAUGES. Plate cut from dead ships climbs HULL at rare, epic and legendary
 (Name-Plate Armor, Donor Bulkhead, Grave Hull); the Donor Radiator is
 THERMAL; the Wreck Scanner and the Salvage Beacon look (SENSORS). The
-pips are the grade's (`ATTR_BUMP`). Probate leaves maneuver and stealth to
-Redline and Cygnet: a hull of welded wrecks is neither quick nor quiet.
+pips are the grade's (`ATTR_BUMP`). Orvaken leaves maneuver and stealth to
+Rasken and Heskard: a hull of welded wrecks is neither quick nor quiet.
 
 FLAVOUR follows the Nov 20 rule (Widgets.md, Module readout): one plain
 sentence of about four to eight words, what the part is or where it comes
@@ -370,31 +370,31 @@ from, no word of its own name, no joke. The page's own lines were quips
 
 NAMES. Jon renamed four on Dec 4 ("names ok · lines ok"), each with its
 line: the Bailiff Driver is the Scrap Driver, the Claim Transponder the
-Salvage Beacon, the Executor's Seal the Cash-Out Seal, and the Probate
+Salvage Beacon, the Executor's Seal the Cash-Out Seal, and the Orvaken
 Tear-Down Rig the Tear-Down Rig (its line kept). The ids are the old ones,
 so saves and the art's file names are as they were.
 ```
 
-## Verity cards
+## Elitaris cards
 
 Inside `_seed_modules()`, above `[{name = "Foresight", energy = 0, draw = 3, discard = 1, copies = 2}])`:
 
 ```text
 DRAW THREE AND THROW ONE, not draw two — which is what this said until
-the twin check put it next to Redline's Jury-Rig and they were the same
+the twin check put it next to Rasken's Jury-Rig and they were the same
 card. Both manufacturers want cards; only one of them wants THE RIGHT card,
-and that is a filter, not a bigger number. Verity grants one card where
+and that is a filter, not a bigger number. Elitaris grants one card where
 everyone else grants two, so the one is allowed to be the better one.
 ```
 
-## Calyx balance
+## Vitrene balance
 
-Inside `_seed_modules()`, above `_module(&"barb", "Calyx Barb", &"calyx", W, C0,`:
+Inside `_seed_modules()`, above `_module(&"barb", "Vitrene Barb", &"vitrene", W, C0,`:
 
 ```text
 Issued weapon. Bites and knits at once, which is the manufacturer in miniature.
 
-Trimmed from 5/heal 2. Calyx measured strongest of the seven at every
+Trimmed from 5/heal 2. Vitrene measured strongest of the seven at every
 weight, and sustain is why: a weapon that repairs while it fires is worth
 more than one that hits harder, and two points of healing on two copies of
 a card in a nine-card deck was quietly the best starter in the game.
@@ -407,18 +407,18 @@ ends. Re-measured 2026-10-17 (seed 777, 200 runs, the corrected sim): of 192
 deaths, events 45%, fights 28%, heat 27%, a dry tank none (1% once the tank
 became 45, Oct 17).
 
-The trim was still right — Calyx was strongest and this is why — but
+The trim was still right — Vitrene was strongest and this is why — but
 anybody reaching for "sustain decides the game" as a reason to refuse
 something should reach for the current number instead.
 ```
 
 ## Repair cards
 
-Inside `_seed_modules()`, above `_module(&"weldkit", "Field Weld Kit", &"korvan", U, C1,`:
+Inside `_seed_modules()`, above `_module(&"weldkit", "Field Weld Kit", &"graevor", U, C1,`:
 
 ```text
 
-Healing used to be Calyx's and nobody else's — Knit, Barb and Bloom, plus
+Healing used to be Vitrene's and nobody else's — Knit, Barb and Bloom, plus
 the yard's Patch Kit and the Voidwhale Ganglion. Every other manufacturer had to
 buy its hull back at a station, which is correct as an economy and wrong as
 a deck: a build with no answer to being hurt has one answer to being hurt,
@@ -427,31 +427,31 @@ and it is "leave".
 So all seven can repair now, and NOT ONE OF THEM DOES IT THE SAME WAY. A
 heal card handed identically to seven manufacturers is seven manufacturers minus their
 differences, and the differences are the class system. Each of these pays
-for its hull points in the currency its manufacturer already trades in: Korvan in
-tempo, Solari in heat, Probate in scrap (credits until Dec 3), Redline in nothing much and not
-much back, Verity in energy, Cygnet in time.
+for its hull points in the currency its manufacturer already trades in: Graevor in
+tempo, Pyrath in heat, Orvaken in scrap (credits until Dec 3), Rasken in nothing much and not
+much back, Elitaris in energy, Heskard in time.
 
 THEY ARE ALL LIFELINES, AND THAT IS THE SECOND REWRITE OF THIS BLOCK.
 
 The first pass priced them as economy cards — flat heals, two and three
 energy — and priced them for a HEALTHY turn, which is the one turn that does
 not need them. At three hull and one energy left, a card that costs two is
-not a card. Every one of these now costs at most one energy (Verity's costs
+not a card. Every one of these now costs at most one energy (Elitaris's costs
 two, which is that manufacturer answering the question its own way) and every one of them scales on hull MISSING rather than paying a
 flat number. See CardData.heal_scale.
 
 The shape that buys: nearly dead weight at full hull, the biggest card in
 the deck at three. Worth exactly as much as the trouble you are in.
 
-CALYX IS FLAT AND STAYS FLAT, which is now a real distinction rather than an
-omission: Calyx heals you all fight and the other six save you at the end of
+VITRENE IS FLAT AND STAYS FLAT, which is now a real distinction rather than an
+omission: Vitrene heals you all fight and the other six save you at the end of
 one. Knit for 5 twice over is better than any of these on a turn you are
 winning and worse than all of them on a turn you are not. That is the manufacturer
 that grows hulls versus the manufacturers that patch them.
 
-CALYX GETS NOTHING HERE, deliberately. It already has three, it is the
+VITRENE GETS NOTHING HERE, deliberately. It already has three, it is the
 sustain manufacturer, and `barb` above records what happened last time sustain was
-handed out freely: Calyx measured strongest of the seven at every weight.
+handed out freely: Vitrene measured strongest of the seven at every weight.
 Widening the thing that made it strongest is not how the other six catch up.
 Every rate below is deliberately worse than Knit's 10 hull for 2 energy.
 ```
@@ -535,7 +535,7 @@ cards", and the only thing that actually differed between them was the
 
 ## Attribute ladder gaps
 
-Inside `_seed_modules()`, above `_module(&"cryobat", "Cryogenic Battery", &"korvan", S, C4,`:
+Inside `_seed_modules()`, above `_module(&"cryobat", "Cryogenic Battery", &"graevor", S, C4,`:
 
 ```text
 
@@ -577,13 +577,13 @@ cable, and somebody asked why, which is how the display got fixed.
 CAPACITY ONLY, NEVER OUTPUT. None of them hands out energy per turn. Energy
 is the axis every card is priced against — three of it plays two cards and
 five plays four — so it stays with the hull, the `overspec_reactor` perk and
-the Verity five-set, where there are exactly three of it and it can be
+the Elitaris five-set, where there are exactly three of it and it can be
 reasoned about. What these sell is ROOM.
 
 Four manufacturers and the yard, and not the other three, because a power bus is a
-thing a manufacturer has an opinion about: Solari runs the reactor, the Combine
-pulls one out of something else, Redline adds cable, and Korvan overbuilds
-the armature. Cygnet, Verity and Calyx have nothing to say about it.
+thing a manufacturer has an opinion about: Pyrath runs the reactor, Orvaken
+pulls one out of something else, Rasken adds cable, and Graevor overbuilds
+the armature. Heskard, Elitaris and Vitrene have nothing to say about it.
 ```
 
 Inside `_seed_module_sizes()`, above `for id in [&"buscoupling", &"foundrybus", &"trunkline", &"jumper", &"mainbus"]:`:
@@ -642,7 +642,7 @@ weight bite in the HOLD, where until now it only bit in the mount count.
 
 Four parts carry it: the three guns whose names already said so (a siege
 driver, a drumfire and a rail are things a frame is built around) and
-Solari's Heliostat. (Five since Dec 4: Probate's Keel Saw, a saw on a spine.)
+Pyrath's Heliostat. (Five since Dec 4: Orvaken's Keel Saw, a saw on a spine.)
 ```
 
 ## Attribute ladder
@@ -699,7 +699,7 @@ Above `const PASSIVE_COST := {`:
 WHAT A PART COSTS YOU, in pips, on a gauge that is not its own.
 
 Not a grade bump and not on the ladder — these are prices, authored per part,
-and they are what lets the ladder stay flat at the top. A Solari flare rack
+and they are what lets the ladder stay flat at the top. A Pyrath flare rack
 lights you up. A Voidwhale Ganglion is a living antenna and transmits as well
 as it listens. Both were true in the flavour before they were true in the
 numbers.
@@ -757,17 +757,17 @@ nothing (Geno, Oct 22). This lays the difference between the two grades.
 Above `const WEIGHT_BASE := {`:
 
 ```text
-Twenty-four hulls: each of seven manufacturers in all three weight classes,
-plus the three unbranded salvage frames.
+Twenty-one hulls: each of seven manufacturers in all three weight classes.
+The three plain salvage frames went on Dec 9.
 
 AUTHORED AS BASELINE + SIGNATURE, not as twenty-four stat blocks. Weight class
 decides the shape of a ship — a light frame is fast and thin whoever welded
 it — and the manufacturer decides how that shape is bent. Writing all
 twenty-four out by hand would scatter each manufacturer's identity across three
-rows, so "what IS Solari" would only be answerable by diffing three tables,
+rows, so "what IS Pyrath" would only be answerable by diffing three tables,
 and a signature could drift between weights without anyone noticing.
 
-Here it is one line per manufacturer. Solari is +8 heat capacity, -1 dissipation and
+Here it is one line per manufacturer. Pyrath is +8 heat capacity, -1 dissipation and
 -2 stealth, on every frame it builds. That is the whole manufacturer.
 
 DISSIPATION IS SMALL ON PURPOSE — one or two a turn, four at the very top.
@@ -887,15 +887,15 @@ Inside `_lay_pips()`, above `perk_id = &"baffled_vents",`:
 ```text
 ONE NAME PER WEIGHT, the same C through S (Jon, Oct 15: "I just want
 them to have their own unique names. One for each weight. C>S for each
-weight would have the same name"). The four Korvan names a weight had
+weight would have the same name"). The four Graevor names a weight had
 (Picket, Warden, Halberd, Sabre Cutter) are retired with the other
 per-grade art: a grade is one ship graded in code now, so it is one
 ship by name too, and the letter says the grade.
 ```
 
-## Redline balance
+## Rasken balance
 
-Inside `_lay_pips()`, above `&"redline": {`:
+Inside `_lay_pips()`, above `&"rasken": {`:
 
 ```text
 Measured worst in the game by a wide margin — a Switchback won 8.6% where a
@@ -905,7 +905,7 @@ That was never going to pay.
 
 It also had the one perk we PROVED does nothing. cheap_parts halves repair
 prices, and cutting repair prices by 40% across the whole game moved the
-win rate inside its own noise band — so Redline was effectively flying
+win rate inside its own noise band — so Rasken was effectively flying
 without a perk. It takes salvage_rack instead: a chop shop that registers
 no serials is a salvage yard with a shopfront. It had spare_bay for a
 while, which suited the refit business and asked for a hardpoint no hull
@@ -920,10 +920,10 @@ Above `func hull_sprite(w: HullData.Weight, cls: int = 0, half: bool = false,`:
 The art for a weight class at a specification class, or null to fall back to
 ShipView's procedural drawing.
 
-ONE FOLDER PER MANUFACTURER THAT HAS ART (`HULL_ART`), and Korvan's for
-everyone else. Solari got its own three (Jon, Oct 15) and flies them; the
-five without pictures, and the unbranded salvage frames, still wear Korvan's.
-That last part is knowingly wrong -- a Calyx hull in Korvan amber -- and it
+ONE FOLDER PER MANUFACTURER THAT HAS ART (`HULL_ART`), and Graevor's for
+everyone else. Pyrath got its own three (Jon, Oct 15) and flies them; the
+five without pictures still wear Graevor's.
+That last part is knowingly wrong -- a Vitrene hull in Graevor amber -- and it
 stands until each manufacturer's three are drawn: a picture in the wrong
 livery is a better placeholder than a procedural box.
 
@@ -1070,7 +1070,7 @@ Above `const HULL_MOUNTS := {`:
 
 ```text
 Where things bolt on, PLACED BY HAND in the rigging bench
-(`art/tools/rig_bench.py korvan`) rather than measured off the
+(`art/tools/rig_bench.py graevor`) rather than measured off the
 silhouette. Sprite pixel coordinates on the padded hulls.
 
 GENERATED. Re-run the bench after replacing a hull sprite: a point
@@ -1082,16 +1082,16 @@ These SUPERSEDE HULL_LINES where they exist; the lines remain the
 fallback for a manufacturer whose slot count this rigging does not cover.
 See HullData.mounts_along().
 RE-RIGGED against the redrawn hulls. The previous 89 were placed on the
-sprites that shipped before the Korvan redraw and `-- mounts` failed 18 of
+sprites that shipped before the Graevor redraw and `-- mounts` failed 18 of
 them outright; these were placed in the bench on the art that is actually
 here. The measured lines in HULL_LINES remain the fallback for a manufacturer
 whose slot count this rigging does not cover.
 ```
 
-Inside `apply_hull_lines()`, above `"solari/hull_light_a": {`:
+Inside `apply_hull_lines()`, above `"pyrath/hull_light_a": {`:
 
 ```text
-SOLARI (Oct 17), placed against Jon's three picks the way Korvan's were:
+PYRATH (Oct 17), placed against Jon's three picks the way Graevor's were:
 the guns on the hull's top and bottom edge ahead of the brass rings,
 pointing forward, a third down the nose's spine; the systems on the ring
 section, where the hull is deepest; utilities on the centre line and the
@@ -1173,7 +1173,7 @@ profile imposed on it only cost the flare that makes it read as thrust. A new
 id rather than an edit in place: hull_light_s flies on exhaust_3 too, and its
 stern is a different shape.
 The plume an unrigged hull falls back to. Only reachable by a hull with art
-that nobody has taken through the bench; all twelve Korvan frames are rigged.
+that nobody has taken through the bench; all twelve Graevor frames are rigged.
 ```
 
 Above `func hull_exhaust_at(w: HullData.Weight, cls: int = 0, id: int = 0,`:
@@ -1207,17 +1207,17 @@ somewhere flavour costs nothing — a tooltip, a shipyard, a flight record —
 hull_class() is already here.
 
 Real vessel types, one coherent family per manufacturer, escalating in size. This is
-free identity: a Probate heavy called a Barge and a Verity heavy called a
+free identity: a Orvaken heavy called a Barge and a Elitaris heavy called a
 Barque tell you who built them before you have read the manufacturer name, and the
 hull names were already doing this work while the line underneath them said a
 flat "HEAVY CHASSIS".
 
-Korvan and Solari are the two warship lines because they are the two manufacturers
-that mirror each other mechanically. Probate gets working boats: nobody names a
-barge to impress you. Redline gets fast rigs and a smuggling term. Cygnet gets
+Graevor and Pyrath are the two warship lines because they are the two manufacturers
+that mirror each other mechanically. Orvaken gets working boats: nobody names a
+barge to impress you. Rasken gets fast rigs and a smuggling term. Heskard gets
 the three real vessel types that exist to carry OTHER vessels, which is the
-manufacturer motto stated as a hull class. Verity gets sailing rigs, where the rig
-itself is the craftsmanship. Calyx gets the three real hulls with no cut
+manufacturer motto stated as a hull class. Elitaris gets sailing rigs, where the rig
+itself is the craftsmanship. Vitrene gets the three real hulls with no cut
 timber and no metal in them at all: a coracle is woven willow under a stretched
 hide, a pirogue is one hollowed tree, and an umiak is driftwood ribs under
 sewn skin, big enough to carry a whole crew. Grown, not built, literally.
@@ -1269,19 +1269,19 @@ GAP. Heat capacity is what a thermal module is for; a frame that hands you
 two points of it for free is competing with the parts you bolt to it. The
 replacement sits at the SAME INDEX the old perk did, because the index is the
 grade -- 0 is B, 1 is A, 2 is S -- and dropping an entry would have made an
-S-tier solari, probate, verity or calyx confer nothing over an A.
+S-tier pyrath, orvaken, elitaris or vitrene confer nothing over an A.
 
 Each pick is the one that reads as the manufacturer rather than the one that
 balances flattest: an overspec reactor for the foundry whose tagline is that
 the line between reactor and weapon is philosophy, a salvage rack for the
-combine that invoices other people's disasters, baffled vents for the atelier
+yards that invoice other people's disasters, baffled vents for the atelier
 that makes things properly, deep tanks for the company that grows them.
 ```
 
-Nov 16: Solari's A was `overspec_reactor`, the perk its hull already carries.
-`has_perk` is a yes or no, so a Solari A got nothing over a B. It is
-`deep_tanks` now: Solari burns more fuel than most (+0.1), and Baffled Vents
-stays the S, as the strongest answer to Solari's worst venting.
+Nov 16: Pyrath's A was `overspec_reactor`, the perk its hull already carries.
+`has_perk` is a yes or no, so a Pyrath A got nothing over a B. It is
+`deep_tanks` now: Pyrath burns more fuel than most (+0.1), and Baffled Vents
+stays the S, as the strongest answer to Pyrath's worst venting.
 
 Inside `_seed_perks()`, above `&"deep_tanks": {name = "Deep Tanks", text = "Every jump costs 10% less fuel."},`:
 
@@ -1358,7 +1358,7 @@ HULL x4 FOR EVERY ORDINARY ENEMY, ships and creatures alike: twice the x2 of
 ruling 14 (Oct 29). Jon, Nov 3, "Enemy hull: D", after he turned down a
 second combat resource: "Enemies should have more health and the fights
 should last longer. That's all." The study (tk-scratch/hull-study/STUDY.md,
-400 runs a level, a fresh Korvan profile, the human pilot) had x4 take a
+400 runs a level, a fresh Graevor profile, the human pilot) had x4 take a
 fight from 6.4 turns to 10.8, fights lost from 23% to 28%, and run wins
 from 33 to 23 of 400. Fewer ships reach the core; the built ship that does
 beats the Custodian 61% of the time (55% at x2). Each number below is four
@@ -1408,7 +1408,7 @@ starters (0%) but a built ship with deep loot still won 81%, so (Jon, Oct
 lands every third turn, and a built ship wins 56% of arrivals (sim, seeds
 777 and 977), a human-like pilot 39%. Those sims flew one ring deeper a
 jump at most. RE-RUN AT TWO RINGS UNDER ENEMY HULL x2 (Oct 29, the same
-flags: Korvan only, `sturdy` for the built ship, `human`, seeds 777 and 977,
+flags: Graevor only, `sturdy` for the built ship, `human`, seeds 777 and 977,
 200 runs each): a built ship wins 55% of arrivals and the human pilot wins
 8.25% of its runs, against Oct 22's 56% and 8%. At 150 hull those were 68%
 and 9.5%; at 120, 73% and 11.25%. Jon kept 200 (Oct 30, "Custodian: A").
@@ -1493,9 +1493,9 @@ relic into DATA, at no credits: a lab takes them, and nothing buys DATA.
 Above the `"hull_light_zero"` entries in `HULL_MOUNTS`:
 
 ```text
-Korvan's Nov 16 set (Jon approved the art with the grades still baked in code).
+Graevor's Nov 16 set (Jon approved the art with the grades still baked in code).
 Its weapon points are not points ON the hull like every other entry's: each is
-where a gun's anchor goes (tk-scratch/hulls2/korvan/zero/guns/hardpoints.md).
+where a gun's anchor goes (tk-scratch/hulls2/graevor/zero/guns/hardpoints.md).
 A top point sits on the hull's top outline row, the row a top gun's foot stands
 on; a belly point is the first empty row under the belly, the row a belly gun's
 mount bar hangs from. `guns` says which side each point is, in the same order.
@@ -1520,13 +1520,13 @@ Listed in the order the grades open them.
 
 THE UNBRANDED GUNS TOO (Nov 19): the Mining Laser, Slug Thrower and Cutting Torch
 have on-ship pictures made from the big drawings their new hold icons were shrunk
-from, coloured as those icons were, so a Korvan hull carrying one shows the same gun
-as the hold. Those drawings are smaller than Korvan's (43 px a cell for the two
-three-cell guns, 64 for the torch, against Korvan's 52), so each carries its own
-`scale` (0.6 x 52 / its px a cell) and stands as long as a Korvan gun of its cells:
+from, coloured as those icons were, so a Graevor hull carrying one shows the same gun
+as the hold. Those drawings are smaller than Graevor's (43 px a cell for the two
+three-cell guns, 64 for the torch, against Graevor's 52), so each carries its own
+`scale` (0.6 x 52 / its px a cell) and stands as long as a Graevor gun of its cells:
 93 px for the laser and slug beside the KM-4's 95, 62 for the torch. Sources and
 `prep.py` are in tk-scratch/hold_icons/ship_guns. Every other manufacturer's gun on a
-Korvan hull still draws its old module picture.
+Graevor hull still draws its old module picture.
 
 NOTHING CLIPS A GUN (Jon, Nov 17, on the fight still: "ship is cut off?"). The
 fight's ship slot clipped to its canvas and cut every barrel past the nose; it
@@ -1540,16 +1540,16 @@ walks every view and checks each gun against every clipping ancestor.
 Above `_colour_arg` and in `BoardScreen.branded`:
 
 ```text
-Jon, Nov 20: Korvan's and Solari's mark and field (#d97b2e on #8a4517, #ef9f27 on #f2eee6) are
-nearly the same orange, and Solari's off-white field was picked for the old white capsules, not
+Jon, Nov 20: Graevor's and Pyrath's mark and field (#d97b2e on #8a4517, #ef9f27 on #f2eee6) are
+nearly the same orange, and Pyrath's off-white field was picked for the old white capsules, not
 the fire-blackened bronze of the Nov 20 hulls. A decision sheet shows options in the game's own
-drawing: `mfcolours=korvan:#mark:#field,solari:...` replaces those manufacturers' colours for one
+drawing: `mfcolours=graevor:#mark:#field,pyrath:...` replaces those manufacturers' colours for one
 run (a render, never play), and their adverts on the board (`BoardScreen` entries with a
 `manufacturer`) follow: a poster on the field in the mark, a strip on the mark in the field. Without
 the arg every colour is today's. When Jon picks, the table above takes the new colours and the
 adverts follow them always.
 ```
 
-Jon picked A for both (Nov 20): Korvan steel #c3cad2 on gunmetal #2e333a, Solari furnace
+Jon picked A for both (Nov 20): Graevor steel #c3cad2 on gunmetal #2e333a, Pyrath furnace
 #ef9f27 on soot #201404, and the tagged adverts follow the table always since then
 (`BoardScreen.branded`). The `mfcolours=` arg stays for the next sheet.

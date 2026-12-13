@@ -9,36 +9,41 @@ extends Control
 
 signal pressed
 
-const BW := 48
-## A third longer than the mockup's 76 (Jon, Nov 11: "the banners can be longer").
-const CLOTH := 100
+## Wider for the new names and a little shorter (Jon, Dec 11: "Let's give everyone a wider banner... it might need
+## to be a bit shorter too?"; Dec 12, of three takes: B). Why: docs/why/YardBanner.md#size
+const BW := 60
+## A third longer than the mockup's 76 (Jon, Nov 11: "the banners can be longer"), then 12 rows shorter (Dec 12).
+const CLOTH := 88
+## How far the foot rides up from the 100-row cloth the feet were drawn on: the head keeps its rows.
+const DROP := CLOTH - 100
 ## The click rect's margin either side of the cloth (the rod's overhang).
 const MARGIN := 4
 const TRUSS_Y := 18
 const ROD_Y := 34
 ## The cloths' three flat bands' first rows, and the ??? cloths as the films hang them.
 const HEAD_END := 22
-const MID_END := 86
+const MID_END := 86 + DROP
 ## The ??? cloth (Jon, Nov 24): dark grey in the three lighting bands, its marks light grey.
 const LOCKED_FIELD := Color8(38, 40, 48)
 const LOCKED_INK := Color8(168, 173, 184)
-## The name on a light field (Verity's, Calyx's) is dark ink; the emblem keeps the manufacturer's colour.
+## The name on a light field (Elitaris's, Vitrene's) is dark ink; the emblem keeps the manufacturer's colour.
 const DARK_INK := Color8(34, 24, 14)
-## Korvan's grey with orange marks and a trim along its foot; Solari's amber with dark marks (Jon, Nov 24):
-## head, mid, foot, ink, outline, trim.
+## Graevor's grey with orange marks and a trim along its foot; Pyrath's amber with dark marks (Jon, Nov 24):
+## head, mid, foot, ink, outline, trim, the name's ink. Graevor's name is dark: orange on its grey was the
+## hardest name in the hall to read (Jon, Dec 12, of three takes: A). Why: docs/why/YardBanner.md#graevor-name
 const MANUFACTURER_CLOTH := {
-	&"korvan": [Color8(126, 132, 142), Color8(106, 112, 122), Color8(86, 90, 98), Color8(224, 136, 46), Color8(20, 22, 26), true],
-	&"solari": [Color8(236, 160, 52), Color8(214, 140, 42), Color8(178, 112, 32), Color8(44, 26, 12), Color8(40, 22, 10), false],
+	&"graevor": [Color8(126, 132, 142), Color8(106, 112, 122), Color8(86, 90, 98), Color8(224, 136, 46), Color8(20, 22, 26), true, DARK_INK],
+	&"pyrath": [Color8(236, 160, 52), Color8(214, 140, 42), Color8(178, 112, 32), Color8(44, 26, 12), Color8(40, 22, 10), false, Color8(44, 26, 12)],
 }
 ## The game's emblems (`CardView.draw_emblem`), as rects in mark units, for the cloth's pixels.
 const EMBLEM := {
-	&"korvan": [[-4.5, -5, 9, 2], [-3.5, -1, 7, 2], [-2.5, 3, 5, 2]],
-	&"solari": [[-0.5, -4.5, 1, 9], [-4.5, -0.5, 9, 1], [-1.5, -1.5, 3, 3]],
-	&"probate": [[-4.5, -4.5, 9, 2], [-3.5, -2.5, 7, 2], [-2.5, -0.5, 5, 2], [-2.5, 2.5, 1, 2], [-0.5, 2.5, 1, 2], [1.5, 2.5, 1, 2]],
-	&"redline": [[-4.5, -1.5, 4, 3], [0.5, -1.5, 4, 3]],
-	&"verity": [[-4.5, -2.5, 9, 2], [-4.5, 0.5, 9, 2]],
-	&"cygnet": [[-1.5, -0.5, 3, 3], [-4.5, -2.5, 9, 1], [-3.5, -4.5, 7, 1], [-0.5, 2.5, 1, 2]],
-	&"calyx": [[-1.5, -4.5, 3, 9], [-4.5, -1.5, 9, 3]],
+	&"graevor": [[-4.5, -5, 9, 2], [-3.5, -1, 7, 2], [-2.5, 3, 5, 2]],
+	&"pyrath": [[-0.5, -4.5, 1, 9], [-4.5, -0.5, 9, 1], [-1.5, -1.5, 3, 3]],
+	&"orvaken": [[-4.5, -4.5, 9, 2], [-3.5, -2.5, 7, 2], [-2.5, -0.5, 5, 2], [-2.5, 2.5, 1, 2], [-0.5, 2.5, 1, 2], [1.5, 2.5, 1, 2]],
+	&"rasken": [[-4.5, -1.5, 4, 3], [0.5, -1.5, 4, 3]],
+	&"elitaris": [[-4.5, -2.5, 9, 2], [-4.5, 0.5, 9, 2]],
+	&"heskard": [[-1.5, -0.5, 3, 3], [-4.5, -2.5, 9, 1], [-3.5, -4.5, 7, 1], [-0.5, 2.5, 1, 2]],
+	&"vitrene": [[-1.5, -4.5, 3, 9], [-4.5, -1.5, 9, 3]],
 }
 
 var index: int = 0
@@ -50,13 +55,18 @@ var shape: StringName = YardFeet.TODAY
 ## The frame x of the rod's left end (the cloth's left edge).
 var hall_x: int = 0
 var hover: bool = false
-## The flat cloth (bands, marks, outline, trim), 48 x 100, before its material (`YardClothTex`).
+## The flat cloth (bands, marks, outline, trim), `BW` x `CLOTH`, before its material (`YardClothTex`).
 var cloth: Image = null
 
 ## Flat cloths by manufacturer, lock and foot: built once a session, not once a visit.
 static var _cloths := {}
 ## A film's own hall (`ShipRoomShot dress=`): banner index -> [manufacturer, foot], read as the yard hangs them.
 static var dress := {}
+
+
+## The cloth's width and rows, for the other classes' statics (YardFeet and YardBanner load each other).
+static func cloth_size() -> Vector2i:
+	return Vector2i(BW, CLOTH)
 
 
 func _init() -> void:
@@ -87,7 +97,7 @@ func setup(i: int, m: StringName, is_open: bool, x: int, ships: bool = true) -> 
 
 
 ## The cloth in code (Jon, Nov 24: "weird artifacts"): three flat bands, the emblem and the name (or the
-## ??? marks) in the pixel font, a 1 px outline round the silhouette (its foot included), Korvan's trim.
+## ??? marks) in the pixel font, a 1 px outline round the silhouette (its foot included), Graevor's trim.
 ## Why: docs/why/YardBanner.md#cloth
 static func flat_cloth(m: StringName, is_open: bool, shape: StringName = YardFeet.TODAY) -> Image:
 	var key := cloth_key(m, is_open, shape)
@@ -110,7 +120,7 @@ static func flat_cloth(m: StringName, is_open: bool, shape: StringName = YardFee
 		else:
 			bands.assign([mc[0], mc[1], mc[2]])
 			ink = mc[3]
-			word_ink = ink
+			word_ink = mc[6]
 			outline = mc[4]
 			trim = mc[5]
 	var img := Image.create(BW, CLOTH, false, Image.FORMAT_RGBA8)
@@ -159,7 +169,7 @@ static func _emblem(img: Image, m: StringName, ink: Color) -> void:
 					img.set_pixel(px, py, ink)
 
 
-## Korvan's thin orange line just inside its foot's edge.
+## Graevor's thin orange line just inside its foot's edge.
 static func _trim(img: Image, edge: PackedByteArray, mk: PackedByteArray, col: Color) -> void:
 	for x in BW:
 		var low := -1
@@ -167,7 +177,7 @@ static func _trim(img: Image, edge: PackedByteArray, mk: PackedByteArray, col: C
 			if mk[r * BW + x] != 0:
 				low = r
 		var rb := low - 1
-		if rb > 60 and edge[rb * BW + x] == 0:
+		if rb > 60 + DROP and edge[rb * BW + x] == 0:
 			img.set_pixel(x, rb, col)
 
 

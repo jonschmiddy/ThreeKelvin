@@ -180,7 +180,7 @@ static func post_goal(job: ContractData) -> void:
 
 
 ## Who is paying for the open job of this kind where the ship is, as the
-## short name a yard goes by ("Korvan"), for the event's own words.
+## short name a yard goes by ("Graevor"), for the event's own words.
 static func payer_here(kind: ContractData.Kind) -> String:
 	for c in Run.contracts:
 		var job: ContractData = c
@@ -436,14 +436,14 @@ static func _voice(manufacturer: StringName, kind: ContractData.Kind, place: Str
 		amount: int, r: RandomNumberGenerator) -> String:
 	var lines: Array = _LINES.get(manufacturer, {}).get(kind, [])
 	if lines.is_empty():
-		lines = _LINES[&"korvan"][kind]
+		lines = _LINES[&"graevor"][kind]
 	var s := String(lines[r.randi() % lines.size()])
 	return s.replace("{PLACE}", place).replace("{N}", str(amount))
 
 const _LINES := {
-	&"korvan": {
+	&"graevor": {
 		ContractData.Kind.FETCH: [
-			"Bring back the Korvan mount a crew left at {PLACE}.",
+			"Bring back the Graevor mount a crew left at {PLACE}.",
 			"Pick up the part our inventory lists at {PLACE}.",
 		],
 		ContractData.Kind.HUNT: [
@@ -451,12 +451,12 @@ const _LINES := {
 			"Destroy the contact at {PLACE}.",
 		],
 		ContractData.Kind.HEAT: [
-			"Bring {N} heat to any Korvan yard.",
+			"Bring {N} heat to any Graevor yard.",
 		],
 	},
-	&"solari": {
+	&"pyrath": {
 		ContractData.Kind.FETCH: [
-			"A Forge part has gone cold at {PLACE}, and we want it back.",
+			"A Pyrath part has gone cold at {PLACE}, and we want it back.",
 			"Someone left good hardware at {PLACE}.",
 		],
 		ContractData.Kind.HUNT: [
@@ -464,23 +464,23 @@ const _LINES := {
 			"Burn the contact at {PLACE}.",
 		],
 		ContractData.Kind.HEAT: [
-			"Arrive at any Forge yard with {N} heat still on the hull.",
+			"Arrive at any Pyrath yard with {N} heat still on the hull.",
 		],
 	},
-	&"probate": {
+	&"orvaken": {
 		ContractData.Kind.FETCH: [
-			"The Combine has a claim on what is at {PLACE}.",
-			"Bring back the Combine's item from {PLACE}.",
+			"Orvaken has a claim on what is at {PLACE}.",
+			"Bring back Orvaken's item from {PLACE}.",
 		],
 		ContractData.Kind.HUNT: [
-			"A hostile is sitting on a Combine claim at {PLACE}.",
+			"A hostile is sitting on an Orvaken claim at {PLACE}.",
 			"Disable the contact at {PLACE} so it can be salvaged.",
 		],
 		ContractData.Kind.HEAT: [
-			"Deliver {N} heat to any Combine yard, paid by weight.",
+			"Deliver {N} heat to any Orvaken yard, paid by weight.",
 		],
 	},
-	&"redline": {
+	&"rasken": {
 		ContractData.Kind.FETCH: [
 			"Bring the package at {PLACE} here without opening it.",
 			"We left something at {PLACE} and want it back, no questions asked.",
@@ -493,7 +493,7 @@ const _LINES := {
 			"Bring {N} heat to any of our doors for cash over the posted rate.",
 		],
 	},
-	&"verity": {
+	&"elitaris": {
 		ContractData.Kind.FETCH: [
 			"A piece we built is sitting alone at {PLACE}.",
 			"An owner never came back from {PLACE}, and the hardware is still there.",
@@ -505,7 +505,7 @@ const _LINES := {
 			"Bring {N} heat to any atelier.",
 		],
 	},
-	&"cygnet": {
+	&"heskard": {
 		ContractData.Kind.FETCH: [
 			"Bring back the housing of the unit that went quiet at {PLACE}.",
 			"Collect the hardware waiting at {PLACE}.",
@@ -514,10 +514,10 @@ const _LINES := {
 			"The contact at {PLACE} is destroying our units.",
 		],
 		ContractData.Kind.HEAT: [
-			"Deliver {N} heat to any Cygnet yard.",
+			"Deliver {N} heat to any Heskard yard.",
 		],
 	},
-	&"calyx": {
+	&"vitrene": {
 		ContractData.Kind.FETCH: [
 			"Collect the specimen left at {PLACE}.",
 			"Retrieve the cultured hardware at {PLACE}.",
@@ -526,7 +526,7 @@ const _LINES := {
 			"Something at {PLACE} is eating our samples.",
 		],
 		ContractData.Kind.HEAT: [
-			"Deliver {N} heat to any Calyx yard.",
+			"Deliver {N} heat to any Vitrene yard.",
 		],
 	},
 }

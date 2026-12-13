@@ -54,7 +54,7 @@ func _ready() -> void:
 			sky_shape = int(s.substr(6))
 		elif s.begins_with("star="):
 			sky_star = s.substr(5)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# `kinds`: the systems in each kind of nebula (`NebulaField.Kind`), with
 	# their star's kind, and quit -- to find one of each to photograph
 	if "kinds" in OS.get_cmdline_user_args():

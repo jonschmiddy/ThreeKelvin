@@ -41,7 +41,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	await tree.process_frame
 	Rng.forced = Harness.seed_arg(1)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := int(Harness.arg("node", "11"))
 	var n: MapGen.MapNode = Run.map[idx]
 	Run.at = idx

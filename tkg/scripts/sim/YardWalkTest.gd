@@ -2,10 +2,10 @@ extends Node
 
 ## Every walker in the three ship-select rooms as it is drawn (`ShipRoom.walk_trace`), sixty frames a second:
 ## how often each moves, by how much, and the frames it stalls or jumps (Jon, Dec 10: "Probate is HELLA smooth,
-## while Solari and Korvan is kinda jittery"). `-- sheet=YardWalkTest [secs=30] [rooms=korvan,solari,probate]
+## while Solari and Korvan is kinda jittery"). `-- sheet=YardWalkTest [secs=30] [rooms=graevor,pyrath,orvaken]
 ## [out=<csv>] [report]` headless, `--fixed-fps 60`. Why: docs/why/ShipRoom.md#walkers-glide
 
-const ROOMS := "korvan,solari,probate"
+const ROOMS := "graevor,pyrath,orvaken"
 ## A walker that has not moved for this many frames (half a second) has stopped.
 const STOP := 30
 

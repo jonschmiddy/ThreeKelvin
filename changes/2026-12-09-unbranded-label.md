@@ -1,0 +1,1 @@
+- **Changed** — a hull with no manufacturer says UNBRANDED, not UNBRANDED SALVAGE.

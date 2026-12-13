@@ -51,7 +51,7 @@ func _build() -> void:
 			Router.show_sector()))
 	col_root.add_child(head)
 
-	# Grade filters the card and slot filters the part: what does a Korvan utility put in my deck.
+	# Grade filters the card and slot filters the part: what does a Graevor utility put in my deck.
 	_filter = GalleryFilter.new()
 	_filter.setup([[
 		{key = &"manufacturer", label = "Manufacturer", options = GalleryFilter.manufacturer_options()},
@@ -116,7 +116,7 @@ func _fill(col: VBoxContainer) -> int:
 		for c in m.resolved_cards():
 			var cd: CardData = c
 			# Filed by the card's LOOK, not its part's (Jon, Oct 18; `look_manufacturer()`):
-			# a shared card a Korvan part grants is drawn unbranded, so it files under UNBRANDED.
+			# a shared card a Graevor part grants is drawn unbranded, so it files under UNBRANDED.
 			# Why: docs/why/CardGalleryScreen.md#card-manufacturer
 			if manufacturer == &"(unbranded)":
 				if cd.look_manufacturer() != &"":

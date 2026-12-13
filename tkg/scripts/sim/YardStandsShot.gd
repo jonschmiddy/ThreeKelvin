@@ -2,7 +2,7 @@ extends Node
 
 ## The front door's berths, each set with nothing picked (Jon, Nov 12), for stills
 ## side by side, and the light under each hull. `out=<dir> [film=S] [pin=S]
-## [only=korvan,solari] [pick=medium] [dev=0]`; needs a window. docs/tests.md has more.
+## [only=graevor,pyrath] [pick=medium] [dev=0]`; needs a window. docs/tests.md has more.
 
 var _out := ""
 

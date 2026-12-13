@@ -29,7 +29,7 @@ func _run() -> void:
 	DisplaySettings.reduced_motion = "rm" in _args
 	Rng.forced = Harness.seed_arg(1)
 	var wt := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}
-	Run.start_new_run(&"korvan", int(wt.get(Harness.arg("weight", "medium"), HullData.Weight.MEDIUM)))
+	Run.start_new_run(&"graevor", int(wt.get(Harness.arg("weight", "medium"), HullData.Weight.MEDIUM)))
 	StarchartScreen._primed_for = Run.galaxy_seed
 	var st := -1
 	for raw in Run.map:
@@ -205,7 +205,7 @@ func _partner_moves() -> void:
 	await Harness.frames(_tree, 120)
 	var b: ShipBuild = Net.build_of(id)
 	print("  [dockfilm] moves: one arrives at drawn %d" % Engine.get_frames_drawn())
-	Net.roster[9] = {"id": 9, "name": "ORIN", "hull": &"korvan", "ready": true, "order": 9,
+	Net.roster[9] = {"id": 9, "name": "ORIN", "hull": &"graevor", "ready": true, "order": 9,
 		"build": b.to_wire() if b != null else {}, "at": Run.at, "docked": false}
 	Sig.party_changed.emit()
 	await Harness.frames(_tree, 120)

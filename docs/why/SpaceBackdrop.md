@@ -196,3 +196,31 @@ painted ahead with one baked whole, and of one ridden into half painted. Every o
 `bake_later` off and bakes whole, as before. A sky whose bake is still in slices is not drawn:
 the Exchange keeps its viewport on `UPDATE_DISABLED` until the last slice, and `finish_bake` (any
 ordinary `_ensure_sky`) paints what is left at once. The texture is never made inside `_draw`.
+
+## Fine bake
+
+Above `var bake_in: Rect2 = Rect2()`:
+
+The Exchange's sky was Jon's "way lower res than the ships that pass in the background" (Dec 12).
+A world is baked at a third to a quarter of the size it is drawn at (`_bake_world`'s rule above,
+made for the sector screen), so behind the Exchange's window one of its pixels was three or four
+room pixels across, while a passing ship's is one. Given `bake_in`, the same world (every roll,
+the box, the disc, its place) is baked `_body_px` times finer: each picture pixel samples the
+world at its own centre, `(p - (s - 1) / 2) / s` in the world's own pixels, and the dithers and
+sieves run on the fine pixels, so the planet is the same planet with its pixels the ships' size.
+Only the window that falls inside `bake_in` is painted (`_fit_window`), as the room shows the sky
+through one slot, so the bake costs about what the coarse whole world did.
+
+Measured Dec 12 (headless on the PC with other builds running, both bakes timed in one process,
+best of two, 40 station skies at each of the five levels, `ExchangeSkyTest` prints the same for 8):
+the coarse whole world took 5 to 326 ms, median 126; the fine window takes 24 to 256, median 101.
+Big worlds (radius 64, 125 of the 200) went from 157 to 124 at the median, as the window holds
+less of the disc than the coarse box did; small ones from 12 to 59, still under the big ones'
+worst. System 0, the one every station shot and bench docks at, went from 31 to 38 ms to 51 to
+80. The older "22 to 47 ms" in `ExchangeScene.md#plate-ahead` was that system's world alone.
+
+`DeckRideBench` the same day, two rounds each, before and after: a ride to the Exchange after
+the dock's quiet half second (`mode=arrive`, the slices done) is unchanged, its worst frame 5 to
+9 ms; the cold tour's `stock>hold`, which rides in before any slice has run and so bakes whole in
+the first draw, went from 60 and 93 ms worst at the median to 91 and 141 at system 0. On the big
+worlds that ride should be cheaper than it was, by the bake times above (not benched).

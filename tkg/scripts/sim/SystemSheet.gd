@@ -23,7 +23,7 @@ func _ready() -> void:
 			sweep = s.substr(6)
 	if sweep == "":
 		DirAccess.make_dir_recursive_absolute(out)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var want := {"red": null, "ordinary": null, "blue": null, "station": null, "nebula": null, "pulsar": null, "core": null}
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw

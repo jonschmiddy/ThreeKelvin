@@ -47,7 +47,7 @@ func _run() -> void:
 	CometPath._force = 1
 	await _tree.process_frame
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n := _comet_system()
 	if n == null:
 		print("  scienceshot: FAIL no system with a comet")

@@ -9,11 +9,11 @@ const CELL := Vector2(7, 9)
 const GAP := 1
 
 ## Bonus cells are white: no manufacturer accent is near it, and a teal ring collided with
-## Cygnet and Calyx.
+## Heskard and Vitrene.
 ## Why: docs/why/AttrBlock.md#gain-colour
 const GAIN := Color("#ffffff")
 
-## A loss is an unlit cell with a red slash, since a red fill matches Redline's accent
+## A loss is an unlit cell with a red slash, since a red fill matches Rasken's accent
 ## #e24b4a.
 ## Why: docs/why/AttrBlock.md#loss-cell
 const LOSS := UITheme.LEAVE

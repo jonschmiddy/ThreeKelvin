@@ -172,9 +172,9 @@ Above `const READOUT_W := 150.0`:
 How wide a module readout is in the installed list.
 
 WIDER THAN A CARD, deliberately. At a card's 112 the longest manufacturer line
-wrapped to two rows on Korvan parts and one on unbranded ones, so the boxes
+wrapped to two rows on Graevor parts and one on unbranded ones, so the boxes
 were the same width and different HEIGHTS — which is the same raggedness
-moved to the other axis. 150 fits "KORVAN HEAVY WORKS" on one line.
+moved to the other axis. 150 fits "GRAEVOR HEAVY WORKS" on one line.
 ```
 
 Above `const NUDGE := 7.0`:
@@ -321,7 +321,7 @@ moment of the bob and then swung up to twice BOB away from it; and
 `_fit_half` let a ship and its guns that filled the 150-row window to the
 row stay full size, so the swing carried a gun past the window's edge.
 
-Found by GunClipTest with Probate's new guns (Dec 4): the Pry Jaws on both of
+Found by GunClipTest with Orvaken's new guns (Dec 4): the Pry Jaws on both of
 the light's mounts stand 149 rows tall, the Scrap Driver on the medium's
 148, and the gun on the top or the belly mount stood half a pixel to two
 past the window, depending on the frame. Now the box is read with the bob
@@ -568,7 +568,7 @@ shows the same; `right` aligns them to the right, as this screen's corner does;
 The inline form was one amber line of names, which wrapped mid-name in the
 cutaway's panel ("DEEP / TANKS"). Jon picked B on Dec 6 (the stills are in
 `tk-scratch/decide-dec6/q2`): one row a perk, the name left in amber and its
-source right in muted ink, "KORVAN HULL" for the frame's own, "B TIER", "A TIER"
+source right in muted ink, "GRAEVOR HULL" for the frame's own, "B TIER", "A TIER"
 or "S TIER" for a grade's, "THIS HULL" on an unbranded frame. The words come from
 `Widgets.perk_row` and `Widgets.perk_source`, the same the sale panel's COMES WITH
 IT rows use, so the two panels cannot disagree. What each perk does stays on the
@@ -578,7 +578,7 @@ is unchanged.
 
 Dec 7: the row of set chips above the perks went with the set bonuses (Jon:
 too complicated). Each manufacturer's bonus is now a perk of its hull (Hold
-Fire, Meltdown, Hoard), so it is one of the rows here, from KORVAN HULL and
+Fire, Meltdown, Hoard), so it is one of the rows here, from GRAEVOR HULL and
 the like, and the corner holds only what the hull carries.
 
 Dec 7, later: Jon asked for the sentence after all ("Can we put a small
@@ -586,7 +586,7 @@ description of the perk underneath its name in that view?"). Under each row,
 `_perk_rule` puts the perk's text (`DB.hull_perks[pid].text`) in small CHILL
 ink, wrapped to the panel at the rows' own pitch; the name row is as it was,
 and the sale panel (`Widgets.perk_row` alone) and the refit corner are
-unchanged. The heavy's room is the cost C was turned down for: a Probate heavy
+unchanged. The heavy's room is the cost C was turned down for: a Orvaken heavy
 at grade S (six by five hold, four perks) is the worst case, and in LOCAL's
 491 px it fits all four rules only with no air between the blocks. So
 `CutawayView._fit_gaps` counts each rule's wrapped lines itself (a wrapping

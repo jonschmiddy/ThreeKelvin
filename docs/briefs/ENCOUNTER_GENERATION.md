@@ -175,8 +175,8 @@ Suggested starting set, each mapping to a reward class:
 
 **The variety comes from voice, and your setting is unusually well suited to
 it.** `lore.md` §5 rules in-world paperwork primary sources with no narrator, so the
-same mechanical option reads completely differently as a Probate filing, a
-Redline scrawl, and a Verity warranty notice. One archetype × seven
+same mechanical option reads completely differently as a Orvaken filing, a
+Rasken scrawl, and a Elitaris warranty notice. One archetype × seven
 manufacturers × a register each is a lot of apparent content for one mechanic —
 and it makes manufacturer identity do work it currently does not.
 

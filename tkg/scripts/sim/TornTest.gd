@@ -83,7 +83,7 @@ func _run() -> void:
 
 func _start(seed_v: int, kind: int) -> void:
 	Rng.forced = seed_v
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Run.galaxy_kind = kind
 	Run.galaxy = GalaxyGen.roll(kind)
 	Run.map = MapGen.generate(Run.MAP_CANVAS)

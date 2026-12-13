@@ -16,7 +16,7 @@ func _run() -> void:
 		if a.begins_with("secs="):
 			secs = float(a.substr(5))
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.CORE:
 			Run.at = n.index

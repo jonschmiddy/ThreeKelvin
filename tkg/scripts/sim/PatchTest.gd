@@ -1,6 +1,6 @@
 extends Node
 
-## Probate patching (Jon's mock, Dec 1): the one rule, the 3/4 cap, spots that follow hull points,
+## Orvaken patching (Jon's mock, Dec 1): the one rule, the 3/4 cap, spots that follow hull points,
 ## where they land, the save, the pilots, and the clicks: the cutaway patches, LOCAL never does.
 ## Used runs. Why: docs/why/PatchLayer.md#the-layer
 
@@ -32,8 +32,8 @@ func _run() -> void:
 	_tree.quit(h.code())
 
 
-## A Probate medium a few jumps in, hurt to `hp`, with `scrap`.
-func _used(hp: int, scrap: int, manufacturer: StringName = &"probate") -> void:
+## A Orvaken medium a few jumps in, hurt to `hp`, with `scrap`.
+func _used(hp: int, scrap: int, manufacturer: StringName = &"orvaken") -> void:
 	Run.start_new_run(manufacturer, int(HullData.Weight.MEDIUM))
 	for i in 3:
 		for n in Run.in_range():
@@ -75,15 +75,15 @@ func _spots_follow_hull() -> void:
 	Run.hp = mx - 50
 	h._ok("new damage keeps the old spots where they were", str(Run.spots().map(
 		func(p: PatchSpot) -> Vector2i: return p.at).slice(0, 7)) == str(before.slice(0, 7)) and _open() == 10)
-	_used(1, 40, &"korvan")
+	_used(1, 40, &"graevor")
 	Run.hp = Run.max_hp() - 30
-	h._ok("a Korvan hull has no spots", Run.spots().is_empty())
+	h._ok("a Graevor hull has no spots", Run.spots().is_empty())
 
 
 func _placement() -> void:
 	print("where spots land")
 	for w in [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]:
-		Run.start_new_run(&"probate", int(w))
+		Run.start_new_run(&"orvaken", int(w))
 		Run.hp = 6
 		var img := Run.hull.sprite.get_image()
 		if img.is_compressed():
@@ -109,11 +109,11 @@ func _placement() -> void:
 			good], spots.size() >= 5 and good == spots.size())
 	# a replay lands them the same
 	Rng.forced = 4747
-	Run.start_new_run(&"probate", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"orvaken", int(HullData.Weight.MEDIUM))
 	Run.hp = 20
 	var a := str(Run.spots().map(func(p: PatchSpot) -> Vector2i: return p.at))
 	Rng.forced = 4747
-	Run.start_new_run(&"probate", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"orvaken", int(HullData.Weight.MEDIUM))
 	Run.hp = 20
 	h._ok("the same seed puts them in the same places", a == str(Run.spots().map(
 		func(p: PatchSpot) -> Vector2i: return p.at)))
@@ -157,9 +157,9 @@ func _rule() -> void:
 	Run.heal(Run.max_hp())
 	h._ok("a full station repair closes every open spot and keeps %d plates" % plates,
 		_open() == 0 and _plated() == plates and plates > 0)
-	_used(1, 40, &"korvan")
+	_used(1, 40, &"graevor")
 	Run.hp = 10
-	h._ok("a Korvan hull never patches", Run.patchable() == null)
+	h._ok("a Graevor hull never patches", Run.patchable() == null)
 
 
 ## A patch takes its 5 from the hold's piles, small ones before big (Jon, Dec 2): scrap is piles now.
@@ -198,7 +198,7 @@ func _new_hull() -> void:
 	_used(20, 40)
 	Run.patch(Run.patchable())
 	var was := Run.spots().size()
-	var other := DB.hull_for(&"probate", HullData.Weight.LIGHT) as HullData
+	var other := DB.hull_for(&"orvaken", HullData.Weight.LIGHT) as HullData
 	Run.transfer_to_hull(other)
 	h._ok("a new hull starts clean (its own spots for its own hull points)",
 		_plated() == 0 and _open() == (Run.max_hp() - Run.hp) / 5)
@@ -312,7 +312,7 @@ func _cutaway_clicks() -> void:
 		await _tree.process_frame
 		t += 1
 	h._ok("the welds finish (%d frames)" % t, not layer.busy() and SectorScreen.shown_hull == -1)
-	# each plate's thud and torch, once a patch (Jon, Dec 8). Why: docs/why/Audio.md#probate-sounds
+	# each plate's thud and torch, once a patch (Jon, Dec 8). Why: docs/why/Audio.md#orvaken-sounds
 	var welds := Audio.tape.filter(func(r: Array) -> bool: return StringName(r[6]) == Audio.PATCH_SFX).size()
 	h._ok("each patch plays its weld once (%d for 2)" % welds, welds == 2)
 	Audio.taping = false
@@ -366,7 +366,7 @@ func _local_clicks() -> void:
 			layer = c
 	h._ok("LOCAL's ship has the layer, not live", layer != null and not layer.live)
 	h._ok("its spots are drawn", layer != null and layer._over != null)
-	h._ok("the hull bar shows the 3/4 line on Probate", Router.hud._hull.station_mark > 0.7)
+	h._ok("the hull bar shows the 3/4 line on Orvaken", Router.hud._hull.station_mark > 0.7)
 	if layer == null:
 		return
 	var s := Run.open_spots()[0]
@@ -380,11 +380,11 @@ func _local_clicks() -> void:
 	if sec._cutaway != null:
 		sec._cutaway.close_now()
 	await Harness.frames(_tree, 4)
-	_used(12, 40, &"korvan")
+	_used(12, 40, &"graevor")
 	Router.show_local()
 	await Harness.frames(_tree, 20)
 	Router.hud.refresh()
-	h._ok("a Korvan hull bar has no 3/4 line", Router.hud._hull.station_mark < 0.0)
+	h._ok("a Graevor hull bar has no 3/4 line", Router.hud._hull.station_mark < 0.0)
 
 
 func _in_mounts(cut: CutawayView, layer: PatchLayer, s: PatchSpot) -> Vector2:

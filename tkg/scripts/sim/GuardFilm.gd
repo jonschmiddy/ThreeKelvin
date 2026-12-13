@@ -36,7 +36,7 @@ func _run() -> void:
 		FaunaGuard.enabled = false
 	FaunaHitFx.force_kind = int(Harness.arg("kind", "-1"))
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for n: MapGen.MapNode in Run.map:
 		if n.type != MapGen.NodeType.STATION and n.type != MapGen.NodeType.START \
 				and String(SkyWeatherS.sky_of_node(n)) == "calm":

@@ -38,7 +38,7 @@ func _run() -> void:
 	await _tree.process_frame
 	ZoomLadder.force = 1
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	StarchartScreen._primed_for = Run.galaxy_seed
 	if "at=nebula" in OS.get_cmdline_user_args():
 		for n: MapGen.MapNode in Run.map:

@@ -10,12 +10,12 @@ were neutral size-and-tier frames; see the rulings table in CLAUDE.md, which
 records why and what it costs.
 
 The short version: `attributes-and-checks.md` §1.5 assigns an attribute
-signature to each manufacturer — Korvan thermal and slow, Redline evasive and
+signature to each manufacturer — Graevor thermal and slow, Rasken evasive and
 fragile — and every one of those is a property of a CHASSIS, not of a module
 you bolt onto it. The doc could not be implemented while hulls were anonymous.
 
-Empty means unbranded salvage: the three plain frames a derelict can still
-offer, which belong to nobody and count toward no set.
+No hull is empty since Dec 9, when the three plain frames went (Jon: "The only
+ships you can get should be manufacturers"). Empty still means unbranded for a part.
 ```
 
 ## Reactor level
@@ -71,7 +71,7 @@ dodge and heat. So the chassis carries their baseline and modules adjust it,
 which keeps all six attributes working the same way instead of making these
 two the odd pair that comes only from cargo.
 
-Signed on purpose: Solari runs negative on stealth, because a ship that hot
+Signed on purpose: Pyrath runs negative on stealth, because a ship that hot
 cannot hide, and that is a real cost of flying one.
 ```
 

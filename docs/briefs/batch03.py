@@ -19,7 +19,7 @@ opt(id="the_braid", label="The braid", tags="salvage", group=None, weight=7,
 opt(id="refinery_still_lit", label="Refinery, still lit", tags="salvage", group="refinery", weight=8,
  gate="regions: TERRITORY, COSMOPOLITAN · min_development SETTLEMENT",
  teaser="An automated refinery, running with nobody aboard.",
- full="Cygnet built it, staffed it, and pulled the staff out four years ago when the seam under it stopped paying. Nobody told the refinery. It is still drawing on the seam, still cracking what it draws, and still stacking the output in a yard nobody has emptied since.\n\nThe yard is four years deep. The cracking towers are at operating temperature and the operating temperature is not survivable, which is why the yard is still full.",
+ full="Heskard built it, staffed it, and pulled the staff out four years ago when the seam under it stopped paying. Nobody told the refinery. It is still drawing on the seam, still cracking what it draws, and still stacking the output in a yard nobody has emptied since.\n\nThe yard is four years deep. The cracking towers are at operating temperature and the operating temperature is not survivable, which is why the yard is still full.",
  choices=[
   dict(label="Go in for the yard", check=("thermal",5), bands=dict(
    MET=("You work the yard in three passes with the vents wide and never once go amber. Four years of output, and you take what fits.", {"exotic":2,"credits":60}),
@@ -79,7 +79,7 @@ opt(id="the_queue", label="The queue", tags="contract", group="berth2", weight=8
 opt(id="cold_labour", label="Cold labour", tags="contract", group=None, weight=8,
  gate="regions: LAWLESS, TERRITORY · min_danger 2",
  teaser="A breaker's crew wants to test a cutter on a live hull.",
- full="Redline yard, or something wearing the colours. They have a new cutting head and no confidence in it, and they would rather learn what it does wrong on somebody else's plating than on the hull they are contracted to take apart next week.\n\nThey are offering money to put your flank against it for an hour. They are very clear that they do not know what it will do.",
+ full="Rasken yard, or something wearing the colours. They have a new cutting head and no confidence in it, and they would rather learn what it does wrong on somebody else's plating than on the hull they are contracted to take apart next week.\n\nThey are offering money to put your flank against it for an hour. They are very clear that they do not know what it will do.",
  choices=[
   dict(label="Give them the flank", check=("hull",5), bands=dict(
    MET=("The head works exactly as advertised and your plating takes it without complaint. They pay, and they pay well, because now they know.", {"credits":95}),
@@ -92,7 +92,7 @@ opt(id="cold_labour", label="Cold labour", tags="contract", group=None, weight=8
 opt(id="quarantine_flag", label="Quarantine flag", tags="signal", group=None, weight=7,
  gate="regions: TERRITORY, COSMOPOLITAN · min_security 3",
  teaser="A station under a flag that may not be real.",
- full="Calyx put a biological flag on this station eight days ago and nobody has been in or out since. The flag is real in the sense that it was properly filed. Whether there is anything behind it is a different question, and the two ships already sitting off it at a polite distance are asking it too.\n\nInside is a full station's worth of stock that nobody is currently allowed to buy.",
+ full="Vitrene put a biological flag on this station eight days ago and nobody has been in or out since. The flag is real in the sense that it was properly filed. Whether there is anything behind it is a different question, and the two ships already sitting off it at a polite distance are asking it too.\n\nInside is a full station's worth of stock that nobody is currently allowed to buy.",
  choices=[
   dict(label="Read the flag", check=("sensors",5), bands=dict(
    MET=("The filing is eight days old, the atmosphere reads clean, and the hull temperature says nobody has run a decontamination cycle in any of it. There is no outbreak. There is a stock dispute wearing one.", {"credits":75,"module":1}),
@@ -117,11 +117,11 @@ opt(id="counterweight", label="Counterweight", tags="salvage", group=None, weigh
 opt(id="the_auction", label="The auction", tags="contract", group="berth2", weight=7,
  gate="regions: COSMOPOLITAN · needs_berth",
  teaser="A sealed lot, sold unseen, going cheap.",
- full="Probate are clearing an intestate hold and the terms are the terms: the lot is sealed, the manifest is sealed, and the buyer takes it as it lies. Two of the three previous lots went for less than the filing fee. The third went for considerably more than that and the man who bought it has not been seen since, in the good way.\n\nBidding closes in an hour and there are four of you.",
+ full="Orvaken are clearing an intestate hold and the terms are the terms: the lot is sealed, the manifest is sealed, and the buyer takes it as it lies. Two of the three previous lots went for less than the filing fee. The third went for considerably more than that and the man who bought it has not been seen since, in the good way.\n\nBidding closes in an hour and there are four of you.",
  choices=[
   dict(label="Bid on it", gate_credits=70, flat="Seventy credits and a seal broken in your own hold, forty minutes later, with nobody watching in case it is embarrassing.", gain={"credits":-70,"module":1,"exotic":1}),
   dict(label="Read the room instead", check=("sensors",4), bands=dict(
-   MET=("You do not bid. You watch who does, and what the Probate clerk's face does when the third bidder names a number. Afterwards you know exactly which of the four lots next week is worth having.", {"credits":40}),
+   MET=("You do not bid. You watch who does, and what the Orvaken clerk's face does when the third bidder names a number. Afterwards you know exactly which of the four lots next week is worth having.", {"credits":40}),
    CLEAN=("You learn something about two of the bidders that will be worth knowing later.", {"credits":20}),
    PARTIAL=("You learn that everyone here is better at this than you are.", {}),
    BOTCHED=("You misread a nod as a bid and win a lot you did not want, at a price you did not choose.", {"credits":-70,"exotic":1}))),

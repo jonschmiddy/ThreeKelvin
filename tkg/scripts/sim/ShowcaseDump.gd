@@ -28,7 +28,7 @@ func _run() -> void:
 		if not only.is_empty() and not only.has(kind):
 			continue
 		Rng.forced = 4242
-		Run.start_new_run(&"korvan", 1)
+		Run.start_new_run(&"graevor", 1)
 		var natural: int = Run.galaxy_kind
 		if Run.galaxy_kind != kind:
 			Run.galaxy_kind = kind

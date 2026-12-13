@@ -29,7 +29,7 @@ func _run() -> void:
 	_tree = get_tree()
 	await Harness.frames(_tree, 2)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 	_ladder()
@@ -180,7 +180,7 @@ func _core_boss() -> void:
 	_ok("ENGAGE at the core fights the core boss (%s)" % (cb.enemies[0].template.name if cb != null and not cb.enemies.is_empty() else "no fight"),
 		cb != null and not cb.enemies.is_empty() and cb.enemies[0].template.id == DB.core_boss().id)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.at = was if was < Run.map.size() else Run.at
 	Router.show_local()
 	await Harness.frames(_tree, 40)
@@ -431,7 +431,7 @@ func _screens() -> void:
 				Router.start_combat(DB.enemies[&"cutter"], [], false, false)
 		await Harness.frames(_tree, 60)
 		await _fit_every_jump(which)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 	# the badge drawn at its tallest (FULL) inside the line's room, so what keeps off it keeps off the badge
@@ -536,7 +536,7 @@ func _arrivals() -> void:
 	Hints.forced = false
 	Hints.reset()
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 	_ok("a new run has seen no arrival (custodian_seen %d)" % Run.custodian_seen, Run.custodian_seen == 0 and Run.jumps == 0)
@@ -580,7 +580,7 @@ func _arrivals() -> void:
 ## screen with the line up does.
 func _real_jump() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.jumps = 15
 	Run.custodian_seen = 15
 	Router.show_starchart()
@@ -615,7 +615,7 @@ func _real_jump() -> void:
 ## stop and the line to finish fading in.
 func _animated_jump() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.jumps = 19
 	Run.custodian_seen = 19
 	Router.show_local()
@@ -654,7 +654,7 @@ func _animated_jump() -> void:
 ## A skip on the first frame commits while the old line fades, still holding jump 15's eye.
 func _skipped_jump() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.jumps = 15
 	Run.custodian_seen = 15
 	Router.show_local()
@@ -712,7 +712,7 @@ func _move_to(p: Vector2) -> void:
 
 func _hover_and_mouse() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 	var g := _goal()
@@ -1024,7 +1024,7 @@ func _coop_words() -> void:
 ## On screen, through the real goal line: the count rising under you.
 func _coop() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 	var b := _badge()

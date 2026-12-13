@@ -15,7 +15,7 @@ func run(tree: SceneTree) -> void:
 	Hints.set_process(false)
 	Hints.set_tutorial(true)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Hints.reset()
 	_ok("the hints' file is the harness's own (%s), not the player's" % Hints.store_path(),
 		Hints.store_path() != DisplaySettings.PATH)
@@ -310,7 +310,7 @@ func _map(n: MapGen.MapNode) -> void:
 		if facts < 0 and k is HBoxContainer and k.get_child_count() > 0 and k.get_child(0) is Label \
 				and (k.get_child(0) as Label).text == "CLASS":
 			facts = i
-	_ok("the events stand above the star's facts (events at %d, CLASS at %d)" % [ev, facts], ev >= 0 and facts > ev)
+	_ok("the star's facts stand above the events (CLASS at %d, events at %d)" % [facts, ev], facts >= 0 and ev > facts)
 	var first: Array[Variant] = map.panel.first_open_card()
 	_ok("an open event card to point at", not first.is_empty())
 	await _stall(6.3)
