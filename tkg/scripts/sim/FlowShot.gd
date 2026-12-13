@@ -19,7 +19,7 @@ func _ready() -> void:
 			get_tree().quit()
 			return
 	DirAccess.make_dir_recursive_absolute(out)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_sector()
 	await _shot("1_start", 40)
 	var to := -1
@@ -58,7 +58,7 @@ func _ready() -> void:
 ## Why: docs/why/FlowShot.md#orbit-clip
 func _orbit_clip(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	var ws: Array[int] = []
 	for m: MapGen.MapNode in Run.map:

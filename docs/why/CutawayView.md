@@ -101,7 +101,7 @@ Above `func _exhaust_lanes(ink: Rect2, rs: Rect2) -> Array[Rect2]:`:
 
 ```text
 NOTHING LIFTS OUT OVER THE FLAME (Jon, Nov 19, "Can you fix that?"): with his new
-Korvan points, the medium's rear mid-height system mount at S lifted its HULL
+Graevor points, the medium's rear mid-height system mount at S lifted its HULL
 PLATING straight back past the stern, onto the exhaust between the two nozzles,
 its last letter in the flame's dither. The layout only knew the hull's pixels,
 the room, and what it had placed; the coded flame is drawn on its own layer
@@ -177,7 +177,7 @@ That way all the sections get more space. Way more space to breathe." and
   ...") use the same spot and win over it while they last.
 - THE NAME is FS_HEAD, twice the panel's FS_BODY, and the pencil's mark
   is as tall as its capitals, ten pixels redrawn at that size
-  (`NameEdit.follow`), its box 34x22 to hit. The widest hull name, MEDIUM FRAME, is 125 px of the panel's 260.
+  (`NameEdit.follow`), its box 34x22 to hit. The widest hull name, MOONRUNNER, is 119 px of the panel's 260.
   A name of your own can be 24 letters (`ShipScreen.NAME_MAX`), wider than
   the panel at this size: `_fit_name` sizes the name to what the rest of the
   panel leaves beside the pencil and cuts it with dots, so the name never
@@ -197,8 +197,8 @@ sections?" and shown three ideas, picked B: "panel shrinks to fit: tight 14 px
 gaps, and the panel ends right under DONE"). The gaps share the spare height
 up to `GAP_CAP` (14 px) each and `_panel_h` makes the panel no taller than
 what it holds, so below DONE is the sky. In the game's type at LOCAL's 491 px:
-Korvan light C 14 px gaps and a 331 px panel, medium C 14 and 371, the fullest
-(Probate's heavy S, a malfunction lodged) 11 px and the view's full height, as
+Graevor light C 14 px gaps and a 331 px panel, medium C 14 and 371, the fullest
+(Orvaken's heavy S, a malfunction lodged) 11 px and the view's full height, as
 before. The two he passed on: A, the sections growing (taller gauge rows, perk
 rows further apart), still left 29 px gaps on a light; C, the hold's cells at
 60 px, only fits a light's four columns.
@@ -265,7 +265,7 @@ stands EDGE off the foot (and EDGE off the picture's outline); her top corners o
 by the yard's drones and the ships' names behind the cutaway, so a bottom
 corner is the one she gets.
 
-Nov 17, feat/korvan-zero: Korvan's new light with its full-size guns and the
+Nov 17, feat/graevor-zero: Graevor's new light with its full-size guns and the
 yard's stands under it laid out 539x350 at 2x on the station (main's hull:
 635x310). Centred in the 475 px room, that left 62 px above and below; she
 needs 80, so no corner was clear and the cutaway hint came as a card
@@ -274,7 +274,7 @@ up 11 px keeps it whole inside the room and gives her the bottom corners.
 A picture too tall to leave the band stays as high as the room allows.
 
 Nov 18: the band is her box, an EDGE under it and an EDGE over it. With one
-EDGE only, windowed stills of her line over medium and heavy Korvan on a yard had
+EDGE only, windowed stills of her line over medium and heavy Graevor on a yard had
 the outline she draws round the picture ending on the very row her box began
 (453 and 453): nothing overlapped, but the two touched. 6 px apart now.
 ```
@@ -331,7 +331,7 @@ gone; its height went back into the gaps. Jon was shown two stacks and
 picked B ("the emblem on the cards is tuff"): ship select's (24x34 backs, the
 emblem, 41 px), without its own "N CARDS" line (`DeckStack.count` off), as the
 lines beside it count them; A was the `small` look. At LOCAL's 491 px the
-fullest panel (Probate's heavy S fitted, a malfunction lodged) keeps 11 px
+fullest panel (Orvaken's heavy S fitted, a malfunction lodged) keeps 11 px
 gaps with it, every perk row shown. DONE
 stands alone at the panel's foot. The count is
 the mounts line's "N CARDS", the deck a fight deals from (`DeckBuilder.build`:

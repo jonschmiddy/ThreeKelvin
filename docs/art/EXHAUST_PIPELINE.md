@@ -167,7 +167,7 @@ wrong alphabetically).
 **Nothing in it is written for one manufacturer.** The hull folder, the roster, the slot
 counts and the seed positions are all read from the repo when the page is built:
 `WEIGHT_BASE` sets a count, `TIER_DELTA` adds at A and S, and the manufacturer itself
-changes it again — Probate trades a weapon for a utility. A page built by hand
+changes it again — Orvaken trades a weapon for a utility. A page built by hand
 against one manufacturer's numbers is quietly wrong for the next.
 
 Mounts seed from `HULL_LINES` run through the real `mounts_along()`, so a manufacturer
@@ -175,7 +175,7 @@ whose lines are measured opens on the status quo; one with art but no lines gets
 an even spread, which is something to drag rather than nothing.
 
 **Hulls need clearance or the plume is cut off.** `ShipView._paste()` drops a
-negative offset, so a bare hull cannot show a thruster at all. Every Korvan hull
+negative offset, so a bare hull cannot show a thruster at all. Every Graevor hull
 carries 76px on the left — the widest exhaust frame in the library — added by
 `scratch/pad_hulls.py`-style padding, with the bare originals kept in
 `hulls/<manufacturer>/bare/`. Width only: the screens budget hull HEIGHT at 120, and a

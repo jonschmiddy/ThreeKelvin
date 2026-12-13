@@ -22,14 +22,14 @@ func _run() -> void:
 
 func _fresh() -> Combat:
 	h.seed_run(777)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var cb := Combat.new()
 	cb.plan(DB.enemies[&"lancer"], 1)
 	return cb
 
 
 ## A card the player cannot pay for is not playable, so it is greyed and never spent; a Spend
-## card's price is scrap since Dec 3 (it was credits, which only Probate's cards ever cost).
+## card's price is scrap since Dec 3 (it was credits, which only Orvaken's cards ever cost).
 func _scrap_card() -> void:
 	var cb := _fresh()
 	var smelt := CardData.new()
@@ -123,7 +123,7 @@ func _feedback_shared() -> void:
 
 func _two_ships() -> Combat:
 	h.seed_run(777)
-	Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 	Run.hull.dodge = 0.0
 	Run.installed.clear()
 	Run.hp = Run.max_hp()

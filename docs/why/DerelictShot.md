@@ -9,7 +9,7 @@ THE DERELICT HAULER'S SCRAP, photographed for Jon's Phase 10 pick (Oct 29:
 "I don't understand Derelict hauler · SCRAP"):
   godot --path . --windowed --resolution 1920x1080 -- sheet=DerelictShot out=<dir> [seed=4242]
 
-A heavy Korvan at a derelict whose frame is light, as Jeremy met it:
+A heavy Graevor at a derelict whose frame is light, as Jeremy met it:
   1_page      the derelict's page on LOCAL, the claim naming the frame
   2_result    YOU CHOSE, the frame claimed
   3_rail_A    LOCAL's rail with the frame on offer: TAKE IT and SCRAP (as built, pick A)

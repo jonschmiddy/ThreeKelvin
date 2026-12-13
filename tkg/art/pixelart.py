@@ -36,13 +36,13 @@ P = {
     # deep shadow / outline
     "ink": (11, 15, 22),
     "ink2": (16, 22, 31),
-    # korvan brass-olive (weapon housings)
+    # graevor brass-olive (weapon housings)
     "brass_d": (44, 34, 18),
     "brass_s": (74, 58, 32),
     "brass_b": (108, 84, 46),
     "brass_l": (146, 116, 64),
     "brass_h": (188, 154, 92),
-    # cygnet cold blue (drone pods)
+    # heskard cold blue (drone pods)
     "cyg_d": (24, 38, 54),
     "cyg_s": (40, 62, 86),
     "cyg_b": (58, 88, 118),
@@ -246,7 +246,7 @@ def vent_strip(c, x, y, h, heat=0.0):
 
 
 # ------------------------------------------------------------------ modules
-def korvan_ordnance(c, x, y):
+def graevor_ordnance(c, x, y):
     """Mass driver: heavy housing, long barrel overhanging the nose."""
     c.rect(x, y, 34, 20, P["brass_b"])
     c.rect(x, y, 34, 4, P["brass_l"])
@@ -273,7 +273,7 @@ def korvan_ordnance(c, x, y):
     c.set(x + 16, y - 21, P["glass_l"])
 
 
-def korvan_autocannon(c, x, y):
+def graevor_autocannon(c, x, y):
     """Twin rapid-fire barrels — the cold, cheap workhorse."""
     c.rect(x, y, 22, 16, P["brass_b"])
     c.rect(x, y, 22, 3, P["brass_l"])
@@ -286,7 +286,7 @@ def korvan_autocannon(c, x, y):
         c.rect(x + 58, y + k - 1, 5, 6, P["gun_d"])
 
 
-def cygnet_pod(c, x, y):
+def heskard_pod(c, x, y):
     """Drone cradle: thin frame, exposed conduit, antenna."""
     c.rect(x, y, 26, 18, P["cyg_b"])
     c.rect(x, y, 26, 3, P["cyg_l"])
@@ -306,7 +306,7 @@ def cygnet_pod(c, x, y):
 
 
 # --------------------------------------------------------------------- hulls
-def build_hull(weight, heat=0.35, modules=("ordnance", "autocannon", "cygnet")):
+def build_hull(weight, heat=0.35, modules=("ordnance", "autocannon", "heskard")):
     """Top-down hull. Draw the top half, mirror it — guarantees symmetry."""
     spec = {
         "light": dict(w=230, h=120, hw=86, hh=44, vents=2, seams=2),
@@ -361,11 +361,11 @@ def build_hull(weight, heat=0.35, modules=("ordnance", "autocannon", "cygnet")):
     mounts = [(hx + 24, hy - 22), (hx + 62, hy - 20), (hx + hw - 46, hy - 20)]
     for name, (mx, my) in zip(modules, mounts):
         if name == "ordnance":
-            korvan_ordnance(c, mx, my)
+            graevor_ordnance(c, mx, my)
         elif name == "autocannon":
-            korvan_autocannon(c, mx, my + 4)
-        elif name == "cygnet":
-            cygnet_pod(c, mx, my + 2)
+            graevor_autocannon(c, mx, my + 4)
+        elif name == "heskard":
+            heskard_pod(c, mx, my + 2)
 
     c.mirror_y(axis)
 
@@ -859,7 +859,7 @@ def draw_34_hull(c, hx, deck_y, hw, weight, heat=0.35, modules=()):
             deck_ordnance(c, hx + mx, deck_y + my)
         elif name == "autocannon":
             deck_autocannon(c, hx + mx, deck_y + my)
-        elif name == "cygnet":
+        elif name == "heskard":
             deck_pod(c, hx + mx, deck_y + my)
 
     # asymmetric details last — a perfectly regular ship reads dead
@@ -972,11 +972,11 @@ def build_hull_34(weight, heat=0.35):
     hx = 56
     deck_y = spec["h"] // 2 - 6
     mods = {
-        "light": [("autocannon", (18, -28)), ("cygnet", (48, -8))],
-        "medium": [("ordnance", (14, -36)), ("cygnet", (58, -32)),
+        "light": [("autocannon", (18, -28)), ("heskard", (48, -8))],
+        "medium": [("ordnance", (14, -36)), ("heskard", (58, -32)),
                    ("autocannon", (20, -10))],
         "heavy": [("ordnance", (12, -46)), ("autocannon", (62, -44)),
-                  ("ordnance", (18, -16)), ("cygnet", (70, -12))],
+                  ("ordnance", (18, -16)), ("heskard", (70, -12))],
     }[weight]
     draw_34_hull(c, hx, deck_y, spec["hw"], weight, heat, mods)
     return c

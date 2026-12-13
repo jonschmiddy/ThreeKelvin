@@ -761,8 +761,8 @@ Five states you can name, and deliberately NOT one colour per manufacturer.
 
 The manufacturer colours are accents: small highlights on a module sprite, where
 being a few points apart is exactly right. Reused as the identity of a whole
-system they stopped working — redline and calyx are both muted greens within
-a hair of each other, probate and korvan are both browns, and cygnet sits on
+system they stopped working — rasken and vitrene are both muted greens within
+a hair of each other, orvaken and graevor are both browns, and heskard sits on
 top of the unclaimed grey-blue. On a chart of a hundred and fifty icons that
 is not a code, it is noise that looks like a code.
 

@@ -15,7 +15,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if (a as String).begins_with("seed="):
 			Rng.forced = int((a as String).substr(5))
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# to the first ordinary system with a few beacons, through the arrival path
 	for raw in Run.map:
 		var m: MapGen.MapNode = raw

@@ -25,7 +25,7 @@ func _run() -> void:
 	# (the zoom ladder on, as in play: the station's side on LOCAL is the ladder's)
 	ZoomLadder.force = 1
 	Rng.forced = 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		if (raw as MapGen.MapNode).type == MapGen.NodeType.STATION:
 			_st = (raw as MapGen.MapNode).index
@@ -193,7 +193,7 @@ func _moves(right: bool) -> void:
 	# jump's flash where you are moored left
 	var nid := 9
 	var b0: ShipBuild = Net.build_of(2)
-	Net.roster[nid] = {"id": nid, "name": "ORIN", "hull": &"korvan", "ready": true, "order": 9,
+	Net.roster[nid] = {"id": nid, "name": "ORIN", "hull": &"graevor", "ready": true, "order": 9,
 		"build": b0.to_wire() if b0 != null else {}, "at": _st, "docked": false}
 	Sig.party_changed.emit()
 	await _tree.process_frame

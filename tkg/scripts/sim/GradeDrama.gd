@@ -3,9 +3,9 @@ extends Node
 ## Every HullScars idea on the same hulls, C to S, lit at rest, for a side-by-side pick sheet.
 ## Why: docs/why/HullScars.md#hull-scars
 
-const HULLS := ["korvan/hull_light_zero", "korvan/hull_medium_zero", "korvan/hull_heavy_zero",
-	"solari/hull_light_zero", "solari/hull_medium_zero", "solari/hull_heavy_zero",
-	"probate/hull_light_zero", "probate/hull_medium_zero", "probate/hull_heavy_zero"]
+const HULLS := ["graevor/hull_light_zero", "graevor/hull_medium_zero", "graevor/hull_heavy_zero",
+	"pyrath/hull_light_zero", "pyrath/hull_medium_zero", "pyrath/hull_heavy_zero",
+	"orvaken/hull_light_zero", "orvaken/hull_medium_zero", "orvaken/hull_heavy_zero"]
 
 
 func _ready() -> void:
@@ -16,14 +16,14 @@ func _run() -> void:
 	var out := Harness.arg("out", "user://gradedrama")
 	DirAccess.make_dir_recursive_absolute(out)
 	var fails := 0
-	# `ideas=4,5,6` and `only=solari` narrow the sheet
+	# `ideas=4,5,6` and `only=pyrath` narrow the sheet
 	var pick := Harness.arg("ideas")
 	var only := Harness.arg("only")
 	for idea in HullScars.Idea.values():
 		if pick != "" and not str(idea) in pick.split(","):
 			continue
 		HullGrade.drama = idea
-		HullGrade.solari_drama = idea
+		HullGrade.pyrath_drama = idea
 		for key: String in HULLS:
 			if only != "" and not key.begins_with(only):
 				continue
@@ -43,6 +43,6 @@ func _run() -> void:
 				print("  idea %d %s %s: %d off-palette" % [idea, key, "CBAS"[g], extra])
 				HullGrade.lit(img, g, key).save_png("%s/i%d_%s_%d.png" % [out, idea, key.replace("/", "_"), g])
 	HullGrade.drama = HullGrade.DRAMA
-	HullGrade.solari_drama = HullGrade.SOLARI_DRAMA
+	HullGrade.pyrath_drama = HullGrade.PYRATH_DRAMA
 	print("gradedrama: %s" % ("PASS" if fails == 0 else "%d off-palette" % fails))
 	get_tree().quit(0 if fails == 0 else 1)

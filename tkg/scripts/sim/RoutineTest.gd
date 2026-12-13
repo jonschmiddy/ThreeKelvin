@@ -8,7 +8,7 @@ var _fails := 0
 var _logs: Array[String] = []
 
 const SEED := 4242
-## PlayerDeathTest's seed and setup (Korvan medium, a cutter).
+## PlayerDeathTest's seed and setup (Graevor medium, a cutter).
 const DEATH_SEED := 6061
 
 
@@ -57,7 +57,7 @@ func _run() -> void:
 ## A used run: the kit fitted, 9 hull down, some heat.
 func _used(at_seed := SEED, w := HullData.Weight.MEDIUM) -> void:
 	Rng.forced = at_seed
-	Run.start_new_run(&"korvan", int(w))
+	Run.start_new_run(&"graevor", int(w))
 	Run.hp = maxi(1, Run.max_hp() - 9)
 	Run.heat = 5
 	Sig.ship_changed.emit()
@@ -299,7 +299,7 @@ func _opening_turn() -> void:
 		var h2 := cb.hand.size()
 		var add_e := 1 if owned else 0
 		var add_h := 2 if owned else 0
-		# (turn 1 played nothing, so a Korvan hull's Hold Fire pays turn 2: Jon, Dec 7)
+		# (turn 1 played nothing, so a Graevor hull's Hold Fire pays turn 2: Jon, Dec 7)
 		var quiet := Combat.HOLD_FIRE if Run.hull.has_perk(&"hold_fire") else 0
 		_ok("%s: turn 1 energy %d of %d, hand %d of %d; turn 2 energy %d, hand %d" % [
 			"WARM START and FIRST LOOK" if owned else "without them", e1, Run.reactor(), h1,
@@ -332,23 +332,23 @@ func _cold_open() -> void:
 
 
 func _patch_crew() -> void:
-	# [owned, three Calyx parts, how far down, what it mends]: Calyx's three mends nothing since the
+	# [owned, three Vitrene parts, how far down, what it mends]: Vitrene's three mends nothing since the
 	# set bonuses went (Jon, Dec 7)
 	for row in [[true, false, 10, 3], [true, false, 1, 1], [false, false, 10, 0],
 			[true, true, 10, 3], [false, true, 10, 0]]:
 		_used()
 		_own([&"patch_crew"] if row[0] else [])
 		if row[1]:
-			Run.hull.manufacturer = &"calyx"
+			Run.hull.manufacturer = &"vitrene"
 			for i in 2:
-				Run.installed[i].manufacturer = &"calyx"
+				Run.installed[i].manufacturer = &"vitrene"
 		Run.hp = Run.max_hp() - row[2]
 		var hp0 := Run.hp
 		var cb := _fight()
 		cb.begin(null)
 		cb._victory()
 		_ok("a fight won, %s%s, %d down: +%d" % ["PATCH CREW" if row[0] else "no PATCH CREW",
-			" and Calyx's three" if row[1] else "", row[2], Run.hp - hp0],
+			" and Vitrene's three" if row[1] else "", row[2], Run.hp - hp0],
 			Run.hp - hp0 == row[3] and Run.hp <= Run.max_hp())
 	_used()
 	_own([&"patch_crew"])
@@ -379,7 +379,7 @@ func _patch_crew() -> void:
 func _black_box() -> void:
 	# Enemy fire, as PlayerDeathTest aims it.
 	Rng.forced = DEATH_SEED
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.hull.dodge = 0.0
 	Run.installed.clear()
 	_own([&"black_box"])
@@ -405,7 +405,7 @@ func _black_box() -> void:
 
 	# Without it the same hit kills: the control.
 	Rng.forced = DEATH_SEED
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.hull.dodge = 0.0
 	Run.installed.clear()
 	var c0 := _fight()
@@ -419,7 +419,7 @@ func _black_box() -> void:
 
 	# An event's toll is not the fight's: it still kills.
 	Rng.forced = DEATH_SEED
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_own([&"black_box"])
 	Run.hp = 3
 	Run.take_hull_damage(10, "An event's toll.")
@@ -428,7 +428,7 @@ func _black_box() -> void:
 	# Overheat and junk are the fight's own damage: the box holds for each.
 	for what in ["overheat", "junk"]:
 		Rng.forced = DEATH_SEED
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		_own([&"black_box"])
 		var c2 := _fight()
 		c2.begin(null)
@@ -458,7 +458,7 @@ func _black_box_on_screen() -> void:
 	for animated in [true]:
 		Router.animate_in_harness = animated
 		Rng.forced = DEATH_SEED
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		Run.hull.dodge = 0.0
 		_own([&"black_box"])
 		var idx := -1
@@ -514,7 +514,7 @@ func _swap() -> void:
 	_used()
 	_own(_all())
 	Run.hp = Run.max_hp()
-	var heavy := DB.at_tier(DB.hull_for(&"korvan", HullData.Weight.HEAVY), 0)
+	var heavy := DB.at_tier(DB.hull_for(&"graevor", HullData.Weight.HEAVY), 0)
 	var hp0 := Run.hp
 	var mine := Run.hull
 	_ok("all twelve owned", Run.owned_routines().size() == 12)
@@ -560,7 +560,7 @@ func _swap() -> void:
 	# A new run clears it all.
 	Run.black_box_spent = true
 	Rng.forced = SEED
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_ok("a new run clears it: %d owned, owned %s, box spent %s, board %d, hull %d/%d"
 		% [Run.owned_routines().size(), str(Array(Run.board_owned)), Run.black_box_spent,
 			Run.board.size(), Run.hp, Run.max_hp()],
@@ -593,7 +593,7 @@ func _new_run_order() -> void:
 			seen["worst"] = "%d/%d" % [Run.hp, Run.max_hp()]
 	Sig.resources_changed.connect(look)
 	Rng.forced = SEED + 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Sig.resources_changed.disconnect(look)
 	_ok("a new run after DAMAGE CONTROL never shows more hull than its max (%d times, %s); ends %d/%d with +%d"
 		% [int(seen.over), seen.worst, Run.hp, Run.max_hp(), Run.routine_int(&"max_hull")],
@@ -614,7 +614,7 @@ func _load_order() -> void:
 	var bare := Run.max_hp() - 7
 	SaveGame.save()
 	Rng.forced = SEED + 9
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var seen := {over = 0, worst = ""}
 	var look := func() -> void:
 		if Run.hull != null and Run.hp > Run.max_hp():
@@ -645,5 +645,5 @@ func _sim_hook() -> void:
 	_ok("granted at launch: owned %s, hull %d/%d" % [str(Run.owned_routines()), Run.hp, Run.max_hp()],
 		Run.has_routine(&"damage_control") and Run.has_routine(&"fuel_trim") and Run.hp == Run.max_hp())
 	Rng.forced = SEED
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_ok("and the next run's clear takes them away", Run.owned_routines().is_empty())

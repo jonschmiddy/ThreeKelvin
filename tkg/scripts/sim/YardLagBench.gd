@@ -2,7 +2,7 @@ extends Node
 
 ## The hull pick's first-visit hitches, on the wall clock (Jon, Dec 9: "lags a TON when loading
 ## a new manufacturer the first time"). Manual, not in the gate: times, never asserts.
-## `-- sheet=YardLagBench [laps=2] [settle=1.2] [enter=4] [title=3] [extra=4] [runs=1] [via=title] [wins=korvan,...] [asrelease] [baketime] [grades [parts] [showwait=0]] [out=<json>]` through
+## `-- sheet=YardLagBench [laps=2] [settle=1.2] [enter=4] [title=3] [extra=4] [runs=1] [via=title] [wins=graevor,...] [asrelease] [baketime] [grades [parts] [showwait=0]] [out=<json>]` through
 ## `tools/dev/render.sh`, WITHOUT --fixed-fps (a fixed clock hides the stall). Vsync and the cap off.
 ## Why: docs/tests.md
 
@@ -43,15 +43,15 @@ func _run() -> void:
 	RenderingServer.frame_pre_draw.connect(func() -> void: _mark.pre = Time.get_ticks_usec())
 	print("yardlag: %s; %s (%s); window %s; dev %s" % [BuildInfo.line(), RenderingServer.get_video_adapter_name(),
 		RenderingServer.get_current_rendering_driver_name(), DisplayServer.window_get_size(), DevMode.enabled])
-	# (`wins=korvan,solari`: those wins on the scratch profile's record, so an export opens their successors)
+	# (`wins=graevor,pyrath`: those wins on the scratch profile's record, so an export opens their successors)
 	for m in Harness.arg("wins", "").split(",", false):
 		Run.start_new_run(StringName(m))
 		RunHistory.record(RunHistory.Outcome.WON, "yardlag")
-	# (`extra=4`: four more sets of three bakes, Korvan's and Probate's hulls under other names,
+	# (`extra=4`: four more sets of three bakes, Graevor's and Orvaken's hulls under other names,
 	# standing in for manufacturers not yet drawn: seven open makes twenty-one)
 	for i in int(Harness.arg("extra", "0")):
 		for w: HullData.Weight in [HullData.Weight.HEAVY, HullData.Weight.MEDIUM, HullData.Weight.LIGHT]:
-			var x := DB.hull_for(&"korvan" if i % 2 == 0 else &"probate", w).duplicate() as HullData
+			var x := DB.hull_for(&"graevor" if i % 2 == 0 else &"orvaken", w).duplicate() as HullData
 			x.name += " stand-in %d" % i
 			ChassisSelect.extra.append(x)
 	YardAhead.rooms_off = Harness.arg("rooms") == "0"

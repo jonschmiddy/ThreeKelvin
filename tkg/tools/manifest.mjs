@@ -73,15 +73,15 @@ function vet(mods) {
   }
 }
 
-const MANUFACTURER_ORDER = ['Korvan Heavy Works','Solari Forge','The Probate Combine',
-  'Redline Shipyards','Cygnet Dynamics','Verity Ateliers','Calyx Biosystems','Unbranded'];
-const SHORT = {'Korvan Heavy Works':'Korvan','Solari Forge':'Solari',
-  'The Probate Combine':'Probate','Redline Shipyards':'Redline',
-  'Cygnet Dynamics':'Cygnet','Verity Ateliers':'Verity',
-  'Calyx Biosystems':'Calyx','Unbranded':'Unbranded'};
-const TARGET = {'Korvan Heavy Works':40,'Unbranded':20,'Solari Forge':40,
-  'The Probate Combine':40,'Redline Shipyards':40,'Cygnet Dynamics':40,
-  'Verity Ateliers':40,'Calyx Biosystems':40};
+const MANUFACTURER_ORDER = ['Graevor Heavy Works','Pyrath Foundry','Orvaken Combine',
+  'Rasken Industries','Heskard Dynamics','Elitaris Atelier','Vitrene Biosystems','Unbranded'];
+const SHORT = {'Graevor Heavy Works':'Graevor','Pyrath Foundry':'Pyrath',
+  'Orvaken Combine':'Orvaken','Rasken Industries':'Rasken',
+  'Heskard Dynamics':'Heskard','Elitaris Atelier':'Elitaris',
+  'Vitrene Biosystems':'Vitrene','Unbranded':'Unbranded'};
+const TARGET = {'Graevor Heavy Works':40,'Unbranded':20,'Pyrath Foundry':40,
+  'Orvaken Combine':40,'Rasken Industries':40,'Heskard Dynamics':40,
+  'Elitaris Atelier':40,'Vitrene Biosystems':40};
 // The gauge names as the block prints them. An axis IS a gauge now — THERMAL is
 // one entry that moves both how much heat you hold and how fast you lose it,
 // MANEUVER is one entry that moves dodge and initiative — so there is nothing
@@ -134,7 +134,7 @@ const SCORE = [
   [/Lock on \+(\d+)/, (m) => +m[1]],
   [/Draw (\d+)/, (m) => (+m[1]) * 4],
   [/\+(\d+) energy/, (m) => (+m[1]) * 6],
-  // SCRAP (Probate, Dec 3). A scrap is a third of a credit at the Exchange; a Cut is about one a
+  // SCRAP (Orvaken, Dec 3). A scrap is a third of a credit at the Exchange; a Cut is about one a
   // hit. Judgement, like every weight here: these are read, not tuned.
   [/^Cut$/, () => 1],
   [/Spend (\d+) scrap/, (m) => -(+m[1]) * 0.5],
@@ -451,8 +451,8 @@ const CSS = [
 '  --common:#98a0a8; --uncommon:#4fbf82; --rare:#6a9ad4; --epic:#8b4fd4;',
 '  --legendary:#d99b29; --exotic:#e05fa8; --artifact:#e0402e;',
 '  --contraband:#05070a; --contraband-ink:#b9b3a6;',
-'  --korvan:#8ea6c0; --solari:#d98c3a; --probate:#7f8fa8; --redline:#c9584a;',
-'  --cygnet:#5fb2c4; --verity:#c9b06a; --calyx:#7fbf7a; --unbranded:#6d7f95;',
+'  --graevor:#8ea6c0; --pyrath:#d98c3a; --orvaken:#7f8fa8; --rasken:#c9584a;',
+'  --heskard:#5fb2c4; --elitaris:#c9b06a; --vitrene:#7fbf7a; --unbranded:#6d7f95;',
 '  --cell:11px;',
 '}',
 '*{box-sizing:border-box}',
@@ -574,10 +574,10 @@ const CSS = [
 '.note b{color:var(--ice)}',
 '.note code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ice)}',
 '.swatch{width:4px;height:14px;display:inline-block;flex:0 0 auto}',
-'.m-korvan{background:var(--korvan)} .m-solari{background:var(--solari)}',
-'.m-probate{background:var(--probate)} .m-redline{background:var(--redline)}',
-'.m-cygnet{background:var(--cygnet)} .m-verity{background:var(--verity)}',
-'.m-calyx{background:var(--calyx)} .m-unbranded{background:var(--unbranded)}',
+'.m-graevor{background:var(--graevor)} .m-pyrath{background:var(--pyrath)}',
+'.m-orvaken{background:var(--orvaken)} .m-rasken{background:var(--rasken)}',
+'.m-heskard{background:var(--heskard)} .m-elitaris{background:var(--elitaris)}',
+'.m-vitrene{background:var(--vitrene)} .m-unbranded{background:var(--unbranded)}',
 '.swatch.cells{background:var(--cold)}',
 '.r-common{color:var(--common)} .r-uncommon{color:var(--uncommon)}',
 '.r-rare{color:var(--rare)} .r-epic{color:var(--epic)}',
@@ -663,7 +663,7 @@ auditVerdict,
 + 'teal sitting two steps from Rare’s blue.</p>',
 '<p class="note"><b>Contraband is black, and has no parts yet.</b> It is the one grade that '
 + 'is a fact about who sold you the thing rather than how well it was made, and it comes only '
-+ 'from the Probate Combine, Redline and Cygnet — the scrappers, the hackers and the '
++ 'from Orvaken Combine, Rasken and Heskard — the scrappers, the hackers and the '
 + 'technologists, the three manufacturers with a reason to move something off the manifest. Black is '
 + 'darker than the screen it is drawn on, so a contraband plate has no visible ground at all: '
 + 'only a bone edge, the shape of a part with nothing filled in.</p>',
@@ -705,7 +705,7 @@ auditVerdict,
 '<p class="note"><b>The number beside a card is what it costs</b> — energy on '
 + 'the left, heat on the right in orange. <code>1 | 1°</code> is one energy and '
 + 'one heat; a card with nothing on the right costs no heat at all, which for '
-+ 'Korvan ballistics is most of them.</p>',
++ 'Graevor ballistics is most of them.</p>',
 '<p class="note"><b>Pair</b> on a plate means the part grants <b>two copies of '
 + 'one card</b> rather than two different ones — how a part says <i>this is the '
 + 'only thing I do, and I do it twice</i>. It is right for the parts whose flavour '

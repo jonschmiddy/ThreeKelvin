@@ -628,7 +628,7 @@ func _run() -> void:
 	ZoomLadder.fixed_dt = 1.0 / 60.0
 	# (7, then 4242, until Nov 22: as the tier 0 kinds changed, both became worlds where map -> chart blanks the bar for 1-3 frames; 31337 and 4343 do too, on main as well. `seed=N` tries another.)
 	Rng.forced = Harness.seed_arg(1999)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	StarchartScreen._primed_for = Run.galaxy_seed
 	var sys := Run.at
 	var lay := SystemLayout.of(Run.node_at())

@@ -2,18 +2,18 @@ class_name TarpMark
 extends RefCounted
 
 ## A manufacturer's emblem stencilled in code on a tarp whose art lacks it (Jon, Nov 24: "The Calyx Biosystems
-## logo isn't on these ships"), painted on the cloth as Solari's cross is: the mark colour, shaded by the folds, worn.
+## logo isn't on these ships"), painted on the cloth as Pyrath's cross is: the mark colour, shaded by the folds, worn.
 ## Why: docs/why/TarpMark.md#stencil
 
 ## Each stencilled tarp by its file's stem: (centre x, centre y, px a mark unit, tone x the mark colour[, paint]).
-## The units give Solari's cross's 27, 36 and 45 px; Calyx's light mark sits right of the cloth's old smear.
-## Probate's light was redrawn (Jon's b1, Nov 24) without its mark; its own paint (the old brass) matches the
-## cream drawn on its medium and heavy tarps, whatever Probate's banner colour is (green since Nov 29).
+## The units give Pyrath's cross's 27, 36 and 45 px; Vitrene's light mark sits right of the cloth's old smear.
+## Orvaken's light was redrawn (Jon's b1, Nov 24) without its mark; its own paint (the old brass) matches the
+## cream drawn on its medium and heavy tarps, whatever Orvaken's banner colour is (green since Nov 29).
 const AT := {
-	"calyx_light": [118, 50, 3, 0.65],
-	"calyx_medium": [145, 67, 4, 0.65],
-	"calyx_heavy": [154, 81, 5, 0.65],
-	"probate_light": [89, 53, 3, 1.3, "#b3924e"],
+	"vitrene_light": [118, 50, 3, 0.65],
+	"vitrene_medium": [145, 67, 4, 0.65],
+	"vitrene_heavy": [154, 81, 5, 0.65],
+	"orvaken_light": [89, 53, 3, 1.3, "#b3924e"],
 }
 ## The share of a mark's pixels left bare (inside it, along its edge), and the share half faded after those.
 const WEAR := 0.08

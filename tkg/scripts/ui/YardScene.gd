@@ -261,7 +261,7 @@ func _layer(n: String) -> Control:
 	return c
 
 
-## THE HALL'S AIR (`YardAtmos`, Korvan's depot's kit): what reads the bare hall straight after its picture, the
+## THE HALL'S AIR (`YardAtmos`, Graevor's depot's kit): what reads the bare hall straight after its picture, the
 ## light pass after the back of the floor and before the stands and ships, what the work throws after the front
 ## of the floor, and all of it under the signs, names and drones (`_over`).
 ## Why: docs/why/RoomAtmos.md#shipyards
@@ -362,7 +362,7 @@ func set_ships(mine: ShipView, mine_name: String, sale: ShipView, sale_name: Str
 
 ## Fitted parts are not in the hull picture, so a copy with mounts is photographed for reflections.
 ## Why: docs/why/YardScene.md#module-reflections
-## 140, not 24: Korvan's full-size guns stand up to 133 px past the canvas (docs/why/Database.md#on-ship-guns).
+## 140, not 24: Graevor's full-size guns stand up to 133 px past the canvas (docs/why/Database.md#on-ship-guns).
 const FIT_PAD := 140
 var _fit_vp: Array = [null, null]
 

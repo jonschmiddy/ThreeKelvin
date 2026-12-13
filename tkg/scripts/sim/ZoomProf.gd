@@ -23,7 +23,7 @@ func _ready() -> void:
 			Rng.forced = int(s.substr(5))
 		elif s.begins_with("wev="):
 			wev = s.substr(4)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	if idx >= 0:
 		n = Run.map[idx]

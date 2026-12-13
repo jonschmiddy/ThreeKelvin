@@ -53,7 +53,7 @@ var _undo_move: Dictionary = {}
 var credits: int = 40
 ## Scrap is piles in the hold (`ScrapPile`, Jon, Dec 2), and a fight's goes in as it is won (Dec 4).
 ## Why: docs/why/RunState.md#scrap
-## What a Probate pilot starts with, as one small pile; any other hull starts with none.
+## What a Orvaken pilot starts with, as one small pile; any other hull starts with none.
 const START_SCRAP := 10
 ## THE RUN'S DEALT BOARD (pick 2B): nine routine ids, branch-major, FRAME 0-2,
 ## CORE 3-5, DRIVE 6-8, each branch weakest first (`deal_board`). The same at
@@ -210,7 +210,7 @@ var hulls_bought: int = 0
 var whale_boon: bool = false
 ## Read once at run start and saved, so CONTINUE finds the world it left.
 ## Why: docs/why/RunState.md#unlocked-manufacturers
-var unlocked_manufacturers: Array[StringName] = [&"korvan"]
+var unlocked_manufacturers: Array[StringName] = [&"graevor"]
 
 const MAP_CANVAS := Rect2(60, 50, 900, 430)
 
@@ -250,7 +250,7 @@ func _clamp_hp() -> void:
 	_hull_seen = hull
 	_max_seen = cap
 
-## Empty rolls a manufacturer, so the simulator covers every start and not only Korvan.
+## Empty rolls a manufacturer, so the simulator covers every start and not only Graevor.
 ## Why: docs/why/RunState.md#starting-a-run
 func start_new_run(manufacturer: StringName = &"", w: int = -1) -> void:
 	# The seed first: everything below is drawn from it, and it alone replays a run or
@@ -291,7 +291,7 @@ func start_new_run(manufacturer: StringName = &"", w: int = -1) -> void:
 	old_hull = null
 	_undo_move.clear()
 	credits = 40
-	# After `cargo.clear()`, into the empty hold: one small pile on a Probate hull.
+	# After `cargo.clear()`, into the empty hold: one small pile on a Orvaken hull.
 	store_scrap(start_scrap())
 	patch_spots.clear()
 	patch_serial = 0
@@ -1155,7 +1155,7 @@ func attr_maneuver(bare: bool = false) -> int:
 	# 0.5 on initiative, so half a pip is one whole point of an int field.
 	return maxi(0, int(round(dodge(bare) * 23.0 + initiative(bare) * 0.5 + 1.5)))
 
-## Capacity weighs most and a floor is subtracted, so hulls spread out and only Solari reads 6.
+## Capacity weighs most and a floor is subtracted, so hulls spread out and only Pyrath reads 6.
 ## Why: docs/why/RunState.md#thermal
 const THERMAL_FLOOR := 8.0
 
@@ -1617,20 +1617,20 @@ func merge_piles(from: ScrapPile, onto: ScrapPile) -> bool:
 	Sig.resources_changed.emit()
 	return true
 
-## The pile a new run starts with: 10 on a Probate hull, else none.
+## The pile a new run starts with: 10 on a Orvaken hull, else none.
 func start_scrap() -> int:
-	return START_SCRAP if is_probate() else 0
+	return START_SCRAP if is_orvaken() else 0
 
-## True on a Probate hull: the one that patches with scrap in space (Jon, Dec 1).
-func is_probate() -> bool:
-	return hull != null and hull.manufacturer == &"probate"
+## True on a Orvaken hull: the one that patches with scrap in space (Jon, Dec 1).
+func is_orvaken() -> bool:
+	return hull != null and hull.manufacturer == &"orvaken"
 
 # ---------------------------------------------------------------------- patching
 # Why: docs/why/RunState.md#patching
 
 ## Hull a spot holds, and the scrap a patch costs.
 const PATCH := 5
-## The damage on a Probate hull, open and plated, oldest first. Saved (VERSION 47).
+## The damage on a Orvaken hull, open and plated, oldest first. Saved (VERSION 47).
 var patch_spots: Array[PatchSpot] = []
 ## How many spots this hull has ever opened: a new spot's place is drawn from it.
 var patch_serial: int = 0
@@ -1657,7 +1657,7 @@ func settle_spots() -> void:
 		patch_spots.clear()
 		patch_serial = 0
 		_patch_hull = hull
-	if not is_probate():
+	if not is_orvaken():
 		return
 	var want := maxi(0, (max_hp() - hp) / PATCH)
 	var open: Array[PatchSpot] = patch_spots.filter(func(p: PatchSpot) -> bool: return not p.plated)
@@ -1690,11 +1690,11 @@ func keep_spots(list: Array[PatchSpot], serial: int) -> void:
 	patch_serial = maxi(serial, list.size())
 	_patch_hull = hull
 
-## Why a spot cannot be patched now, or &"" when it can: &"probate", &"fight", &"done",
+## Why a spot cannot be patched now, or &"" when it can: &"orvaken", &"fight", &"done",
 ## &"station" (hull + 5 would pass 3/4), &"scrap" (under 5). The one rule UI and pilots ask.
 func patch_refusal(s: PatchSpot) -> StringName:
-	if not is_probate():
-		return &"probate"
+	if not is_orvaken():
+		return &"orvaken"
 	if Router.in_combat():
 		return &"fight"
 	if s == null or s.plated or not patch_spots.has(s):

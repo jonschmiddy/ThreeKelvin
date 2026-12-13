@@ -11,5 +11,5 @@ Every CLASS of every hull with real art, as PNGs.
 
 Companion to `-- wear`. That one takes a hull apart; this one kits it out,
 and the two compose — a C-class flying wrecked and an S-class flying intact
-are the two ends of what a Korvan medium can look like.
+are the two ends of what a Graevor medium can look like.
 ```

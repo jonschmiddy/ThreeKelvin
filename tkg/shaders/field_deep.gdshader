@@ -153,7 +153,7 @@ float deepFil(vec2 q) {
 
 // a young star at `at` (a block, its cross): 9 the block, 4 the cross, else 0
 float youngStar(vec2 nq, vec2 at, bool cross) {
-	vec2 o = abs(nq - at) / fzSL(NEB_A);
+	vec2 o = abs(nq - at) / (fzSL(NEB_A) * fzM(fzF(BG_F_NEB, NEB_B, NEB_BC)));
 	if (o.x <= 1.0 && o.y <= 1.0) {
 		return 9.0;
 	}
@@ -450,7 +450,8 @@ vec3 deepField(vec2 sp) {
 	// now and then a big near one up front: a face-on spiral, an edge-on split
 	// by its dust, or a giant elliptical
 	if (fgp > 0.0) {
-		vec2 qf = fzAtL(sp, fzF(BG_F_GAL, FG_B, FG_BC), FG_A) / fz_deep + off;
+		float ff = fzF(BG_F_GAL, FG_B, FG_BC);
+		vec2 qf = fzAtL(sp, ff, FG_A) / fz_deep + off;
 		ivec2 n0 = ivec2(floor(qf / FG_CELL));
 		for (int j = -1; j <= 1; j++) {
 			for (int i = -1; i <= 1; i++) {
@@ -465,8 +466,8 @@ vec3 deepField(vec2 sp) {
 				float sz = mix(38.0, 56.0, g.x);
 				// (never under the chart's side panel or its bars: where it stands on
 				// the screen now, faded out as it reaches them; Jon's run 12 hid it there)
-				vec2 at = ((ctr - off) * fz_deep - fz_b - vec2(u_skySeed * 37.0, u_skySeed * 11.0) - fz_p * fz_s) / fzSL(FG_A) + fz_p + u_skyPan * fzF(BG_F_GAL, FG_B, FG_BC);
-				float rs = 1.2 * sz * fz_deep / fzSL(FG_A);
+				vec2 at = (((ctr - off) * fz_deep - fz_b - vec2(u_skySeed * 37.0, u_skySeed * 11.0) - fz_p * fz_s) / fzSL(FG_A) + fz_p + u_skyPan * ff) / fzM(ff);
+				float rs = 1.2 * sz * fz_deep / (fzSL(FG_A) * fzM(ff));
 				float open = (1.0 - smoothstep(150.0, 200.0, at.x + rs)) * smoothstep(-235.0, -195.0, at.y - rs) * (1.0 - smoothstep(195.0, 235.0, at.y + rs));
 				if (open <= 0.02) {
 					continue;
@@ -477,7 +478,8 @@ vec3 deepField(vec2 sp) {
 	}
 	if (best.x < 1.0 && deepVoid(q) > 0.4) {
 		// the farthest: faint red specks, a block each, none in the voids
-		vec4 k = kitStar(fzAtL(sp, fzF(BG_F_GAL, 0.0, 0.0), GAL_A) / fz_deep + off, 2.0 * fzSL(GAL_A) / fz_deep, 23.0, mix(0.025, 0.12, r5.y), 211);
+		float fk = fzF(BG_F_GAL, 0.0, 0.0);
+		vec4 k = kitStar(fzAtL(sp, fk, GAL_A) / fz_deep + off, 2.0 * fzSL(GAL_A) * fzM(fk) / fz_deep, 23.0, mix(0.025, 0.12, r5.y), 211);
 		if (k.x > 0.5) {
 			return vec3(-1.0, k.y, 0.0);
 		}

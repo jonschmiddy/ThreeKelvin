@@ -13,9 +13,11 @@ const CORE_AT := Vector2(0.2627, 0.559)
 
 ## The world window on screen (the LOCAL view, HUD excluded).
 var window := Rect2(8.0, 42.0, 944.0, 491.0)
-## The hull's canvas (its texture's origin and size) and its ink, on screen.
+## The baked picture (its texture's origin and size: the hull's canvas grown to its guns) and
+## the hull's ink, on screen; `drawn` is the ink and every gun. Why: docs/why/JumpHull.md#parts-off-the-canvas
 var canvas := Rect2()
 var ink := Rect2()
+var drawn := Rect2()
 var core := Vector2.ZERO
 var pc := Vector2.ZERO
 ## The ink's centre of mass on screen (R14's sink), off the live canvas at every other pixel.
@@ -25,13 +27,16 @@ var hull_k := 1.0
 
 
 ## Measured off the live view: the canvas is drawn centred in the ShipView, whole pixels.
-static func measure(view: EncounterView, art: ShipView) -> JumpPlace:
+static func measure(view: EncounterView, art: ShipView, hull: JumpHull) -> JumpPlace:
 	var p := JumpPlace.new()
 	p.window = view.get_global_rect()
 	var org := (art.get_global_rect().position + art.hull_rect().position).round()
 	var used := art.canvas().get_used_rect()
-	p.canvas = Rect2(org, Vector2(art.canvas_width(), art.canvas_height()))
+	p.canvas = Rect2(org - Vector2(hull.off), Vector2(hull.size))
 	p.ink = Rect2(org + Vector2(used.position), Vector2(used.size))
+	p.drawn = p.ink
+	if hull.parts.size.x > 0:
+		p.drawn = p.ink.merge(Rect2(p.canvas.position + Vector2(hull.parts.position), Vector2(hull.parts.size)))
 	p.core = p.ink.position + Vector2(roundf(CORE_AT.x * p.ink.size.x), roundf(CORE_AT.y * p.ink.size.y))
 	p.pc = p.ink.get_center()
 	var img := art.canvas()

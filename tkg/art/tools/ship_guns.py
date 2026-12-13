@@ -16,9 +16,9 @@ Every gun is shrunk to SCALE of its drawn size first (Jon, Nov 17: "too big"),
 the way the hold icons are: an area shrink on premultiplied colour, hard alpha at
 0.45, the gun's own palette (24 colours), then its 1 px dark outline closed again
 on every edge. Its anchor scales with it, and the belly copy is made from the
-shrunk gun. SCALE is for a gun drawn at Korvan's size, about 52 px a cell of length;
+shrunk gun. SCALE is for a gun drawn at Graevor's size, about 52 px a cell of length;
 a gun drawn at another size gives its own "scale" in guns.json, 0.6 x 52 / its px a
-cell, so it stands on the hull as long as a Korvan gun of the same cells (the
+cell, so it stands on the hull as long as a Graevor gun of the same cells (the
 unbranded Mining Laser, Slug Thrower and Cutting Torch, drawn at 43 and 64 px a cell
 for their hold icons: tk-scratch/hold_icons/ship_guns/prep.py).
 
@@ -86,7 +86,7 @@ def shrink(im, s):
 
 def shrink_own(im, s):
     """The same area shrink, each pixel then the drawing's own nearest colour, weighing
-    saturation: a median cut merged Solari's thin orange glows into the bronze round them."""
+    saturation: a median cut merged Pyrath's thin orange glows into the bronze round them."""
     w, h = max(1, round(im.width * s)), max(1, round(im.height * s))
     a = np.asarray(im).astype(float)
     al = a[..., 3:] / 255.0
@@ -223,10 +223,10 @@ def install(src_dir, keep_others=False):
             print("  %-6s no gun_%s.png, skipped" % (gid, gid))
             continue
         drawn = Image.open(path).convert("RGBA")
-        # (a gun drawn at another size than Korvan's says its own "scale"; see the docstring)
+        # (a gun drawn at another size than Graevor's says its own "scale"; see the docstring)
         s = float(g.get("scale", SCALE))
-        # A gun drawn in Solari's lit bronze keeps its own colours and its glow is not a lamp
-        # to stamp (brass highlights read as lamps). Why: docs/why/ShipGun.md#solari-guns
+        # A gun drawn in Pyrath's lit bronze keeps its own colours and its glow is not a lamp
+        # to stamp (brass highlights read as lamps). Why: docs/why/ShipGun.md#pyrath-guns
         own = bool(g.get("own_colours", False))
         src = shrink_own(drawn, s) if own else shrink(drawn, s)
         fixed = close_outline(src)

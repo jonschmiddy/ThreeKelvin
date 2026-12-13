@@ -187,7 +187,7 @@ hall, measured in Godot.
 Jon, Dec 6, from three whole-hall mixes a hall over its after film (`tk-scratch/wow-rooms/yards/sound`, the air's
 round): "UNCLAIMED C · OUTPOST C · SETTLEMENT C · CITY B", the capital as it was. Then, the same day, the city's three ideas
 again side by side: "A, the tube", so the city has the tube too and the relay (B) is gone. No drips anywhere (each wet hall draws
-about 31 drops in 24 s; Korvan's 36 in 28 s had lost to NOW). The picks are classes in those halls' yard plans
+about 31 drops in 24 s; Graevor's 36 in 28 s had lost to NOW). The picks are classes in those halls' yard plans
 (`station_sound.py air`, `AIR_PICKS`), so a hall without one plays nothing new: the capital, whose uplights never flicker.
 
 - **`lamp_tube`** (unclaimed, outpost, settlement, city): an ElevenLabs take of a failing fluorescent tube's buzz

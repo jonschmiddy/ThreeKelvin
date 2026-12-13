@@ -349,7 +349,7 @@ undock (`SectorScreen.mirrored_at`, docs/why/SectorScreen.md#mirrored), or -1.
 A 42 save has none and loads moored on the left, as any arrival is.
 OLDEST_READ stays at 29.
 44: `hive_drones`, the attack drones (their damage, at most
-`Combat.HIVE_KEEP`) a fight ended with under Cygnet 5 (Hive Mind), put back out
+`Combat.HIVE_KEEP`) a fight ended with under Heskard 5 (Hive Mind), put back out
 at the next fight's start. Its text promised it from the first commit and no
 code did it (Nov 14). A 43 save has none and loads with none. OLDEST_READ stays
 at 29.
@@ -357,46 +357,46 @@ at 29.
 materials). A 44 save or older still carries it and loads with it dropped: it
 buys nothing now. The board, its steps and the black box are unchanged.
 OLDEST_READ stays at 29.
-46: `scrap` and `scrap_seen` (Probate's scrap, Jon, Dec 1). Every hull holds a
-pile (2B); `scrap_seen` says a non-Probate HUD has shown SCRAP since the first
+46: `scrap` and `scrap_seen` (Orvaken's scrap, Jon, Dec 1). Every hull holds a
+pile (2B); `scrap_seen` says a non-Orvaken HUD has shown SCRAP since the first
 gain. A 45 save or older has neither and loads with a new run's pile for the
-hull it was saved in (10 on a Probate hull, else 0), unseen (`_purse_from`,
+hull it was saved in (10 on a Orvaken hull, else 0), unseen (`_purse_from`,
 read after the hull). OLDEST_READ stays at 29.
-47: `patch_spots` and `patch_serial` (Probate patching, Jon, Dec 1): each
-damage spot on a Probate hull as [x, y, kind, r, look, plated, serial], and
+47: `patch_spots` and `patch_serial` (Orvaken patching, Jon, Dec 1): each
+damage spot on a Orvaken hull as [x, y, kind, r, look, plated, serial], and
 how many spots the hull has opened (a new spot's place is drawn from it).
 Written settled to the hull points. A 46 save or older has none and loads
 with none; the next settle opens spots for its missing hull, so an old
-damaged Probate run shows its holes and has no plates (`_gauges_from`).
+damaged Orvaken run shows its holes and has no plates (`_gauges_from`).
 48: scrap is piles in the hold (Jon, Dec 2): a `kind` "scrap" item row with
 `amount`, `big`, `hold_at` and `turned`, in the cargo, the pad or a
 container. `scrap` and `scrap_seen` are no longer written. A 46 or 47 save's
-`scrap` (a 45 or older one's start pile for its hull: 10 on Probate, else 0)
+`scrap` (a 45 or older one's start pile for its hull: 10 on Orvaken, else 0)
 is made into piles after the hold is read: big piles while a 2x2 is free,
 then small, the rest on the pad as small piles, so nothing is lost
 (`_purse_from`, `RunState.pile_purse`). The pad holds the ship until it is
-emptied, and a resume opens the move to empty it. Korvan's and Solari's holds
+emptied, and a resume opens the move to empty it. Graevor's and Pyrath's holds
 lost a row in the same change; the hold's shape is the frame's, not saved,
 so an old save's parts past the new last row are repacked and what will not
 fit goes on the pad the same way. OLDEST_READ stays at 29.
-49: a Probate hull's own perk is Hoard (Jon, Dec 3), where it was Salvage
-Rack. The shape did not change; the number says which perk a Probate hull's
+49: a Orvaken hull's own perk is Hoard (Jon, Dec 3), where it was Salvage
+Rack. The shape did not change; the number says which perk a Orvaken hull's
 `perk_id` meant. A 48 save or older loads the hull you fly, and the one you
-are moving out of, with Hoard when they are Probate's and say Salvage Rack
-(`_flown_from`); Salvage Rack stays Probate's grade-A tier perk, so a grade-A
+are moving out of, with Hoard when they are Orvaken's and say Salvage Rack
+(`_flown_from`); Salvage Rack stays Orvaken's grade-A tier perk, so a grade-A
 hull keeps it there. A found hull or a shelf's is left alone: its perk was
 rolled, not authored. The one case this reads wrong: a ship flown out of a
-Probate derelict whose reroll was Salvage Rack, saved by a main build between
-select-tarps (Dec 3, Probate hulls in the loot) and this one. OLDEST_READ
+Orvaken derelict whose reroll was Salvage Rack, saved by a main build between
+select-tarps (Dec 3, Orvaken hulls in the loot) and this one. OLDEST_READ
 stays at 29.
-50: set bonuses are gone (Jon, Dec 7). Korvan's hulls' own perk is Hold Fire,
-where it was Baffled Vents, and Solari's is Meltdown, where it was Overspec
+50: set bonuses are gone (Jon, Dec 7). Graevor's hulls' own perk is Hold Fire,
+where it was Baffled Vents, and Pyrath's is Meltdown, where it was Overspec
 Reactor; the hull you fly and the one you are moving out of load with them
 from a 49 save or older, as 49 did for Hoard (`_flown_from`, its
-`OWN_PERK_FROM` rows). The same one wrong case: a flown Korvan or Solari
-derelict whose reroll happened to be the old perk. `hive_drones` (Cygnet's
+`OWN_PERK_FROM` rows). The same one wrong case: a flown Graevor or Pyrath
+derelict whose reroll happened to be the old perk. `hive_drones` (Heskard's
 5-set, 44) is no longer written; an older save's is ignored, and with it the
-drones a Cygnet ship had kept. OLDEST_READ stays at 29.
+drones a Heskard ship had kept. OLDEST_READ stays at 29.
 ```
 
 ## Saving
@@ -638,3 +638,43 @@ as written are unchanged, and a save this build wrote (every galaxy kind is
 checked in `-- savetest`) passes. A version 29 to 43 save has only absent
 keys beyond what it had, so it passes too.
 ```
+
+## Old manufacturer ids
+
+Dec 9 to 12: all seven manufacturers were renamed, ids and all, before the game goes on Steam:
+`korvan` is `graevor`, `solari` (then `thalpyr`) is `pyrath`, `probate` is `orvaken`, `redline` is
+`rasken`, `cygnet` is `heskard`, `verity` is `elitaris` and `calyx` is `vitrene`. Friends on the
+alpha have saves and flight records under the old ids, so nothing under one is lost: an old id
+reads as its new one wherever it is read (`DB.OLD_IDS`, `DB.current_id`), alone or as an id's
+first part, as the materials named for a manufacturer (`korvan_cold_iron` is `graevor_cold_iron`,
+through `MaterialTable.by_id`). That covers the ship you fly and the one you are moving out of
+(its `OWN_PERK_FROM` fix too, so an old Solari heavy with an Overspec Reactor gets its Meltdown),
+a found hull and a yard's, `launched_as`, `unlocked`, `standing`, a station's bays and
+`manufacturer`, a job (`ContractData.from_wire`), and a flight record's `chassis_manufacturer`
+(or the older `chassis_maker`) and build tally (`RunHistory.load_all`, so `Unlocks.won_with` and
+the history screen read today's ids). Nothing is written back: the save keeps its `VERSION` and
+the flight record its file and `VERSION` until the game next writes them. Co-op does not map:
+both sides must run the same `PROTOCOL`, which went up with the rename (26), so an old build
+is refused at the door.
+
+An id this build has never had (`DB.current_id` leaves it as it is) still loads with no error,
+and whatever sits under it is skipped:
+
+- a station's bay (`berths`) and its `manufacturer`: dropped, so a station left with no
+  bay posts work from a dock desk like any other (`Contracts.dock_desk`);
+- a found hull or a yard's hull (`shop_hull`): dropped;
+- the ship you fly, and the one you are moving out of: they cannot be dropped, so each
+  flies as Graevor's hull of its weight (Graevor is always open), its rolled numbers and
+  perk kept, its saved name not;
+- `launched_as`: read as none, so the run's win falls back to the hull it ends in;
+- a job (`ContractData.from_wire` returns null) and a win in the flight record
+  (`Unlocks.won_with`): skipped. A win under an unknown id unlocks nothing, not even the
+  way a blank win does.
+
+The same holds for a hull saved with no manufacturer at all: the plain Skiff, Medium and Bulk
+frames went on Dec 9 (Jon: "The only ships you can get should be manufacturers"), so one of
+those loads as Graevor's hull of its weight too.
+
+`SaveTest._renamed_manufacturer_ids` loads a save and a record with old ids in each spot;
+`SaveTest._old_manufacturer_ids` does the same with an unknown one. `SwapTest` loads Jon's
+0.4.1 save, which names `korvan` and `solari` in its ship, jobs, bays and systems.

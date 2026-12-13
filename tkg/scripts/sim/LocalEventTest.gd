@@ -37,7 +37,7 @@ func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	LocalEventDrawer.quiet = true
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var holder := Control.new()
 	holder.size = Vector2(960, 540)
 	tree.root.add_child(holder)
@@ -117,7 +117,7 @@ func run(tree: SceneTree) -> void:
 						_fail("%s choice %d (%s): %s" % [o.id, j, layout, line])
 				d.queue_free()
 				if Run.dead:
-					Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+					Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 					n = _system()
 	print("  %d openings, %d resolutions: %s" % [opened, resolved, kinds])
 	print("  %d results read off the stack over your ship; what they moved: %s" % [looked, _kinds_seen])

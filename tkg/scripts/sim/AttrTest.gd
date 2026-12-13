@@ -81,7 +81,7 @@ var _ends := 0
 ## Why: docs/why/AttrTest.md#the-augmented-line-in-every-box
 func _augmented_shown() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var by_len := DB.affixes.duplicate()
 	by_len.sort_custom(func(a: AffixData, b: AffixData) -> bool:
 		return (a.name + a.text).length() > (b.name + b.text).length())
@@ -379,7 +379,7 @@ func _augmented_round_trip() -> void:
 		(DB.modules[&"kh20"] as ModuleData).duplicate(true) as ModuleData))
 	_ok("and a plain one comes back plain", plain != null and not plain.augmented)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.installed.clear()
 	var bare := Run.max_hp()
 	if back != null:
@@ -392,7 +392,7 @@ func _augmented_round_trip() -> void:
 ## Missing hull stays missing (Jon, Oct 22): fitting plating moves the HULL gauge at once.
 func _hull_follows_fit() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.installed.clear()
 	Sig.ship_changed.emit()
 	Run.hp = Run.max_hp()
@@ -429,7 +429,7 @@ func _hull_follows_fit() -> void:
 func _measure(id: StringName, key: StringName, with: StringName = &"",
 		grade: int = -1, through_save: bool = false) -> int:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.installed.clear()
 	# A cost needs something to take: stealth floors at 0, so supply some first.
 	if with != &"":
@@ -477,7 +477,7 @@ func _floor() -> void:
 		var key: StringName = ON[row[0]]
 		var m: ModuleData = DB.modules[id]
 		Rng.forced = 4242
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		Run.installed.clear()
 		Run.hp = Run.max_hp()
 		var priced := m.duplicate(true) as ModuleData
@@ -504,7 +504,7 @@ func _affixes() -> void:
 			var pips: int = int(af.get(g))
 			if pips == 0 or g == &"stealth":
 				continue
-			Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+			Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 			Run.installed.clear()
 			Run.hp = Run.max_hp()
 			var before := _read(g)

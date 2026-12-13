@@ -15,7 +15,7 @@ way. Nothing calls `Combat.play` behind the screen's back.
 
   godot --path . --fixed-fps 30 --windowed --position 3840,0 -- sheet=CombatClip
       out=<dir> fight=<id>[,<id>...] [end=win|lose|flee|hail] [seed=N]
-      [manufacturer=korvan] [weight=light|medium|heavy] [danger=N] [hp=N] [heat=N]
+      [manufacturer=graevor] [weight=light|medium|heavy] [danger=N] [hp=N] [heat=N]
       [after=150] [maxframes=N] [nofilm] [timing] [hints] [rest]
       [prefer=defence] [youblock=N] [at=core]
 

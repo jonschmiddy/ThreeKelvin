@@ -562,7 +562,7 @@ function inspector(){
       '<button data-side="belly" aria-pressed="' + (side === "belly") + '">belly</button>' +
       '<button id="seat" title="E">seat on hull</button></div>';
     if(g && !g.sides[side]) html += '<p class="muted" style="color:var(--bad)">' + esc(g.name) + ' has no ' + side +
-      ' drawing. The game draws its hold icon here, and GunClipTest fails a Korvan gun drawn that way.</p>';
+      ' drawing. The game draws its hold icon here, and GunClipTest fails a Graevor gun drawn that way.</p>';
     html += '<div class="lbl">Gun on this mount (preview)</div>' + gunPicks(e, i);
   } else {
     const mine = partBoxes(h).filter(b => b.S === S && b.i === i);

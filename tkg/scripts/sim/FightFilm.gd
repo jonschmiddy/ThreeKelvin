@@ -19,7 +19,7 @@ func _run() -> void:
 	await tree.process_frame
 	var id := StringName(Harness.arg("id", "cutter"))
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.hand_size_override = 5
 	for n: MapGen.MapNode in Run.map:
 		if n.type != MapGen.NodeType.STATION and n.type != MapGen.NodeType.START \

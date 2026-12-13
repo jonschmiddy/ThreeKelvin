@@ -44,7 +44,7 @@ func _run() -> void:
 
 func _shoot(tree: SceneTree, ids: Array, out: String) -> Dictionary:
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.hand_size_override = 5
 	var want := Harness.arg("sky", "calm")
 	var idx := -1

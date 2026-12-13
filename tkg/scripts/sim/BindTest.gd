@@ -34,7 +34,7 @@ func run(tree: SceneTree) -> void:
 		return
 
 	seed_run(4471)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 
 	print("ship screen")
 	await _ship_screen()

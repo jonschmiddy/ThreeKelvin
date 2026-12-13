@@ -1581,13 +1581,13 @@ func _scrap(sz: Vector2) -> void:
 ## Each notice is in the manufacturer's own voice, lifted from who they already are.
 ## Why: docs/why/PostingBoard.md#manufacturer-posts
 const POSTS := {
-	&"korvan": [["DAYS WITHOUT", "A MISFIRE"], "71204"],
-	&"solari": [["NOW HIRING", "FURNACE HANDS", "MUST ENJOY"], "HEAT"],
-	&"probate": [["ESTATE SALE", "HULLS OF THE", "RECENTLY LATE"], "BIDS"],
-	&"redline": [["FAST REFITS", "NO SERIALS", "NO RECORDS"], "CASH"],
-	&"verity": [["BY APPOINTMENT", "COMMISSIONS", "CLOSED"], ""],
-	&"cygnet": [["A REMINDER", "FROM THE SWARM", "YOU ARE NEVER"], "ALONE"],
-	&"calyx": [["PLEASE DO NOT", "FEED THE HULL", "THANK YOU"], ""],
+	&"graevor": [["DAYS WITHOUT", "A MISFIRE"], "71204"],
+	&"pyrath": [["NOW HIRING", "FURNACE HANDS", "MUST ENJOY"], "HEAT"],
+	&"orvaken": [["ESTATE SALE", "HULLS OF THE", "RECENTLY LATE"], "BIDS"],
+	&"rasken": [["FAST REFITS", "NO SERIALS", "NO RECORDS"], "CASH"],
+	&"elitaris": [["BY APPOINTMENT", "COMMISSIONS", "CLOSED"], ""],
+	&"heskard": [["A REMINDER", "FROM THE SWARM", "YOU ARE NEVER"], "ALONE"],
+	&"vitrene": [["PLEASE DO NOT", "FEED THE HULL", "THANK YOU"], ""],
 }
 
 
@@ -1597,7 +1597,7 @@ func _post(sz: Vector2, mid: StringName) -> void:
 	var m: ManufacturerData = DB.manufacturers.get(mid)
 	if m == null:
 		return
-	# INK THAT READS ON ITS OWN PAPER. Verity and Calyx print on pale stock and the
+	# INK THAT READS ON ITS OWN PAPER. Elitaris and Vitrene print on pale stock and the
 	# rest on dark, so the mark is pushed away from whichever the field is.
 	var pale := m.field.get_luminance() > 0.5
 	var ink := m.colour.darkened(0.3) if pale else m.colour.lightened(0.12)

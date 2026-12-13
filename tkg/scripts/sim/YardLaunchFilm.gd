@@ -36,10 +36,10 @@ func _run() -> void:
 	var tree := get_tree()
 	await tree.process_frame
 	Router.animate_in_harness = true
-	var mk := StringName(Harness.arg("manufacturer", "korvan"))
+	var mk := StringName(Harness.arg("manufacturer", "graevor"))
 	var wt: HullData.Weight = {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM,
 		"heavy": HullData.Weight.HEAVY}.get(Harness.arg("weight", "medium"), HullData.Weight.MEDIUM)
-	# a manufacturer past Korvan: the win that opens it, in the harness's scratch record
+	# a manufacturer past Graevor: the win that opens it, in the harness's scratch record
 	var need := Unlocks.prereq(mk)
 	if need != &"":
 		var f := FileAccess.open(RunHistory.path, FileAccess.WRITE)
@@ -47,7 +47,7 @@ func _run() -> void:
 			{"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": String(need)}]}))
 		f.close()
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(wt))
+	Run.start_new_run(&"graevor", int(wt))
 	Router.show_chassis_select()
 	var cs := Router.current as ChassisSelect
 	await _wait(0.5)

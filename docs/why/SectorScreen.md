@@ -1479,7 +1479,7 @@ Above `func _face_lift() -> float:`:
 ALONGSIDE A STATION, ITS DRAWN FOOT ON SCREEN (Jon's 2B, Nov 28). The ship came down 18 px to where
 his editor builds had it, and the station's side comes with it: its hallway is level with your
 ship's middle (`StationFace.ROW`), so the plate moves as the ship does. Measured on all seven sides
-on a light, a medium and a heavy Korvan (ShipChoicesTest's docked step, `-- sheet=ShipChoicesShot
+on a light, a medium and a heavy Graevor (ShipChoicesTest's docked step, `-- sheet=ShipChoicesShot
 sides`), in the 491 px the view shows:
   the three piles run off the top (15 to 19 px) and the bottom (68 to 72) by design, as before;
   the drums and the terraces have a drawn foot (art rows 511 to 516): 18 px lower, it ran off the

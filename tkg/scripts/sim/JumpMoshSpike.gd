@@ -66,7 +66,7 @@ func _run() -> void:
 	var dir := Harness.arg("out", "user://moshspike")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	for i in 30:
 		await _tree.process_frame

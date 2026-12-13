@@ -49,7 +49,7 @@ func _run() -> void:
 func _local() -> void:
 	print("  [LOCAL]")
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	# (the ship flown in and settled: a press during the arrival skips it, and goes no further)
 	for i in 900:
@@ -102,7 +102,7 @@ func _local() -> void:
 func _fight() -> void:
 	print("  [a fight]")
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM:

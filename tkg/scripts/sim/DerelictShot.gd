@@ -42,7 +42,7 @@ func _run() -> void:
 	LocalEventDrawer.quiet = true
 	Router.animate_in_harness = false
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 	var n: MapGen.MapNode = await _light_derelict()
 	if n == null:
 		print("  derelictshot: FAIL no derelict with a light frame")

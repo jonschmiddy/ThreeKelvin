@@ -2,7 +2,7 @@ The reasoning behind `tkg/scripts/systems/HullScars.gd`; each heading is referen
 
 ## Hull scars
 
-Jon, Nov 17, on the Korvan zero hulls: "Can we make the difference from C to S grade a bit
+Jon, Nov 17, on the Graevor zero hulls: "Can we make the difference from C to S grade a bit
 more dramatic? C is not messed up enough." The grade looks in `HullGrade` (grime blotches,
 drips, faded band, kit removed) stepped the ramp a shade or two, which at game scale left a
 C that read as an S in a darker room. Three ideas are on trial, picked by
@@ -34,21 +34,21 @@ cheap, mismatched, cobbled together, which is what a grade is.
 
 ## Cables
 
-Jon, Nov 29, on Probate's medium at C: "Medium C coloring doesn't make sense. The panels are
+Jon, Nov 29, on Orvaken's medium at C: "Medium C coloring doesn't make sense. The panels are
 darker under the wires." The junker idea swaps whole plates, found as runs of panel between
 dark seams, and the medium's cable loop is a dark band across its three grey plates, so each
 plate was found as two: the half above the cable went lighter and the half under it darker.
 A cable lying across a plate is not its edge. A hull's placements may carry `cables`, row runs
-of a cable's pixels (Probate's written by `art/tools/probate_hulls.py` from a traced line), and
+of a cable's pixels (Orvaken's written by `art/tools/orvaken_hulls.py` from a traced line), and
 the plate finder steps through them up or down, so the plate either side is one plate. The
 cable's own pixels are never part of the plate, so it keeps its colour, drawn over the plate.
 A cable is crossed only up and down: a seam the cable lies over still splits the plates beside it.
 
-## Probate wear
+## Orvaken wear
 
-Jon, Nov 29, on Probate's grades: "The wear is good. We can probably make it even more
-prominent?" Three strengths of Probate's C and B (`HullScars.PROBATE_WEAR`, picked by
-`HullGrade.PROBATE_WEAR`), each more of the junker's own marks rather than a new kind: more of
+Jon, Nov 29, on Orvaken's grades: "The wear is good. We can probably make it even more
+prominent?" Three strengths of Orvaken's C and B (`HullScars.ORVAKEN_WEAR`, picked by
+`HullGrade.ORVAKEN_WEAR`), each more of the junker's own marks rather than a new kind: more of
 the plates swapped, darker soot, more and longer rust runs, more patches, and more plates torn
 off at C (and at B at the strongest). A and S are untouched, and no other manufacturer reads it.
 0 is what shipped first; 1 and 2 wait on Jon's pick (`-- sheet=GradeSheet ... wear=N`).

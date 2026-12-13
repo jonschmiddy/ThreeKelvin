@@ -27,8 +27,8 @@ none of it is printed the way the notices that can be are.
 
 AND THE MANUFACTURERS PIN THINGS UP TOO. Every manufacturer holding the station
 has a notice of its own on the board, in its own colours and in its own voice
--- Korvan's misfire counter, Calyx asking you not to feed the hull. A board at a
-Korvan yard and a board at a Calyx one should not read the same, and a notice
+-- Graevor's misfire counter, Vitrene asking you not to feed the hull. A board at a
+Graevor yard and a board at a Vitrene one should not read the same, and a notice
 is the cheapest way there is to say who runs a place.
 
 Drawn rather than loaded, like the rest of the station's furniture.
@@ -128,11 +128,11 @@ Above `const POSTS := {`:
 What each manufacturer pins up: its lines, then one word set large.
 
 IN EACH ONE'S OWN VOICE, lifted from who they already are rather than invented
-beside it. Korvan stamps parts for a war two centuries over, and they fire every
-time; Solari lost an argument about safety margins; Probate follows other
-people's disasters; Redline is never at the address on its invoices; Verity
-makes few and signs them; Cygnet's drones anticipate you and nobody discusses
-it; Calyx hulls are grown, with a clause about what not to feed them.
+beside it. Graevor stamps parts for a war two centuries over, and they fire every
+time; Pyrath lost an argument about safety margins; Orvaken follows other
+people's disasters; Rasken is never at the address on its invoices; Elitaris
+makes few and signs them; Heskard's drones anticipate you and nobody discusses
+it; Vitrene hulls are grown, with a clause about what not to feed them.
 ```
 
 ## Decoys in grey

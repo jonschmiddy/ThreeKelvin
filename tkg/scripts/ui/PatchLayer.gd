@@ -1,7 +1,7 @@
 class_name PatchLayer
 extends Control
 
-## A Probate hull's damage spots and plates, over a ShipView and under its parts (Jon's mock, Dec 1).
+## A Orvaken hull's damage spots and plates, over a ShipView and under its parts (Jon's mock, Dec 1).
 ## LOCAL shows them; the cutaway (`live`) also points, tags and patches. Why: docs/why/PatchLayer.md#the-layer
 
 ## The job's beats, from the mock: the plate drops and thuds, the bead runs round it, then a hold.
@@ -93,7 +93,7 @@ static func attach(v: ShipView, is_live: bool) -> PatchLayer:
 
 
 func _shows() -> bool:
-	return view != null and view.canvas() != null and Run.is_probate() and _is_own()
+	return view != null and view.canvas() != null and Run.is_orvaken() and _is_own()
 
 
 ## Only your own ship: a partner's or a showroom view draws none (own screen only, Dec 1).
@@ -254,7 +254,7 @@ func _step_job(delta: float) -> void:
 	if was < DROP_S * 0.5 and _job_t >= DROP_S * 0.5:
 		refresh()
 		_grit(_job)
-		# the plate's thud, then the torch along the bead (Jon, Dec 8). Why: docs/why/Audio.md#probate-sounds
+		# the plate's thud, then the torch along the bead (Jon, Dec 8). Why: docs/why/Audio.md#orvaken-sounds
 		Audio.play(Audio.PATCH_SFX, 0.03)
 	if _job_t >= DROP_S and _job_t < DROP_S + WELD_S:
 		_sparks(_tip(_job, (_job_t - DROP_S) / WELD_S))

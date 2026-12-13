@@ -269,12 +269,12 @@ error.
 ```
 id       still_under_warranty
 tags     salvage
-gate     regions: LAWLESS, TERRITORY, COSMOPOLITAN · berth includes verity
+gate     regions: LAWLESS, TERRITORY, COSMOPOLITAN · berth includes elitaris
 group    wreck          (competes with OPT-004)
 weight   6
 ```
 
-**The wreck carries a Verity plate**, and Verity plates carry terms. A service
+**The wreck carries a Elitaris plate**, and Elitaris plates carry terms. A service
 notice is still transmitting on a loop from a hull with no crew, no power and, by
 any reasonable reading, no remaining obligations.
 
@@ -284,12 +284,12 @@ any reasonable reading, no remaining obligations.
 > **Answer the notice** — no check
 > - You transmit your own registry against the loop. Something at the far end of
 >   a very long chain accepts it, and the loop stops. **+1 module
->   (Verity-biased), +20 credits, and recovers this system's document if it
+>   (Elitaris-biased), +20 credits, and recovers this system's document if it
 >   holds one.**
 >
 > **Strip it and say nothing** — *Stealth 4*
 > - **MET** — You take the plate off first. Whatever the loop was reporting to
->   receives nothing further, ever. **+1 module (Verity-biased), +1 relic if
+>   receives nothing further, ever. **+1 module (Elitaris-biased), +1 relic if
 >   danger ≥ 4.**
 > - **CLEAN** — You take the racks and leave the plate where it is. **+1
 >   module.**
@@ -412,7 +412,7 @@ salvage or the placed payoff; none from a signal, a claim or a contract.
 - **One concrete detail per band**, carrying the tone instead of an adjective. A
   cutting head. Eleven minutes. A man in a chair.
 - **Institutions are polite and immovable.** Nobody shouts in this setting. The
-  Verity loop is the model: not threatening, just still running.
+  Elitaris loop is the model: not threatening, just still running.
 - **PARTIAL is the most-read band.** Give it its own shape — the wide route, the
   reply you never send, cutting by hand — not a smaller BOTCHED.
 - No profanity, no gore, PG-13.

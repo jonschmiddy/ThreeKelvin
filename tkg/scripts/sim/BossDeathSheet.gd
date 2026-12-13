@@ -55,7 +55,7 @@ func _boss_image(path: String) -> Array:
 
 func _player_image() -> Array:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var view := ShipView.new()
 	get_tree().root.add_child(view)
 	view.magnify(1, 0)

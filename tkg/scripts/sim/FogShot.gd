@@ -10,7 +10,7 @@ const SHOTS := [0, 4, 12]
 func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Router.show_starchart()
 	for i in 40:
 		await RenderingServer.frame_post_draw

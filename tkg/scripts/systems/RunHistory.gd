@@ -127,7 +127,11 @@ static func load_all() -> Array:
 		return []
 	# A row that is not a record is skipped, so every caller can read each row as one.
 	# Why: docs/why/RunHistory.md#damaged-rows
-	return (runs as Array).filter(func(r: Variant) -> bool: return typeof(r) == TYPE_DICTIONARY)
+	var rows := (runs as Array).filter(func(r: Variant) -> bool: return typeof(r) == TYPE_DICTIONARY)
+	# A renamed manufacturer's old ids read as today's. Why: docs/why/SaveGame.md#old-manufacturer-ids
+	for r: Dictionary in rows:
+		Unlocks.current_ids(r)
+	return rows
 
 ## Newest first, which is the order a history screen wants.
 static func recent() -> Array:

@@ -1,7 +1,7 @@
 extends Node
 
 ## The shipyard's hitches (#34), timed headless with `sheet=YardHitchTest`.
-## A docked Korvan medium, its belly gun's ring inside a yard stand. Budgets catch seconds.
+## A docked Graevor medium, its belly gun's ring inside a yard stand. Budgets catch seconds.
 ## Why: docs/why/YardHitchTest.md#yard-hitches
 
 const OPEN_MS := 250.0
@@ -48,9 +48,9 @@ func _run() -> void:
 	await get_tree().process_frame
 	Router.animate_in_harness = true
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for i in 3:
-		Run.stow(LootGen.roll_module(3, &"korvan"))
+		Run.stow(LootGen.roll_module(3, &"graevor"))
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
 	here.development = MapGen.Development.UNCLAIMED

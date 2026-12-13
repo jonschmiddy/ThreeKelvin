@@ -1,7 +1,7 @@
 class_name PatchArt
 extends RefCounted
 
-## The pixels of a Probate hull's damage and plates, as the approved mock drew them (patch_mock/app.js,
+## The pixels of a Orvaken hull's damage and plates, as the approved mock drew them (patch_mock/app.js,
 ## `damage` and `drawPlate`): built once when a spot changes, never per frame. Why: docs/why/PatchLayer.md
 
 ## The plates are rough scrap (Jon, Dec 1, "YES!"): three greys that do not quite match, one a plate.

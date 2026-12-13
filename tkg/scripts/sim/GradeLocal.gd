@@ -14,7 +14,7 @@ func _run() -> void:
 	Rng.forced = Harness.seed_arg(4242)
 	var weights := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}
 	var w: HullData.Weight = weights.get(Harness.arg("weight", "medium"), HullData.Weight.MEDIUM)
-	var mk := StringName(Harness.arg("manufacturer", "korvan"))
+	var mk := StringName(Harness.arg("manufacturer", "graevor"))
 	Run.start_new_run(mk, int(w))
 	Run.fit_chassis(mk, w, int(Harness.arg("grade", "3")))
 	print("  hull %s tier %d, art %s, key '%s'" % [Run.hull.name, Run.hull.tier,

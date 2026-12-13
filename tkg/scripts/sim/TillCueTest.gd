@@ -137,7 +137,7 @@ func _edges(till: TradeCounter, tag: String) -> void:
 ## its hold a part the Exchange buys and one it will not (contraband); docked, on `deck`.
 func _dock(deck: StringName, dev: int = MapGen.Development.CITY) -> bool:
 	Rng.forced = 7171
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
 	here.development = dev as MapGen.Development

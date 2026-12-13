@@ -73,7 +73,7 @@ func _gates() -> void:
 func _direct() -> void:
 	print("=== ROLL_MODULE, EVERY DANGER ===")
 	h.seed_run(7300)
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	var forces: Array[StringName] = [&""]
 	for m in DB.manufacturers.keys():
 		if LootGen.can_appear(m):
@@ -105,7 +105,7 @@ func _sources() -> void:
 	var mix: Dictionary = {}   # source -> tier -> key -> count
 	for i in SEEDS:
 		h.seed_run(7400 + i)
-		Run.start_new_run(&"korvan", i % 3)
+		Run.start_new_run(&"graevor", i % 3)
 		_roll_everything(mix)
 	var srcs := mix.keys()
 	srcs.sort()
@@ -223,25 +223,25 @@ func _table(by_tier: Dictionary, keys: Array) -> void:
 func _fallbacks() -> void:
 	print("=== FALLBACKS ===")
 	h.seed_run(7500)
-	Run.start_new_run(&"korvan", 1)
-	# Every Korvan part made COMMON for the length of this check, so Korvan
+	Run.start_new_run(&"graevor", 1)
+	# Every Graevor part made COMMON for the length of this check, so Graevor
 	# space at danger 9 has nothing the rule lets through.
 	var was: Dictionary = {}
 	for id in DB.modules:
 		var m: ModuleData = DB.modules[id]
-		if m.manufacturer == &"korvan" and not m.starter_only:
+		if m.manufacturer == &"graevor" and not m.starter_only:
 			was[id] = m.rarity
 			m.rarity = ModuleData.Rarity.COMMON
 	var ids: Dictionary = {}
-	var korvan := true
+	var graevor := true
 	var r := Rng.derive(&"deeploot", 99)
 	for i in 200:
-		var m := LootGen.roll_module(9, &"korvan", false, r)
+		var m := LootGen.roll_module(9, &"graevor", false, r)
 		ids[m.id] = true
-		korvan = korvan and m.manufacturer == &"korvan"
+		graevor = graevor and m.manufacturer == &"graevor"
 	for id in was:
 		(DB.modules[id] as ModuleData).rarity = was[id]
-	h._ok("an all-common Korvan pool deep still rolls Korvan parts", korvan)
+	h._ok("an all-common Graevor pool deep still rolls Graevor parts", graevor)
 	h._ok("from the whole pool, not one fallback part (%d different of %d)" % [ids.size(), was.size()],
 		ids.size() > 1)
 	# A table whose only rows are common, deep: the table's own commons.

@@ -46,7 +46,7 @@ func _run() -> void:
 	Hints.reset()
 	Hints.set_tutorial(false)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# a system with a dock in sight, so the hint has one to name
 	for raw in Run.map:
 		var m: MapGen.MapNode = raw

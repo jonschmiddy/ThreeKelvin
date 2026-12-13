@@ -1,0 +1,1 @@
+- **Changed** — Graevor's S hulls no longer carry the two arrows on the prow.

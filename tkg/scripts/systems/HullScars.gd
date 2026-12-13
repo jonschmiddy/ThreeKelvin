@@ -8,10 +8,10 @@ extends RefCounted
 enum Idea { NONE, GRIME, BATTLE, JUNKER, HEAT, PATCHED, PATINA, MIXED }
 ## How much of the scarring each grade carries: C, B, A, S. B's scars are the first of C's.
 const AMT := [1.0, 0.5, 0.18, 0.0]
-## Probate's junker strengths on C and B (`HullGrade.probate_wear`), more of each mark it
+## Orvaken's junker strengths on C and B (`HullGrade.orvaken_wear`), more of each mark it
 ## already has: the share of plates swapped, soot, rust runs, px of hull per patch, torn plates
-## at C and at B. Why: docs/why/HullScars.md#probate-wear
-const PROBATE_WEAR := [
+## at C and at B. Why: docs/why/HullScars.md#orvaken-wear
+const ORVAKEN_WEAR := [
 	{swap = 0.5, soot = 0.55, rust = 0.6, per_patch = 9000.0, torn = [2, 1]},
 	{swap = 0.7, soot = 0.8, rust = 1.0, per_patch = 5500.0, torn = [3, 1]},
 	{swap = 0.9, soot = 1.05, rust = 1.5, per_patch = 3200.0, torn = [4, 2]},
@@ -33,17 +33,17 @@ static func scar(img: Image, base: Image, r: HullGrade._Ramps, grade: int, idea:
 		Idea.BATTLE:
 			_battle(img, r, m, amt, hs)
 		Idea.HEAT:
-			SolariScars.heat(img, base, r, m, amt, hs, at)
+			PyrathScars.heat(img, base, r, m, amt, hs, at)
 		Idea.PATCHED:
-			SolariScars.patched(img, base, r, m, amt, hs)
+			PyrathScars.patched(img, base, r, m, amt, hs)
 		Idea.PATINA:
-			SolariScars.patina(img, base, r, m, amt, hs)
+			PyrathScars.patina(img, base, r, m, amt, hs)
 		Idea.MIXED:
-			SolariScars.mixed(img, base, r, m, amt, hs, at)
+			PyrathScars.mixed(img, base, r, m, amt, hs, at)
 		Idea.JUNKER:
-			var k: Dictionary = PROBATE_WEAR[0]
-			if r.mf == "probate" and grade <= 1:
-				k = PROBATE_WEAR[clampi(HullGrade.probate_wear, 0, PROBATE_WEAR.size() - 1)]
+			var k: Dictionary = ORVAKEN_WEAR[0]
+			if r.mf == "orvaken" and grade <= 1:
+				k = ORVAKEN_WEAR[clampi(HullGrade.orvaken_wear, 0, ORVAKEN_WEAR.size() - 1)]
 			_panels(img, base, r, m, amt, hs, float(k.swap), (k.torn as Array)[mini(grade, 1)])
 			_soot(img, r, m, amt, hs, float(k.soot))
 			_rust(img, base, r, m, amt, hs, float(k.rust))
@@ -434,12 +434,12 @@ static func _panels(img: Image, base: Image, r: HullGrade._Ramps, m: _Mask, amt:
 			match mode:
 				0: c = up(r, c, 0.22)
 				1: c = down(r, c, 0.24)
-				# a whole Solari plate in one rust colour read as red paint, so it is a darker plate
-				2: c = down(r, c, 0.14) if r.mf == "solari" else rust(r, c)
+				# a whole Pyrath plate in one rust colour read as red paint, so it is a darker plate
+				2: c = down(r, c, 0.14) if r.mf == "pyrath" else rust(r, c)
 			img.set_pixel(p.x, p.y, c)
 
 
-## For SolariScars: the plates, a torn plate, a patch, and a count by area.
+## For PyrathScars: the plates, a torn plate, a patch, and a count by area.
 static func find_panels(img: Image, m: _Mask) -> Array[Array]:
 	return _find_panels(img, m)
 

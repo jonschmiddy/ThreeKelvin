@@ -1,0 +1,4 @@
+- **Changed** — Salvo pays only after your first attack again.
+- **Changed** — Feed and Chain Feed now load your guns: every gun gets their Salvo until the end of next turn, and they do not count as an attack.
+- **Changed** — Graevor cards: Full Auto is a charge gun (3 x5, 2 heat when it fires), Bore Sight marks for 6, Bulkhead braces 12 for 2 heat, and Siege Round hits for 60.
+- **Changed** — Pyrath's Foundry Bus is the Furnace Bus, and Orvaken's Foundry Line set is Reclaimed Plate.

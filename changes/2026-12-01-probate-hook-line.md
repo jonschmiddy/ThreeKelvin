@@ -1,1 +1,0 @@
-- **Added** — Probate's ships stand in their own hangar. A hook line strips old rejects one part at a time and drops the parts on a belt, while welders, lifts, drones and crew work the floor.

@@ -87,7 +87,7 @@ func _run() -> void:
 	Rng.forced = Harness.seed_arg(4242)
 	var weight := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM,
 		"heavy": HullData.Weight.HEAVY}.get(Harness.arg("weight", "medium"), HullData.Weight.MEDIUM) as int
-	Run.start_new_run(StringName(Harness.arg("manufacturer", "korvan")), weight)
+	Run.start_new_run(StringName(Harness.arg("manufacturer", "graevor")), weight)
 	var idx := -1
 	# `at=core`: the galaxy's core, where ENGAGE meets the Custodian and the
 	# win follows the kill

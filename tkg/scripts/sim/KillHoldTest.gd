@@ -35,7 +35,7 @@ func _rest(sl: EnemySlot) -> Vector2:
 
 func _case(tree: SceneTree, pack: Array, tag: String) -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
 			Run.at = m.index
@@ -123,7 +123,7 @@ func _case(tree: SceneTree, pack: Array, tag: String) -> void:
 func _window(tree: SceneTree) -> void:
 	var tag := "the kill to LOCAL"
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
 			Run.at = m.index
@@ -195,7 +195,7 @@ func _window(tree: SceneTree) -> void:
 func _failed_exit(tree: SceneTree) -> void:
 	var tag := "a failed flee that kills the last enemy"
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
 			Run.at = m.index

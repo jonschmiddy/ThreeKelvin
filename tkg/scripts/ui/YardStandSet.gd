@@ -10,7 +10,7 @@ signal pressed
 signal hovered(on: bool)
 
 const WEIGHTS := [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]
-## Each locked manufacturer's own tarp (Jon, Nov 12); one with none of its own wears Solari's.
+## Each locked manufacturer's own tarp (Jon, Nov 12); one with none of its own wears Pyrath's.
 const TARP_DIR := "res://art/sprites/station/yard/tarps/%s_%s.png"
 const TARP_WEIGHT := {HullData.Weight.LIGHT: "light", HullData.Weight.MEDIUM: "medium", HullData.Weight.HEAVY: "heavy"}
 ## The tarps drop one after another, the heavy first, and each hem ripples on its own clock.
@@ -30,8 +30,8 @@ const SOLID := 6
 ## Where it can, a post stands under flat hull: its 17 columns' undersides within this many rows.
 const FLAT := 10
 ## Where it can, a pair's two seats are within this many rows of each other, so its posts stand about
-## level (Jon, Nov 29: "I don't like how uneven the stands are"): the widest the approved Korvan and
-## Solari sets have, Korvan's light's 15. Why: docs/why/ShipRoom.md#posts-about-level
+## level (Jon, Nov 29: "I don't like how uneven the stands are"): the widest the approved Graevor and
+## Pyrath sets have, Graevor's light's 15. Why: docs/why/ShipRoom.md#posts-about-level
 const LEVEL := 15
 ## The pair keeps at least this share of the berth's old spread.
 const MIN_SPREAD := 0.8
@@ -605,10 +605,10 @@ static func tarps_under(w: HullData.Weight) -> PackedInt32Array:
 	return shared
 
 
-## The manufacturer's tarp for this weight (one with none of its own wears Solari's).
+## The manufacturer's tarp for this weight (one with none of its own wears Pyrath's).
 static func tarp_file(manufacturer: StringName, w: HullData.Weight) -> String:
 	var f := TARP_DIR % [String(manufacturer), String(TARP_WEIGHT[w])]
-	return f if ResourceLoader.exists(f) else TARP_DIR % ["solari", String(TARP_WEIGHT[w])]
+	return f if ResourceLoader.exists(f) else TARP_DIR % ["pyrath", String(TARP_WEIGHT[w])]
 
 
 ## Where the band's words tie to this berth: the hull's middle at its posts' feet.
@@ -692,7 +692,7 @@ func focus_rect() -> Rect2:
 	return Rect2(at + Vector2(_mask_at), Vector2(_mask.get_width(), _mask.get_height()))
 
 
-## The hull's canvas and every gun picture on it, guns hanging past the canvas included (Probate's light's belly
+## The hull's canvas and every gun picture on it, guns hanging past the canvas included (Orvaken's light's belly
 ## gun does); its corner from the canvas's in `_mask_at`.
 func _hull_and_guns() -> Image:
 	var body := _view.canvas()

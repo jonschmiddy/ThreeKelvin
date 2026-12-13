@@ -17,7 +17,7 @@ func run() -> void:
 	var seen: Dictionary = {}
 	for seed_i in [11, 4242, 90210, 31337, 777]:
 		Rng.forced = seed_i
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for node in Run.map:
 			var nm := MapGen.star_name(node as MapGen.MapNode)
 			if seen.has(nm):

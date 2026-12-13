@@ -57,7 +57,7 @@ func run(tree: SceneTree) -> void:
 	_toggle_as_released()
 
 	seed_run(4471)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 
 	print("a run, in the editor")
 	DevMode.available = true
@@ -251,7 +251,7 @@ func _screens(dev: bool) -> void:
 		_ok("and every manufacturer's banner is named and open", open_banners == DB.STARTABLE.size())
 	else:
 		_ok("the chassis select builds no tier row", tiers == 0)
-		_ok("and a fresh profile has Korvan's banner alone open, six ???", open_banners == 1 and pick._yard.banners[0].open)
+		_ok("and a fresh profile has Graevor's banner alone open, six ???", open_banners == 1 and pick._yard.banners[0].open)
 	await _drop(pick)
 
 	Run.chart_from(Run.node_at())
@@ -278,7 +278,7 @@ func _screens(dev: bool) -> void:
 	await _drop(chart)
 
 
-## As released, a fresh profile has Korvan and the unlock chain is honoured, not all shut.
+## As released, a fresh profile has Graevor and the unlock chain is honoured, not all shut.
 func _unlocks(dev: bool) -> void:
 	_drop_file(HISTORY)
 	var open: Array[StringName] = []
@@ -288,43 +288,39 @@ func _unlocks(dev: bool) -> void:
 	if dev:
 		_ok("developer mode opens every manufacturer", open.size() == Unlocks.CHAIN.size())
 		return
-	_ok("a fresh profile flies Korvan", open.has(&"korvan"))
+	_ok("a fresh profile flies Graevor", open.has(&"graevor"))
 	_ok("and every other manufacturer is locked", open.size() == 1)
 	var f := FileAccess.open(HISTORY, FileAccess.WRITE)
 	f.store_string(JSON.stringify({version = RunHistory.VERSION, runs = [
-		{outcome = int(RunHistory.Outcome.WON), chassis_manufacturer = "korvan"}]}))
+		{outcome = int(RunHistory.Outcome.WON), chassis_manufacturer = "graevor"}]}))
 	f.close()
-	_ok("a win with Korvan opens Solari", Unlocks.unlocked(&"solari"))
-	_ok("and not the one after it", not Unlocks.unlocked(&"probate"))
+	_ok("a win with Graevor opens Pyrath", Unlocks.unlocked(&"pyrath"))
+	_ok("and not the one after it", not Unlocks.unlocked(&"orvaken"))
 	_drop_file(HISTORY)
 
-	# Geno's win (Oct 23): a win with no manufacturer on a fresh profile counts as Korvan's.
+	# Geno's win (Oct 23): a win with no manufacturer on a fresh profile counts as Graevor's.
 	f = FileAccess.open(HISTORY, FileAccess.WRITE)
 	f.store_string(JSON.stringify({version = RunHistory.VERSION, runs = [
 		{outcome = int(RunHistory.Outcome.WON), chassis_manufacturer = ""}]}))
 	f.close()
-	_ok("a win recorded with no manufacturer opens Solari", Unlocks.unlocked(&"solari"))
-	_ok("and still not the one after it", not Unlocks.unlocked(&"probate"))
+	_ok("a win recorded with no manufacturer opens Pyrath", Unlocks.unlocked(&"pyrath"))
+	_ok("and still not the one after it", not Unlocks.unlocked(&"orvaken"))
 	_drop_file(HISTORY)
 
-	# AND A WIN NOW RECORDS WHO LAUNCHED. A Korvan run that ends in an
-	# unbranded frame is recorded as Korvan's.
+	# AND A WIN NOW RECORDS WHO LAUNCHED. A Graevor run that ends in
+	# another manufacturer's hull is recorded as Graevor's.
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
-	var frame: HullData = null
-	for h in DB.hull_frames:
-		if (h as HullData).manufacturer == &"":
-			frame = h
-			break
-	if _ok("an unbranded frame exists", frame != null):
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
+	var frame: HullData = DB.hull_for(&"orvaken", HullData.Weight.MEDIUM)
+	if _ok("a Orvaken hull exists", frame != null):
 		Run.hull = frame.duplicate(true) as HullData
-		_ok("the run still launched as Korvan (%s)" % Run.launched_as, Run.launched_as == &"korvan")
+		_ok("the run still launched as Graevor (%s)" % Run.launched_as, Run.launched_as == &"graevor")
 		RunHistory.record(RunHistory.Outcome.WON, "test")
-		_ok("its win opens Solari", Unlocks.unlocked(&"solari"))
+		_ok("its win opens Pyrath", Unlocks.unlocked(&"pyrath"))
 		var rows: Array = RunHistory.load_all()
 		var last: Dictionary = rows[rows.size() - 1] if not rows.is_empty() else {}
-		_ok("and the record names Korvan, not the frame it ended in (%s)" %
-			last.get("chassis_manufacturer", "?"), last.get("chassis_manufacturer", "") == "korvan")
+		_ok("and the record names Graevor, not the frame it ended in (%s)" %
+			last.get("chassis_manufacturer", "?"), last.get("chassis_manufacturer", "") == "graevor")
 	_drop_file(HISTORY)
 
 

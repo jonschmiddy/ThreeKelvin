@@ -250,7 +250,7 @@ visible: cells are the strip's own, and the streams are cut out by the hull.
 Above `func reach(thrust: int) -> Array[Rect2]:` and `func _stream_reach(`:
 
 ```text
-WHERE THE FLAME CAN BE, not where it is this frame (Jon, Nov 19, Korvan's medium
+WHERE THE FLAME CAN BE, not where it is this frame (Jon, Nov 19, Graevor's medium
 at S: the cutaway lifted HULL PLATING backward off the stern onto the exhaust,
 its last letter in the flame's dither). The cutaway keeps its parts and words
 off this, so it has to hold for every frame of the loop: the pixels each frame
@@ -261,7 +261,7 @@ way. Canvas px of the full sprite, the frame the mounts are in. Cached per thrus
 
 LIT PIXELS, NOT THE BUFFER. The first cut used the box `_build` allocates
 (the stream's full length and spread), which stands about 10 px clear of
-any flame above and below: on Korvan's starter heavy it took the space an
+any flame above and below: on Graevor's starter heavy it took the space an
 empty mount's words had beside the top nozzle, the words went the long way
 round, and the heavy fell back to 1x in the cutaway.
 

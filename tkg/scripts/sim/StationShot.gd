@@ -7,7 +7,7 @@ func run(tree: SceneTree) -> void:
 
 	# `manufacturer=none` shows an unheld station; a comma list covers contested berths.
 	# Why: docs/why/StationShot.md#berth-flags
-	var berths: Array[StringName] = [&"solari"]
+	var berths: Array[StringName] = [&"pyrath"]
 	for a in OS.get_cmdline_user_args():
 		if not (a as String).begins_with("manufacturer="):
 			continue
@@ -86,9 +86,12 @@ func run(tree: SceneTree) -> void:
 		# film show the same yard
 		elif (a4 as String).begins_with("globalseed="):
 			seed(int((a4 as String).substr(11)))
-	Run.start_new_run(&"korvan" if berths.is_empty() else berths[0], 1)
+	Run.start_new_run(&"graevor" if berths.is_empty() else berths[0], 1)
 	# `hold=CxR` (`chassis=` `weight=`): before `full` packs it, so a bigger hold is packed too.
 	DevFlags.apply_hold()
+	# `at=N`: docked at system N, not the start, so the Exchange's sky (keyed on the index) is N's.
+	if Harness.arg("at") != "":
+		Run.at = clampi(int(Harness.arg("at")), 0, Run.map.size() - 1)
 
 	# Builds the same state as `-- station`, so the two flags photograph one screen.
 	var here: MapGen.MapNode = Run.node_at()
@@ -144,7 +147,7 @@ func run(tree: SceneTree) -> void:
 		if (a10 as String).begins_with("yardmine="):
 			var ym := (a10 as String).substr(9).split(":")
 			var weights10 := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}
-			Run.fit_chassis(StringName(ym[2]) if ym.size() > 2 else &"korvan", weights10.get(ym[0], HullData.Weight.MEDIUM),
+			Run.fit_chassis(StringName(ym[2]) if ym.size() > 2 else &"graevor", weights10.get(ym[0], HullData.Weight.MEDIUM),
 				int(ym[1]) if ym.size() > 1 else 0)
 			print("  yardmine: %s, %d parts" % [Run.hull.name, Run.installed.size()])
 			break
@@ -204,14 +207,14 @@ func run(tree: SceneTree) -> void:
 			cols -= maxi(1, part.size.x)
 			here.shop.append(part)
 		here.shop_hull = LootGen.roll_hull(7)
-		# `yardhull=medium:2`: a Korvan frame of that weight at that grade on the
+		# `yardhull=medium:2`: a Graevor frame of that weight at that grade on the
 		# blocks -- the Yard Drones page stood a grade-A medium there.
 		for ah in OS.get_cmdline_user_args():
 			if (ah as String).begins_with("yardhull="):
 				var wt := (ah as String).substr(9).split(":")
 				var weights := {"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}
-				# (`yardhull=medium:2:solari`: another manufacturer's frame)
-				here.shop_hull = DB.at_tier(DB.hull_for(StringName(wt[2]) if wt.size() > 2 else &"korvan",
+				# (`yardhull=medium:2:pyrath`: another manufacturer's frame)
+				here.shop_hull = DB.at_tier(DB.hull_for(StringName(wt[2]) if wt.size() > 2 else &"graevor",
 					weights.get(wt[0], HullData.Weight.MEDIUM)), int(wt[1]) if wt.size() > 1 else 2)
 		print("  full: hold %d · shelf %d · hull on the blocks"
 			% [Run.cargo.size(), here.shop.size()])
@@ -1397,6 +1400,7 @@ func run(tree: SceneTree) -> void:
 	print("  %s · %s" % ["no berth" if berth == &"none"
 		else DB.manufacturer_name(berth) + " berth",
 		MapGen.development_name(here.development)])
+	_sky_note()
 	var path := "user://station_%s.png" % berth
 	tree.root.get_texture().get_image().save_png(path)
 	print("wrote ", ProjectSettings.globalize_path(path))
@@ -1408,6 +1412,12 @@ func run(tree: SceneTree) -> void:
 			var vp_s: Viewport = Router.current.get_viewport() if Router.current != null else tree.root
 			vp_s.get_texture().get_image().save_png(to)
 			print("wrote ", to)
+		# `windowto=<png>`: the window as the player sees it, glass and all, out of the throwaway profile
+		elif (a_s as String).begins_with("windowto="):
+			var wto := (a_s as String).substr(9)
+			DirAccess.make_dir_recursive_absolute(wto.get_base_dir())
+			tree.root.get_texture().get_image().save_png(wto)
+			print("wrote ", wto)
 
 	# `layerhz` times redraws: captures a twelfth of a second apart miss uneven 30 Hz layers.
 	for a in OS.get_cmdline_user_args():
@@ -1755,7 +1765,7 @@ static func fill_hold(points: int) -> void:
 
 ## `holdparts=a,b` empties the hold but its scrap totes and stows those parts in order; `shelfparts=a,b`
 ## stocks the shelf with them, each that fits its 16 cells and stands on its two boards (`_stock_up`'s
-## rule). What did not fit is printed, so a manufacturer's parts can be shot in batches (Probate's 25, Dec 4).
+## rule). What did not fit is printed, so a manufacturer's parts can be shot in batches (Orvaken's 25, Dec 4).
 func _review_parts(here: MapGen.MapNode) -> void:
 	var hold := Harness.arg("holdparts")
 	if hold != "":
@@ -2198,3 +2208,20 @@ func _yard_sale(tree: SceneTree) -> void:
 	await p.move(tree, Vector2(600, 470), 20)
 	await Harness.frames(tree, 30)
 	print("  yardsale: film ends at frame %d" % Engine.get_process_frames())
+
+
+## The Exchange's sky as it hangs, when that deck is up: its world, and how many room pixels
+## one of the world's own pixels covers (a passing ship's are one).
+func _sky_note() -> void:
+	var st := Router.current as StationScreen
+	if st == null or st._exchange == null or not st._exchange.is_visible_in_tree():
+		return
+	var sky: SpaceBackdrop = st._exchange._sky
+	if sky == null:
+		print("  exchange sky: none")
+		return
+	var body := Vector2i.ZERO if sky._body == null else Vector2i(sky._body.get_size())
+	print("  exchange sky: system %d, kind %s, world %s at %d room px a pixel (baked in %s), radius %d, room %s" % [
+		st._exchange.sky_node.index if st._exchange.sky_node != null else -1,
+		SpaceBackdrop.Kind.keys()[sky._kind], body, sky._body_k, sky.bake_in, int(sky._disc_r),
+		st._exchange.get_global_rect()])

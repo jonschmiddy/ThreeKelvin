@@ -1,10 +1,10 @@
 extends Node
 
-## Korvan's room layers drawn from a remembered pose (`ShipRoomKorvanPaint.recall`) still draw on the
+## Graevor's room layers drawn from a remembered pose (`ShipRoomGraevorPaint.recall`) still draw on the
 ## frame after: the whole 30 s loop stepped frame by frame, each such layer non-empty on every frame and
 ## every remembered pose still holding its drawing at the end (the office's clerks blinked, Nov 25).
 ## Also the hall lamps' relight after the engine test: each lamp jumps at most ~10 times a second there.
-## Why: docs/why/ShipRoomKorvan.md#remembered-poses, docs/why/ShipRoomKorvan.md#relight
+## Why: docs/why/ShipRoomGraevor.md#remembered-poses, docs/why/ShipRoomGraevor.md#relight
 
 const LAYERS := {
 	back = [&"office", &"rig_chain", &"rig_lit", &"rig_dark"],
@@ -22,11 +22,11 @@ func _ready() -> void:
 func _run() -> void:
 	_tree = get_tree()
 	await Harness.frames(_tree, 2)
-	var room := ShipRoom.make(&"korvan") as ShipRoomKorvan
+	var room := ShipRoom.make(&"graevor") as ShipRoomGraevor
 	room.build()
 	add_child(room.under)
 	add_child(room.above)
-	var layers: Dictionary[StringName, ShipRoomKorvanPaint] = {}
+	var layers: Dictionary[StringName, ShipRoomGraevorPaint] = {}
 	for side: String in LAYERS:
 		var d: Dictionary = room.back.p if side == "back" else room.front.p
 		for n: StringName in LAYERS[side]:
@@ -36,7 +36,7 @@ func _run() -> void:
 	var first_blank: Dictionary[StringName, int] = {}
 	for n in layers:
 		blank[n] = 0
-	for f in ShipRoomKorvanFilm.NF:
+	for f in ShipRoomGraevorFilm.NF:
 		room.t = f / 30.0
 		room._tick(0.0)
 		for n in layers:
@@ -50,7 +50,7 @@ func _run() -> void:
 		for k: Variant in memo:
 			if (memo[k][0] as PackedByteArray).is_empty():
 				hollow += 1
-		h._ok("%s drew on all %d frames (blank on %d, first at %d)" % [n, ShipRoomKorvanFilm.NF, blank[n],
+		h._ok("%s drew on all %d frames (blank on %d, first at %d)" % [n, ShipRoomGraevorFilm.NF, blank[n],
 			first_blank.get(n, -1)], blank[n] == 0)
 		h._ok("%s remembers %d poses, %d of them emptied" % [n, memo.size(), hollow],
 			not memo.is_empty() and hollow == 0)
@@ -65,9 +65,9 @@ func _run() -> void:
 ## lamps); the drawn ones (Jon's pick A, Nov 26) hold each value 3 or 4 frames. A jump is a change over 5%; the
 ## slow brightening before the relight is not one.
 func _relight() -> void:
-	ShipRoomKorvanLight.F.ensure()
-	var L := ShipRoomKorvanLight.new()
-	var film: Array = ShipRoomKorvanLight.F.D["lamps"]
+	ShipRoomGraevorLight.F.ensure()
+	var L := ShipRoomGraevorLight.new()
+	var film: Array = ShipRoomGraevorLight.F.D["lamps"]
 	var n := (film[0] as Array).size()
 	var raw_most := 0
 	var drawn_most := 0

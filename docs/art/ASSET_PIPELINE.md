@@ -142,7 +142,7 @@ Start with the shader.
 2. Generate and approve **one bare medium hull** with empty mount pads. Iterate on pixflux.
 3. Test `heat.gdshader` on it. Decide sprites-vs-shader for heat.
 4. Wire `ShipSprite` with that one hull + procedural fallback for modules. **Play the game.**
-5. Only then: light and heavy hulls, then the Korvan module batch, then enemies.
+5. Only then: light and heavy hulls, then the Graevor module batch, then enemies.
 
 Step 4 before step 5 is deliberate. Seeing one real hull in the running game will change
 your mind about something, and it is cheaper to change your mind before 90 assets exist.

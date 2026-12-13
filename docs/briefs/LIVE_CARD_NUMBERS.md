@@ -27,10 +27,10 @@ true figure, and it accounts for everything:
 ```
 damage_equals_heat  -> heat + 2
 heat_scale          -> + heat / scale
-solari 3-set        -> + 2 on heat-scaling cards
+pyrath 3-set        -> + 2 on heat-scaling cards
 adapt               -> + adapt_bonus
 salvo               -> + salvo, when attacks_this_turn > 0
-                       (or unconditionally with the korvan 5-set)
+                       (or unconditionally with the graevor 5-set)
 lock_on             -> + lock_on
 hits                -> per-hit, spending a COPY of the target's
                        block and brace so multi-hit reads correctly

@@ -27,7 +27,7 @@ camera, not a second one. `YardSaleView` is a `CutawayView` with the parts taken
   thuds, `Audio.denied`). It calls `StationScreen._on_yard_take`, the TV's own handler, so the claim, the money
   and the move are what they were. On a win the camera shuts at once under the move (`close_now`).
 - **The hold** is drawn empty at `HoldGrid`'s 40 px cell, as in your cutaway, and smaller (32, 24, 20) only
-  where a tall hold (a heavy frame, a Probate frame's extra row) would push the deal off the panel.
+  where a tall hold (a heavy frame, a Orvaken frame's extra row) would push the deal off the panel.
 - **Co-op:** anyone can open it and the first TAKE IT wins (`RunState.take_option`, today's claim race).
   `take_option` marks the option taken on every machine either way, so the panel reads the node: taken while
   this player is not mid-claim means somebody else has it, and it says GONE and who flies it
@@ -60,14 +60,14 @@ Jon, Dec 6, on the panel: "The manufacturer module bonuses need to be more clear
 perks listed there are the hull's own (`HullData.perks()`: the frame's `perk_id`, then the ones its tier deals,
 `DB.TIER_PERKS`, B, A and S). They need nothing fitted and are always on, but stood bare under the gauges, so they
 read as set bonuses with terms. Each now says where it comes from, under one muted line: COMES WITH IT, then the
-perk's name with its source at the right, "KORVAN HULL" for the frame's own (THIS HULL for an unbranded one) or
+perk's name with its source at the right, "GRAEVOR HULL" for the frame's own (THIS HULL for an unbranded one) or
 "B TIER", "A TIER", "S TIER" for a tier's, the word the game's perk tooltip uses (`Widgets.perk_tip`). No YOURS TOO:
 on a three-perk frame it crowded the name.
 
-Dec 7: the set chip and "KORVAN SET · N" that stood at the right end of the COMES WITH IT line (Jon's B2, Dec 6)
+Dec 7: the set chip and "GRAEVOR SET · N" that stood at the right end of the COMES WITH IT line (Jon's B2, Dec 6)
 went with the set bonuses. The manufacturer's bonus is now the frame's own perk, listed first under COMES WITH IT
-("HOLD FIRE", "KORVAN HULL"), and the line holds its words alone again. Hold Fire's sentence takes two lines at
-`PERK_W` where Baffled Vents took one, so a heavy grade S Korvan (four perks, the tallest panel) came out 492 px
+("HOLD FIRE", "GRAEVOR HULL"), and the line holds its words alone again. Hold Fire's sentence takes two lines at
+`PERK_W` where Baffled Vents took one, so a heavy grade S Graevor (four perks, the tallest panel) came out 492 px
 of 491 even at 16 px cells and 4 px gaps; `_fit_hold` now tries 3 px gaps last, which fits it.
 
 Dec 9: as on your own ship's panel (Jon: "Let's remove the descriptions of each of the perks to a hover"), each

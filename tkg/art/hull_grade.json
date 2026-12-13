@@ -1,6 +1,6 @@
 {
- "_about": "Where HullGrade's placed looks go on each hull, by hand, because finding them in the pixels put them anywhere (Jon, Oct 14: running lights 'random and bad', markings 'the execution is bad', the plate behind the number 'looks bad'). Keyed by the hull's path under art/sprites/hulls/ without .png; coordinates in that picture's own pixels (the full-size file). registry: the top-left of the 3x5 stencilled number, painted straight on a plain panel, and ink 'light' or 'dark' for what reads on that panel. chevrons: the tip of the first S-grade chevron on the nose, [x, y]. windows: [x, y, w, h] panes, aft to fore -- the hull's own dark glass where it has some; a fifth element 'glass' lights only the dark pixels inside the box, for a pane that is not a rectangle (a sloped canopy); 'pulse' makes the pane swell and ease in turn, aft to fore by its order (Solari's bar strips). nav: [x, y, 'white' | 'amber' | 'beacon'], the top-left of a 2x2 light; a beacon (the masthead) shows at S only, the one grade whose masts are whole. markers: [x, y, 'white' | 'amber', 'hull' | 'tip'] single-pixel surface lights, like an aircraft's: on the hull they light at A and S; on the tip of an antenna or mast (which the kit trims below S) at S only.",
- "korvan/hull_medium_a": {
+ "_about": "Where HullGrade's placed looks go on each hull, by hand, because finding them in the pixels put them anywhere (Jon, Oct 14: running lights 'random and bad', markings 'the execution is bad', the plate behind the number 'looks bad'). Keyed by the hull's path under art/sprites/hulls/ without .png; coordinates in that picture's own pixels (the full-size file). registry: the top-left of the 3x5 stencilled number, painted straight on a plain panel, and ink 'light' or 'dark' for what reads on that panel. chevrons: the tip of the first S-grade chevron on the nose, [x, y]. windows: [x, y, w, h] panes, aft to fore -- the hull's own dark glass where it has some; a fifth element 'glass' lights only the dark pixels inside the box, for a pane that is not a rectangle (a sloped canopy); 'pulse' makes the pane swell and ease in turn, aft to fore by its order (Pyrath's bar strips). nav: [x, y, 'white' | 'amber' | 'beacon'], the top-left of a 2x2 light; a beacon (the masthead) shows at S only, the one grade whose masts are whole. markers: [x, y, 'white' | 'amber', 'hull' | 'tip'] single-pixel surface lights, like an aircraft's: on the hull they light at A and S; on the tip of an antenna or mast (which the kit trims below S) at S only.",
+ "graevor/hull_medium_a": {
   "registry": [
    202,
    71,
@@ -117,7 +117,7 @@
    ]
   ]
  },
- "korvan/hull_light_c": {
+ "graevor/hull_light_c": {
   "registry": [
    141,
    61,
@@ -212,7 +212,7 @@
    ]
   ]
  },
- "korvan/hull_heavy_a": {
+ "graevor/hull_heavy_a": {
   "registry": [
    263,
    98,
@@ -309,7 +309,7 @@
    ]
   ]
  },
- "korvan/hull_light_zero": {
+ "graevor/hull_light_zero": {
   "band": false,
   "windows": [
    [
@@ -380,7 +380,7 @@
    ]
   ]
  },
- "korvan/hull_medium_zero": {
+ "graevor/hull_medium_zero": {
   "band": false,
   "windows": [
    [
@@ -457,7 +457,7 @@
    ]
   ]
  },
- "korvan/hull_heavy_zero": {
+ "graevor/hull_heavy_zero": {
   "band": false,
   "windows": [
    [
@@ -564,7 +564,7 @@
    ]
   ]
  },
- "solari/hull_light_zero": {
+ "pyrath/hull_light_zero": {
   "band": false,
   "windows": [],
   "nav": [],
@@ -752,7 +752,7 @@
    78
   ]
  },
- "solari/hull_medium_zero": {
+ "pyrath/hull_medium_zero": {
   "band": false,
   "windows": [],
   "nav": [],
@@ -909,7 +909,7 @@
    89
   ]
  },
- "solari/hull_heavy_zero": {
+ "pyrath/hull_heavy_zero": {
   "band": false,
   "windows": [],
   "nav": [],
@@ -1091,7 +1091,7 @@
    98
   ]
  },
- "probate/hull_light_zero": {
+ "orvaken/hull_light_zero": {
   "band": false,
   "windows": [],
   "nav": [
@@ -2021,7 +2021,7 @@
    ]
   }
  },
- "probate/hull_medium_zero": {
+ "orvaken/hull_medium_zero": {
   "band": false,
   "windows": [],
   "nav": [
@@ -4275,7 +4275,7 @@
    ]
   ]
  },
- "probate/hull_heavy_zero": {
+ "orvaken/hull_heavy_zero": {
   "band": false,
   "windows": [],
   "nav": [

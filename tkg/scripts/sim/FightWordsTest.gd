@@ -54,7 +54,7 @@ func _run() -> void:
 	if _tree.root.size.x < 1000:
 		_tree.root.size = Vector2i(1920, 1080)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM:

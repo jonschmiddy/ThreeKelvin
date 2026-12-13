@@ -126,7 +126,7 @@ func _run() -> void:
 		var want := _arg("scan", "")
 		for sd in range(1, int(_arg("seeds", "200")) + 1):
 			Rng.forced = sd
-			Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+			Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 			for raw2 in Run.map:
 				var n2: MapGen.MapNode = raw2
 				if n2.type != MapGen.NodeType.SYSTEM:
@@ -142,7 +142,7 @@ func _run() -> void:
 		_tree.quit(0)
 		return
 	Rng.forced = int(_arg("seed", "4242"))
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	StarchartScreen._primed_for = Run.galaxy_seed
 	for raw in Run.map:
 		var n0: MapGen.MapNode = raw

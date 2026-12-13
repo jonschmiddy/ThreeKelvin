@@ -23,7 +23,7 @@ func _run() -> void:
 	DevMode.enabled = false
 	RunHistory.path = TestRun.scratch("launchboxshot_history", "json")
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Rng.forced = 0
 	SaveGame.save()
 	Run.hull = null
@@ -35,7 +35,7 @@ func _run() -> void:
 			continue
 		var runs: Array = []
 		if best >= 0:
-			runs.append({"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "korvan", "ascension": best})
+			runs.append({"outcome": int(RunHistory.Outcome.WON), "chassis_manufacturer": "graevor", "ascension": best})
 		var f := FileAccess.open(RunHistory.path, FileAccess.WRITE)
 		f.store_string(JSON.stringify({"version": RunHistory.VERSION, "runs": runs}))
 		f.close()

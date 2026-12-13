@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Flag nautical vocabulary in a generation prompt.
 
-Korvan ships are meant to read as industrial machines, not boats. When the
+Graevor ships are meant to read as industrial machines, not boats. When the
 prompt says boat words the generator draws boat things -- the "working vessel"
 prompt in round 9 produced a red antifouling waterline on two hulls of three,
 and negating a word does not help: a model told "a bunker rather than a boat"

@@ -11,7 +11,7 @@ checks, which were not set bonuses, moved here.
 
 - **The texts** are pinned to their constants (`Combat.HOLD_FIRE`,
   `HOARD_PER`, `HOARD_MAX`), both new perks are `own` (no derelict rolls them),
-  and `DB.hull_bonus` names Korvan's, Solari's and Probate's and nothing for the
+  and `DB.hull_bonus` names Graevor's, Pyrath's and Orvaken's and nothing for the
   unmade four. No manufacturer carries set text any more, and a banner's
   hover (`Widgets.manufacturer_readout`) reads HULLS and the bonus where the
   set lines were, with the wrapped text joined back before it is compared.
@@ -25,7 +25,7 @@ checks, which were not set bonuses, moved here.
 - **Meltdown** hits each living foe for the burn and not a wreck, after your
   own burn; a hit that kills the last foe ends the fight as a win in
   `end_turn` before any swing; a burn that kills you ends it as a death with no
-  foe hit; it is not an attack. A Korvan or Probate hull's overheat hits no foe.
+  foe hit; it is not an attack. A Graevor or Orvaken hull's overheat hits no foe.
 - **No set bonus left**: for each manufacturer, the hull alone and the hull
   with four of its parts play the same (reactor, hand, card costs, the first
   attack negated or not, a Cut's pay, a drone's first hit, the overheat burn,

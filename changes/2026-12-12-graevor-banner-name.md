@@ -1,0 +1,1 @@
+- **Fixed** — Graevor's name on its ship-select banner is dark now, so it reads on the grey cloth.

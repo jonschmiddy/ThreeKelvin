@@ -150,7 +150,7 @@ func _owned_ids() -> Array:
 ## Into a station that sells a hull, a fresh run.
 func _fresh_run_at_station() -> int:
 	Rng.forced = 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		(raw as MapGen.MapNode).ambush_rolled = true
 		(raw as MapGen.MapNode).ambush_pending = false
@@ -179,7 +179,9 @@ func _jons_save() -> void:
 	f.close()
 	Router.continue_run()
 	await Harness.frames(_tree, 6)
-	_ok("his run resumed (%s)" % Run.hull.name, Run.hull != null and Run.hull.name == "Medium Frame")
+	# (he flew a plain Medium Frame, gone Dec 9: it loads as Graevor's medium)
+	_ok("his run resumed (%s)" % Run.hull.name, Run.hull != null and Run.hull.manufacturer == &"graevor"
+		and Run.hull.weight == HullData.Weight.MEDIUM)
 	_ok("nothing he owns is lost (%d of %d)" % [_owned_ids().size(), want.size()],
 		_owned_ids() == want)
 	_ok("every fitted part is on a hardpoint of its own", _mounts_valid())
@@ -203,9 +205,19 @@ func _jons_save() -> void:
 	await Harness.frames(_tree, 2)
 	print("  TAKE WHAT FITS: fitted %d, hold %d, pad %d, deck %d" % [Run.installed.size(),
 		Run.cargo.size(), Run.pad.size(), Run.deck_size()])
-	# (all of it fits his Medium Frame: eight on hardpoints, nine in the hold)
-	_ok("TAKE WHAT FITS takes all of it, nothing sold or lost (%d left)" % Run.pad.size(),
-		Run.pad.is_empty() and _owned_ids() == want)
+	# (his Medium Frame held all of it; Graevor's medium has a smaller hold, so a
+	# few things stay on the pad and SELL THE REST clears them)
+	_ok("TAKE WHAT FITS loses nothing (%d left on the pad)" % Run.pad.size(),
+		_owned_ids() == want)
+	var sold: Array = []
+	for m in Run.pad:
+		sold.append(String(m.id))
+	t._sell_rest()
+	await Harness.frames(_tree, 2)
+	var kept_and_sold := _owned_ids() + sold
+	kept_and_sold.sort()
+	_ok("SELL THE REST sells only what is left (%d), nothing lost" % sold.size(),
+		Run.pad.is_empty() and kept_and_sold == want)
 	t._cast_off()
 	await Harness.frames(_tree, 4)
 	_ok("CAST OFF stands him in the yard", Router.current == st and _transfer() == null)
@@ -351,7 +363,7 @@ func _yard_swap() -> void:
 
 func _found_swap() -> void:
 	Rng.forced = 11
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 6)
 	var sc := Router.current as SectorScreen

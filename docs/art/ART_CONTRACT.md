@@ -84,13 +84,13 @@ manufacturer, and keep it to 5 stops with the same value spacing.
 **Heat / combustion** (the only warm ramp on a ship)
 `#5c280c` `#964214` `#cc641c` `#ffa63c` `#ffdca0` `#fff6e2`
 
-**Brass-olive** (weapon housings, any manufacturer's; once labelled Korvan's)
+**Brass-olive** (weapon housings, any manufacturer's; once labelled Graevor's)
 `#2c2212` `#4a3a20` `#6c542e` `#927440` `#bc9a5c` — hazard stripe `#a8873f`
-A material, not Korvan's colour: `art/pixelart.py` draws gun housings with it and
-`EnemyArt.gd` paints the Rustjaw Cutter's slung Korvan gun in it. Korvan's colour is its
+A material, not Graevor's colour: `art/pixelart.py` draws gun housings with it and
+`EnemyArt.gd` paints the Rustjaw Cutter's slung Graevor gun in it. Graevor's colour is its
 accent ramp below.
 
-**Cygnet cold blue** (drone tech)
+**Heskard cold blue** (drone tech)
 `#182636` `#283e56` `#3a5876` `#5c82a4` `#8cb6d4`
 
 **Glass / viewports** `#162e40` `#3a6b8c` `#8ec8e6` `#cfe8f5`
@@ -105,21 +105,21 @@ accent ramp below.
 **The two anchor colours are already chosen and live in `Database.gd`'s
 `_seed_manufacturers()` — `colour` (the mark) and `field` (the banner ground).
 Read them there.** They are not repeated here: the prose that used to sit in this
-spot described Redline as "dirty green-grey" when it is `#e24b4a`, and Verity as
+spot described Rasken as "dirty green-grey" when it is `#e24b4a`, and Elitaris as
 "pale violet-white" when it is a muted brass `#8a7340` on cream `#e8e0cc`. Those
 descriptions predated the colours being picked and then outlived them.
 
 What is still owed, and is genuinely not in code: **each manufacturer needs a
 5-stop ramp interpolated between its `field` and its `colour`**, defined before
-generating that manufacturer's modules. Korvan's is the only one built:
+generating that manufacturer's modules. Graevor's is the only one built:
 
-**Korvan accent** (the hull band, the card hem, the banner) — field `#8a4517` and mark
+**Graevor accent** (the hull band, the card hem, the banner) — field `#8a4517` and mark
 `#d97b2e` from `Database.gd` are the anchors, stops 2 and 4:
 `#4c260d` `#8a4517` `#b16022` `#d97b2e` `#f0a35a`
 The shadow is the field at 55%; the middle is the two anchors averaged; the highlight
 is the draft's stripe light. The painted band on the three base hull sprites sits in
 this ramp's upper half, desaturated by the sprite's lighting (sampled `#ce9255`,
-`#e4b266`). The Nov 14 manufacturer draft gave Korvan a grey ramp (`#1f2529` to
+`#e4b266`). The Nov 14 manufacturer draft gave Graevor a grey ramp (`#1f2529` to
 `#8a949a`): that was hull steel, and it is superseded by the cold steel above.
 
 ---
@@ -238,7 +238,7 @@ Order matters: each stage inherits style from the stage above it. Do not skip ah
 Same silhouette language, different proportions. Verify all three side by side in
 grayscale: weight class must be identifiable from outline alone.
 
-### Stage 3 — Korvan modules (the starter kit is what players see first)
+### Stage 3 — Graevor modules (the starter kit is what players see first)
 5. KH-20 Chatterbox autocannon · 6. KM-4 Mass Driver (long barrel) ·
 7. Ablative Plate Welder (system blister) · 8. Coolant Flush Assembly ·
 9. Targeting Servo (utility mast)
@@ -255,7 +255,7 @@ it is cheaper than 3× the hull assets.
 
 ### Stage 5 — enemies (ships only)
 14. Rustjaw Cutter · 15. Corsair Lancer · 16. Dreg Hulk · 17. Vex Marauder ·
-18. Combine Sentinel · 19. Farlight Custodian (boss — most detailed thing in the game)
+18. Orvaken Sentinel · 19. Farlight Custodian (boss — most detailed thing in the game)
 Enemies face **left** (they oppose you). Style reference is still the player hull, so the
 universe reads as one shipyard tradition.
 
@@ -277,7 +277,7 @@ same gun.
 It costs about 40% more generation and, more expensively, 40% more REVIEW —
 which is the part that is somebody's afternoon rather than an API call.
 
-The scope is 76 illustrations for Korvan, unbranded and the malfunctions.
+The scope is 76 illustrations for Graevor, unbranded and the malfunctions.
 `-- artcheck` counts them, and it counts CARDS; a save of this file that still
 said "per module" while the checker counted per card sat here for a day.
 

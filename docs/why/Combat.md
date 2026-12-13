@@ -198,7 +198,7 @@ REMOVING IT MOVES THE OVERHEAT CHECK ONE STEP CLOSER to the heat you just
 generated, which is the intended effect: the burn now measures what you
 did rather than what survived a free refund. Do not compensate by
 softening overheat -- it is deliberately a linear 1:1 hull burn with no
-cliff and no cap. (Solari's 5-set halved it until Dec 7; now Solari's hulls
+cliff and no cap. (Pyrath's 5-set halved it until Dec 7; now Pyrath's hulls
 turn the same burn on the enemy, Meltdown below.)
 ```
 
@@ -365,7 +365,7 @@ option table: `inspection_sweep`'s "talk your way to the front" is a Stealth
 check for exactly the same act.
 
 3 is a real ladder rather than a formality: a hull with no stealth at all is
-on the 20% band and a Redline launches at 2, which puts it on 65%. That is
+on the 20% band and a Rasken launches at 2, which puts it on 65%. That is
 the manufacturer difference showing up in a button rather than in a tooltip.
 Whether you have put a shot into anything this fight.
 
@@ -410,7 +410,7 @@ made it the one you could least afford to spam and the only one you could.
 Above `func salvo_live(_c: CardData) -> bool:`:
 
 Nov 16: Full Broadside is gone (Jon picked pairing B, "Load, then fire", from
-the Nov 16 Korvan set-bonus design in tk-scratch), so Salvo pays after your first attack
+the Nov 16 Graevor set-bonus design in tk-scratch), so Salvo pays after your first attack
 this turn and never before, for every card. That brings back the opening puzzle:
 lead with a cheap gun so the big one gets Salvo. A charge that lands at the start
 of the turn is an attack, so on a firing turn every gun already has it. A Feed
@@ -423,9 +423,9 @@ IS THIS SALVO CARD WORTH MORE RIGHT NOW. One definition, because three
 places asked and one of them asked differently.
 
 Salvo pays "if you have already attacked this turn" -- except with five
-Korvan aboard, which makes a Korvan card's salvo unconditional. The resolver
+Graevor aboard, which makes a Graevor card's salvo unconditional. The resolver
 knew that and the preview knew that; the CHIP on your ship only tested the
-counter, so a Korvan-5 pilot was told SALVO was down at the top of every turn
+counter, so a Graevor-5 pilot was told SALVO was down at the top of every turn
 while the cards in their hand were quietly already paying it. A readout that
 contradicts the rule is worse than no readout.
 ```
@@ -568,7 +568,7 @@ fight pays about what its ships would have paid one at a time.
 
 CREDITS: a `WRECK_CREDIT_CHANCE` chance of a chit for the ship's own
 `credit_reward`, scaled as the single payout always was (+20% a danger level
-above 1; the probate set's half as much again went with Company Rates, Dec 3), give or take
+above 1; the orvaken set's half as much again went with Company Rates, Dec 3), give or take
 `WRECK_CREDIT_SPREAD`. The Hellbender always pays, and pays its number
 exactly: a set piece is tuned by hand. Fauna have no money aboard
 (`credit_reward` 0) and pay exotic instead. The custodian is not rolled
@@ -583,7 +583,7 @@ always did. Set so a one-ship fight pays about what it did before (one part
 a hand, two in lawless space) over the ships a run actually meets.
 
 OTHER PARTS: an animal's exotic goes into its own body (`FAUNA_EXOTIC`, one
-more with the calyx set). It used to go on the system's floor through
+more with the vitrene set). It used to go on the system's floor through
 `Run.add_material`, under a comment that said "into the hull you just
 killed"; now it is.
 
@@ -798,7 +798,7 @@ drones, Feedback, Meltdown and Evoke pass none.
 
 What a Cut pays: 1, plus "Your Cuts pay N more" this turn (`cut_more_turn`,
 cleared in `begin_turn`), plus the fight's (`cut_more_fight`). Deep Cuts,
-Probate's 3-set (+1 a Cut), went with the set bonuses (Dec 7).
+Orvaken's 3-set (+1 a Cut), went with the set bonuses (Dec 7).
 
 THE SCRAP GOES INTO THE HOLD AS THE CUT LANDS (Jon, Dec 4: "the scrap
 IMMEDIATELY goes into the hold once the cut lands"; until then it was owed
@@ -837,7 +837,7 @@ player, so a race only moves a point between two ships' holds.
 
 ## Kill scrap
 
-Above `const HOARD_PER := 5` (Probate's numbers):
+Above `const HOARD_PER := 5` (Orvaken's numbers):
 
 ```text
 EVERY KILL LEAVES ITS SCRAP AS A TOTE (Jon, Dec 3: 1C), for any ship to take:
@@ -868,17 +868,17 @@ The numbers are starting values (Jon, Dec 3); the sim tunes them.
 Above `func _hoard() -> void:`:
 
 ```text
-PROBATE'S HULL PERK (Jon, Dec 3): "Start each fight with 1 Block for every 5
+ORVAKEN'S HULL PERK (Jon, Dec 3): "Start each fight with 1 Block for every 5
 scrap you hold, up to 8." On this ship's first turn of the fight (`_opening`,
 so a ship joining a party's fight late gets it on its own first turn), from
 the totes in the hold. Block is gone at the end of the enemy's turn, so it is
 an opening shield, not armour. Keyed on the hull's perk, so it needs no
-Probate part: any Probate hull has it. It was the plan's 3-set until Jon's
+Orvaken part: any Orvaken hull has it. It was the plan's 3-set until Jon's
 reshuffle the same night put Deep Cuts there. Not a perk a derelict can roll
-(`DB.loose_perks`, the lead's call): it is Probate's hulls' own.
+(`DB.loose_perks`, the lead's call): it is Orvaken's hulls' own.
 ```
 
-Dec 7: the model for Korvan's and Solari's bonuses below, once the set
+Dec 7: the model for Graevor's and Pyrath's bonuses below, once the set
 bonuses were gone.
 
 ## Set bonuses removed
@@ -888,20 +888,20 @@ gone, all fourteen, for all seven manufacturers. Each manufacturer gets one
 always-on bonus that comes with its hull instead, on the slot the game already
 had for it, `HullData.perk_id` (the frame's own perk, `own = true` in
 `DB.hull_perks`, so no derelict rolls it and a found hull of that make does not
-carry it; `DB.hull_bonus` names it): Korvan's Hold Fire, Solari's Meltdown and
-Probate's Hoard (unchanged). Redline, Cygnet, Verity and Calyx are unmade
+carry it; `DB.hull_bonus` names it): Graevor's Hold Fire, Pyrath's Meltdown and
+Orvaken's Hoard (unchanged). Rasken, Heskard, Elitaris and Vitrene are unmade
 (COMING SOON) and get none for now; their hulls keep their generic perks.
 
-What went with the sets: Korvan's Stockpile (+1 energy after a turn with no
-shot, now Hold Fire's +2) and Payday (+2 energy when a Korvan charge lands);
-Solari's Heat Blast (a vent hit for half the heat shed) and Ignition (overheat
-burn halved); Probate's Deep Cuts (+1 a Cut) and Lien (a kill's tote of a tenth
-of the scrap aboard); Redline's Chop Shop (+1 card a turn) and Ghost Protocol
-(the fight's first enemy attack negated); Verity's Bespoke (its cards 1 energy
-less) and Provenance (+1 energy a turn); Cygnet's Swarm Logic (a drone's first
+What went with the sets: Graevor's Stockpile (+1 energy after a turn with no
+shot, now Hold Fire's +2) and Payday (+2 energy when a Graevor charge lands);
+Pyrath's Heat Blast (a vent hit for half the heat shed) and Ignition (overheat
+burn halved); Orvaken's Deep Cuts (+1 a Cut) and Lien (a kill's tote of a tenth
+of the scrap aboard); Rasken's Chop Shop (+1 card a turn) and Ghost Protocol
+(the fight's first enemy attack negated); Elitaris's Bespoke (its cards 1 energy
+less) and Provenance (+1 energy a turn); Heskard's Swarm Logic (a drone's first
 attack twice) and Hive Mind (three drones kept into the next fight, the save's
-`hive_drones`); Calyx's Cultivar (3 hull repaired after a win) and Symbiosis
-(one more exotic from a creature). Korvan's and Solari's hulls lose the
+`hive_drones`); Vitrene's Cultivar (3 hull repaired after a win) and Symbiosis
+(one more exotic from a creature). Graevor's and Pyrath's hulls lose the
 generic own perk the bonus replaced (Baffled Vents, Overspec Reactor), which
 their grade ladders (`DB.TIER_PERKS`, unchanged) do not deal either.
 
@@ -914,7 +914,7 @@ SetBonusTest.
 Above Hold Fire in `begin_turn` (and its row in `DB.hull_perks`):
 
 ```text
-KORVAN'S HULL PERK (Jon, Dec 7): "A turn you don't attack gives +2 energy
+GRAEVOR'S HULL PERK (Jon, Dec 7): "A turn you don't attack gives +2 energy
 next turn." Stockpile's trigger, the 3-set it replaces, at +2 (`HOLD_FIRE`)
 and keyed on the hull's perk rather than a part count: `peaceful_turns`,
 counted in `end_turn` from `attacks_this_turn`. A landed charge is an attack,
@@ -929,13 +929,13 @@ fire for it with a charge loading or in hand (`Policy._hold_fire`).
 Above `func _meltdown(burn: int) -> bool:`:
 
 ```text
-SOLARI'S HULL PERK (Jon, Dec 7, the name his pick): "When you overheat,
+PYRATH'S HULL PERK (Jon, Dec 7, the name his pick): "When you overheat,
 every enemy takes the same damage." The burn `_overheat` just took off your
 hull hits every living enemy for the same amount, one hit each through
 `damage_enemy`, so an enemy's Block and Brace take it first as they take any
 hit, a wreck is not hit, and in a party the host redoes the mitigation and
 decides the kill (`Shared hits`). It replaces Ignition, the 5-set that halved
-the burn, so a Solari ship's own burn is full again.
+the burn, so a Pyrath ship's own burn is full again.
 
 YOUR BURN FIRST. Overheat is predictable self-damage (the ruling), so it is
 taken whole before the enemies are hit: if it kills you, the fight ends as a

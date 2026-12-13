@@ -559,9 +559,9 @@ func _process(dt: float) -> void:
 	_check_new()
 
 
-## The hull cells, with a Probate hull's 3/4 line: past it is station work (Jon's 3B).
+## The hull cells, with a Orvaken hull's 3/4 line: past it is station work (Jon's 3B).
 func _set_hull(hp: int) -> void:
-	_hull.station_mark = float(Run.patch_cap()) / float(maxi(1, Run.max_hp())) if Run.is_probate() else -1.0
+	_hull.station_mark = float(Run.patch_cap()) / float(maxi(1, Run.max_hp())) if Run.is_orvaken() else -1.0
 	_hull.set_hull(hp, Run.max_hp())
 
 

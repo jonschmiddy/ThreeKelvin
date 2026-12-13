@@ -235,7 +235,7 @@ func lines(s: String, px: int, x: int, y: int, pitch: int, col: Color, font: Fon
 	return l
 
 
-## A name split into the two lines whose wider line is narrowest ("KORVAN" over "HEAVY WORKS").
+## A name split into the two lines whose wider line is narrowest ("GRAEVOR" over "HEAVY WORKS").
 static func two_lines(s: String, px: int) -> String:
 	var f := UITheme.pixel_font()
 	var words := s.split(" ", false)

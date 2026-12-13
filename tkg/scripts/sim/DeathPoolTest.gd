@@ -13,7 +13,7 @@ func _ready() -> void:
 func _run() -> void:
 	await get_tree().process_frame
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var cut := [ShipBreakup.Style.CHAIN, ShipBreakup.Style.SLICE]
 	var creatures := [ShipBreakup.Style.GLOWOUT, ShipBreakup.Style.BLOOM, ShipBreakup.Style.PART]
 	h._ok("the ship pool is the eleven kept styles, A B C D F G I J K L M",

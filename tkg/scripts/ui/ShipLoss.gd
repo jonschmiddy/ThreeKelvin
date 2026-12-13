@@ -57,7 +57,7 @@ static func _overhang(img: Image, mp: MountPoints, lo: Vector2, k: float) -> Rec
 	mp.refresh()
 	var out := Rect2i(Vector2i.ZERO, img.get_size())
 	# (and a clear pixel round the hull's own ink: some pictures run to their last column, the
-	# Probate medium's nose among them) Why: docs/why/ShipLoss.md#a-clear-edge
+	# Orvaken medium's nose among them) Why: docs/why/ShipLoss.md#a-clear-edge
 	var ink := img.get_used_rect()
 	if ink.size.x > 0 and ink.size.y > 0:
 		out = out.merge(ink.grow(1))

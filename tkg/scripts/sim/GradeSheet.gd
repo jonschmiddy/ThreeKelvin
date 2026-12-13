@@ -19,13 +19,13 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	var wt := _arg("weight", "medium")
 	var base := _arg("base", "a")
-	var mk := _arg("manufacturer", "korvan")
-	# `wear=N`: Probate's C and B at another strength (`HullGrade.probate_wear`)
-	HullGrade.probate_wear = int(_arg("wear", str(HullGrade.PROBATE_WEAR)))
+	var mk := _arg("manufacturer", "graevor")
+	# `wear=N`: Orvaken's C and B at another strength (`HullGrade.orvaken_wear`)
+	HullGrade.orvaken_wear = int(_arg("wear", str(HullGrade.ORVAKEN_WEAR)))
 	var grades := ["c", "b", "a", "s"]
-	if mk == "korvan":
+	if mk == "graevor":
 		for g in grades:
-			var t: Texture2D = load("res://art/sprites/hulls/korvan/hull_%s_%s.png" % [wt, g])
+			var t: Texture2D = load("res://art/sprites/hulls/graevor/hull_%s_%s.png" % [wt, g])
 			t.get_image().save_png("%s/today_%s.png" % [out, g])
 	var src: Image = (load("res://art/sprites/hulls/%s/hull_%s_%s.png" % [mk, wt, base]) as Texture2D).get_image()
 	src.convert(Image.FORMAT_RGBA8)

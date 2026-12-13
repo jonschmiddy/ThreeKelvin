@@ -1207,7 +1207,7 @@ What colour the gas around here is, taken from the nearest system.
 
 This is the art direction's rule about the void carrying region
 signatures, applied to the only thing on the chart big enough to carry a
-wash: a cloud sitting in Korvan space glows rusty amber, one on a
+wash: a cloud sitting in Graevor space glows rusty amber, one on a
 migration route glows teal, and the Core's neighbourhood glows red. So the
 sky tells you whose space you are looking at before you point at anything.
 ```
@@ -1257,7 +1257,7 @@ of one at full strength comes out the colour of the panel border.
 The region pulls the hue over; it does not set it.
 The kind decides the hue and the region pulls it over — a
 planetary is oxygen green wherever it is, but a green one sitting
-in Korvan space leans amber.
+in Graevor space leans amber.
 A shell keeps far more of its own colour than a diffuse cloud
 does. The region tint is chrome — it exists so gas sits quietly
 behind an icon — and at 0.68 it was pulling the planetary's

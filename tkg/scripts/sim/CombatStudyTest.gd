@@ -82,7 +82,7 @@ func _scaling() -> void:
 	# where a run has a Hellbender to open at its hull (Jon, Nov 8).
 	h.seed_run(777)
 	Run.forced_ascension = Run.HELLBENDER_ASCENSION
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.forced_ascension = -1
 	var cb := Combat.new()
 	cb.plan(DB.enemies[&"lancer"], 1)

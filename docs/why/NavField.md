@@ -276,3 +276,63 @@ no switch (`FieldZoom.DEPTH_KEPT`). For films each goes on alone by
   the void fell to the sun's darkest brown on every screen, so under C the
   near-black goes into the palette as an extra (`LocalSky._build_palette`).
 ```
+
+## Wheel parallax
+
+Above `var sky_in: float:` in `NavField.gd`, and `uniform float fz_in` in `shaders/field_zoom.gdshaderinc`:
+
+```text
+THE WHEEL MOVES IN ON THE FOCUS (Jon, Dec 12: "when zooming in on the
+starchart or sector views... the star parallax kinda acts really weird. All
+the stars move in one direction, which is odd"). The field slid by the
+screen's own pan (Field drift, above), and a zoom toward the cursor moves the
+pan too: the chart's `sky_pan` pivoted about the cursor as a whole offset
+(`SKY_ZOOM_POWER`, "no pixel is rescaled"), the map's `_cam_pan` is its pan
+over its zoom. Either way a zoom anywhere but the picture's middle slid every
+layer the same way, each by its share, and nothing grew: the whole field went
+sideways as a block. Measured on seed 4242 (NavFilm `reel=wheel`, 6 notches
+in at the picture's top-left): the map's slide went (0, 0) to (131, 81), so
+the near stars moved 31 px down and right and the galaxies 1.5; the chart's
+(39, 24). Wheeled back out, the map's stood 4 px off where it began.
+
+Now the field reads each screen's camera, its zoom and where its zoom's
+origin stands (`screen_view`), as a camera that has moved in on its zoom's
+focus `w` (`sky_in`: its share of the way, `1 - 1/r` for a zoom `r` since the
+screen took the field over) and slid `u` (where its zoom's origin stands now
+over `r`, less where it stood then; a zoom by any amount about any point and a
+slide, frame on frame, sum to just that). A layer sliding `f` of the pan sees
+the screen point `sp` (px from the field's centre) at `sp (1 - f w) - f u`
+(`fzM`, `layer_at`): the camera's own view of a layer that far behind the
+picture. So:
+
+  * the point under the zoom's focus stays put in every layer, whatever the
+    layer's share (the old drift moved it by that share);
+  * round it, each layer grows by its depth: near stars spread out from the
+    focus most, galaxies hardly at all (on the chart from its least zoom to
+    its most, about 3.3x, 1.7x and 1.3x for near, mid and deep stars, 1.02x
+    for the galaxies); a layer never grows past 1/(1 - f times the share);
+  * a pan slides each layer by its share at the zoom the screen took the
+    field over at, as before (CalmLadderTest's drift); zoomed in from there a
+    pan slides the far layers less, as a camera near the picture sees them;
+  * `w` and `u` are where the camera is, not where it went, so wheeling in
+    and back out puts every star back, and nothing moves at rest.
+
+Each star stays one block wide at every zoom of the wheel as of a hop
+(`fzStar`'s size takes `fzM`), and is lit as the depth its size is. The map's
+share is its own sky's (`MAP_K` of `_cam_pan`, its pan at `PARALLAX_AT` over
+its zoom), fixed at the zoom it took the field over at (1.3 at its usual
+opening, 0.345), so its pans slide the field exactly as they did; the
+chart's is whole. `w` is pushed rather than the zoom: past a share of 1 the
+zoom's form went through infinity, and `w` never does. A screen takes the
+field over only once its own view is set: the map, cut to, stands at zoom 1
+for a frame while it frames up (`flight` still null), and taken over there
+its opening zoom read as a wheel out (`w` -0.86, the near stars shrunk a
+sixth, the field slid 116 px), so `screen_view` has none for it until then.
+
+A HOP EASES THE WHEEL OUT: over a calm move `FieldZoom` takes `w` from where
+it stood to 0 on the move's own clock, and the screen arriving takes the field
+over at 0 with the slide where it stood (a cut sets it under the cut). LOCAL
+lands on `b` 0 with `w` 0, so LOCAL's sky is still always its own. PAINTED's
+band (`sector_b_state`) takes the same share (`sky_on`). `-- fieldzoom=off`
+draws the old field, which has no zoom to take the wheel's.
+```

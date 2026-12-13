@@ -52,7 +52,7 @@ func _hull(name: String) -> HullData:
 		if h.sprite != null and DB.hull_art_key(h.weight, h.tier, h.manufacturer) == name:
 			return h
 	# A missing table frame is rigged from its art and `DB.HULL_EXHAUST`.
-	var mf := &"korvan"
+	var mf := &"graevor"
 	var stem := name
 	if "/" in name:
 		mf = StringName(name.get_slice("/", 0))

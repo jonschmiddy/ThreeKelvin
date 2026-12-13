@@ -200,7 +200,7 @@ const ship = { hull:34, maxHull:40, fuel:212, credits:118, heat:6,
 // Options as authored in batch-02-draft.md.
 const SYSTEMS = [
 {
-  name:"Ganne Reach", region:"LAWLESS", danger:4, security:2, berths:["Verity","Redline"],
+  name:"Ganne Reach", region:"LAWLESS", danger:4, security:2, berths:["Elitaris","Rasken"],
   flavour:"The lane is quiet and the board is not.",
   options:[
     { id:"salvage_rights", group:"wreck",
@@ -221,7 +221,7 @@ const SYSTEMS = [
 
     { id:"still_under_warranty", group:"wreck",
       body:"A dead hauler, still billing itself for maintenance.", label:"Still under warranty",
-      full:"A hauler went down here long enough ago that the ice on it has ice on it. Nothing aboard is alive and nothing aboard is under power — except a service transponder, which has been billing a dead ship for its scheduled maintenance since before you were flying.\n\nVerity fit them as standard. They tend to outlast the warranty, the ship, and the owner.",
+      full:"A hauler went down here long enough ago that the ice on it has ice on it. Nothing aboard is alive and nothing aboard is under power — except a service transponder, which has been billing a dead ship for its scheduled maintenance since before you were flying.\n\nElitaris fit them as standard. They tend to outlast the warranty, the ship, and the owner.",
       quote:"COVERAGE CONTINUES. THE HOLDER IS ADVISED THAT COVERAGE IS NOT CONTINGENT UPON THE CONTINUED EXISTENCE OF THE HOLDER.",
       choices:[
         { label:"Answer the notice",
@@ -256,7 +256,7 @@ const SYSTEMS = [
   ]
 },
 {
-  name:"Tolbeck Crossing", region:"COSMOPOLITAN", danger:6, security:4, berths:["Probate","Calyx","Cygnet"],
+  name:"Tolbeck Crossing", region:"COSMOPOLITAN", danger:6, security:4, berths:["Orvaken","Vitrene","Heskard"],
   flavour:"Three offices, one lane, and a queue at every counter.",
   options:[
     { id:"weighing", group:"berth",
@@ -528,13 +528,13 @@ const SYSTEMS = [
   ]
  },
  {
-  "name": "Cygnet Reach",
+  "name": "Heskard Reach",
   "region": "COSMOPOLITAN",
   "danger": 5,
   "security": 4,
   "berths": [
-   "Cygnet",
-   "Probate"
+   "Heskard",
+   "Orvaken"
   ],
   "flavour": "Four years of nobody, still running the lights.",
   "options": [
@@ -542,7 +542,7 @@ const SYSTEMS = [
     "id": "refinery_still_lit",
     "body": "An automated refinery, running with nobody aboard.",
     "label": "Refinery, still lit",
-    "full": "Cygnet built it, staffed it, and pulled the staff out four years ago when the seam under it stopped paying. Nobody told the refinery. It is still drawing on the seam, still cracking what it draws, and still stacking the output in a yard nobody has emptied since.\n\nThe yard is four years deep. The cracking towers are at operating temperature and the operating temperature is not survivable, which is why the yard is still full.",
+    "full": "Heskard built it, staffed it, and pulled the staff out four years ago when the seam under it stopped paying. Nobody told the refinery. It is still drawing on the seam, still cracking what it draws, and still stacking the output in a yard nobody has emptied since.\n\nThe yard is four years deep. The cracking towers are at operating temperature and the operating temperature is not survivable, which is why the yard is still full.",
     "group": "refinery",
     "choices": [
      {
@@ -712,9 +712,9 @@ const SYSTEMS = [
   "danger": 6,
   "security": 4,
   "berths": [
-   "Probate",
-   "Calyx",
-   "Korvan"
+   "Orvaken",
+   "Vitrene",
+   "Graevor"
   ],
   "flavour": "Nine ships deep and everybody in a hurry.",
   "options": [
@@ -809,7 +809,7 @@ const SYSTEMS = [
     "id": "the_auction",
     "body": "A sealed lot, sold unseen, going cheap.",
     "label": "The auction",
-    "full": "Probate are clearing an intestate hold and the terms are the terms: the lot is sealed, the manifest is sealed, and the buyer takes it as it lies. Two of the three previous lots went for less than the filing fee. The third went for considerably more than that and the man who bought it has not been seen since, in the good way.\n\nBidding closes in an hour and there are four of you.",
+    "full": "Orvaken are clearing an intestate hold and the terms are the terms: the lot is sealed, the manifest is sealed, and the buyer takes it as it lies. Two of the three previous lots went for less than the filing fee. The third went for considerably more than that and the man who bought it has not been seen since, in the good way.\n\nBidding closes in an hour and there are four of you.",
     "group": "berth2",
     "choices": [
      {
@@ -832,7 +832,7 @@ const SYSTEMS = [
       },
       "bands": {
        "MET": [
-        "You do not bid. You watch who does, and what the Probate clerk's face does when the third bidder names a number. Afterwards you know exactly which of the four lots next week is worth having.",
+        "You do not bid. You watch who does, and what the Orvaken clerk's face does when the third bidder names a number. Afterwards you know exactly which of the four lots next week is worth having.",
         {
          "credits": 40
         }
@@ -867,7 +867,7 @@ const SYSTEMS = [
     "id": "quarantine_flag",
     "body": "A station under a flag that may not be real.",
     "label": "Quarantine flag",
-    "full": "Calyx put a biological flag on this station eight days ago and nobody has been in or out since. The flag is real in the sense that it was properly filed. Whether there is anything behind it is a different question, and the two ships already sitting off it at a polite distance are asking it too.\n\nInside is a full station's worth of stock that nobody is currently allowed to buy.",
+    "full": "Vitrene put a biological flag on this station eight days ago and nobody has been in or out since. The flag is real in the sense that it was properly filed. Whether there is anything behind it is a different question, and the two ships already sitting off it at a polite distance are asking it too.\n\nInside is a full station's worth of stock that nobody is currently allowed to buy.",
     "choices": [
      {
       "label": "Read the flag",
@@ -918,7 +918,7 @@ const SYSTEMS = [
   "danger": 4,
   "security": 2,
   "berths": [
-   "Redline"
+   "Rasken"
   ],
   "flavour": "No law out here, and a great deal of work.",
   "options": [
@@ -926,7 +926,7 @@ const SYSTEMS = [
     "id": "cold_labour",
     "body": "A breaker's crew wants to test a cutter on a live hull.",
     "label": "Cold labour",
-    "full": "Redline yard, or something wearing the colours. They have a new cutting head and no confidence in it, and they would rather learn what it does wrong on somebody else's plating than on the hull they are contracted to take apart next week.\n\nThey are offering money to put your flank against it for an hour. They are very clear that they do not know what it will do.",
+    "full": "Rasken yard, or something wearing the colours. They have a new cutting head and no confidence in it, and they would rather learn what it does wrong on somebody else's plating than on the hull they are contracted to take apart next week.\n\nThey are offering money to put your flank against it for an hour. They are very clear that they do not know what it will do.",
     "choices": [
      {
       "label": "Give them the flank",
@@ -1202,7 +1202,7 @@ const SYSTEMS = [
   "danger": 5,
   "security": 3,
   "berths": [
-   "Korvan"
+   "Graevor"
   ],
   "flavour": "A yard that stopped being paid for a decade ago.",
   "options": [
@@ -1327,8 +1327,8 @@ const SYSTEMS = [
   "danger": 4,
   "security": 4,
   "berths": [
-   "Verity",
-   "Cygnet"
+   "Elitaris",
+   "Heskard"
   ],
   "flavour": "Two arrivals here have been waiting on you.",
   "options": [

@@ -1,6 +1,6 @@
 extends Node
 
-## Jon, Oct 20: Solari must not show until unlocked by a win. Sources roll as in play.
+## Jon, Oct 20: Pyrath must not show until unlocked by a win. Sources roll as in play.
 ## Also checks a stale save does not unlock it, and a party uses the host's unlocks.
 ## Why: docs/why/LockedPoolTest.md#locked-manufacturer-pools
 
@@ -30,8 +30,8 @@ func _run() -> void:
 	SaveGame.path = SAVE
 
 	_profile("fresh", 0, false)
-	_profile("a Korvan win", 1, false)
-	_profile("a Solari win", 2, false)
+	_profile("a Graevor win", 1, false)
+	_profile("a Pyrath win", 2, false)
 	_profile("developer mode", 0, true)
 	_continue_keeps()
 	_party()
@@ -47,9 +47,9 @@ func _run() -> void:
 
 # ------------------------------------------------------------------ profiles
 
-## The record holds one Korvan win, or nothing.
-func _record(korvan_won: bool) -> void:
-	_record_wins(1 if korvan_won else 0)
+## The record holds one Graevor win, or nothing.
+func _record(graevor_won: bool) -> void:
+	_record_wins(1 if graevor_won else 0)
 
 
 ## The record holds a win with each of the chain's first `n` manufacturers.
@@ -65,14 +65,14 @@ func _record_wins(n: int) -> void:
 	f.close()
 
 
-## `wins`: how many of the chain's rungs the record has won (a Solari win is 2, and opens Probate).
+## `wins`: how many of the chain's rungs the record has won (a Pyrath win is 2, and opens Orvaken).
 func _profile(label: String, wins: int, dev: bool) -> void:
 	print("=== %s ===" % label.to_upper())
 	_record_wins(wins)
 	DevMode.enabled = dev
-	var want_solari := wins >= 1 or (dev and DevMode.enabled)
-	# Probate's parts drop once a Solari win opens it (Jon, Dec 3)
-	var want_probate := wins >= 2 or (dev and DevMode.enabled)
+	var want_pyrath := wins >= 1 or (dev and DevMode.enabled)
+	# Orvaken's parts drop once a Pyrath win opens it (Jon, Dec 3)
+	var want_orvaken := wins >= 2 or (dev and DevMode.enabled)
 	if dev and not DevMode.enabled:
 		h._fail("developer mode is not available in this binary, so it cannot be tested")
 		return
@@ -82,7 +82,7 @@ func _profile(label: String, wins: int, dev: bool) -> void:
 	var read_ok := true
 	for i in SEEDS:
 		h.seed_run(7100 + i)
-		Run.start_new_run(&"korvan", i % 3)
+		Run.start_new_run(&"graevor", i % 3)
 		var expect: Array[StringName] = Unlocks.CHAIN.slice(0, wins + 1)
 		if not dev:
 			read_ok = read_ok and Run.unlocked_manufacturers == expect
@@ -101,36 +101,36 @@ func _profile(label: String, wins: int, dev: bool) -> void:
 			odd.append("%s's lock line" % m)
 	h._ok("the yard can pick what is unlocked and drawn%s" % (
 		"" if odd.is_empty() else ", not " + ", ".join(odd)), odd.is_empty()
-		and not Unlocks.flyable(&"calyx"))
+		and not Unlocks.flyable(&"vitrene"))
 
 	var names := PackedStringArray()
 	for m in seen:
 		names.append("%s %d" % [String(m) if m != &"" else "unbranded", int(seen[m])])
 	print("  found: %s" % ", ".join(names))
-	h._ok("Korvan parts appear", int(seen.get(&"korvan", 0)) > 0)
+	h._ok("Graevor parts appear", int(seen.get(&"graevor", 0)) > 0)
 	h._ok("unbranded parts appear", int(seen.get(&"", 0)) > 0)
-	if want_solari:
-		h._ok("Solari appears", int(seen.get(&"solari", 0)) > 0)
+	if want_pyrath:
+		h._ok("Pyrath appears", int(seen.get(&"pyrath", 0)) > 0)
 		for src in by_source:
 			if src in ["contract fetch item"]:
 				continue
 			var row: Dictionary = by_source[src]
-			if not h._ok("  and in %s" % src, int(row.get(&"solari", 0)) > 0):
+			if not h._ok("  and in %s" % src, int(row.get(&"pyrath", 0)) > 0):
 				print("    %s: %s" % [src, str(row)])
 	else:
 		var leaks: Array[String] = []
 		for src in by_source:
 			var row: Dictionary = by_source[src]
-			if int(row.get(&"solari", 0)) > 0:
-				leaks.append("%s %d" % [src, int(row[&"solari"])])
-		h._ok("no Solari part, hull or name anywhere%s" % (
+			if int(row.get(&"pyrath", 0)) > 0:
+				leaks.append("%s %d" % [src, int(row[&"pyrath"])])
+		h._ok("no Pyrath part, hull or name anywhere%s" % (
 			"" if leaks.is_empty() else ": " + ", ".join(leaks)), leaks.is_empty())
-	if want_probate:
-		h._ok("Probate parts appear (%d)" % int(seen.get(&"probate", 0)), int(seen.get(&"probate", 0)) > 0)
+	if want_orvaken:
+		h._ok("Orvaken parts appear (%d)" % int(seen.get(&"orvaken", 0)), int(seen.get(&"orvaken", 0)) > 0)
 	# Past what is unlocked, or off the active list: never, on any profile.
 	var past: Array[String] = []
 	for m in seen:
-		if m == &"" or m == &"korvan" or m == &"solari" or (m == &"probate" and want_probate):
+		if m == &"" or m == &"graevor" or m == &"pyrath" or (m == &"orvaken" and want_orvaken):
 			continue
 		past.append("%s %d" % [String(m), int(seen[m])])
 	h._ok("nothing from a manufacturer that is locked or switched off%s" % (
@@ -141,11 +141,11 @@ func _profile(label: String, wins: int, dev: bool) -> void:
 	var frames: Dictionary = {}
 	for f in LootGen.hull_pool():
 		frames[f.manufacturer] = true
-	var want_frames := [&"", &"korvan"]
-	if want_solari:
-		want_frames.append(&"solari")
-	if want_probate:
-		want_frames.append(&"probate")
+	var want_frames := [&"graevor"]
+	if want_pyrath:
+		want_frames.append(&"pyrath")
+	if want_orvaken:
+		want_frames.append(&"orvaken")
 	h._ok("the yard and derelict frames are %s" % str(want_frames),
 		frames.size() == want_frames.size() and want_frames.all(func(m) -> bool: return frames.has(m)))
 	# No undrawn manufacturer's frame, in any mode, over many seeds (Jon, Dec 3: "1A")
@@ -159,7 +159,7 @@ func _profile(label: String, wins: int, dev: bool) -> void:
 	# and the art gate on its own, should the active list ever open them: the frames wait for it
 	var gate_odd: Array[String] = []
 	for f in DB.hull_frames:
-		if LootGen.frame_drawn(f) != (f.manufacturer == &"" or DB.has_own_hulls(f.manufacturer)):
+		if LootGen.frame_drawn(f) != DB.has_own_hulls(f.manufacturer):
 			gate_odd.append("%s/%d" % [f.manufacturer, int(f.weight)])
 	h._ok("the hull pool's art gate shuts every undrawn frame (%d of them)%s" % [
 		DB.hull_frames.filter(func(f: HullData) -> bool: return not LootGen.frame_drawn(f)).size(),
@@ -260,33 +260,33 @@ func _tally(m: StringName, src: String, seen: Dictionary, by_source: Dictionary)
 
 # ------------------------------------------------------------- mid-run change
 
-## A run started fresh, saved, and loaded after a Korvan win: the world it is
+## A run started fresh, saved, and loaded after a Graevor win: the world it is
 ## already in keeps rolling from the pool it started with. The next run is new.
 func _continue_keeps() -> void:
 	print("=== CONTINUE ===")
 	DevMode.enabled = false
 	_record(false)
 	h.seed_run(7200)
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	SaveGame.save()
 	_record(true)
 	h._ok("the save loads", SaveGame.load_into_run())
-	h._ok("and keeps the pool it started with, Korvan alone",
-		Run.unlocked_manufacturers == ([&"korvan"] as Array[StringName]))
-	var solari := 0
+	h._ok("and keeps the pool it started with, Graevor alone",
+		Run.unlocked_manufacturers == ([&"graevor"] as Array[StringName]))
+	var pyrath := 0
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw
 		if n.type != MapGen.NodeType.SYSTEM:
 			continue
 		for i in 4:
-			var m := LootGen.roll_module(n.danger, &"solari", false, Rng.derive(&"lockedkeep", n.index * 4 + i))
-			if m.manufacturer == &"solari":
-				solari += 1
-		if LootGen.roll_hull(n.danger, Rng.derive(&"lockedkeep", n.index)).manufacturer == &"solari":
-			solari += 1
-	h._ok("so it still finds no Solari (%d)" % solari, solari == 0)
-	Run.start_new_run(&"korvan", 1)
-	h._ok("the next new run has Solari", Run.unlocked_manufacturers.has(&"solari"))
+			var m := LootGen.roll_module(n.danger, &"pyrath", false, Rng.derive(&"lockedkeep", n.index * 4 + i))
+			if m.manufacturer == &"pyrath":
+				pyrath += 1
+		if LootGen.roll_hull(n.danger, Rng.derive(&"lockedkeep", n.index)).manufacturer == &"pyrath":
+			pyrath += 1
+	h._ok("so it still finds no Pyrath (%d)" % pyrath, pyrath == 0)
+	Run.start_new_run(&"graevor", 1)
+	h._ok("the next new run has Pyrath", Run.unlocked_manufacturers.has(&"pyrath"))
 	_record(false)
 
 
@@ -298,23 +298,23 @@ func _party() -> void:
 	DevMode.enabled = false
 	_record(false)
 	var probe := NetSession.new()
-	probe._apply_dive(4242, ["korvan", "solari", "nobody"])
+	probe._apply_dive(4242, ["graevor", "pyrath", "nobody"])
 	h._ok("a dive's unlocks are read off the wire, unknown ids dropped",
-		probe.dive_unlocked == ([&"korvan", &"solari"] as Array[StringName]))
+		probe.dive_unlocked == ([&"graevor", &"pyrath"] as Array[StringName]))
 	probe.free()
 	var was_state := Net.state
 	var was_seed := Net.dive_seed
 	var was_open := Net.dive_unlocked.duplicate()
 	Net.state = NetSession.State.DIVING
 	Net.dive_seed = 4242
-	Net.dive_unlocked = [&"korvan", &"solari"] as Array[StringName]
+	Net.dive_unlocked = [&"graevor", &"pyrath"] as Array[StringName]
 	var got := Unlocks.for_new_run()
 	Net.state = was_state
 	Net.dive_seed = was_seed
 	Net.dive_unlocked = was_open
 	h._ok("a fresh profile in a host's dive rolls from the host's unlocks (%s)" % str(got),
-		got == ([&"korvan", &"solari"] as Array[StringName]))
-	h._ok("and alone, from its own (Korvan)", Unlocks.for_new_run() == ([&"korvan"] as Array[StringName]))
+		got == ([&"graevor", &"pyrath"] as Array[StringName]))
+	h._ok("and alone, from its own (Graevor)", Unlocks.for_new_run() == ([&"graevor"] as Array[StringName]))
 
 
 func _drop(p: String) -> void:

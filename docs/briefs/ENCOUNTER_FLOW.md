@@ -15,7 +15,7 @@ Read with `ENCOUNTER_REBUILD.md` §7 and `batch-02-draft.md`.
 
 ## The worked example
 
-A LAWLESS system, danger 4, security 2, one Verity berth. It rolls three options
+A LAWLESS system, danger 4, security 2, one Elitaris berth. It rolls three options
 from `batch-02-draft.md`:
 
 - **OPT-004 Salvage rights** — group `wreck`
@@ -27,7 +27,7 @@ from `batch-02-draft.md`:
 ## Beat 0 — the chart, before you spend anything
 
 Region tint, danger, security, berth chips, fuel cost. **No icon.** You know it
-is LAWLESS at danger 4 with a Verity berth, and nothing about what is in it.
+is LAWLESS at danger 4 with a Elitaris berth, and nothing about what is in it.
 
 **You are buying information with fuel.** That is the whole reason the icon set
 collapses to station / start / core in `ENCOUNTER_REBUILD.md` §7 — with icons,
@@ -64,7 +64,7 @@ What the player sees:
   ┌─ one of these ───────────────────────────────────────────┐
   │  A hull lies open across two claims.                     │
   │      SALVAGE RIGHTS                                      │
-  │  A Verity plate, still transmitting.                     │
+  │  A Elitaris plate, still transmitting.                     │
   │      STILL UNDER WARRANTY                                │
   └──────────────────────────────────────────────────────────┘
 
@@ -93,7 +93,7 @@ colour:
   ┌─ one of these ───────────────────────────────────────────┐
   │  A hull lies open across two claims.                     │
   │      SALVAGE RIGHTS                          ← hovered   │
-  │  ┄┄ A Verity plate, still transmitting. ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄  │
+  │  ┄┄ A Elitaris plate, still transmitting. ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄  │
   │  ┄┄     STILL UNDER WARRANTY            ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄  │
   │         BECOMES UNAVAILABLE                          │
   └──────────────────────────────────────────────────────────┘

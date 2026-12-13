@@ -15,7 +15,7 @@ func run(tree: SceneTree) -> void:
 	await _sheet(tree, false, "user://sky_sheet.png")
 	# The same skies again with a real hull and the place art over them. A
 	# backdrop is only as good as what still reads in front of it.
-	Run.start_new_run(&"solari", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"pyrath", int(HullData.Weight.MEDIUM))
 	await _sheet(tree, true, "user://sky_sheet_full.png")
 	tree.quit()
 
@@ -94,11 +94,11 @@ func _node(idx: int, type: int, dev: int, berths: Array[StringName],
 func _cases() -> Array:
 	var out: Array = []
 	out.append(["station / capital", _node(3, MapGen.NodeType.STATION,
-		MapGen.Development.CAPITAL, [&"solari", &"cygnet"])])
+		MapGen.Development.CAPITAL, [&"pyrath", &"heskard"])])
 	out.append(["station / outpost", _node(11, MapGen.NodeType.STATION,
-		MapGen.Development.OUTPOST, [&"probate"])])
+		MapGen.Development.OUTPOST, [&"orvaken"])])
 	out.append(["station / settlement", _node(24, MapGen.NodeType.STATION,
-		MapGen.Development.SETTLEMENT, [&"korvan"])])
+		MapGen.Development.SETTLEMENT, [&"graevor"])])
 	out.append(["event beacon", _node(7, MapGen.NodeType.SYSTEM,
 		MapGen.Development.UNCLAIMED, [])])
 	out.append(["derelict", _node(9, MapGen.NodeType.SYSTEM,
@@ -110,11 +110,11 @@ func _cases() -> Array:
 	out.append(["fight / migration", _node(5, MapGen.NodeType.SYSTEM,
 		MapGen.Development.UNCLAIMED, [], true)])
 	out.append(["fight / contested", _node(6, MapGen.NodeType.SYSTEM,
-		MapGen.Development.SETTLEMENT, [&"solari", &"redline"])])
+		MapGen.Development.SETTLEMENT, [&"pyrath", &"rasken"])])
 	out.append(["fight / contested b", _node(28, MapGen.NodeType.SYSTEM,
-		MapGen.Development.SETTLEMENT, [&"cygnet", &"redline"])])
+		MapGen.Development.SETTLEMENT, [&"heskard", &"rasken"])])
 	out.append(["fight / city", _node(21, MapGen.NodeType.SYSTEM,
-		MapGen.Development.CITY, [&"verity"])])
+		MapGen.Development.CITY, [&"elitaris"])])
 	out.append(["the core", _node(40, MapGen.NodeType.CORE,
 		MapGen.Development.UNCLAIMED, [])])
 	return out

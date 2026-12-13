@@ -40,7 +40,7 @@ func _run() -> void:
 	await Harness.frames(_tree, 2)
 	var reps := int(Harness.arg("reps", "5"))
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 
 	# one build at each size, by kind
 	var cost := {}

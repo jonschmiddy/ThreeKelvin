@@ -45,7 +45,7 @@ func _run() -> void:
 	var found := {}
 	for seed in [7, 4242, 77, 1, 9, 11]:
 		Rng.forced = seed
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		if _pair_of(false) >= 0 and _pair_of(true) >= 0:
 			found = {"seed": seed}
 			break
@@ -485,7 +485,7 @@ func _ship_off(m: SystemMapScreen, body: int) -> Vector2:
 
 ## A partner (peer 77) on the roster with its clock said just now, held or running.
 func _partner(idx: int, t: float, held: bool) -> void:
-	Net.roster[77] = Net._slot(77, "PARTNER", &"korvan", 9)
+	Net.roster[77] = Net._slot(77, "PARTNER", &"graevor", 9)
 	Net.roster[77].at = idx
 	Net.spots[77] = {"at": idx, "body": -9, "x": 0.0, "z": 0.0, "ang": 0.0, "t": t, "host": -9, "held": held, "got": Time.get_ticks_msec()}
 
