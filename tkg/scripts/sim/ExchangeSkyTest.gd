@@ -2,8 +2,8 @@ extends Node
 
 ## The Exchange's sky at the passing ships' scale (Jon, Dec 12: "way lower res than the ships that
 ## pass"): at every level, for `systems=N` stations, through the room's own `_ensure_sky`, the world
-## is drawn one room pixel a pixel, stands where the coarse world stood, covers every pixel of the
-## hole it shows through, and averages back to the coarse world. `-- sheet=ExchangeSkyTest`, headless.
+## is drawn one room pixel a pixel, stands where the coarse world stood, covers its whole hole and
+## averages back to the coarse world; then each render style's window. `-- sheet=ExchangeSkyTest`.
 ## Why: docs/why/ExchangeScene.md#sky-scale
 
 ## Mean difference a channel between the fine world averaged back down and the coarse one: the
@@ -121,6 +121,111 @@ func _level(dev: int, systems: int, times: Array[Vector2]) -> void:
 	h._ok("%s: with no window given the sky keeps its coarse bake (off: %s)" % [lv, bad.coarse], bad.coarse.is_empty())
 
 
+## The window in each render style, as Settings changes it while docked: SIMPLIFIED the sky alone
+## as before; PAINTED and RADIANT their pass under it at the room's size; the world never baked again.
+## Why: docs/why/ExchangeScene.md#style
+func _styles(systems: int) -> void:
+	var was: StringName = DisplaySettings.render_style
+	var bad := {"simplified": [], "painted": [], "radiant": [], "rebake": [], "drawn": []}
+	for i in systems:
+		var n: MapGen.MapNode = Run.map[i]
+		var keep := [n.type, n.development]
+		n.type = MapGen.NodeType.STATION
+		n.development = MapGen.Development.CITY
+		DisplaySettings.render_style = &"simplified"
+		var ex := ExchangeScene.new()
+		ex.room = ExchangeScene.exchange_room_for(n.development, i)
+		ex.sky_node = n
+		ex._ensure_sky()
+		var sky := ex._sky
+		var body := sky._body
+		var vp := ex._sky_vp
+		var panel := Vector2i(ShopScene.PANEL)
+		for st: StringName in [&"simplified", &"painted", &"radiant", &"painted", &"simplified"]:
+			DisplaySettings.render_style = st
+			Sig.render_style_changed.emit()
+			var p: Variant = ex._sky_pass
+			var nodes: Array[Node] = p.nodes if p != null else []
+			var vps: Array[SubViewport] = p.vps if p != null else []
+			if ex._sky != sky or sky._body != body or sky.baking():
+				bad.rebake.append("%d %s" % [i, st])
+			if vp.render_target_update_mode != SubViewport.UPDATE_ONCE or vps.any(
+					func(v: SubViewport) -> bool: return v.render_target_update_mode != SubViewport.UPDATE_ONCE):
+				bad.drawn.append("%d %s" % [i, st])
+			var kids := vp.get_children()
+			match st:
+				&"simplified":
+					if kids.size() != 1 or kids[0] != sky or sky.layer != SpaceBackdrop.Layer.ALL or not nodes.is_empty():
+						bad.simplified.append(i)
+				&"painted":
+					var tvp: SubViewport = nodes[0] if nodes.size() == 2 else null
+					var sm: ShaderMaterial = null
+					if tvp != null and tvp.get_child_count() == 2:
+						sm = (tvp.get_child(1) as ColorRect).material as ShaderMaterial
+					if sm == null or kids.back() != sky or sky.layer != SpaceBackdrop.Layer.FRONT or vps.size() != 2 \
+							or vps.any(func(v: SubViewport) -> bool: return v.size != panel) \
+							or sm.get_shader_parameter("blocks") != Vector2(panel) or not sm.get_shader_parameter("reset") \
+							or (vps[0].get_child(0) as SpaceBackdrop).layer != SpaceBackdrop.Layer.SKY:
+						bad.painted.append(i)
+				&"radiant":
+					var back: SpaceBackdrop = nodes[0] if nodes.size() == 3 else null
+					var rm: ShaderMaterial = (nodes[2] as ColorRect).material as ShaderMaterial if back != null else null
+					var vc := RenderingServer.get_default_clear_color()
+					if rm == null or kids.back() != sky or sky.layer != SpaceBackdrop.Layer.FRONT \
+							or back.layer != SpaceBackdrop.Layer.SKY or back._body != null or back._job != null \
+							or rm.get_shader_parameter("mid") != sky.bake_in.get_center() \
+							or rm.get_shader_parameter("void_c") != Vector3(vc.r, vc.g, vc.b):
+						bad.radiant.append(i)
+		ex.free()
+		n.type = keep[0]
+		n.development = keep[1]
+	DisplaySettings.render_style = was
+	h._ok("styles: SIMPLIFIED's window is the sky alone, drawing all of it (off: %s)" % [bad.simplified],
+		bad.simplified.is_empty())
+	h._ok("styles: PAINTED's band memory and paint under the world, a block a room pixel (off: %s)" % [bad.painted],
+		bad.painted.is_empty())
+	h._ok("styles: RADIANT's one light under the world, its middle the window's (off: %s)" % [bad.radiant],
+		bad.radiant.is_empty())
+	h._ok("styles: a style change never bakes the world again (off: %s)" % [bad.rebake], bad.rebake.is_empty())
+	h._ok("styles: a style change draws the window and its pass once more (off: %s)" % [bad.drawn],
+		bad.drawn.is_empty())
+
+
+## Ahead, PAINTED's pass is a step of its own once the bake is in (its viewports cost 3 to 9 ms to
+## make), and the window is drawn in that step. Why: docs/why/ExchangeScene.md#style
+func _ahead(n: MapGen.MapNode) -> void:
+	var was: StringName = DisplaySettings.render_style
+	var keep := [n.type, n.development]
+	n.type = MapGen.NodeType.STATION
+	n.development = MapGen.Development.CITY
+	DisplaySettings.render_style = &"painted"
+	var ex := ExchangeScene.new()
+	ex.room = ExchangeScene.exchange_room_for(n.development, 0)
+	ex.sky_node = n
+	var first := ""
+	var styled := ""
+	var steps := 0
+	while steps < 2000 and styled == "":
+		var baked := ex._sky != null and not ex._sky.baking()
+		if not ex.load_plate_ahead(Time.get_ticks_usec() + RoomsAhead.STEP_US):
+			break
+		steps += 1
+		if steps == 1:
+			first = "sky %s pass %s" % [ex._sky != null, ex._sky_pass != null]
+		if ex._sky_pass != null:
+			var p: Variant = ex._sky_pass
+			styled = "baked before %s, nodes %d, drawn %s" % [baked, p.nodes.size(),
+				ex._sky_vp.render_target_update_mode == SubViewport.UPDATE_ONCE and (p.vps as Array).all(
+					func(v: SubViewport) -> bool: return v.render_target_update_mode == SubViewport.UPDATE_ONCE)]
+	ex.free()
+	n.type = keep[0]
+	n.development = keep[1]
+	DisplaySettings.render_style = was
+	h._ok("ahead: the step that begins the sky makes no pass (%s)" % first, first == "sky true pass false")
+	h._ok("ahead: PAINTED's pass is its own step after the bake, and draws the window (%s, step %d)" % [
+		styled, steps], styled == "baked before true, nodes 2, drawn true")
+
+
 func _run() -> void:
 	h.seed_run(7)
 	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
@@ -128,6 +233,8 @@ func _run() -> void:
 	var times: Array[Vector2] = []
 	for dev in [0, 1, 2, 3, 4]:
 		_level(dev, systems, times)
+	_styles(mini(systems, 4))
+	_ahead(Run.map[0])
 	# Wall time, printed and not asserted: the bake rides ahead in slices (`RoomsAhead`).
 	var fine: Array = times.map(func(v: Vector2) -> float: return v.x / 1000.0)
 	var coarse: Array = times.map(func(v: Vector2) -> float: return v.y / 1000.0)

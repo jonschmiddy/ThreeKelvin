@@ -59,7 +59,8 @@ bakes the planet pixel by pixel, 22 to 47 ms, against ~7 for the rest (system 0'
 The sky goes first: made with its bake only begun (`_ensure_sky(true)`), then
 painted `SKY_STEP_PX` pixels a frame (`SpaceBackdrop.bake_step`,
 `docs/why/SpaceBackdrop.md#sliced-bake`), its viewport left on `UPDATE_DISABLED`
-until the last slice and set to `UPDATE_ONCE` then. Then the shop's steps: the
+until the last slice, then the render style's pass made in a step of its own (`#style`) and the
+viewport set to `UPDATE_ONCE`. Then the shop's steps: the
 art read ahead a few pieces a frame (`warm_list` adds the hold's frames, its
 hook and the view mask), then the plate. `setup` returns early for the node it
 already has, so `_choose_view`'s `_ensure_sky` then costs only the redraw; an
@@ -91,3 +92,43 @@ through its openings' holes, so their box (`runs` in rooms.json, the hold frame 
 subtracted) is handed to the sky as `bake_in`, and the world is baked there at one room pixel a
 pixel (`docs/why/SpaceBackdrop.md#fine-bake`): the same world in the same place, finer. A sky
 for another window is a new sky, as a new station is.
+
+## Style
+
+Above `func _style_sky() -> void:`:
+
+Jon, Dec 12, on the sky above: "Exchange sky is PERFECT. Just keep a note that it should match the
+renderer as well (e.g., simplified, painted, radiant.)" The window takes each style's own sky pass,
+the one LOCAL runs over its far sky before the sun and worlds (`WindowSky`):
+
+- SIMPLIFIED, the default, is the window as it was: one `SpaceBackdrop` drawing everything, and
+  nothing else in the window's viewport.
+- PAINTED is B's band memory and paint (`SectorPainted.state_mat` / `paint_mat`) over the window's
+  sky layer, one block a room pixel: the void set in B's sky, the stars in B's three families
+  with their pluses and four-point stars, and on a clear sky the galaxy's band in two navies, its
+  middle the window's and its size as on LOCAL's screen.
+- RADIANT is the one light (`sky_repaint`): the core where LOCAL puts it (3000 px from the star,
+  toward the galaxy's middle), the key centred on the window, the void the window's own.
+
+The sun and the world are drawn over the pass (`SpaceBackdrop.md#layers`), so the world baked one
+room pixel a pixel is the same in all three, as LOCAL's passes never repaint a world either.
+Both passes were written for the 480 x 270 game screen; their grid (`blocks`) and middle (`mid`)
+are now uniforms with those values as defaults, so LOCAL, the map and the chart draw as before.
+A style change (`Sig.render_style_changed`) rebuilds only the pass and draws the window once more;
+the world is not baked again.
+
+What each shows, measured Dec 13 on seed 7's Exchanges (960 x 540 stills against SIMPLIFIED):
+PAINTED changes 6,200 to 14,800 pixels a window, the navy void, B's star colours and, in a calm
+sky, the band. RADIANT changes 6 to 23: a window holds ten to twenty one-pixel stars and no gas,
+so the one light only makes those stars paler and brighter. It carries over and barely shows.
+RADIANT's other half at LOCAL, `RadiantGlow`, was tried on the window too (5,737 pixels, unseen
+at 4x) and left out. What would show is the world lit as RADIANT lights LOCAL's worlds, a new
+look for the bake, so it waits for Jon's pick. SIMPLIFIED is pixel-equal to the sky before.
+
+Cost (RTX 3070, timed one draw at a time): the window is drawn once per room or style change and
+never again, so nothing is paid a frame. That one draw is 0.07 ms on the GPU in SIMPLIFIED,
+0.29 in RADIANT and 0.55 in PAINTED (three viewports). Making PAINTED's pass is 3.6 ms on the
+CPU, 8.7 the first time in a session, nearly all of it its two room-sized viewports; RADIANT's
+0.4. Ahead of a ride (`load_plate_ahead`) the pass is a step of its own once the bake is in,
+like the shop's plate load: one piece, so it may run past `RoomsAhead.STEP_US`, on a room no
+one is looking at.

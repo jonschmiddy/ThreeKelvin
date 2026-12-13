@@ -37,6 +37,8 @@ render_mode unshaded, blend_disabled;
 
 uniform sampler2D prev_state : hint_screen_texture, filter_nearest;
 uniform sampler2D src : filter_nearest;
+// the grid, in blocks: the game screen's 480 x 270 (an Exchange window's, its room's pixels)
+uniform vec2 blocks = vec2(480.0, 270.0);
 uniform vec3 u_lab[96];
 uniform int u_n = 1;
 // entries a star centre may take (the sparkle ramp)
@@ -120,7 +122,7 @@ float vn(vec2 p) {
 }
 
 void fragment() {
-	ivec2 b = ivec2(floor(UV * vec2(480.0, 270.0)));
+	ivec2 b = ivec2(floor(UV * blocks));
 	vec3 c = texelFetch(src, b, 0).rgb;
 	vec3 L = oklab(c);
 	// (not in the dark: a near-black pushed picked tinted darks and the void set in
@@ -163,7 +165,7 @@ void fragment() {
 	// the band, on the black (B's rule, on the sky's own place: it slides with it)
 	bool ring = false;
 	if (calm && tier == 0 && best == 0 && (FZ_BAY[(b.y & 3) * 4 + (b.x & 3)] + 0.5) / 16.0 < band_k) {
-		vec2 wl = ((vec2(b) + sky_blk) * 2.0 + 1.0 - vec2(480.0, 270.0)) * fz_s + fz_b;
+		vec2 wl = ((vec2(b) + sky_blk) * 2.0 + 1.0 - blocks) * fz_s + fz_b;
 		float wob = 0.26 * vn(wl / 260.0) + 0.14 * vn(wl / 90.0 + 3.0);
 		float e = abs(dot(wl, band_n) - band_off) / (190.0 * (1.0 + 0.45 * vn(wl / 520.0 + 9.0))) + wob;
 		if (e < 1.0) {
@@ -199,7 +201,7 @@ void fragment() {
 	}
 	ivec2 pb = b + ivec2(round(slide));
 	// (a block that slid in from off the edge has no memory)
-	vec4 p = (pb.x < 0 || pb.y < 0 || pb.x >= 480 || pb.y >= 270) ? vec4(0.0) : texelFetch(prev_state, pb, 0);
+	vec4 p = (pb.x < 0 || pb.y < 0 || pb.x >= int(blocks.x) || pb.y >= int(blocks.y)) ? vec4(0.0) : texelFetch(prev_state, pb, 0);
 	int pe = int(p.r * 255.0 + 0.5);
 	float cnt = floor(p.g * 255.0 + 0.5);
 	int e = best;

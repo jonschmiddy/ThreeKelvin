@@ -16,6 +16,8 @@ uniform vec2 play = vec2(9000.0, 9001.0);
 uniform vec3 calm = vec3(0.0);
 // how far the chart's deep field of galaxies is in: 0 on LOCAL and the map, 1 on the chart and the title
 uniform float deep_k = 0.0;
+// the screen's middle, game px (an Exchange window's, in its room's pixels)
+uniform vec2 mid = vec2(240.0, 135.0);
 
 vec3 T(ivec2 p) {
 	ivec2 s = textureSize(sky, 0);
@@ -39,7 +41,7 @@ float D(vec3 c) {
 // a star in the one light: toward it paler and brighter, away from it dimmer and cooler (a core far
 // off lights the screen from its side; a core on it, round itself)
 vec3 key_star(vec2 p, vec3 c) {
-	float dc = length(core_at - vec2(240.0, 135.0));
+	float dc = length(core_at - mid);
 	float lit = 1.0 - smoothstep(max(dc - 150.0, 40.0), max(dc + 150.0, 300.0), length(core_at - p));
 	vec3 b = max(c - void_c, vec3(0.0));
 	float l = L(b);

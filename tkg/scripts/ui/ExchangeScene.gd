@@ -14,6 +14,7 @@ const FLYBY_JSON := "res://art/sprites/station/flyby/flyby.json"
 ## A ship sets off about this often, in seconds. One crosses the whole wall in
 ## ten to forty, and is seen only while it is behind a window.
 const FLY_EVERY := 19.0
+const WindowSkyS := preload("res://scripts/ui/WindowSky.gd")
 
 ## Which hull's frame stands: "s", "m" or "l". Set through `fit_hold`.
 var hold_size := "l"
@@ -24,6 +25,9 @@ var _view_tex: ImageTexture = null
 var _sky_vp: SubViewport = null
 var _sky: SpaceBackdrop = null
 var _sky_for: MapGen.MapNode = null
+## The render style's pass in the window (`WindowSky`), and the style and LOW it was made for.
+var _sky_pass: WindowSkyS.Pass = null
+var _sky_look := ""
 
 static var _fleet: Array = []
 ## The ships the flyby list names that are not loaded yet; null until it is read.
@@ -200,7 +204,13 @@ func load_plate_ahead(until_us := 0) -> bool:
 		if _sky.baking():
 			if not _sky.bake_step(until_us):
 				_sky.bake_later = false
-				_sky_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+				if _sky_styled():
+					_render_sky()
+			return true
+		if not _sky_styled():
+			_style_sky()
+			_sky.queue_redraw()
+			_render_sky()
 			return true
 	return super(until_us)
 
@@ -233,12 +243,15 @@ func _ensure_sky(later := false) -> void:
 		_sky_vp.disable_3d = true
 		_sky_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		add_child(_sky_vp)
+		Sig.render_style_changed.connect(_on_render_style)
 	var fr: Variant = room.get("sky_frame", null)
 	var frame := Rect2(float(fr[0]), float(fr[1]), float(fr[2]), float(fr[3])) if fr is Array else Rect2()
 	var seen := _sky_seen()
 	# A NEW STATION IS A NEW SKY. `SpaceBackdrop.setup` keys on the node's
 	# index, which a later map reuses, so a different node gets a fresh one; so does another window.
 	if _sky == null or _sky_for != sky_node or _sky.frame_in != frame or _sky.bake_in != seen:
+		WindowSkyS.undress(_sky_pass)
+		_sky_pass = null
 		if _sky != null:
 			_sky.queue_free()
 		_sky = SpaceBackdrop.new()
@@ -252,12 +265,50 @@ func _ensure_sky(later := false) -> void:
 		_sky.setup(sky_node)
 	if not later:
 		_sky.finish_bake()
+		_style_sky()
 	_sky.queue_redraw()
 	# DRAWN ONCE. The sky holds still; the ships going by are drawn over it in
 	# the room, so the picture never has to be made again until the room is.
-	# A bake still being painted ahead renders when its last slice is in.
+	# Ahead, the style's pass is its own step after the bake and renders then.
+	if not later:
+		_render_sky()
+
+
+## The window in the render style: its pass made again only for a new sky, style or LOW.
+## Why: docs/why/ExchangeScene.md#style
+func _style_sky() -> void:
+	if _sky_styled():
+		return
+	WindowSkyS.undress(_sky_pass)
+	_sky_look = _sky_look_now()
+	_sky_pass = WindowSkyS.dress(_sky_vp, _sky, sky_node, LocalSky.style_now(), _sky.bake_in)
+
+
+## Whether this sky's pass is made, for the style and LOW in force now.
+func _sky_styled() -> bool:
+	return _sky_pass != null and _sky_pass.front == _sky and _sky_look == _sky_look_now()
+
+
+func _sky_look_now() -> String:
+	return "%s|%s" % [LocalSky.style_now(), DisplaySettings.graphics_low]
+
+
+## A style chosen in Settings while docked: the window drawn once more, its world not baked again.
+func _on_render_style() -> void:
+	if _sky == null:
+		return
+	_style_sky()
+	_sky.queue_redraw()
 	if not _sky.baking():
-		_sky_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_render_sky()
+
+
+## The window drawn once, and its style's own viewports in the same frame.
+func _render_sky() -> void:
+	if _sky_pass != null:
+		for v in _sky_pass.vps:
+			v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_sky_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## The only sky anyone sees here, round every opening's hole: its world is baked there at one room

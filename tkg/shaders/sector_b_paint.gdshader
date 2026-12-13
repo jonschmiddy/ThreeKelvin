@@ -20,6 +20,8 @@ render_mode unshaded, blend_disabled;
 //    diagonal glints whose arms step slowly longer and shorter (never a strobe).
 
 uniform sampler2D state : filter_nearest;
+// the grid, in blocks: the game screen's 480 x 270 (an Exchange window's, its room's pixels)
+uniform vec2 blocks = vec2(480.0, 270.0);
 uniform sampler2D pal : filter_nearest;
 uniform int u_grp[96];
 uniform int u_step[96];
@@ -47,7 +49,7 @@ uniform bool low = false;
 
 struct Ent { int e; int g; int s; int t; };
 Ent fetchE(ivec2 b) {
-	b = clamp(b, ivec2(0), ivec2(479, 269));
+	b = clamp(b, ivec2(0), ivec2(blocks) - 1);
 	vec4 v = texelFetch(state, b, 0);
 	Ent r;
 	r.e = int(v.r * 255.0 + 0.5);
@@ -73,7 +75,7 @@ vec3 colOf(int e) { return texelFetch(pal, ivec2(e, 0), 0).rgb; }
 int dimmer(int e) { return u_step[e] > 0 ? e - 1 : e; }
 
 void fragment() {
-	ivec2 b = ivec2(floor(UV * vec2(480.0, 270.0)));
+	ivec2 b = ivec2(floor(UV * blocks));
 	Ent c = fetchE(b);
 	Ent n0 = fetchE(b + ivec2(1, 0));
 	Ent n1 = fetchE(b + ivec2(-1, 0));

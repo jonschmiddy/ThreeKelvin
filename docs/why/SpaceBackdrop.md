@@ -224,3 +224,15 @@ the dock's quiet half second (`mode=arrive`, the slices done) is unchanged, its 
 9 ms; the cold tour's `stock>hold`, which rides in before any slice has run and so bakes whole in
 the first draw, went from 60 and 93 ms worst at the median to 91 and 141 at system 0. On the big
 worlds that ride should be cheaper than it was, by the bake times above (not benched).
+
+## Layers
+
+Jon, Dec 12, on the Exchange's sky: "Just keep a note that it should match the renderer as well
+(e.g., simplified, painted, radiant.)" Each style's sky is a pass over the far sky that runs
+before the sun and the worlds and never repaints them: PAINTED's band memory and paint
+(`SectorPainted`), RADIANT's one light (`sky_repaint`). So the picture splits in two along that
+same line. `Layer.SKY` draws the stars, a far galaxy and the core's band and never bakes a world;
+`Layer.FRONT` draws the far sun, the world, rocks, hulls and a near star over the pass. FRONT
+still walks the stars' rolls without drawing them, so every later roll lands where `ALL` puts it,
+and the two layers together are `ALL`'s picture. `ALL` is drawn exactly as before, as SIMPLIFIED's
+window is today's (`ExchangeScene.md#style`).

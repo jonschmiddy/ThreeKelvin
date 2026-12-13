@@ -218,21 +218,7 @@ static func build(v) -> SubViewport:
 	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	svp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	tvp.add_child(svp)
-	var ms := ShaderMaterial.new()
-	ms.shader = STATE_SH
-	ms.set_shader_parameter("src", svp.get_texture())
-	ms.set_shader_parameter("u_lab", T.lab)
-	ms.set_shader_parameter("u_n", T.n)
-	ms.set_shader_parameter("u_star0", T.star0)
-	ms.set_shader_parameter("u_star_n", T.star_n)
-	ms.set_shader_parameter("cboost", chroma_boost(v))
-	ms.set_shader_parameter("calm", sky_key(v) == &"calm")
-	ms.set_shader_parameter("u_halo0", int(T.get("halo0", -1)))
-	ms.set_shader_parameter("u_wisp0", int(T.get("wisp0", -1)))
-	# (the band's lie per system, about B's own)
-	var ba := atan2(0.922, 0.387) + (fposmod(float(v.node.index) * 0.6180339, 1.0) - 0.5) * 1.1
-	ms.set_shader_parameter("band_n", Vector2(cos(ba), sin(ba)))
-	ms.set_shader_parameter("band_off", (fposmod(float(v.node.index) * 0.4142136, 1.0) - 0.5) * 160.0)
+	var ms := state_mat(v, T, svp.get_texture())
 	# (the map's over the field: its band is the field's, zoomed with the camera, `FieldZoom.sky_on`)
 	ms.set_shader_parameter("band_k", 0.0 if "field_under" in v and v.field_under else 1.0)
 	var sr := ColorRect.new()
@@ -240,16 +226,7 @@ static func build(v) -> SubViewport:
 	sr.material = ms
 	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tvp.add_child(sr)
-	var mp := ShaderMaterial.new()
-	mp.shader = PAINT_SH
-	mp.set_shader_parameter("state", tvp.get_texture())
-	mp.set_shader_parameter("pal", T.pal)
-	mp.set_shader_parameter("u_grp", T.grp)
-	mp.set_shader_parameter("u_step", T.step)
-	mp.set_shader_parameter("u_glen", T.glen)
-	mp.set_shader_parameter("u_gfl", T.gfl)
-	mp.set_shader_parameter("u_star0", T.star0)
-	mp.set_shader_parameter("u_star_n", T.star_n)
+	var mp := paint_mat(T, tvp.get_texture())
 	var pr := ColorRect.new()
 	pr.size = Vector2(960, 540)
 	pr.material = mp
@@ -263,6 +240,52 @@ static func build(v) -> SubViewport:
 		paint_cloud(v)
 	v._pt = {"tvp": tvp, "svp": svp, "state": ms, "paint": mp, "rect": pr, "T": T, "frames": 0, "rock": ext_ramp(v, &"rock"), "moon": ext_ramp(v, &"moon")}
 	return svp
+
+
+## The band memory's material for a scene's tables `T`, reading its far picture `src`.
+static func state_mat(v, T: Dictionary, src: Texture2D) -> ShaderMaterial:
+	var ms := ShaderMaterial.new()
+	ms.shader = STATE_SH
+	ms.set_shader_parameter("src", src)
+	ms.set_shader_parameter("u_lab", T.lab)
+	ms.set_shader_parameter("u_n", T.n)
+	ms.set_shader_parameter("u_star0", T.star0)
+	ms.set_shader_parameter("u_star_n", T.star_n)
+	ms.set_shader_parameter("cboost", chroma_boost(v))
+	ms.set_shader_parameter("calm", sky_key(v) == &"calm")
+	ms.set_shader_parameter("u_halo0", int(T.get("halo0", -1)))
+	ms.set_shader_parameter("u_wisp0", int(T.get("wisp0", -1)))
+	# (the band's lie per system, about B's own)
+	var ba := atan2(0.922, 0.387) + (fposmod(float(v.node.index) * 0.6180339, 1.0) - 0.5) * 1.1
+	ms.set_shader_parameter("band_n", Vector2(cos(ba), sin(ba)))
+	ms.set_shader_parameter("band_off", (fposmod(float(v.node.index) * 0.4142136, 1.0) - 0.5) * 160.0)
+	return ms
+
+
+## The paint pass's material for a scene's tables `T`, reading the band memory `state`.
+static func paint_mat(T: Dictionary, state: Texture2D) -> ShaderMaterial:
+	var mp := ShaderMaterial.new()
+	mp.shader = PAINT_SH
+	mp.set_shader_parameter("state", state)
+	mp.set_shader_parameter("pal", T.pal)
+	mp.set_shader_parameter("u_grp", T.grp)
+	mp.set_shader_parameter("u_step", T.step)
+	mp.set_shader_parameter("u_glen", T.glen)
+	mp.set_shader_parameter("u_gfl", T.gfl)
+	mp.set_shader_parameter("u_star0", T.star0)
+	mp.set_shader_parameter("u_star_n", T.star_n)
+	return mp
+
+
+## What the tables read of a sky (`sky_key`, the halo's star), for a system with no `LocalSky` up:
+## its layout, its kind, and its cloud as `LocalSky._build` picks it (`_neb_mat` set if it has one).
+static func sky_of(n: MapGen.MapNode) -> Dictionary[String, Variant]:
+	var lay := SystemLayout.of(n)
+	var kind: String = LocalSky.KIND_NAMES[lay.star]
+	var look := SkyBakeS.look_for(n, kind)
+	var v: Dictionary[String, Variant] = {"node": n, "layout": lay, "kind": kind, "_sky_look": look,
+		"_neb_mat": look if look.has("neb") else null}
+	return v
 
 
 ## Longest band hold in frames and how far a held edge may trail the light, in blocks.

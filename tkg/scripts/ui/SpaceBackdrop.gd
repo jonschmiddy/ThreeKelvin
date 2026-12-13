@@ -117,6 +117,11 @@ var _baked_h: float = 0.0
 var bake_later := false
 var _job: BakeJob = null
 
+## What this draws: all of it; the sky alone (its stars, a far galaxy, the core's band), for a render
+## style's pass to repaint; or the rest, over that pass. Why: docs/why/SpaceBackdrop.md#layers
+enum Layer { ALL, SKY, FRONT }
+var layer: int = Layer.ALL
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -178,7 +183,7 @@ func setup(n: MapGen.MapNode) -> void:
 
 ## Bakes once a view exists, and again if its height changes by over a quarter.
 func _bake_if_ready() -> void:
-	if _node == null or (_kind != Kind.PLANET and _kind != Kind.GIANT):
+	if _node == null or (_kind != Kind.PLANET and _kind != Kind.GIANT) or layer == Layer.SKY:
 		return
 	if size.y < 8.0:
 		return
@@ -630,24 +635,26 @@ func _draw() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = _seed
 	_stars(r)
-	if _has_sun:
-		_far_sun(r)
-	match _kind:
-		Kind.PLANET, Kind.GIANT:
-			_paint_body()
-		Kind.ASTEROIDS:
-			_asteroids(r)
-		Kind.STAR:
-			_near_star(r)
-		Kind.FLEET:
-			_fleet(r)
-		Kind.CORE:
-			_core(r)
-		_:
-			# Deep space is not nothing: it is the one place far enough from
-			# everything that you can see other galaxies.
-			if (_seed >> 9) % 3 == 0:
-				_far_galaxy(r)
+	if layer != Layer.SKY:
+		if _has_sun:
+			_far_sun(r)
+		match _kind:
+			Kind.PLANET, Kind.GIANT:
+				_paint_body()
+			Kind.ASTEROIDS:
+				_asteroids(r)
+			Kind.STAR:
+				_near_star(r)
+			Kind.FLEET:
+				_fleet(r)
+	if layer == Layer.FRONT:
+		return
+	if _kind == Kind.CORE:
+		_core(r)
+	elif _kind == Kind.DEEP and (_seed >> 9) % 3 == 0:
+		# Deep space is not nothing: it is the one place far enough from
+		# everything that you can see other galaxies.
+		_far_galaxy(r)
 
 ## Three layers at three depths. One layer of dots is static; three with
 ## different sizes and brightnesses is distance.
@@ -667,14 +674,16 @@ func _stars(r: RandomNumberGenerator) -> void:
 			# Near layer only: a blue-white star reads nearer, but tinting all tints the screen.
 			c = _star_tint if r.randf() < 0.5 else STAR_BLUE
 			w = 2.0
-		draw_rect(Rect2(Vector2(x, y), Vector2(w, w)), c, true)
+		# (FRONT rolls them undrawn, so its later rolls fall where ALL's do)
+		if layer != Layer.FRONT:
+			draw_rect(Rect2(Vector2(x, y), Vector2(w, w)), c, true)
 
 ## The system's own star, small and far, on the side the light comes from. It is
 ## the reason every shadow in the sector points the way it does.
 func _far_sun(r: RandomNumberGenerator) -> void:
 	# Plus, not minus: `_light` points at the star, and wrong lit every world from the far side.
 	# Why: docs/why/SpaceBackdrop.md#light-direction
-	var at := size * 0.5 + _light * Vector2(size.x * 0.46, size.y * 0.44)
+	var at := sun_at()
 	var glow := _star_tint
 	for i in range(7, 1, -1):
 		var a := 0.030 * float(8 - i)
@@ -683,6 +692,11 @@ func _far_sun(r: RandomNumberGenerator) -> void:
 	draw_rect(Rect2(at - Vector2(6, 0), Vector2(12, 1)), Color(glow.r, glow.g, glow.b, 0.35), true)
 	draw_rect(Rect2(at - Vector2(0, 6), Vector2(1, 12)), Color(glow.r, glow.g, glow.b, 0.35), true)
 	draw_rect(Rect2(at - Vector2(1.5, 1.5), Vector2(3, 3)), SUN_PINPOINT, true)
+
+## Where the system's own star stands in the view, for a style's pass to light the sky from.
+func sun_at() -> Vector2:
+	return size * 0.5 + _light * Vector2(size.x * 0.46, size.y * 0.44)
+
 
 func _paint_body() -> void:
 	if _body == null:
