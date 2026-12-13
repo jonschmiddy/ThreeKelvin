@@ -470,7 +470,12 @@ const STRIP_TS := {
 func _films(tree: SceneTree) -> void:
 	var dir := Harness.arg("out", "user://films")
 	var vp := GameShell.input_target(tree)
+	# `at=0.2,1.0` takes those moments from every film; `only=r5,r9` films only those
+	var at := Harness.arg("at", "").split(",", false)
+	var only := Harness.arg("only", "").split(",", false)
 	for id in JumpRegistry.ALL:
+		if not only.is_empty() and not String(id) in only:
+			continue
 		var sc := Router.current as SectorScreen
 		sc._skip()
 		for _s in 20:
@@ -488,7 +493,7 @@ func _films(tree: SceneTree) -> void:
 		var sub := "%s/%s" % [dir, id]
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(sub))
 		JumpRegistry.forced = id
-		var ts: Array = STRIP_TS[id]
+		var ts: Array = STRIP_TS[id] if at.is_empty() else Array(at).map(func(s: String) -> float: return float(s))
 		var t0 := GameClock.now()
 		Router.begin_jump(to)
 		var next := 0
@@ -563,6 +568,21 @@ func _hush(tree: SceneTree, to: int) -> void:
 		tree.quit(1)
 
 
+## The parts named, each on its slot's next mount, in place of what the run launched with.
+func _fit(ids: PackedStringArray) -> void:
+	if ids.is_empty():
+		return
+	Run.installed.clear()
+	var used := {}
+	for id in ids:
+		var m := (DB.modules[StringName(id)] as ModuleData).duplicate(true) as ModuleData
+		m.mount = int(used.get(m.slot, 0))
+		used[m.slot] = m.mount + 1
+		Run.installed.append(m)
+	Run.hp = Run.max_hp()
+	Sig.ship_changed.emit()
+
+
 func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	Rng.forced = 4242
@@ -576,7 +596,9 @@ func run(tree: SceneTree) -> void:
 			weight = int(HullData.Weight.HEAVY)
 		elif a == "weight=light":
 			weight = int(HullData.Weight.LIGHT)
-	Run.start_new_run(&"korvan", weight)
+	Run.start_new_run(StringName(Harness.arg("manufacturer", "korvan")), weight)
+	# `fit=breaker,coolline` fits those parts, each on its slot's next mount (a belly gun's jump)
+	_fit(Harness.arg("fit", "").split(",", false))
 
 	# Somewhere to go. The first node that is a plain SYSTEM and in range, so
 	# the drawer photographed is the full one rather than a bookend's.

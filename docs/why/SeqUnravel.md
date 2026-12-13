@@ -58,3 +58,16 @@ paint, front light. The finish pass adds the bloom, flash, fringe and shake.
 The fibres, sparks and motes are a few hundred whole-pixel specks a frame at most, so they are
 drawn on the CPU as 1 px rects, added into the front band's buffer as the film put them into its
 front light.
+
+## The bake's ink
+
+The threads read the hull's picture row by row from the bake's ink (`JumpHull.ink`: the hull's
+pixels and its guns'), but the world pass gated the hull by those rows counted from the hull's
+own ink on screen (`JumpPlace.ink`, the live canvas, which has no guns). Where a gun stood above
+the hull (Korvan's top turrets, every Korvan, Solari and Probate hull with a top mount) the two
+frames were out by the turret's height: at the swap the turret vanished, and every row's unravel
+front sat that many rows off its paint. The rows, the plates, the fibres and the front's spark
+are now placed from the bake's ink on screen (`ink_at`), set when the bake arrives; the meshes
+are sized for `JumpPlace.drawn` (the ink and every gun), which holds the bake's ink. The film's
+lines (its middle row, the corona) stay off the hull's ink, as drawn. Dec 12, with
+`docs/why/JumpHull.md#parts-off-the-canvas`.

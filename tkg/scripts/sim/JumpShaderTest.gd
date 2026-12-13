@@ -1,8 +1,8 @@
 extends Node
 
 ## Every jump shader compiled by a real renderer, and every landed film's stage built and
-## drawn through the real Router: any shader error, script error or engine error fails.
-## Headless compiles no shaders, so JumpSeqTest passed a film whose shader did not compile.
+## drawn through the real Router: any shader, script or engine error fails; the hull bake holds a
+## gun hung under the canvas. Headless compiles no shaders (JumpSeqTest passed one that did not).
 ##   tools/dev/render.sh --disable-vsync --fixed-fps 60 --path tkg -- sheet=JumpShaderTest
 ## Why: docs/why/JumpShaderTest.md#jump-shader-test
 
@@ -123,6 +123,52 @@ func _film(id: StringName) -> bool:
 	return true
 
 
+## The Probate light's Breaker Cannon hangs under the hull's canvas: the stand-in's picture holds
+## it, pixel for pixel the live view. Why: docs/why/JumpShaderTest.md#the-gun-in-the-picture
+func _gun_picture() -> void:
+	Run.start_new_run(&"probate", int(HullData.Weight.LIGHT))
+	Run.installed.clear()
+	var gun := (DB.modules[&"breaker"] as ModuleData).duplicate(true) as ModuleData
+	gun.mount = 0
+	Run.installed.append(gun)
+	Sig.ship_changed.emit()
+	Router.show_local()
+	for i in 10:
+		await _tree.process_frame
+	var sc := Router.current as SectorScreen
+	sc._skip()
+	for i in 20:
+		await _tree.process_frame
+	var art := sc._view.ship_view()
+	art.depart(true)
+	var jh := JumpHull.of(art, self)
+	for i in 30:
+		await RenderingServer.frame_post_draw
+		if jh.poll():
+			break
+	if not _ok("gun picture: the hull baked", jh.ready):
+		return
+	var p := JumpPlace.measure(sc._view, art, jh)
+	var shot := GameShell.input_target(_tree).get_texture().get_image()
+	shot.convert(Image.FORMAT_RGBA8)
+	var under := jh.off.y + int(art.canvas_height())
+	var below := 0
+	var off := 0
+	var n := 0
+	for y in jh.size.y:
+		for x in jh.size.x:
+			var c := jh.image.get_pixel(x, y)
+			var q := Vector2i(p.canvas.position) + Vector2i(x, y)
+			if c.a < 1.0 or q.x < 0 or q.y < 0 or q.x >= shot.get_width() or q.y >= shot.get_height():
+				continue
+			n += 1
+			below += 1 if y >= under else 0
+			var d := shot.get_pixel(q.x, q.y)
+			off += 1 if maxf(absf(c.r - d.r), maxf(absf(c.g - d.g), absf(c.b - d.b))) > 2.0 / 255.0 else 0
+	_ok("gun picture: the stand-in holds the gun under the hull's canvas (%d px of %d)" % [below, n], below > 400)
+	_ok("gun picture: and is the live view, pixel for pixel (%d of %d differ)" % [off, n], off * 200 <= n)
+
+
 func _run() -> void:
 	_tree = get_tree()
 	OS.add_logger(_errs)
@@ -143,6 +189,8 @@ func _run() -> void:
 		if await _film(id):
 			done.append(id)
 	_ok("every landed film was built and drawn (%s of %s)" % [done, JumpRegistry.ALL], done == JumpRegistry.ALL)
+	await _gun_picture()
+	_clock("gun picture")
 	_ok("no shader, script or engine error in the whole run (%s)" % _errors_since(0), _errs.n == 0)
 	OS.remove_logger(_errs)
 	_clock("verdict")
