@@ -55,7 +55,7 @@ the light leaves exactly those pixels alone.
 Above `func load_plate_ahead() -> bool:`:
 
 The Exchange's plate load is the shop's plus its sky: `SpaceBackdrop.setup`
-bakes the planet pixel by pixel, 22 to 47 ms, against ~7 for the rest.
+bakes the planet pixel by pixel, 22 to 47 ms, against ~7 for the rest (system 0's world; over every station's sky, 24 to 256 ms headless since the fine bake of Dec 12, `docs/why/SpaceBackdrop.md#fine-bake`).
 The sky goes first: made with its bake only begun (`_ensure_sky(true)`), then
 painted `SKY_STEP_PX` pixels a frame (`SpaceBackdrop.bake_step`,
 `docs/why/SpaceBackdrop.md#sliced-bake`), its viewport left on `UPDATE_DISABLED`
@@ -77,3 +77,17 @@ first visit to the Exchange after launch (Nov 14, windowed; later dockings 8 ms,
 static and kept for the life of the game). `RoomsAhead` now reads it a ship a frame once both
 rooms are in; `_fleet_list` reads whatever is left at once, so a ride that comes first is no
 worse than before, and the list is in the file's order either way.
+
+## Sky scale
+
+Above `func _sky_seen() -> Rect2:`:
+
+Jon, Dec 12: "The space backdrop for the exchange, looks... bad? Like it's way lower res than the
+ships that pass in the background." The passing ships are drawn one room pixel to one of theirs;
+the sky's world was baked at a third to a quarter of its drawn size (`SpaceBackdrop`'s rule for
+the sector screen), so behind the window each of its pixels was three or four room pixels across:
+six or eight screen pixels at 1920x1080 against the ships' two. The room shows the sky only
+through its openings' holes, so their box (`runs` in rooms.json, the hold frame in front not
+subtracted) is handed to the sky as `bake_in`, and the world is baked there at one room pixel a
+pixel (`docs/why/SpaceBackdrop.md#fine-bake`): the same world in the same place, finer. A sky
+for another window is a new sky, as a new station is.

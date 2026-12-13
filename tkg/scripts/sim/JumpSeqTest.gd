@@ -95,6 +95,10 @@ func _jump(id: StringName, skip_at: float = -1.0) -> Dictionary:
 			t0 = d._t0
 			seen.began = true
 			seen.film = d.film()
+			seen.place = d.place
+			seen.hull = d.hull
+			seen.fitted = d.art.fitted_rect_global()
+			seen.canvas_h = d.art.canvas_height()
 		if d != null and d._begun and Run.jumps == jumps0:
 			var st: JumpStage = d.stage
 			if st == null or st.get_parent() != sc._view or st.get_index() != sc._view.get_child_count() - 1:
@@ -220,6 +224,51 @@ func _check_warp(id: StringName, s: Dictionary, seq: JumpSequence) -> void:
 		late.size() > 0 and late.all(func(e: Array) -> bool: return float(e[0]) < seq.flame_s + 0.25 or int(e[1]) < 0))
 
 
+## The Probate light's Breaker Cannon hangs under the hull's canvas: the picture every film draws
+## holds the hull and every gun on it, R9's rows are the bake's, and a refit is a new bake.
+## Why: docs/why/JumpSeqTest.md#guns-off-the-canvas
+func _gun_off_canvas() -> void:
+	Run.start_new_run(&"probate", int(HullData.Weight.LIGHT))
+	Run.installed.clear()
+	var gun := (DB.modules[&"breaker"] as ModuleData).duplicate(true) as ModuleData
+	gun.mount = 0
+	Run.installed.append(gun)
+	Sig.ship_changed.emit()
+	var keyed := _key_now()
+	Router.show_local()
+	for i in 10:
+		await _tree.process_frame
+	(Router.current as SectorScreen)._skip()
+	for i in 10:
+		await _tree.process_frame
+	var s := await _jump(&"r9")
+	if not seen_ok("gun off the canvas", s):
+		return
+	var p: JumpPlace = s.place
+	var jh: JumpHull = s.hull
+	var fitted: Rect2 = s.fitted
+	var under := fitted.end.y - (p.canvas.position.y + float(jh.off.y) + float(s.canvas_h))
+	_ok("gun off the canvas: the Breaker Cannon hangs %.0f px under the hull's canvas" % under, under >= 20.0)
+	_ok("gun off the canvas: the stand-in's picture %s holds the hull and its gun %s" % [p.canvas, fitted],
+		p.canvas.grow(0.5).encloses(fitted))
+	_ok("gun off the canvas: and its texture is that picture (%s, %s)" % [jh.size, jh.image.get_size() if jh.image != null else Vector2i.ZERO],
+		Vector2(jh.size) == p.canvas.size and jh.image != null and jh.image.get_size() == jh.size)
+	var r9: SeqUnravel = s.seq
+	_ok("gun off the canvas: R9 reads its rows from the bake's ink (%s, %s)" % [r9.ink_at, p.canvas.position + Vector2(jh.ink.position)],
+		r9.ink_at == p.canvas.position + Vector2(jh.ink.position) and p.drawn.size.y >= float(jh.ink.size.y))
+	Run.installed.clear()
+	Sig.ship_changed.emit()
+	_ok("gun off the canvas: a refit is a new bake (the key names the guns)", _key_now() != keyed)
+
+
+## The bake key of your ship as it stands.
+func _key_now() -> String:
+	var v := ShipView.new()
+	var k := JumpHull.key_for(v)
+	v.free()
+	return k
+
+
 func _fail_r15() -> void:
 	_ok("reduce flashes: R15 played", false)
 
@@ -305,6 +354,7 @@ func _run() -> void:
 	else:
 		_fail_r15()
 	DisplaySettings.reduce_flashes = false
+	await _gun_off_canvas()
 	_ok("the hull bake cache stays capped (%d)" % JumpHull._cache.size(), JumpHull._cache.size() <= JumpHull.CACHE_MAX)
 	_ok("no script or engine error in the whole run (%d: %s)" % [_errs.n, _errs.first.slice(0, 3)], _errs.n == 0)
 	OS.remove_logger(_errs)

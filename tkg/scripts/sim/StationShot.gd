@@ -89,6 +89,9 @@ func run(tree: SceneTree) -> void:
 	Run.start_new_run(&"korvan" if berths.is_empty() else berths[0], 1)
 	# `hold=CxR` (`chassis=` `weight=`): before `full` packs it, so a bigger hold is packed too.
 	DevFlags.apply_hold()
+	# `at=N`: docked at system N, not the start, so the Exchange's sky (keyed on the index) is N's.
+	if Harness.arg("at") != "":
+		Run.at = clampi(int(Harness.arg("at")), 0, Run.map.size() - 1)
 
 	# Builds the same state as `-- station`, so the two flags photograph one screen.
 	var here: MapGen.MapNode = Run.node_at()
@@ -1397,6 +1400,7 @@ func run(tree: SceneTree) -> void:
 	print("  %s · %s" % ["no berth" if berth == &"none"
 		else DB.manufacturer_name(berth) + " berth",
 		MapGen.development_name(here.development)])
+	_sky_note()
 	var path := "user://station_%s.png" % berth
 	tree.root.get_texture().get_image().save_png(path)
 	print("wrote ", ProjectSettings.globalize_path(path))
@@ -1408,6 +1412,12 @@ func run(tree: SceneTree) -> void:
 			var vp_s: Viewport = Router.current.get_viewport() if Router.current != null else tree.root
 			vp_s.get_texture().get_image().save_png(to)
 			print("wrote ", to)
+		# `windowto=<png>`: the window as the player sees it, glass and all, out of the throwaway profile
+		elif (a_s as String).begins_with("windowto="):
+			var wto := (a_s as String).substr(9)
+			DirAccess.make_dir_recursive_absolute(wto.get_base_dir())
+			tree.root.get_texture().get_image().save_png(wto)
+			print("wrote ", wto)
 
 	# `layerhz` times redraws: captures a twelfth of a second apart miss uneven 30 Hz layers.
 	for a in OS.get_cmdline_user_args():
@@ -2198,3 +2208,20 @@ func _yard_sale(tree: SceneTree) -> void:
 	await p.move(tree, Vector2(600, 470), 20)
 	await Harness.frames(tree, 30)
 	print("  yardsale: film ends at frame %d" % Engine.get_process_frames())
+
+
+## The Exchange's sky as it hangs, when that deck is up: its world, and how many room pixels
+## one of the world's own pixels covers (a passing ship's are one).
+func _sky_note() -> void:
+	var st := Router.current as StationScreen
+	if st == null or st._exchange == null or not st._exchange.is_visible_in_tree():
+		return
+	var sky: SpaceBackdrop = st._exchange._sky
+	if sky == null:
+		print("  exchange sky: none")
+		return
+	var body := Vector2i.ZERO if sky._body == null else Vector2i(sky._body.get_size())
+	print("  exchange sky: system %d, kind %s, world %s at %d room px a pixel (baked in %s), radius %d, room %s" % [
+		st._exchange.sky_node.index if st._exchange.sky_node != null else -1,
+		SpaceBackdrop.Kind.keys()[sky._kind], body, sky._body_k, sky.bake_in, int(sky._disc_r),
+		st._exchange.get_global_rect()])
