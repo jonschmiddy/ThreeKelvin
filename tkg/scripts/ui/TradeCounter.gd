@@ -49,13 +49,16 @@ var lit_elsewhere := false
 var _over: HoldItem = null
 var _why: String = ""
 
-## Two takes on showing where a carried thing goes (Jon, Dec 12), off by default: `-- tillcue=A`
-## a dim breathing edge, `B` a tag over the till. Why: docs/why/TradeCounter.md#till-cue
-static var cue := _cue_arg()
-## Take A's breath (s) and its edge's alpha at the bottom and top of it; over the desk it is full.
-const BREATH_S := 1.8
-const CUE_LO := 0.22
-const CUE_HI := 0.6
+## A tag over the till while you carry something it takes: DROP TO BUY or DROP TO SELL (Jon, Dec 12).
+## Why: docs/why/TradeCounter.md#till-cue
+## Its magnification, 2 or 3 times the game's tag, and whether the whole tag is scaled or only its
+## words, padding and arrow: `-- tillsize=2|3|2w|3w` until Jon picks one.
+static var tag_k := int(_size_arg().left(1))
+static var tag_whole := _size_arg().ends_with("w")
+## Kept this far inside the room's edge, where the screen's curve starts to bend it.
+const TAG_MARGIN := 8.0
+## The tag's alpha while the carried plate is over it, so it never muddies the thing in your hand.
+const TAG_UNDER := 0.3
 ## Picked up anywhere, something this till will take; since `_armed_at` on the game's clock.
 var _armed := false
 var _armed_at := 0.0
@@ -64,11 +67,11 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-static func _cue_arg() -> String:
+static func _size_arg() -> String:
 	for a in OS.get_cmdline_user_args():
-		if a == "tillcue=A" or a == "tillcue=B":
-			return a.substr(8)
-	return ""
+		if a in ["tillsize=2", "tillsize=3", "tillsize=2w", "tillsize=3w"]:
+			return a.substr(9)
+	return "2"
 
 
 ## Static and public so screens quote the same number; a price belongs to the place.
@@ -130,13 +133,9 @@ func takes(data: Variant) -> bool:
 		and refusal(side, m) == ""
 
 
-## What the cue shows now: "edge" (take A, until the thing is over the desk), "tag" (take B) or "".
-func cue_showing() -> String:
-	if not _armed or not is_visible_in_tree():
-		return ""
-	if cue == "B":
-		return "tag"
-	return "edge" if _over == null else ""
+## Whether the tag is up: something this till takes is being carried.
+func cue_showing() -> bool:
+	return _armed and is_visible_in_tree()
 
 
 ## The tag's words: what dropping does here, in the fewest.
@@ -183,7 +182,7 @@ func _desk_top() -> float:
 
 func _notification(what: int) -> void:
 	# Every control hears a drag begin, wherever it starts: the cue arms off the payload, once.
-	if what == NOTIFICATION_DRAG_BEGIN and cue != "":
+	if what == NOTIFICATION_DRAG_BEGIN:
 		_armed = is_visible_in_tree() and takes(get_viewport().gui_get_drag_data())
 		_armed_at = GameClock.now()
 		queue_redraw()
@@ -369,18 +368,44 @@ func _paint_quote(c: CanvasItem, at: Vector2) -> void:
 	_edge(c, Rect2(at, size), ink)
 
 
-## Take A's breathing edge, or take B's tag hung over the till with its arrow down at it.
+## The tag hung over the till with its arrow down at it, kept inside the room.
 ## Why: docs/why/TradeCounter.md#till-cue
 func _paint_cue(c: CanvasItem, at: Vector2) -> void:
-	var what := cue_showing()
-	if what == "edge":
-		var k := 0.5 - 0.5 * cos(TAU * (GameClock.now() - _armed_at) / BREATH_S)
-		_edge(c, Rect2(at, size), Color(LIVE, lerpf(CUE_LO, CUE_HI, k)))
-	elif what == "tag":
-		var ls := [[cue_words(), UITheme.ICE]]
-		var box := HoloTag.measure(ls)
-		var r := Rect2(at + Vector2(floorf((size.x - box.x) * 0.5), -box.y - float(HoloTag.GAP)), box)
-		HoloTag.draw_tag(c, r, ls, 1.0, 1, minf(GameClock.now() - _armed_at, HoloTag.OPEN))
+	if not cue_showing():
+		return
+	var ls := [[cue_words(), UITheme.ICE]]
+	var r := tag_rect()
+	var point := 1 if r.end.y <= 0.0 else -1
+	var a := TAG_UNDER if r.intersects(carried_rect()) else 1.0
+	var age := minf(GameClock.now() - _armed_at, HoloTag.OPEN)
+	if not tag_whole:
+		HoloTag.draw_tag(c, Rect2(at + r.position, r.size), ls, a, point, age, tag_k)
+		return
+	# The whole tag drawn at 1x and magnified: every line of it tag_k pixels thick.
+	c.draw_set_transform(at + r.position, 0.0, Vector2(tag_k, tag_k))
+	HoloTag.draw_tag(c, Rect2(Vector2.ZERO, r.size / float(tag_k)), ls, a, point, age)
+	c.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Where the tag stands, in this till's own pixels: centred over it with the arrow's gap, slid
+## inside the room (`TAG_MARGIN` in), under the till only if the room has no space above it.
+func tag_rect() -> Rect2:
+	var ls := [[cue_words(), UITheme.ICE]]
+	var k := tag_k
+	var box := HoloTag.measure(ls, k) if not tag_whole else HoloTag.measure(ls) * float(k)
+	var room := Rect2(-position, get_parent_control().size if get_parent_control() != null else size)
+	var bound := room.grow(-TAG_MARGIN)
+	var about := Rect2(Vector2.ZERO, size).grow_individual(0.0, float(HoloTag.GAP * (k - 1)), 0.0,
+		float(HoloTag.GAP * (k - 1)))
+	return Rect2(HoloTag.place(box, about, bound), box)
+
+
+## The carried plate, in this till's own pixels; empty when nothing is carried.
+func carried_rect() -> Rect2:
+	var g := ItemIcon.carried
+	if g == null or not is_instance_valid(g) or not g.is_inside_tree():
+		return Rect2()
+	return get_global_transform().affine_inverse() * (g.get_global_transform() * Rect2(Vector2.ZERO, g.size))
 
 
 ## The lit edge, two pixels inside `r`: the hit box drawn.

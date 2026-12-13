@@ -129,13 +129,14 @@ func _draw() -> void:
 	draw_tag(self, Rect2(Vector2.ZERO, size), lines, alpha, point, age())
 
 
-## The tag's box for these lines: the widest line plus the padding, a line's height each.
-static func measure(ls: Array) -> Vector2:
+## The tag's box for these lines: the widest line plus the padding, a line's height each. `k`
+## is a whole magnification of the words, the padding and the arrow (the till's tag, Dec 12).
+static func measure(ls: Array, k: int = 1) -> Vector2:
 	var f := UITheme.pixel_font()
 	var w := 0.0
 	for l in ls:
-		w = maxf(w, f.get_string_size(String((l as Array)[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x)
-	return Vector2(ceilf(w) + PAD_H * 2.0, float(ls.size() * LINE_H + PAD_V * 2 - 2))
+		w = maxf(w, f.get_string_size(String((l as Array)[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL * k).x)
+	return Vector2(ceilf(w) + PAD_H * 2.0 * k, float((ls.size() * LINE_H + PAD_V * 2 - 2) * k))
 
 
 ## One sentence, wrapped to `width` characters, as the tag's lines in `col`.
@@ -159,9 +160,9 @@ static func sentence(text: String, col: Color = UITheme.ICE, width: int = UIThem
 
 
 ## The box, then the words, in `rect` on `ci`, at `a` alpha. `point` is where the thing is (see
-## `point`); `age` is seconds since the tag opened, INF for the still frame.
+## `point`); `age` is seconds since the tag opened, INF for the still frame; `k` as `measure`'s.
 static func draw_tag(ci: CanvasItem, rect: Rect2, ls: Array, a: float = 1.0, point: int = 0,
-		age: float = INF) -> void:
+		age: float = INF, k: int = 1) -> void:
 	var r := Rect2(rect.position.round(), rect.size.round())
 	var t := 1.0 if age == INF else clampf(age / OPEN, 0.0, 1.0)
 	var g: Glitch = null if age == INF else glitch_at(maxf(0.0, age - OPEN), ci.get_instance_id())
@@ -174,33 +175,34 @@ static func draw_tag(ci: CanvasItem, rect: Rect2, ls: Array, a: float = 1.0, poi
 	_scan(ci, r, a, t)
 	_halo(ci, r, 0.25 * a)
 	_ring(ci, r.grow(-1), Color(EDGE, a))
-	draw_arrow(ci, r, point, Color(EDGE, a))
+	draw_arrow(ci, r, point, Color(EDGE, a), k)
 	var tears: Array = g.tears if g != null else []
 	for tr in tears:
 		_band(ci, r, a, tr[0], tr[1], tr[2])
 	var ch := g.chroma if g != null else 0
 	var f := UITheme.pixel_font()
-	var asc := f.get_ascent(UITheme.FS_SMALL)
-	var y := r.position.y + PAD_V + asc - 1.0
+	var fs := UITheme.FS_SMALL * k
+	var asc := f.get_ascent(fs)
+	var y := r.position.y + PAD_V * k + asc - k
 	for i in ls.size():
 		var pair: Array = ls[i]
 		var c: Color = pair[1]
 		var s := String(pair[0])
-		var pos := Vector2(r.position.x + PAD_H, y)
+		var pos := Vector2(r.position.x + PAD_H * k, y)
 		if g != null and g.on:
 			s = _junk(s, g, i)
 			# a line under a tear is torn with it
 			var top := y - asc - r.position.y
 			for tr in tears:
 				var ty := _band_y(r, tr[0], tr[1])
-				if top + LINE_H > ty and top < ty + int(tr[1]):
+				if top + LINE_H * k > ty and top < ty + int(tr[1]):
 					pos.x += int(tr[2])
 					break
 		if ch > 0:
-			ci.draw_string(f, pos - Vector2(ch, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL, Color(1.0, 0.18, 0.3, 0.6 * a))
-			ci.draw_string(f, pos + Vector2(ch, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL, Color(0.2, 0.95, 1.0, 0.6 * a))
-		ci.draw_string(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL, Color(c, c.a * a))
-		y += LINE_H
+			ci.draw_string(f, pos - Vector2(ch, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.18, 0.3, 0.6 * a))
+			ci.draw_string(f, pos + Vector2(ch, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.2, 0.95, 1.0, 0.6 * a))
+		ci.draw_string(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(c, c.a * a))
+		y += LINE_H * k
 	if g != null and g.on:
 		_static(ci, r, a, g)
 
@@ -386,15 +388,16 @@ static func _halo(ci: CanvasItem, r: Rect2, al: float) -> void:
 	ci.draw_rect(Rect2(o + Vector2(w - 1, 1), Vector2(1, h - 2)), c, true)
 
 
-## The arrow at the thing: a 3 px pixel triangle off the box's edge, filling `GAP`.
-static func draw_arrow(ci: CanvasItem, r: Rect2, point: int, col: Color) -> void:
+## The arrow at the thing: a 3 px pixel triangle off the box's edge, filling `GAP`; `k` times
+## both for a magnified tag, in k-pixel steps.
+static func draw_arrow(ci: CanvasItem, r: Rect2, point: int, col: Color, k: int = 1) -> void:
 	if point == 0:
 		return
 	var cx := floorf(r.position.x + r.size.x * 0.5)
 	for i in 3:
 		var wd := 5 - i * 2
-		var y := r.end.y + i if point > 0 else r.position.y - 1 - i
-		ci.draw_rect(Rect2(Vector2(cx - (wd - 1) / 2, y), Vector2(wd, 1)), col, true)
+		var y := r.end.y + i * k if point > 0 else r.position.y - (1 + i) * k
+		ci.draw_rect(Rect2(Vector2(cx - (wd - 1) / 2 * k, y), Vector2(wd * k, k)), col, true)
 
 
 ## The same box as a StyleBox, for the plate round a rich body (a part's readout, the badge):

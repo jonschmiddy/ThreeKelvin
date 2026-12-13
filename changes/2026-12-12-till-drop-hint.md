@@ -1,0 +1,1 @@
+- **Added** — Dragging an item in the Promenade or Exchange shows where to drop it to buy or sell.

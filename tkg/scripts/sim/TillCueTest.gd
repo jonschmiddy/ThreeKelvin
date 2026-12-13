@@ -1,8 +1,9 @@
 extends Node
 
-## Jon's two till cues (Dec 12, `TradeCounter.cue`): on while a thing the till takes is carried, off
-## after, never for one it will not take, in the Promenade and the Exchange. Headless. `film=stock|hold`
-## (windowed, with `tillcue=A|B`) plays the same carries slowly to be filmed; `stills=<dir>` saves frames.
+## The till's tag (Jon, Dec 12, `TradeCounter._paint_cue`): DROP TO BUY or DROP TO SELL while a thing
+## the till takes is carried, gone after, never for one it will not take, in the Promenade and the
+## Exchange; inside the room and off the till at every size, every level and against every edge.
+## Headless. `film=stock|hold` (windowed, `tillsize=2|3|2w|3w`) plays the carries slowly to be filmed.
 
 var harness := Harness.new()
 var _tree: SceneTree
@@ -13,6 +14,8 @@ var _plate := Vector2.ZERO
 ## A part the counter takes and one it refuses, on the shelf (Promenade) or in the hold (Exchange).
 var _good: HoldItem
 var _bad: HoldItem
+## Every size the switch offers: [magnification, whole tag scaled].
+const SIZES := [[2, false], [3, false], [2, true], [3, true]]
 
 
 func _ready() -> void:
@@ -27,58 +30,117 @@ func _run() -> void:
 		await _film(StringName(film))
 		_tree.quit(0)
 		return
+	var k0 := TradeCounter.tag_k
+	var w0 := TradeCounter.tag_whole
 	for deck: StringName in [&"stock", &"hold"]:
-		if not harness._ok("%s: docked, the deck up" % deck, await _dock(deck)):
-			continue
-		var till := _till(deck)
-		harness._ok("%s: the tag says %s" % [deck, till.cue_words()],
-			till.cue_words() == ("DROP TO BUY" if deck == &"stock" else "DROP TO SELL"))
-		for take: String in ["", "A", "B"]:
-			TradeCounter.cue = take
-			await _check(deck, take)
-	TradeCounter.cue = ""
+		for dev: int in MapGen.Development.values():
+			if not harness._ok("%s, level %d: docked, the deck up" % [deck, dev], await _dock(deck, dev)):
+				continue
+			var till := _till(deck)
+			if dev == MapGen.Development.CITY:
+				harness._ok("%s: the tag says %s" % [deck, till.cue_words()],
+					till.cue_words() == ("DROP TO BUY" if deck == &"stock" else "DROP TO SELL"))
+			for sz: Array in SIZES:
+				TradeCounter.tag_k = sz[0]
+				TradeCounter.tag_whole = sz[1]
+				if dev == MapGen.Development.CITY:
+					await _check(deck)
+				else:
+					await _placed(deck, "level %d" % dev)
+	TradeCounter.tag_k = k0
+	TradeCounter.tag_whole = w0
 	harness.verdict("tillcuetest")
 	_tree.quit(harness.code())
 
 
-## One take on one deck: a carry it takes lights the cue and a let-go ends it; a refused carry lights nothing.
-func _check(deck: StringName, take: String) -> void:
-	var tag := "%s, take %s" % [deck, take if take != "" else "off"]
+func _size_tag() -> String:
+	return "%dx%s" % [TradeCounter.tag_k, " whole" if TradeCounter.tag_whole else ""]
+
+
+## One size on one deck: a carry it takes shows the tag, clear of everything, and a let-go ends it; a
+## refused carry shows nothing; then the till pushed against each edge of the room.
+func _check(deck: StringName) -> void:
+	var tag := "%s, %s" % [deck, _size_tag()]
 	var till := _till(deck)
 	var other := _till(&"hold" if deck == &"stock" else &"stock")
-	var want: String = {"": "", "A": "edge", "B": "tag"}[take]
 	var data: Variant = await _lift(_icon_of(_good))
 	if not harness._ok("%s: the part it takes is picked up" % tag, data != null):
 		return
-	harness._ok("%s: carried, the cue shows '%s' (%s)" % [tag, want, till.cue_showing()], till.cue_showing() == want)
-	harness._ok("%s: the other deck's counter shows nothing" % tag, other.cue_showing() == "")
+	harness._ok("%s: carried, the tag shows" % tag, till.cue_showing())
+	harness._ok("%s: the other deck's counter shows nothing" % tag, not other.cue_showing())
+	_clear_of(till, tag + ", picked up")
 	await _hover(till, data)
-	var over_want := "tag" if take == "B" else ""
-	harness._ok("%s: over the desk, quoted as before (%s) and the cue '%s' (%s)" % [tag,
-		"quoting" if till._over != null and till._why == "" else "not quoting", over_want, till.cue_showing()],
-		till._over != null and till._why == "" and till.cue_showing() == over_want)
+	harness._ok("%s: over the desk, quoted as before (%s) and the tag still up" % [tag,
+		"quoting" if till._over != null and till._why == "" else "not quoting"],
+		till._over != null and till._why == "" and till.cue_showing())
+	_clear_of(till, tag + ", over the desk")
 	await _let_go()
-	harness._ok("%s: let go, nothing shows (%s)" % [tag, till.cue_showing()],
-		till.cue_showing() == "" and not till._armed and till._over == null)
+	harness._ok("%s: let go, nothing shows" % tag,
+		not till.cue_showing() and not till._armed and till._over == null)
 	var bad: Variant = await _lift(_icon_of(_bad))
 	if not harness._ok("%s: the part it refuses (%s) is picked up" % [tag, TradeCounter.refusal(till.side, _bad)],
 			bad != null):
 		return
-	harness._ok("%s: carried, nothing lights (%s)" % [tag, till.cue_showing()], till.cue_showing() == "" and not till._armed)
+	harness._ok("%s: carried, nothing shows" % tag, not till.cue_showing() and not till._armed)
 	await _hover(till, bad)
 	harness._ok("%s: over the desk it is still refused out loud (%s)" % [tag, till._why],
-		till._over != null and till._why != "" and till.cue_showing() == "")
+		till._over != null and till._why != "" and not till.cue_showing())
+	await _let_go()
+	await _edges(till, tag)
+
+
+## Where the tag stands on this level's room, the part carried: in the room, off the till.
+func _placed(deck: StringName, level: String) -> void:
+	var till := _till(deck)
+	var data: Variant = await _lift(_icon_of(_good))
+	if harness._ok("%s, %s, %s: the part it takes is picked up" % [deck, level, _size_tag()], data != null):
+		_clear_of(till, "%s, %s, %s" % [deck, level, _size_tag()])
 	await _let_go()
 
 
-## A city station at security 4, its shelf a part you can pay for and one you cannot, its hold a part
-## the Exchange buys and one it will not (contraband); docked, on `deck`.
-func _dock(deck: StringName) -> bool:
+## The tag's box is the size asked for, inside the room by its margin, off the till (its price
+## and its labels are all inside its own rect), and not under the carried plate.
+func _clear_of(till: TradeCounter, tag: String) -> void:
+	var r := till.tag_rect()
+	var one := HoloTag.measure([[till.cue_words(), UITheme.ICE]])
+	var room := Rect2(-till.position, till.get_parent_control().size).grow(-TradeCounter.TAG_MARGIN)
+	var plate := till.carried_rect()
+	print("  %s: tag %s (1x %s), till %s, room %s, plate %s" % [tag, r, one, Rect2(till.position, till.size),
+		till.get_parent_control().size, plate])
+	harness._ok("%s: the tag is %d times today's (%s against %s)" % [tag, TradeCounter.tag_k, r.size, one],
+		r.size == one * float(TradeCounter.tag_k))
+	harness._ok("%s: the tag is inside the room" % tag, room.encloses(r))
+	harness._ok("%s: the tag is off the till" % tag, not r.intersects(Rect2(Vector2.ZERO, till.size)))
+	harness._ok("%s: the tag is not under the carried plate (%s)" % [tag, plate],
+		plate.has_area() and not r.intersects(plate))
+
+
+## The till pushed against the room's left, right and top edges (and a corner): the tag slides in,
+## or hangs under the till when there is no room over it, and never covers it.
+func _edges(till: TradeCounter, tag: String) -> void:
+	var home := till.position
+	var room := till.get_parent_control().size
+	till._armed = true
+	for e: Array in [["left", Vector2(0.0, home.y)], ["right", Vector2(room.x - till.size.x, home.y)],
+			["top", Vector2(home.x, 0.0)], ["top left", Vector2.ZERO]]:
+		till.position = e[1]
+		var r := till.tag_rect()
+		var inside := Rect2(-till.position, room).grow(-TradeCounter.TAG_MARGIN)
+		harness._ok("%s, till at the %s edge: the tag %s is in the room and off the till" % [tag, e[0], r],
+			inside.encloses(r) and not r.intersects(Rect2(Vector2.ZERO, till.size)))
+	till.position = home
+	till._armed = false
+	await _tree.process_frame
+
+
+## A station at security 4 (a city unless `dev`), its shelf a part you can pay for and one you cannot,
+## its hold a part the Exchange buys and one it will not (contraband); docked, on `deck`.
+func _dock(deck: StringName, dev: int = MapGen.Development.CITY) -> bool:
 	Rng.forced = 7171
 	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION
-	here.development = MapGen.Development.CITY
+	here.development = dev as MapGen.Development
 	here.security = 4
 	here.danger = 5
 	here.in_nebula = false
@@ -229,7 +291,7 @@ func _film(deck: StringName) -> void:
 		return
 	var till := _till(deck)
 	var stills := Harness.arg("stills")
-	print("film: %s, take '%s', the room at %s, rolling from process frame %d" % [deck, TradeCounter.cue,
+	print("film: %s, tag %s, the room at %s, rolling from process frame %d" % [deck, _size_tag(),
 		(_st._pages[_st._tab] as Control).get_global_rect(), Engine.get_process_frames()])
 	await _hold(0.8)
 	var data: Variant = await _lift(_icon_of(_good))
@@ -318,7 +380,8 @@ func _follow() -> void:
 func _shoot(dir: String, what: String) -> void:
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(dir)
-	var path := dir.path_join("%s_%s_%s.png" % [String(Harness.arg("film")), TradeCounter.cue if TradeCounter.cue != "" else "off", what])
+	var path := dir.path_join("%s_%d%s_%s.png" % [String(Harness.arg("film")), TradeCounter.tag_k,
+		"w" if TradeCounter.tag_whole else "", what])
 	_tree.root.get_texture().get_image().save_png(path)
 	print("film: still %s" % path)
 
@@ -331,7 +394,7 @@ func _bench(till: TradeCounter) -> void:
 	probe.till = till
 	add_child(probe)
 	await Harness.frames(_tree, 4)
-	print("film: painting the cue ('%s', %s) costs %.2f us a frame on the CPU, %d draws" % [TradeCounter.cue,
+	print("film: painting the tag (%s, up %s) costs %.2f us a frame on the CPU, %d draws" % [_size_tag(),
 		till.cue_showing(), probe.us, probe.draws])
 	till._armed = false
 	probe.queue_free()
