@@ -433,4 +433,12 @@ out from the sky's own picture, so it moves with its cloud. Nor is any step
 cut by screen height: the play's calm is mixed in smoothly, never stepped, so
 there is no straight seam where the play begins (P1's seam at seed 1717 was a
 stepped fill under a y ramp).
+
+COST, timed Dec 13 on the RTX 3070 one render at a time (`reel=onelightcost`,
+the pass off and on in turns of 20 frames, medians): on PAINTED's sky, whose
+timer holds steady, +0.075 ms at LOCAL, +0.080 on the map, +0.070 on the
+chart; on RADIANT's own, +0.07, +0.02 and -0.01, its map and chart inside
+that timer's noise (it jumps to 3 or 4 ms some frames with nothing changed).
+The line is 0.5 ms. A galaxy is read in full only at its own lit pixels, and
+on the chart those skip the gas's read.
 ```
