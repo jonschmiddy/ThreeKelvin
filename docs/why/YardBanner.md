@@ -294,3 +294,14 @@ cut's row as `YardFeet.cuts` moves it; it writes `hung_B.*`, which become `hung.
 perf=1` in the Graevor room at 1920 x 1080 (hidden desktop, Dec 11, measured on the 100-row take, which has the same
 nodes): the state's GPU time unchanged, the lit cloth unchanged, the wall shadow 0.050 -> 0.057 to 0.060 ms, the
 whole frame's render GPU 1.83 to 1.85 ms either way.
+
+## graevor-name
+
+Jon, Dec 12, on the final hall with the seven names: "I'm just concerned that the GRAEVOR banner doesn't have
+much contrast. It's easily the hardest to read of all of them." Its name was its orange ink (224,136,46) on its grey
+head band (126,132,142), a contrast of about 1.4 to 1, and the cloth's weave and the hall's light took more off.
+Three takes were rendered in the hall (`tk-scratch/rename/graevor_ink`): A the dark ink the light cloths' names
+use (34,24,14, about 4.5 to 1), B the orange name on a dark plate, C the orange name with a dark shadow. Jon
+picked A ("Land Perfect"). The emblem and the foot's trim keep the orange, so the cloth is still Graevor's grey
+with orange marks; only the word changed. `MANUFACTURER_CLOTH` carries each hand-set cloth's name ink as its
+seventh colour, Pyrath's the same as its marks.

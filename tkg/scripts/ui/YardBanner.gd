@@ -29,10 +29,11 @@ const LOCKED_INK := Color8(168, 173, 184)
 ## The name on a light field (Elitaris's, Vitrene's) is dark ink; the emblem keeps the manufacturer's colour.
 const DARK_INK := Color8(34, 24, 14)
 ## Graevor's grey with orange marks and a trim along its foot; Pyrath's amber with dark marks (Jon, Nov 24):
-## head, mid, foot, ink, outline, trim.
+## head, mid, foot, ink, outline, trim, the name's ink. Graevor's name is dark: orange on its grey was the
+## hardest name in the hall to read (Jon, Dec 12, of three takes: A). Why: docs/why/YardBanner.md#graevor-name
 const MANUFACTURER_CLOTH := {
-	&"graevor": [Color8(126, 132, 142), Color8(106, 112, 122), Color8(86, 90, 98), Color8(224, 136, 46), Color8(20, 22, 26), true],
-	&"pyrath": [Color8(236, 160, 52), Color8(214, 140, 42), Color8(178, 112, 32), Color8(44, 26, 12), Color8(40, 22, 10), false],
+	&"graevor": [Color8(126, 132, 142), Color8(106, 112, 122), Color8(86, 90, 98), Color8(224, 136, 46), Color8(20, 22, 26), true, DARK_INK],
+	&"pyrath": [Color8(236, 160, 52), Color8(214, 140, 42), Color8(178, 112, 32), Color8(44, 26, 12), Color8(40, 22, 10), false, Color8(44, 26, 12)],
 }
 ## The game's emblems (`CardView.draw_emblem`), as rects in mark units, for the cloth's pixels.
 const EMBLEM := {
@@ -119,7 +120,7 @@ static func flat_cloth(m: StringName, is_open: bool, shape: StringName = YardFee
 		else:
 			bands.assign([mc[0], mc[1], mc[2]])
 			ink = mc[3]
-			word_ink = ink
+			word_ink = mc[6]
 			outline = mc[4]
 			trim = mc[5]
 	var img := Image.create(BW, CLOTH, false, Image.FORMAT_RGBA8)
