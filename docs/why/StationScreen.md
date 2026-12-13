@@ -813,7 +813,7 @@ idea which one owes you something. `ready_to_fly` returns the reasons rather
 than a boolean for exactly this line.
 ```
 
-Inside `_refresh_undock()`, above `var how := "Click your ship in the Shipyard and fit parts from the hold."`:
+Inside `_refresh_undock()`, above the tooltip's line:
 
 ```text
 WHAT TO DO, said for the reason it is. The pad's line used to send you to
@@ -828,7 +828,9 @@ fit it, and the row it shares with the decks' pages has no slack: 156 + 8 + the 
 the yard was pushed 28 px right, its edge off the screen, and under your cutaway the zoomed yard slid out from under
 your ship while the ship stayed put (Jon: "the screen kinda goes crazy", on taking off the only gun). The words now
 take the heading size only where the button stays `RAIL_W` wide, else the body size: UNDOCK is as it was, CANNOT
-UNDOCK is in the small type it had before Nov 6.
+UNDOCK is in the small type it had before Nov 6. The same day the short deck stopped holding the door (Jon: "I think
+it's okay if a player undocks with no modules equipped", `docs/why/RunState.md#ready-to-fly`), so only a loaded pad
+says CANNOT UNDOCK now, and its tooltip has the pad's line alone. The guard stays for those words.
 
 ## Rail header
 

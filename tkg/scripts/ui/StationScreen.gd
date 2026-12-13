@@ -1595,11 +1595,8 @@ func _refresh_undock() -> void:
 		return
 	# The pad line points at clicking your ship, as the cutaway never showed the pad (Jon, Oct 23).
 	# Why: docs/why/StationScreen.md#undock-gate
-	var how := "Click your ship in the Shipyard to fit parts."
-	if not Run.pad.is_empty():
-		how = "Click your ship in the Shipyard to load them."
 	_undock.tooltip_text = Widgets.tip("%s.
-%s" % ["; ".join(why).capitalize(), how])
+Click your ship in the Shipyard to load them." % "; ".join(why).capitalize())
 
 
 ## The banner, the trade line, and the two gauges on the hull panel.

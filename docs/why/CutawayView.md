@@ -360,7 +360,8 @@ relabelled the door CANNOT UNDOCK. The elevator is a child of the station's row 
 held it out by its `position`, which the row owns: the label's change made the row sort, the sort stood the elevator
 back at x 0, and `YardEdge` keeps it at z 1 and fully opaque while the yard is zoomed, so it drew over the left panel
 (only the gauges' numbers, the perk's source and DONE showed past it). Any other sort of that row while the cutaway
-is open would do the same.
+is open would do the same. (The same day a short deck stopped holding the door, so the gun off no longer relabels
+it; the guard stays for any other sort.)
 
 So the cutaway listens to the row's `sort_children`, which Godot sends after the row has placed its children: the
 place the sort gave the elevator is its rest now, and `_slide` puts it out again in the same sort, before anything

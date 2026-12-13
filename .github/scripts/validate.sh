@@ -1397,7 +1397,7 @@ ALLOW_EXTRA="$GATE_LEAKS" gate_sheet gunoverlaptest 300 	"every pair of guns on 
 }
 
 unit_combatedgetest() {
-step "A card you cannot pay for stays in hand; a drone's kill leaves the charge unfired"
+step "A card you cannot pay for stays in hand; a drone's kill leaves the charge unfired; a short or empty deck fights to the end"
 ALLOW_EXTRA="$GATE_LEAKS" gate_sheet combatedgetest 300 \
 	"an unpayable card is not played, a drone's kill ends the turn cleanly" \
 	"a credit-cost card or a drone kill at the turn's start went wrong" \

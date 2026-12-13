@@ -567,8 +567,9 @@ func _mine(dev: int) -> void:
 
 
 ## Jon, Dec 12: the only gun off a Probate light (Breaker Cannon, Coolant Line, Ranging Scope) in an Outpost's Shipyard,
-## your cutaway open. Its 4 cards fall under the hand of 6 and the door says CANNOT UNDOCK; the elevator stays out, the
-## panel and the yard stay put, the deck's lift stays still. Why: docs/why/CutawayView.md#elevator-held-out
+## your cutaway open. Its 4 cards fall under the hand of 6 and the door still says UNDOCK (any deck may fly, Jon, Dec 12);
+## the elevator stays out, the panel and the yard stay put, the deck's lift stays still. A loaded pad's CANNOT UNDOCK
+## fits the rail. Why: docs/why/CutawayView.md#elevator-held-out
 func _unarmed() -> void:
 	var st := await _station(MapGen.Development.OUTPOST, null, 5000, &"probate", int(HullData.Weight.LIGHT),
 		[&"breaker", &"coolline", &"scope"])
@@ -592,10 +593,10 @@ func _unarmed() -> void:
 	cut._mounts.lifted.emit(gun)
 	cut._mounts.force_drag({module = gun, origin = &"hull"}, null)
 	var calm := await _calm(st, cut, was, 20)
-	h._ok("unarmed: the gun in hand, %d cards for a hand of %d, the door says %s in the body size, inside the rail" % [
+	h._ok("unarmed: the gun in hand, %d cards for a hand of %d, the door still says %s, open, in the heading size" % [
 		Run.deck_size(), Run.hand_size(), st._undock.text], Run.deck_size() < Run.hand_size()
-		and st._undock.text == "CANNOT UNDOCK" and st._undock.get_theme_font_size(&"font_size") == UITheme.FS_BODY
-		and st._undock.get_combined_minimum_size().x <= StationScreen.RAIL_W)
+		and st._undock.text == "UNDOCK" and not st._undock.disabled
+		and st._undock.get_theme_font_size(&"font_size") == UITheme.FS_HEAD)
 	h._ok("unarmed: in hand, the elevator stays out, the panel and the yard stay put, the lift still (%s)" % calm, calm == "")
 	await cut._on_hold_drop({module = gun, origin = &"hull"}, _free_cell(gun))
 	cut.get_viewport().gui_cancel_drag()
@@ -613,6 +614,19 @@ func _unarmed() -> void:
 		r.get_global_rect(), r.modulate.a, (st._scene.get_parent() as Control).get_global_rect()],
 		st._cutaway == null and r.get_global_rect().is_equal_approx(rest.rail) and r.modulate.a > 0.99
 		and (st._scene.get_parent() as Control).get_global_rect().is_equal_approx(rest.yard))
+	h._ok("unarmed: no gun fitted, the door opens (%s)" % st._undock.text,
+		Run.slots_used(ModuleData.Slot.WEAPON) == 0 and st._undock.text == "UNDOCK" and not st._undock.disabled)
+	# the pad still holds the door, and its long words fit the rail in the body size
+	Run.pad.append(DB.modules[&"scope"].duplicate() as ModuleData)
+	st._refresh_undock()
+	await Harness.frames(_tree, 3)
+	h._ok("unarmed: a loaded pad says %s in the body size, the elevator RAIL_W wide (%d), the yard where it stood" % [
+		st._undock.text, r.size.x], st._undock.text == "CANNOT UNDOCK" and st._undock.disabled
+		and st._undock.get_theme_font_size(&"font_size") == UITheme.FS_BODY
+		and st._undock.get_combined_minimum_size().x <= StationScreen.RAIL_W and is_equal_approx(r.size.x, StationScreen.RAIL_W)
+		and (st._scene.get_parent() as Control).get_global_rect().is_equal_approx(rest.yard))
+	Run.pad.clear()
+	st._refresh_undock()
 
 
 ## "" while, for `n` frames, the elevator stays RAIL_W wide and wholly off the screen's left edge, the left panel stays

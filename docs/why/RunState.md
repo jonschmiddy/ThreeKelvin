@@ -106,8 +106,8 @@ which is a place, not a wastebasket.
 
 YOUR DECK IS NOW EMPTY, and that is not a side effect -- it is the decision.
 `deck_size()` sums `grant_count()` over `installed` and the hull contributes
-nothing, so a swap is a deck wipe and re-rigging is how you rebuild it. The
-station will not let you undock until you have a deck again; see `ready_to_fly`.
+nothing, so a swap is a deck wipe and re-rigging is how you rebuild it. Since
+Dec 12 the station lets you undock with any deck, even none; see `ready_to_fly`.
 ```
 
 Inside `transfer_to_hull()`, above `if h != found_hull:`:
@@ -1519,6 +1519,13 @@ The floor is the HAND, not some authored minimum: a deck no bigger than the
 hand is not a deck, you simply hold all of it. That is the same reasoning
 `_top_up_deck` uses to pick its own target, one line apart.
 ```
+
+ANY DECK MAY FLY (Dec 12). The deck condition is gone and only the pad holds the door. Jon took the only gun off a
+Probate light in a refit, 4 cards against a hand of 6, and the door said CANNOT UNDOCK; his ruling: "I think it's
+okay if a player undocks with no modules equipped." A fight copes with any deck: the deal takes what there is
+(`Combat.draw_cards` stops when the deck and the discard are both empty), END TURN needs no hand, and with no cards
+the fight is fled or lost as any other. `-- sheet=CombatEdgeTest` fights 4 cards with a gun, 4 without and none to
+their ends. `_top_up_deck` still fills a new run's ship past the hand; nothing refills a ship stripped at a station.
 
 ## Mending a loadout
 
