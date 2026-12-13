@@ -1099,6 +1099,8 @@ func _take_lights() -> void:
 		away = -node.gal.normalized() * 3000.0
 	var core := at if layout.star == SystemLayout.StarKind.CORE else at + away
 	FieldZoom.repaint_lights(rp, at, core, PLAY / 2.0, Vector3(at.x, at.y, 45.0))
+	# (the star's own glow's reach, zoomed as it is, for R1's steps of its light)
+	(rp.material as ShaderMaterial).set_shader_parameter("light_r", _glow_r * _zl(Z_STAR) / 2.0)
 
 
 ## The sky's pictures drawn this frame or not (PAINTED's far picture and its

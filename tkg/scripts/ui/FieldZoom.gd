@@ -361,3 +361,10 @@ static func deep_from(far: ShaderMaterial, deep: Variant) -> void:
 		var v: Variant = far.get_shader_parameter(k)
 		if v != null:
 			(deep as ShaderMaterial).set_shader_parameter(k, v)
+	# (its repaint told how far the chart's galaxies are in, as `field_deep`'s: past the map)
+	var rp := repaint_of(deep)
+	if rp != null:
+		var s: Variant = far.get_shader_parameter("fz_s")
+		var on: Variant = far.get_shader_parameter("fz_on")
+		var steps := 2.0 * log(float(s)) / log(step * step) if s != null and step > 1.0 else 0.0
+		(rp.material as ShaderMaterial).set_shader_parameter("deep_k", smoothstep(1.0, 2.0, steps) if on == true else 0.0)

@@ -901,6 +901,7 @@ func _take_stills(where: String) -> void:
 
 ## ROUND 2'S TAKES, TIMED: at LOCAL, the map and the chart the sky's picture drawn every frame without
 ## and with each of the style's takes in turn (`cycles=N` of 20 frames each), the medians printed (`TAKECOST`).
+## `takeset=R` in PAINTED times RADIANT's three hands on PAINTED's sky, whose timer holds steadier.
 func _reel_takecost() -> void:
 	var n := int(Harness.arg("cycles", "10"))
 	await _take_ab("local", n)
@@ -932,12 +933,14 @@ func _take_ab(where: String, cycles: int) -> void:
 		var b := a.duplicate()
 		b.sort()
 		return b[b.size() / 2] if not b.is_empty() else 0.0
-	var r := {where = where, style = String(LocalSky.style_now())}
+	# (RADIANT's hands, 4-6, drawn on PAINTED's sky: `takeset=R`)
+	var rset: bool = Harness.arg("takeset", "") == "R" and LocalSky.style_now() == &"painted"
+	var r := {where = where, style = "radiant" if rset else String(LocalSky.style_now()), timer = String(LocalSky.style_now())}
 	for k: int in [1, 2, 3]:
 		var got := {false: [], true: []}
 		for c in cycles * 2:
 			var on := c % 2 == 1
-			_set_take(k if on else 0)
+			_set_take((k + (3 if rset else 0)) if on else 0)
 			vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			for i in 20:
 				await get_tree().process_frame

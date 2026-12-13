@@ -456,22 +456,65 @@ edges.
 - P1 cel: four flat tones, no dither; a darker line inside each tone's lower-right edge and a lit
   one on its upper-left; the stars drawn as sprites (a dot, a round 3x3, a 5x5 disc by brightness),
   the faintest left out.
-- P2 print: three inks by hue (teal for blues and greens, violet for purples, ochre for golds and
-  reds, grey for no colour), each in three flat tones near the sky's own light, stars in two whites,
-  the void the paper. Reds go to ochre, as a red sky reads as danger. No ink is the chart's arm blue
-  or bulge gold.
+- P2 print: three inks by hue (teal for blues and greens, violet for purples, straw for golds and
+  reds, grey for no colour), each in four flat tones near the sky's own light, stars in two whites,
+  the void the paper. Reds go to straw, as a red sky reads as danger; no ink is the chart's arm blue
+  or bulge gold. The system's star's glow is printed as a burst of rays out of it, a tone up, between
+  gaps a tone down, the rays thick where its light is strong: printed in flat tones it came out an
+  ochre disc that read as a blob (and as danger). Gaps cut to the paper tore the gas round a sun
+  that sits in a cloud into scraps. The rays are cut by the angle about the star, so they move and
+  grow with it. A star is a pixel brighter than all eight round it: tested on its four sides only,
+  each lit pixel of the gas's own dither checker printed as a white star beside a black hole, and a
+  cloud's dithered edge came out torn. A checker now prints as the one field it stands for.
 - P3 line work: inside each tone's edge a line every other pixel, out to 5 px in, the heart past
   them flat. On a zoom the lines keep to their edges, a pixel wide, as the cloud grows. Small things
-  (far galaxies) stay flat, as lines round them read as rings.
+  in the gas stay flat, as lines round them read as rings.
 - R1 light through gas: lit from the system's star (the chart's core): edges facing it rimmed, thick
   hearts lifted a step or two, lanes with gas on both sides gone to silhouette, thin gas lit or
-  shadowed in shafts by the gas between it and the light. Calm near the light and in the play.
+  shadowed in shafts by the gas between it and the light. Calm near the light and in the play, but
+  for the star's own light in the thin dust round it: three hard pale steps out past its glow (to 3
+  times its glow's reach, `light_r`), kept down in the play. A clear sky has no gas to light, and
+  without them R1 changed nothing on the first screen of a run.
 - R2 long exposure: the void black, colour fuller and pulled off red, filaments sharpened, dense
   knots glowing in two flat steps, and each bright star a disc in a ring sized by its light. No
   crosses.
 - R3 one light: the core's light from one way; every cloud and galaxy shaded in four flat steps by
   the slope of its own light, shade cooler, lit side paler, and a cloud nearer the core shading the
-  one behind it.
+  one behind it. The stars take the key light too: toward the core paler, warmer and brighter, away
+  from it dimmer and violet (with the core far off, across the screen from its side; on the chart,
+  round it). In a clear sky the stars are all there is, so this is what R3 is there.
+
+THE CHART'S GALAXIES. On the chart and the title the sky is the deep field: far galaxies a few
+pixels across, their clusters, now and then a big near one, and no gas. Each take's gas reading
+barely touched them, so the chart and the title looked the same in every take. Each take now draws
+them in its own hand too, from the pixels round each one (`gal_scan`: where its middle is, how far
+in from its edge, its brightest), so the drawing moves with the galaxy:
+
+- P1: flat bands by its light, a band up on its upper-left and down on its lower-right, a pale lit
+  line along its upper-left edge, its core one pale band.
+- P2: printed in its ink in three bright tones, its core in the warm white, and the violet plate a
+  pixel off down and right, as a press out of register.
+- P3: cut in rings that follow its edge, a line every other pixel in; past 4 px in (the heart of a
+  big one) the gas's own line work.
+- R1: lit from behind: its body a step darker, its edge toward the light rimmed pale, its core
+  glowing out over its body in two steps, and a faint glow round a bright one.
+- R2: emission's colours, a spiral rose at its heart going violet to its edge, an old one pale; its
+  core white; round it two flat steps of glow.
+- R3: lit on its side toward the core in the stars' warm key light and dark violet on the other, as
+  a moon in its phase.
+
+Their colours are kept off the chart's own: a far galaxy's blue is drawn toward slate and its gold
+toward cream (`far_hue`), so none reads as the arm's blue or the bulge's gold, and none is brighter
+than the chart's galaxy and its marks. The main galaxy is drawn after the pass and never repainted.
+How far the deep field is in (`deep_k`) comes from the field's zoom (`FieldZoom.deep_from`), as the
+deep field's own fade does, so the galaxies' hand comes in past the map with the galaxies.
+
+Cost: a galaxy is read in full only at its own pixels (the 44 round each), and on the chart those
+skip the gas's read; the void round one reads a 5x5 at most, and only where the take marks it. P1's
+7x7 keeps only lumas: holding its colours too spilt the registers and cost 0.6 ms at LOCAL. The
+GPU's clock moves the timings by half again between runs (a busy GPU clocks up), so the takes are
+timed one render at a time, RADIANT's hands on PAINTED's sky (`takeset=R`): RADIANT's own timer
+jumped between 1.5 and 3.9 ms with no take at all.
 
 The light comes from `LocalSky._take_lights` at LOCAL and `NavField._take_lights` on the map, the
 chart and the title (eased across a hop). LOCAL's palette is cut with the repaint hidden, or the
