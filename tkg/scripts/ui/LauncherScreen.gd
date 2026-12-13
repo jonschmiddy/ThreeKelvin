@@ -541,6 +541,8 @@ func _make_sky() -> void:
 		_field.setup_title()
 	_sky = MapChart.new()
 	_sky.on_field = _field != null
+	if _field != null:
+		_field.core_of = _sky
 	_sky.solid_sky = true
 	_sky.show_icons = false
 	_sky.turn_speed = TITLE_TURN

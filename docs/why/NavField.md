@@ -428,3 +428,16 @@ picture with its deep layer in PAINTED's hand, not PAINTED's whole pass,
 which needs a system. RADIANT's glow is drawn when the field is
 (`NavField._redraw`), not every frame, so at rest it costs nothing.
 ```
+
+## Sky takes
+
+Round 2 of the style field (Dec 12; Jon on round 1: "push it further... let is fucking RIP"):
+round 1 read as a small change on the full screen, so each style gets three takes that repaint
+the whole sky, behind `-- stylefield=P1|P2|P3|R1|R2|R3` (one per style, comma between), off by
+default. Round 1 stays as `stylefield=on`.
+
+The takes are one pass, `sky_repaint.gdshader`, put in by `FieldZoom.deep_layer` right after the
+deep layer: a back buffer copy and a rect that reads the sky as drawn so far (far sky, clouds,
+galaxies, stars) and draws it again. It sits before the sun, the worlds and the marks, so it
+never touches them. The same pass is in LOCAL's sky, the map's and chart's field, PAINTED's own
+field sky and the title. With no take it is never built.

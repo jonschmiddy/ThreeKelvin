@@ -1080,10 +1080,25 @@ func _process(delta: float) -> void:
 		RadiantGlow.glow_mat(_glow).set_shader_parameter("light", (star.position / Vector2(960, 540)) if star != null else Vector2(-1, -1))
 		RadiantGlow.glow_mat(_glow).set_shader_parameter("pulse", RadiantGlow.sun_pulse(star))
 		RadiantGlow.glow_mat(_glow).set_shader_parameter("hole", RadiantGlow.hole_of(star))
+	_take_lights()
 	if _fade >= 0.0 and _box != null:
 		_fade = minf(_fade + delta / FADE_IN, 1.0)
 		_box.modulate.a = _fade * _fade * (3.0 - 2.0 * _fade)
 	_step(delta)
+
+
+## A take's repaint (`-- stylefield=P1..R3`) lit by this system's star, the core off past it the way the
+## system lies from the core, and kept calm in the play and round the star. A field's own sky is the field's.
+func _take_lights() -> void:
+	var rp := FieldZoom.repaint_of(deep_mat)
+	if rp == null or field_only:
+		return
+	var at := (star.position / 2.0) if star != null else Vector2(240.0, -300.0)
+	var away := Vector2(-3000.0, -1500.0)
+	if node != null and node.gal != Vector2.ZERO:
+		away = -node.gal.normalized() * 3000.0
+	var core := at if layout.star == SystemLayout.StarKind.CORE else at + away
+	FieldZoom.repaint_lights(rp, at, core, PLAY / 2.0, Vector3(at.x, at.y, 45.0))
 
 
 ## The sky's pictures drawn this frame or not (PAINTED's far picture and its
@@ -1483,6 +1498,10 @@ func _build_palette() -> void:
 		_cam_rest = true
 		_step(0.0)
 		await RenderingServer.frame_post_draw
+	# (a take's repaint, `-- stylefield=P1..R3`, off while the palette is cut, or it would cut its own colours)
+	var rp := FieldZoom.repaint_of(deep_mat)
+	if rp != null:
+		rp.visible = false
 	await RenderingServer.frame_post_draw
 	if _cam_rest:
 		t = _t_saved
@@ -1492,6 +1511,8 @@ func _build_palette() -> void:
 	if _scene == null or not is_inside_tree():
 		return
 	var img := _scene.get_texture().get_image()
+	if rp != null and is_instance_valid(rp):
+		FieldZoom.retake(rp)
 	var cloud := _neb_mat != null
 	var extra := PackedVector3Array()
 	if FieldZoom.depth & 4:

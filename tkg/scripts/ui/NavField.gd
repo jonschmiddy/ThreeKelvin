@@ -131,6 +131,11 @@ var _pose := -1
 ## THE TITLE'S (`LauncherScreen`; Jon, Dec 12: "the title menu should match the starchart, right?"):
 ## the chart's field, still, under no system. Why: docs/why/NavField.md#title-field
 var title := false
+## the title's galaxy (`LauncherScreen`), whose core lights a take's repaint there
+var core_of: MapChart = null
+## a take's light and core (`-- stylefield=P1..R3`; window px), eased across a hop, and as last drawn
+var _lights := Vector4(INF, 0.0, 0.0, 0.0)
+var _lights_drawn := Vector4(INF, 0.0, 0.0, 0.0)
 ## the title's void (linear): the chart's as each style's palette or paint leaves it, (4, 4, 12),
 ## (9, 12, 20) and (4, 4, 4) in sRGB, with no system's palette here to cut it to that
 const TITLE_VOID := {&"simplified": Vector3(0.00121, 0.00121, 0.00367), &"painted": Vector3(0.00274, 0.00368, 0.0070),
@@ -381,6 +386,7 @@ func _process(delta: float) -> void:
 	if title:
 		_place()
 		_title_pose(delta)
+		_take_lights(delta)
 		return
 	if not on:
 		return
@@ -394,6 +400,53 @@ func _process(delta: float) -> void:
 	var sky := live_local_sky()
 	if sky != null:
 		feed(sky)
+	_take_lights(delta)
+
+
+## A take's repaint (`-- stylefield=P1..R3`) lit: on the map by its star, the core off past it the way
+## the system lies from the core; on the chart and the title by the galaxy's core. Eased across a hop.
+func _take_lights(delta: float) -> void:
+	var dm: Variant = _painted.deep_mat if _painted != null and is_instance_valid(_painted) else _deep_mat
+	var rp := FieldZoom.repaint_of(dm)
+	if rp == null or not rp.visible:
+		return
+	var want := _light_want()
+	if want.x == INF:
+		return
+	_lights = want if _lights.x == INF else _lights.lerp(want, 1.0 - exp(-delta * 6.0))
+	if _lights.distance_to(_lights_drawn) < 1.0:
+		return
+	_lights_drawn = _lights
+	var at := picture_at()
+	var light := (Vector2(_lights.x, _lights.y) - at) / 2.0
+	var core := (Vector2(_lights.z, _lights.w) - at) / 2.0
+	# (on the map the system's star's own patch kept calm; the chart's core is the galaxy's own)
+	var calm := Vector3(light.x, light.y, 55.0) if Router.current is SystemMapScreen and not title else Vector3.ZERO
+	FieldZoom.repaint_lights(rp, light, core, Vector2(9000.0, 9001.0), calm)
+	if dm == _deep_mat:
+		_redraw()
+
+
+## Where a take's light and core stand now (window px), or x INF to keep them.
+func _light_want() -> Vector4:
+	var ch: MapChart = null
+	if title:
+		ch = core_of if core_of != null and is_instance_valid(core_of) else null
+	elif Router.current is StarchartScreen:
+		ch = (Router.current as StarchartScreen)._chart
+	if ch != null:
+		var c := ch.get_global_transform() * ch.centre_px()
+		return Vector4(c.x, c.y, c.x, c.y)
+	var m := Router.current as SystemMapScreen
+	if title or m == null or m.view == null or m.flight == null:
+		return Vector4(INF, 0.0, 0.0, 0.0)
+	var st: Vector2 = m.call(&"_ladder_star")
+	var away := Vector2(-6000.0, -3000.0)
+	if node_index >= 0 and node_index < Run.map.size():
+		var g: Vector2 = (Run.map[node_index] as MapGen.MapNode).gal
+		if g != Vector2.ZERO:
+			away = -g.normalized() * 6000.0
+	return Vector4(st.x, st.y, st.x + away.x, st.y + away.y)
 
 
 ## A screen's own pan as the field slides by it (game px of `u_skyPan`), or
@@ -623,6 +676,10 @@ func _title_style() -> void:
 func _restyle() -> void:
 	if _deep_mat != null:
 		_deep_mat.set_shader_parameter("fs_style", FieldZoom.style_code())
+	var rp := FieldZoom.repaint_of(_deep_mat)
+	if rp != null:
+		FieldZoom.retake(rp)
+		_lights_drawn = Vector4(INF, 0.0, 0.0, 0.0)
 	var want := FieldZoom.style_code() == 2 and _scene != null
 	if want == (_glow != null):
 		return

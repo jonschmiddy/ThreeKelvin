@@ -468,6 +468,10 @@ func _run() -> void:
 			await _reel_title()
 		"stylecost":
 			await _reel_stylecost()
+		"takes":
+			await _reel_takes()
+		"takecost":
+			await _reel_takecost()
 		"journey":
 			await _reel_journey()
 		"dock":
@@ -827,6 +831,111 @@ func _style_ab(where: String, cycles: int) -> void:
 		off_mean = snappedf(mean.call(got[false]), 0.001), on_mean = snappedf(mean.call(got[true]), 0.001), n = (got[true] as Array).size()}
 	_mark("stylecost", r)
 	print("STYLECOST %s" % JSON.stringify(r))
+
+
+## ROUND 2'S TAKES (`-- stylefield=P1,R1` or any, so the repaints are built): today and the style's
+## three takes in turn at LOCAL, the map, the chart and the title, a still each (`still_<where>_t<k>`, 0 today).
+func _reel_takes() -> void:
+	await _take_stills("local")
+	await _depth_hop("SECTOR", "L_M_tab")
+	await _take_stills("map")
+	await _depth_hop("STARCHART", "M_C_tab")
+	await _take_stills("chart")
+	LauncherScreen._sky_kind = Run.galaxy_kind
+	LauncherScreen._sky_seed = Run.galaxy_seed
+	LauncherScreen._sky_params = Run.galaxy.duplicate(true)
+	LauncherScreen._sky_spin = Run.galaxy_spin
+	Router.show_launcher()
+	var ls := Router.current as LauncherScreen
+	await _until(func() -> bool: return ls._sky != null and ls._sky.sky_drawn(), 30.0)
+	await _wait(1.5)
+	await _take_stills("title")
+
+
+## The style's take `k` on every repaint up (0 none), and the fields drawn again.
+func _set_take(k: int) -> void:
+	if LocalSky.style_now() == &"painted":
+		FieldZoom.set_takes(k, FieldZoom.radiant_take)
+	else:
+		FieldZoom.set_takes(FieldZoom.painted_take, k)
+	var fs: Array = [Router.field]
+	if Router.current is LauncherScreen:
+		fs.append((Router.current as LauncherScreen)._field)
+	for f: Variant in fs:
+		if f is NavField and is_instance_valid(f):
+			(f as NavField).set(&"_lights_drawn", Vector4(INF, 0.0, 0.0, 0.0))
+			(f as NavField).call(&"_redraw")
+
+
+func _take_stills(where: String) -> void:
+	var k0: int = FieldZoom.painted_take if LocalSky.style_now() == &"painted" else FieldZoom.radiant_take
+	for k in 4:
+		_set_take(k)
+		await _wait(0.6)
+		_mark("take", {where = where, k = k})
+		await _still("%s_t%d" % [where, k])
+	_set_take(k0)
+	await _wait(0.3)
+
+
+## ROUND 2'S TAKES, TIMED: at LOCAL, the map and the chart the sky's picture drawn every frame without
+## and with each of the style's takes in turn (`cycles=N` of 20 frames each), the medians printed (`TAKECOST`).
+func _reel_takecost() -> void:
+	var n := int(Harness.arg("cycles", "10"))
+	await _take_ab("local", n)
+	await _depth_hop("SECTOR", "L_M_tab")
+	await _wait(1.0)
+	await _take_ab("map", n)
+	await _depth_hop("STARCHART", "M_C_tab")
+	await _wait(1.0)
+	await _take_ab("chart", n)
+
+
+func _take_ab(where: String, cycles: int) -> void:
+	var scene: Variant = null
+	var f: NavField = Router.field
+	if where == "local":
+		var sky := NavField.live_local_sky()
+		scene = sky.get("_scene") if sky != null else null
+	elif f != null:
+		var pf: Variant = f.get("_painted")
+		scene = (pf as LocalSky).get("_scene") if pf is LocalSky and is_instance_valid(pf) else f.get("_scene")
+	if not scene is SubViewport:
+		print("TAKECOST %s: nothing to time" % where)
+		return
+	var vp := scene as SubViewport
+	var k0: int = FieldZoom.painted_take if LocalSky.style_now() == &"painted" else FieldZoom.radiant_take
+	var mode := vp.render_target_update_mode
+	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+	var med := func(a: Array) -> float:
+		var b := a.duplicate()
+		b.sort()
+		return b[b.size() / 2] if not b.is_empty() else 0.0
+	var r := {where = where, style = String(LocalSky.style_now())}
+	for k: int in [1, 2, 3]:
+		var got := {false: [], true: []}
+		for c in cycles * 2:
+			var on := c % 2 == 1
+			_set_take(k if on else 0)
+			vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			for i in 20:
+				await get_tree().process_frame
+				# (the timer reads a frame or two behind: the first frames of a turn are the last's)
+				if i < 4:
+					continue
+				var ms := RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
+				(got[on] as Array).append(ms)
+				if _log != null:
+					_log.store_line(JSON.stringify({"tab": where, "k": k, "on": on, "ms": snappedf(ms, 0.0001)}))
+		r["off_%d" % k] = snappedf(med.call(got[false]), 0.001)
+		r["on_%d" % k] = snappedf(med.call(got[true]), 0.001)
+		r["d_%d" % k] = snappedf(float(r["on_%d" % k]) - float(r["off_%d" % k]), 0.001)
+	_set_take(k0)
+	vp.render_target_update_mode = mode
+	if f != null and where != "local":
+		f.call(&"_redraw")
+	_mark("takecost", r)
+	print("TAKECOST %s" % JSON.stringify(r))
 
 
 ## `wave=on`: the rare gravitational wave rolled across the map's grid now, so it is filmed for sure.

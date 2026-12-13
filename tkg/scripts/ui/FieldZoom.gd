@@ -27,6 +27,12 @@ const DEPTH_KEPT := 7
 ## THE FIELD IN EACH STYLE (Dec 12, `-- stylefield=on`, off by default): the same things in the
 ## same places drawn in the style's own hand. Why: docs/why/NavField.md#style-field
 static var style_field := "stylefield=on" in OS.get_cmdline_user_args()
+## ROUND 2, THE SKY REPAINTED (Dec 12, `-- stylefield=P1|P2|P3|R1|R2|R3`, one of each style with a
+## comma, off by default): PAINTED's take and RADIANT's, 0 none. Why: docs/why/NavField.md#sky-takes
+static var painted_take := _take_arg("P")
+static var radiant_take := _take_arg("R")
+## the repaint passes up now (weakrefs to their rects), for the harness to switch takes
+static var _repaints: Array = []
 static var centre := Vector2.ZERO
 
 ## the field it zooms (`NavField`, its parent)
@@ -51,6 +57,9 @@ var _last_wheel := 0.0
 const CENTRE := Vector2(480.0, 270.0)
 ## the map's clouds and the chart's galaxies, drawn over a sky's palette cut
 const DEEP := preload("res://shaders/field_deep.gdshader")
+const REPAINT := preload("res://shaders/sky_repaint.gdshader")
+## each style's void as its sky leaves it (sRGB), for the repaint to tell gas from sky
+const TAKE_VOID := {&"painted": Color8(9, 12, 20), &"radiant": Color8(4, 4, 6)}
 ## what the deep layer takes from its far sky
 ## PAINTED's band memory (`SectorPainted.HOLD`)
 const SectorPaintedS := preload("res://scripts/ui/sysmap/SectorPainted.gd")
@@ -76,6 +85,16 @@ static func _depth_arg() -> int:
 				return 7
 			return (1 if "A" in v else 0) | (2 if "B" in v else 0) | (4 if "C" in v else 0)
 	return DEPTH_KEPT
+
+
+## `stylefield=P2,R1`: this style's take (`c` P or R), 0 none.
+static func _take_arg(c: String) -> int:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("stylefield="):
+			for t: String in a.get_slice("=", 1).to_upper().split(","):
+				if t.length() == 2 and t[0] == c and t[1] in "123":
+					return int(t[1])
+	return 0
 
 
 ## Whether the field zooms now: in every style, unless switched off.
@@ -247,7 +266,83 @@ static func deep_layer(after: CanvasItem) -> ShaderMaterial:
 	r.material = m
 	after.get_parent().add_child(r)
 	after.get_parent().move_child(r, after.get_index() + 1)
+	if painted_take > 0 or radiant_take > 0:
+		m.set_meta(&"repaint", _repaint_after(r))
 	return m
+
+
+## THE SKY REPAINTED (`-- stylefield=P1..R3`): the sky drawn so far read back and drawn again in the
+## take's hand, just after the deep layer `r`, so before the sun, the worlds and the marks.
+static func _repaint_after(r: ColorRect) -> ColorRect:
+	var parent := r.get_parent()
+	var copy := BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	parent.add_child(copy)
+	parent.move_child(copy, r.get_index() + 1)
+	var rp := ColorRect.new()
+	rp.size = Vector2(960, 540)
+	rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = REPAINT
+	rp.material = m
+	rp.set_meta(&"copy", copy)
+	parent.add_child(rp)
+	parent.move_child(rp, copy.get_index() + 1)
+	_repaints = _repaints.filter(func(w: WeakRef) -> bool: return is_instance_valid(w.get_ref()))
+	_repaints.append(weakref(rp))
+	retake(rp)
+	return rp
+
+
+## The take now in this style: 1-3 PAINTED's, 4-6 RADIANT's, 0 none.
+static func take_now() -> int:
+	var s := LocalSky.style_now()
+	if s == &"painted":
+		return painted_take
+	if s == &"radiant" and radiant_take > 0:
+		return 3 + radiant_take
+	return 0
+
+
+## A repaint (`_repaint_after`) set to the take now, and shown only with one.
+static func retake(rp: ColorRect) -> void:
+	var t := take_now()
+	var m := rp.material as ShaderMaterial
+	m.set_shader_parameter("take", t)
+	var v: Color = TAKE_VOID.get(LocalSky.style_now(), TAKE_VOID[&"painted"])
+	m.set_shader_parameter("void_c", Vector3(v.r, v.g, v.b))
+	rp.visible = t > 0
+	(rp.get_meta(&"copy") as CanvasItem).visible = t > 0
+
+
+## A sky's repaint (its deep layer's `deep`), or null.
+static func repaint_of(deep: Variant) -> ColorRect:
+	if not deep is ShaderMaterial or not (deep as ShaderMaterial).has_meta(&"repaint"):
+		return null
+	var rp: Variant = (deep as ShaderMaterial).get_meta(&"repaint")
+	return rp as ColorRect if is_instance_valid(rp) else null
+
+
+## Where a repaint's light, the galaxy's core, the play and the system's star's patch stand (game px).
+static func repaint_lights(rp: ColorRect, light: Vector2, core: Vector2, play: Vector2, calm: Vector3) -> void:
+	var m := rp.material as ShaderMaterial
+	m.set_shader_parameter("light_at", light)
+	m.set_shader_parameter("core_at", core)
+	m.set_shader_parameter("play", play)
+	m.set_shader_parameter("calm", calm)
+
+
+## The harness's: every repaint up now set to these takes (0 none).
+static func set_takes(p: int, r: int) -> void:
+	painted_take = p
+	radiant_take = r
+	var live: Array = []
+	for w: WeakRef in _repaints:
+		var rp: Variant = w.get_ref()
+		if rp is ColorRect and is_instance_valid(rp):
+			retake(rp as ColorRect)
+			live.append(w)
+	_repaints = live
 
 
 ## 0 today's field, 1 PAINTED's, 2 RADIANT's (`field_style.gdshaderinc`).
