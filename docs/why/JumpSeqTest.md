@@ -39,3 +39,16 @@ keeps an engine logger (`ErrCount`, as `FlightTest` does) and fails on any error
 film plays, and every film must append itself to `_finished` after its last check; the run
 fails unless that list is exactly `JumpRegistry.ALL`. The pick check draws 120 jumps, not 40:
 with eleven films, forty draws miss one about a fifth of the time over seeds.
+
+## Guns off the canvas
+
+The Orvaken light with its Breaker Cannon on the belly mount: the gun hangs 27 rows under the
+hull's canvas, and the bake used to crop to the canvas, so every film cut it off at the swap
+(Jon, Dec 12: "When doing a jump, the bottom of the ship disappears sometimes";
+`docs/why/JumpHull.md#parts-off-the-canvas`). Headless has no picture to read (the CPU canvas
+has no guns), so this checks the shapes: the gun really hangs under the canvas (else the check
+sees nothing), the films' picture rect holds the live hull and every gun on it
+(`ShipView.fitted_rect_global`), the baked texture is that rect's size (the shaders' `ship` rect
+and the signed distance field must agree), R9's row frame is the bake's ink, and the cache key
+changes when the guns do. Against the old crop the second check fails by 27 px. Whether the
+picture's pixels hold the gun is JumpShaderTest's, which has a renderer.

@@ -29,6 +29,9 @@ uniform int fz_depth = 0;
 // lead it (in steps: + out, - in; 0 at rest, so every distance at rest is round 4's)
 uniform vec2 fz_p = vec2(0.0);
 uniform float fz_lead = 0.0;
+// THE WHEEL (Dec 12): how far the screen's camera has moved in on its zoom's focus since it came
+// up (`NavField.sky_in`), 0 at rest on arrival. Why: docs/why/NavField.md#wheel-parallax
+uniform float fz_in = 0.0;
 
 // the step between the field's three depths of stars (cells 11, 24, 52 px)
 const float FZ_Q = 2.2;
@@ -49,16 +52,22 @@ float fzF(float f, float fb, float fc) {
 	return (fz_depth & 2) != 0 ? mix(fb, fc, smoothstep(1.0, 2.0, 2.0 * log(fz_s) / log(max(fz_deep, 1.0001)))) : f;
 }
 
+// the wheel's share for a layer sliding `f` of the pan: world px a screen px, as
+// a camera moving in on the focus sees a layer that far back (near more, far less)
+float fzM(float f) {
+	return 1.0 - f * fz_in;
+}
+
 // a point of the layer at depth `a` sliding `f` of the pan, in the zoomed
 // field (A: zoomed at its own rate about the hop's centre)
 vec2 fzAtL(vec2 sp, float f, float a) {
-	vec2 q = sp - u_skyPan * f;
+	vec2 q = sp * fzM(f) - u_skyPan * f;
 	return (q - fz_p) * fzSL(a) + fz_p * fz_s + fz_b + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
 }
 
 // a point of the layer sliding `f` of the pan, in the zoomed field
 vec2 fzAt(vec2 sp, float f) {
-	return (sp - u_skyPan * f) * fz_s + fz_b + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
+	return (sp * fzM(f) - u_skyPan * f) * fz_s + fz_b + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
 }
 
 // each layer's depth for A and its slide for B: deep, mid and near stars, the
@@ -102,18 +111,19 @@ float fzK(int l, float y) {
 // block a star at every scale (the block is `2 fz_s` world px wide). Out to
 // the chart all but its brightest few fade with the neighbourhood.
 vec3 fzStar(vec2 sp, int l) {
-	float sl = fzSL(FZ_A[l]);
+	float f = fzF(l == 0 ? 0.04 : (l == 1 ? 0.10 : 0.20), FZ_B[l], FZ_BC[l]);
+	// (the wheel's share too: a star stays one block, lit as the depth its size is)
+	float sl = fzSL(FZ_A[l]) * fzM(f);
 	float u = float(l) - log(sl) / log(FZ_Q);
 	float w = smoothstep(-FZ_FADE, 0.0, u);
 	if (w <= 0.0) {
 		return vec3(0.0);
 	}
-	float f = l == 0 ? 0.04 : (l == 1 ? 0.10 : 0.20);
 	float cell = l == 0 ? 11.0 : (l == 1 ? 24.0 : 52.0);
 	float prob = l == 0 ? 0.16 : (l == 1 ? 0.22 : 0.3);
 	// (each system its own: denser or sparser)
 	vec3 sv = fzSys(11);
-	vec4 s = kitStar(fzAtL(sp, fzF(f, FZ_B[l], FZ_BC[l]), FZ_A[l]), 2.0 * sl, cell, prob * mix(0.65, 1.4, sv.x), 41 + l * 23);
+	vec4 s = kitStar(fzAtL(sp, f, FZ_A[l]), 2.0 * sl, cell, prob * mix(0.65, 1.4, sv.x), 41 + l * 23);
 	// (no warm or cool system: a star's colour moved, or its warm or cool ones
 	// thinned, and RADIANT's LOCAL no longer drew the field's stars, FieldEdgeTest)
 	if (s.x < 0.5) {
@@ -137,13 +147,14 @@ vec3 fzCluster(vec2 sp) {
 	if (h.z > 0.3) {
 		return vec3(0.0);
 	}
-	float sl = fzSL(FZ_A[2]);
+	float f = fzF(0.2, FZ_B[2], FZ_BC[2]);
+	float sl = fzSL(FZ_A[2]) * fzM(f);
 	float u = 2.0 - log(sl) / log(FZ_Q);
 	float w = smoothstep(-FZ_FADE, 0.0, u) * fzNear();
 	if (w <= 0.0) {
 		return vec3(0.0);
 	}
-	vec2 q = fzAtL(sp, fzF(0.2, FZ_B[2], FZ_BC[2]), FZ_A[2]);
+	vec2 q = fzAtL(sp, f, FZ_A[2]);
 	vec2 c = (h.xy - 0.5) * vec2(640.0, 340.0) + vec2(u_skySeed * 37.0, u_skySeed * 11.0);
 	float r = mix(60.0, 120.0, fzSys(29).x);
 	vec2 d = q - c;
@@ -166,13 +177,14 @@ vec3 fzCluster(vec2 sp) {
 // C: A SMALL CROSS ROUND THE BRIGHTEST NEAR STARS, an arm a block each way
 // (the near depth's own stars, as `kitStar` lays them)
 vec3 fzCross(vec2 sp) {
-	float sl = fzSL(FZ_A[2]);
+	float f = fzF(0.2, FZ_B[2], FZ_BC[2]);
+	float sl = fzSL(FZ_A[2]) * fzM(f);
 	float u = 2.0 - log(sl) / log(FZ_Q);
 	float w = smoothstep(-FZ_FADE, 0.0, u) * fzNear();
 	if (w <= 0.0) {
 		return vec3(0.0);
 	}
-	vec2 q = fzAtL(sp, fzF(0.2, FZ_B[2], FZ_BC[2]), FZ_A[2]);
+	vec2 q = fzAtL(sp, f, FZ_A[2]);
 	float blk = 2.0 * sl;
 	float prob = 0.3 * mix(0.65, 1.4, fzSys(11).x);
 	int seed = 41 + 2 * 23;

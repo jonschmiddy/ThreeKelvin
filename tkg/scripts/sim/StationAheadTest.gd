@@ -119,6 +119,8 @@ static func _room(r: ShopScene) -> String:
 			s += "\n    sky body %s at=%s px=%d disc=%s/%s baking=%s later=%s" % [_tex(e._sky._body),
 				var_to_str(e._sky._body_at), e._sky._body_px, e._sky._disc_top, e._sky._disc_r, e._sky.baking(),
 				e._sky.bake_later]
+			s += "\n    sky window in=%s k=%d off=%s box=%s" % [var_to_str(e._sky.bake_in), e._sky._body_k,
+				var_to_str(e._sky._body_off), var_to_str(e._sky._body_box)]
 	return s
 
 

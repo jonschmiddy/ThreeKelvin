@@ -69,6 +69,13 @@ class BakeJob extends RefCounted:
 	var moon_r := 0
 	var moon_at := Vector2.ZERO
 	var row := 0
+	## The picture's own pixels to one of the world's (1, or `_body_px` baked in `bake_in`),
+	## and the window of them painted, in those pixels.
+	var s := 1
+	var ox := 0
+	var oy := 0
+	var iw := 0
+	var ih := 0
 
 
 var _index: int = -1
@@ -91,8 +98,15 @@ var _body_at: Vector2 = Vector2(0.5, 0.5)   ## centre, as a fraction of the view
 ## `frame_in` places the disc, not the picture, for rooms covering the bottom third.
 ## Why: docs/why/SpaceBackdrop.md#framing
 var frame_in: Rect2 = Rect2()
+## The only part of the view anyone sees, for a room that shows the sky through a slot: given,
+## the world is baked one view pixel a pixel, and only there. Why: docs/why/SpaceBackdrop.md#fine-bake
+var bake_in: Rect2 = Rect2()
 var _disc_top := 0.0
 var _disc_r := 0.0
+## View pixels a baked pixel is drawn at, the world's whole box in view pixels, the picture's place in it.
+var _body_k := 3
+var _body_box := Vector2.ZERO
+var _body_off := Vector2.ZERO
 ## The bake waits for a size, as a Control has none inside setup(), and re-runs on height change.
 ## Why: docs/why/SpaceBackdrop.md#bake-timing
 var _node: MapGen.MapNode = null
@@ -267,7 +281,7 @@ func _world_class(n: MapGen.MapNode, r: RandomNumberGenerator) -> int:
 ## Why: docs/why/SpaceBackdrop.md#world-bake
 func _bake_world(n: MapGen.MapNode) -> void:
 	var job := _bake_begin(n)
-	_bake_rows(job, job.h)
+	_bake_rows(job, job.ih)
 	_bake_end(job)
 
 
@@ -282,9 +296,9 @@ func bake_step(until_us: int) -> bool:
 	if _job == null:
 		return false
 	_bake_rows(_job, 1)
-	while _job.row < _job.h and Time.get_ticks_usec() < until_us:
+	while _job.row < _job.ih and Time.get_ticks_usec() < until_us:
 		_bake_rows(_job, 1)
-	if _job.row >= _job.h:
+	if _job.row >= _job.ih:
 		_bake_end(_job)
 		_job = null
 		queue_redraw()
@@ -294,7 +308,7 @@ func bake_step(until_us: int) -> bool:
 ## What is left of a sliced bake, painted now.
 func finish_bake() -> void:
 	if _job != null:
-		_bake_rows(_job, _job.h)
+		_bake_rows(_job, _job.ih)
 		bake_step(0)
 
 
@@ -363,7 +377,7 @@ func _bake_begin(n: MapGen.MapNode) -> BakeJob:
 	job.moon = moon
 	job.moon_r = moon_r
 	job.moon_at = moon_at
-	job.img = Image.create(job.w, job.h, false, Image.FORMAT_RGBA8)
+	_fit_window(job)
 	var rec := Recipe.new()
 	rec.cls = cls
 	rec.pal = _palette(cls, r)
@@ -395,7 +409,29 @@ func _bake_begin(n: MapGen.MapNode) -> BakeJob:
 	return job
 
 
-## The next `n` rows of the picture, each pixel from its place and the recipe alone.
+## The disc's place in view pixels, then the window of the picture to paint: all of it at the
+## world's scale, or with `bake_in`, only what falls there, one view pixel a pixel.
+func _fit_window(job: BakeJob) -> void:
+	_disc_top = float((job.cy - job.rr) * _body_px)
+	_disc_r = float(job.rr * _body_px)
+	var win := Rect2i(0, 0, job.w, job.h)
+	job.s = 1
+	if bake_in.has_area():
+		job.s = _body_px
+		var box := Vector2(job.w, job.h) * float(_body_px)
+		var at := _body_origin(box)
+		var seen := bake_in.intersection(Rect2(at, box))
+		win = Rect2i(Vector2i((seen.position - at).round()), Vector2i(seen.size.round())) \
+			if seen.has_area() else Rect2i()
+	job.ox = win.position.x
+	job.oy = win.position.y
+	job.iw = win.size.x
+	job.ih = win.size.y
+	job.img = Image.create(job.iw, job.ih, false, Image.FORMAT_RGBA8) if win.has_area() else null
+
+
+## The next `n` rows of the picture, each pixel from its place and the recipe alone. A fine
+## picture's pixel samples the world at its own centre, in the world's pixels.
 func _bake_rows(job: BakeJob, n: int) -> void:
 	var rec := job.rec
 	var rr := job.rr
@@ -404,11 +440,15 @@ func _bake_rows(job: BakeJob, n: int) -> void:
 	var ring_out := job.ring_out
 	var moon_r := job.moon_r
 	var moon_at := job.moon_at
-	var end := mini(job.row + n, job.h)
-	for py in range(job.row, end):
-		for px in job.w:
-			var dx := float(px - job.cx)
-			var dy := float(py - job.cy)
+	var s := float(job.s)
+	var half := (s - 1.0) * 0.5
+	var end := mini(job.row + n, job.ih)
+	for iy in range(job.row, end):
+		var py := job.oy + iy
+		var dy := (float(py) - half) / s - float(job.cy)
+		for ix in job.iw:
+			var px := job.ox + ix
+			var dx := (float(px) - half) / s - float(job.cx)
 			var col := Color(0, 0, 0, 0)
 			var u := 0.0
 			if job.rings:
@@ -439,14 +479,15 @@ func _bake_rows(job: BakeJob, n: int) -> void:
 				if mx * mx + my * my <= 1.0:
 					col = _moon_px(mx, my, rec)
 			if col.a > 0.0:
-				job.img.set_pixel(px, py, col)
+				job.img.set_pixel(ix, iy, col)
 	job.row = end
 
 
 func _bake_end(job: BakeJob) -> void:
-	_body = ImageTexture.create_from_image(job.img)
-	_disc_top = float((job.cy - job.rr) * _body_px)
-	_disc_r = float(job.rr * _body_px)
+	_body = ImageTexture.create_from_image(job.img) if job.img != null else null
+	_body_k = _body_px if job.s == 1 else 1
+	_body_box = Vector2(job.w, job.h) * float(_body_px)
+	_body_off = Vector2(job.ox, job.oy)
 
 ## Where the gaps in a ring are. A solid band reads as a plate; the gaps are the
 ## whole reason a ring looks like billions of separate rocks.
@@ -646,7 +687,12 @@ func _far_sun(r: RandomNumberGenerator) -> void:
 func _paint_body() -> void:
 	if _body == null:
 		return
-	var dim := Vector2(_body.get_width(), _body.get_height()) * float(_body_px)
+	var at := _body_origin(_body_box) + _body_off
+	draw_texture_rect(_body, Rect2(at, Vector2(_body.get_size()) * float(_body_k)), false)
+
+
+## Where the world's box of `dim` view pixels stands: at `_body_at`, or framed in `frame_in`.
+func _body_origin(dim: Vector2) -> Vector2:
 	var at := (size * _body_at - dim * 0.5).floor()
 	if frame_in.has_area():
 		at.x = floorf(frame_in.get_center().x - dim.x * 0.5)
@@ -654,7 +700,7 @@ func _paint_body() -> void:
 			at.y = floorf(frame_in.get_center().y - dim.y * 0.5)
 		else:
 			at.y = floorf(frame_in.position.y + frame_in.size.y * 0.4) - _disc_top
-	draw_texture_rect(_body, Rect2(at, dim), false)
+	return at
 
 ## A belt has a direction that reads as an orbit; near rocks sit at the edges, off the middle.
 ## Why: docs/why/SpaceBackdrop.md#asteroids
