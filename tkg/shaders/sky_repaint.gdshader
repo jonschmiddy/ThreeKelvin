@@ -191,15 +191,17 @@ vec3 cel(ivec2 ip, float w) {
 // where it has none) and in one of three flat tones by its light, the stars in two whites; the void the
 // paper. Bold fields, each step a hard edge where the sky's own light crosses it.
 vec3 print_(ivec2 ip, vec3 c) {
-	// (read over 2 px, so a step's own dither prints as one field; a star or a galaxy's detail kept)
+	// a star printed white (only a star: bright gas by a sun stays in its ink)
+	float nm = max(max(L(T(ip + ivec2(1, 0))), L(T(ip - ivec2(1, 0)))), max(L(T(ip + ivec2(0, 1))), L(T(ip - ivec2(0, 1)))));
+	if (L(c) - nm > 0.03 && D(c) > 0.15) {
+		return c.b >= c.r ? INK_WHITE[0] : INK_WHITE[1];
+	}
+	// (read over 2 px, so a step's own dither prints as one field; a galaxy's detail kept)
 	vec3 m = M(vec2(ip), 1.0);
 	c = abs(D(c) - D(m)) < 0.04 ? m : c;
 	float d = D(c);
 	if (d < 0.008) {
 		return void_c;
-	}
-	if (d > 0.3) {
-		return c.b >= c.r ? INK_WHITE[0] : INK_WHITE[1];
 	}
 	vec3 v = max(c - void_c * 0.9, vec3(0.0));
 	float mx = max(v.r, max(v.g, v.b));
@@ -289,7 +291,7 @@ vec3 through(ivec2 ip, vec3 c, float w) {
 	// THE HEART: thick gas lit from inside, its colour fuller, a step or two up
 	if (d0 > 0.01) {
 		float heart = smoothstep(0.05, 0.14, deep) * smoothstep(0.03, 0.08, d0);
-		float lift = 1.0 + floor(heart * 2.0 + 0.5) * 0.5 * k;
+		float lift = 1.0 + floor(heart * 2.0 + 0.5) * 0.28 * k;
 		vec3 h = void_c + (c - void_c) * lift;
 		o = mix(vec3(L(h)), h, 1.0 + 0.35 * heart * k);
 	}
@@ -302,7 +304,9 @@ vec3 through(ivec2 ip, vec3 c, float w) {
 	// THE RIM: the edge whose outside faces the light, a line of the gas's colour gone pale
 	float facing = dot(-g, u);
 	if (d0 > 0.008 && facing > 0.015) {
-		vec3 rim = mix(o, vec3(0.9, 0.92, 1.0) * max(L(o) * 3.2, 0.18), 0.6);
+		// (a step or two over the gas, never white: the ships and the sun stay the brightest)
+		vec3 rim = min(max(o * 1.7, o + vec3(0.05)), o + vec3(0.11));
+		rim = mix(rim, vec3(L(rim)) * vec3(0.96, 0.98, 1.06), 0.35);
 		o = mix(o, rim, k * (facing > 0.04 ? 1.0 : 0.6));
 	}
 	// THE SHAFTS: thin gas lit by as much of the light as the gas between lets by, in the shadow of
