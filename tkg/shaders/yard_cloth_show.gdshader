@@ -84,12 +84,12 @@ vec4 rig_at(ivec2 p, int b) {
 	vec3 c = vec3(-1.0);
 	if (float(p.y) >= top && p.y < 34) {
 		float o = floor(rs * (float(p.y) - top) / (33.0 - top) + 0.5);
-		if (x == bx[b] + 6.0 + o || x == bx[b] + 42.0 + o) {
+		if (x == bx[b] + 6.0 + o || x == bx[b] + CW - 6.0 + o) {
 			c = (p.y % 2 == 1) ? vec3(92.0, 86.0, 72.0) : vec3(150.0, 140.0, 116.0);
 		}
 	}
 	float x0 = bx[b] - 4.0 + rs;
-	float x1 = bx[b] + 51.0 + rs;
+	float x1 = bx[b] + CW + 3.0 + rs;
 	if (x >= x0 && x <= x1) {
 		int dy = (x <= x0 + 2.0 || x >= x1 - 2.0) ? 1 : 0;
 		int r = p.y - 34 - dy;

@@ -57,7 +57,7 @@ weight   8
 
 *Row teaser:* An automated refinery, running with nobody aboard.
 
-> Cygnet built it, staffed it, and pulled the staff out four years ago when the seam under it stopped paying. Nobody told the refinery. It is still drawing on the seam, still cracking what it draws, and still stacking the output in a yard nobody has emptied since.
+> Heskard built it, staffed it, and pulled the staff out four years ago when the seam under it stopped paying. Nobody told the refinery. It is still drawing on the seam, still cracking what it draws, and still stacking the output in a yard nobody has emptied since.
 >
 > The yard is four years deep. The cracking towers are at operating temperature and the operating temperature is not survivable, which is why the yard is still full.
 >
@@ -220,7 +220,7 @@ weight   8
 
 *Row teaser:* A breaker's crew wants to test a cutter on a live hull.
 
-> Redline yard, or something wearing the colours. They have a new cutting head and no confidence in it, and they would rather learn what it does wrong on somebody else's plating than on the hull they are contracted to take apart next week.
+> Rasken yard, or something wearing the colours. They have a new cutting head and no confidence in it, and they would rather learn what it does wrong on somebody else's plating than on the hull they are contracted to take apart next week.
 >
 > They are offering money to put your flank against it for an hour. They are very clear that they do not know what it will do.
 >
@@ -254,7 +254,7 @@ weight   7
 
 *Row teaser:* A station under a flag that may not be real.
 
-> Calyx put a biological flag on this station eight days ago and nobody has been in or out since. The flag is real in the sense that it was properly filed. Whether there is anything behind it is a different question, and the two ships already sitting off it at a polite distance are asking it too.
+> Vitrene put a biological flag on this station eight days ago and nobody has been in or out since. The flag is real in the sense that it was properly filed. Whether there is anything behind it is a different question, and the two ships already sitting off it at a polite distance are asking it too.
 >
 > Inside is a full station's worth of stock that nobody is currently allowed to buy.
 >
@@ -318,7 +318,7 @@ weight   7
 
 *Row teaser:* A sealed lot, sold unseen, going cheap.
 
-> Probate are clearing an intestate hold and the terms are the terms: the lot is sealed, the manifest is sealed, and the buyer takes it as it lies. Two of the three previous lots went for less than the filing fee. The third went for considerably more than that and the man who bought it has not been seen since, in the good way.
+> Orvaken are clearing an intestate hold and the terms are the terms: the lot is sealed, the manifest is sealed, and the buyer takes it as it lies. Two of the three previous lots went for less than the filing fee. The third went for considerably more than that and the man who bought it has not been seen since, in the good way.
 >
 > Bidding closes in an hour and there are four of you.
 >
@@ -329,7 +329,7 @@ weight   7
 
 **Read the room instead** — *Sensors 4*
 
-- **MET** — You do not bid. You watch who does, and what the Probate clerk's face does when the third bidder names a number. Afterwards you know exactly which of the four lots next week is worth having. **+40 credits**
+- **MET** — You do not bid. You watch who does, and what the Orvaken clerk's face does when the third bidder names a number. Afterwards you know exactly which of the four lots next week is worth having. **+40 credits**
 - **CLEAN** — You learn something about two of the bidders that will be worth knowing later. **+20 credits**
 - **PARTIAL** — You learn that everyone here is better at this than you are. **nothing.**
 - **BOTCHED** — You misread a nod as a bid and win a lot you did not want, at a price you did not choose. **-70 credits** · **+1 exotic**

@@ -2,7 +2,7 @@
 
 ## one-kit
 
-Jon, Dec 3 to 4: the four ship-select rooms (Korvan's depot, Solari's casting bed, Probate's Hook line and the Old
+Jon, Dec 3 to 4: the four ship-select rooms (Graevor's depot, Pyrath's casting bed, Orvaken's Hook line and the Old
 hangar for a locked manufacturer) were to get "WAY more atmosphere". Ten looks were made outside the game
 (`tk-scratch/wow-rooms/`). He called them all "too much ... like a bloom or HDR filter", kept Cathedral (the lamps'
 beams in haze) and set it on a dial page per room (Dec 4 evening): haze, metal (a brushed deck), dust and steam,
@@ -27,9 +27,9 @@ at a moment, from the same functions its picture, light and sound read). A shipy
   has no tuning panel anywhere), so the dials are tuned by `atmos=haze:50,metal:0,...` on any run (`ShipRoomShot`,
   or the game itself) and set in `DIALS`. `atmos=off` builds none of it, for a before.
 - **Cost**, measured Dec 5 on Jon's PC (`ShipRoomShot perf=1`, the yard's 960x540 view, 300 frames): the GPU's
-  whole frame went 1.53 to 2.02 ms in Korvan's depot (eight lamps), 1.32 to 1.69 ms on Solari's bed, 0.39 to
+  whole frame went 1.53 to 2.02 ms in Graevor's depot (eight lamps), 1.32 to 1.69 ms on Pyrath's bed, 0.39 to
   0.47 ms in the Old hangar (a busy machine later read 2 to 4 times those, with and without it). `RoomAtmos.tick` is
-  about 0.1 ms of GDScript a frame in Korvan's depot.
+  about 0.1 ms of GDScript a frame in Graevor's depot.
 
 ## lamps
 
@@ -37,12 +37,12 @@ A lamp has a place in the hall, not only on the screen (the Cathedral look's mod
 of the back wall, and the deck is seen at `KD` = 0.45 screen rows per px of depth, so a deck pixel's row says how
 deep it is and a lamp's height over the deck is its row against the deck's row under it. Its pool on the deck is
 worked out in the hall (the angle from the cone's axis, the falloff along it), and its beam in the air is the
-cone between the glass and where its axis meets the deck. The lamps are each room's own: Korvan's eight bar lamps
+cone between the glass and where its axis meets the deck. The lamps are each room's own: Graevor's eight bar lamps
 over the berths and lanes (the Cathedral's fixtures, drawn in code on their cables between the banners, the far
-right one dead), Solari's six furnace portholes (fans tilted 58 degrees into the hall), Probate's three dome
+right one dead), Pyrath's six furnace portholes (fans tilted 58 degrees into the hall), Orvaken's three dome
 pendants and four floods where its Hook line hangs them, and the Old hangar's sodium lamp.
 
-A lamp's light holds steady, as Jon asked of Korvan's flicker on the dial page ("the light it throws must not
+A lamp's light holds steady, as Jon asked of Graevor's flicker on the dial page ("the light it throws must not
 flash"), with one exception: the Old hangar's lamp, whose outages and flicker bursts are the room's soul and whose
 own pool and wall cone already go out with it, takes its beam and its dust with it (`ShipRoomOld.atmos_levels`).
 A launch's lamp beat (`ShipRoom.lamp_k`) dims every beam with the room. Every level multiplies after the stepping,
@@ -55,7 +55,7 @@ Nothing reads pixels to find out what is where; the draw order makes each layer 
 | Where | What | Why there |
 |---|---|---|
 | `under`, straight after the room's picture | the shimmer and the brushed wall band (one pass reading the screen) | the screen then holds the bare room and nothing standing, so only air wobbles and only wall is mirrored |
-| `under`, after that | Korvan's bar lamps, then each stand set's post mirrors | behind every crewman and stand, so only bare deck shows a reflection; before the contact shadows, which darken them |
+| `under`, after that | Graevor's bar lamps, then each stand set's post mirrors | behind every crewman and stand, so only bare deck shows a reflection; before the contact shadows, which darken them |
 | `under`, before the light pass | the wet deck (one pass reading the screen) | after the room's back life, so its walkers stand in the puddles and are mirrored; before the stands, which mirror from their casters |
 | `under`, last | the light pass (shade, pools and their shadows, beams, mist), then the dust and the room's loose embers | over the room and its back life, under every stand and hull: none of it ever lies on a ship |
 | `above`, first | light on your pick | on the hulls, under the front crew |
@@ -86,7 +86,7 @@ contact and wall shadows are theirs.
 
 Drawn before any life or stand, so its screen copy is the bare room:
 
-- **Shimmer:** over each heat source (Solari's furnace grates, the Old hangar's hot lamp housing, a weld or a grind
+- **Shimmer:** over each heat source (Pyrath's furnace grates, the Old hangar's hot lamp housing, a weld or a grind
   while it burns) a pixel takes its neighbour a whole pixel across where a rising wave clears the dial; the field
   changes 12 times a second. Ships and crew are drawn after it and never move.
 - **The wall's band in the brushed deck:** under the wall's foot, the wall mirrored, a row's grain slipping it a
@@ -103,27 +103,27 @@ gone long before, so it is not drawn. The wall's band is in the early pass.
 
 ## motes
 
-Dust (and past 100 its 2 to 3 px flecks), Probate's falling grit and the Old hangar's paint flakes are seen only
-where a lamp's beam falls on them, in the beam's colour; Solari's embers rise off its furnace grates and burn by
+Dust (and past 100 its 2 to 3 px flecks), Orvaken's falling grit and the Old hangar's paint flakes are seen only
+where a lamp's beam falls on them, in the beam's colour; Pyrath's embers rise off its furnace grates and burn by
 themselves. Each is placed by its shader from its own instance number: it drifts in a straight line in whole pixels
 (never a step back), fades in and out in thirds, and is born again somewhere new, so nothing is stored or stepped
 on the CPU.
 
 ## work
 
-Everything the room throws is one buffer of births (`RoomAtmos.Kind`): sparks and Korvan's weld embers, a weld's
-seam, drips and their rings, rust flakes, slag and kicked-up dust. Sparks and Korvan's weld embers are born on the CPU on each 30 fps frame of the room's clock that its work burns
+Everything the room throws is one buffer of births (`RoomAtmos.Kind`): sparks and Graevor's weld embers, a weld's
+seam, drips and their rings, rust flakes, slag and kicked-up dust. Sparks and Graevor's weld embers are born on the CPU on each 30 fps frame of the room's clock that its work burns
 (`atmos_work`, the same rule the room's own picture, light and sound read), a burst on four frames in ten, each
 frame's throws from its own seed so a film shows the same ones every time; the GPU flies them from their birth
 (a 1 px head and a stepped tail under gravity; an ember drifting and cooling).
 
 - **Sparks bounce:** a spark that meets the deck under its work before it burns out hops once (a fifth as high,
-  half as far) and leaves a dot cooling orange to dark over 1.4 s. Korvan's sparks are baked into its film and
+  half as far) and leaves a dot cooling orange to dark over 1.4 s. Graevor's sparks are baked into its film and
   cannot hop, so the kit throws only the hops there (`own_sparks`): unseen until they meet the deck, under the
-  same burning work, at about half the film's rate. Solari's and Probate's own drawn sparks do not hop; the kit's do.
+  same burning work, at about half the film's rate. Pyrath's and Orvaken's own drawn sparks do not hop; the kit's do.
 - **Hot welds cool:** while a weld burns, a pixel every other frame at the torch, along a short run either side,
   glowing white-yellow, then orange, then a dull red, gone in about 3 s.
-- **Slag:** about seven glowing drops a second off each Probate torch cut (its cuts last 0.9 s), cooling as they fall, a dot on the deck.
+- **Slag:** about seven glowing drops a second off each Orvaken torch cut (its cuts last 0.9 s), cooling as they fall, a dot on the deck.
 - **Rust:** the Old hangar's roof beams shed a flake every 1 to 4 s, fluttering down a pixel or two side to side,
   seen in the lamp's light, lying a moment on the deck.
 - **Crew stir the air:** each walker on his feet kicks three or four motes of dust off the deck about twice a
@@ -135,12 +135,12 @@ frame's throws from its own seed so a film shows the same ones every time; the G
 Steam comes from a thing in the room (Jon, Dec 5: the puffs from the stands' posts made no sense), each room's own
 `atmos_steam(at)` naming its sources and their rates; the kit puffs each at fixed moments of the room's clock:
 
-- **Korvan:** the crane's coolant line, a bleed valve on the trolley's right side, hisses for 0.8 s when the hook
+- **Graevor:** the crane's coolant line, a bleed valve on the trolley's right side, hisses for 0.8 s when the hook
   checks. The film's crane only stops off the frame; on it, it brakes once a pass, over the heavy (7.2 s and 22.2 s
   of the 30 s film, its slowest moment over 7 frames), so that is where it hisses.
-- **Solari:** each bay's quench (`ShipRoomSolariCycle.QUENCH`): a burst off the mould as the plate goes in,
+- **Pyrath:** each bay's quench (`ShipRoomPyrathCycle.QUENCH`): a burst off the mould as the plate goes in,
   thinning over 1.4 s, on top of the room's own quench steam.
-- **Probate:** smoke off each torch cut while it burns (dark, `smoke`).
+- **Orvaken:** smoke off each torch cut while it burns (dark, `smoke`).
 - **The Old hangar:** a thin thread from a crack in a wall pipe. The picture has no pipe, so the kit draws the
   smallest one (`RoomAtmosFx.Pipe`, 4 px wide) down the face of the column at the right of the lit bay, lit as the
   room is there.
@@ -164,34 +164,34 @@ beams that shed rust, `own_sparks` when the room draws its work's sparks itself 
 
 ## dec-5-picks
 
-Jon's Dec 5 picks on the air page (`tk-scratch/wow-rooms/air_picks_dec5.md`): cut Korvan's embers and the kit's
-sparks there (the film draws its own), Solari's dust, the Old hangar's metal and sparks; Probate's embers become
+Jon's Dec 5 picks on the air page (`tk-scratch/wow-rooms/air_picks_dec5.md`): cut Graevor's embers and the kit's
+sparks there (the film draws its own), Pyrath's dust, the Old hangar's metal and sparks; Orvaken's embers become
 slag off the torch and the Old hangar's become rust off the roof; steam moves from the stands' posts (a puff from a
-post "makes no sense") to a real source in each room; Solari's grinder's sparks follow his tool; its furnace
+post "makes no sense") to a real source in each room; Pyrath's grinder's sparks follow his tool; its furnace
 shimmer becomes a soft column off the mouth; its mist becomes two banks; and seven new layers (crew stir the air,
 sparks bounce, hot welds cool, light on your pick, wet deck, drips, tired lamps), each its own dial so Jon can set
-its level on the levels page. Korvan keeps the metal dial at 0 (swapped for the wet deck); the floor's own grain
-(`plate`) is a separate dial, on in Korvan, Solari and Probate.
+its level on the levels page. Graevor keeps the metal dial at 0 (swapped for the wet deck); the floor's own grain
+(`plate`) is a separate dial, on in Graevor, Pyrath and Orvaken.
 
-Jon then set Solari's levels on the levels page (Dec 5): pick 50, haze 50, mist 100, stir 100, shade 100, shimmer
+Jon then set Pyrath's levels on the levels page (Dec 5): pick 50, haze 50, mist 100, stir 100, shade 100, shimmer
 100, metal 100, steam 100, embers 100 (raised from 35 after), and plate, the kit's sparks, bounce, cool, crew shadows, arc flash and the
-door at 0. With the kit's sparks at 0 the grinder's and the welder's own sparks still fly (`ShipRoomSolariFx`),
-from the grinder's tool point. Probate takes the same values on every dial they share (Jon kept its shake at 50 for its
-lift's dust; Solari has nothing to shake), and its own sparks (`ShipRoomProbateLife.paint_sparks`) still fly. The
+door at 0. With the kit's sparks at 0 the grinder's and the welder's own sparks still fly (`ShipRoomPyrathFx`),
+from the grinder's tool point. Orvaken takes the same values on every dial they share (Jon kept its shake at 50 for its
+lift's dust; Pyrath has nothing to shake), and its own sparks (`ShipRoomOrvakenLife.paint_sparks`) still fly. The
 Old hangar: pick 0, haze 50, dust 100, mist 100, shade 100, shimmer 0, drips 50 into its puddles (wet 50), steam 0,
-rust 0, tired 50, door 0; with its steam off its drawn pipe goes too. Korvan, after the crane fix was filmed: haze
+rust 0, tired 50, door 0; with its steam off its drawn pipe goes too. Graevor, after the crane fix was filmed: haze
 50, mist 50, shade 100, shimmer 100, wet 50, stir 100, shake 50, and the door, plate, steam, bounce, cool, the tired lamp, crew
-shadows, arc flash, the crane's shadow and the screens at 0. Wake is 0 in every room (only Korvan's hulls carry
+shadows, arc flash, the crane's shadow and the screens at 0. Wake is 0 in every room (only Graevor's hulls carry
 running lights, and Jon left it off there too).
 
-- **Solari's grinder.** The welder strip's `tip` on frames 6 to 8 is his visor, not his torch (it is right for
+- **Pyrath's grinder.** The welder strip's `tip` on frames 6 to 8 is his visor, not his torch (it is right for
   the lift welder's frames 0 to 2), so his sparks, glow and hull light came from his head. His tool point is now
-  the middle of the frame's own hot pixels below his shoulders (`ShipRoomSolariCrew.chest_tip`), the same pixels
+  the middle of the frame's own hot pixels below his shoulders (`ShipRoomPyrathCrew.chest_tip`), the same pixels
   `_cool_strip` cools, read per frame.
-- **The shimmer.** A weld's box keeps the look Jon likes in Probate (strongest at the torch, a wave threshold).
+- **The shimmer.** A weld's box keeps the look Jon likes in Orvaken (strongest at the torch, a wave threshold).
   A furnace gets a column instead (`heat_cols`): from the crucible at the grate's foot up 72 rows, strongest just
   over the source, a share of the pixels on each crest that thins as it rises and toward every edge, so it has no
-  line anywhere. Korvan's welders already had the box (its `atmos_work` names all three); where the box lies on a
+  line anywhere. Graevor's welders already had the box (its `atmos_work` names all three); where the box lies on a
   hull it is hidden, since a ship never wobbles.
 - **The plate.** Each deck row is broken into streaks 6 to 30 px long, a streak a little lighter or darker than
   its neighbours, and each lamp's light is caught along the streaks under it, wide across and short in depth (light
@@ -203,11 +203,11 @@ running lights, and Jon left it off there too).
 
 ## wet-deck
 
-Jon's "Wet Deck" look (Dec 4) was "too wet and shiny"; Dec 5 he asked for a few puddles in Korvan's depot and the
+Jon's "Wet Deck" look (Dec 4) was "too wet and shiny"; Dec 5 he asked for a few puddles in Graevor's depot and the
 Old hangar. Each is a ragged ellipse (`puddles`), darker than the dry plate, its far edge catching a pixel of light,
 and a mirror. Seen at the deck's slant (KD rows per px of depth), a puddle at row y shows a thing standing behind it
 with its feet on row f at row 2f - y, so the mirror reads the nearest stand behind it from its caster (a post's
-base, a belly), else a back walker from the screen, else the wall about its foot (Korvan's bar lamps land in the
+base, a belly), else a back walker from the screen, else the wall about its foot (Graevor's bar lamps land in the
 puddles near row 372, the Old hangar's lamp near 397), else the dark roof. The pass runs at the end of `under`,
 after the room's own life and before the stands, so a back walker standing in a puddle keeps his feet (`walkers`)
 and the front crew, drawn later, show as a dark streak of legs. A drip's ring shifts the mirror a pixel. GRAPHICS LOW
@@ -217,17 +217,17 @@ halves it.
 
 Drops from the roof's pipes above the frame (the depot and the hangar have no pipe in the picture over their deck),
 each source on its own beat 1.6 to 3 s apart with every drop its own slip, so they never tick like a clock. A drop is
-a pixel and its streak, seen where a lamp lights it; it lands in its puddle and a flat ring spreads (0.9 s). Probate's
+a pixel and its streak, seen where a lamp lights it; it lands in its puddle and a flat ring spreads (0.9 s). Orvaken's
 puddles are its own (`atmos_drips`).
 
 A room's `drip_spread` stretches the gap: the Old hangar's is 3 (Jon, Dec 5: "too busy for an empty room. Maybe
 1/3 as much"), so its three drips fall every 6.9 s each at Jon's dial of 50 instead of 2.3 (RoomAtmosTest: 130 drops
 in 300 s, was 384). Each drop drawn is kept in `landed` (x, puddle row, landing time, key): the Old hangar's drip
-sound starts on it (`HangarSound.md#air`); Korvan's drips stay silent.
+sound starts on it (`HangarSound.md#air`); Graevor's drips stay silent.
 
 ## tired-lamps
 
-Korvan's dead bar lamp at x 903 catches every 11 s (11.9 s, 22.9 s, ...) for half a second to 1.7 s by its dial: a frame on, a frame off, a held flash,
+Graevor's dead bar lamp at x 903 catches every 11 s (11.9 s, 22.9 s, ...) for half a second to 1.7 s by its dial: a frame on, a frame off, a held flash,
 then dark; its glass lights with it and its beam and pool come and go (`RoomAtmos._sputter`). The Old hangar's sodium
 lamp, whose outages and flickers were already its soul, gets a brownout once a cycle (9.75 s to 11.05 s of its 30 s
 cycle since Jon's Dec 5 "1/3 as much"; 3.25 s of the film's loop): it sags to 70 % and back, buzzing a frame up and
@@ -257,19 +257,19 @@ be clicked; every one comes from a thing the room already draws.
 - **Arc flash** (`flash`): each burning weld is a point of blue-white light on the deck round its welder and on
   the hull pixels within 60 px, flickering a level each frame (off, low, full, bright); the crew's shadows are cut
   from it too, so they jump with it.
-- **Crane shadow** (`crane`, Korvan): the crane hangs in the background, behind the ships (Jon, Dec 5: its shadow
+- **Crane shadow** (`crane`, Graevor): the crane hangs in the background, behind the ships (Jon, Dec 5: its shadow
   must never land on a hull, a stand or anything in front of it). So it is only in the light pass, which is drawn in
   `under` before every stand and hull: a band of the back wall just under its load (lit by the lamps over and in
   front of it) and of the deck by the wall, moving with it. A first try darkened the hulls' tops under it; that was
   wrong and is gone (RoomAtmosTest checks no layer over the hulls carries it).
-- **Heavy things shake dust** (`shake`): Korvan's crane checking over the heavy (7.2 s and 22.2 s) and Probate's
+- **Heavy things shake dust** (`shake`): Graevor's crane checking over the heavy (7.2 s and 22.2 s) and Orvaken's
   cutters' lift coming to rest each throw a second of dust sifting off the rafters over it.
-- **Screens are live** (`screens`): Korvan's console gets a scan line rolling down it and a refresh flicker every
-  few seconds; Probate's post screen scrolls its lines and flickers the same way. Solari's casting bed and the Old
+- **Screens are live** (`screens`): Graevor's console gets a scan line rolling down it and a refresh flicker every
+  few seconds; Orvaken's post screen scrolls its lines and flickers the same way. Pyrath's casting bed and the Old
   hangar have no screen in their pictures: none there.
-- **A door cycles** (`door`): one back door a room, from its own picture: Korvan's loading door (the film already
-  opens it; the air adds its strobes and its light), Solari's doorway by the last furnace (a hatch rolling up),
-  Probate's double door by the cutters' corner (sliding apart), the Old hangar's right roller shutter (rolling up).
+- **A door cycles** (`door`): one back door a room, from its own picture: Graevor's loading door (the film already
+  opens it; the air adds its strobes and its light), Pyrath's doorway by the last furnace (a hatch rolling up),
+  Orvaken's double door by the cutters' corner (sliding apart), the Old hangar's right roller shutter (rolling up).
   The leaf is the room's own pixels moved, the lit room behind it warm and brightest at the sill, its jambs in shadow; two amber strobes
   turn at its jambs (a banner can hang over its head) while it moves and stands open; and a lamp at its foot throws its light out over the deck at its
   opening (`RoomAtmos.door_cycle`: strobes 0.6 s first, 1.5 s opening, 4 s open, 1.5 s shutting).
@@ -289,7 +289,7 @@ stand set, or a Shipyard ship on its stands.
 
 Jon, Dec 5: "Can we also add the visual settings we just added to the Korvan ship selection hangar to the 5
 shipyards in the space stations?" Each station Shipyard hall (`YardScene`, one per development level) is a host
-(`YardAtmos`) with its own scene and dials (`yard_<level>` in `RoomAtmosDials`), starting at Korvan's levels for
+(`YardAtmos`) with its own scene and dials (`yard_<level>` in `RoomAtmosDials`), starting at Graevor's levels for
 Jon to set per hall from films (`tk-scratch/wow-rooms/yards`).
 
 - **Where it draws.** The yard draws in layers of its own: the air's early passes go straight after the hall's
@@ -315,7 +315,7 @@ Jon to set per hall from films (`tk-scratch/wow-rooms/yards`).
 - **Off, and why.** `pick` 0: nothing is picked in the yard (your ship has its own amber pointer). `shake` 0: no
   crane or lift lands anything heavy (the forklift sets its crates down). The city's and the capital's floors are
   clean, with no stain to hold water: `wet` and `drips` 0 there. Jon, Dec 6: `mist` 0 in the city and the capital too ("CITY: mist 0 · CAPITAL: mist 0"). And the capital's `haze` 25 ("capital haze 25"). Steam, crane, embers, sparks, door and the rest
-  are 0 as in Korvan.
+  are 0 as in Graevor.
 - **Cost**, Dec 5 on Jon's PC (`stationshot ... yardperf=1`, the station's 960x540 viewport, 300 frames, two
   renders at once): the GPU's whole frame went 0.37 to 0.94 ms (unclaimed), 0.49 to 1.03 (outpost), 0.61 to
   1.57 (settlement), 1.68 to 2.89 (city), 1.14 to 2.12 (capital); `RoomAtmos.tick` 0.1 to 0.2 ms.
@@ -326,18 +326,18 @@ A room owns its kit (`ShipRoom.atmos`) and the kit draws into the room, so it ne
 `RefCounted`, and a strong ref each way is a cycle neither side ever frees: every room built leaked its kit, its
 shaders, its materials and its textures at exit, and the gate failed `savetest`, `devtest`, `yardseattest` and
 `yardinfofit` on "RID allocations ... leaked at exit" (Dec 6). The kit holds the room through a `WeakRef`, as
-`ShipRoomSolariFx` does; `room` stays a typed property so nothing that reads it changed. Probate's crew holds its
-life the same way (`ShipRoomProbateCrew.life`), for the same cycle with `ShipRoomProbateLife.crew_life`.
+`ShipRoomPyrathFx` does; `room` stays a typed property so nothing that reads it changed. Orvaken's crew holds its
+life the same way (`ShipRoomOrvakenCrew.life`), for the same cycle with `ShipRoomOrvakenLife.crew_life`.
 
 ## launched-hulls
 
 Jon, Dec 8: "When launching a korvan ship (not the others) the shadows are CRAZY behind the ship." A set's caster
 is its hull and its posts in one picture, and it followed the set as LAUNCH lifted it, so the posts' columns flew
-up with the hull and both cut volumes out of every beam they crossed. Korvan's ceiling lamps hang 300 to 390 px in
+up with the hull and both cut volumes out of every beam they crossed. Graevor's ceiling lamps hang 300 to 390 px in
 front of the wall, as deep in the hall as the stands (284 to 369), so a hull rising into them cut each one's beam
-below it: four or five dark hull-and-post shapes thrown down the back wall at once, moving as it climbed. Solari's
+below it: four or five dark hull-and-post shapes thrown down the back wall at once, moving as it climbed. Pyrath's
 lamps are in its wall (4 px), so a hull never stands in their beams. Now, once the lift has the hull 12 rows clear of its posts (`YardStandSet.lifted`), `RoomAtmos.launched` swaps
 that set's caster for its posts alone, where they stand (`YardStandSet.posts_caster_image`): the posts keep their
 shadows on the deck and in the beams, the hull throws none, in every room. The smoke, the jets' light and the lamps'
 stutter are the launch. The station Shipyard's undock (`YardAtmos`, its ship as a `Caster` following the view) is
-not changed. `ShipLiftTest` checks Korvan's launch frame by frame.
+not changed. `ShipLiftTest` checks Graevor's launch frame by frame.

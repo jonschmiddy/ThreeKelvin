@@ -2,13 +2,13 @@ The reasoning behind `tkg/scripts/sim/ArtCheck.gd`, moved out of the code verbat
 
 ## Coverage gate
 
-Above `const MANUFACTURERS: Array[StringName] = [&"korvan", &"", &"solari"]`:
+Above `const MANUFACTURERS: Array[StringName] = [&"graevor", &"", &"pyrath"]`:
 
 ```text
 What still has no art, and what has art of the wrong size:
   godot --headless --path . -- artcheck
 
-THE COVERAGE GATE for the module and card art batch. Scope is Korvan,
+THE COVERAGE GATE for the module and card art batch. Scope is Graevor,
 unbranded and the malfunctions — 43 modules and 76 cards — and everything
 else is deliberately out, so a manufacturer that has not been drawn yet does
 not read as a hundred failures.

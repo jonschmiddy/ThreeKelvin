@@ -32,7 +32,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	DisplaySettings.reduced_motion = true
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw
 		if n.type == MapGen.NodeType.SYSTEM and n.layer == 3:

@@ -1,7 +1,7 @@
 extends Node
 
-## The sim pilot's two Probate fixes (Dec 7): a discard or decommission gives up the card worth
-## least, not the dearest, and a Probate hold's piles never count toward HOLD_LIMIT.
+## The sim pilot's two Orvaken fixes (Dec 7): a discard or decommission gives up the card worth
+## least, not the dearest, and a Orvaken hold's piles never count toward HOLD_LIMIT.
 ## Why: docs/why/Policy.md#hand-choices
 
 var h := Harness.new()
@@ -16,8 +16,8 @@ func _run() -> void:
 	SaveGame.clear()
 	h.seed_run(4848)
 	_choice()
-	_piles(&"probate")
-	_piles(&"korvan")
+	_piles(&"orvaken")
+	_piles(&"graevor")
 	SaveGame.clear()
 	h.verdict("pilotpicktest")
 	get_tree().quit(h.code())
@@ -33,7 +33,7 @@ func _card(n: String, energy: int, damage: int) -> CardData:
 
 func _choice() -> void:
 	print("a discard or decommission")
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var cb := Combat.new()
 	cb.plan(DB.enemies[&"lancer"], 1)
 	var gun := _card("Big Gun", 3, 20)
@@ -60,8 +60,8 @@ func _piles(m: StringName) -> void:
 	var placed := Run.piles().size()
 	Policy.new().manage_cargo()
 	var left := Run.piles().size()
-	if m == &"probate":
-		h._ok("Probate keeps every pile: they are its repair stock (%d of %d, %d scrap)"
+	if m == &"orvaken":
+		h._ok("Orvaken keeps every pile: they are its repair stock (%d of %d, %d scrap)"
 			% [left, placed, Run.scrap_total()], placed == 6 and left == 6 and Run.scrap_total() == 30)
 	else:
 		h._ok("another manufacturer's totes still count and are shed to four (%d of %d, %d scrap)"

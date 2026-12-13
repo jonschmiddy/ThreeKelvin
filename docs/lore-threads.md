@@ -18,12 +18,12 @@ Nothing below adds a second idea. Everything below is a technique for making the
 
 The sixteen seeded entries contain more structure than any one of them states. Some of it may have been accidental. **All of it is now canon**, because a motif noticed is a motif owed:
 
-- **The eleventh survey.** `korvan_invoice` is dated *eleventh survey, month four*. `precursor_survey` is dated *eleventh survey, month nine*. Two entries, two professions, one epoch — a billing clerk and a hull surveyor were alive at the same time, and a careful reader can feel it without being able to date it. This is the only place two epochs touch, and it proves the trick works: partial alignment produces duration without producing a timeline.
-- **Forty-one.** The transponder loop repeats on a forty-one year cycle. The Korvan invoice ships forty-one recoil assemblies. Numbers that recur without meaning are the cheapest way to make a corpus feel like one place. Keep planting them; never harvest them.
-- **Commission three hundred and eleven.** The Verity rider — the perpetuity clause, the hand that has signed every commission since the first — is commission 311. Nothing else references it yet. It is the best hook in the archive and it is currently baited with nothing.
+- **The eleventh survey.** `graevor_invoice` is dated *eleventh survey, month four*. `precursor_survey` is dated *eleventh survey, month nine*. Two entries, two professions, one epoch — a billing clerk and a hull surveyor were alive at the same time, and a careful reader can feel it without being able to date it. This is the only place two epochs touch, and it proves the trick works: partial alignment produces duration without producing a timeline.
+- **Forty-one.** The transponder loop repeats on a forty-one year cycle. The Graevor invoice ships forty-one recoil assemblies. Numbers that recur without meaning are the cheapest way to make a corpus feel like one place. Keep planting them; never harvest them.
+- **Commission three hundred and eleven.** The Elitaris rider — the perpetuity clause, the hand that has signed every commission since the first — is commission 311. Nothing else references it yet. It is the best hook in the archive and it is currently baited with nothing.
 - **Temperature where it should not be.** The warm vessel at berth 9. The pilot's hand flat on the hull at layer eight. The pencil column on the roster. The routing code that parses as a temperature below background. This is the master motif — it is the title of the game — and the rule for it is: **temperature is always recorded and never interpreted.** The moment a document wonders what the temperatures mean, cut the sentence.
 - **"Query closed. No fault found."** Bureaucratic closure as horror. The scariest thing an institution can do with an anomaly is process it successfully. Reuse the register, vary the words.
-- **The blank field.** `calyx_incident` has *OWNER'S STATED REASON: [field left blank]* and *OWNER DISPOSITION: [field left blank]*. A form with a hole in it is a scream in the file room. Ration this one — twice more in the whole archive, at most.
+- **The blank field.** `vitrene_incident` has *OWNER'S STATED REASON: [field left blank]* and *OWNER DISPOSITION: [field left blank]*. A form with a hole in it is a scream in the file room. Ration this one — twice more in the whole archive, at most.
 
 ---
 
@@ -47,7 +47,7 @@ Six techniques, named so they can be asked for by name in review. All of them ar
 - **End on business.** A price, a chore, a complaint, the school stove, postage. Real paperwork does not know which of its sentences was the interesting one.
 - **The counter-negative is retired.** "X is not a figure this office collects" was the archive's signature tic, and a signature is an author. Negation survives only where it is legally the document's job — denials, rulings, memoranda.
 - **Every entry carries at least one detail that serves nothing.** Wren and the stove, Ansel's soup, the grey flour, a photograph of three people on a dock somewhere green. A document with no waste in it was written by nobody.
-- **Every *not* pays rent.** Negation earns its keep in law, refusal and fact — a denial denies, a motion is not carried, a pilot holds fire, the Combine closes nothing before the loss. Everywhere else, say what happened instead of what did not: the degrees climb, the fee stops at the hull, the gatehouse keeps no book.
+- **Every *not* pays rent.** Negation earns its keep in law, refusal and fact — a denial denies, a motion is not carried, a pilot holds fire, Orvaken closes nothing before the loss. Everywhere else, say what happened instead of what did not: the degrees climb, the fee stops at the hull, the gatehouse keeps no book.
 - **Aphorisms are budgeted, crooked, and never terminal.** A foreman may reach for an image mid-complaint — a wall with a fire on the far side — but the polished line that closes a page is the tell, and it is gone.
 
 **The cast of the docks.** Below the constants sits a cast: Herron who shorts the wire spools, Wren and the stove, Master Quill, Ansel, Piet, Marn, the colleague B. Tradespeople and colleagues, named because people down a reach know each other, capped at two appearances each and never load-bearing — a cast member who becomes a key has been promoted by accident and gets renamed.
@@ -61,12 +61,12 @@ Six techniques, named so they can be asked for by name in review. All of them ar
 | **ELEVEN** | The archive's number, never remarked | The eleventh survey; eleven degrees at berth 9; eleven hundred on the ring; eleven to ten in council; eleven barrels of oil; the eleventh day; eleven stations still answering; *it was eleven the year before*; the contractor's column, struck at revision eleven |
 | **FORTY-ONE** | Its loud sibling | Forty-one recoil assemblies; a forty-one-year cycle; forty-one sighted this season; a posting filled forty-one times |
 | **THE LONG MERIDIAN** | The walker. Berth seven is held for it; it is on no register; it goes where it likes | The transponder loop; a statement of no claim, filed from the deep |
-| **KESTREL REACH** | Where things are lost | The Combine's anticipatory claim on all wrecks arising; a whale taken at its mouth |
-| **STATION VAR** | Struck from the chart, still answering | Korvan's unacknowledged shipments; among the eleven in the errata |
+| **KESTREL REACH** | Where things are lost | Orvaken's anticipatory claim on all wrecks arising; a whale taken at its mouth |
+| **STATION VAR** | Struck from the chart, still answering | Graevor's unacknowledged shipments; among the eleven in the errata |
 | **THE SCHEDULE** | The setting's true god — every office serves one | Of hazards; of seizable matters; of thermal applications; of maintenance; the posted rate |
 | **QUERY CLOSED** | The stamp family | *Closed as answered; no fault found; no irregularities found; filed and closed* |
 
-Three placements were made in this pass to set the pattern: the LONG MERIDIAN is the vessel in the statement of no claim — the ship a dead station is still holding berth seven for is out in the deep, declining to shoot a whale, on no register at all; the rendered carcass was taken at the mouth of Kestrel Reach, inside the Combine's standing claim; and Var, which Korvan has shipped to unacknowledged since the eighth survey, sits quietly among the errata's eleven still answering.
+Three placements were made in this pass to set the pattern: the LONG MERIDIAN is the vessel in the statement of no claim — the ship a dead station is still holding berth seven for is out in the deep, declining to shoot a whale, on no register at all; the rendered carcass was taken at the mouth of Kestrel Reach, inside Orvaken's standing claim; and Var, which Graevor has shipped to unacknowledged since the eighth survey, sits quietly among the errata's eleven still answering.
 
 **Chains that never fire.** Chekhov's gun is a promise; this setting keeps its promises by never making any. The *Asphodel* is always arriving. The terminal application is always on the schedule. The twelfth survey is never commissioned. A thread may grow for the rest of the game's life and it must never resolve, because resolution converts dread into plot, and `lore.md` §7 already ruled there is no version of that trade the game wins.
 
@@ -78,9 +78,9 @@ Seven threads. Each lists its anchors (existing entries), its new entries drafte
 
 ### Thread I — The Asphodel *(a ship that is always arriving)*
 
-**Anchors:** `transponder_loop` (berth four held for the ASPHODEL, forty-one year cycle), `crew_roster` (fourteen berths, vessel unnamed, the vacancy has a temperature), `verity_rider` (commission 311, maintained in perpetuity), `probate_filing` (the Combine files ahead of the schedule, not ahead of the event).
+**Anchors:** `transponder_loop` (berth four held for the ASPHODEL, forty-one year cycle), `crew_roster` (fourteen berths, vessel unnamed, the vacancy has a temperature), `elitaris_rider` (commission 311, maintained in perpetuity), `orvaken_filing` (Orvaken files ahead of the schedule, not ahead of the event).
 
-**Keys:** the name itself — Probate files against it, the loop holds a berth for it, Verity repaints *eight letters* · fourteen berths, victualled and rostered · Master MAUREL, berth 1, whose standing order is *hot meals, second watch* — the phrase still on the loop.
+**Keys:** the name itself — Orvaken files against it, the loop holds a berth for it, Elitaris repaints *eight letters* · fourteen berths, victualled and rostered · Master MAUREL, berth 1, whose standing order is *hot meals, second watch* — the phrase still on the loop.
 
 The archive's spine. A ship no register carries, that a dead station is still holding a berth for, that somebody is still feeding, that somebody is still maintaining, that somebody has a claim on. Four institutions touch it; none of them names it twice; the player assembles a vessel out of paperwork and is never told they are right.
 
@@ -93,18 +93,18 @@ The archive's spine. A ship no register carries, that a dead station is still ho
 
 *Fourteen berths hands the reader `crew_roster` without touching it. "Hot meals, second watch" is the loop's phrase, sitting in a stores order at the rim — the first thread-line most players will draw, which is why it goes at depth 1.*
 
-> **`asphodel_claim`** — "FILING 214-C, THE ASPHODEL" — *a claims officer, The Probate Combine* — "filing year 9,904" — probate — **depth 3**
+> **`asphodel_claim`** — "FILING 214-C, THE ASPHODEL" — *a claims officer, Orvaken Combine* — "filing year 9,904" — orvaken — **depth 3**
 > Reviewed annual per standing order, claim 214-C, the ASPHODEL, hull and cargo arising. Open. Nothing arisen.
 >
-> Same note as last year and I will keep making it while I hold this desk: oldest claim on the register, carried in from the register before this one, unsigned, which they allowed then. If the Combine wants my opinion, the officer who filed it is longer dead than some of what we salvage. Recommend closure.
+> Same note as last year and I will keep making it while I hold this desk: oldest claim on the register, carried in from the register before this one, unsigned, which they allowed then. If Orvaken wants my opinion, the officer who filed it is longer dead than some of what we salvage. Recommend closure.
 >
 > Declined above my signature, same hand as last year, same words: we do not close before the loss.
 >
 > Down the reach they say the berth is still lit for her. Dock talk. Reviewed, open, next year.
 
-*The Combine's own logic (`probate_filing`: filed 406 days early, no irregularity) turned up to full volume: they file ahead of events, and this event has not happened yet. "Yet" is doing everything.*
+*Orvaken's own logic (`orvaken_filing`: filed 406 days early, no irregularity) turned up to full volume: they file ahead of events, and this event has not happened yet. "Yet" is doing everything.*
 
-> **`verity_attendance`** — "ATTENDANCE, COMMISSION 311" — *a service supervisor, Verity* — "commission three hundred and eleven, ninety-first attendance" — verity — **depth 5**
+> **`elitaris_attendance`** — "ATTENDANCE, COMMISSION 311" — *a service supervisor, Elitaris* — "commission three hundred and eleven, ninety-first attendance" — elitaris — **depth 5**
 > Attendance ninety-one, commission 311. Out and back eleven days, crew of two, allowance claimed for both.
 >
 > Work: forward hatch reseated, one plate faired where something had leaned on it, name repainted. Eight letters, and the paint we carry is matched to her first coat, the tin says so in a hand nobody at the yard writes anymore.
@@ -113,15 +113,15 @@ The archive's spine. A ship no register carries, that a dead station is still ho
 >
 > Owner absent, as since the fourth attendance. Obligation unaffected. Next attendance is in the schedule.
 
-*Echo, never confirmation, in its purest form: Verity repaints the name and withholds it in the same breath. The rider said the obligation survives everyone; here it is, surviving, ninety-one visits deep, to a hull located only by a schedule.*
+*Echo, never confirmation, in its purest form: Elitaris repaints the name and withholds it in the same breath. The rider said the obligation survives everyone; here it is, surviving, ninety-one visits deep, to a hull located only by a schedule.*
 
 ### Thread II — The Hand
 
-**Anchor:** `verity_rider` (countersigned by a hand that has signed every commission since the first).
+**Anchor:** `elitaris_rider` (countersigned by a hand that has signed every commission since the first).
 
 One new entry only. This thread must stay thin — it is the closest the archive comes to a person-shaped mystery, and person-shaped mysteries are the ones players expect to resolve. Starve it and it stays a cold fact about an institution; feed it and it becomes a character.
 
-> **`verity_exemplar`** — "EXAMINATION, NOTARY'S SEAL" — *an examiner, Verity* — "exemplar volume forty" — verity — **depth 5**
+> **`elitaris_exemplar`** — "EXAMINATION, NOTARY'S SEAL" — *an examiner, Elitaris* — "exemplar volume forty" — elitaris — **depth 5**
 > Six candidates today, passed four. Room too cold again, told Wren about the stove, Wren says talk to the yard, the yard says talk to Wren.
 >
 > Countersign exercise from the current exemplar, third sheet passes for all four, usual. One asked the usual question too, why the exemplar volumes are not sorted by author when the countersign in volume forty and the countersign in volume one are the same hand. Gave the syllabus answer, they are sorted by author. He looked at me the way they all look at me and I gave him his seal.
@@ -150,7 +150,7 @@ One new entry only. This thread must stay thin — it is the closest the archive
 **Anchors:** `design-doc.md` §The Setting (megafauna are warm, hunted for it), `Combat.pacify`, `lore.md` §4 (the player and the whale are the same kind of animal). The cruellest joke in the setting currently has no paperwork. It should have exactly this much: a rendering account, a non-claim, and a tally — the animal met three ways, as yield, as company, and as a bearing.
 
 > **`rendering_account`** — "RENDERING ACCOUNT, ONE CARCASS" — *a rendering foreman* — "season's books" — no manufacturer — **depth 2**
-> One adult, taken at the mouth of Kestrel Reach. The Probate man was at the gate before we had her half in, waved his claim, settled at the standard cut.
+> One adult, taken at the mouth of Kestrel Reach. The Orvaken man was at the gate before we had her half in, waved his claim, settled at the standard cut.
 >
 > Oil, eleven barrels. Plate-bone graded and sold. Organs forward at posted. A spotter's tag out of the left flank, logged, sent back up to the post like they ask.
 >
@@ -182,7 +182,7 @@ One new entry only. This thread must stay thin — it is the closest the archive
 
 ### Thread V — The Surveys *(duration, measured in professions)*
 
-**Anchors:** `korvan_invoice` and `precursor_survey`, the epoch that already touches itself. One new entry, and the ruling that **"the eleventh survey" is the only epoch ever allowed to recur across authors** — one seam of alignment in a corpus of loose dates is a gift to careful readers; two would be a calendar under construction.
+**Anchors:** `graevor_invoice` and `precursor_survey`, the epoch that already touches itself. One new entry, and the ruling that **"the eleventh survey" is the only epoch ever allowed to recur across authors** — one seam of alignment in a corpus of loose dates is a gift to careful readers; two would be a calendar under construction.
 
 > **`chart_errata`** — "CHART ERRATA, ELEVENTH SURVEY" — *a cartographer's assistant* — "eleventh survey, month two" — no manufacturer — **depth 3**
 > Errata to the tenth, compiled for the eleventh, month two. My eyes are ruined and Master Quill owes me for two candles.
@@ -195,7 +195,7 @@ One new entry only. This thread must stay thin — it is the closest the archive
 
 ### Thread VI — The Ledger With One Side *(the corporate economy, audited)*
 
-**Anchors:** `cygnet_receipt` (Cygnet does not retain a copy), `rate_schedule` (unchanged at every revision), `vault_routing` (the destination parses as a temperature), `solari_memo` (the terminal application is on the schedule), `redline_scratch` (they will always go higher). The deep end of the archive, where the professions whose whole job is reconciliation meet the account that has one side. Register decay applies hardest here: these are the entries where the voice is allowed to crack.
+**Anchors:** `heskard_receipt` (Heskard does not retain a copy), `rate_schedule` (unchanged at every revision), `vault_routing` (the destination parses as a temperature), `pyrath_memo` (the terminal application is on the schedule), `rasken_scratch` (they will always go higher). The deep end of the archive, where the professions whose whole job is reconciliation meet the account that has one side. Register decay applies hardest here: these are the entries where the voice is allowed to crack.
 
 > **`audit_minute`** — "AUDIT MINUTE, THERMAL ACCOUNTS" — *an auditor, engagement not stated* — "audit year not entered" — no manufacturer — **depth 7**
 > Thermal deliveries sampled across seven berths, one to a manufacturer, receipt numbers running seven figures. Weighed, receipted, paid at posted, every one, and I will say for the berths that their paper is cleaner than most of what this profession walks through.
@@ -208,7 +208,7 @@ One new entry only. This thread must stay thin — it is the closest the archive
 
 *The auditor gets to the edge of the only question that matters and — declines to minute it. This is `lore.md` §1's commitment enforced from inside the fiction: the answer is not withheld from the player; it is withheld from everyone.*
 
-> **`solari_schedule`** — "SCHEDULE EXTRACT, THERMAL" — *a scheduling clerk, Solari Forge* — "forge year 890" — solari — **depth 8**
+> **`pyrath_schedule`** — "SCHEDULE EXTRACT, THERMAL" — *a scheduling clerk, Pyrath Foundry* — "forge year 890" — pyrath — **depth 8**
 > Queue as held, forge year 890, extract for the floor meeting.
 >
 > Smelt charge, four allocations, two urgent. Habitat mains, two, the north ring again, their pipes are older than my grandmother. Forge restart, one, priority, dated.
@@ -219,14 +219,14 @@ One new entry only. This thread must stay thin — it is the closest the archive
 
 *Seventy-eight foundry years after the section head's memo, the terminal application is still on the schedule, still last, still undated. The thread never fires; the line only gets older.*
 
-> **`redline_jacket`** — "FOUND FOLDED IN A FLIGHT JACKET" — *unknown* — "undated" — redline — **depth 6**
+> **`rasken_jacket`** — "FOUND FOLDED IN A FLIGHT JACKET" — *unknown* — "undated" — rasken — **depth 6**
 > Sold R. the whole bank at the meet, off station, over posted, no receipt, same as ever. Weighed on his scale, which reads fair, I check it against mine, he knows I check and likes me for it I think.
 >
 > Asked him straight this time, what do you do with it. He laughed. He said same as you, hold it while I can, sell it while I still can. Sell to WHO, I said, and he counted out the extra and told me to buy my girl something warm, and we talked about the Perse fight like every time, and that was that.
 >
 > Next meet is fixed for after the dark quarter. Bring the small cells too, he says, he will take those now as well.
 
-*The riskiest entry in this batch and worth the risk: it implies Redline is also somebody's contractor, which widens the gap without naming what is on the other side of it. If in review this reads as the start of a conspiracy, cut this entry, not the thread.*
+*The riskiest entry in this batch and worth the risk: it implies Rasken is also somebody's contractor, which widens the gap without naming what is on the other side of it. If in review this reads as the start of a conspiracy, cut this entry, not the thread.*
 
 ### Thread VII — The Core Approach *(other people's paperwork about it)*
 
@@ -243,22 +243,22 @@ One new entry only. This thread must stay thin — it is the closest the archive
 
 ### Thread VIII — The Non-Return *(the one idea, stated plainly)*
 
-A craft ruling opens this thread, because it spends a device the rest of the archive is forbidden: **obviousness is rationed, and this is where the ration goes.** With no playtesters to tell us whether anyone draws the subtle lines, the archive has to teach its own reading — so exactly one thread states the one idea in the open: at the rim, depths 0–2, where it is the first thing most players assemble, and always in clerks' voices, never the game's. It is also a key ring. The comparative page below quotes lines the player can verify in the wild — Verity's clause is the rider's Clause 4, Probate's is the filing logic, Calyx's is the incident form's disposition field word for word — so the obvious thread trains the stitch-reading the deep threads demand.
+A craft ruling opens this thread, because it spends a device the rest of the archive is forbidden: **obviousness is rationed, and this is where the ration goes.** With no playtesters to tell us whether anyone draws the subtle lines, the archive has to teach its own reading — so exactly one thread states the one idea in the open: at the rim, depths 0–2, where it is the first thing most players assemble, and always in clerks' voices, never the game's. It is also a key ring. The comparative page below quotes lines the player can verify in the wild — Elitaris's clause is the rider's Clause 4, Orvaken's is the filing logic, Vitrene's is the incident form's disposition field word for word — so the obvious thread trains the stitch-reading the deep threads demand.
 
-**Anchor:** `calyx_incident` (in the build — the clause, operated; OWNER DISPOSITION: [field left blank]).
+**Anchor:** `vitrene_incident` (in the build — the clause, operated; OWNER DISPOSITION: [field left blank]).
 
 **Keys:** forty-one, posted and filled · revision eleven · *the specimen is retained*, quoted from the incident form · *survives the owner*, quoted from Clause 4 · the schedule.
 
 > **`seven_clauses`** — "NON-RETURN, ALL SEVEN" — *a contracts clerk, compiled for training* — "undated, marked CURRENT" — no manufacturer — **depth 0**
 > For the training intake, who asked what happens when a contractor does not come back, and wanted more than the short answer. Compiled from the standard terms as filed, one line in each manufacturer's own words. Check them against the registry, that is what it is for.
 >
-> Korvan, clause nine: the line of credit closes and accounts settle against the hull.
-> Solari: unspent advances revert to the schedule.
-> Probate: the Combine's claim to the wreckage precedes the wreckage.
-> Redline: no clause on file.
-> Verity: the company's obligation to the hull survives the owner.
-> Cygnet: recovery, where undertaken, is recovery of equipment.
-> Calyx: the specimen is retained.
+> Graevor, clause nine: the line of credit closes and accounts settle against the hull.
+> Pyrath: unspent advances revert to the schedule.
+> Orvaken: its claim to the wreckage precedes the wreckage.
+> Rasken: no clause on file.
+> Elitaris: the company's obligation to the hull survives the owner.
+> Heskard: recovery, where undertaken, is recovery of equipment.
+> Vitrene: the specimen is retained.
 >
 > The short answer was nothing, and the long answer above says the same at greater length, in better ink.
 >
@@ -371,7 +371,7 @@ The pilot of dive 109 — *I am not going back down. I will go back down* — is
 
 **Beats:** `broker_ledger` (exists, depth 0) → `ring_minutes` (new, depth 1) → `successor_ledger` (new, depth 3).
 
-**Keys:** eleven hundred people, counted in all three · the Cygnet offer, refused, defeated eleven to ten, signed · *took the lot, paid over* · *they write everything down*.
+**Keys:** eleven hundred people, counted in all three · the Heskard offer, refused, defeated eleven to ten, signed · *took the lot, paid over* · *they write everything down*.
 
 `broker_ledger` ends: *They can have the whole sky in twenty years. I will not be here to hand it over.* This arc is those twenty years. It is the one idea — corporations are eternal, people are temporary — run as an actual plot with an actual ending, and the ending is not a twist: the institution simply waits, and waiting costs it nothing. The horror of the manufacturers has been ambient until now; this arc makes it *biographical*.
 
@@ -380,7 +380,7 @@ The pilot of dive 109 — *I am not going back down. I will go back down* — is
 >
 > Allocation carried as amended, mains full through the dark quarter, schools and infirmary first, dock lights to navigation minimum. Eleven hundred on the roll this winter, four more than last, two births and some arrivals.
 >
-> From the floor, the standing Cygnet offer on the ring's banked heat, renewed, improved again. Moved to accept. The chair spoke against, standing, and ordered his remarks off the minute, and struck the table once, and I have been taking these minutes eleven years and had never heard him strike anything.
+> From the floor, the standing Heskard offer on the ring's banked heat, renewed, improved again. Moved to accept. The chair spoke against, standing, and ordered his remarks off the minute, and struck the table once, and I have been taking these minutes eleven years and had never heard him strike anything.
 >
 > Not carried, eleven to ten.
 >
@@ -391,7 +391,7 @@ The pilot of dive 109 — *I am not going back down. I will go back down* — is
 >
 > Plate, nine sheets, took the lot, paid over, his rates, the sellers watch me do the sums the way they watched him and I let them. Coil, one, tested sound this time, took it at my rate. Herron still shorting the wire spools and still sorry about it.
 >
-> Cygnet came Tuesday about the banked heat. The terms he turned away for twenty years, a quarter over posted now, an arrears clause I read three times and will have Marn read too. Eleven hundred upstairs, the dark quarter six weeks off, the mains drink what they drink.
+> Heskard came Tuesday about the banked heat. The terms he turned away for twenty years, a quarter over posted now, an arrears clause I read three times and will have Marn read too. Eleven hundred upstairs, the dark quarter six weeks off, the mains drink what they drink.
 >
 > Signed it. They did not gloat, I doubt it is in them. Wrote it in their book before they were off the ramp. He used to say they write everything down, like a curse.
 >
@@ -405,7 +405,7 @@ The pilot of dive 109 — *I am not going back down. I will go back down* — is
 
 **Keys:** berth 9, second watch, eleven degrees — the inspection note is the first row of the consolidated table · the count that climbs: three a month, nineteen a year, *it was eleven the year before*; the contractor's column, struck at revision eleven · the schedule.
 
-*Third one this month* was a person noticing something. This arc is what institutions do to people who notice: not conspiracy, not menace — process. The officer does everything right, the machine works exactly as designed, and the design is the tragedy. It also quietly promotes a motif into an institution: **the schedule** — the schedule of seizable conditions here, the schedule of hazards in `expense_claim`, Solari's application schedule — the setting's true god, the list that decides what officially exists.
+*Third one this month* was a person noticing something. This arc is what institutions do to people who notice: not conspiracy, not menace — process. The officer does everything right, the machine works exactly as designed, and the design is the tragedy. It also quietly promotes a motif into an institution: **the schedule** — the schedule of seizable conditions here, the schedule of hazards in `expense_claim`, Pyrath's application schedule — the setting's true god, the list that decides what officially exists.
 
 > **`warm_consolidated`** — "IRREGULARITIES, CONSOLIDATED" — *a customs officer, station unnamed* — "shift logs, four quarters attached" — no manufacturer — **depth 4**
 > To the superintendent, consolidated as instructed when I raised the third one verbally and was told to come back with a year.
@@ -442,7 +442,7 @@ The archive's delivery is already right: positional, idempotent, depth-floored, 
 - **Contract cargo.** When a FETCH contract's package comes aboard, `Archive.recover_at(node, "contract cargo")`. The paperwork rides with the thing the manufacturer wanted back — and the manufacturer never asks what you read on the way. This makes contracts feed the archive the same way they already feed the chart: a reason to fly somewhere unexplored is now also a reason the archive grows, with zero new systems.
 - **The quiet kill.** When `Combat.pacify` resolves, `Archive.recover_at(node, "alongside")`. What is recovered is not taken *from* the animal — the `found_at` string just says where you were: *alongside*. The pacifist route already pays in materials it cannot loot; let it also be the route that reads. `no_claim` above is written for exactly this recovery to happen to somebody.
 
-**Place-name collisions, for free.** Documents that name places should draw those names from `MapGen.star_name`'s vocabulary. The archive persists across runs; galaxies do not; so one day a player docks at a system whose name they read in a Probate filing two ships ago. Nothing needs to detect this. The collision is the content, `found_at` already stamps star names into read entries, and the generator's syllables are the only coordination required. (`probate_filing`'s "Kestrel Reach" should be retro-checked against the generator so it is a name the sky can actually produce.)
+**Place-name collisions, for free.** Documents that name places should draw those names from `MapGen.star_name`'s vocabulary. The archive persists across runs; galaxies do not; so one day a player docks at a system whose name they read in an Orvaken filing two ships ago. Nothing needs to detect this. The collision is the content, `found_at` already stamps star names into read entries, and the generator's syllables are the only coordination required. (`orvaken_filing`'s "Kestrel Reach" should be retro-checked against the generator so it is a name the sky can actually produce.)
 
 **The UI stays dumb.** Threads live only inside the documents. No thread index, no grouping, no "related entries" — the left rail's redacted rules already show the shape of what is missing, and that is all the structure the screen is allowed to know. The moment the UI knows about threads, the archive has an author again, and `ArchiveScreen`'s own header comment rules that out.
 
@@ -474,14 +474,14 @@ The archive's delivery is already right: positional, idempotent, depth-floored, 
 
 Every drafted entry above went through a blind round trip before it was allowed to keep its place: authored into a language chosen for its author's register, then handed to a translator who saw **only the foreign text** — never the English original, never the game — and translated it back. What survived the crossing is the entry. The drift is not damage; it is the point: twenty-one authors now genuinely do not share a prose style, because twenty-one entries were each filtered through a different language's habits of officialese, complaint, and restraint.
 
-Editorial policy on the results: adopted verbatim, except for normalizing setting vocabulary the translators could not have known (*berth*, *coil*, *Cygnet*, *the rim*, TERMINAL APPLICATION). No voice edits. Where a translator's choice beat the original — *"The Combine closes no claim before the loss"*, *"they cool like a decision"*, *"the gauges and I have agreed to disagree"*, *"eleven hundred souls up above"* — the choice stands, which is the whole reason to work blind.
+Editorial policy on the results: adopted verbatim, except for normalizing setting vocabulary the translators could not have known (*berth*, *coil*, *Heskard*, *the rim*, TERMINAL APPLICATION). No voice edits. Where a translator's choice beat the original — *"Orvaken closes no claim before the loss"*, *"they cool like a decision"*, *"the gauges and I have agreed to disagree"*, *"eleven hundred souls up above"* — the choice stands, which is the whole reason to work blind.
 
 | Entry | Authored through | Entry | Authored through |
 |---|---|---|---|
-| `asphodel_stores` | Italian | `solari_schedule` | Korean |
-| `asphodel_claim` | German | `redline_jacket` | Spanish |
-| `verity_attendance` | Japanese | `expense_claim` | Hungarian |
-| `verity_exemplar` | French | `repair_declined` | Greek |
+| `asphodel_stores` | Italian | `pyrath_schedule` | Korean |
+| `asphodel_claim` | German | `rasken_jacket` | Spanish |
+| `elitaris_attendance` | Japanese | `expense_claim` | Hungarian |
+| `elitaris_exemplar` | French | `repair_declined` | Greek |
 | `denial_notice` | Dutch | `pilot_log_2` | Finnish |
 | `rendering_account` | Norwegian | `hull_sale` | Danish |
 | `no_claim` | Swedish | `custodian_note` (line) | Turkish |
@@ -501,7 +501,7 @@ Editorial policy on the results: adopted verbatim, except for normalizing settin
 
 1. **Seed the batch. BUILT.** The twenty-five entries above (fourteen from the threads, six from the arcs, five from The Non-Return) are seeded into `Database._seed_documents`, generated from this document so the two cannot drift, with the custodian amendment applied in the same pass. Forty-one of the forty-five-entry ceiling — which is itself a constant, so the next batch retires something.
 2. **Open the two doors. BUILT.** `RunState.reach_contract_target` recovers what rode in with the contract cargo; `Combat._pacify` recovers what was left alongside. Both are one-line `recover_at` call sites of the shape the comment in `Archive.gd` promises.
-3. **Retro-check place names** against `MapGen.star_name`'s parts, and fix `probate_filing` if "Kestrel Reach" is outside the vocabulary.
+3. **Retro-check place names** against `MapGen.star_name`'s parts, and fix `orvaken_filing` if "Kestrel Reach" is outside the vocabulary.
 4. **Then stop.** Play it. The threads are load-bearing only if players draw the lines unprompted; the next batch should be written after watching whether they do.
 
 ---
@@ -526,7 +526,19 @@ Web-checked every invented name and load-bearing concept against fiction, games,
   literally: one half changed, "Combine" kept. Probate-as-in-wills turned out
   to fit better than the name it replaced — a manufacturer whose only preparation for
   the heat death is paperwork.
+  **Renamed again, 2026-12-09: Probate Salvage.** A license check before the
+  Steam page found "The Probate Combine" too close to Half-Life 2's Combine,
+  so the other half changed too and "The" went with it (Jon's pick).
 - **Solari — MEDIUM, keep with care.** League of Legends' sun-worship faction is the Solari; legally clear (Dune's *solari* currency dilutes it further). Always use the full "Solari Forge" in surfaces the player reads.
+  **Outcome: renamed, 2026-12-09 — Thalpyr Forge** (id `thalpyr`). A license check before the
+  Steam page found Solari too close to Dune's currency and the League of Legends faction.
+- **All seven renamed, 2026-12-11.** After a longer license and taste search Jon settled the row:
+  Graevor Heavy Works (was Korvan), Pyrath Foundry (Thalpyr), Orvaken Combine (Probate; Jon kept
+  "Combine" knowing the Half-Life 2 echo), Velkett Industries (Redline), Halvick Dynamics (Cygnet),
+  Elitaris Atelier (Verity) and Vitrene Biosystems (Calyx).
+  **Changed again, 2026-12-12:** Velkett became Rasken Industries and Halvick became Heskard
+  Dynamics (Jon wanted fewer V's in the row). The ids followed the names: `graevor`, `pyrath`,
+  `orvaken`, `rasken`, `heskard`, `elitaris`, `vitrene`.
 - **Calyx — LOW-MEDIUM.** Real clinical-research company of the same name, distant goods class; fine as-is.
 
 Manufacturer renames touch `Database.BACKSTORY`, manufacturer ids, and the design docs — a decision for the design owner, not a lore-pass side effect. Nothing in this document depends on the outcome; the constants roster contains no flagged name.

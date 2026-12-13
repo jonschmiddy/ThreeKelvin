@@ -6,35 +6,35 @@ extends RefCounted
 ## another would plug in at `make`.
 ## Why: docs/why/YardBanner.md#material
 
-const W := YardBanner.BW
-const H := YardBanner.CLOTH
+static var W: int = YardBanner.cloth_size().x
+static var H: int = YardBanner.cloth_size().y
 ## How tapestry takes light (the page's MATS.tapestry): folds x1.8, light wrapped 0.15 further, darks
 ## deepened by a 1.05 power, and a mark or an accent thread glints past 0.05.
 const NEX := 1.8
 const WRAP := 0.15
 const GAMMA := 1.05
 const SPEC := 0.05
-## Each manufacturer's damask, tone on tone (the page's PATTERNS; Jon's picks Nov 24: Probate A, Redline A,
-## Verity B, Cygnet B; Calyx the page's rule from its emblem): rows, the pattern's tone, never offset.
+## Each manufacturer's damask, tone on tone (the page's PATTERNS; Jon's picks Nov 24: Orvaken A, Rasken A,
+## Elitaris B, Heskard B; Vitrene the page's rule from its emblem): rows, the pattern's tone, never offset.
 const PATTERNS := {
-	"korvan": [["#......#", ".#....#.", "..#..#..", "...##...", "........", "........"], 1.0, false],
-	"solari": [["...#....", "...#....", ".##.##..", "...#....", "...#....", "........", "......#.", "........"], 1.0, false],
+	"graevor": [["#......#", ".#....#.", "..#..#..", "...##...", "........", "........"], 1.0, false],
+	"pyrath": [["...#....", "...#....", ".##.##..", "...#....", "...#....", "........", "......#.", "........"], 1.0, false],
 	"???": [["#...", ".#..", "..#.", "...#"], 0.935, true],
-	"probate": [["...#....", "..#.#...", ".#...#..", "...#....", ".#...#..", "..#.#...", "...#....", "........"], 1.0, false],
-	"redline": [["..##.##.", ".##.##..", "##.##...", "........", "........", "........"], 1.0, false],
-	"verity": [["..#...", ".#.#..", "#.#.#.", ".#.#..", "..#...", "......"], 1.0, false],
-	"cygnet": [["..####..", ".#....#.", "#......#", "#......#", ".#....#.", "..####.."], 1.0, false],
+	"orvaken": [["...#....", "..#.#...", ".#...#..", "...#....", ".#...#..", "..#.#...", "...#....", "........"], 1.0, false],
+	"rasken": [["..##.##.", ".##.##..", "##.##...", "........", "........", "........"], 1.0, false],
+	"elitaris": [["..#...", ".#.#..", "#.#.#.", ".#.#..", "..#...", "......"], 1.0, false],
+	"heskard": [["..####..", ".#....#.", "#......#", "#......#", ".#....#.", "..####.."], 1.0, false],
 }
 ## The hem, border and fringe thread: each manufacturer's accent, two tones (the page's ACCENT).
 const ACCENT := {
-	"korvan": [Color8(224, 136, 46), Color8(150, 86, 26)],
-	"solari": [Color8(184, 64, 26), Color8(118, 38, 14)],
+	"graevor": [Color8(224, 136, 46), Color8(150, 86, 26)],
+	"pyrath": [Color8(184, 64, 26), Color8(118, 38, 14)],
 	"???": [Color8(168, 173, 184), Color8(124, 129, 140)],
-	"probate": [Color8(111, 154, 136), Color8(74, 106, 92)],
-	"redline": [Color8(226, 75, 74), Color8(150, 44, 44)],
-	"verity": [Color8(122, 42, 54), Color8(82, 26, 36)],
-	"cygnet": [Color8(88, 200, 216), Color8(50, 128, 140)],
-	"calyx": [Color8(63, 143, 107), Color8(40, 96, 70)],
+	"orvaken": [Color8(111, 154, 136), Color8(74, 106, 92)],
+	"rasken": [Color8(226, 75, 74), Color8(150, 44, 44)],
+	"elitaris": [Color8(122, 42, 54), Color8(82, 26, 36)],
+	"heskard": [Color8(88, 200, 216), Color8(50, 128, 140)],
+	"vitrene": [Color8(63, 143, 107), Color8(40, 96, 70)],
 }
 ## Alpha in the atlas: a cloth pixel, a painted mark, an accent thread.
 const A_CLOTH := 255
@@ -106,14 +106,14 @@ static func tapestry(src: Image, key: String, foot: StringName = YardFeet.TODAY)
 	return m
 
 
-## A tasselled foot's threads painted over its cloth (Jon, Dec 9, Verity's tassels): the cords in the accent, the
+## A tasselled foot's threads painted over its cloth (Jon, Dec 9, Elitaris's tassels): the cords in the accent, the
 ## knots and skirts in the emblem's colour (???'s greys locked), each an accent thread that glints. False if none.
 static func _threads(d: PackedByteArray, m: Made, key: String, foot: StringName, acc: Array) -> bool:
 	var md: ManufacturerData = DB.manufacturers.get(StringName(key)) if key != "???" else null
 	var em: Color = md.colour if md != null else acc[0]
 	var cols := [Color(), acc[1], em.lightened(0.15), em, em.darkened(0.3)]
 	var any := false
-	for y in range(60, H):
+	for y in range(H - 40, H):
 		for x in W:
 			var k := YardFeet.thread(foot, x, y)
 			if k == 0:
@@ -131,7 +131,7 @@ static func _threads(d: PackedByteArray, m: Made, key: String, foot: StringName,
 ## row 60 rather than the page's 86, so a higher foot has one too; the page's fork has no edge above 90.)
 static func _fringe(s: PackedByteArray, d: PackedByteArray, m: Made, f2: Color) -> void:
 	for x in range(0, W, 2):
-		for y in range(60, H - 1):
+		for y in range(H - 40, H - 1):
 			if s[(y * W + x) * 4 + 3] == 0 or s[((y + 1) * W + x) * 4 + 3] != 0:
 				continue
 			var t1 := (y + 1) * W + x
@@ -187,7 +187,7 @@ static func _pattern_at(p: Array, x: int, y: int) -> bool:
 	return (rows[y % ph] as String)[(x + off) % pw] == "#"
 
 
-## The page's rule for a manufacturer with no damask drawn (Calyx): its emblem shrunk to six cells of an 8 x 8 tile.
+## The page's rule for a manufacturer with no damask drawn (Vitrene): its emblem shrunk to six cells of an 8 x 8 tile.
 static func _motif(rects: Array) -> Array[String]:
 	var g: Array[PackedByteArray] = []
 	for y in 8:

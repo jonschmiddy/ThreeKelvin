@@ -32,8 +32,8 @@ func _run() -> void:
 	await _launch()
 	await _launch_reduced()
 	await _undock()
-	await _launch_probate()
-	await _launch_solari()
+	await _launch_orvaken()
+	await _launch_pyrath()
 	DisplaySettings.reduced_motion = rm_was
 	h.verdict("shiplifttest")
 	_tree.quit(h.code())
@@ -41,7 +41,7 @@ func _run() -> void:
 
 func _hull_pick() -> ChassisSelect:
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_chassis_select()
 	await Harness.frames(_tree, 6)
 	var cs := Router.current as ChassisSelect
@@ -52,26 +52,26 @@ func _hull_pick() -> ChassisSelect:
 	return cs
 
 
-## LAUNCH from Probate's Hook line (developer mode opens its banner): the heavy lifts off its stands and goes,
+## LAUNCH from Orvaken's Hook line (developer mode opens its banner): the heavy lifts off its stands and goes,
 ## once, the launch's light reaches the room (`extra`) and the hall's lamps hold.
-func _launch_probate() -> void:
+func _launch_orvaken() -> void:
 	if not DevMode.available:
-		print("  skip LAUNCH from the Hook line: this binary has no developer mode to open Probate")
+		print("  skip LAUNCH from the Hook line: this binary has no developer mode to open Orvaken")
 		return
 	var dev_was := DevMode.enabled
 	DevMode.enabled = true
 	h.seed_run(4242)
-	Run.start_new_run(&"probate", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"orvaken", int(HullData.Weight.HEAVY))
 	Router.show_chassis_select()
 	await Harness.frames(_tree, 6)
 	var cs := Router.current as ChassisSelect
 	if cs != null and cs._yard.ready_hall:
-		cs._select(DB.STARTABLE.find(&"probate"))
+		cs._select(DB.STARTABLE.find(&"orvaken"))
 		await Harness.frames(_tree, 3)
 		cs._pick_weight(HullData.Weight.HEAVY)
 		await Harness.frames(_tree, 3)
 	var room := cs._yard.room if cs != null else null
-	if _ok("the Hook line's heavy is picked and launchable", room is ShipRoomProbate and cs.launchable()):
+	if _ok("the Hook line's heavy is picked and launchable", room is ShipRoomOrvaken and cs.launchable()):
 		var fired := [0]
 		cs.launched.connect(func() -> void: fired[0] += 1)
 		var lamps0 := room.lamp_k
@@ -96,26 +96,26 @@ func _launch_probate() -> void:
 	DevMode.enabled = dev_was
 
 
-## LAUNCH from Solari's casting bed (developer mode opens its banner), the light: its light's rows rise with it
+## LAUNCH from Pyrath's casting bed (developer mode opens its banner), the light: its light's rows rise with it
 ## (the bed's hulls take theirs from `hull_box`, not an instance uniform).
-func _launch_solari() -> void:
+func _launch_pyrath() -> void:
 	if not DevMode.available:
-		print("  skip LAUNCH from the casting bed: this binary has no developer mode to open Solari")
+		print("  skip LAUNCH from the casting bed: this binary has no developer mode to open Pyrath")
 		return
 	var dev_was := DevMode.enabled
 	DevMode.enabled = true
 	h.seed_run(4242)
-	Run.start_new_run(&"solari", int(HullData.Weight.LIGHT))
+	Run.start_new_run(&"pyrath", int(HullData.Weight.LIGHT))
 	Router.show_chassis_select()
 	await Harness.frames(_tree, 6)
 	var cs := Router.current as ChassisSelect
 	if cs != null and cs._yard.ready_hall:
-		cs._select(DB.STARTABLE.find(&"solari"))
+		cs._select(DB.STARTABLE.find(&"pyrath"))
 		await Harness.frames(_tree, 3)
 		cs._pick_weight(HullData.Weight.LIGHT)
 		await Harness.frames(_tree, 3)
 	var room := cs._yard.room if cs != null else null
-	if _ok("the casting bed's light is picked and launchable", room is ShipRoomSolari and cs.launchable()):
+	if _ok("the casting bed's light is picked and launchable", room is ShipRoomPyrath and cs.launchable()):
 		var grade := GradeWatch.new(room, cs._yard.set_of(HullData.Weight.LIGHT))
 		cs._launch()
 		for f in 60 * 20:
@@ -234,8 +234,8 @@ func _launch() -> void:
 		top <= -40.0 and sunk == ShipLift.SINK_ROWS and smoke >= 20)
 	_ok("no column draws a row into its base or below the floor in any frame (at worst %d rows past the base's top)" % below,
 		below <= 0)
-	grade.verdict(h, "Korvan's depot")
-	# (Jon, Dec 8: Korvan's launch shadows were "CRAZY") Why: docs/why/RoomAtmos.md#launched-hulls
+	grade.verdict(h, "Graevor's depot")
+	# (Jon, Dec 8: Graevor's launch shadows were "CRAZY") Why: docs/why/RoomAtmos.md#launched-hulls
 	_ok("clear of its posts, the hull casts nothing in the room's air, its posts still cast where they stand (%d of %d frames aloft cast the hull)" % [
 		cast_aloft, aloft], ci >= 0 and aloft > 30 and cast_aloft == 0)
 	_ok("the bases never move, on their feet (%d frames moved, %s)" % [bases_moved, bases0],
@@ -294,7 +294,7 @@ func _undock() -> void:
 	ZoomLadder.force = 1
 	ZoomLadder.fixed_dt = 1.0 / 60.0
 	h.seed_run(1)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	StarchartScreen._primed_for = Run.galaxy_seed
 	var stn := -1
 	for raw in Run.map:
@@ -425,7 +425,7 @@ class GradeWatch:
 	var rest := Vector2(-1, -1)
 	var y0 := 0.0
 	var at0 := Vector2.ZERO
-	## Korvan's finish reads its haze where the hull stood: frames its offset was not the hull's (-1: no finish)
+	## Graevor's finish reads its haze where the hull stood: frames its offset was not the hull's (-1: no finish)
 	var haze_off := -1
 	var frames := 0
 	var off := 0
@@ -438,7 +438,7 @@ class GradeWatch:
 		rest = r.hull_rows(st)
 		y0 = st.view().global_position.y
 		at0 = st.view().global_position
-		haze_off = 0 if r is ShipRoomKorvan else -1
+		haze_off = 0 if r is ShipRoomGraevor else -1
 
 	func see() -> void:
 		if not is_instance_valid(s) or s.view() == null:
@@ -451,7 +451,7 @@ class GradeWatch:
 		rose = minf(rose, up)
 		frames += 1
 		if haze_off >= 0:
-			var lo: Variant = (room as ShipRoomKorvan).air._post_mat.get_shader_parameter(&"lift_off")
+			var lo: Variant = (room as ShipRoomGraevor).air._post_mat.get_shader_parameter(&"lift_off")
 			var mv := s.view().global_position - at0
 			if not lo is Vector2 or absf((lo as Vector2).y - mv.y) > 0.5 or absf((lo as Vector2).x - mv.x) > 0.51:
 				haze_off += 1

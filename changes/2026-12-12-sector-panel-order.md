@@ -1,0 +1,1 @@
+- **Changed** — The sector panel shows the star's facts first, then the events, then the satellites.

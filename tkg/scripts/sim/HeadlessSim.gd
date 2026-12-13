@@ -6,7 +6,7 @@ extends RefCounted
 var runs := 200
 ## `seed=N` gives run i the seed N+i, so a sweep is reproducible; zero rolls fresh seeds.
 var seed_base := 0
-## Pins the chassis so a sweep asks about a new player's game, which has only Korvan.
+## Pins the chassis so a sweep asks about a new player's game, which has only Graevor.
 var pin_manufacturer: StringName = &""
 ## Sets what every run's world may hold; empty keeps what `start_new_run` read.
 var pin_unlocked: Array[StringName] = []
@@ -1268,10 +1268,10 @@ func _report_study() -> void:
 	print("STUDY at arrival: fuel in the tank median %.1f min %d" % [_median(fuel), fmin])
 
 
-## Flies each Korvan weight at grade C with its starter kit straight into the Custodian fight.
+## Flies each Graevor weight at grade C with its starter kit straight into the Custodian fight.
 func _boss_only() -> void:
 	var weights := [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight.HEAVY]
-	var manu: StringName = pin_manufacturer if pin_manufacturer != &"" else &"korvan"
+	var manu: StringName = pin_manufacturer if pin_manufacturer != &"" else &"graevor"
 	print("BOSSONLY: %s, grade C, starter kit, %d fights a weight" % [manu, runs])
 	for w in weights:
 		var won := 0

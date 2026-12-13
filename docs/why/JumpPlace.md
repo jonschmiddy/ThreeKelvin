@@ -2,7 +2,7 @@ The reasoning behind `tkg/scripts/ui/jump/JumpPlace.gd`; each heading is referen
 
 ## Place
 
-The films were drawn over one LOCAL: the Korvan medium hull at x90 y232, 236x93, in a 960x540
+The films were drawn over one LOCAL: the Graevor medium hull at x90 y232, 236x93, in a 960x540
 frame, with 622 px between its nose and the window's right edge. The game's LOCAL measured the
 same ship at x89 y232, 241x90, with 622 px of room (the spike, Nov 10), so on this hull the
 films land where they were drawn.

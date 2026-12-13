@@ -686,7 +686,7 @@ func _run() -> void:
 	ZoomLadder.force = 1
 	ZoomLadder.fixed_dt = 1.0 / 60.0
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	StarchartScreen._primed_for = Run.galaxy_seed
 	var sys := Run.at
 	for b in SystemLayout.of(Run.node_at()).bodies:
@@ -764,6 +764,7 @@ func _run() -> void:
 	await _goal_line()
 	await _no_box()
 	await _field_drift()
+	await _field_wheel()
 	# (last: it flies your ship off its ring)
 	await _keys_let_go(&"w")
 	ZoomLadder.force = -1
@@ -1036,6 +1037,70 @@ func _drag(from: Vector2, to: Vector2, n: int = 40) -> void:
 			vp.push_input(mm)
 			last = at
 		await _tree.process_frame
+
+
+## The wheel at `at`, `n` notches in (or out), a few frames apart.
+func _wheel(at: Vector2, up: bool, n: int) -> void:
+	var vp := GameShell.input_target(_tree)
+	for i in n:
+		for down: bool in [true, false]:
+			var mb := InputEventMouseButton.new()
+			mb.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
+			mb.pressed = down
+			mb.factor = 1.0
+			mb.position = at
+			mb.global_position = at
+			vp.push_input(mb)
+		await Harness.frames(_tree, 4)
+
+
+## THE WHEEL MOVES THE FIELD IN ON ITS FOCUS (Jon, Dec 12: "All the stars move in one direction").
+## Why: docs/why/NavField.md#wheel-parallax
+func _field_wheel() -> void:
+	var f: NavField = Router.field
+	if not _ok("wheel: the field is there", f != null and is_instance_valid(f)):
+		return
+	# (each layer's share of the pan there: `field_zoom`'s stars, band, clouds, haze, galaxies)
+	var shares := {ZoomLadder.MAP: [0.01, 0.03, 0.04, 0.06, 0.08, 0.12, 0.2], ZoomLadder.CHART: [0.02, 0.1, 0.12, 0.25, 0.3, 0.45, 0.75]}
+	for r: int in [ZoomLadder.CHART, ZoomLadder.MAP]:
+		await _at(r)
+		await Harness.frames(_tree, 20)
+		var pic: Rect2 = Router.current.call(&"ladder_picture")
+		for spot: Vector2 in [pic.position + pic.size * 0.2, pic.get_center(), pic.position + pic.size * 0.8]:
+			var p0 := f.pan
+			var w0 := f.sky_in
+			var v0 := NavField.screen_view(Router.current)
+			# (at rest on arrival the field is as the hop left it: its first frames never count as a zoom)
+			_ok("wheel: on the %s at rest, before the wheel, the field has not moved in (%.4f)" % [_nm(r), w0], absf(w0) < 0.0001)
+			await _wheel(spot.round(), true, 4)
+			await Harness.frames(_tree, 40)
+			var p1 := f.pan
+			var w1 := f.sky_in
+			var sp := spot.round() - f.field_centre()
+			var off := 0.0
+			var grew: Array[float] = []
+			for s: float in shares[r]:
+				# (the field's point under the focus, before and after: it stays, in every layer)
+				off = maxf(off, (NavField.layer_at(sp, s, p1, w1) - NavField.layer_at(sp, s, p0, w0)).length())
+				# (a star 60 px off the focus: where it stands after, against the focus)
+				var q := NavField.layer_at(sp + Vector2(60, 0), s, p0, w0)
+				var m1 := 1.0 - s * w1
+				grew.append(((q + p1 * s) / m1 - sp).dot(Vector2.RIGHT) / 60.0)
+			var spread := true
+			for i in range(1, grew.size()):
+				spread = spread and grew[i] >= grew[i - 1] - 0.0005
+			_ok("wheel: on the %s, 4 in at %s, the point under the focus stays in every layer (at most %.2f px; the field's move in %.3f -> %.3f, slide %s -> %s)" % [_nm(r), spot.round(), off, w0, w1, p0, p1],
+				w1 > w0 and off <= 0.75)
+			_ok("wheel: round it each layer spreads out from the focus, the near most (%s)" % [grew],
+				spread and grew.front() >= 1.0 and grew.back() > 1.005)
+			await _wheel(spot.round(), false, 4)
+			await Harness.frames(_tree, 40)
+			var v2 := NavField.screen_view(Router.current)
+			if (v2 - v0).length() < 0.01:
+				_ok("wheel: back out at %s every star is back where it was (%s %.4f, then %s %.4f)" % [spot.round(), p0, w0, f.pan, f.sky_in],
+					f.pan == p0 and absf(f.sky_in - w0) < 0.0001)
+			else:
+				print("  --   wheel: back out at %s the %s's view did not come back (%s -> %s): its pan was held at its edge" % [spot.round(), _nm(r), v0, v2])
 
 
 ## Pans drift the field (Jon asked where parallax went); a hop never moves or restores it.

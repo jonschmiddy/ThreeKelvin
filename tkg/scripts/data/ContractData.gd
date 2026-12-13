@@ -97,9 +97,14 @@ func to_wire() -> Dictionary:
 
 
 static func from_wire(d: Dictionary) -> ContractData:
+	var who := DB.current_id(d.get("manufacturer", ""))
+	# An old id (a renamed manufacturer) is today's; a job for one this build does not have is skipped: null.
+	# Why: docs/why/SaveGame.md#old-manufacturer-ids
+	if who != &"" and not DB.manufacturers.has(who):
+		return null
 	var c := ContractData.new()
 	c.id = int(d.get("id", 0))
-	c.manufacturer = StringName(d.get("manufacturer", ""))
+	c.manufacturer = who
 	c.kind = clampi(int(d.get("kind", 0)), 0, Kind.size() - 1) as Kind
 	c.state = clampi(int(d.get("state", 0)), 0, State.size() - 1) as State
 	c.at = int(d.get("at", -1))

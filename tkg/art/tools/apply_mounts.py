@@ -1,19 +1,19 @@
-"""Probate's mounts as Jon set them on the Mount Placer, into probate_hulls.py and HULL_MOUNTS.
+"""Orvaken's mounts as Jon set them on the Mount Placer, into orvaken_hulls.py and HULL_MOUNTS.
 
     uv run --with pillow python -I tkg/art/tools/apply_mounts.py SAVED [--all-hulls] [--check]
 
 SAVED is a JSON file, or a folder of them, in any shape the Mount Placer gives (`read_rig.py` reads
-the same ones): its download (rigging-probate.json, {"hulls": {key: rig}}), its db docs (collection
+the same ones): its download (rigging-orvaken.json, {"hulls": {key: rig}}), its db docs (collection
 "rigs", one per hull: a list of the docs, of {"id", "data"} rows, or an ArtifactData read saved with
 out_dir, one file per doc). Points are [x, y] or {"x", "y"}. Only hulls the page marked edited are
 written unless --all-hulls is given.
 
-Each Probate hull's weapon mounts go into probate_hulls.py's MOUNTS as (column, side, row), its
+Each Orvaken hull's weapon mounts go into orvaken_hulls.py's MOUNTS as (column, side, row), its
 system and utility mounts as points, so a later run of that tool keeps them; then
-`probate_hulls.py --no-copy` splices HULL_MOUNTS into Database.gd. (read_rig.py --apply writes
-HULL_MOUNTS alone, which the next probate_hulls.py run would undo: it sends Probate here.)
+`orvaken_hulls.py --no-copy` splices HULL_MOUNTS into Database.gd. (read_rig.py --apply writes
+HULL_MOUNTS alone, which the next orvaken_hulls.py run would undo: it sends Orvaken here.)
 With --check, runs GunOverlapTest (the seat and overlap checks), mounts and YardSeatTest
-through tools/dev/godot.sh. Why: docs/why/ShipGun.md#probate-parts
+through tools/dev/godot.sh. Why: docs/why/ShipGun.md#orvaken-parts
 """
 import io
 import json
@@ -26,9 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import read_rig
 
-TOOL = os.path.join(HERE, "probate_hulls.py")
+TOOL = os.path.join(HERE, "orvaken_hulls.py")
 REPO = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
-PREFIX = "probate/hull_"
+PREFIX = "orvaken/hull_"
 
 
 def load(path):
@@ -74,13 +74,13 @@ def main():
             sys.exit("%s: %d weapon points, sides %s" % (key, len(h["weapon"]), guns))
         m = re.search(r'    "%s": dict\(\n.*?utility=\[.*?\]\),\n' % weight, src, re.S)
         if not m:
-            sys.exit("probate_hulls.py has no MOUNTS entry for the %s" % weight)
+            sys.exit("orvaken_hulls.py has no MOUNTS entry for the %s" % weight)
         src = src[:m.start()] + block(weight, h) + src[m.end():]
         wrote.append(key)
         print("  %s: %d weapon (%s), %d system, %d utility" % (key, len(h["weapon"]), "/".join(guns),
                                                               len(h["system"]), len(h["utility"])))
     if not wrote:
-        sys.exit("nothing to write: no edited Probate hull in %s" % args[0])
+        sys.exit("nothing to write: no edited Orvaken hull in %s" % args[0])
     io.open(TOOL, "w", encoding="utf-8", newline="\n").write(src)
     r = subprocess.run([sys.executable, "-I", TOOL, "--no-copy"])
     if r.returncode:

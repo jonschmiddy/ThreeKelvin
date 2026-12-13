@@ -42,12 +42,12 @@ pixel is kept as the hole's black is, so the rim is black.
 Above `const LIFT_TO := 0.2`:
 
 ```text
-A DARK HULL STILL READS ON THE MAP: shrunk to a few pixels, Korvan's grey
+A DARK HULL STILL READS ON THE MAP: shrunk to a few pixels, Graevor's grey
 averaged to about the brightness of the galaxy's band behind it (the first
 still: a grey sliver you had to hunt for, where the old arrow was the
 brightest thing on the map). A hull whose mean brightness (linear) is under
 LIFT_TO is lifted to it, by at most LIFT_MAX, its own shading and hues kept:
-Korvan's medium 1.74x and its heavy at the cap, Solari's tan not at all. 0
+Graevor's medium 1.74x and its heavy at the cap, Pyrath's tan not at all. 0
 draws the art as it is.
 ```
 

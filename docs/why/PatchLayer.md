@@ -5,7 +5,7 @@
 Above `class_name PatchLayer`:
 
 ```text
-PROBATE'S DAMAGE AND PLATES, DRAWN AS THE MOCK JON APPROVED (Dec 1, "patching
+ORVAKEN'S DAMAGE AND PLATES, DRAWN AS THE MOCK JON APPROVED (Dec 1, "patching
 is great"; the patch mock's app.js, in tk-scratch, is the
 source of every number here). One layer serves both places it shows:
 

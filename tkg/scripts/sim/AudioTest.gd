@@ -182,7 +182,7 @@ func run(tree: SceneTree) -> void:
 	# Winning is quiet by decision; the tape proves it, as `_connect_signals` is skipped headless.
 	# A run first: Router logs the hull on a fight's end, and with no hull that was a SCRIPT ERROR.
 	seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Audio.taping = true
 	Audio.tape.clear()
 	Sig.combat_ended.emit(&"victory", "")

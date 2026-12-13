@@ -27,7 +27,7 @@ func _run() -> void:
 	Ash.forced = true
 	Ash.set_on(true)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Hints.reset()
 	Ash.mark_intro(true)
 	Ash.waiting.clear()

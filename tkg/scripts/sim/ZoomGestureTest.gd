@@ -77,7 +77,7 @@ func _ways(screen: String, at: Vector2, reset: Callable, read: Callable) -> void
 func _run() -> void:
 	await get_tree().process_frame
 	h.seed_run(4242)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	await Harness.frames(get_tree(), 10)
 	_vp().notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
 

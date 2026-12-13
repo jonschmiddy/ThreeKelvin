@@ -10,7 +10,7 @@ func run(tree: SceneTree) -> void:
 	for a in OS.get_cmdline_user_args():
 		if (a as String).begins_with("seed="):
 			Rng.forced = int((a as String).substr(5))
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	# `kind=N` re-rolls the kind and regenerates the map; kind 0 is Grand-Design, arms 2.
 	for a2 in OS.get_cmdline_user_args():
 		if (a2 as String).begins_with("kind="):

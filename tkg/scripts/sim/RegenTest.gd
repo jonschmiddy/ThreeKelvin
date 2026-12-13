@@ -19,7 +19,7 @@ func _ready() -> void:
 	_keep_save()
 	Rng.forced = 4242
 	DevMode.enabled = true
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	Router.show_starchart()
 	await _wait(2.5)
 	var scr := Router.current as StarchartScreen

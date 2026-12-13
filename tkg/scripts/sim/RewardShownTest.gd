@@ -26,7 +26,7 @@ func _run() -> void:
 	await Harness.frames(_tree, 2)
 	LocalEventDrawer.quiet = true
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_holder = Control.new()
 	_holder.size = Vector2(960, 540)
 	_tree.root.add_child(_holder)
@@ -88,7 +88,7 @@ func _run() -> void:
 						missed_before.append(tag)
 				if d.died or Run.dead:
 					d.queue_free()
-					Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+					Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 					n = _system()
 					continue
 				var reward := d.find_child("Reward", true, false) as ShipChoices.Tag
@@ -150,7 +150,7 @@ func _sign_fetch(n: MapGen.MapNode) -> void:
 	job.kind = ContractData.Kind.FETCH
 	job.state = ContractData.State.TAKEN
 	job.at = n.index
-	job.manufacturer = &"korvan"
+	job.manufacturer = &"graevor"
 	job.item = "SEALED POD"
 	Run.contracts.append(job)
 

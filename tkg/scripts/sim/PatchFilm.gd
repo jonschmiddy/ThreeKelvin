@@ -18,7 +18,7 @@ func _run() -> void:
 	CutawayView.fixed_step = 1.0 / 30.0
 	ShipView.shot_clock = 0.0
 	Rng.forced = 4747
-	Run.start_new_run(&"probate", int(Harness.arg("weight", "1")))
+	Run.start_new_run(&"orvaken", int(Harness.arg("weight", "1")))
 	# 2/5 of the hull: five holes, over the low-hull line, three patches to 3/4
 	Run.hp = int(ceil(Run.max_hp() * 0.4))
 	# the start's small pile (10) and a big one (30): a patch spends the small one first

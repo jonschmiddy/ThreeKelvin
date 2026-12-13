@@ -15,5 +15,5 @@ silhouette, the old line still describes the old one, and the ship draws its
 guns in clear space beside itself. Nothing throws, nothing logs, and the only
 way to notice is to look at that exact hull at that exact class.
 
-It has already caught it once, on the swap of Korvan's heavy B.
+It has already caught it once, on the swap of Graevor's heavy B.
 ```

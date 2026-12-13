@@ -16,7 +16,7 @@ PASS 2 ranks the survivors C -> B -> A -> S. Only what survived pass 1 appears.
 
 Verdicts live in the browser and export as JSON. Two passes rather than one
 because they are different questions and mixing them makes both worse: "is this
-Korvan" is absolute, "is this more advanced than that one" is relative, and a
+Graevor" is absolute, "is this more advanced than that one" is relative, and a
 person asked both at once will answer neither well.
 """
 import base64
@@ -151,7 +151,7 @@ footer{margin:40px 0 0;border-top:1px solid var(--line2);padding-top:18px;color:
 </style>
 <div class="wrap">
 <header>
- <div class="eyebrow">Three Kelvin &middot; Korvan hulls &middot; @@N@@ candidates</div>
+ <div class="eyebrow">Three Kelvin &middot; Graevor hulls &middot; @@N@@ candidates</div>
  <h1>Hull Bench</h1>
  <p class="stand" id="blurb"></p>
 </header>

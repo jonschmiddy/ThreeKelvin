@@ -92,7 +92,7 @@ func _run() -> void:
 	var giant_world := []
 	for seed in [4242, 77, 1, 9]:
 		Rng.forced = seed
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var list := _mooned()
 		# (the station systems' worlds all, the rest a sample)
 		var picked: Array = []
@@ -131,7 +131,7 @@ func _run() -> void:
 	# 2. an event's subject up: every moon holds, none over its pieces
 	if _ok("a giant with moons that go round to stage an event at", not giant_world.is_empty()):
 		Rng.forced = int(giant_world[0])
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var tried := 0
 		var still := true
 		var over := 0
@@ -183,7 +183,7 @@ func _run() -> void:
 	# The dock is only at the station (Jon, Oct 18), which has no moons, so no moon crosses a dock.
 	if _ok("a station system with a world with moons", not station_world.is_empty()):
 		Rng.forced = int(station_world[0])
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		await _park(int(station_world[1]), int(station_world[2]))
 		await Harness.frames(_tree, 30)
 		var loc := Router.current as SectorScreen

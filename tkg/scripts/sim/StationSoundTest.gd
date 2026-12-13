@@ -214,7 +214,7 @@ func _station(dev: int) -> void:
 	var tr := StationSound.tier_of(dev)
 	StationSound._data.clear()
 	Rng.forced = 4242 + dev
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	await Harness.frames(_tree, 2)
 	var here: MapGen.MapNode = Run.node_at()
 	here.type = MapGen.NodeType.STATION

@@ -7,13 +7,13 @@ Above `const SHAPE := {`:
 ```text
 Build a PixelLab prompt from a manufacturer, rather than from memory.
 
-    godot --headless --path . -- artprompt korvan structures
-    godot --headless --path . -- artprompt verity fittings
+    godot --headless --path . -- artprompt graevor structures
+    godot --headless --path . -- artprompt elitaris fittings
     godot --headless --path . -- artprompt      (every manufacturer, every batch)
 
 WHY THIS EXISTS. Every prompt sent this session said "spaceship hull
 fittings" and nothing else, so the generator produced generic parts that
-belong to nobody. The game already knows who Korvan are in four separate
+belong to nobody. The game already knows who Graevor are in four separate
 fields and none of it was reaching the model.
 
 `art/ART_CONTRACT.md` states the rule — "silhouette reads chassis, modules
@@ -31,11 +31,11 @@ Above `const SHAPE := {`:
 What each manufacturer's parts are SHAPED like. The one thing here that is not
 already in the game, because the game had no reason to know it.
 
-Written to be CONTRASTIVE. The point is not that Korvan looks industrial —
-it is that Korvan looks nothing like Verity, so a part is placeable by
+Written to be CONTRASTIVE. The point is not that Graevor looks industrial —
+it is that Graevor looks nothing like Elitaris, so a part is placeable by
 silhouette before the palette is read. Each line was derived from that
-manufacturer's own backstory rather than invented: Korvan "inherited the jigs",
-Probate is "everything is salvage", Verity signs each hull.
+manufacturer's own backstory rather than invented: Graevor "inherited the jigs",
+Orvaken is "everything is salvage", Elitaris signs each hull.
 ```
 
 ## Surface
@@ -45,7 +45,7 @@ Above `const BASE := {`:
 ```text
 What the surface is made of, and how it is held together.
 
-Both used to be hardcoded into the tail of the prompt, which told Calyx to
+Both used to be hardcoded into the tail of the prompt, which told Vitrene to
 have "steel blue plating" and "rivets and panel seam lines" two sentences
 after telling it that it is grown rather than built. A prompt that argues
 with itself gets to pick which half to believe.
@@ -95,7 +95,7 @@ SHAPE ONLY. The backstory does NOT go in.
 
 It used to, on the reasoning that the parts should agree with the fiction a
 player reads. What came back was three naval surface ships — masts,
-superstructures, waterlines. Korvan's backstory contains "navy
+superstructures, waterlines. Graevor's backstory contains "navy
 specification", "vessel" and "hull", which are words chosen to make a
 person feel something and which a generator reads as an instruction to
 draw a warship. The lore paragraph overrode every other line in the prompt.

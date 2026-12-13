@@ -34,7 +34,7 @@ overlap by their leading.
 
 Jon, Dec 10: "The center text between korvan solari and probate aren't aligned... the description text for
 the manufacturers shifts to the right oddly." Midway was worked out per manufacturer, from its own name's width
-and its own text's, so the column started at 371 for Korvan and about 327 for Solari and Probate (measured off
+and its own text's, so the column started at 371 for Graevor and about 327 for Solari and Orvaken (measured off
 the stills). Now `YardBand.text_x` works it out once over every manufacturer: the widest stacked name (LOCKED
 MANUFACTURER among them) and the widest line of lore or bonus, the same air either side of that, which puts the
 column at x 340. Every manufacturer's lore and bonus start there, and so does the lock line of a locked or unmade

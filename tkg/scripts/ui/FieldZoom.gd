@@ -19,6 +19,9 @@ static var seed_override := -1
 static var depth := _depth_arg()
 ## A: how far the hop's near layers lead it now (steps, 0 at rest) and the hop's centre
 static var lead := 0.0
+## THE WHEEL: how far the screen's camera has moved in since it took the field over (`NavField.sky_in`),
+## 0 at rest on arrival; a hop eases it back to 0. Why: docs/why/NavField.md#wheel-parallax
+static var wheel := 0.0
 ## the depth ideas on with no switch: all three
 const DEPTH_KEPT := 7
 static var centre := Vector2.ZERO
@@ -35,8 +38,12 @@ var _z0 := 0.0
 var _e0 := 0.0
 var _w := Vector2.ZERO
 var _landed := false
+## the wheel's zoom when the hop was taken up, and the screen last at rest (a cut sets the wheel's at once)
+var _wheel0 := 0.0
+var _rank := -1
 ## the values as last pushed, to tell a change
 var _last := Vector4(-1.0, 0.0, 0.0, 0.0)
+var _last_wheel := 0.0
 
 const CENTRE := Vector2(480.0, 270.0)
 ## the map's clouds and the chart's galaxies, drawn over a sky's palette cut
@@ -44,7 +51,7 @@ const DEEP := preload("res://shaders/field_deep.gdshader")
 ## what the deep layer takes from its far sky
 ## PAINTED's band memory (`SectorPainted.HOLD`)
 const SectorPaintedS := preload("res://scripts/ui/sysmap/SectorPainted.gd")
-const DEEP_KEYS: Array[String] = ["fz_on", "fz_s", "fz_b", "fz_deep", "fz_run", "fz_depth", "fz_lead", "fz_p", "u_skyPan", "u_skySeed", "u_bgOn"]
+const DEEP_KEYS: Array[String] = ["fz_on", "fz_s", "fz_b", "fz_deep", "fz_run", "fz_depth", "fz_lead", "fz_p", "fz_in", "u_skyPan", "u_skySeed", "u_bgOn"]
 
 
 static func _step_arg() -> float:
@@ -89,8 +96,9 @@ func _process(_delta: float) -> void:
 		return
 	_follow()
 	var now := Vector4(z, b.x, b.y, sky_seed())
-	field.zoom_drawn(scale(), b, now != _last)
+	field.zoom_drawn(scale(), b, now != _last or wheel != _last_wheel)
 	_last = now
+	_last_wheel = wheel
 	_push()
 
 
@@ -105,6 +113,10 @@ func _follow() -> void:
 	if cz.z < 0.0:
 		_hop = ""
 		var r := ZoomLadder.rank_of(Router.current)
+		if r != _rank and _rank >= 0:
+			# (a screen changed with no camera: the wheel's zoom goes under the cut)
+			wheel = 0.0
+		_rank = r
 		if r >= ZoomLadder.CHART and r <= ZoomLadder.LOCAL:
 			# (no camera to ride, reduced motion among them: the screen's own step, about the frame's centre)
 			z = float(ZoomLadder.LOCAL - r)
@@ -119,12 +131,16 @@ func _follow() -> void:
 		_e0 = clampf(cz.z, 0.0, 0.999)
 		_w = p * scale() + b
 		_landed = false
+		_wheel0 = wheel
 	if _landed:
 		return
 	var k := clampf((cz.z - _e0) / (1.0 - _e0), 0.0, 1.0)
 	z = lerpf(_z0, float(ZoomLadder.LOCAL - lad.r_new), k)
 	# (A: the near layers ahead of the hop and the far behind, most mid-hop, none at either end)
 	lead = (float(ZoomLadder.LOCAL - lad.r_new) - _z0) * sin(PI * k)
+	# (the wheel's zoom on the screen left eased out over the hop: none on the screen arriving)
+	wheel = _wheel0 * (1.0 - k)
+	_rank = lad.r_new
 	centre = p
 	# (the world point under your ship stays under it: the camera's zoom; into LOCAL
 	# it eases to where LOCAL's sky always stands, b 0, so LOCAL's sky is always its own)
@@ -177,9 +193,12 @@ static func sky_on(sky: Node, s: float, at: Vector2) -> void:
 		var fb := at + centre * (s - sl) - bp
 		# (its band memory holds a block's step up to 40 frames, so a band that
 		# zooms or slides trails its old place: no hold while it moves)
-		var moved: bool = ms.get_shader_parameter("fz_s") != sl or ms.get_shader_parameter("fz_b") != fb
+		# (and the wheel's share, as `fzM`'s for the band's own slide)
+		var bf := lerpf(0.08, 0.3, smoothstep(1.0, 2.0, steps)) if depth & 2 else 0.10
+		var fs := sl * (1.0 - bf * wheel)
+		var moved: bool = ms.get_shader_parameter("fz_s") != fs or ms.get_shader_parameter("fz_b") != fb
 		ms.set_shader_parameter("hold", 0.0 if moved else SectorPaintedS.HOLD)
-		ms.set_shader_parameter("fz_s", sl)
+		ms.set_shader_parameter("fz_s", fs)
 		ms.set_shader_parameter("fz_b", fb)
 		# (as `fzNear`: whole to the map, gone by the chart)
 		ms.set_shader_parameter("band_k", 1.0 - smoothstep(1.0, 2.0, steps) if band else 0.0)
@@ -196,6 +215,7 @@ static func set_on(m: ShaderMaterial, s: float, at: Vector2) -> void:
 	m.set_shader_parameter("fz_depth", depth)
 	m.set_shader_parameter("fz_lead", lead)
 	m.set_shader_parameter("fz_p", centre)
+	m.set_shader_parameter("fz_in", wheel)
 
 
 ## THE RUN'S OWN SKY (Jon, Dec 10: "I want it to be different every time"): the

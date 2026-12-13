@@ -3,8 +3,8 @@ ship you are in. We need to have it as tall as the large ships."): every kept si
 its entrance and the hull either side of it, so its hallway passes the tallest fitted hull at its own size.
 
 THE HEIGHT: `sheet=MouthSize` measures every manufacturer's hull at every weight and grade, every mount filled, as
-its nose reaches the lips on the dock's approved curve. The tallest (the C-grade heavies, Korvan's Bastion Monitor
-and Verity's Magnum Opus with their turrets) stands rows 200.0..305.2 of the old plate there. The medium Jon
+its nose reaches the lips on the dock's approved curve. The tallest (the C-grade heavies, Graevor's Bastion Monitor
+and Elitaris's Magnum Opus with their turrets) stands rows 200.0..305.2 of the old plate there. The medium Jon
 approved stands 216.6..283.9 in the old recess (rows 206..283): 10.6 px under its top, its keel on the lower lip.
 With the same room the mouth must reach from row 189 to row 306: 17 px higher and 22 px lower than it was. The
 inner door's planks repeat every 12 rows, so the height added is a whole number of planks: 48 rows (4 planks). The

@@ -21,7 +21,7 @@ gives developer mode: the title screen builds its switch, the HUD its CARDS
 and MODULES tabs, the chassis select its tier row, the star chart its four
 dev buttons, and every manufacturer is open. As released, the same file gives
 none of it: the switch is not built, toggle() changes nothing and writes
-nothing, and a fresh profile flies Korvan alone. The editor half is the
+nothing, and a fresh profile flies Graevor alone. The editor half is the
 proof that the release half can see what it is looking for.
 
 THE PLAYER'S FILES ARE NEVER TOUCHED. `DevMode.path` and `RunHistory.path`

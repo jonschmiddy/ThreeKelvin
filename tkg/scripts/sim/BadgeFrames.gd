@@ -27,7 +27,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	await Harness.frames(_tree, 2)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Router.show_local()
 	await Harness.frames(_tree, 40)
 	var g: GoalLine = Router.hud.goal

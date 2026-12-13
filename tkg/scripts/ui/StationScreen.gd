@@ -3097,8 +3097,8 @@ func _board_posts(n: MapGen.MapNode) -> Array[StringName]:
 		out.append(desk)
 	match n.region:
 		MapGen.Region.LAWLESS:
-			if not out.has(&"redline") and out.size() < 3:
-				out.append(&"redline")
+			if not out.has(&"rasken") and out.size() < 3:
+				out.append(&"rasken")
 		MapGen.Region.COSMOPOLITAN:
 			for k: int in [3, 5]:
 				var mid2: StringName = DB.STARTABLE[(n.index * k + k) % DB.STARTABLE.size()]

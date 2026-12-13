@@ -75,7 +75,7 @@ func _pulls() -> void:
 		var kinds: Array = []
 		for kind in GalaxyGen.count():
 			Rng.forced = 4242
-			Run.start_new_run(&"korvan", 1)
+			Run.start_new_run(&"graevor", 1)
 			if Run.galaxy_kind != kind:
 				Run.galaxy_kind = kind
 				Run.galaxy = GalaxyGen.roll(kind)
@@ -99,7 +99,7 @@ func _pulls() -> void:
 		var t0 := Time.get_ticks_msec()
 		for i in rolls:
 			Rng.forced = 90210 + i
-			Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+			Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 			var map := Run.map
 			var goal: int = mt._goal(map)
 			var start: int = mt._start(map)
@@ -175,7 +175,7 @@ func _nebulae() -> void:
 		var nat_flown := 0
 		for i in (rolls if natural else 0):
 			Rng.forced = 90210 + i
-			Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+			Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 			var f: int = _fly(mt)
 			if f < 0:
 				nat_fail += 1
@@ -193,7 +193,7 @@ func _nebulae() -> void:
 			var flown := 0
 			for i in rolls:
 				Rng.forced = 90210 + i
-				Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+				Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 				if Run.galaxy_kind != kind:
 					Run.galaxy_kind = kind
 					Run.galaxy = GalaxyGen.roll(kind)
@@ -272,7 +272,7 @@ func _spread() -> void:
 		var nat_flown := 0
 		for i in (rolls if natural else 0):
 			Rng.forced = 90210 + i
-			Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+			Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 			var f: int = _fly(mt)
 			if f < 0:
 				nat_fail += 1
@@ -297,7 +297,7 @@ func _spread() -> void:
 			crowd.fill(0)
 			for i in rolls:
 				Rng.forced = 90210 + i
-				Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+				Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 				if Run.galaxy_kind != kind:
 					Run.galaxy_kind = kind
 					Run.galaxy = GalaxyGen.roll(kind)
@@ -489,7 +489,7 @@ func _run() -> void:
 		if not only.is_empty() and not only.has(kind):
 			continue
 		Rng.forced = 4242
-		Run.start_new_run(&"korvan", 1)
+		Run.start_new_run(&"graevor", 1)
 		var natural: int = Run.galaxy_kind
 		if Run.galaxy_kind != kind:
 			Run.galaxy_kind = kind

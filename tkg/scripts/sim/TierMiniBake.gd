@@ -60,7 +60,7 @@ func _run() -> void:
 func _bake(t: int) -> void:
 	Rng.forced = 4242
 	Run.forced_ascension = t
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.forced_ascension = -1
 	Rng.forced = 0
 	# `kinds=a,b,..`: each tier's galaxy kind by hand (Jon's picks: one spiral, one disc)

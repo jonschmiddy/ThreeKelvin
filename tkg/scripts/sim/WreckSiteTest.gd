@@ -14,7 +14,7 @@ func _ready() -> void:
 func _run() -> void:
 	await get_tree().process_frame
 	h.seed_run(2718)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	for c: MapGen.MapNode in Run.map:
 		if c.type == MapGen.NodeType.SYSTEM and c.region != MapGen.Region.FAUNA:
@@ -124,7 +124,7 @@ func _button() -> int:
 
 func _sector_loot() -> void:
 	Rng.forced = 99
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	for c: MapGen.MapNode in Run.map:
 		if c.type == MapGen.NodeType.SYSTEM and c.region != MapGen.Region.FAUNA:
@@ -192,7 +192,7 @@ func _one_place() -> void:
 	Rng.forced = 4242
 	# (ascension 7: the Hellbender flies only there, Jon, Nov 8)
 	Run.forced_ascension = Run.HELLBENDER_ASCENSION
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.forced_ascension = -1
 	var parked := ParkedShips.spots
 	# the Hellbender
@@ -253,7 +253,7 @@ func _hellbender_doors() -> void:
 	for ending in [&"won", &"escaped", &"fled"]:
 		Rng.forced = 4242
 		Run.forced_ascension = Run.HELLBENDER_ASCENSION
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		Run.forced_ascension = -1
 		if not Run.hellbender_alive():
 			h._fail("no Hellbender in this run")
@@ -362,7 +362,7 @@ func _hellbender_doors() -> void:
 	# two hops were free to go out and straight back
 	Rng.forced = 4242
 	Run.forced_ascension = Run.HELLBENDER_ASCENSION
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.forced_ascension = -1
 	var back := 0
 	var tried := 0
@@ -412,7 +412,7 @@ func _press(code: Key) -> void:
 ## Why: docs/why/WreckSiteTest.md#wreck-clearance
 func _round_trips() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	for c: MapGen.MapNode in Run.map:
 		if c.type == MapGen.NodeType.SYSTEM and not c.cleared and not Router.no_fights_at(c):
@@ -499,7 +499,7 @@ func _round_trips() -> void:
 				Router.show_starchart()
 			"SAVE & EXIT, CONTINUE":
 				SaveGame.save()
-				Run.start_new_run(&"korvan", int(HullData.Weight.LIGHT))
+				Run.start_new_run(&"graevor", int(HullData.Weight.LIGHT))
 				SaveGame.load_into_run()
 		await Harness.frames(get_tree(), 6)
 		Router.show_local()
@@ -585,7 +585,7 @@ func _wreck_boxes(sl: EnemySlot) -> Array:
 ## Why: docs/why/WreckSiteTest.md#wreck-systems
 func _other_systems() -> void:
 	h.seed_run(1619)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var a: MapGen.MapNode = null
 	for c: MapGen.MapNode in Run.map:
 		if c.type == MapGen.NodeType.SYSTEM and c.region != MapGen.Region.FAUNA \
@@ -603,7 +603,7 @@ func _other_systems() -> void:
 	var sites := {0: 2, -1: 1}
 	await _each_place(a, sites, "system A")
 	SaveGame.save()
-	Run.start_new_run(&"korvan", int(HullData.Weight.LIGHT))
+	Run.start_new_run(&"graevor", int(HullData.Weight.LIGHT))
 	h._ok("a save made in A loads", SaveGame.load_into_run())
 	a = Run.map[Run.at]
 	await _each_place(a, sites, "system A, saved and loaded")
@@ -691,7 +691,7 @@ func _off_the_world() -> void:
 	var small_cases := 0
 	for sd: int in seeds:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var systems := 0
 		for n: MapGen.MapNode in Run.map:
 			if systems >= 4:
@@ -782,7 +782,7 @@ func _off_the_world() -> void:
 ## Why: docs/why/WreckSiteTest.md#twin-suns
 func _twin_sites() -> void:
 	h.seed_run(2718)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = null
 	for c: MapGen.MapNode in Run.map:
 		if MapGen.twin_ok(c) and c.region != MapGen.Region.FAUNA and not Router.no_fights_at(c):

@@ -264,7 +264,7 @@ func _table() -> void:
 
 func _start(seed: int, id: StringName, pick_node: Callable = Callable()) -> SectorScreen:
 	Rng.forced = seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(n):
@@ -607,7 +607,7 @@ func _leave() -> void:
 func _style_seed(id: StringName, style: int, seed0: int) -> Array:
 	for s in range(seed0, seed0 + 40):
 		Rng.forced = s
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for n: MapGen.MapNode in Run.map:
 			if n.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(n) \
 					and EnemyArt.death_style(DB.enemies[id], n.index, 0) == style:
@@ -751,7 +751,7 @@ func _custodian(style: int) -> void:
 	var seed := -1
 	for s in range(4242, 4282):
 		Rng.forced = s
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for n: MapGen.MapNode in Run.map:
 			if n.type == MapGen.NodeType.CORE and EnemyArt.death_style(DB.enemies[&"custodian"], n.index, 0) == style:
 				core = n.index
@@ -761,7 +761,7 @@ func _custodian(style: int) -> void:
 	if not _ok("a core where it dies in %s" % nm, core >= 0):
 		return
 	Rng.forced = seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	Run.at = core
 	SectorScreen._approached_at = core
 	Router.final_loot = false
@@ -1010,7 +1010,7 @@ func _ladder() -> void:
 	ZoomLadder.force = 1
 	ZoomLadder.fixed_dt = 1.0 / 60.0
 	Rng.forced = 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	StarchartScreen._primed_for = Run.galaxy_seed
 	var sys := Run.at
 	var lay := SystemLayout.of(Run.node_at())

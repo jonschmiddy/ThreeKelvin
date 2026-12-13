@@ -24,7 +24,7 @@ func _run() -> void:
 	await _tree.process_frame
 	Router.animate_in_harness = true
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for raw in Run.map:
 		var n: MapGen.MapNode = raw
 		n.ambush_rolled = true

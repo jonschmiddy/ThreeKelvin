@@ -2,7 +2,7 @@ class_name RoomAtmosFx
 extends RefCounted
 
 ## The pieces `RoomAtmos` draws with: a multimesh of 1 px quads (motes, sparks, steam), its births on the
-## CPU into a data texture the GPU flies them from, each post's mirror on the brushed deck, and Korvan's
+## CPU into a data texture the GPU flies them from, each post's mirror on the brushed deck, and Graevor's
 ## bar lamps hung on their cables.
 ## Why: docs/why/RoomAtmos.md#one-kit
 
@@ -111,7 +111,7 @@ class Mirror extends Control:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## Korvan's bar lamps (the Cathedral look's fixtures): a chamfered housing lit from above, end caps, a
+## Graevor's bar lamps (the Cathedral look's fixtures): a chamfered housing lit from above, end caps, a
 ## dark lip, the lens, and two steel cables up out of the frame. Drawn once; a dead lamp's glass is dull.
 class Fixtures extends Control:
 	var lamps: Array[Dictionary] = []

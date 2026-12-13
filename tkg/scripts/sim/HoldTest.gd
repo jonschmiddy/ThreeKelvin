@@ -19,10 +19,10 @@ func run() -> void:
 	_card_law()
 	_no_twins()
 	_no_echoes()
-	_korvan_runs_cold()
-	_solari_runs_hot()
-	_solari_heat_not_waste()
-	_probate_line()
+	_graevor_runs_cold()
+	_pyrath_runs_hot()
+	_pyrath_heat_not_waste()
+	_orvaken_line()
 	_hold_art()
 	# (last, and in the tree: it waits on frames, so the run waits on it)
 	await _pick_mode()
@@ -41,16 +41,16 @@ func _hold_art() -> void:
 		if without == null and m.hold_sprite == null and m.sprite != null:
 			without = m
 	_ok("hold art: some part has a hold picture", with != null)
-	# (a drawn manufacturer's part without one is a placeholder in the hold: the green box Probate's were)
+	# (a drawn manufacturer's part without one is a placeholder in the hold: the green box Orvaken's were)
 	var bare: Array[String] = []
 	for id in DB.modules:
 		var d: ModuleData = DB.modules[id]
-		if d.manufacturer in [&"korvan", &"solari", &"probate"] and d.hold_sprite == null:
+		if d.manufacturer in [&"graevor", &"pyrath", &"orvaken"] and d.hold_sprite == null:
 			bare.append(String(id))
-	_ok("hold art: every Korvan, Solari and Probate part has its own (missing: %s)" % ", ".join(bare), bare.is_empty())
+	_ok("hold art: every Graevor, Pyrath and Orvaken part has its own (missing: %s)" % ", ".join(bare), bare.is_empty())
 	if with == null:
 		return
-	# (every part has its own since Solari's Heliostat, Nov 20: the fallback is tried on a copy without)
+	# (every part has its own since Pyrath's Heliostat, Nov 20: the fallback is tried on a copy without)
 	if without == null:
 		without = with.duplicate() as ModuleData
 		without.hold_sprite = null
@@ -82,7 +82,7 @@ func _hold_art() -> void:
 ## Why: docs/why/HoldTest.md#pick-mode
 func _pick_mode() -> void:
 	seed_run(4250)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for i in 4:
 		Run.place_in_hold(LootGen.roll_module(3 + i, &"", true))
 	var tree := Engine.get_main_loop() as SceneTree
@@ -253,7 +253,7 @@ func _lum(c: Color) -> float:
 ## Stuff a hull's hold until nothing more fits, then check what landed.
 func _fill(w: HullData.Weight) -> void:
 	seed_run(4242 + int(w))
-	Run.start_new_run(&"korvan", int(w))
+	Run.start_new_run(&"graevor", int(w))
 	var g := Run.hold_grid()
 	var name := HullData.weight_name(w)
 	var guard := 0
@@ -300,7 +300,7 @@ func _in_bounds(name: String, g: Vector2i) -> void:
 
 ## A part that fits the light's hold in neither turn can never be picked up and is silently left behind.
 func _shapes() -> void:
-	# The smallest hold any hull has, read off the table: Korvan's and Solari's light are 4x2 (Dec 2).
+	# The smallest hold any hull has, read off the table: Graevor's and Pyrath's light are 4x2 (Dec 2).
 	var worst := Vector2i(99, 99)
 	for hf in DB.hull_frames:
 		worst = Vector2i(mini(worst.x, hf.hold_grid.x), mini(worst.y, hf.hold_grid.y))
@@ -321,7 +321,7 @@ func _shapes() -> void:
 ## cell puts it there.
 func _swaps() -> void:
 	seed_run(99)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for i in 4:
 		Run.place_in_hold(LootGen.roll_module(3 + i, &"", true))
 	if not _ok("swaps: hold has parts", Run.cargo.size() >= 2):
@@ -346,7 +346,7 @@ func _turn_materials() -> void:
 	seed_run(77)
 	# A HEAVY: a light's hold can be three rows deep, and a 4x1 stood on end
 	# needs four.
-	Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 	Run.cargo.clear()
 	var g := Run.hold_grid()
 	var long := _material_shaped(Vector2i(4, 1))
@@ -399,7 +399,7 @@ func _turn_materials() -> void:
 ## Money takes no cell: a chit dropped on a full hold is still handed on, or it is lost in the wreck.
 func _chit_drop() -> void:
 	seed_run(78)
-	Run.start_new_run(&"korvan", int(HullData.Weight.LIGHT))
+	Run.start_new_run(&"graevor", int(HullData.Weight.LIGHT))
 	Run.cargo.clear()
 	var g := Run.hold_grid()
 	for y in g.y:
@@ -443,7 +443,7 @@ func _middle(grid: HoldGrid, m: HoldItem) -> Vector2:
 ## Why: docs/why/HoldTest.md#moving-day
 func _moving_day() -> void:
 	seed_run(1234)
-	Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 	for i in 6:
 		Run.place_in_hold(LootGen.roll_module(3 + i, &"", true))
 	var before: Array[HoldItem] = []
@@ -541,7 +541,7 @@ func _moving_day() -> void:
 ## A hurt ship moves hurt: the ratio is taken with its plating still on, not against the bare frame.
 func _moving_hurt() -> void:
 	seed_run(1234)
-	Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 	var plate := ModuleData.new()
 	plate.max_hull = 10
 	Run.installed.append(plate)
@@ -564,7 +564,7 @@ func _moving_hurt() -> void:
 ## Why: docs/why/HoldTest.md#calling-off-a-move
 func _changed_your_mind() -> void:
 	seed_run(4321)
-	Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 	for i in 4:
 		Run.place_in_hold(LootGen.roll_module(3 + i, &"", true))
 	var frame := Run.hull
@@ -762,13 +762,13 @@ func _no_echoes() -> void:
 	print("  glossary: %d keywords across %d cards" % [glossary.size(), seen.size()])
 
 
-## A Korvan attack may cost heat only if it charges: ballistic cards fire, ordnance banks the shot.
-## Why: docs/why/HoldTest.md#korvan-runs-cold
-func _korvan_runs_cold() -> void:
+## A Graevor attack may cost heat only if it charges: ballistic cards fire, ordnance banks the shot.
+## Why: docs/why/HoldTest.md#graevor-runs-cold
+func _graevor_runs_cold() -> void:
 	var bad: Array[String] = []
 	for id in DB.modules:
 		var m: ModuleData = DB.modules[id]
-		if m.manufacturer != &"korvan" or m.slot != ModuleData.Slot.WEAPON:
+		if m.manufacturer != &"graevor" or m.slot != ModuleData.Slot.WEAPON:
 			continue
 		for c in m.resolved_cards():
 			var cd: CardData = c
@@ -778,18 +778,18 @@ func _korvan_runs_cold() -> void:
 				continue
 			bad.append("%s (%s) costs %d heat and does not charge"
 				% [cd.name, m.name, cd.heat])
-	_ok("Korvan ballistics run cold; only its ordnance runs hot", bad.is_empty())
+	_ok("Graevor ballistics run cold; only its ordnance runs hot", bad.is_empty())
 	for b in bad:
 		_fail(b)
 
 
-## Solari attacks cost heat or read it; a cold Solari
-## gun is a worse Korvan gun. Shared cards exempt.
-func _solari_runs_hot() -> void:
+## Pyrath attacks cost heat or read it; a cold Pyrath
+## gun is a worse Graevor gun. Shared cards exempt.
+func _pyrath_runs_hot() -> void:
 	var bad: Array[String] = []
 	for id in DB.modules:
 		var m: ModuleData = DB.modules[id]
-		if m.manufacturer != &"solari":
+		if m.manufacturer != &"pyrath":
 			continue
 		for cd: CardData in m.cards:
 			if cd.shared or (cd.damage <= 0 and not cd.damage_equals_heat):
@@ -797,15 +797,15 @@ func _solari_runs_hot() -> void:
 			if cd.heat > 0 or cd.heat_scale > 0 or cd.damage_equals_heat or cd.flashpoint > 0:
 				continue
 			bad.append("%s (%s) attacks cold" % [cd.name, m.name])
-	_ok("Solari attacks run hot", bad.is_empty())
+	_ok("Pyrath attacks run hot", bad.is_empty())
 	for b in bad:
 		_fail(b)
 
 
-## Probate's line (the Nov 30 parts page): its attacks Cut, read the pile or spend scrap; none both
-## spends and Cuts; flat scrap comes only with Decommission; and scrap is Probate's alone.
-## Why: docs/why/HoldTest.md#probate-line
-func _probate_line() -> void:
+## Orvaken's line (the Nov 30 parts page): its attacks Cut, read the pile or spend scrap; none both
+## spends and Cuts; flat scrap comes only with Decommission; and scrap is Orvaken's alone.
+## Why: docs/why/HoldTest.md#orvaken-line
+func _orvaken_line() -> void:
 	var bad: Array[String] = []
 	var cards := 0
 	for id in DB.modules:
@@ -814,7 +814,7 @@ func _probate_line() -> void:
 			var spends := cd.scrap_cost > 0 or cd.scrap_spend > 0
 			var reads := cd.pile_damage > 0 or cd.pile_block > 0 or cd.pile_brace > 0
 			var scrap := spends or reads or cd.cut or cd.cut_more > 0 or cd.cut_more_fight > 0 or cd.scrap_gain > 0
-			if m.manufacturer != &"probate":
+			if m.manufacturer != &"orvaken":
 				if scrap:
 					bad.append("%s (%s) uses scrap off a %s part" % [cd.name, m.name, DB.manufacturer_name(m.manufacturer)])
 				continue
@@ -827,18 +827,18 @@ func _probate_line() -> void:
 				bad.append("%s (%s) both spends scrap and Cuts" % [cd.name, m.name])
 			if cd.scrap_gain > 0 and cd.decommission <= 0 and not cd.self_decommission:
 				bad.append("%s (%s) makes scrap without Decommission" % [cd.name, m.name])
-	_ok("Probate's %d cards: attacks Cut, read the pile or spend it; none spends and Cuts; flat scrap decommissions; scrap is Probate's"
+	_ok("Orvaken's %d cards: attacks Cut, read the pile or spend it; none spends and Cuts; flat scrap decommissions; scrap is Orvaken's"
 		% cards, bad.is_empty() and cards > 0)
 	for b in bad:
 		_fail(b)
 
 
-## A Solari card that vents also does something else; a bare vent is the shared Bleed Heat's job.
-func _solari_heat_not_waste() -> void:
+## A Pyrath card that vents also does something else; a bare vent is the shared Bleed Heat's job.
+func _pyrath_heat_not_waste() -> void:
 	var bad: Array[String] = []
 	for id in DB.modules:
 		var m: ModuleData = DB.modules[id]
-		if m.manufacturer != &"solari":
+		if m.manufacturer != &"pyrath":
 			continue
 		for cd: CardData in m.cards:
 			if cd.shared or (cd.vent <= 0 and not cd.vent_all):
@@ -848,6 +848,6 @@ func _solari_heat_not_waste() -> void:
 					or cd.lock_on > 0 or cd.energy_gain > 0:
 				continue
 			bad.append("%s (%s) vents and does nothing else" % [cd.name, m.name])
-	_ok("Solari heat is never waste", bad.is_empty())
+	_ok("Pyrath heat is never waste", bad.is_empty())
 	for b in bad:
 		_fail(b)

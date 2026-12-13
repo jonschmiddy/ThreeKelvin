@@ -173,7 +173,7 @@ static func _mast(p: HullWear.Plate, r: HullWear.Lcg, n: int) -> void:
 					p.img.set_pixel(x + k, bar, p.scaled(base, 0.7))
 
 
-## Takes the palest non-warm colour: a Korvan hull's brightest is amber, a fire on the nose.
+## Takes the palest non-warm colour: a Graevor hull's brightest is amber, a fire on the nose.
 static func _coldest_bright(p: HullWear.Plate) -> Color:
 	var best := p.cols[0]
 	var score := -1.0

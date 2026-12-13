@@ -1057,7 +1057,7 @@ was right.
 
 ## "Perpetuity" — the reading room
 
-The word is Verity's: *"We repair what we sold you. Forever."* This is the
+The word is Elitaris's: *"We repair what we sold you. Forever."* This is the
 institutions' own music and its home is the archive reading room, where the
 player reads their paperwork.
 
@@ -1232,7 +1232,7 @@ The soundtrack has two characters and always did; naming them is what turned
 a set of cues into a record. **The whistle is the person** — the source
 phrase is a field recording of a human being, and every melody is that
 person's five notes. **The organ is the institutions** — "Perpetuity" is
-Verity's own warranty word. The plot between them is carried by pitch:
+Elitaris's own warranty word. The plot between them is carried by pitch:
 
 | | | |
 |---|---|---|

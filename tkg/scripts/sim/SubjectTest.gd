@@ -33,7 +33,7 @@ func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	# LOCAL's own view, measured, and your ship on it
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := _a_system()
 	Run.at = idx
 	Run.map[idx].visited = true
@@ -323,7 +323,7 @@ func _kept_round3(view_size: Vector2, box: Rect2, ship: Rect2, ship_mid: float) 
 		", ".join(bad) if not bad.is_empty() else "all"], bad.is_empty() and n_take == 26)
 	# THE PER-SYSTEM PICK
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var unstable: Array[String] = []
 	var unseen: Array[String] = []
 	var spread := []
@@ -410,7 +410,7 @@ func _kept_round3(view_size: Vector2, box: Rect2, ship: Rect2, ship_mid: float) 
 	# THE PICK ON LOCAL: the glass ring at two systems that pick its two takes,
 	# then back at the first
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var by_take := {}
 	for node: MapGen.MapNode in Run.map:
 		if node.type == MapGen.NodeType.SYSTEM and not by_take.has(SubjectPlan.pick_of(2, &"the_glass_ring", node.index)):
@@ -564,7 +564,7 @@ func _open_at(oid: StringName, sys: int, fresh: bool = true, parked: bool = true
 	var o := OptionTable.by_id(oid)
 	if fresh:
 		Rng.forced = _seed
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := _a_system() if sys < 0 else sys
 	var node: MapGen.MapNode = Run.map[idx]
 	node.visited = true
@@ -628,7 +628,7 @@ static func _tag_kinds(o: Dictionary) -> Array[StringName]:
 ## Why: docs/why/SubjectTest.md#event-places
 func _every_place() -> void:
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var host: MapGen.MapNode = Run.map[_a_system()]
 	var keep := {gas_giant = host.gas_giant, star = host.star, options = host.options.duplicate()}
 	var bad: Array[String] = []
@@ -711,7 +711,7 @@ const ON_STAR := [&"corona", &"flare_shelter", &"the_dust_cloud", &"the_century_
 ## An event with a giant or glaring star in its text sits on it; map and LOCAL agree.
 func _site_rule() -> void:
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var bad: Array[String] = []
 	var n_ok := 0
 	var host: MapGen.MapNode = null
@@ -787,7 +787,7 @@ func _bare_events() -> void:
 			bad.append("%s: should be bare, draws %d pieces" % [oid, planned.size()])
 		# on the real LOCAL
 		Rng.forced = _seed
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var idx := _a_system()
 		var node: MapGen.MapNode = Run.map[idx]
 		node.visited = true
@@ -1072,7 +1072,7 @@ func _cycle_checks() -> void:
 ## A big structure on the real LOCAL: pinned, behind the hulls, click-through, dims behind wrecks.
 func _live_structure(oid: StringName) -> void:
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := _a_system()
 	Run.at = idx
 	var n: MapGen.MapNode = Run.node_at()
@@ -1202,7 +1202,7 @@ func _mounts_of(sc: SectorScreen) -> MountPoints:
 
 func _live(oid: StringName) -> void:
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := _a_system()
 	Run.at = idx
 	var n: MapGen.MapNode = Run.node_at()
@@ -1370,7 +1370,7 @@ func _words_of(e: EnemySlot) -> Array[Rect2]:
 ## An armed encounter shows pool ships only, gone on the fight's first frame: never two ships.
 func _handover(oid: StringName) -> void:
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := _a_system()
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and DB.fight_pool(m.danger, false).size() >= 3:
@@ -1475,7 +1475,7 @@ func _handover(oid: StringName) -> void:
 ## Why: docs/why/SubjectTest.md#orbit-switch
 func _orbit_switch() -> void:
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	var worlds: Array[int] = []
 	for m: MapGen.MapNode in Run.map:
@@ -1543,7 +1543,7 @@ func _world_memory() -> void:
 	_ok("worlds turn blended by default (%s)" % PixelTurn.Mode.keys()[PixelTurn.world_mode], PixelTurn.world_mode == PixelTurn.Mode.BLENDED)
 	# ON THE REAL SCREENS: LOCAL in orbit of a world, and the map
 	Rng.forced = _seed
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# (the system with the most worlds, orbiting one with moons if there is one)
 	var idx := -1
 	var at := -1
@@ -1791,7 +1791,7 @@ func _film_world(mem: bool, shards: bool = false) -> Dictionary:
 ## Why: docs/why/SubjectTest.md#reload-orbit
 func _orbit_reload(sd: int) -> void:
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	var worlds: Array[int] = []
 	for m: MapGen.MapNode in Run.map:

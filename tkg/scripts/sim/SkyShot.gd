@@ -32,7 +32,7 @@ func run(tree: SceneTree) -> void:
 	if Rng.forced == 0:
 		Rng.forced = 20260912
 	print("  [seed] %d" % Rng.forced)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# A system with something in the sky, as an empty rim
 	# system would prove nothing about the planet path.
 	Router.show_sector()

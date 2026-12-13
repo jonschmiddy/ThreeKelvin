@@ -47,7 +47,7 @@ func _run() -> void:
 		DirAccess.make_dir_recursive_absolute(_out)
 	Router.animate_in_harness = true
 	Rng.forced = int(_arg("seed", "4242"))
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for n: MapGen.MapNode in Run.map:
 		if n.index > 0 and n.type == MapGen.NodeType.SYSTEM and not n.cleared \
 				and n.region != MapGen.Region.FAUNA:
@@ -66,15 +66,15 @@ func _run() -> void:
 		var t := DirectTransport.new()
 		t.port = PORT + 100 * k
 		t.advertise = "127.0.0.1"
-		code = Net.host_party("Kevin", &"korvan", t)
+		code = Net.host_party("Kevin", &"graevor", t)
 		if code != "":
 			break
 		Net.leave_party()
 	if not _ok("the game's session hosts a party", code != ""):
 		_finish()
 		return
-	_partner(777, "Vela", &"redline", -1, 1)
-	_partner(888, "Mercer", &"solari", -1, 2)
+	_partner(777, "Vela", &"rasken", -1, 1)
+	_partner(888, "Mercer", &"pyrath", -1, 2)
 	Router.start_combat(DB.enemies[&"lancer"], [DB.enemies[&"cutter"]], false, true)
 	await _settle_screen()
 	var v := _view()

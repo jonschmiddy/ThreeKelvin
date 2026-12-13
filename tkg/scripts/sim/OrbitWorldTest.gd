@@ -1081,7 +1081,7 @@ func _run() -> void:
 	for sd in _seeds:
 		print("seed %d" % sd)
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			(raw as MapGen.MapNode).ambush_rolled = true
 			(raw as MapGen.MapNode).ambush_pending = false

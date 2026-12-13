@@ -33,7 +33,7 @@ func _run() -> void:
 	LocalEventDrawer.quiet = true
 	for oid in ids:
 		Rng.forced = Harness.seed_arg(4242)
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var idx := -1
 		for n: MapGen.MapNode in Run.map:
 			if n.type == MapGen.NodeType.SYSTEM and not n.cleared:

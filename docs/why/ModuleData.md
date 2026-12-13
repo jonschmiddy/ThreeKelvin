@@ -13,7 +13,7 @@ LootGen gates both behind `allow_unbranded`.
 
 CONTRABAND is the eighth and the only one that is a fact about WHO, not
 about what: a part nobody will admit to selling. RULING, NOT YET BUILT —
-contraband comes only from the Probate Combine, Redline and Cygnet, the
+contraband comes only from Orvaken Salvage, Rasken and Heskard, the
 scrappers, the hackers and the technologists, because those are the three
 manufacturers with a reason to move something off the manifest. Recorded here
 rather than in a note because the enum is what a future module will pick
@@ -285,7 +285,7 @@ the invariant "a rarer module never produces a larger deck than its common
 sibling" is true BY CONSTRUCTION. There is no review step to forget.
 
 Manufacturer is allowed to vary it, because that is build identity with a
-number behind it: Verity grants fewer, better cards — the thin perfect deck
+number behind it: Elitaris grants fewer, better cards — the thin perfect deck
 the manufacturer is named for, made mechanical instead of flavourful.
 TWO, FROM EVERY MODULE. It was 2 for weapons and systems and 1 for utilities,
 on the reading that a utility is the situational third slot — and the reading
@@ -301,7 +301,7 @@ a catalogue of sixty read as more than sixty things.
 Measured before and after at seed 4242 over 200 runs; the numbers are in the
 commit that made the change.
 
-VERITY IS THE EXCEPTION AND STILL GRANTS ONE. That is a ruling, not an
+ELITARIS IS THE EXCEPTION AND STILL GRANTS ONE. That is a ruling, not an
 oversight — the manufacturer is named for the thin perfect deck and this is the only
 place that claim is mechanical rather than flavour. It does now mean "every
 module grants two" is true of six manufacturers out of seven.
@@ -346,7 +346,7 @@ CONSTRUCTION and there is no review step to forget.
 
 Inside `resolved_cards()`, above `c.manufacturer = manufacturer`:
 
-Nov 16 (Job B4 of the Korvan pass): the RULES and the LOOK split. Every card,
+Nov 16 (Job B4 of the Graevor pass): the RULES and the LOOK split. Every card,
 shared or not, is stamped with its part's manufacturer, so a rule that reads it
 (the set bonuses did, until Dec 7) counts a shared card as the granting part's, as `docs/rulings.md` says a card belongs to the part that
 granted it. What the card is drawn and filed as comes from

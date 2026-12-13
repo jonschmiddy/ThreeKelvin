@@ -19,7 +19,7 @@ func _run() -> void:
 	# `corekeep=0`: the clouds as placed before they were kept off the core (a before/after)
 	if Harness.arg("corekeep") == "0":
 		NebulaField.keep_core = false
-	Run.start_new_run(&"korvan", 1)
+	Run.start_new_run(&"graevor", 1)
 	if Harness.arg("kind") != "":
 		Run.galaxy_kind = clampi(int(Harness.arg("kind")), 0, GalaxyGen.count() - 1)
 		Run.galaxy = GalaxyGen.roll(Run.galaxy_kind)

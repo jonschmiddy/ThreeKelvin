@@ -22,7 +22,7 @@ const BASE := {
 }
 
 const OWNERS := {
-	&"korvan": {
+	&"graevor": {
 		acc = Color("#c3cad2"),
 		b_hub = true, b_pulse = true,
 		s1_cross = true, s1_style = "navy", s1_band = true,
@@ -30,7 +30,7 @@ const OWNERS := {
 		s3_own = ["PLATE BATCH 12 TO SPEC.", "STOCK COUNT AT A STATION FIXED.", "CHARGE TEST HELD TO SPEC."],
 		s4_tag = "navy", s4_acc = true, s4_own = true,
 		s5 = [
-			["mark", "KORVAN", "IT FIRES. EVERY TIME."],
+			["mark", "GRAEVOR", "IT FIRES. EVERY TIME."],
 			["big", "ROUNDS FIRED.", "NO MISFIRES.", "71,204 SO FAR."],
 			["big", "HOLD FIRE", "A TURN WITH NO SHOT.", "2 MORE ENERGY NEXT TURN."],
 			["big", "THE FRAMES WERE", "DRAWN FOR A WAR.", "THE WAR ENDED. THEY STILL FIT."],
@@ -38,7 +38,7 @@ const OWNERS := {
 		],
 		s6_route = true, s6_disc = true,
 	},
-	&"solari": {
+	&"pyrath": {
 		acc = Color("#ef9f27"),
 		b_hub = true, b_pulse = true,
 		s1_cross = true, s1_style = "heat",
@@ -47,7 +47,7 @@ const OWNERS := {
 		s3_acc = true,
 		s4_tag = "heat", s4_acc = true, s4_own = true,
 		s5 = [
-			["big", "NOW HIRING", "FURNACE HANDS.", "ASK AT ANY SOLARI LAB."],
+			["big", "NOW HIRING", "FURNACE HANDS.", "ASK AT ANY PYRATH LAB."],
 			["big", "RUN HOT.", "HIT HARDER.", "MORE DAMAGE FOR EVERY FEW HEAT."],
 			["big", "MELTDOWN", "OVERHEAT BURNS YOU.", "IT BURNS EVERY ENEMY TOO."],
 			["big", "ON EVERY HULL", "WE BUILD.", "NO PARTS NEEDED."],
@@ -55,57 +55,57 @@ const OWNERS := {
 		],
 		s6_route = true, s6_heat = true, s6_mark = "sun",
 	},
-	&"probate": {
+	&"orvaken": {
 		acc = Color("#86d9a4"),
 		s1_label = "SURVEYING",
 		s2_label = "SALVAGE", s2_code = "S-%03d", s2_done = "WEIGHED, NOT PRICED", s2_shape = "fitting", s2_acc = true,
 		s3_own = ["CLAIM FILED ON A LIGHT HULL.", "PLATE FROM THE MERIDIAN WEIGHED. 38 T.", "DRIVE SECTION TOWED IN. PAID ON WEIGHT."],
 		s3_counter = "CLAIMS FILED, ALL LABS", s3_acc = true,
-		s4_full = "PROBATE VALUATION", s4_tag = "scrap",
+		s4_full = "ORVAKEN VALUATION", s4_tag = "scrap",
 		s5 = [
-			["mark", "PROBATE", "EVERYTHING IS SALVAGE. EVEN YOU."],
-			["big", "WE BUY WRECKS.", "PAID ON WEIGHT.", "ASK AT ANY PROBATE LAB."],
+			["mark", "ORVAKEN", "EVERYTHING IS SALVAGE. EVEN YOU."],
+			["big", "WE BUY WRECKS.", "PAID ON WEIGHT.", "ASK AT ANY ORVAKEN LAB."],
 			["big", "WE FILE FIRST.", "FIRST CLAIM HOLDS.", "MOST CLAIMS ARE FILED IN A MINUTE."],
 			["big", "ONE AUGMENT", "PER PART.", "DATA IN, BETTER PARTS OUT."],
 			LIGHTENED,
 		],
 		s6_mark = "flag", s6_claims = true,
 	},
-	&"redline": {
+	&"rasken": {
 		acc = Color("#e24b4a"),
 		b_owned = true,
 		s1_cross = true, s1_style = "mask", s1_foot = "LOGGED %d, NOT FILED", s1_foot_short = "UNFILED %d",
 		s2_code = "RELIC, NO SERIAL", s2_acc = true,
 		s3_own = ["BAFFLES FITTED ON A SLOOP.", "NEW PAINT ON A CUTTER.", "QUIET DRIVE REFIT DONE IN 9 HOURS."],
-		s3_src = "REDLINE SHOP", s3_stamp = false, s3_counter = "REFITS DONE, ALL SHOPS",
-		s4_full = "REDLINE REFIT CHECK", s4_tag = "serial", s4_acc = true,
+		s3_src = "RASKEN SHOP", s3_stamp = false, s3_counter = "REFITS DONE, ALL SHOPS",
+		s4_full = "RASKEN REFIT CHECK", s4_tag = "serial", s4_acc = true,
 		s5 = [
-			["mark", "REDLINE", "STILL FLYING? THEN WE DID OUR JOB."],
+			["mark", "RASKEN", "STILL FLYING? THEN WE DID OUR JOB."],
 			["big", "FAST REFITS.", "NO SERIALS.", "NO RECORDS."],
-			["big", "PAY IN CASH.", "NO RECEIPT.", "ASK AT ANY REDLINE SHOP."],
+			["big", "PAY IN CASH.", "NO RECEIPT.", "ASK AT ANY RASKEN SHOP."],
 			["big", "ONE AUGMENT", "PER PART.", "WE DO NOT ASK WHERE IT CAME FROM."],
 			LIGHTENED,
 		],
 		s6_route = true, s6_right = "POSITION NOT GIVEN",
 	},
-	&"verity": {
+	&"elitaris": {
 		acc = Color("#ad9d79"),
 		b_owned = true, b_hub = true,
 		s1_cross = true, s1_style = "rules", s1_foot = "ENTERED %d",
-		s2_label = "VERITY PART", s2_code = "NO. %04d", s2_done = "SIGNED. GENUINE.", s2_acc = true,
+		s2_label = "ELITARIS PART", s2_code = "NO. %04d", s2_done = "SIGNED. GENUINE.", s2_acc = true,
 		s3_own = ["NO. 0102 BACK FOR REFIT.", "NO. 0311 BACK FOR A SEAM CHECK.", "NO. 0398 SIGNED AND ENTERED."],
 		s3_every = 5.0, s3_acc = true,
 		s4_tag = "appt", s4_acc = true,
 		s5 = [
-			["mark", "VERITY", "MADE ONCE, MADE PROPERLY."],
+			["mark", "ELITARIS", "MADE ONCE, MADE PROPERLY."],
 			["big", "WE REPAIR", "WHAT WE SOLD YOU.", "FOR AS LONG AS IT FLIES."],
 			["big", "FEWER THAN 400", "HULLS IN 200 YEARS.", "EACH ONE SIGNED."],
-			["big", "EVERY PART", "MADE TO ORDER.", "ASK AT ANY VERITY ATELIER."],
+			["big", "EVERY PART", "MADE TO ORDER.", "ASK AT ANY ELITARIS ATELIER."],
 			LIGHTENED,
 		],
 		s6_route = true, s6_core = Color("#efe6cf"), s6_mark = "tick",
 	},
-	&"cygnet": {
+	&"heskard": {
 		acc = Color("#58c8d8"),
 		b_pulse = true, b_diamond = true,
 		s1_cross = true, s1_style = "hex",
@@ -113,15 +113,15 @@ const OWNERS := {
 		s3_units = true, s3_acc = true,
 		s4_acc = true,
 		s5 = [
-			["mark", "CYGNET", "YOU ARE NEVER ALONE."],
-			["big", "A UNIT IS", "ALREADY ON IT.", "ASK AT ANY CYGNET LAB."],
+			["mark", "HESKARD", "YOU ARE NEVER ALONE."],
+			["big", "A UNIT IS", "ALREADY ON IT.", "ASK AT ANY HESKARD LAB."],
 			["big", "ONE AUGMENT", "PER PART.", "FITTED BY UNITS. NO STAFF ON SITE."],
 			["big", "DATA IN.", "UNITS OUT.", "RESULTS ARE LOGGED."],
 			LIGHTENED,
 		],
 		s6_route = true, s6_mark = "diamond", s6_arcs = true,
 	},
-	&"calyx": {
+	&"vitrene": {
 		acc = Color("#5fb08a"),
 		b_owned = true,
 		s1_style = "bio", s1_foot = "SAMPLES %d",
@@ -130,8 +130,8 @@ const OWNERS := {
 		s3_acc = true,
 		s4_tag = "heal", s4_acc = true, s4_own = true,
 		s5 = [
-			["mark", "CALYX", "GROWN, NOT BUILT."],
-			["big", "YOUR HULL HEALS", "AFTER A FIGHT.", "THREE CALYX PARTS FITTED."],
+			["mark", "VITRENE", "GROWN, NOT BUILT."],
+			["big", "YOUR HULL HEALS", "AFTER A FIGHT.", "THREE VITRENE PARTS FITTED."],
 			["big", "ONE AUGMENT", "PER PART.", "THE PART GROWS AROUND IT."],
 			["big", "GROWN IN A TANK.", "TRIMMED TO FIT.", "EVERY PART IS CHECKED."],
 			LIGHTENED,

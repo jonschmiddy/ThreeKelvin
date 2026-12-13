@@ -23,7 +23,7 @@ func _arg(k: String, d: String) -> String:
 
 func _start(seed_v: int) -> void:
 	Rng.forced = seed_v
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 
 
 ## Every system but the core: what the chart would show of it, read before anything is visited.

@@ -43,7 +43,7 @@ func _run() -> void:
 
 func _local(weight: int = HullData.Weight.MEDIUM, wrecks: Array = [], seed_v: int = 4242) -> SectorScreen:
 	Rng.forced = seed_v
-	Run.start_new_run(&"korvan", weight)
+	Run.start_new_run(&"graevor", weight)
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
 			Run.at = m.index
@@ -733,11 +733,11 @@ func _moments() -> void:
 	# Why: docs/why/AshTest.md#hull-line
 	Rng.forced = 4242
 	var said0 := Ash.said_log.size()
-	Run.start_new_run(&"korvan", HullData.Weight.MEDIUM)
+	Run.start_new_run(&"graevor", HullData.Weight.MEDIUM)
 	_settle()
-	Run.fit_chassis(&"korvan", HullData.Weight.LIGHT)
+	Run.fit_chassis(&"graevor", HullData.Weight.LIGHT)
 	Ash.poll(0.0)
-	Run.fit_chassis(&"korvan", HullData.Weight.HEAVY)
+	Run.fit_chassis(&"graevor", HullData.Weight.HEAVY)
 	Ash.poll(0.0)
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
@@ -763,7 +763,7 @@ func _moments() -> void:
 	SaveGame.clear()
 	sc = await _local()
 	said0 = Ash.said_log.size()
-	Run.transfer_to_hull(DB.hull_for(&"korvan", HullData.Weight.LIGHT).duplicate() as HullData)
+	Run.transfer_to_hull(DB.hull_for(&"graevor", HullData.Weight.LIGHT).duplicate() as HullData)
 	Run.old_hull = null
 	await Harness.frames(_tree, 4)
 	k = await _said_after()
@@ -771,7 +771,7 @@ func _moments() -> void:
 		not _hull_said_since(said0) and not Ash.waiting.has(&"hull"))
 	# bought at a dock, the move called off; then one bought for good
 	sc = await _local()
-	var h := DB.hull_for(&"korvan", HullData.Weight.HEAVY).duplicate() as HullData
+	var h := DB.hull_for(&"graevor", HullData.Weight.HEAVY).duplicate() as HullData
 	Router.show_station()
 	await Harness.frames(_tree, 10)
 	Run.transfer_to_hull(h, 0, Run.node_at())

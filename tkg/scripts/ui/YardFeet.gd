@@ -8,15 +8,15 @@ extends RefCounted
 
 ## Each manufacturer's foot, Jon's picks (Dec 9).
 const FOOT := {
-	&"korvan": &"guidon",
-	&"solari": &"starray",
-	&"probate": &"frayed",
-	&"redline": &"raked",
-	&"verity": &"cornered",
-	&"cygnet": &"swarm",
-	&"calyx": &"bite",
+	&"graevor": &"guidon",
+	&"pyrath": &"starray",
+	&"orvaken": &"frayed",
+	&"rasken": &"raked",
+	&"elitaris": &"cornered",
+	&"heskard": &"swarm",
+	&"vitrene": &"bite",
 }
-## The banner page's navy guidon with its shallow fork: Korvan's, and any banner's without a foot of its own.
+## The banner page's navy guidon with its shallow fork: Graevor's, and any banner's without a foot of its own.
 const TODAY := &"guidon"
 ## Each foot's cuts, [node column, first node row]: from that row down, no link crosses the column (the
 ## column's own nodes hang alone, a strand), so the cloth on each side is its own tail. At most `MAX_CUTS`.
@@ -30,9 +30,12 @@ const CUTS := {
 	&"bite": [],
 }
 const MAX_CUTS := 3
-const W := 48
-const H := 100
-## Verity's tassels' threads are painted (`YardClothTex`), not cloth: the cords in the accent, the knots'
+## The cloth's size (`YardBanner.cloth_size`): the feet are drawn for 48 x 100, spread across the wider cloth
+## and ridden up by `D` on the shorter one, each foot its own height. Why: docs/why/YardBanner.md#size
+static var W: int = YardBanner.cloth_size().x
+static var H: int = YardBanner.cloth_size().y
+static var D: int = H - 100
+## Elitaris's tassels' threads are painted (`YardClothTex`), not cloth: the cords in the accent, the knots'
 ## heads and the skirts' threads, light and dark, in the emblem's colour.
 const CORD := 1
 const HEAD := 2
@@ -50,7 +53,9 @@ static func of(m: StringName) -> StringName:
 
 static func cuts(shape: StringName) -> Array[Array]:
 	var out: Array[Array] = []
-	out.assign(CUTS.get(shape, CUTS[TODAY]))
+	for c: Array in CUTS.get(shape, CUTS[TODAY]):
+		# a cut starts at its foot's own pixel row or the first node row below it, on a shorter cloth
+		out.append([c[0], ceili((float(c[1]) * 100.0 / 24.0 + D) * 24.0 / H - 0.001)])
 	return out
 
 
@@ -67,7 +72,7 @@ static func mask(shape: StringName) -> PackedByteArray:
 		m.resize(W * H)
 		for r in H:
 			for x in W:
-				m[r * W + x] = 1 if r < 74 or _px(shape, x, r) else 0
+				m[r * W + x] = 1 if r < 74 + D or _px(shape, x, r) else 0
 		_masks[shape] = m
 	return _masks[shape]
 
@@ -79,39 +84,42 @@ static func _rnd(v: float) -> int:
 static func _px(s: StringName, x: int, r: int) -> bool:
 	match s:
 		&"starray":
-			# one ray of Solari's star
-			return r <= int(floorf(74.0 + 25.0 * pow(1.0 - absf(x - 23.5) / 24.0, 2.2)))
+			# one ray of Pyrath's star
+			return r <= int(floorf(74.0 + D + 25.0 * pow(1.0 - absf(x - (W - 1) / 2.0) / (W / 2.0), 2.2)))
 		&"frayed":
 			return _frayed(x, r)
 		&"raked":
-			# Redline's slant, cut for speed
-			return r <= int(floorf(99.0 - x * 21.0 / 47.0))
+			# Rasken's slant, cut for speed
+			return r <= int(floorf(99.0 + D - x * 21.0 / (W - 1)))
 		&"cornered":
 			return r <= _hem(x) or thread(s, x, r) > 0
 		&"swarm":
-			# Cygnet's four tails, like its drones
-			for g in [12, 24, 36]:
+			# Heskard's four tails, like its drones
+			for g in [W / 4, W / 2, 3 * W / 4]:
 				if x >= g - 2 and x <= g + 1:
-					return r <= 85
-			return r <= 98
+					return r <= 85 + D
+			return r <= 98 + D
 		&"bite":
 			return _bite(x, r)
 	# the guidon, the page's own fork: full width to ten rows from the foot, then two flaps meeting at the notch
 	if r <= H - 10:
 		return true
 	var d := float(H - 1 - r) / 8.0
-	return float(x) <= 24.0 * d or float(x) >= 47.0 - 23.0 * d
+	return float(x) <= W / 2.0 * d or float(x) >= W - 1.0 - (W / 2.0 - 1.0) * d
 
 
-## Probate's: three strips ripped deep, their ends fraying out into loose threads.
+## Orvaken's: three strips ripped deep, their ends fraying out into loose threads.
 static func _frayed(x: int, r: int) -> bool:
-	if _rip(x, r, 12.0, 76, 4) or _rip(x, r, 32.0, 74, 4):
+	var p1 := W / 4
+	var p2 := W * 2 / 3
+	if _rip(x, r, p1, 76 + D, 4) or _rip(x, r, p2, 74 + D, 4):
 		return false
-	var base := 90 if x < 12 else (93 if x < 32 else 86)
+	var mid := x >= p1 and x < p2
+	var base := (90 if x < p1 else (93 if mid else 86)) + D
 	if r <= base - [0, 2, 1, 3, 0, 2, 4, 1][((x >> 1) + 5) % 8]:
 		return true
 	var n := int(YardClothTex.hash01(x, 11) * 10.0)
-	return n >= 3 and r <= base + n and posmod(x + (1 if base == 93 else 0), 2) == 0
+	return n >= 3 and r <= base + n and posmod(x + (1 if mid else 0), 2) == 0
 
 
 ## A rip at pixel p (a cut column's gap is 4c - 1 and 4c), opening a pixel every `slope` rows down from `top`.
@@ -122,19 +130,19 @@ static func _rip(x: int, r: int, p: float, top: int, slope: int) -> bool:
 	return x >= p - 1 - (w >> 1) and x <= p + ((w + 1) >> 1)
 
 
-## Verity's hem, dipping to a shallow point in the middle.
+## Elitaris's hem, dipping to a shallow point in the middle.
 static func _hem(x: int) -> int:
-	return 79 + _rnd(6.0 * (1.0 - absf(x + 0.5 - 24.0) / 24.0))
+	return 79 + D + _rnd(6.0 * (1.0 - absf(x + 0.5 - W / 2.0) / (W / 2.0)))
 
 
-## What thread, if any, is at (x, r) of a foot (0 none): `CORD`, `HEAD`, `SKEIN` or `SKEIN_DARK`. Verity's
+## What thread, if any, is at (x, r) of a foot (0 none): `CORD`, `HEAD`, `SKEIN` or `SKEIN_DARK`. Elitaris's
 ## tassels hang from its hem's two corners and its point.
 static func thread(s: StringName, x: int, r: int) -> int:
 	if s != &"cornered" or r <= _hem(x):
 		return 0
 	var t := 0
-	for c: Array in [[2, 81, 96], [24, 86, 99], [45, 81, 96]]:
-		t = maxi(t, _tassel(x, r, c[0], c[1], c[2]))
+	for c: Array in [[2, 81, 96], [W / 2, 86, 99], [W - 3, 81, 96]]:
+		t = maxi(t, _tassel(x, r, c[0], c[1] + D, c[2] + D))
 	return t
 
 
@@ -162,9 +170,9 @@ static func _tassel(x: int, r: int, c: int, top: int, end: int) -> int:
 	return SKEIN_DARK if posmod(d, 2) != 0 or posmod(d >> 1, 3) == 2 else SKEIN
 
 
-## Calyx's: a grown, softly uneven foot with one round bite taken out of it.
+## Vitrene's: a grown, softly uneven foot with one round bite taken out of it.
 static func _bite(x: int, r: int) -> bool:
-	if r > 96 + _rnd(1.5 * sin(x / 4.0 + 0.7)):
+	if r > 96 + D + _rnd(1.5 * sin(x / 4.0 + 0.7)):
 		return false
-	var d := Vector2(x + 0.5 - 30.0, r + 0.5 - 98.0)
+	var d := Vector2(x + 0.5 - W * 30.0 / 48.0, r + 0.5 - 98.0 - D)
 	return d.length() > 13.0 + 1.2 * cos(11.0 * atan2(d.y, d.x))

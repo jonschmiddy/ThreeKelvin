@@ -59,7 +59,7 @@ func _click(c: Control) -> void:
 ## A fight on LOCAL at an ordinary system: `ids` the ships, in the `w` hull.
 func _fight(w: int, ids: Array) -> SectorScreen:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", w)
+	Run.start_new_run(&"graevor", w)
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM:

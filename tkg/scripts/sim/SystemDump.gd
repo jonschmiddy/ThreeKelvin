@@ -55,7 +55,7 @@ func run(tree: SceneTree) -> void:
 			Rng.forced = int((a as String).substr(5))
 		elif (a as String).begins_with("systemdump="):
 			path = (a as String).substr(11)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var red: MapGen.MapNode = null
 	var station: MapGen.MapNode = null
 	var pulsar: MapGen.MapNode = null

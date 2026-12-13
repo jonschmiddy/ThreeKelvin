@@ -201,7 +201,7 @@ func _refresh() -> void:
 	var mf: ManufacturerData = DB.manufacturers.get(hull.manufacturer)
 	var accent: Color = mf.colour if mf != null else UITheme.CHILL
 	_name.text = hull.name.to_upper()
-	_class.text = "%s · %s · %s" % [mf.name.to_upper() if mf != null else "UNBRANDED SALVAGE",
+	_class.text = "%s · %s · %s" % [mf.name.to_upper() if mf != null else "UNBRANDED",
 		HullData.weight_name(hull.weight).to_upper(), hull.tier_letter()]
 	_class.add_theme_color_override("font_color", accent)
 	_fill_figures(accent)

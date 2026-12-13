@@ -63,7 +63,7 @@ func _pick() -> Array:
 
 func _seed(sd: int) -> void:
 	Rng.forced = sd
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	print("  mapperftest: seed %d" % sd)
 	var view: Control = SystemViewS.new()
 	add_child(view)
@@ -358,7 +358,7 @@ func _line_on(L: SystemLayout, key: String, seed: int) -> float:
 # ---------------------------------------------------------------- the palette cache
 func _palcache() -> void:
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var picks := _pick()
 	var a: MapGen.MapNode = null
 	var b: MapGen.MapNode = null

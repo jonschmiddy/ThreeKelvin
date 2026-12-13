@@ -66,6 +66,9 @@ const MO_B := [0.6505, 1.1921, 0.7445, 1.0849, 0.8659, 1.0464, 1.1057, 1.0893, 0
 
 var vp := Vector2.ZERO
 var mid_y := 0.0
+## The baked ink's corner on screen: its rows, plates and fibres are the bake's, guns and all.
+## Why: docs/why/SeqUnravel.md#the-bakes-ink
+var ink_at := Vector2.ZERO
 var rows := 0
 var row_l := PackedFloat32Array()
 var row_r := PackedFloat32Array()
@@ -110,22 +113,28 @@ func setup(_stage: JumpStage, _place: JumpPlace, _hull: JumpHull) -> void:
 	stage.set2(&"bloom", 0.0 if _low else 1.08)
 	stage.set2(&"flash_r", 200.0)
 	stage.set2(&"flash_col", Vector3(0.779, 0.856, 0.925))
-	# the plates: the film's columns, fitted to this hull's length; each goes quicker than the last
+	ink_at = place.ink.position
+	_plates(place.ink.size.x)
+	_build()
+
+
+## The plates: the film's columns, fitted to this ink's length; each goes quicker than the last.
+func _plates(w: float) -> void:
 	pe.resize(9)
 	tk.resize(9)
 	for k in 9:
-		pe[k] = float(PE[k]) * place.ink.size.x / FILM_W
+		pe[k] = float(PE[k]) * w / FILM_W
 		tk[k] = T_UNR + (T_DONE - T_UNR) * pow(float(k) / 8.0, 0.78)
 	stage.set1(&"pe", pe)
-
-
-	_build()
 
 
 ## The hull is baked: its rows become threads (in the opening, long before the first plate
 ## goes at 2.3 s); every draw learns them.
 func hull_ready() -> void:
 	super()
+	ink_at = place.canvas.position + Vector2(hull.ink.position)
+	_plates(float(hull.ink.size.x))
+	stage.set1(&"ink", Vector4(ink_at.x, ink_at.y, hull.ink.size.x, hull.ink.size.y))
 	_rows_from(hull)
 	var wr := Vector4(place.window.position.x, place.window.position.y, place.window.size.x, place.window.size.y)
 	for m in _all:
@@ -138,7 +147,7 @@ func hull_ready() -> void:
 ## The light buffers and the draws into them, built with the stage so the world pass never
 ## reads a buffer that is not there yet; they draw nothing until the hull's rows are known.
 func _build() -> void:
-	rows = mini(int(place.ink.size.y), 160)
+	rows = mini(int(place.drawn.size.y), 160)
 	var line_n := rows * _maxj(1)
 	var curt_n := rows * _maxj(3)
 	# A: the back band's lines and the corona's burst; B: the front band's lines and the specks
@@ -176,7 +185,7 @@ func _build() -> void:
 
 ## Slots a row takes: a row's thread is at most the hull's length pulled out, one slot a step.
 func _maxj(stride: int) -> int:
-	return int(ceil(ceil(place.ink.size.x * STR / STEP + 1.0) / float(stride)))
+	return int(ceil(ceil(place.drawn.size.x * STR / STEP + 1.0) / float(stride)))
 
 
 ## A light buffer the size of the window (or `cell` times smaller), drawn in screen coordinates.
@@ -215,7 +224,7 @@ func _tables(m: ShaderMaterial, wr: Vector4) -> void:
 	m.set_shader_parameter(&"hull", hull.tex)
 	m.set_shader_parameter(&"hull_size", Vector2(hull.size))
 	m.set_shader_parameter(&"ink_c", Vector2(hull.ink.position))
-	m.set_shader_parameter(&"ink_s", place.ink.position)
+	m.set_shader_parameter(&"ink_s", ink_at)
 	m.set_shader_parameter(&"origin", Vector2(wr.x, wr.y))
 	m.set_shader_parameter(&"rows", rows)
 	m.set_shader_parameter(&"pe", pe)
@@ -403,7 +412,7 @@ func _step_hull(t: float, hoff: Vector2) -> void:
 	stage.set1(&"rows", rows)
 	var fs := Vector3.ZERO
 	if mid_r >= 0 and t < T_TAUT:
-		fs = Vector3(place.ink.position.x + hoff.x + fr[mid_r].x, place.ink.position.y + hoff.y + float(mid_r), 1.0)
+		fs = Vector3(ink_at.x + hoff.x + fr[mid_r].x, ink_at.y + hoff.y + float(mid_r), 1.0)
 	stage.set1(&"front_sp", fs)
 	var pw := PackedFloat32Array()
 	pw.resize(8)
@@ -476,7 +485,7 @@ class R9Specks extends Node2D:
 	func place(s: SeqUnravel, t: float, hoff: Vector2, k_s: float) -> void:
 		_pts.clear()
 		_cols.clear()
-		var o := s.place.ink.position
+		var o := s.ink_at
 		var fc := (MINT * 0.6 + WHT * 0.4)
 		for i in s.fibres.size():
 			var f := s.fibres[i]

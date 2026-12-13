@@ -1,0 +1,1 @@
+- **Changed** — Orvaken parts now turn up in the loot once a Pyrath win has unlocked Orvaken. They work on any ship.

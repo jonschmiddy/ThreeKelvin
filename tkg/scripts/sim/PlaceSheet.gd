@@ -13,7 +13,7 @@ const SHOTS := 5
 
 func run(tree: SceneTree) -> void:
 	await tree.process_frame
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 
 	var rows := [
 		["beacon", _node(7, MapGen.NodeType.SYSTEM, MapGen.Development.UNCLAIMED)],

@@ -54,7 +54,7 @@ func _draw() -> void:
 	# `UITheme.PANEL`: most hems are cut by painting the background back over the flag.
 	CardView.draw_cut(self, manufacturer, b, mark, UITheme.PANEL, s)
 	CardView.draw_emblem(self, manufacturer, Vector2(b.size.x * 0.5, 11.0 * s), s, mark, field)
-	# Outlined in the dimmed mark: Redline's and Cygnet's fields are nearly the panel colour.
+	# Outlined in the dimmed mark: Rasken's and Heskard's fields are nearly the panel colour.
 	var e := mark.darkened(0.35)
 	var w := s
 	draw_rect(Rect2(b.position, Vector2(b.size.x, w)), e, true)

@@ -1,1 +1,0 @@
-- **Changed** — Probate parts now turn up in the loot once a Solari win has unlocked Probate. They work on any ship.

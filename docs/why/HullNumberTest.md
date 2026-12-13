@@ -9,7 +9,7 @@ THE HULL NUMBER BESIDE THE PIPS (ruling 12 C, Jon, Oct 27):
   godot --headless --path . --fixed-fps 60 -- sheet=HullNumberTest
 
 Geno, in the friends' alpha, read the chassis select's HULL as 4, 6 and 8
-pips against Korvan's 29, 40 and 57 hull and took them for a mismatch. The
+pips against Graevor's 29, 40 and 57 hull and took them for a mismatch. The
 pips are hull over 7, rounded, and the tooltip claimed an exact "A pip is 7
 hull". So:
 

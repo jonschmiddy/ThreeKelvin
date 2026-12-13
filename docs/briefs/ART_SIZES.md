@@ -165,14 +165,14 @@ go-ahead.** Every step above stops and asks.
 
 ---
 
-## 7. The Korvan design language
+## 7. The Graevor design language
 
 *Read off `hull_light_c`, `hull_medium_a` and `hull_heavy_s` rather than
 invented. Ninety sprites are being generated and the whole point of them is that
 they look like one manufacturer's line, so this is the part of the brief that
 matters most.*
 
-### What a Korvan hull is
+### What a Graevor hull is
 
 **A monitor.** Long, low and horizontal — a naval gun-platform that happens to
 be in space, not an aircraft and not a wedge. The silhouette sits far wider than
@@ -201,8 +201,8 @@ Cold steel body, **one warm accent**, and the accent is rationed.
 
 **The amber is the signature and it must stay rationed.** On the existing three
 it is well under a tenth of the pixels: a stripe along the flank, the stern
-glow, and a couple of lit windows. A Korvan hull with orange panels all over it
-is not a Korvan hull.
+glow, and a couple of lit windows. A Graevor hull with orange panels all over it
+is not a Graevor hull.
 
 ### What tells the tiers apart
 
@@ -219,13 +219,13 @@ A tier is not a new shape. If a C and an S from the same weight do not read as
 the same yard's work, the pair has failed regardless of how good either looks
 alone.
 
-### What is NOT Korvan
+### What is NOT Graevor
 
 Stated because a generator will reach for all of these:
 
 - swept wings, fins, or anything aerodynamic
 - a cockpit canopy, or a nose that reads as a face
-- curves as the dominant line — Korvan is boxes and slabs
+- curves as the dominant line — Graevor is boxes and slabs
 - glow, bloom, engine flares baked into the sprite (the exhaust is a separate
   animated asset — see `tkg/art/sprites/exhaust/`)
 - a second accent colour. One warm, and it is amber

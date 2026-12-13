@@ -58,7 +58,7 @@ func _run() -> void:
 	_opens_as_before()
 	# (4242 until Nov 22: dropping the Flocculent Spiral moved its world, and its twin opens with a beacon over star B)
 	h.seed_run(1999)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_fit_zooms()
 	_mass_lines()
 	_star_facts_all()
@@ -170,7 +170,7 @@ func _opens_as_before() -> void:
 	var bad: Array[String] = []
 	for sd: int in CLOSE_SEEDS:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			var c: MapGen.MapNode = raw
 			if c.type != MapGen.NodeType.SYSTEM and c.type != MapGen.NodeType.STATION:
@@ -273,7 +273,7 @@ func _put_back_framed() -> void:
 	await _idle()
 	await Harness.frames(get_tree(), 2)
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# (the first wide pair with a world round both suns, its farthest)
 	var n: MapGen.MapNode = null
 	var L: SystemLayout = null
@@ -336,7 +336,7 @@ func _close_pairs() -> void:
 	var suns_px: Array[float] = []
 	for sd: int in CLOSE_SEEDS:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var sb := 0
 		var sc := 0
 		for raw in Run.map:
@@ -2721,7 +2721,7 @@ func _ring_words_ride() -> void:
 	await _idle()
 	await Harness.frames(get_tree(), 2)
 	Rng.forced = 7
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n: MapGen.MapNode = Run.map[284] if Run.map.size() > 284 else null
 	if not h._ok("seed 7's node 284 is a binary to ride a ring in (%s)" % (MapGen.star_name(n) if n != null else "none"),
 			n != null and n.twin and MapGen.twin_ok(n)):
@@ -3361,7 +3361,7 @@ func _ring_sweep() -> void:
 		await _idle()
 		await Harness.frames(get_tree(), 2)
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var m: SystemMapScreen = null
 		# (spread over the map: every so many of the seed's binaries, the ones it
 		# must see and the first one-sun system with a world)

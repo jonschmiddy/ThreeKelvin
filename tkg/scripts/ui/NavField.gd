@@ -10,6 +10,8 @@ const GRADE := preload("res://shaders/local_grade.gdshader")
 const PALETTE := preload("res://shaders/map_palette.gdshader")
 const KEY := preload("res://shaders/nav_key.gdshader")
 const EXT := preload("res://shaders/nav_ext.gdshader")
+## the map's own sky's slide (`PARALLAX_AT`)
+const SystemViewS := preload("res://scripts/ui/sysmap/SystemView.gd")
 ## how far in from a picture's edge what it holds fades out (px), never cut
 const EDGE_FADE := 24.0
 ## RADIANT in a cloud: the map's gas fades this little at the screens' area edges (px).
@@ -86,11 +88,19 @@ var on := false
 ## Why: docs/why/NavField.md#field-drift
 var pan := Vector2.ZERO
 const MAP_K := 0.9
-## the screen moving it now, its own pan when it took over, the field's then
+## the screen moving it now and the field's slide when it took over
 var _pan_src: Object = null
-var _pan_ref := Vector2.ZERO
 var _pan_base := Vector2.ZERO
 var _drift_off := "drift=off" in OS.get_cmdline_user_args()
+## THE WHEEL (Jon, Dec 12: "All the stars move in one direction"): the screen's own zoom
+## since it took over, each layer moving in on the focus by its depth. Why: docs/why/NavField.md#wheel-parallax
+var sky_in: float:
+	get:
+		return FieldZoom.wheel
+## that screen's view when it took over (its zoom, where its zoom's origin stood from the
+## field's centre), and the share of its camera the field takes
+var _view0 := Vector3.ZERO
+var _share := 1.0
 
 var _box: SubViewportContainer = null
 var _scene: SubViewport = null
@@ -370,32 +380,77 @@ static func screen_pan(s: Variant) -> Variant:
 	return null
 
 
+## A screen's view as the field reads it: its zoom, and where its zoom's origin (a point of
+## its world at 0) stands in the window; zoom 0 for none (LOCAL's slide is copied whole, `feed`).
+static func screen_view(s: Variant) -> Vector3:
+	if s is StarchartScreen and is_instance_valid(s) and (s as StarchartScreen)._chart != null:
+		var c: MapChart = (s as StarchartScreen)._chart
+		return Vector3(c.zoom, c.global_position.x + c.size.x * 0.5 + c.pan.x, c.global_position.y + c.size.y * 0.5 + c.pan.y)
+	if s is SystemMapScreen and is_instance_valid(s) and (s as SystemMapScreen).view != null:
+		var m := s as SystemMapScreen
+		# (none until its opening framing is set: cut to, it stood at zoom 1 a frame and took the field over there)
+		if m.flight == null:
+			return Vector3.ZERO
+		var o: Vector2 = m.call(&"_ladder_origin")
+		return Vector3(m.view.zoom, o.x, o.y)
+	return Vector3.ZERO
+
+
+## The share of a screen's camera the field takes: the chart's whole; the map's as its own
+## sky's slide (`SystemView._cam_pan`), at its zoom when it took the field over.
+static func view_share(s: Variant, zoom: float) -> float:
+	if s is SystemMapScreen:
+		return MAP_K * SystemViewS.PARALLAX_AT / maxf(zoom, 0.01)
+	return 1.0
+
+
+## Where the field's picture has its centre in the window (`sp` 0 in `field_zoom`).
+func field_centre() -> Vector2:
+	return (_box.global_position if _box != null else Vector2.ZERO) + Vector2(480.0, 270.0)
+
+
 func _drift() -> void:
 	# (a harness's `drift=off`: the field still, as before)
 	if ZoomLadder.busy() or _drift_off:
 		_pan_src = null
 		return
 	var s: Variant = Router.current
-	var q: Variant = screen_pan(s)
-	if q == null:
+	var v := screen_view(s)
+	if v.x <= 0.0:
 		_pan_src = null
 		return
+	var o := Vector2(v.y, v.z) - field_centre()
 	if _pan_src != s:
+		# (taken over where it stood: a hop has eased the wheel's zoom back to none)
 		_pan_src = s
-		_pan_ref = q
 		_pan_base = pan
+		_view0 = Vector3(v.x, o.x, o.y)
+		_share = view_share(s, v.x)
+		set_view(pan, 0.0)
 		return
-	set_pan((_pan_base + (q as Vector2) - _pan_ref).round())
+	# (the camera moved in on its zoom's focus `r` and slid `u` since, from where it is now:
+	# a pure pan slides each layer its share, a zoom keeps the point under its focus in every layer)
+	var r := v.x / _view0.x
+	var u := o / r - Vector2(_view0.y, _view0.z)
+	set_view((_pan_base + _share * u).round(), _share * (1.0 - 1.0 / r))
 
 
-## The field slid to `p` (whole game px), drawn again if it moved.
-func set_pan(p: Vector2) -> void:
-	if p == pan:
+## The field as a layer sliding `f` of the pan sees the screen point `sp` (px from
+## `field_centre`), at rest, before its zoom step: `field_zoom`'s `fzAtL`, for a harness.
+static func layer_at(sp: Vector2, f: float, p: Vector2, w: float) -> Vector2:
+	return sp * (1.0 - f * w) - p * f
+
+
+## The field slid to `p` (whole game px) and moved in `w` on the wheel, drawn again if either moved.
+func set_view(p: Vector2, w: float) -> void:
+	if p == pan and w == FieldZoom.wheel:
 		return
 	pan = p
+	FieldZoom.wheel = w
 	version += 1
 	if _far_mat != null:
 		_far_mat.set_shader_parameter("u_skyPan", pan)
+		_far_mat.set_shader_parameter("fz_in", w)
 		_redraw()
 	if _painted != null and is_instance_valid(_painted):
 		_painted.sky_pan_hold = pan

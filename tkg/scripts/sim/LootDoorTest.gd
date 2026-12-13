@@ -42,7 +42,7 @@ func _run() -> void:
 func _medium() -> void:
 	print("  [MEDIUM]")
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n := _system()
 	if not _ok("a system to stand in", n != null):
 		return
@@ -95,7 +95,7 @@ func _medium() -> void:
 func _heavy() -> void:
 	print("  [HEAVY]")
 	Rng.forced = 4242
-	Run.start_new_run(&"probate", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"orvaken", int(HullData.Weight.HEAVY))
 	var n := _system()
 	if n == null:
 		return
@@ -121,7 +121,7 @@ func _heavy() -> void:
 func _cue() -> void:
 	print("  [CUE]")
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var n := _system()
 	if n == null:
 		return

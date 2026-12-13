@@ -48,14 +48,14 @@ var _stands: Dictionary[String, Variant] = {}
 var _shadows: TextureRect = null
 
 
-## The room a set is shown in: a locked manufacturer's tarps in the Old hangar, Solari's ships on
-## the casting bed, Probate's on its Hook line, and every other open manufacturer's in Korvan's depot.
+## The room a set is shown in: a locked manufacturer's tarps in the Old hangar, Pyrath's ships on
+## the casting bed, Orvaken's on its Hook line, and every other open manufacturer's in Graevor's depot.
 static func id_for(m: StringName, open: bool) -> StringName:
 	if not open:
 		return &"old"
-	if m == &"solari" or m == &"probate":
+	if m == &"pyrath" or m == &"orvaken":
 		return m
-	return &"korvan"
+	return &"graevor"
 
 
 ## A berth's middle for the set standing now.
@@ -94,14 +94,14 @@ static func berths(widths: Dictionary) -> Dictionary[int, int]:
 static func make(room_id: StringName) -> ShipRoom:
 	var r: ShipRoom
 	match room_id:
-		&"solari":
-			r = ShipRoomSolari.new()
+		&"pyrath":
+			r = ShipRoomPyrath.new()
 		&"old":
 			r = ShipRoomOld.new()
-		&"probate":
-			r = ShipRoomProbate.new()
+		&"orvaken":
+			r = ShipRoomOrvaken.new()
 		_:
-			r = ShipRoomKorvan.new()
+			r = ShipRoomGraevor.new()
 	r.id = room_id
 	return r
 
@@ -252,7 +252,7 @@ func band_colour() -> Color:
 	return Color8(14, 16, 22)
 
 
-## How far the floor fades into the band at the frame's bottom: 1 all the way (Korvan, Solari, Old).
+## How far the floor fades into the band at the frame's bottom: 1 all the way (Graevor, Pyrath, Old).
 func fall_top() -> float:
 	return 1.0
 

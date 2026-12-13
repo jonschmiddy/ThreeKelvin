@@ -34,7 +34,7 @@ func run(tree: SceneTree) -> void:
 
 
 func _shot(tree: SceneTree, weight_name: String) -> void:
-	Run.start_new_run(&"korvan", int(WEIGHTS[weight_name]))
+	Run.start_new_run(&"graevor", int(WEIGHTS[weight_name]))
 	# `sets=N` bolts on the hull manufacturer's parts: chips appear at three, a fresh run has two.
 	for a in OS.get_cmdline_user_args():
 		if not (a as String).begins_with("sets="):
@@ -123,7 +123,7 @@ func _shot(tree: SceneTree, weight_name: String) -> void:
 	# Why: docs/why/ShipShot.md#moved-shot
 	if "moved" in OS.get_cmdline_user_args():
 		var target := Run.hull
-		Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+		Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 		for i in 6:
 			Run.place_in_hold(LootGen.roll_module(3 + i, &"", true))
 		Run.transfer_to_hull(target)

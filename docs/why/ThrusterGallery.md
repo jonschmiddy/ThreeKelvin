@@ -13,7 +13,7 @@ one he picked.
 One contact sheet per group at 1x, every ship labelled, `frames` at IDLE then
 `frames` at FULL, into out/<group>/f_####.png with layout.json (each ship's
 tile, its engines, its checks). The groups:
-  player  every Korvan hull sprite (light/medium/heavy x C/B/A/S), rigged;
+  player  every Graevor hull sprite (light/medium/heavy x C/B/A/S), rigged;
   pool    every PixelLab pool ship (art/subjects/ships, ship_*): LOCAL's
           traders and subjects;
   enemy   every enemy picture in art/sprites/enemies but the Custodian, the

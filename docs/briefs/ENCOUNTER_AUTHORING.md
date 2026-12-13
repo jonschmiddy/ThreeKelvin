@@ -83,7 +83,7 @@ Most of my first six failed on the middle two, and it took a reader to notice.
 ### A cause
 
 Why does this exist, and why is nobody here? *"Somebody seeded this approach and
-never came back to sweep it."* *"Cygnet built it, staffed it, and pulled the
+never came back to sweep it."* *"Heskard built it, staffed it, and pulled the
 staff out four years ago when the seam stopped paying. Nobody told the
 refinery."*
 
@@ -185,7 +185,7 @@ consequence the player cannot see is not a consequence.
   most of your paint."*
 - **One concrete detail per band**, carrying the tone instead of an adjective. A
   cutting head. Eleven minutes. A man in a chair. Once every ninety seconds.
-- **Institutions are polite and immovable.** Nobody shouts. The Verity service
+- **Institutions are polite and immovable.** Nobody shouts. The Elitaris service
   loop is the model: not threatening, just still running.
 - **The declining option is never punished and never blank.** *"The long way.
   Nothing happens on it, which is the point."*

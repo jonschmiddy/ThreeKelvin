@@ -34,7 +34,7 @@ func _run() -> void:
 	_tree = get_tree()
 	await _tree.process_frame
 	Rng.forced = 777
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var fights := _fight_choices()
 	print("=== the table ===")
 	_table(fights)
@@ -143,7 +143,7 @@ func _sweep(fights: Dictionary, seeds: int) -> void:
 	var by_danger := {}
 	for sd in seeds:
 		Rng.forced = 5000 + sd * 37
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			var n: MapGen.MapNode = raw
 			if n.type != MapGen.NodeType.SYSTEM or not OptionTable.ensure(n):
@@ -226,7 +226,7 @@ func _take_on_local(oid: StringName, j: int) -> StringName:
 	Router.combat = null
 	Router.current_fight = {}
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not m.cleared and m.danger >= 3:

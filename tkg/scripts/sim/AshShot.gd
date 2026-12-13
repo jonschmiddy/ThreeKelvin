@@ -42,7 +42,7 @@ func _screen(screen: String) -> SectorScreen:
 	var weight := HullData.Weight.MEDIUM
 	var seed_v := Harness.seed_arg(4242)
 	Rng.forced = seed_v
-	Run.start_new_run(&"korvan", weight)
+	Run.start_new_run(&"graevor", weight)
 	for m: MapGen.MapNode in Run.map:
 		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
 			Run.at = m.index

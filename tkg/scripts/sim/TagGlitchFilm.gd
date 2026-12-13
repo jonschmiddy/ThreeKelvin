@@ -50,7 +50,7 @@ func _run() -> void:
 	print("[film] glitch %d" % HoloTag.glitch)
 	Router.animate_in_harness = true
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	for n: MapGen.MapNode in Run.map:
 		if n.index > 0 and n.type == MapGen.NodeType.SYSTEM and not n.cleared \
 				and n.region != MapGen.Region.FAUNA:

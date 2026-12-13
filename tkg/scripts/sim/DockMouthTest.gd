@@ -32,7 +32,7 @@ func _run() -> void:
 	Rng.forced = 7
 	_bakes()
 	_hint()
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var loc := await _at_station()
 	if loc != null:
 		await _offered(loc)

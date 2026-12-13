@@ -177,7 +177,7 @@ SHE MAY STAND OVER YOUR SHIELD'S OVAL, UP OR DOWN, DRAWN ON TOP OF IT (Jon's
 ruling, Nov 18: "The shield and box can overlap if it isn't too bad. She'd be
 on top."). Before, she kept off the oval "up or not".
 
-Why it came up: Korvan's new heavy (feat/korvan-zero) draws 103 px tall in a
+Why it came up: Graevor's new heavy (feat/graevor-zero) draws 103 px tall in a
 fight, where the old one drew 87, and its oval grew from 113 to 137 px tall,
 its top from about y 143 to 122-126 with the bob. Her one clear corner in a
 heavy fight against three, top_left (y 67-131, the goal line's band above

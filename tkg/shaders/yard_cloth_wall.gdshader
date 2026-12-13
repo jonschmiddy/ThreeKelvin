@@ -51,13 +51,13 @@ void vertex() {
 		vec2 px;
 		if (part == 2) {
 			int y = id % 34;
-			px = vec2(bx[b] + (id < 34 ? 6.0 : 42.0) + floor(rs * (float(y) - top) / (33.0 - top) + 0.5), float(y));
+			px = vec2(bx[b] + (id < 34 ? 6.0 : CW - 6.0) + floor(rs * (float(y) - top) / (33.0 - top) + 0.5), float(y));
 			if (float(y) < top) {
 				px = vec2(-64.0);
 			}
 		} else {
 			int xo = id / 4;
-			float dy = (xo <= 2 || xo >= 53) ? 1.0 : 0.0;
+			float dy = (xo <= 2 || xo >= int(CW) + 5) ? 1.0 : 0.0;
 			px = vec2(bx[b] - 4.0 + rs + float(xo), 34.0 + float(id % 4) + dy);
 		}
 		bi = b;
@@ -75,7 +75,7 @@ void fragment() {
 		discard;
 	}
 	if (part == 0) {
-		ivec2 t = ivec2(clamp(int(floor(tuv.x)), 0, 47) + 48 * bi, clamp(int(floor(tuv.y)), 0, 99));
+		ivec2 t = ivec2(clamp(int(floor(tuv.x)), 0, int(CW) - 1) + int(CW) * bi, clamp(int(floor(tuv.y)), 0, int(CH) - 1));
 		if (texelFetch(atlas, t, 0).a < 0.25) {
 			discard;
 		}

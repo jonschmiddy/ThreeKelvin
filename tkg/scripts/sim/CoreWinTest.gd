@@ -152,7 +152,7 @@ func _run() -> void:
 	await _party_router_fight()
 
 	# ----------------------------------------------- the death screen's cue
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	await Harness.frames(_tree, 2)
 	Audio.music_asked = &""
 	Run.die("Hull integrity lost.")
@@ -222,7 +222,7 @@ func _custodian_growth() -> void:
 	_ok("and 400 at jumps 994, 2000, 5000 and 100000 (%s)" % str(late_got),
 		late_got.all(func(h: int) -> bool: return h == 400))
 	Rng.forced = 31337
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var fielded := {}
 	for j: int in want:
 		Run.jumps = j
@@ -290,7 +290,7 @@ func _custodian_growth() -> void:
 func _custodian_party() -> void:
 	var cust: EnemyTemplate = DB.enemies[&"custodian"]
 	Rng.forced = 31337
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_ok("a new run's lead ship count is 0, its count its own (%d, %d)" % [Run.party_jumps, Run.custodian_jumps()],
 		Run.party_jumps == 0 and Run.custodian_jumps() == Run.jumps)
 	# behind the lead: your jumps 5, the lead ship's 33
@@ -397,7 +397,7 @@ func _body_slot(sc: SectorScreen) -> EnemySlot:
 func _to_core(s: int) -> int:
 	Rng.forced = s
 	print("  [seed] %d" % s)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	# NOT AN EMPTY SHIP: parts in the hold, a few jumps and kills behind it.
 	for i in 2:
 		Run.stow(LootGen.roll_module(6))
@@ -562,7 +562,7 @@ func _log_written() -> String:
 ## A fight that is not the custodian, won: no loot step, no win screen.
 func _ordinary_fight() -> void:
 	Rng.forced = 777
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var records_before := RunHistory.load_all().size()
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
@@ -617,7 +617,7 @@ func _logs_say_what_was_made() -> void:
 	Sig.log_line.connect(hear)
 	var k := PartyScale.pay(1)
 	# a found hull scrapped: its crates
-	Run.found_hull = DB.hull_for(&"korvan", HullData.Weight.LIGHT).duplicate() as HullData
+	Run.found_hull = DB.hull_for(&"graevor", HullData.Weight.LIGHT).duplicate() as HullData
 	Run.found_scrap = {credits = 30, material = &"deck_plate"}
 	var pile0 := Run.sector_jetsam(Run.node_at()).items.size()
 	Run.scrap_found_hull()
@@ -671,7 +671,7 @@ func _logs_say_what_was_made() -> void:
 ## Why: docs/why/CoreWinTest.md#party-fight-count
 func _party_router_fight() -> void:
 	Rng.forced = 777
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM and not n.cleared:
@@ -687,9 +687,9 @@ func _party_router_fight() -> void:
 	var t := DirectTransport.new()
 	t.port = DirectTransport.DEFAULT_PORT + 19
 	t.advertise = "127.0.0.1"
-	if not _ok("(party) the game's session hosts a party", Net.host_party("Kevin", &"korvan", t) != ""):
+	if not _ok("(party) the game's session hosts a party", Net.host_party("Kevin", &"graevor", t) != ""):
 		return
-	Net.roster[777] = Net._slot(777, "Mercer", &"korvan", 1)
+	Net.roster[777] = Net._slot(777, "Mercer", &"graevor", 1)
 	Net.dive_seed = Run.galaxy_seed
 	Net._set_state(NetSession.State.DIVING)
 	_ok("(party) in the dive on its galaxy the tooltip says the party's words", CustodianBadge.party())
@@ -720,7 +720,7 @@ func _party_router_fight() -> void:
 	# A THIRD PLAYER ARRIVES: the fight open keeps its numbers, the next
 	# Custodian is built for three; the badge does not move
 	Net.leave_fight(idx)
-	Net.roster[778] = Net._slot(778, "Vela", &"korvan", 2)
+	Net.roster[778] = Net._slot(778, "Vela", &"graevor", 2)
 	Router.start_combat(DB.core_boss(), [], false, true)
 	await Harness.frames(_tree, 3)
 	var f3 := Net.fight_at(idx)

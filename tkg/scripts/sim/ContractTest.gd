@@ -7,7 +7,7 @@ extends Harness
 
 func run() -> void:
 	seed_run(31337)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 
 	_boards()
 	_fetch()
@@ -61,7 +61,7 @@ func _every_station_posts() -> void:
 	var priced := true
 	for sd in JOB_SEEDS:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		for raw in Run.map:
 			var n: MapGen.MapNode = raw
 			if n.type != MapGen.NodeType.STATION:
@@ -262,7 +262,7 @@ func _every_job_lands() -> void:
 	var count := 0
 	for sd in JOB_SEEDS:
 		Rng.forced = sd
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		var names := {}
 		for raw in Run.map:
 			var nm := MapGen.star_name(raw as MapGen.MapNode)

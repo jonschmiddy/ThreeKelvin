@@ -6,7 +6,7 @@ extends RefCounted
 func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	Rng.forced = 4242
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 
 	var view := ShipView.new()
 	tree.root.add_child(view)

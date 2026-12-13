@@ -57,7 +57,7 @@ A colour pigment-shifted toward whoever holds the station.
 ON THE TRIM, NOT ON THE WALLS -- which is the whole finding.
 
 A lerp moves each channel by a fraction of ITS OWN GAP, and out of a colour
-this dark the gaps are wildly uneven: Solari's #ed9b22 against #0d141d is 224
+this dark the gaps are wildly uneven: Pyrath's #ed9b22 against #0d141d is 224
 of red and 5 of blue. Any weight at all therefore does not tint a wall, it
 DESATURATES it -- at 0.12 the shop's wall came out #2f2d29 and at 0.06
 #1a1c1d, both neutral warm greys where the station is meant to be cold blue.

@@ -15,7 +15,7 @@ func _run() -> void:
 	var tree := get_tree()
 	await tree.process_frame
 	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(StringName(Harness.arg("manufacturer", "korvan")), int(HullData.Weight.MEDIUM))
+	Run.start_new_run(StringName(Harness.arg("manufacturer", "graevor")), int(HullData.Weight.MEDIUM))
 	var idx := -1
 	for n: MapGen.MapNode in Run.map:
 		if n.type == MapGen.NodeType.SYSTEM and not n.cleared:

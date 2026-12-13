@@ -40,7 +40,7 @@ A looted hull is a `duplicate()` of a catalogue frame with its numbers rolled
 up, so manufacturer plus weight plus GRADE names its appearance exactly.
 
 The grade is on the wire and it did not used to be. The note that stood here
-said an A-tier Korvan Frigate and a C-tier one were the same picture, and
+said an A-tier Graevor Frigate and a C-tier one were the same picture, and
 that was true right up until `DB.hull_sprite()` was keyed on the class letter
 as well as the weight — four sprites per weight, which is what finally made C
 through S something a player can see. From that commit every partner in the

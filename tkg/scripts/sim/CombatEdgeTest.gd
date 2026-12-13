@@ -24,14 +24,14 @@ func _run() -> void:
 
 func _fresh() -> Combat:
 	h.seed_run(777)
-	Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	var cb := Combat.new()
 	cb.plan(DB.enemies[&"lancer"], 1)
 	return cb
 
 
 ## A card the player cannot pay for is not playable, so it is greyed and never spent; a Spend
-## card's price is scrap since Dec 3 (it was credits, which only Probate's cards ever cost).
+## card's price is scrap since Dec 3 (it was credits, which only Orvaken's cards ever cost).
 func _scrap_card() -> void:
 	var cb := _fresh()
 	var smelt := CardData.new()
@@ -125,7 +125,7 @@ func _feedback_shared() -> void:
 
 func _two_ships() -> Combat:
 	h.seed_run(777)
-	Run.start_new_run(&"korvan", int(HullData.Weight.HEAVY))
+	Run.start_new_run(&"graevor", int(HullData.Weight.HEAVY))
 	Run.hull.dodge = 0.0
 	Run.installed.clear()
 	Run.hp = Run.max_hp()
@@ -174,7 +174,7 @@ func _drone_ends_it() -> void:
 	h._ok("and no new turn is announced (%d)" % starts[0], starts[0] == 0)
 
 
-## ANY DECK MAY FLY (Jon, Dec 12: "I think it's okay if a player undocks with no modules equipped"): a Probate light
+## ANY DECK MAY FLY (Jon, Dec 12: "I think it's okay if a player undocks with no modules equipped"): a Orvaken light
 ## dealt 4 cards for a hand of 6, with a gun (won) and without (fled), and with no cards at all (lost, and fled),
 ## each played turn by turn to its end. Why: docs/why/RunState.md#ready-to-fly
 func _short_decks() -> void:
@@ -190,12 +190,12 @@ func _short_decks() -> void:
 		ran.result == &"fled" or (ran.flee_failed and ran.result == &"dead"))
 
 
-## One fight from a Probate light fitted with `ids` (nothing else, no malfunctions), a Rustjaw Cutter at hull `foe_hp`
+## One fight from a Orvaken light fitted with `ids` (nothing else, no malfunctions), a Rustjaw Cutter at hull `foe_hp`
 ## (-1 its own), played by the gate's pilot (`Policy`); after `flee_after` turns it tries FLEE once. Checks every deal
 ## takes all there is (deck and discard left empty) and every END TURN runs the foe's turn and moves the turn on.
 func _short_fight(what: String, ids: Array, foe_hp: int, flee_after: int = -1, flee := false) -> Combat:
 	h.seed_run(777)
-	Run.start_new_run(&"probate", int(HullData.Weight.LIGHT))
+	Run.start_new_run(&"orvaken", int(HullData.Weight.LIGHT))
 	Run.installed.clear()
 	Run.dross.clear()
 	for id in ids:

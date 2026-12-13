@@ -56,7 +56,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	for s: int in SEEDS:
 		h.seed_run(s)
-		Run.start_new_run(&"korvan", int(HullData.Weight.MEDIUM))
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 		await Harness.frames(get_tree(), 6)
 		var looked := 0
 		for raw in Run.map:

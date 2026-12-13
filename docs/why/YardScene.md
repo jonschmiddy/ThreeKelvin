@@ -101,7 +101,7 @@ THE PAIR OF STANDS under a hull: their left edges in ink columns (`at`) and
 the hull's lowest row over each one's cap (`c`).
 
 EITHER SIDE OF THE HULL'S MIDDLE. They used to be picked at a flat stretch
-near each quarter, each free to wander 16% of the hull, and the medium Korvan's
+near each quarter, each free to wander 16% of the hull, and the medium Graevor's
 aft stand walked forward off its quarter to the end of its range: the pair's
 middle stood 31 px ahead of the hull's (Jon: "too high and to the left").
 Now the two caps' middles always add up to twice the hull's mass middle (to
@@ -110,7 +110,7 @@ the half pixel), and only how far apart they stand is chosen.
 ON THE BELLY OVER THE CAP, NOT NEAR IT. Each stand used to be measured over a
 window 37 px wide against a cap 23 to 35 wide, and seated on the lowest pixel
 in the window: a bump just past the cap's edge held the hull up, and the belly
-over the cap floated rows above it -- 2 on the medium Korvan, 12 on the light.
+over the cap floated rows above it -- 2 on the medium Graevor, 12 on the light.
 Now only the columns the cap is under count, and a spread is chosen where
 (in order) no floor shows between belly and cap, the two meet the hull at the
 same row, no fitted part hangs over a cap (`hang`, `YardStands.hanging`: a gun under the

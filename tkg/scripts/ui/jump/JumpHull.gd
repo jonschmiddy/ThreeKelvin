@@ -12,7 +12,12 @@ const CACHE_MAX := 4
 static var _cache: Dictionary = {}
 
 var key := ""
+## The picture: the hull's canvas grown to every part drawn off it, and where the canvas's
+## corner sits in it. Why: docs/why/JumpHull.md#parts-off-the-canvas
 var size := Vector2i.ZERO
+var off := Vector2i.ZERO
+## Every part drawn off the hull, in picture px (zero size with none).
+var parts := Rect2i()
 var image: Image = null
 var tex: ImageTexture = null
 var aux: ImageTexture = null
@@ -28,13 +33,18 @@ var _frames := 0
 var _art: ShipView = null
 
 
-## The look this bake is of: the hull, whose it is, how worn, and the canvas it draws in.
+## The look this bake is of: the hull, whose it is, how worn, the canvas it draws in, and the
+## guns on it (a refit between jumps must not fly the last bake's guns).
 static func key_for(art: ShipView) -> String:
 	var b := art._b()
 	var h := b.hull if b != null else null
-	return "%s|%s|%s|%d|%dx%d" % [h.resource_path + h.name if h != null else "", b.pilot if b != null else "",
+	var guns := PackedStringArray()
+	for p: Dictionary in (b.parts if b != null else []):
+		if int(p.get("slot", -1)) == int(ModuleData.Slot.WEAPON):
+			guns.append("%s@%d" % [p.get("id", &""), int(p.get("mount", 0))])
+	return "%s|%s|%s|%d|%dx%d|%s" % [h.resource_path + h.name if h != null else "", b.pilot if b != null else "",
 		HullWear.band_for(b.damage()) if b != null else 0, 1 if art.is_half() else 0,
-		int(art.canvas_width()), int(art.canvas_height())]
+		int(art.canvas_width()), int(art.canvas_height()), ",".join(guns)]
 
 
 ## The bake for this view, started if there is none; `poll` it each frame until ready.
@@ -54,7 +64,6 @@ static func of(art: ShipView, host: Node) -> JumpHull:
 
 func _start(host: Node) -> void:
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(_art.size)
 	_vp.transparent_bg = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_fresh = ShipView.new()
@@ -68,7 +77,30 @@ func _start(host: Node) -> void:
 	mounts.passive()
 	_fresh.add_child(mounts)
 	_fresh.depart(true)
+	var rect := drawn_rect(_fresh, mounts)
+	off = Rect2i(_fresh.hull_rect()).position - rect.position
+	size = rect.size
+	var pr := mounts.parts_rect()
+	if pr.size.x > 0.0:
+		var a := Vector2i(pr.position.floor())
+		parts = Rect2i(a - rect.position, Vector2i(pr.end.ceil()) - a)
+	_vp.size = rect.size
 	host.add_child(_vp)
+	# the picture's corner at the viewport's: the view draws where it would, the guns past its canvas too
+	_vp.canvas_transform = Transform2D(0.0, Vector2(-rect.position))
+
+
+## The hull's canvas and every part drawn off it (`MountPoints.parts_rect`), in the view's px,
+## whole pixels, with a clear one round the parts so no edge runs through a gun.
+static func drawn_rect(v: ShipView, mounts: MountPoints) -> Rect2i:
+	var r := Rect2i(v.hull_rect())
+	mounts.refresh()
+	var pr := mounts.parts_rect()
+	if pr.size.x > 0.0:
+		var a := Vector2i(pr.position.floor()) - Vector2i.ONE
+		var b := Vector2i(pr.end.ceil()) + Vector2i.ONE
+		r = r.merge(Rect2i(a, b - a))
+	return r
 
 
 ## Once the viewport has drawn, read it and bake; headless, the CPU canvas stands in.
@@ -84,19 +116,29 @@ func poll() -> bool:
 	var img: Image = null
 	if not LocalSky.headless() and _vp.get_texture() != null:
 		img = _vp.get_texture().get_image()
-	var rect := Rect2i(_fresh.hull_rect())
-	if img != null and img.get_width() >= rect.end.x and img.get_height() >= rect.end.y:
-		img = img.get_region(rect)
+	if img != null and img.get_size() == size:
 		if img.get_format() != Image.FORMAT_RGBA8:
 			img.convert(Image.FORMAT_RGBA8)
+	else:
+		img = null
 	if img == null or img.get_used_rect().size.x == 0:
-		img = _fresh.canvas().duplicate() as Image
+		img = _cpu_picture()
 	_vp.queue_free()
 	_vp = null
 	_fresh = null
 	_bake(img)
 	ready = true
 	return true
+
+
+## The CPU canvas (the hull alone, no parts) at its corner in a picture of the bake's size.
+func _cpu_picture() -> Image:
+	var cv := _fresh.canvas().duplicate() as Image
+	if cv.get_format() != Image.FORMAT_RGBA8:
+		cv.convert(Image.FORMAT_RGBA8)
+	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	img.blit_rect(cv, Rect2i(Vector2i.ZERO, cv.get_size()), off)
+	return img
 
 
 func _bake(img: Image) -> void:

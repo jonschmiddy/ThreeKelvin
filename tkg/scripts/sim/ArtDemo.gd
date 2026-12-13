@@ -16,10 +16,10 @@ func run(tree: SceneTree) -> void:
 		weight = HullData.Weight.LIGHT
 	elif "heavy" in argv:
 		weight = HullData.Weight.HEAVY
-	Run.start_new_run(&"korvan", int(weight))
+	Run.start_new_run(&"graevor", int(weight))
 	for i in HullData.TIER_NAMES.size():
 		if str(HullData.TIER_NAMES[i]).to_lower() in argv:
-			Run.hull = DB.at_tier(DB.hull_for(&"korvan", weight) as HullData, i)
+			Run.hull = DB.at_tier(DB.hull_for(&"graevor", weight) as HullData, i)
 			break
 
 	# Most cells first, as the hold packs, so a big part does not lose its mount to a small one.

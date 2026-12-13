@@ -37,7 +37,7 @@ C"). Always in the same order whatever order they are asked in -- the paint
 the yard put on, then the age on top of the paint, then the light falling on
 all of it -- and every pass steps along the ramps read off the SOURCE, so a
 pass after the paint still knows the amber the paint took away.
-`hull` is the hull's key in art/hull_grade.json ("korvan/hull_medium_a"): the
+`hull` is the hull's key in art/hull_grade.json ("graevor/hull_medium_a"): the
 markings and the lights are placed by hand there, and a hull with no entry
 gets neither.
 ```
@@ -64,7 +64,7 @@ grey in patches, never gone
 
 ## Manufacturer band
 
-Above `const BAND_FROM := {"korvan": "res://art/sprites/hulls/korvan/hull_medium_a.png"}`:
+Above `const BAND_FROM := {"graevor": "res://art/sprites/hulls/graevor/hull_medium_a.png"}`:
 
 ```text
 THE MANUFACTURER'S BAND IN ITS OWN AMBER on every weight (Jon, Oct 14: "can
@@ -118,7 +118,7 @@ so the light spills without a colour the sprite does not have. Which panes
 light is fixed by their order, never rolled.
 ```
 
-Changed Nov 16 (Jon, on the Korvan renders: "The lights going black for C is
+Changed Nov 16 (Jon, on the Graevor renders: "The lights going black for C is
 weird"): every grade keeps its window glow and its running lights, C included.
 A C still shows its grade in the wear, the faded band, the trimmed kit and the
 missing beacon and markers; its windows never go dark.
@@ -149,7 +149,7 @@ A surface marker strobes: a short flash every 1.2-1.6 s on its own beat, a
 white one twice. The masthead beacon swells and fades once a second and a
 half. A window is steady, but now and then dips for a moment, as if someone
 crossed in front of it. Nav lights are steady, as a ship's are. A pulsing
-pane (Solari's bar strips: Jon, "softly pulsate... BACK to front") swells
+pane (Pyrath's bar strips: Jon, "softly pulsate... BACK to front") swells
 and eases in turn, aft to fore by its order, one wave every 2.4 s.
 ```
 
@@ -205,8 +205,8 @@ Above `static var own_held := true`:
 
 ```text
 Jon, Dec 9: "lags a TON when loading a new manufacturer the first time". A
-Solari hull is the dearest bake (1.0 to 1.8 s on the main thread), nearly all
-of it the heat and patina passes (`HullScars.scar`, `SolariScars`). On Solari
+Pyrath hull is the dearest bake (1.0 to 1.8 s on the main thread), nearly all
+of it the heat and patina passes (`HullScars.scar`, `PyrathScars`). On Pyrath
 a chosen idea is the whole of the wear: paint and age are skipped, and the
 kit and the scars read no seed. So everything up to the marks is the same in
 every run and is kept for the session, keyed by hull, grade, idea, looks and
@@ -218,9 +218,9 @@ checks the kept picture equals a fresh one, byte for byte.
 
 ## Painted light
 
-Solari's Nov 20 hulls carry their light painted in: the furnace's glow disc, the line
+Pyrath's Nov 20 hulls carry their light painted in: the furnace's glow disc, the line
 of light from the furnace to the brass end cap, the cab windows and the cap's lens
-(tk-scratch/hulls2/solari/zero/final/README.md has the artist's boxes). Every warm,
+(tk-scratch/hulls2/pyrath/zero/final/README.md has the artist's boxes). Every warm,
 saturated colour is on the accent ramp, so wear and the C primer would have stepped the
 furnace's oranges toward grey and the scars would have patched over the line. `lit` in a
 hull's placements (discs, lines as their core's top row, boxes) is put back from the
@@ -228,46 +228,46 @@ source after the paint, wear, scars and marks, so a C's furnace still burns as d
 and `HullScars._Mask` keeps scars off it. The live light over it is a separate design
 (Jon, Nov 20: "the circle grate is a FURNACE").
 
-## Solari ramps
+## Pyrath ramps
 
-Korvan's ramps split a hull into greys and a warm accent (its amber). Solari's Nov 20
+Graevor's ramps split a hull into greys and a warm accent (its amber). Pyrath's Nov 20
 hulls are warm everywhere: brass, bronze, rust and the orange band are all saturated and
-warm, so Korvan's rule put the whole hull on the accent ramp, and a C's wear stepped the
-brass ring to rust red and its panels into the furnace's near-white. For Solari the brass
+warm, so Graevor's rule put the whole hull on the accent ramp, and a C's wear stepped the
+brass ring to rust red and its panels into the furnace's near-white. For Pyrath the brass
 and bronze are the "grey" ramp (grime and panels step along it), only the deep orange
 paint (saturation 0.75 and up, hue at or under 0.065) is the accent, and the furnace's hot
 colours (value over 0.85, or over 0.78 and saturated) are on neither ramp, so nothing
 steps into them or out of them.
 
-## Probate ramps
+## Orvaken ramps
 
-Probate's Nov 29 hulls are three dead ships welded together: faded red paint, bronze and rust,
-steel grey and off-white, with weld beads glowing orange where the pieces meet. Korvan's rule
+Orvaken's Nov 29 hulls are three dead ships welded together: faded red paint, bronze and rust,
+steel grey and off-white, with weld beads glowing orange where the pieces meet. Graevor's rule
 put the red, the bronze, the rust and the welds all on the one accent ramp, so a C's wear would
 have stepped the bronze into red paint and the welds into rust; and one grey ramp holding both
-the steel and the bronze, sorted by lightness, steps a white panel's grime into tan. So Probate
-has three ramps: the faded red paint is the accent (worn to grey at C, as Korvan's amber is),
+the steel and the bronze, sorted by lightness, steps a white panel's grime into tan. So Orvaken
+has three ramps: the faded red paint is the accent (worn to grey at C, as Graevor's amber is),
 the bronze and rust are a ramp of their own (`_Ramps.warm`, what `HullScars.rust` draws its rust
 from), and the steel, white and outlines are the grey. The weld glow (warm, saturated, bright)
-and the medium's teal cockpit glass are on no ramp, and `art/tools/probate_hulls.py` writes both
+and the medium's teal cockpit glass are on no ramp, and `art/tools/orvaken_hulls.py` writes both
 as `lit` boxes, so they come back as drawn after every pass and no scar lands on them (a
 junker's torn plate took the medium's windshield for a panel and blacked it out). The S grade
-is the drawing as made, as Solari's is (Jon: build down from the full ship): no speck wipe, no
+is the drawing as made, as Pyrath's is (Jon: build down from the full ship): no speck wipe, no
 trim. Its greys hold blue-grey steel, off-white and the cockpit's teal side by side at every
 lightness, so a step along one sorted ramp changed a plate's hue (Jon, Nov 29: a C's grey plates
 bleached to blue-white with teal flecks): the teal is on no ramp, and each grey steps within its
-own family, steel with the true greys, off-white with the true greys, a true grey among its own. Probate wears Korvan's junker scars (`HullGrade.DRAMA`), which suit a salvage yard.
+own family, steel with the true greys, off-white with the true greys, a true grey among its own. Orvaken wears Graevor's junker scars (`HullGrade.DRAMA`), which suit a salvage yard.
 The hulls are re-made by re-running the tool: the heavy's front (the magnet) was
 still changing on Nov 29, so nothing is tuned to its pixels; the final one (Nov 29, later) moved the whole ship 30 px aft.
 
 ## No dither fills
 
-Jon, Nov 20, on Solari's wear sheet: "There is some weird dithering happening that's kinda
-weird." An ordered dither used as a fill reads as a screen pattern, not as wear. Solari's
-wear dropped it (`docs/why/SolariScars.md#all-three-and-no-dither`), and Korvan's four
+Jon, Nov 20, on Pyrath's wear sheet: "There is some weird dithering happening that's kinda
+weird." An ordered dither used as a fill reads as a screen pattern, not as wear. Pyrath's
+wear dropped it (`docs/why/PyrathScars.md#all-three-and-no-dither`), and Graevor's four
 followed: the soot's band edges (`HullScars._soot`), the scorch's outer ring
 (`HullScars._scorch`), the band's chipping at B (`_paint`) and the registry's fade at B
 (`_marks`). Each now cuts a smooth noise (`clump`) at the same threshold the dither did: the
 same share of the area is worn, in solid clumps a few pixels across with ragged edges.
 `clump` stretches the soft noise towards an even spread, so a threshold covers about the
-area a per-pixel roll would. Solari's bakes are pixel-identical (none of the four runs there).
+area a per-pixel roll would. Pyrath's bakes are pixel-identical (none of the four runs there).

@@ -5,9 +5,9 @@ extends RefCounted
 ## the room shows its source, over the whole hall's seven banners (frame px; z toward you, the wall at -8).
 ## Why: docs/why/YardBanner.md#light
 
-## Korvan's ceiling cone lamps (its top tubes' centres), just in front of the gantry.
+## Graevor's ceiling cone lamps (its top tubes' centres), just in front of the gantry.
 const TOP_TUBES: Array[int] = [22, 102, 180, 263, 352, 401, 451, 503, 560, 615, 675, 734, 800, 860, 919]
-## Solari's furnace rings in the wall behind every tap, and each one's flicker phase.
+## Pyrath's furnace rings in the wall behind every tap, and each one's flicker phase.
 const TAP_Y: Array[int] = [101, 102, 100, 101, 101, 101]
 const TAP_FIRE: Array[float] = [3.9, 0.0, 1.7, 2.9, 0.8, 2.3]
 ## The Old hangar's one sodium lamp.
@@ -76,13 +76,13 @@ static func _dir(d: Vector3, col: Vector3, pw: float, wrap: float) -> Light:
 static func room(id: StringName) -> Room:
 	var r := Room.new()
 	match id:
-		&"solari":
+		&"pyrath":
 			r.target = 0.72
 			r.shadow = 0.2
 			r.amb = Vector3(0.26, 0.20, 0.16)
 			r.contact = true
-			for i in ShipRoomSolariCycle.TAPS.size():
-				var L := _pt(Vector3(ShipRoomSolariCycle.TAPS[i], TAP_Y[i], -16),
+			for i in ShipRoomPyrathCycle.TAPS.size():
+				var L := _pt(Vector3(ShipRoomPyrathCycle.TAPS[i], TAP_Y[i], -16),
 					Vector3(1.0, 0.6, 0.28) if i % 2 else Vector3(1.0, 0.58, 0.26), 1.6, 70, 0.5)
 				L.trans = 0.1
 				L.rim = 2.4
@@ -140,7 +140,7 @@ static func light_at(r: Room, w: Vector3, n: Vector3, v: float, lv := PackedFloa
 ## A banner's rig (its chains and rod, left edge `bx`) in the light at its rod, exposed and stepped in tenths: the
 ## lights steady, or at their levels `lv` this frame. Why: docs/why/YardBanner.md#rig-light
 static func rig_at(r: Room, bx: float, lv := PackedFloat32Array()) -> Vector3:
-	var rl := light_at(r, Vector3(bx + 24, ROD_Y, 0), Vector3(0, -0.6, 0.8), 0.0, lv) * r.expo
+	var rl := light_at(r, Vector3(bx + YardBanner.BW / 2.0, ROD_Y, 0), Vector3(0, -0.6, 0.8), 0.0, lv) * r.expo
 	return Vector3(_tenth(rl.x), _tenth(rl.y), _tenth(rl.z))
 
 
@@ -149,7 +149,7 @@ static func rig_at(r: Room, bx: float, lv := PackedFloat32Array()) -> Vector3:
 static func fit(r: Room, bxs: Array) -> void:
 	var best := 0.0
 	for bx: int in bxs:
-		var l := light_at(r, Vector3(bx + 24, CT + r.tp, 0), Vector3(0, 0, 1), r.tp)
+		var l := light_at(r, Vector3(bx + YardBanner.BW / 2.0, CT + r.tp, 0), Vector3(0, 0, 1), r.tp)
 		best = maxf(best, 0.3 * l.x + 0.59 * l.y + 0.11 * l.z)
 	r.expo = r.target / best
 	var max_a := 0.0
@@ -161,7 +161,7 @@ static func fit(r: Room, bxs: Array) -> void:
 		var pa := 0.0
 		for L in r.lights:
 			if L.shadow:
-				var dd := Vector3(L.p.x - bx - 24, L.p.y - CT - 50, L.p.z).length()
+				var dd := Vector3(L.p.x - bx - YardBanner.BW / 2.0, L.p.y - CT - 50, L.p.z).length()
 				var a := 1.0 / (1.0 + pow(dd / L.reach, 2.0)) * L.pw
 				if a > pa:
 					pa = a
