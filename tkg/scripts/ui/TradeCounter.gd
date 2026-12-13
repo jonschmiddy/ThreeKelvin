@@ -50,11 +50,10 @@ var _over: HoldItem = null
 var _why: String = ""
 
 ## A tag over the till while you carry something it takes: DROP TO BUY or DROP TO SELL (Jon, Dec 12).
+## Its words and the price under it are twice the game's letters, in a 1 px frame.
 ## Why: docs/why/TradeCounter.md#till-cue
-## Its magnification, 2 or 3 times the game's tag, and whether the whole tag is scaled or only its
-## words, padding and arrow: `-- tillsize=2|3|2w|3w` until Jon picks one.
-static var tag_k := int(_size_arg().left(1))
-static var tag_whole := _size_arg().ends_with("w")
+const TILL_K := 2
+const TILL_FS := UITheme.FS_SMALL * TILL_K
 ## Kept this far inside the room's edge, where the screen's curve starts to bend it.
 const TAG_MARGIN := 8.0
 ## The tag's alpha while the carried plate is over it, so it never muddies the thing in your hand.
@@ -65,13 +64,6 @@ var _armed_at := 0.0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-
-
-static func _size_arg() -> String:
-	for a in OS.get_cmdline_user_args():
-		if a in ["tillsize=2", "tillsize=3", "tillsize=2w", "tillsize=3w"]:
-			return a.substr(9)
-	return "2"
 
 
 ## Static and public so screens quote the same number; a price belongs to the place.
@@ -277,17 +269,7 @@ func _draw() -> void:
 		draw_rect(win, EDGE, false, 1.0)
 		draw_rect(Rect2(win.position.x, win.position.y, win.size.x, 1.0),
 			Color(SHADE, 0.7))
-		var f := UITheme.pixel_font()
-		var text := "- - -"
-		var ink := Color(EDGE, 0.55)
-		if carrying:
-			text = "%d CR" % offer(_over, side) if ok else _why
-			ink = LIVE if ok else UITheme.LEAVE
-		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			UITheme.FS_SMALL).x
-		draw_string(f, Vector2(win.position.x + (win.size.x - tw) * 0.5,
-			win.position.y + 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			UITheme.FS_SMALL, ink)
+		_screen(win, carrying, ok, Color(EDGE, 0.55))
 
 	# Keypad or scale pan is all that says which way the money goes; on the face, not the top.
 	# Why: docs/why/TradeCounter.md#drawn-counter
@@ -334,19 +316,22 @@ func _draw_art(w: float, dy: float, carrying: bool, ok: bool) -> void:
 	# below the desk top. The art is drawn to it, not the other way round.
 	var bw := minf(aw - 40.0, 132.0)
 	var win := Rect2(ax + (aw - bw) * 0.5, dy + TOP_H + 8.0, bw, 22.0)
-	var f := UITheme.pixel_font()
-	var text := "- - -"
-	var ink := Color(0.44, 0.83, 0.88, 0.45)
-	if carrying:
-		text = "%d CR" % offer(_over, side) if ok else _why
-		ink = LIVE if ok else UITheme.LEAVE
-	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		UITheme.FS_SMALL).x
-	draw_string(f, Vector2(win.position.x + (win.size.x - tw) * 0.5,
-		win.position.y + 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		UITheme.FS_SMALL, ink)
+	_screen(win, carrying, ok, Color(0.44, 0.83, 0.88, 0.45))
 	if carrying:
 		_edge(self, Rect2(ax, dy, aw, DESK_H), LIVE if ok else UITheme.LEAVE)
+
+
+## A drawn counter's screen: "- - -" small while idle; held over, the price or the refusal on the
+## readout, at the tag's size, over the window (it outgrows the window's 132 x 22).
+func _screen(win: Rect2, carrying: bool, ok: bool, idle: Color) -> void:
+	if carrying:
+		var text := quote_text()
+		_readout(self, quote_rect(text, win.get_center()), text, LIVE if ok else UITheme.LEAVE)
+		return
+	var f := UITheme.pixel_font()
+	var tw := f.get_string_size("- - -", HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
+	draw_string(f, Vector2(win.position.x + (win.size.x - tw) * 0.5, win.position.y + 15.0), "- - -",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL, idle)
 
 
 ## While something is held over it: the price on a small screen, edge green for yes, red for no.
@@ -354,18 +339,45 @@ func _paint_quote(c: CanvasItem, at: Vector2) -> void:
 	_paint_cue(c, at)
 	if _over == null:
 		return
-	var ok := _why == ""
-	var ink := LIVE if ok else UITheme.LEAVE
-	var f := UITheme.pixel_font()
-	var text := "%d CR" % offer(_over, side) if ok else _why
-	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
-	var box := Rect2(at + Vector2(floorf((size.x - tw) * 0.5) - 6.0, floorf(size.y * 0.55) - 11.0),
-		Vector2(tw + 12.0, 22.0))
+	var ink := LIVE if _why == "" else UITheme.LEAVE
+	var r := quote_box()
+	_readout(c, Rect2(at + r.position, r.size), quote_text(), ink)
+	_edge(c, Rect2(at, size), ink)
+
+
+## What the readout says for the thing held over the desk: its price, or why not.
+func quote_text() -> String:
+	return "%d CR" % offer(_over, side) if _why == "" else _why
+
+
+## Where the readout stands over a fitted till: its middle 55% of the way down, clear of the tag.
+func quote_box() -> Rect2:
+	return quote_rect(quote_text(), Vector2(size.x * 0.5, floorf(size.y * 0.55)))
+
+
+## The readout for `text`, in this till's own pixels: twice the old 22 px screen's letters and
+## padding, centred on `centre`, slid inside the room as the tag is.
+func quote_rect(text: String, centre: Vector2) -> Rect2:
+	var tw := UITheme.pixel_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TILL_FS).x
+	var sz := Vector2(ceilf(tw) + 12.0 * TILL_K, 22.0 * TILL_K)
+	var bound := room_rect().grow(-TAG_MARGIN)
+	var p := (centre - sz * 0.5).floor()
+	p.x = clampf(p.x, bound.position.x, maxf(bound.position.x, bound.end.x - sz.x))
+	p.y = clampf(p.y, bound.position.y, maxf(bound.position.y, bound.end.y - sz.y))
+	return Rect2(p, sz)
+
+
+## The readout drawn: a dark screen, a 1 px edge, the words at the tag's letter size.
+static func _readout(c: CanvasItem, box: Rect2, text: String, ink: Color) -> void:
 	c.draw_rect(box, GLASS)
 	c.draw_rect(box, EDGE, false, 1.0)
-	c.draw_string(f, box.position + Vector2(6.0, 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		UITheme.FS_SMALL, ink)
-	_edge(c, Rect2(at, size), ink)
+	c.draw_string(UITheme.pixel_font(), box.position + Vector2(6.0, 15.0) * TILL_K, text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, TILL_FS, ink)
+
+
+## The room this till stands in, in its own pixels: its parent's rect.
+func room_rect() -> Rect2:
+	return Rect2(-position, get_parent_control().size if get_parent_control() != null else size)
 
 
 ## The tag hung over the till with its arrow down at it, kept inside the room.
@@ -378,26 +390,16 @@ func _paint_cue(c: CanvasItem, at: Vector2) -> void:
 	var point := 1 if r.end.y <= 0.0 else -1
 	var a := TAG_UNDER if r.intersects(carried_rect()) else 1.0
 	var age := minf(GameClock.now() - _armed_at, HoloTag.OPEN)
-	if not tag_whole:
-		HoloTag.draw_tag(c, Rect2(at + r.position, r.size), ls, a, point, age, tag_k)
-		return
-	# The whole tag drawn at 1x and magnified: every line of it tag_k pixels thick.
-	c.draw_set_transform(at + r.position, 0.0, Vector2(tag_k, tag_k))
-	HoloTag.draw_tag(c, Rect2(Vector2.ZERO, r.size / float(tag_k)), ls, a, point, age)
-	c.draw_set_transform_matrix(Transform2D.IDENTITY)
+	HoloTag.draw_tag(c, Rect2(at + r.position, r.size), ls, a, point, age, TILL_K)
 
 
 ## Where the tag stands, in this till's own pixels: centred over it with the arrow's gap, slid
 ## inside the room (`TAG_MARGIN` in), under the till only if the room has no space above it.
 func tag_rect() -> Rect2:
-	var ls := [[cue_words(), UITheme.ICE]]
-	var k := tag_k
-	var box := HoloTag.measure(ls, k) if not tag_whole else HoloTag.measure(ls) * float(k)
-	var room := Rect2(-position, get_parent_control().size if get_parent_control() != null else size)
-	var bound := room.grow(-TAG_MARGIN)
-	var about := Rect2(Vector2.ZERO, size).grow_individual(0.0, float(HoloTag.GAP * (k - 1)), 0.0,
-		float(HoloTag.GAP * (k - 1)))
-	return Rect2(HoloTag.place(box, about, bound), box)
+	var box := HoloTag.measure([[cue_words(), UITheme.ICE]], TILL_K)
+	var gap := float(HoloTag.GAP * (TILL_K - 1))
+	var about := Rect2(Vector2.ZERO, size).grow_individual(0.0, gap, 0.0, gap)
+	return Rect2(HoloTag.place(box, about, room_rect().grow(-TAG_MARGIN)), box)
 
 
 ## The carried plate, in this till's own pixels; empty when nothing is carried.

@@ -224,7 +224,8 @@ Above `## A tag over the till while you carry something it takes`:
 Jon, Dec 12: "When clicking and dragging an item in the promenade or exchange, the till should
 be highlighted? OR should give a hint about where to drag that thing so the user doesn't have to
 guess." He saw two takes on film, a breathing lit edge and a tag, and picked the tag: "Till hint:
-B, make it twice or 3x as big, though."
+B, make it twice or 3x as big, though." Then, from 2x, 3x and the whole tag magnified side by side:
+"2X thin frame. The price should also be the same size. AKA the amount you gain or pay."
 
 THE TAG. The moment a thing this till will take is picked up anywhere in the room, `HoloTag`'s box
 (the game's one tooltip look) hangs over the till with its arrow down at it and says what a drop
@@ -232,16 +233,24 @@ does: DROP TO BUY at the Promenade's till, DROP TO SELL at the Exchange's counte
 tag's scan wipe and never wears thin: its age is held at `HoloTag.OPEN`, so the glitch that comes
 after `HoloTag.D_AFTER` never starts while you carry something. The hover edge is as it was.
 
-TWICE OR THREE TIMES TODAY'S TAG, IN WHOLE PIXELS. `HoloTag.measure` and `draw_tag` take `k`, which
-sets the words at `FS_SMALL * k` and multiplies the padding, line height and arrow by it, the ring
-and scanlines staying one pixel; or the whole 1x tag is drawn magnified (`draw_set_transform`), so
-every line of it is k pixels. Silkscreen's pixel is an eighth of its em, so only multiples of 8 stay
-crisp: 16 and 24. `FS_PLACE`'s 26 is not one (it renders runs of 1, 3, 4 and 7 pixels where 24's
-are 3, 6 and 9), so the 3x tag uses 24. `-- tillsize=2|3|2w|3w` picks until Jon has; 2 is the default.
+TWICE THE GAME'S LETTERS, IN A THIN FRAME (`TILL_K`). `HoloTag.measure` and `draw_tag` take `k`,
+which sets the words at `FS_SMALL * k` and multiplies the padding, line height and arrow by it; the
+ring, glow and scanlines stay one pixel, the game's own tag frame. Silkscreen's pixel is an eighth of
+its em, so only multiples of 8 stay crisp: 16 here. (`FS_PLACE`'s 26 is not one: it renders runs of
+1, 3, 4 and 7 pixels where 24's are 3, 6 and 9.) Magnifying the whole tag, so its ring is 2 px, was
+filmed and not picked.
 
-WHERE IT STANDS. Centred over the till, `GAP * k` clear, slid inside the room `TAG_MARGIN` from its
+THE PRICE IS THE SAME SIZE (`TILL_FS`). What a drop pays or costs, or why not (NEED 30 MORE, WILL NOT
+BUY, NO ROOM), is on the readout (`quote_rect`): today's 22 px screen at twice its letters and
+padding, 44 px tall, with the same one-pixel edge, so yes and no read at one size. Its width follows
+its words: the longest, NEED 9999 MORE, is 182 px, wider than the art's 132 x 22 screen, which is why
+a fitted till's readout stands over the till's front (55% down, as it always did) rather than inside
+the art's screen, and a drawn counter's covers its window while something is held over it; idle, the
+window keeps its small "- - -". The readout is slid inside the room by the tag's margin.
+
+WHERE IT STANDS. Centred over the till, `GAP * TILL_K` clear, slid inside the room `TAG_MARGIN` from its
 edge (where the screen's curve starts to bend it), and under the till only when the room has no
-space above it (`HoloTag.place`). The till's price and labels are all inside its own rect, so the
+space above it (`HoloTag.place`). The readout and the till's labels are inside the till's rect, so the
 tag never covers them. The carried plate is drawn over the tag, see-through; while it overlaps the
 tag the tag drops to `TAG_UNDER`, so it never muddies the thing in your hand.
 
