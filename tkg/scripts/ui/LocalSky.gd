@@ -569,12 +569,14 @@ func _build() -> void:
 			sm.set_shader_parameter("half_pal", true)
 			sm.set_shader_parameter("cell", 2)
 			sm.set_shader_parameter("painted", painted and not one)
+			OneStyle.clean_sun(sn)
 	for sn: Node2D in [star, star2]:
 		if sn == null:
 			continue
 		_set_deep(sn, "cell", 2)
 		_set_deep(sn, "px_scale", 2.0)
-		if painted and not one:
+		# (ONE: SIMPLIFIED's suns, but the core's hole keeps PAINTED's: `OneStyle.md#the-core`)
+		if painted and not (one and sn is SunViewS):
 			_set_deep(sn, "painted", true)
 		if radiant:
 			_set_deep(sn, "radiant", true)

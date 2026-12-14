@@ -64,6 +64,13 @@ The sun keeps its own disc and glow. On the map the sky keeps SIMPLIFIED's small
 The map's stars are the field's (`NavField`), a field-only LOCAL sky drawn ONE. The chart's galaxy
 keeps PAINTED's star sprites, a dot or a plus at most.
 
+SIMPLIFIED's own suns are not all clean: `SunView` rolls a look for each, and its glare (ordinary suns),
+blinding and flicker (blue suns) looks draw eight diffraction spikes and faint wheeling rays, long straight
+lines out of the disc (the sweep, Dec 14: seed 4242's system 1, a twin, at LOCAL and on the map). Jon's
+"no straight lines" is about exactly that, so in ONE a sun in the sky has its spikes and rays at 0
+(`OneStyle.clean_sun`, LOCAL's and the map's suns); the rest of its look (shimmer, flicker, corona, dust)
+stays, and the panel's portraits keep theirs.
+
 ## Light
 
 Jon, Dec 14, on round 1 ("This is honestly perfect") picked four light ideas for round 2, built three
@@ -119,6 +126,15 @@ each edge PAINTED's checker, so the bands are crescents along the sunward limb, 
 RADIANT light it. PAINTED's palette and its bands' colours are kept. The map's small worlds keep
 their cap (it reads as a highlight there), and the Exchange window's world is baked on the CPU
 (`SpaceBackdrop`), so neither changes; nor does PAINTED.
+
+## The core
+
+The core's black hole (`CoreLegacy`) stands where a sun would, so it was swept up with the suns when ONE
+gave them back SIMPLIFIED's drawing: at LOCAL and on the map its `painted` was turned off, and it drew
+SIMPLIFIED's hole, a smooth blurred shadow edge in PAINTED's banded gas, while the chart drew PAINTED's
+(the sweep, Dec 14: seed 4242's system 324). Jon wanted clean suns, with no rays and no halos; the hole is
+not a sun, and his pick for it (C's hole, Oct 5) is the same shape in every style. So in ONE only the
+`SunView`s take SIMPLIFIED's drawing, and the hole keeps PAINTED's, as the chart's does.
 
 ## Band edge
 

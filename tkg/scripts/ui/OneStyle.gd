@@ -77,9 +77,11 @@ static func dress_map(v) -> void:
 	# (the map's own cloud, over its paint, lit by its sun and as billows: `cut_map` keeps its sun)
 	if v._neb_mat != null:
 		v._pt["one"] = light_after(v._pt.rect, v.star_light(), true, false, true, (v._pt.svp as SubViewport).get_texture())
+	# (SIMPLIFIED's suns; the core's hole keeps PAINTED's. Why: docs/why/OneStyle.md#the-core)
 	for sn: Variant in [v.star, v.star2]:
-		if sn != null:
+		if sn is SunViewS:
 			deep(sn, "painted", false)
+			clean_sun(sn)
 	for w: Node in v._views.values():
 		deep(w, "radiant", true)
 	var look: Dictionary = v.GLOW_LOOK.merged(v.GLOW_GIANT, true) if v.layout.star == SystemLayout.StarKind.RED else v.GLOW_LOOK
@@ -87,6 +89,19 @@ static func dress_map(v) -> void:
 	RadiantGlow.glow_mat(v._glow).set_shader_parameter("light", Vector2(v.CX, v.CY) / Vector2(960, 540))
 	if v.layout.star == SystemLayout.StarKind.CORE:
 		RadiantGlow.glow_mat(v._glow).set_shader_parameter("rays", v.GLOW_CORE_RAYS)
+
+
+## A sun in the sky (LOCAL's, the map's) with no straight lines out of it: SIMPLIFIED's `SunView` rolls
+## diffraction spikes and rays for its glare, blinding and flicker looks, which Jon cut (Dec 13: the stars
+## "don't have straight lines coming out of them"). The panel's portraits keep theirs.
+## Why: docs/why/OneStyle.md#stars
+static func clean_sun(sn: Node) -> void:
+	if not on() or not (sn is SunViewS):
+		return
+	var m: Variant = sn.get("_mat")
+	if m is ShaderMaterial:
+		(m as ShaderMaterial).set_shader_parameter("spikes", 0.0)
+		(m as ShaderMaterial).set_shader_parameter("rays", 0.0)
 
 
 ## The map's glow cut round its suns each frame (the sun at `o`, canvas px), its sun's light on its
