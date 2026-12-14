@@ -106,7 +106,8 @@ the one LOCAL runs over its far sky before the sun and worlds (`WindowSky`):
 - PAINTED is B's band memory and paint (`SectorPainted.state_mat` / `paint_mat`) over the window's
   sky layer, one block a room pixel: the void set in B's sky, the stars in B's three families
   with their pluses and four-point stars, and on a clear sky the galaxy's band in two navies, its
-  middle the window's and its size as on LOCAL's screen.
+  middle the window's and its size as on LOCAL's screen. In a cloud the cloud takes the band's
+  place, as on LOCAL (`#painted-cloud`).
 - RADIANT is the one light (`sky_repaint`): the core where LOCAL puts it (3000 px from the star,
   toward the galaxy's middle), the key centred on the window, the void the window's own. Its
   world is baked lit as RADIANT lights LOCAL's worlds (`#radiant`).
@@ -120,14 +121,14 @@ into or out of RADIANT bakes it again in its own light.
 
 What each shows, measured Dec 13 on seed 7's Exchanges (960 x 540 stills against SIMPLIFIED):
 PAINTED changes 6,200 to 14,800 pixels a window, the navy void, B's star colours and, in a calm
-sky, the band. RADIANT's pass alone changes 6 to 23: a window holds ten to twenty one-pixel stars
+sky, the band; in a cloud its gas, 6,300 to 11,600. RADIANT's pass alone changes 6 to 23: a window holds ten to twenty one-pixel stars
 and no gas, so it only makes those stars paler and brighter. Its lit world is what shows, 2,500 to
 3,700 pixels. `RadiantGlow`, RADIANT's other half at LOCAL, was tried on the window too (5,737
 pixels, unseen at 4x) and left out. SIMPLIFIED is pixel-equal to the sky before.
 
 Cost (RTX 3070, timed one draw at a time): the window is drawn once per room or style change and
 never again, so nothing is paid a frame. That one draw is 0.07 ms on the GPU in SIMPLIFIED, 0.3
-in RADIANT and 0.55 in PAINTED (three viewports). Making PAINTED's pass is 3.6 ms on the CPU, 8.7
+in RADIANT and 0.55 in PAINTED (three viewports; a cloud's costs are under `#painted-cloud`). Making PAINTED's pass is 3.6 ms on the CPU, 8.7
 the first time in a session, nearly all of it its two room-sized viewports; RADIANT's 0.4, but a
 change into RADIANT bakes the world again in the click (40 to 79 ms; out of it 33 to 58). Ahead
 of a ride (`load_plate_ahead`) the pass is a step of its own once the bake is in, like the shop's
@@ -148,7 +149,8 @@ together. B, LOCAL's far field of stars behind the glass, was not picked and is 
 - C, behind A: the cloud the station sits in, as LOCAL draws it in RADIANT (`sky_nebula`, its
   field baked by `SkyBake.field` as LOCAL bakes it, over six frames), lit from the window's star
   with LOCAL's rest values, the one light over it. Shown once its field is in; none outside a
-  cloud. About 7% of stations sit in one (79 of 1,135 over 30 galaxies; 28 of 30 galaxies have
+  cloud (a station is never a core or a pulsar). PAINTED now draws the same cloud on its own
+  ramps (`#painted-cloud`); SIMPLIFIED draws none. About 7% of stations sit in one (79 of 1,135 over 30 galaxies; 28 of 30 galaxies have
   one). Of 68 over seeds 1 to 30: 26 in a remnant, 15 dark, 12 reflection, 9 emission, 6 planetary.
 
 C's field waits a frame after the window is made (`_bake_cloud`), so a style change into RADIANT
@@ -165,6 +167,35 @@ at settlements), the world never hides. Its shaded ground keeps 10 to 43 points 
 255) over the gas beside it, against 26 to 48 over the clear sky. The reflection cloud comes
 closest, blue gas by blue-grey ground, and eats the haze dithered round the world's limb; the
 emission cloud's maroon stays apart from the night's blue-grey.
+
+## Painted cloud
+
+Above `static func _cloud(vp: SubViewport, n: MapGen.MapNode, sun: Vector2, drawn: Callable,`:
+
+In PAINTED a station inside a cloud showed the clear sky's window without its band: 9 pixels
+changed by more than 6 against SIMPLIFIED at seed 7's emission settlement, against 6,200 to
+14,800 at clear stations. B's band memory draws the galaxy's band only in a clear sky
+(`sector_b_state`'s `calm`), because on LOCAL the cloud's gas takes its place; the window had no
+gas. Jon picked the fix, Dec 13: PAINTED's window paints the cloud as PAINTED's LOCAL does.
+
+So the cloud goes into the far picture the band memory reads, over the stars, as LOCAL's does:
+`sky_nebula` on B's ramps for the cloud's kind (`SectorPainted.paint_cloud`), its blocks held
+(`blk_flow`), and in an emission or reflection cloud its sheets of domed masses (`bake_puffs`),
+after the field is baked as LOCAL bakes it, a frame later, as RADIANT's is. It is placed from the
+window's star with LOCAL's rest values, as RADIANT's is. `SectorPainted.sky_of` hands
+`paint_cloud` the cloud's material; it held the cloud's look, a Dictionary, which nothing read
+as a material until now. LOCAL's play tone (`local_grade`), which lifts the lower screen toward
+a mid-tone under the fight, is not run in the window, so a cloud's dark parts stay darker there
+than on LOCAL's lower half.
+
+Measured Dec 13 (2x stills against main): 6,300 to 11,600 pixels a window at seed 7's emission,
+remnant, reflection and dark clouds and at seed 10's and seed 6's; 0 at seed 7's five clear
+stations, and 0 in SIMPLIFIED and RADIANT at all eleven. Cost on the RTX 3070 at seed 7's emission
+settlement: the click into PAINTED 4.9 to 5.3 ms on the CPU (4.2 without the cloud), 29 ms more
+for the session's first `sky_nebula` material, which LOCAL in the same cloud has already made.
+The cloud is in 9 frames (150 to 200 ms) later, one of those frames 27 to 34 ms (RADIANT's 20 to
+24), and the window is drawn once more: 1.76 ms on the GPU against 1.01 without the cloud, timed
+every frame, though it is drawn only then.
 
 ## Dust
 

@@ -40,7 +40,7 @@ static func dress(vp: SubViewport, front: SpaceBackdrop, n: MapGen.MapNode, styl
 	back.layer = SpaceBackdrop.Layer.SKY
 	back.size = Vector2(vp.size)
 	if style == &"painted":
-		_painted(vp, back, n, seen, front.sun_at(), out)
+		_painted(vp, back, n, seen, front.sun_at(), out, drawn)
 	else:
 		_radiant(vp, back, n, seen, front.sun_at(), out, drawn)
 	back.setup(n)
@@ -63,9 +63,9 @@ static func undress(made: Pass) -> void:
 
 
 ## PAINTED: B's band memory and paint (`SectorPainted`), one block a room pixel, the band and its
-## middle on the window's. Its memory is reset every draw, as nothing in the window moves.
+## middle on the window's, or in a cloud its gas. Its memory is reset every draw, as nothing moves.
 static func _painted(vp: SubViewport, back: SpaceBackdrop, n: MapGen.MapNode, seen: Rect2,
-		sun: Vector2, out: Pass) -> void:
+		sun: Vector2, out: Pass, drawn: Callable) -> void:
 	var size := Vector2i(vp.size)
 	var blocks := Vector2(size)
 	var v := SectorPaintedS.sky_of(n)
@@ -76,6 +76,10 @@ static func _painted(vp: SubViewport, back: SpaceBackdrop, n: MapGen.MapNode, se
 	var svp := _vp(size)
 	tvp.add_child(svp)
 	svp.add_child(back)
+	# (the cloud over the stars in the far picture, as LOCAL's: the band memory bands it)
+	var cloud := _cloud(vp, n, sun, drawn, v)
+	if cloud != null:
+		svp.add_child(cloud)
 	var low := DisplaySettings.graphics_low
 	var ms := SectorPaintedS.state_mat(v, T, svp.get_texture())
 	ms.set_shader_parameter("blocks", blocks)
@@ -109,6 +113,7 @@ static func _radiant(vp: SubViewport, back: SpaceBackdrop, n: MapGen.MapNode, se
 	out.nodes.append(back)
 	var cloud := _cloud(vp, n, sun, drawn)
 	if cloud != null:
+		vp.add_child(cloud)
 		out.nodes.append(cloud)
 	var copy := BackBufferCopy.new()
 	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
@@ -129,43 +134,47 @@ static func _radiant(vp: SubViewport, back: SpaceBackdrop, n: MapGen.MapNode, se
 	out.nodes.append_array([copy, rp])
 
 
-## The cloud the system sits in, as LOCAL draws it in RADIANT (`sky_nebula`, its field baked as LOCAL
-## bakes it), lit from the window's star at LOCAL's rest. None outside a cloud (a station is never a
-## core or a pulsar, whose gas LOCAL draws anyway).
-static func _cloud(vp: SubViewport, n: MapGen.MapNode, sun: Vector2, drawn: Callable) -> ColorRect:
+## The cloud the station sits in, as LOCAL draws it in RADIANT, or on B's ramps given PAINTED's sky `v`
+## (`SectorPainted.sky_of`), for the caller to place. Why: docs/why/ExchangeScene.md#painted-cloud
+static func _cloud(vp: SubViewport, n: MapGen.MapNode, sun: Vector2, drawn: Callable,
+		v: Variant = null) -> ColorRect:
 	var lay := SystemLayout.of(n)
 	var kind: String = LocalSky.KIND_NAMES[lay.star]
 	var look := SkyBakeS.look_for(n, kind)
 	if not look.has("neb"):
 		return null
-	var m := ShaderMaterial.new()
+	var painted := v != null
+	var m: ShaderMaterial = v._neb_mat if painted else ShaderMaterial.new()
 	m.shader = LocalSky.NEB_SKY
 	var sd := float(n.index % 97) * 0.731 + 3.0
 	var ex: float = {NebulaField.Kind.REFLECTION: 0.8, NebulaField.Kind.EMISSION: 0.88}.get(int(look.neb), 1.0)
 	var edge := lay.edge + 20.0
-	var at := {"kind": int(look.neb), "shape": int(look.shape), "hue": look.hue, "sd": sd, "radiant": true,
-		"exposure": ex * 0.86, "cc_em": LocalSky.CC, "star_light": LocalSky.far_defaults(n).star_light,
+	var at := {"kind": int(look.neb), "shape": int(look.shape), "hue": look.hue, "sd": sd, "radiant": not painted,
+		"exposure": ex * (1.0 if painted else 0.86), "cc_em": LocalSky.CC, "star_light": LocalSky.far_defaults(n).star_light,
 		"bubble_r": 0.8 * edge * LocalSky.SPAN / maxf(edge, 120.0), "off": sun - LocalSky.CC,
 		"time": 0.0, "low": LocalSky.gfx_low(), "star_at": sun, "zoom": 1.0, "lzoom": 1.0, "home_zoom": 1.0,
 		"lscale": 1.35, "breath": 1.0, "hole_r": 116.0 * float(LocalSky.SUN_K.get(kind, 0.6))}
 	for k: String in at:
 		m.set_shader_parameter(k, at[k])
+	if painted:
+		m.set_shader_parameter("blk_flow", true)
+		SectorPaintedS.paint_cloud(v)
 	var r := _rect(Vector2(960, 540))
 	r.material = m
 	r.visible = false
-	vp.add_child(r)
-	_bake_cloud(r, int(look.neb), int(look.shape), sd, drawn)
+	_bake_cloud(r, vp, int(look.neb), int(look.shape), sd, drawn, v)
 	return r
 
 
 ## A frame later, so a style change's click holds only the world's bake: the cloud's field
-## (`SkyBake.field`, a few frames), then the cloud shown and the window drawn.
-static func _bake_cloud(r: ColorRect, neb: int, shape: int, sd: float, drawn: Callable) -> void:
+## (`SkyBake.field`, a few frames) and in PAINTED its sheets (`bake_puffs`), then the window drawn.
+static func _bake_cloud(r: ColorRect, vp: SubViewport, neb: int, shape: int, sd: float, drawn: Callable,
+		v: Variant) -> void:
 	await RenderingServer.frame_post_draw
-	if not is_instance_valid(r) or r.get_parent() == null:
+	if not is_instance_valid(r) or r.get_parent() == null or not is_instance_valid(vp):
 		return
 	var bake := SkyBakeS.new()
-	var host: Node = r.get_parent().get_parent() if r.get_parent().get_parent() != null else r.get_parent()
+	var host: Node = vp.get_parent() if vp.get_parent() != null else vp
 	await bake.field(host, neb, shape, sd, LocalSky.CC)
 	if not is_instance_valid(r) or bake.field0 == null:
 		return
@@ -175,6 +184,10 @@ static func _bake_cloud(r: ColorRect, neb: int, shape: int, sd: float, drawn: Ca
 	m.set_shader_parameter("t2", bake.field2)
 	m.set_shader_parameter("ftex", Vector2(SkyBakeS.FIELD_W, SkyBakeS.FIELD_H))
 	m.set_shader_parameter("fmb", float(SkyBakeS.FIELD_MB))
+	if v != null:
+		await SectorPaintedS.bake_puffs(v, bake.field0, host)
+		if not is_instance_valid(r):
+			return
 	r.visible = true
 	if drawn.is_valid():
 		drawn.call()
