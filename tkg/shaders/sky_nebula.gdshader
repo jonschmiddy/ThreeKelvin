@@ -290,7 +290,8 @@ vec2 flow_vel(vec2 P) {
 // crossfade keeps its contrast (two half-weighted reads would blur to the mean)
 // PAINTED: a layer's drift in whole blocks (sky px), to and fro
 vec2 blk_drift(float speed, float period, float ph0) {
-	if (low || time <= 0.0) return vec2(0.0);
+	// (ONE's round 4 drift takes and the drift held carry the gas themselves, `one_map`)
+	if (low || time <= 0.0 || one_drift_take != 0) return vec2(0.0);
 	vec2 dir = normalize(vec2(0.55, -0.16));
 	float n = round(6.0 * speed * sin(TAU * time / (period * 5.0) + ph0));
 	return vec2(round(dir.x * n), round(dir.y * n)) * 2.0;
@@ -299,7 +300,7 @@ vec4 flowed(sampler2D T, vec2 P, float speed, float period, float ph0, bool keep
 	if (low || time <= 0.0) return texture(T, fuv(P));
 	if (blk_flow) {
 		// (the bake's margin is 48 blocks: the furthest any layer goes is 7)
-		return texture(T, fuv(P - blk_drift(speed, period, ph0)));
+		return texture(T, fuv(P - blk_drift(speed, period, ph0) - oneLayer(speed, P)));
 	}
 	vec3 ph = kitFlowPhase(time + ph0, period);
 	vec2 v = flow_vel(P) * speed;
@@ -509,6 +510,7 @@ vec3 p_ramp(int g, float lv) {
 // a sheet of B's form at sky point P: (height / 2 cell, normal xy, detail)
 vec4 p_sheet(int k, vec2 P) {
 	vec2 d = k == 0 ? blk_drift(0.30, 40.0, 0.0) : (k == 1 ? blk_drift(0.55, 30.0, 1.3) : (k == 2 ? blk_drift(0.95, 22.0, 2.6) : blk_drift(0.65, 24.0, 0.0)));
+	d += oneLayer(k == 0 ? 0.30 : (k == 1 ? 0.55 : (k == 2 ? 0.95 : 0.65)), P);
 	ivec2 t = ivec2(floor((P - d + fmb * 2.0) * 0.5));
 	t = clamp(t, ivec2(0), ivec2(ftex) - 1);
 	return texelFetch(p_sheets, ivec2(t.x, t.y + k * int(ftex.y)), 0);
@@ -521,14 +523,15 @@ bool p_pat(vec2 P, float c) {
 }
 // (`dL`: light px from the sun, for its light; `dB`: from the bubble's centre,
 // for the cavity and the hot zone -- the same with one sun, `bubble_at`)
-vec4 paint_cloud(vec3 c0, float alpha, vec3 Lev, vec2 sp, vec2 toSun, vec4 G, float Js, float tau, float dL, float dB) {
+// (`shade`: ONE's soft world shadow, steps down the ramp, `oneShade`; 0 everywhere else)
+vec4 paint_cloud(vec3 c0, float alpha, vec3 Lev, vec2 sp, vec2 toSun, vec4 G, float Js, float tau, float dL, float dB, float shade) {
 	// the shells and the strands (planetary, remnant) keep their own drawing, for
 	// the band memory to band; an event's light half again as strong, so it reads
 	// a band or two up
 	Lev += p_puffs ? vec3(0.0) : oneNovaLev(sp, c0, Lev);
 	if (!p_puffs) {
 		vec3 c = vec3(1.0) - (vec3(1.0) - c0) * exp(-Lev * expo * 1.8);
-		return vec4(c, alpha);
+		return vec4(c * (1.0 - 0.45 * shade), alpha);
 	}
 	// THE RAMP AND THE PLACE ON IT the cloud's own colour gives
 	vec3 lab = p_oklab(c0);
@@ -677,7 +680,7 @@ vec4 paint_cloud(vec3 c0, float alpha, vec3 Lev, vec2 sp, vec2 toSun, vec4 G, fl
 	else if (p_puffs && !low) {
 		vec3 n;
 		float dens;
-		vec2 P = sp - blk_drift(0.65, 24.0, 0.0);
+		vec2 P = sp - blk_drift(0.65, 24.0, 0.0) - oneLayer(0.65, sp);
 		float hgt = p_puff(P, n, dens);
 		vec3 L3 = normalize(vec3(toSun * 0.85, 0.55));
 		// (dark wine is dust only where the cloud has dust: elsewhere it is thin gas)
@@ -714,6 +717,7 @@ vec4 paint_cloud(vec3 c0, float alpha, vec3 Lev, vec2 sp, vec2 toSun, vec4 G, fl
 	float el = dot(Lev, vec3(0.299, 0.587, 0.114));
 	stp += round(clamp(el * 3.0, 0.0, 3.0));
 	stp += solid ? oneNovaStep(sp) : 0.0;
+	stp -= shade;
 	vec3 col = p_ramp(g, lv + stp);
 	if (p_ev >= 0 && el > 0.45) col = p_ramp(p_ev, (el - 0.45) * 4.0);
 	// (B's form: no sheet here is no gas -- SIMPLIFIED's thin strands are not drawn)
@@ -1530,7 +1534,7 @@ void fragment() {
 		// (two suns: the cavity and the hot zone round the pair's balance point, as
 		// SIMPLIFIED's bubble is; one sun, round the sun)
 		float dB = bubble_at.x < -9000.0 ? lt.dL : length((b - bubble_at) * vec2(1.0, 1.15)) / lt.LZ;
-		COLOR = paint_cloud(c, clamp((1.0 - trans) * strength, 0.0, 0.97), L + Hev * 2.0, sp, toSun, G, Js, (kind <= 1) ? dtau : (kind == 4 ? 1.0 : 0.0), lt.dL, dB);
+		COLOR = paint_cloud(c, clamp((1.0 - trans) * strength, 0.0, 0.97), L + Hev * 2.0, sp, toSun, G, Js, (kind <= 1) ? dtau : (kind == 4 ? 1.0 : 0.0), lt.dL, dB, oneShade(b));
 	} else {
 		c = vec3(1.0) - (vec3(1.0) - c) * exp(-L * expo);
 		COLOR = vec4(c, clamp((1.0 - trans) * strength, 0.0, 0.97));

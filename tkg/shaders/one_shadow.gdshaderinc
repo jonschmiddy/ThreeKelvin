@@ -9,6 +9,9 @@ uniform bool sh_on = false;
 uniform vec4 sh_pl[16];
 uniform vec2 sh_dir[16];
 uniform int sh_n = 0;
+// round 4's take (`OneShadow`, `onemove=shadow:N`): 3 a soft shade on the plane, a fifth of the light
+// off by the world and fading smoothly along and across; anything else the four steps
+uniform int sh_take = 0;
 
 // How dark a caster's shadow is `s` along and `w` across (any unit), for a caster
 // `r` wide whose shadow runs `len`: a band as wide as the world, fading along its
@@ -17,6 +20,9 @@ uniform int sh_n = 0;
 float sh_shape(float s, float w, float r, float len, float bay) {
 	if (s <= 0.0 || s >= len || r <= 0.0 || w >= r) {
 		return 0.0;
+	}
+	if (sh_take == 3) {
+		return 0.2 * (1.0 - smoothstep(0.35 * len, len, s)) * (1.0 - smoothstep(0.55 * r, r, w));
 	}
 	float q = (1.0 - s / len) * 4.0;
 	float lv = floor(q + (bay - 0.5) * 0.5 + 0.5);

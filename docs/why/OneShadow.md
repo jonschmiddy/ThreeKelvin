@@ -76,3 +76,18 @@ shadowed pixel is drawn as the night side is, with a hard edge, and the ring's t
 let light through (its own profile decides). Where a world's shadow lands on its moon or its rings, they glow a dim copper in two steps, lit
 by sunlight its air bends into its shadow, as Earth's shadow reddens the Moon. Not taken: the night
 alone, and an umbra with a checkered penumbra.
+
+## Round 4
+
+Jon, Dec 14, on round 3's film of n172's map wheeled in: "This is kinda weird. IDK." Three takes behind
+a harness's `onemove=shadow:N` (`OneMotion.move`), and `shadow:0` for none at all (the old shadows stay
+off), since he may drop it:
+
+- **shadow 1, short**: today's band and four steps, gone within three of the world's widths as drawn
+  (6 drawn radii), on the gas and the plane.
+- **shadow 2, the plane only**: the grid and the orbits fade in each world's strip as today; the gas is
+  untouched (no gas pass).
+- **shadow 3, soft**: the gas a step down its own ramp, set in the cloud's own pass before the band
+  memory (`oneShade` in `sky_nebula`), fading smoothly along its length and at its sides, so the band
+  memory cuts its edge along the gas's own shading and there is no straight edge. Only in a cloud (a
+  clear sky's far clouds have no such pass); the plane fades softly too, a fifth of its light at most.

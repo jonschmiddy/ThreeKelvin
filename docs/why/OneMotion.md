@@ -59,3 +59,48 @@ steps up their own ramp; a shell or a remnant's strands, which keep their own dr
 proportion to the gas there, so the bright gas brightens most and the empty sky not at all. The star
 keeps its plus but loses its spikes and its tinted glow patch. The light outlasts the star (`_Nova`
 lets its event go at 6.8 s), so `OneMotion` keeps the last one for 20 s.
+
+## Round 4
+
+Jon, Dec 14, on round 3's films: the drift "could be smoother and swirlier? The gasses are moving as a
+single unit right now"; the map's supernova "I don't know what is happening here. The gas ripping is
+weird"; the chart's "could be brighter and more smooth". Three takes of each, behind a harness's
+`onemove=drift:N,nova:N,shadow:N` (`OneMotion.move`, N 1 to 3, ONE only; the shadows are
+`OneShadow.md#round-4`). With no switch ONE draws as before.
+
+What made the gas move as one, found first (seed 4242, system 170, frames 1/30 s apart):
+
+- The drift's poses: two a second, every block of the cloud moved on the same frame (50,000 to 70,000
+  of the 960 x 540 picture's pixels), and nothing between.
+- B's own block drift (`blk_drift`): each of the cloud's layers slides to and fro a whole block at a
+  time on the gas's own clock, so every few seconds one whole layer stepped a block on one frame.
+- The supernova's light in half-second steps, on its own clock, so with the drift something jumped
+  about every quarter second.
+- The weather: round 3's films ran the map's weather on its own dice and the real clock, so an event
+  could light or change the gas in one film and not another. The round 4 films turn it off.
+
+Under any drift take the clock is the frame's own (a pose a frame) and B's own block drift is off; a
+take moves the cloud in whole blocks, and each block steps when its own offset crosses a block, so the
+steps spread across the cloud. `drift:0` holds the cloud still (today's pose at one clock, B's drift
+off), to film the light alone.
+
+- **drift 1, eddies**: a stream function's curl at two scales (50 and 24 px), each wandering round its
+  own loop, so each patch turns on its own and none bunches or thins, over a slower slide along the
+  current (48 px to and fro).
+- **drift 2, depth layers**: each layer of the cloud slides on its own (B's far, mid and near sheets; a
+  shell's far gas, body and veil): the far ones slow and one way, the near faster and another, so gas
+  slides past gas; a slow ripple in each keeps a layer from stepping all at once. In a remnant the
+  strands are one layer, so less of it shows than in a cloud of sheets.
+- **drift 3, swirls**: the gas turning round the sun's place and the two thickest places in view
+  (`SkyBake.field_img0`), the inner gas faster, winding into a spiral and back over minutes.
+
+Each stays inside the bake's margin: its offset and B's (off under the takes) under 46 blocks.
+
+- **nova 1**: today's bands, on the frame's clock, a band brighter at the top and reaching further.
+- **nova 2, one wash**: all the gas near it brightens together and fades by 12 s; the light is a fraction
+  of a step, so the band memory (the map) or the ramp (the chart) cuts it along the gas's own shading
+  and its edge follows the gas, not a circle.
+- **nova 3, a ring**: a ring of light running out through the gas (a light echo), lit only where the ring
+  is, dimming as it goes.
+
+On the chart every take is brighter than today's (a band more at its height).
