@@ -304,6 +304,7 @@ static func repaint_lights(rp: ColorRect, core: Vector2, play: Vector2, calm: Ve
 	m.set_shader_parameter("core_at", core)
 	m.set_shader_parameter("play", play)
 	m.set_shader_parameter("calm", calm)
+	OneStyle.field_lights(rp, calm)
 
 
 ## The harness's: RADIANT's one light on or off (today's sky) on every repaint up now.

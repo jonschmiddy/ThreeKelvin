@@ -353,6 +353,7 @@ static func paint_world(v, node: Node) -> void:
 	_deep(node, "p_amb", lk[0])
 	_deep(node, "p_out", lk[1])
 	_deep(node, "p_bounce", lk[2])
+	OneStyle.dress_world(v, node)
 
 
 static func _deep(n: Node, key: String, value: Variant) -> void:

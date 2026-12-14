@@ -326,6 +326,7 @@ func setup(n: MapGen.MapNode) -> void:
 		if one:
 			# (ONE: the one light over the paint, as RADIANT's is over its palette cut; its void B's)
 			FieldZoom.one_void(deep_mat, Color(SectorPaintedS.SKY[0]))
+			OneStyle.dress_local(self, FieldZoom.repaint_of(deep_mat))
 
 
 ## Where the field's clouds and galaxies go in this sky: over its palette cut, or
@@ -1104,6 +1105,7 @@ func _cut_suns() -> void:
 		var r := float(layout.star_r if i == 0 else layout.star2_r) * star_k_of(-1 if i == 0 else SystemLayout.STAR_B) * _zl(Z_STAR)
 		cut[i] = Vector3(sn.position.x, sn.position.y, r * OneStyle.SUN_CUT)
 	RadiantGlow.cut_suns(_glow, cut[0], cut[1])
+	OneStyle.sun_to(FieldZoom.repaint_of(deep_mat), Vector2(cut[0].x, cut[0].y) / 2.0, cut[0].z / OneStyle.SUN_CUT / 2.0)
 
 
 ## RADIANT's one light (`FieldZoom.one_light`) from the core, off past the star the way the system lies
