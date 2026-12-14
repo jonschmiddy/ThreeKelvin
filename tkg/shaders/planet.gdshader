@@ -140,6 +140,10 @@ uniform float lift = 0.0;
 uniform vec3 p_amb = vec3(0.07, 0.10, 0.19);
 uniform vec3 p_out = vec3(0.02, 0.03, 0.05);
 uniform vec3 p_bounce = vec3(0.07, 0.10, 0.19);
+// ONE'S SUNSET LINE (`OneStyle`, `-- onetake=sunset:N`, round 2 takes; 0 off): a warm band where the
+// painted day meets the night. 1 a line a block wide, 2 that in dithered steps either side, 3 that and a
+// warm glow in the air at the limb. Why: docs/why/OneStyle.md#round-2-light-takes
+uniform int one_sunset = 0;
 // THE MEMORY (see the top): 0 none; 1 this pass works it out; 2 drawn from it.
 // A block a pixel, `mem_n` a side, the world's middle `mem_half` in. Each
 // pixel: R its eased value, G its lit value when its shade was last set (both
@@ -264,6 +268,20 @@ vec3 p_ext(int ramp, int c) {
 	if (c == 2) return p_mix(rampc(ramp, 1), p_amb, 0.34);
 	if (c >= 7) return p_mix(rampc(ramp, 5), p_srgb(star_tint) * 0.9 + 0.1, 0.3);
 	return rampc(ramp, c - 2);
+}
+// the sunset's colour: the star's light pushed warm, brightest channel 1 (sRGB)
+vec3 dusk_c() {
+	vec3 w = star_tint * vec3(1.0, 0.5, 0.22);
+	return p_srgb(w / max(w.r, max(w.g, w.b)));
+}
+// a painted block at `t` blocks from the terminator (lit side up) made the sunset's
+vec3 one_dusk(vec3 col, int ramp, float t, float x, float y) {
+	bool chk = p_chk(x, y);
+	if (t >= -0.5 && t < 0.5) return p_mix(p_ext(ramp, 4), dusk_c(), 0.62);
+	if (one_sunset == 1) return col;
+	if (t >= 0.5 && t < 2.0) return chk ? p_mix(p_ext(ramp, 4), dusk_c(), 0.32) : p_ext(ramp, 4);
+	if (t < -0.5 && t >= -2.0) return chk ? p_mix(p_ext(ramp, 2), dusk_c(), 0.42) : col;
+	return col;
 }
 
 // ---------------------------------------------------------------- the surface
@@ -612,6 +630,11 @@ vec4 paint(vec2 uv) {
 				float lit = max(0.0, (dot(nn, L.xy) + 0.35) / 1.35);
 				float fwd = max(0.0, -L.z);
 				acc += atm * (0.12 + 0.75 * lit + 1.4 * fwd) * pow(1.0 - h, 1.6) * (thick ? 1.0 : 0.8) * k_light;
+				if (one_sunset == 3) {
+					// (ONE: the sunset's glow in the air where the terminator meets the limb)
+					float dl = dot(vec3(nn, 0.0), L) - 0.1;
+					acc += dusk_c() * 0.9 * exp(-dl * dl / 0.012) * pow(1.0 - h, 1.3) * k_light;
+				}
 			}
 		} else if (has_atm && d2 < pow(1.0 + (thick ? 4.5 : 1.6) / r, 2.0)) {
 			float lit = max(0.0, (dot(nn, L.xy) + 0.45) / 1.45), hgt = (dd - r) / (thick ? 4.5 : 1.6);
@@ -809,6 +832,7 @@ vec4 paint(vec2 uv) {
 			else if (outD && lamS > 0.35 && r > 6.0) col = p_ext(ramp, 7);
 			else if (out2 && lamS < 0.0 && r > 9.0) col = p_bounce;
 			else col = p_ext(ramp, ci);
+			if (one_sunset > 0 && r > 4.5 && col != p_out) col = one_dusk(col, ramp, (lamS - 0.1) / tw, x, y);
 		}
 		if (radiant && !painted && !unlit && !(has_emit && !cloud)) {
 			// RADIANT: the ground's colour as an albedo (linear), lit
@@ -839,6 +863,10 @@ vec4 paint(vec2 uv) {
 		if (radiant && has_atm) {
 			float rim = pow(1.0 - nz, 2.0), ls = max(0.0, (dot(nv, L) + 0.4) / 1.4);
 			acc += rim * (ls * (thick ? 1.1 : 0.75) + max(0.0, -L.z) * 1.5) * atm * k_light;
+			if (one_sunset == 3) {
+				float dl = dot(nv, L) - 0.1;
+				acc += rim * dusk_c() * 1.1 * exp(-dl * dl / 0.012) * k_light;
+			}
 		} else if (has_atm) { float rim = pow(1.0 - nz, 2.2), ls = max(0.0, (dot(nv, L) + 0.3) / 1.3); if (rim * ls > 0.02) acc += rim * ls * (thick ? 0.9 : 0.55) * atm; }
 		// the jungle's veins of light
 		if (gv > 0.03) acc += gv * 2.4 * vec3(0.25, 1.0, 0.85);
