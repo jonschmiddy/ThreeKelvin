@@ -1614,15 +1614,8 @@ Cand scene(Px P, vec2 v, vec2 vb, ivec2 sblk, bool lensed, float tk) {
 	EwS += EcS * warmT;
 	Ec *= (1.0 - 0.5 * warmT) * (1.0 + 0.6 * terrS.y * (1.0 - smoothstep(0.0, 0.5, warmD)));
 	EcS *= 1.0 - 0.5 * warmT;
-	// (the near side's dust lane across the core, `solidLane`: the disc passing in front
-	// of the bulge's lower half, broken by the gas)
-	if (u_solid && !ellip) {
-		float ln = kitLum(solidLane(v));
-		Ew *= ln;
-		EwS *= ln;
-		Ec *= ln;
-		EcS *= ln;
-	}
+	// (no near-side lane across the core, `solidLane`: on B's steps it cut a navy gap under
+	// the bulge. Why: docs/why/ChartPainted.md#no-lane-across-the-core)
 
 	float Ep = 0.0;
 	// (inside a remnant's shell its floor, emptier and shaded under its wall, `bubbleAt`)
