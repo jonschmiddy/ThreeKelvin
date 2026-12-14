@@ -129,8 +129,9 @@ vec3 sun_glow(ivec2 ip, vec3 c) {
 	if (g <= 0.0) {
 		return c;
 	}
-	// (added light: the sky round the sun brighter, any gas there brighter still)
-	return clamp(c + sun_hue() * k * g + (c - void_c) * g * 1.2 * k / 0.11, 0.0, 1.0);
+	// (added light in the sun's colour; the gas or band under it a little brighter too, never so much
+	// that the glow reads as the band's blue on one side and the sun's on the other)
+	return clamp(c + sun_hue() * k * g + (c - void_c) * g * 0.4, 0.0, 1.0);
 }
 
 // RADIANT's light a block round p (its billows' broad shapes)
