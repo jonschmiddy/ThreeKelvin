@@ -329,6 +329,93 @@ func _gas() -> void:
 		inside.index if inside != null else -1, bad], inside != null and bad.is_empty())
 
 
+## No dust over the window's world, and nowhere else left out: every pixel of the view inside the
+## world's disc, past the frame and counter, leaves out its mote; no other pixel does, at every level.
+## Why: docs/why/ExchangeScene.md#dust
+func _dust(systems: int) -> void:
+	var bad := {"shown": [], "hidden": [], "mask": []}
+	var discs := 0
+	var fronts := 0
+	for dev in [0, 1, 2, 3, 4]:
+		for i in systems:
+			var n: MapGen.MapNode = Run.map[i]
+			var keep := [n.type, n.development]
+			n.type = MapGen.NodeType.STATION
+			n.development = dev
+			var ex := ExchangeScene.new()
+			ex.room = ExchangeScene.exchange_room_for(dev, i)
+			ex.sky_node = n
+			ex.hold_size = ExchangeScene.VIEW_SIZES[i % 3]
+			ex._load_view_mask()
+			ex._ensure_sky()
+			var sky := ex._sky
+			var img := sky._body_img
+			var mask := ex._view_img
+			var k := i % 3
+			if mask == null:
+				bad.mask.append("%d/%d" % [dev, i])
+			elif img != null:
+				var o := sky._body_origin(sky._body_box)
+				var at := o + sky._body_off
+				# (the sphere's middle in view pixels: `_lit_world`'s, a fine pixel a view pixel)
+				var c := o + Vector2((sky._body_box.x - 1.0) * 0.5, sky._disc_top + sky._disc_r + (sky._body_px - 1) * 0.5)
+				var box := Rect2(at, Vector2(img.get_size())).grow(4.0).intersection(Rect2(Vector2.ZERO, ShopScene.PANEL))
+				var shown := 0
+				var hidden := 0
+				var inside := 0
+				var front := 0
+				for y in range(int(box.position.y), int(box.end.y)):
+					for x in range(int(box.position.x), int(box.end.x)):
+						var p := Vector2(x, y)
+						var q := Vector2i(p - at)
+						var world := q.x >= 0 and q.y >= 0 and q.x < img.get_width() and q.y < img.get_height() \
+							and img.get_pixelv(q).a > 0.0
+						var hid := ex._mote_hidden(p)
+						var view: bool = mask.get_pixel(x, y)[k] > 0.5
+						if p.distance_to(c) < sky._disc_r - 1.0:
+							inside += 1 if view else 0
+							shown += 1 if view and not hid else 0
+							front += 1 if not view and _glass(ex, p) else 0
+						if hid and not (world and view):
+							hidden += 1
+				discs += 1 if inside > 0 else 0
+				fronts += 1 if front > 0 else 0
+				if shown > 0:
+					bad.shown.append("%d/%d (%d of %d)" % [dev, i, shown, inside])
+				if hidden > 0:
+					bad.hidden.append("%d/%d (%d)" % [dev, i, hidden])
+			ex.free()
+			n.type = keep[0]
+			n.development = keep[1]
+	h._ok("dust: every Exchange room carries its view mask (missing: %s)" % [bad.mask], bad.mask.is_empty())
+	h._ok("dust: no mote on the world's disc through the glass, %d windows with one (shown: %s)" % [discs, bad.shown],
+		bad.shown.is_empty() and discs > 0)
+	h._ok("dust: no mote left out off the world, off the glass or on what stands in front of it, %d windows with something there (left out: %s)" % [fronts, bad.hidden],
+		bad.hidden.is_empty() and fronts > 0)
+
+
+## Whether room pixel `p` is in an opening's hole, whatever stands in front of it.
+func _glass(ex: ExchangeScene, p: Vector2) -> bool:
+	for o in ex.room.get("openings", []):
+		var d: Dictionary = o
+		var r := Rect2(float(d.x), float(d.y), float(d.w), float(d.h))
+		if not r.has_point(p):
+			continue
+		if String(d.type) != "open":
+			return true
+		var runs: Array = d.runs if d.has("runs") else StationRoom._hole_runs(StringName(d.skin))
+		for run in runs:
+			var rx := float(run[1])
+			var ry := float(run[0])
+			if bool(d.get("fx", false)):
+				rx = r.size.x - rx - float(run[2])
+			if bool(d.get("fy", false)):
+				ry = r.size.y - ry - 1.0
+			if int(p.y - r.position.y) == int(ry) and p.x - r.position.x >= rx and p.x - r.position.x < rx + float(run[2]):
+				return true
+	return false
+
+
 func _run() -> void:
 	h.seed_run(7)
 	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
@@ -342,6 +429,7 @@ func _run() -> void:
 	var was: StringName = DisplaySettings.render_style
 	_gas()
 	DisplaySettings.render_style = was
+	_dust(mini(systems, 8))
 	# Wall time, printed and not asserted: the bake rides ahead in slices (`RoomsAhead`).
 	var fine: Array = times.map(func(v: Vector2) -> float: return v.x / 1000.0)
 	var coarse: Array = times.map(func(v: Vector2) -> float: return v.y / 1000.0)

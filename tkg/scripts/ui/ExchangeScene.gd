@@ -22,6 +22,8 @@ var hold_size := "l"
 var sky_node: MapGen.MapNode = null
 
 var _view_tex: ImageTexture = null
+## `_view_tex`'s pixels, for the dust (`sees_view`).
+var _view_img: Image = null
 var _sky_vp: SubViewport = null
 var _sky: SpaceBackdrop = null
 var _sky_for: MapGen.MapNode = null
@@ -89,10 +91,12 @@ func _load_view_mask() -> void:
 		return
 	_view_of = ""
 	_view_tex = null
+	_view_img = null
 	if vf != "" and FileAccess.file_exists(ROOMS_DIR + vf):
 		var img := Image.new()
 		if img.load_png_from_buffer(FileAccess.get_file_as_bytes(ROOMS_DIR + vf)) == OK:
 			_view_tex = ImageTexture.create_from_image(img)
+			_view_img = img
 			_view_of = vf
 		else:
 			push_warning("exchange: could not read %s" % vf)
@@ -315,6 +319,22 @@ func _render_sky() -> void:
 		for v in _sky_pass.vps:
 			v.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_sky_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## No dust over the window's world: lit by the room, a mote there read as a star on the planet
+## (Jon, Dec 13). Why: docs/why/ExchangeScene.md#dust
+func _mote_hidden(at: Vector2) -> bool:
+	return _sky != null and sees_view(at) and _sky.world_at(at - _bd_pos)
+
+
+## Whether room pixel `p` shows the view, past all the room stands in front of it with this hold.
+func sees_view(p: Vector2) -> bool:
+	var k := VIEW_SIZES.find(hold_size)
+	var q := Vector2i(p.floor())
+	if _view_img == null or k < 0 or q.x < 0 or q.y < 0 \
+			or q.x >= _view_img.get_width() or q.y >= _view_img.get_height():
+		return false
+	return _view_img.get_pixelv(q)[k] > 0.5
 
 
 ## The only sky anyone sees here, round every opening's hole: its world is baked there at one room

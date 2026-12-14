@@ -803,6 +803,11 @@ func _frame_light() -> void:
 		_glow_node.queue_redraw()
 
 
+## Whether the dust mote at room pixel `at` is left out: none here (the Exchange leaves out its world's).
+func _mote_hidden(_at: Vector2) -> bool:
+	return false
+
+
 ## The light at one light-map cell, before it touches the art: what the dust
 ## is lit by (`LR`, `LG`, `LB` in the bench).
 func _light_at(gx: int, gy: int) -> Vector3:
@@ -841,6 +846,8 @@ func _draw_glow(c: CanvasItem) -> void:
 				x += PANEL.x
 			if y < 0.0:
 				y += PANEL.y
+			if _mote_hidden(Vector2(floorf(x), floorf(y))):
+				continue
 			var l3 := _light_at(int(x) / gk, int(y) / gk)
 			var l := maxf(l3.x, maxf(l3.y, l3.z))
 			if l < 0.06:

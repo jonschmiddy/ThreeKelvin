@@ -95,6 +95,8 @@ var _has_sun: bool = true
 
 # Rings and moon bake into one image, so the ring passes behind then in front with no ordering.
 var _body: ImageTexture
+## `_body`'s pixels, for what is drawn over the world (`world_at`).
+var _body_img: Image = null
 var _body_px: int = 3     ## integer upscale; pixel art is never scaled by a fraction
 var _body_at: Vector2 = Vector2(0.5, 0.5)   ## centre, as a fraction of the view
 ## `frame_in` places the disc, not the picture, for rooms covering the bottom third.
@@ -189,6 +191,7 @@ func setup(n: MapGen.MapNode) -> void:
 
 	_node = n
 	_body = null
+	_body_img = null
 	_job = null
 	_baked_h = 0.0
 	_bake_if_ready()
@@ -507,6 +510,7 @@ func _bake_rows(job: BakeJob, n: int) -> void:
 
 func _bake_end(job: BakeJob) -> void:
 	_body = ImageTexture.create_from_image(job.img) if job.img != null else null
+	_body_img = job.img
 	_body_k = _body_px if job.s == 1 else 1
 	_body_box = Vector2(job.w, job.h) * float(_body_px)
 	_body_off = Vector2(job.ox, job.oy)
@@ -753,6 +757,16 @@ func _paint_body() -> void:
 		return
 	var at := _body_origin(_body_box) + _body_off
 	draw_texture_rect(_body, Rect2(at, Vector2(_body.get_size()) * float(_body_k)), false)
+
+
+## Whether the world (its sphere, rings, moon or air) covers view pixel `p`.
+func world_at(p: Vector2) -> bool:
+	if _body_img == null:
+		return false
+	var q := Vector2i(((p - _body_origin(_body_box) - _body_off) / float(_body_k)).floor())
+	if q.x < 0 or q.y < 0 or q.x >= _body_img.get_width() or q.y >= _body_img.get_height():
+		return false
+	return _body_img.get_pixelv(q).a > 0.0
 
 
 ## Where the world's box of `dim` view pixels stands: at `_body_at`, or framed in `frame_in`.

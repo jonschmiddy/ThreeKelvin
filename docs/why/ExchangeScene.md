@@ -165,3 +165,23 @@ at settlements), the world never hides. Its shaded ground keeps 10 to 43 points 
 255) over the gas beside it, against 26 to 48 over the clear sky. The reflection cloud comes
 closest, blue gas by blue-grey ground, and eats the haze dithered round the world's limb; the
 emission cloud's maroon stays apart from the night's blue-grey.
+
+## Dust
+
+Above `func _mote_hidden(at: Vector2) -> bool:`:
+
+Jon saw star dots on the planet outside the Exchange's window (seed 10's system 110, seed 6's 107,
+Dec 13), in every style and on main. They were not the window's stars: the window's own picture
+had none on its world. They were the room's dust (`ShopScene._draw_glow`, the bench's
+`drawMotes`): 60 to 400 one-pixel motes a room, drifting over everything, coloured and lit by the
+room's light map, which is pale blue at the glass. Over the dark sky a mote reads as a star. Over
+the world it read as a star in front of the planet.
+
+So no mote is drawn where the window shows its world: a pixel the room's view mask marks as
+space with this hold (`sees_view`, the mask the light leaves alone, see View not lit: the
+openings' holes less the frames, the hold's frame, hook and rope, the counter, what stands in
+front and the lamps) that the world covers (`SpaceBackdrop.world_at`, its sphere, rings, moon or
+air). Every other mote is drawn as before, so the room and its sky are unchanged, the dust over
+the sky and over the furniture in front of the world included, and nothing else moves: a mote is
+left out, not moved, and the others keep their rolls. A passing ship crossing the world is in the
+view, so a mote over it is left out too.
