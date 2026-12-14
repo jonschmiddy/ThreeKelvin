@@ -250,6 +250,7 @@ static func deep_layer(after: CanvasItem) -> ShaderMaterial:
 	after.get_parent().add_child(r)
 	after.get_parent().move_child(r, after.get_index() + 1)
 	m.set_meta(&"repaint", _repaint_after(r))
+	OneStyle.dress_deep(m, repaint_of(m))
 	return m
 
 

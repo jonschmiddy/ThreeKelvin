@@ -22,6 +22,20 @@ static func on() -> bool:
 	return DisplaySettings.one()
 
 
+## Round 4's takes for Jon (Dec 14), a harness's `onesky=air:N,gal:N` (N 1-3): 0 with no switch, or
+## in any other style, so ONE draws as he picked it. Why: docs/why/OneStyle.md#round-4-takes
+static func sky_take(key: String) -> int:
+	if not on():
+		return 0
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("onesky="):
+			for part: String in a.substr(7).split(","):
+				var kv := part.split(":")
+				if kv.size() == 2 and kv[0] == key:
+					return clampi(int(kv[1]), 0, 3)
+	return 0
+
+
 ## A shader setting on every material under `n` (a sun's box and corona, a world and its rings).
 static func deep(n: Node, key: String, value: Variant) -> void:
 	if n is CanvasItem and (n as CanvasItem).material is ShaderMaterial:
@@ -205,3 +219,16 @@ static func field_lights(rp: ColorRect, calm: Vector3) -> void:
 static func dress_world(v, node: Node) -> void:
 	if on() and v is LocalSky:
 		deep(node, "one_lit", true)
+		deep(node, "one_air", sky_take("air"))
+
+
+## A sky's deep layer (`FieldZoom.deep_layer`, `rp` its repaint): round 4's takes of the chart's and
+## the title's galaxies (`gal:N`), drawn in B's colours and left so by the one light.
+## Why: docs/why/OneStyle.md#far-galaxies
+static func dress_deep(deep: ShaderMaterial, rp: ColorRect) -> void:
+	var t := sky_take("gal")
+	if t == 0:
+		return
+	deep.set_shader_parameter("one_gal", t)
+	if rp != null:
+		(rp.material as ShaderMaterial).set_shader_parameter("one_keep", true)
