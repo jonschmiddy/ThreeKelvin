@@ -304,6 +304,8 @@ func _draw_moons() -> void:
 				var pd := pos - Vector2.ONE * float(hs % 2) - wc
 				m.sh_at = pos
 				m.sh = Vector4(pd.x, pd.y, z, mr)
+			if OneShadow.moon_host(mv, -Vector3(m.sh.x, m.sh.y, m.sh.z), R, mr, Lw):
+				kl = 1.0
 			if front and msh.size() < 4:
 				msh.append(m.sh)
 		mv.position = pos

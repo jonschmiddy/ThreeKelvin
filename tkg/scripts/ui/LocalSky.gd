@@ -2135,6 +2135,7 @@ func _dress(v: Node) -> void:
 	if radiant or one:
 		_set_deep(v, "radiant", true)
 		_set_deep(v, "r_haze", NEAR_HAZE)
+	OneShadow.dress_world(v)
 
 
 # ------------------------------------------------------------ the zoom ladder

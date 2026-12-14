@@ -722,6 +722,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	_moons = _Moons.new()
 	_moons.view = self
 	add_child(_moons)
+	OneShadow.dress_map(self)
 	_step_bodies()
 	_weather.setup(self, n.index)
 	# NO PICTURE TO READ BACK HEADLESS. The bots and the harnesses still build
@@ -1944,6 +1945,7 @@ func step() -> void:
 		from.resize(SHADOW_CASTERS)
 		_shadow_mat.set_shader_parameter("cast_from", from)
 		_shadow_mat.set_shader_parameter("per_body", true)
+	OneShadow.step_map(self, bp, rg, from, n_cast, o)
 	if (radiant or OneStyle.on()) and _neb_mat != null:
 		# RADIANT: the shafts the worlds throw through the lit gas, and a flare
 		_neb_mat.set_shader_parameter("r_bodies", bp)

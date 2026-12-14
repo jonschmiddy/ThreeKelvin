@@ -14,6 +14,8 @@ render_mode unshaded, blend_mix;
 // Why: docs/why/SystemMapScreen.md#grid
 
 #include "res://shaders/map_keysafe.gdshaderinc"
+// (ONE's world shadows across the grid, a harness's take only: `OneShadow`)
+#include "res://shaders/one_shadow.gdshaderinc"
 
 uniform vec2 origin = vec2(480.0, 270.0);
 uniform float zoom = 1.0;
@@ -49,6 +51,8 @@ const float BREATH_HI = 0.2;
 varying vec2 sp;
 // where across the segment's two-pixel quad this is: -1 to 1, 0 its middle
 varying float across;
+// its place on the plane, for ONE's shadow takes
+varying vec2 sh_at;
 
 // how far a point on the plane sinks into the wells, and the wave's lift
 vec2 sink(float x, float z) {
@@ -115,6 +119,7 @@ void vertex() {
 	COLOR = vec4(0.62, 0.64, 0.68, a0 * fade * far * dw.y * mix(1.0, fine_k, odd) * ma);
 	sp = s;
 	across = side;
+	sh_at = vec2(x, z);
 	// (not snapped: its short segments, each end snapped apart, stair-stepped
 	// the grid's long lines into wobbles)
 	VERTEX = s + nrm * side;
@@ -132,5 +137,8 @@ void fragment() {
 	}
 	// (a line not yet faded in is left out: written whole it cut the lines it crossed)
 	if (COLOR.a < 0.004) discard;
+	if (sh_take > 0) {
+		COLOR.a *= sh_plane(sh_at);
+	}
 	COLOR = key_mark(FRAGCOORD.xy, SCREEN_UV, COLOR.rgb, COLOR.a);
 }
