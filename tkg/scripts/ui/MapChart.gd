@@ -1067,6 +1067,8 @@ func _draw() -> void:
 		prof_add("chart", Time.get_ticks_usec() - t0)
 
 func _draw_chart() -> void:
+	# (ONE's chart life, a take for Jon: the pulsars it draws turn on a layer of their own, `ChartLife`)
+	ChartLife.begin(self)
 	if Run.map.is_empty():
 		return
 	var hr := _hole_px()
@@ -1203,7 +1205,8 @@ func _draw_node(node2: MapGen.MapNode, p: Vector2, tint: Color, tiny: bool, dim:
 	if dim:
 		ink2 = StarchartScreen.Glyph.DIM
 	var size := ChartGlyphs.SMALL if tiny else ChartGlyphs.BIG
-	ChartGlyphs.draw_node(self, node2.type, p + Vector2(6, 6), size, ink2, _UNDER, dim or spent, node2.twin)
+	if not ChartLife.pulsar_mark(self, node2, size, ink2, _UNDER, dim or spent):
+		ChartGlyphs.draw_node(self, node2.type, p + Vector2(6, 6), size, ink2, _UNDER, dim or spent, node2.twin)
 	if not tiny:
 		StarchartScreen.Glyph.draw_brackets(self, p, false, node2.index == selected)
 	drawn_ink[node2.index] = ink2
