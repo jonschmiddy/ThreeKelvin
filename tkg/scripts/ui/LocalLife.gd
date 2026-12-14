@@ -28,6 +28,8 @@ var _night: MultiMeshInstance2D = null
 var _night_mat: ShaderMaterial = null
 var _night_for: Object = null
 var _traffic: _Traffic = null
+## Jon's Dec 14 ideas in takes (`-- life=`), built only when one is asked for
+var _takes: LocalLifeTakes = null
 ## per moon: {i (its entry in the sky's near things), a, incl, roll, period,
 ## phase, held, r, rest (its old still place, rel. the world's middle)}
 var moons: Array = []
@@ -61,6 +63,10 @@ func sync() -> void:
 	_step_air()
 	_step_night()
 	_step_traffic()
+	if _takes != null or LocalLifeTakes.any():
+		if _takes == null:
+			_takes = LocalLifeTakes.new(self)
+		_takes.step()
 
 
 # ------------------------------------------------------------------ quiet
