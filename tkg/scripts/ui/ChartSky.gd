@@ -2250,6 +2250,8 @@ func next_supernova(t: float) -> Dictionary:
 	var g := _g_for()
 	var cand: PackedVector2Array = g.get("sn_cand", PackedVector2Array())
 	if cand.is_empty():
+		cand = g.get("b_sn", cand)  # (PAINTED and ONE keep theirs as b_sn)
+	if cand.is_empty():
 		return {}
 	var n := floori(t / 60.0)
 	for k in 4:

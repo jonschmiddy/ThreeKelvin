@@ -692,6 +692,7 @@ static func feed_events(m: ShaderMaterial, g: Dictionary, t: float, phi: float, 
 	m.set_shader_parameter("u_lt", lt)
 	m.set_shader_parameter("u_glim", floorf(t / 2.0) * 0.3)
 	m.set_shader_parameter("u_shaft", floorf(t / 2.0) * 0.12)
+	OneMotion.chart(m, g, t, calm)
 
 
 ## Lightning held: pose, round-frame x and y, seed.
