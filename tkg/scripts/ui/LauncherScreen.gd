@@ -36,6 +36,8 @@ const POPUP_INSET_V := 96
 var _dev_box: Button = null
 var _seed_field: LineEdit = null
 var _sky: MapChart = null
+## The saved run's marks over the sky, under `-- titlerun` (`TitleRun`); null without it.
+var _run_marks: TitleRun = null
 ## the chart's field under it (`NavField.title`), or null with `-- field=off`
 var _field: NavField = null
 ## Real size arrives after setup(); rotating before it swept a default-size square across the view.
@@ -89,7 +91,8 @@ func setup() -> void:
 	wide.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(wide)
 
-	col.add_child(_line("THREE KELVIN", UITheme.ICE, TITLE_SIZE))
+	var word := _line("THREE KELVIN", UITheme.ICE, TITLE_SIZE)
+	col.add_child(word)
 
 	var push := Control.new()
 	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -134,6 +137,8 @@ func setup() -> void:
 	quit.add_theme_color_override("font_pressed_color", Color("#f08872"))
 	menu.add_child(quit)
 
+	if _run_marks != null:
+		_run_marks.avoid.assign([word, _menu_box])
 	# THE FIRST TIME, the welcome note over the title (once per profile).
 	if WelcomePopup.due():
 		open_welcome(true)
@@ -559,6 +564,10 @@ func _make_sky() -> void:
 	# Hidden until sized and framed, as a wrong-size galaxy for a frame is a visible pop.
 	_sky.visible = false
 	add_child(_sky)
+	if TitleRun.on():
+		_run_marks = TitleRun.new()
+		_run_marks.chart = _sky
+		add_child(_run_marks)
 	_fit_sky()
 
 ## A square of the screen's diagonal side means no rotation can expose an edge.
@@ -612,6 +621,8 @@ static var _sky_params: Dictionary = {}
 static var _sky_spin: float = 0.0
 
 func _roll_sky_galaxy() -> void:
+	if TitleRun.pick():
+		return
 	if _sky_kind < 0:
 		_sky_kind = randi() % GalaxyGen.count()
 		_sky_seed = randi()

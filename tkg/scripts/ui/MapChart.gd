@@ -713,6 +713,17 @@ func _to_plane(p: Vector2, e: float = -1.0) -> Vector2:
 func screen_pos(n: MapGen.MapNode) -> Vector2:
 	return centre_px() + _proj(n.gal, _drawn_turn)
 
+## A point of the galaxy where the sky draws it now, in chart px: the title's
+## sky goes through the solid camera (`solid_sky`) where its marks do not (`TitleRun`).
+func sky_px(g: Vector2) -> Vector2:
+	var ang := turn()
+	_proj_frame(ang)
+	var d := Vector2(g.x, g.y * _pk_isq) * _pk_scale
+	var o := Vector2(d.x * _pk_cos + d.y * _pk_sin, (d.y * _pk_cos - d.x * _pk_sin) * _pk_eff)
+	if (run_galaxy or solid_sky) and ChartSky.solid() and _pk_scale > 0.0:
+		o = ChartSky.solid_fwd(o / _pk_scale) * _pk_scale
+	return centre_px() + o
+
 ## The sky keeps a cloud's shape about its centre, flattened to `flat`, so its outline does too.
 func _cloud_pt(cl: NebulaField.Cloud, o: Vector2) -> Vector2:
 	var e := _sky_eff()
