@@ -1869,7 +1869,6 @@ func step() -> void:
 		_neb_mat.set_shader_parameter("off", neb_off())
 		# the gas's own slow clock, held still with reduced motion
 		_neb_mat.set_shader_parameter("time", 0.0 if DisplaySettings.reduced_motion else pose(wclock() - _neb_t0, 4.0))
-		OneMotion.map(_neb_mat, _nova, neb_off(), wclock() - _neb_t0)
 		_neb_mat.set_shader_parameter("low", gfx_low())
 	if _neb_mat != null:
 		# Light from the star's exact place: a rounded place made the gas flicker on each hop.
@@ -2307,7 +2306,7 @@ class _Nova extends Node2D:
 		p = p.floor() * 2.0
 		var tint: Color = _ev.tint
 		# THE GLOW, a round patch of tinted blocks, dithered out at its edge
-		if g > 0.0 and OneMotion.take("supernova") == 0:
+		if g > 0.0 and not OneMotion.on():
 			for bx in range(-5, 6):
 				for by in range(-5, 6):
 					var d := Vector2(bx, by).length() / 5.5
@@ -2325,7 +2324,7 @@ class _Nova extends Node2D:
 		for d2 in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
 			_block(p + d2, Color(core, minf(1.0, I * 0.55)))
 		# THE SPIKES, longer the brighter it is, falling off as the sky's stars' did
-		var reach := 6.0 + 16.0 * k if OneMotion.take("supernova") == 0 else 0.0
+		var reach := 6.0 + 16.0 * k if not OneMotion.on() else 0.0
 		var s := 4.0
 		while s <= reach:
 			var f := I * 0.5 * exp(-s / (3.0 + I * 3.0))

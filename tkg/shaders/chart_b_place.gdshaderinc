@@ -301,13 +301,13 @@ int holeAt(vec2 v, float kc, out Cand hc, out float cov, out bool shad) {
 	}
 	float pxr = lh_px_rs(shadow * u_zoom * kc);
 	float clumps = smoothstep(2.6, 4.0, u_zoom) * ((u_diag & 128) != 0 ? 0.0 : 1.0);
-	float td = u_one.x > 0 ? oneDiscT() : u_time;
+	float td = u_one ? oneDiscT() : u_time;
 	vec3 hot = lh_hot(td, u_wxOn);
 	vec3 acc = vec3(0.0);
 	for (int j = 0; j < 4; j++) {
 		vec2 o = (vec2(float(j & 1), float(j >> 1)) - 0.5) * pxr;
 		vec3 sm = lh_sample(S + o, td, clumps, hot);
-		acc += sm + (u_one.x > 0 ? vec3(oneDiscHeat(S + o) * sm.y, 0.0, 0.0) : vec3(0.0));
+		acc += sm + (u_one ? vec3(oneDiscHeat(S + o) * sm.y, 0.0, 0.0) : vec3(0.0));
 	}
 	acc *= 0.25;
 	// the shadow is behind the disc: the disc's near side crosses it, as in C
@@ -1793,7 +1793,7 @@ Cand scene(Px P, vec2 v, vec2 vb, ivec2 sblk, bool lensed, float tk) {
 	// one block wide, lit in the flare's colours a step at a time
 	// (never over a ball, as B and C keep them: on its smooth old light a ring of gas
 	// read as a hole punched in it)
-	if (u_one.z == 0 && u_echo.w > 0.5 && galaxy && !ellip) {
+	if (!u_one && u_echo.w > 0.5 && galaxy && !ellip) {
 		float de = abs(length(g - u_echo.xy) - u_echo.z);
 		if (de < blk * 0.9 && (sc.m == M_ARM || sc.m == M_DUST || sc.m == M_HALO || sc.m == M_BILLOW || sc.m == M_KNOT)) {
 			sc = cand(M_BILLOW, 0.5 + 0.16 * u_echo.w, 0, 0.0);
@@ -1862,9 +1862,9 @@ Cand scene(Px P, vec2 v, vec2 vb, ivec2 sblk, bool lensed, float tk) {
 				float br = 0.5 + 0.5 * sin(TAU_B * u_time / per + h.y * 40.0);
 				float pose = floor(br * 2.999) - 1.0;                 // -1, 0, +1
 				vec2 kst = vec2(0.08, 0.12);
-				if (u_one.y > 0 && !blue) {
+				if (u_one && !blue) {
 					pose = oneKnotPose(h);
-					kst = oneKnotStep();
+					kst = ONE_KNOT_STEP;
 				}
 				// a bloom: every 8 s a few knots swell two poses for a while
 				float bloom = 0.0;
@@ -1916,7 +1916,7 @@ Cand scene(Px P, vec2 v, vec2 vb, ivec2 sblk, bool lensed, float tk) {
 					if (kn.y > sc.y - 0.1) {
 						sc = kn;
 					}
-				} else if (u_one.y == 3 && !blue) {
+				} else if (u_one && !blue) {
 					sc = oneKnotGlow(sc, dd, pose);
 				}
 			}
@@ -2076,9 +2076,9 @@ Cand scene(Px P, vec2 v, vec2 vb, ivec2 sblk, bool lensed, float tk) {
 			}
 		}
 	}
-	// (ONE's supernova takes: its light on the gas, the billows' too, `one_motion`)
-	if (u_one.z > 0 && galaxy && !ellip) {
-		sc = oneSnLight(sc, g, blk);
+	// (ONE's supernova: its light on the gas, the billows' too, `one_motion`)
+	if (u_one && galaxy && !ellip) {
+		sc = oneSnLight(sc, g);
 	}
 	// TORN AWAY: the giant and the stream (`chart_torn`)
 	if (ellip && tornOn()) {
@@ -2112,16 +2112,16 @@ Cand supernovaSprite(Px P, Cand sc) {
 	ivec2 d = P.blk - blockOf(scr(solidV(u_sn.xy)));
 	int ax = abs(d.x), ay = abs(d.y);
 	int arm = f == 1 ? 1 : (f == 2 ? 4 : (f == 3 ? 3 : 1));
-	// (ONE's supernova takes: a plus at most, no arms or glints, `one_motion`)
-	arm = u_one.z > 0 ? 1 : arm;
+	// (ONE's supernova: a plus at most, no arms or glints, `one_motion`)
+	arm = u_one ? 1 : arm;
 	float lv = -1.0;
 	if (ax == 0 && ay == 0) {
 		lv = f == 4 ? 0.62 : 0.97;
 	} else if ((ax == 0 || ay == 0) && ax + ay <= arm) {
 		lv = (f == 4 ? 0.4 : 0.9) - 0.16 * float(ax + ay - 1);
-	} else if (f == 2 && u_one.z == 0 && ax == 1 && ay == 1) {
+	} else if (f == 2 && !u_one && ax == 1 && ay == 1) {
 		lv = 0.6;
-	} else if (f == 2 && u_one.z == 0 && ax == 2 && ay == 2) {
+	} else if (f == 2 && !u_one && ax == 2 && ay == 2) {
 		lv = 0.3;
 	}
 	if (lv > 0.0) {

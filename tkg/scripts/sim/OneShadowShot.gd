@@ -1,7 +1,7 @@
 extends "res://scripts/sim/NavFilm.gd"
 
-## ONE's shadow takes (round 2, Dec 14): one system's LOCAL and map as a player reaches them, for a
-## take `onetake=` names. `reel=stills|moon|map|cost`. Why: docs/why/OneShadow.md
+## ONE's shadows (Jon's round 2 picks, Dec 14): one system's LOCAL and map as a player reaches them.
+## `reel=stills|moon|map|cost|moonscan`. Why: docs/why/OneShadow.md
 
 
 func _run() -> void:
@@ -28,7 +28,7 @@ func _run() -> void:
 	Run.map[sys].visited = true
 	_quietly(Router.show_local)
 	await _wait(3.0)
-	_mark("start", {seed = Rng.forced, sys = sys, body = body, take = Harness.arg("onetake", "")})
+	_mark("start", {seed = Rng.forced, sys = sys, body = body, style = String(DisplaySettings.render_style)})
 	match Harness.arg("reel", "stills"):
 		"stills":
 			await _reel_stills(body)
@@ -222,5 +222,5 @@ func _cost(where: String, frames: int) -> void:
 	got.sort()
 	var med := got[got.size() / 2] if not got.is_empty() else 0.0
 	var p90 := got[int(got.size() * 0.9)] if not got.is_empty() else 0.0
-	print("ONESHADOWCOST %s" % JSON.stringify({where = where, take = Harness.arg("onetake", ""), med = snappedf(med, 0.001),
+	print("ONESHADOWCOST %s" % JSON.stringify({where = where, style = String(DisplaySettings.render_style), med = snappedf(med, 0.001),
 		p90 = snappedf(p90, 0.001), n = vps.size()}))

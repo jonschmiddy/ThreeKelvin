@@ -64,39 +64,61 @@ The sun keeps its own disc and glow. On the map the sky keeps SIMPLIFIED's small
 The map's stars are the field's (`NavField`), a field-only LOCAL sky drawn ONE. The chart's galaxy
 keeps PAINTED's star sprites, a dot or a plus at most.
 
-## Round 2 light takes
+## Light
 
-Jon, Dec 14, on round 1 ("This is honestly perfect") picked four light ideas for round 2. Each is built
-as three takes side by side, behind a harness switch, `-- onetake=sunlit:N,nebdepth:N,sunset:N,sunglow:N`
-(N 1 to 3, 0 or left out: off; `OneStyle.takes`). With no switch ONE draws as round 1 did: no take
-builds a pass or sets a shader value, so its cost is nothing.
+Jon, Dec 14, on round 1 ("This is honestly perfect") picked four light ideas for round 2, built three
+takes each; his picks (Dec 14) are ONE's light now, with no switch:
 
-- `sunlit`, the sun lights its own cloud (LOCAL and the map; the two must agree): a second light
-  besides the core's, in the sun's own colour, so a red and a blue sun read differently. A pass
-  after the one light (`one_light.gdshader`, `OneStyle.light_after`) on every sky with gas: LOCAL's,
-  the map field's clouds (`NavField`, its sun where the map's stands, `field_lights`) and the map's own
-  cloud in a nebula (`dress_map`, its sun kept each frame by `cut_map`). The light reaches
-  `REACH_R` (14) of the sun's drawn radii in every view, so LOCAL and the map light the same share of
-  the gas round the same sun. 1 a warm wash in three steps out from the sun, PAINTED's checker at
-  each step's edge; 2 a lit rim on the gas edges that face the sun (read on the gas's broad shape, as
-  the paint's own checker is no edge); 3 the side a cloud turns to the sun lit and its far side in
-  shade, the one light's way with a second light.
-- `nebdepth`, deeper nebulas (the map inside a cloud). The map's cloud had no one light at all (the
-  one light is LOCAL's and the field's; the map's own cloud is painted over the field), so its paint
-  showed as flat teal and pink plates. RADIANT's own lit cloud (the far picture B paints) is taken as
-  the billows' height, lit from the core as LOCAL's one light lights its sky, in its four flat
-  steps, over the paint's colours. Carrying RADIANT's light over as a plain brightness ratio was
-  tried first: it set its strands as glowing teal veins, not billows lit on one side. 1 half
-  strength, 2 full, 3 full with the folds (where RADIANT's light dips under its surroundings) deep.
-- `sunset`, a sunset line on LOCAL's worlds (`planet.gdshader` `one_sunset`, in the painted cel
-  bands, set by `SectorPainted.paint_world` through `dress_world`): the star's light pushed warm
-  where the day meets the night. 1 a line a block wide; 2 that with a dithered warm step either
-  side; 3 that and a warm glow in the air where the terminator meets the limb. The Exchange window's
-  world is not this bake (`SpaceBackdrop` draws it on the CPU), so it has no take.
-- `sunglow`, the sun's glow on LOCAL. Round 1 turned `local_far`'s glow off in ONE: banded, it set a
-  dark dithered ring round the sun. The take draws it after the paint and the one light, unbanded,
-  a smooth falloff in the sun's colour from its disc out to 2.6, 3.6 or 5 radii, so it has no rings
-  and no rays; the stars are drawn over it and the sun's disc over that.
+- The sun lights its own gas: take 1, a warm wash in three steps out from the sun (`#sunlit`).
+- Deeper nebulas, the map inside a cloud: take 1, half strength. The map's own cloud had no one
+  light (the one light is LOCAL's and the field's; the map's cloud is painted over the field), so its
+  paint showed as flat teal and pink plates. RADIANT's own lit cloud (the far picture B paints) is taken
+  as the billows' height and lit from the core as LOCAL's one light lights its sky, in its four flat
+  steps, over the paint's colours, at half the full take's strength. Carrying RADIANT's light over as a
+  plain brightness ratio set its strands as glowing teal veins, not billows lit on one side.
+- A sunset line on LOCAL's worlds: none. It is gone, with its shader code.
+- The sun's glow on LOCAL: take 3, wide and strongest. Round 1 turned `local_far`'s glow off in ONE:
+  banded, it set a dark dithered ring round the sun. This one is drawn after the paint and the one
+  light, unbanded, a smooth falloff in the sun's colour out to 5 of its radii, so it has no rings and no
+  rays; the stars are drawn over it and the sun's disc over that.
+
+All three are one pass after the one light (`one_light.gdshader`, `OneStyle.light_after`), reading the
+picture drawn so far, built only where it lights something. Where the sun lights the field's far clouds
+instead, that is `field_deep` (below).
+
+## Sunlit
+
+A second light besides the core's, in the sun's own colour, so a red and a blue sun read differently:
+a warm wash in three steps out from the sun, PAINTED's checker at each step's edge (`one_sun.gdshaderinc`).
+It reaches `REACH_R` (14) of the sun's drawn radii in every view, so LOCAL and the map light the same
+share of the gas round the same sun.
+
+Round 2's take lit everything brighter than the void within that reach, after the picture was drawn.
+At blue6's LOCAL (a clear sky) that lit the galaxy band round the sun in checkered steps: the band is
+far stars, which the sun does not light. Only gas is lit now, in two places:
+
+- A sky with its own cloud (LOCAL in a nebula, a pulsar's or the core's sky; the map in a cloud,
+  `dress_map`): the pass after the one light, as before. Those skies draw no band (`band_w` 0).
+- A clear sky (LOCAL, and the map's field, `NavField`): the field's far clouds are lit in `field_deep`
+  as they are drawn, before the one light and over nothing else, so the band and the dark sky under
+  them are never lit. The light is the same sum: lighting a cloud's own colour before it is added
+  over the sky is lighting the picture less its void after.
+
+The sun stands where the screen draws it: LOCAL's from its `SunView` (`LocalSky`), the map's from
+`cut_map` each frame (the field's own from `field_lights`).
+
+## The oval
+
+PAINTED's worlds are lit in cel bands: the lit side's brightest band where the light also faces the
+viewer (`lamF > 0.66`). On LOCAL's big worlds ONE lights from a little behind (RADIANT's light), so
+that cap is a hard ellipse in the middle of the disc, square to the viewer, not to the light: it read
+as a highlight oval painted on, and on the n172 giant as a hole through the world (round 2's
+giantbug). In ONE on LOCAL (`one_lit`, set by `SectorPainted.paint_world` through `dress_world` on
+LocalSky's worlds only) the lit side's bands are the light's own cosine (`one_band`: 0.4 and 0.7),
+each edge PAINTED's checker, so the bands are crescents along the sunward limb, as SIMPLIFIED and
+RADIANT light it. PAINTED's palette and its bands' colours are kept. The map's small worlds keep
+their cap (it reads as a highlight there), and the Exchange window's world is baked on the CPU
+(`SpaceBackdrop`), so neither changes; nor does PAINTED.
 
 ## Band edge
 
@@ -110,4 +132,4 @@ passes over stays as the paint has it, dimmer than round 1's lift), and the dark
 blocks or more with none beside them side on, every tone under 0.075) is read as the flat tone it
 stands for, the mean of the 4 x 4 blocks round it. The first test (no two lit blocks side on in the
 4 x 4) left a two-block checker where the dither meets the band's solid tone (`sky_repaint` `one_band`, on LOCAL and the map, never the chart). It is a fix,
-so it is on in ONE with no switch; `onetake=band:0` turns it off, for the 0 px check against round 1.
+so it is on in ONE.

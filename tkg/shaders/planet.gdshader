@@ -135,17 +135,17 @@ uniform vec3 r_haze = vec3(0.05, 0.3, 16.0);
 // toward you) and its drawn radius, for the eclipse they cast on its face
 uniform vec4 moon_sh[4];
 uniform int n_moon_sh = 0;
-// (ONE's eclipse takes, a harness's only: `OneShadow`)
+// (ONE's eclipses: `OneShadow`)
 #include "res://shaders/one_eclipse.gdshaderinc"
 // how far the lit side's middle tones are carried up (LOCAL and the map set 1)
 uniform float lift = 0.0;
 uniform vec3 p_amb = vec3(0.07, 0.10, 0.19);
 uniform vec3 p_out = vec3(0.02, 0.03, 0.05);
 uniform vec3 p_bounce = vec3(0.07, 0.10, 0.19);
-// ONE'S SUNSET LINE (`OneStyle`, `-- onetake=sunset:N`, round 2 takes; 0 off): a warm band where the
-// painted day meets the night. 1 a line a block wide, 2 that in dithered steps either side, 3 that and a
-// warm glow in the air at the limb. Why: docs/why/OneStyle.md#round-2-light-takes
-uniform int one_sunset = 0;
+// ONE ON LOCAL (`OneStyle.dress_world`): the painted lit side in bands of the light's own cosine, as
+// the light falls across the sphere, with no highlight cap toward the viewer (it projected as a hard
+// oval, and a big world read see-through). Why: docs/why/OneStyle.md#the-oval
+uniform bool one_lit = false;
 // THE MEMORY (see the top): 0 none; 1 this pass works it out; 2 drawn from it.
 // A block a pixel, `mem_n` a side, the world's middle `mem_half` in. Each
 // pixel: R its eased value, G its lit value when its shade was last set (both
@@ -271,19 +271,14 @@ vec3 p_ext(int ramp, int c) {
 	if (c >= 7) return p_mix(rampc(ramp, 5), p_srgb(star_tint) * 0.9 + 0.1, 0.3);
 	return rampc(ramp, c - 2);
 }
-// the sunset's colour: the star's light pushed warm, brightest channel 1 (sRGB)
-vec3 dusk_c() {
-	vec3 w = star_tint * vec3(1.0, 0.5, 0.22);
-	return p_srgb(w / max(w.r, max(w.g, w.b)));
-}
-// a painted block at `t` blocks from the terminator (lit side up) made the sunset's
-vec3 one_dusk(vec3 col, int ramp, float t, float x, float y) {
-	bool chk = p_chk(x, y);
-	if (t >= -0.5 && t < 0.5) return p_mix(p_ext(ramp, 4), dusk_c(), 0.62);
-	if (one_sunset == 1) return col;
-	if (t >= 0.5 && t < 2.0) return chk ? p_mix(p_ext(ramp, 4), dusk_c(), 0.32) : p_ext(ramp, 4);
-	if (t < -0.5 && t >= -2.0) return chk ? p_mix(p_ext(ramp, 2), dusk_c(), 0.42) : col;
-	return col;
+// ONE's lit side (`one_lit`): the step of B's extended ramp for light `lamS`, ground step `s`: its
+// own, one up past ONE_MID, two up past ONE_HI, each seam a block's checker `tw` either side
+const float ONE_MID = 0.4;
+const float ONE_HI = 0.7;
+float one_band(float lamS, float tw, float s, bool chk) {
+	if (lamS > ONE_HI + tw || (lamS > ONE_HI - tw && chk)) return 6.0 + min(s, 1.0);
+	if (lamS > ONE_MID + tw || (lamS > ONE_MID - tw && chk)) return 5.0 + s;
+	return 4.0 + s;
 }
 
 // ---------------------------------------------------------------- the surface
@@ -632,11 +627,6 @@ vec4 paint(vec2 uv) {
 				float lit = max(0.0, (dot(nn, L.xy) + 0.35) / 1.35);
 				float fwd = max(0.0, -L.z);
 				acc += atm * (0.12 + 0.75 * lit + 1.4 * fwd) * pow(1.0 - h, 1.6) * (thick ? 1.0 : 0.8) * k_light;
-				if (one_sunset == 3) {
-					// (ONE: the sunset's glow in the air where the terminator meets the limb)
-					float dl = dot(vec3(nn, 0.0), L) - 0.1;
-					acc += dusk_c() * 0.9 * exp(-dl * dl / 0.012) * pow(1.0 - h, 1.3) * k_light;
-				}
 			}
 		} else if (has_atm && d2 < pow(1.0 + (thick ? 4.5 : 1.6) / r, 2.0)) {
 			float lit = max(0.0, (dot(nn, L.xy) + 0.45) / 1.45), hgt = (dd - r) / (thick ? 4.5 : 1.6);
@@ -676,7 +666,7 @@ vec4 paint(vec2 uv) {
 					if (rho > ring_in && rho < ring_out) cov += texture(ring_prof, vec2((rho - ring_in) / (ring_out - ring_in), 0.5)).r;
 				}
 			}
-			rs = ecl > 0 ? ecl_ring(cov * 0.25, p_chk(x, y)) : 1.0 - ring_cast * cov * 0.25;
+			rs = ecl ? ecl_ring(cov * 0.25) : 1.0 - ring_cast * cov * 0.25;
 		}
 		// A MOON'S SHADOW ON THE FACE (Jon: "shouldn't moons cast eclipses on their
 		// planets?"): where the light toward the star from this point passes the
@@ -685,10 +675,10 @@ vec4 paint(vec2 uv) {
 		for (int k = 0; k < 4; k++) {
 			if (k >= n_moon_sh) break;
 			vec4 M = moon_sh[k];
-			if (ecl > 0) {
+			if (ecl) {
 				bool mu;
 				// (the map's moons are glyphs a pixel or two across: their spot as wide as today's)
-				rs *= ecl_sphere(vec3(x, y, nz * r), M.xyz, M.w < 3.0 ? max(M.w, 1.2) * 1.6 : M.w, L, p_chk(x, y), mu);
+				rs *= ecl_sphere(vec3(x, y, nz * r), M.xyz, M.w < 3.0 ? max(M.w, 1.2) * 1.6 : M.w, L, mu);
 				continue;
 			}
 			vec3 d3 = M.xyz - vec3(x, y, nz * r);
@@ -702,9 +692,9 @@ vec4 paint(vec2 uv) {
 			float lit = painted ? (perp < um ? 0.0 : (perp < um + pen * 0.6 ? 0.5 : 1.0)) : smoothstep(um * 0.7, um + pen, perp);
 			rs *= mix(0.12, 1.0, lit);
 		}
-		// (a moon in its world's shadow, pixel by pixel: ONE's eclipse takes)
+		// (a moon in its world's shadow, pixel by pixel: ONE's eclipses)
 		bool ecl_um = false;
-		if (ecl > 0 && ecl_has_host) rs *= ecl_sphere(nv, ecl_host.xyz, ecl_host.w, normalize(ecl_light), p_chk(x, y), ecl_um);
+		if (ecl && ecl_has_host) rs *= ecl_sphere(nv, ecl_host.xyz, ecl_host.w, normalize(ecl_light), ecl_um);
 		float shade = 0.1 + 0.9 * lam * rs * k_light * (1.0 + 0.1 * flare);
 		// (the showcase's lit side: its middle tones carried up, so a world reads lit
 		// across its face and not as a thin crescent on a dark ball)
@@ -817,8 +807,8 @@ vec4 paint(vec2 uv) {
 			float lamF = dot(nv, normalize(L + vec3(0.0, 0.0, 0.6))) * rs * k_light;
 			float tw = 0.8 * float(max(cell, 1)) / max(r, 1.0);
 			float c;
-			if (lamS > 0.1 + tw && lamF > 0.66) c = 6.0 + min(s, 1.0);
-			else if (lamS > 0.1 + tw) c = 4.0 + s;
+			if (lamS > 0.1 + tw && lamF > 0.66 && !one_lit) c = 6.0 + min(s, 1.0);
+			else if (lamS > 0.1 + tw) c = one_lit ? one_band(lamS, tw, s, p_chk(x, y)) : 4.0 + s;
 			else if (lamS > 0.1 - tw && r > 4.5) c = p_chk(x, y) ? 4.0 + min(s, 0.0) : 2.0;
 			else if (lamS > 0.1) c = 4.0 + min(s, 0.0);
 			else c = (s > 0.0 && lamS > -0.25) ? 2.0 : 1.0;
@@ -843,8 +833,7 @@ vec4 paint(vec2 uv) {
 			else if (outD && lamS > 0.35 && r > 6.0) col = p_ext(ramp, 7);
 			else if (out2 && lamS < 0.0 && r > 9.0) col = p_bounce;
 			else col = p_ext(ramp, ci);
-			if (one_sunset > 0 && r > 4.5 && col != p_out) col = one_dusk(col, ramp, (lamS - 0.1) / tw, x, y);
-			if (ecl == 3 && ecl_um && col != p_out) col = ecl_copper(v);
+			if (ecl && ecl_um && col != p_out) col = ecl_copper(v);
 		}
 		if (radiant && !painted && !unlit && !(has_emit && !cloud)) {
 			// RADIANT: the ground's colour as an albedo (linear), lit
@@ -875,10 +864,6 @@ vec4 paint(vec2 uv) {
 		if (radiant && has_atm) {
 			float rim = pow(1.0 - nz, 2.0), ls = max(0.0, (dot(nv, L) + 0.4) / 1.4);
 			acc += rim * (ls * (thick ? 1.1 : 0.75) + max(0.0, -L.z) * 1.5) * atm * k_light;
-			if (one_sunset == 3) {
-				float dl = dot(nv, L) - 0.1;
-				acc += rim * dusk_c() * 1.1 * exp(-dl * dl / 0.012) * k_light;
-			}
 		} else if (has_atm) { float rim = pow(1.0 - nz, 2.2), ls = max(0.0, (dot(nv, L) + 0.3) / 1.3); if (rim * ls > 0.02) acc += rim * ls * (thick ? 0.9 : 0.55) * atm; }
 		// the jungle's veins of light
 		if (gv > 0.03) acc += gv * 2.4 * vec3(0.25, 1.0, 0.85);

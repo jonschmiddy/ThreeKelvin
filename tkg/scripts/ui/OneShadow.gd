@@ -1,52 +1,37 @@
 class_name OneShadow
 extends RefCounted
 
-## ONE's shadow takes, round 2 (Jon's picks, Dec 14), each behind a harness's
-## `onetake=worldshadow:N,eclipse:N` (N 1 to 3) and only in `style=one`: the worlds' long shadows on
-## the map, and the eclipses at LOCAL. With no take, nothing here runs. Why: docs/why/OneShadow.md
+## ONE's shadows (Jon's round 2 picks, Dec 14), in `style=one` only: the worlds' long shadows on the
+## map, fading in four steps, and the eclipses, hard, a world's shadow on its rings and moons a dim
+## copper. In any other style nothing here runs. Why: docs/why/OneShadow.md
 
 const SCENE_SH := preload("res://shaders/one_shadow.gdshader")
 const LINES_SH := preload("res://shaders/one_shadow_lines.gdshader")
 ## the most casters the gas pass takes (`SystemView.SHADOW_CASTERS`), and worlds the plane takes
 const CASTERS := 24
 const PLANE := 16
-## a shadow's length in the caster's true radii, and at least in its drawn ones, by take
-const LEN_TRUE := {1: 12.0, 2: 20.0, 3: 12.0}
-const LEN_DRAWN := {1: 8.0, 2: 10.0, 3: 8.0}
+## a shadow's length in the caster's true radii, and at least in its drawn ones
+const LEN_TRUE := 20.0
+const LEN_DRAWN := 10.0
 ## and never more than this many drawn radii (a thin one longer read as a rod, `sky_nebula`'s cap)
 const LEN_MOST := 24.0
 
-static var _takes := {}
-static var _read := false
 
-
-## The take of `idea` (`&"worldshadow"`, `&"eclipse"`) the command line names, 0 for none or off ONE.
-static func take(idea: StringName) -> int:
-	if not DisplaySettings.one():
-		return 0
-	if not _read:
-		_read = true
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("onetake="):
-				for part in a.substr(8).split(","):
-					var kv := part.split(":")
-					if kv.size() == 2:
-						_takes[StringName(kv[0])] = int(kv[1])
-	return int(_takes.get(idea, 0))
+static func on() -> bool:
+	return DisplaySettings.one()
 
 
 # ---------------------------------------------------------------- the map's world shadows
 
-## The map built ONE (`SystemView.show_system`, after its instruments): with a world-shadow take, one
-## shadow pass over the paint and under the worlds, the plane's strip on the grid and the orbits, and
-## the old shadows (the far picture's, the cloud's shafts) off, so this is the only one.
+## The map built ONE (`SystemView.show_system`, after its instruments): one shadow pass over the paint
+## and under the worlds, the plane's strip on the grid and the orbits, and the old shadows (the far
+## picture's, the cloud's shafts) off, so this is the only one.
 ## Why: docs/why/OneShadow.md#world-shadows
 static func dress_map(v) -> void:
 	# (the eclipses on the map's worlds too: at LOCAL the giant's rings and their shadows sit off the view)
 	for w: Node in v._views.values():
 		dress_world(w)
-	var k := take(&"worldshadow")
-	if k == 0 or v._pt.is_empty() or v.layout.star == SystemLayout.StarKind.PULSAR:
+	if not on() or v._pt.is_empty() or v.layout.star == SystemLayout.StarKind.PULSAR:
 		return
 	v._shadows.visible = false
 	if v._neb_mat != null:
@@ -57,17 +42,17 @@ static func dress_map(v) -> void:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sm := ShaderMaterial.new()
 	sm.shader = SCENE_SH
-	sm.set_shader_parameter("sh_take", k)
+	sm.set_shader_parameter("sh_on", true)
 	r.material = sm
 	var paint: CanvasItem = v._pt.rect
 	paint.get_parent().add_child(r)
 	paint.get_parent().move_child(r, paint.get_index() + 1)
 	var lm := ShaderMaterial.new()
 	lm.shader = LINES_SH
-	lm.set_shader_parameter("sh_take", k)
+	lm.set_shader_parameter("sh_on", true)
 	v._lines.material = lm
-	(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_take", k)
-	v.set_meta(&"one_shadow", {"take": k, "scene": sm, "lines": lm})
+	(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_on", true)
+	v.set_meta(&"one_shadow", {"scene": sm, "lines": lm})
 
 
 ## Each frame, from the casters the map's own shadows use (`bp`: place, drawn radius, true radius;
@@ -76,9 +61,8 @@ static func step_map(v, bp: PackedVector4Array, rg: PackedFloat32Array, from: Pa
 	if not v.has_meta(&"one_shadow"):
 		return
 	var m: Dictionary = v.get_meta(&"one_shadow")
-	var k: int = m.take
-	var lt: float = LEN_TRUE[k]
-	var ld: float = LEN_DRAWN[k]
+	var lt := LEN_TRUE
+	var ld := LEN_DRAWN
 	var L: SystemLayout = v.layout
 	var z: float = maxf(v.zoom, 1e-4)
 	var sb := PackedVector4Array()
@@ -127,19 +111,18 @@ static func step_map(v, bp: PackedVector4Array, rg: PackedFloat32Array, from: Pa
 
 # ---------------------------------------------------------------- LOCAL's eclipses
 
-## A world or moon on LOCAL (`LocalSky._dress`): its eclipse take on every material it has.
+## A world or moon (`LocalSky._dress`, the map's): its eclipses on every material it has.
 static func dress_world(w: Node) -> void:
-	var k := take(&"eclipse")
-	if k != 0:
-		OneStyle.deep(w, "ecl", k)
+	if on():
+		OneStyle.deep(w, "ecl", true)
 
 
-## With an eclipse take, a moon is shaded where its world's shadow falls on it, pixel by pixel, in
-## place of being dimmed whole: its world's centre from it (`rel`, px with depth, toward you +z) and
-## radius `R`, its own radius `mr`, the world's light `Lw`. False with no take.
+## In ONE a moon is shaded where its world's shadow falls on it, pixel by pixel, in place of being
+## dimmed whole: its world's centre from it (`rel`, px with depth, toward you +z) and radius `R`, its
+## own radius `mr`, the world's light `Lw`. False off ONE.
 ## Why: docs/why/OneShadow.md#eclipses
 static func moon_host(mv: Node, rel: Vector3, R: float, mr: float, Lw: Vector3) -> bool:
-	if take(&"eclipse") == 0:
+	if not on():
 		return false
 	var mm := mv.get("_mat") as ShaderMaterial
 	if mm == null:

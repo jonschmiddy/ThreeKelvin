@@ -1,61 +1,61 @@
-The reasoning behind ONE's motion takes (`OneMotion`, `one_motion.gdshaderinc`, `one_map.gdshaderinc`); each heading is referenced from the code by a `Why:` line.
+The reasoning behind ONE's motion (`OneMotion`, `one_motion.gdshaderinc`, `one_map.gdshaderinc`); each heading is referenced from the code by a `Why:` line.
 
-## Motion takes
+## Motion
 
-Jon, Dec 14, on round 2's ideas for ONE: all four of the motion ones. The gas on the sector map
-drifts and curls in held steps; the black hole's bright disc turns, glints going round it; the pink
-star-forming knots in the arms brighten and dim; a supernova's light spreads through the gas round
-it in ONE's steps, then fades. Each is built three ways for him to compare side by side.
+Jon, Dec 14, on round 2's ideas for ONE: all four of the motion ones, built three takes each. His picks
+(Dec 14) are ONE's motion now, with no switch; in every other style none of it runs (`u_one` false, the
+map's `one_drift` and `one_nova` off):
 
-They are a harness's alone, as ONE is: `-- style=one onetake=drift:N,coredisc:N,knots:N,supernova:N`
-(N 1-3, any of the four). `OneMotion.take` reads it once and answers 0 unless ONE is on, so without
-the switch every style, ONE included, draws as it did: the shader parts never run (`u_one` is 0) and
-the map's clock is today's.
+- **drift** (the map's cloud, take 1): the whole cloud carried along its current (up to 70 px, to and
+  fro over about four minutes, 2 px a second at most) and curled (a smooth field of offsets up to 6 px,
+  turning), in whole blocks, in 2 held poses a second. Off with reduced motion.
+- **coredisc** (the chart's black hole, `holeAt`, take 1): the disc's own streaks twice as fast as
+  PAINTED's, and over them two broad bright arcs going round once in 12 s, a glint on each. Smoothed
+  (`#smooth`).
+- **knots** (the chart's pink knots, take 3): each on its own 8 to 16 s cycle, lighting the gas round it
+  a band up as it nears its brightest. Smoothed (`#smooth`).
+- **supernova** (the chart, and the map in a cloud, take 3): the light falling off with distance in
+  whole bands up the gas's own ramp, its reach growing as it steps down from three bands to none at
+  12 s, in half-second steps. It never paints the empty sky, so it is no halo. On the chart it replaces
+  the light echo's ring (`u_echo`), and the star is drawn as a plus at most, never frame 2's four-point
+  star.
 
-What the motion keeps to, from what Jon kept and cut before:
+What the motion keeps to, from what Jon kept and cut before: light only where there is gas; the clean
+stars (no rays, no halo); the twinkling crosses and the light running out from the core stay cut.
 
-- Held poses, never a smooth slide. Below about four changes a second the eye reads steps; the disc
-  and the drift run at 2 to 8 poses a second, as hand animation does, and anything living (the disc,
-  like fire) may go faster than the gas.
-- Light only where there is gas. A supernova's light lifts the gas a band or more up its own ramp
-  and never paints the empty sky, so it is no halo; its star is a plus at most in the takes, as the
-  stars are clean (no rays, no halo). The twinkling crosses and the light running out from the core
-  were cut before, so none of this comes back.
-- Each take is a different idea, not the same one faster.
+## Smooth
 
-The takes:
+Jon, Dec 14, on picks 9 and 10: the disc and the knots, "but smoother". Round 2 held both in poses:
+the disc's streaks on a clock of 4 poses a second and its arcs on the same steps, the knots in three
+poses a full band apart. At the chart's scale a pose change moved whole arcs and whole knots at once,
+so they jumped (the disc changed about 9,000 pixels of the 960 x 540 picture every 7 or 8 frames and
+little between; a knot went from big to a small diamond to a dot in single steps).
 
-- **drift** (the map's cloud, `one_map.gdshaderinc`): today B's three sheets slide to and fro a few
-  blocks over minutes, too slow to see. A take carries the whole cloud along its current (up to 70 px,
-  to and fro over about four minutes, 2 px a second at most at take 1's pace) and curls it (a smooth
-  field of offsets up to 6 px, turning), in whole blocks: 1 at that pace in 2 held poses a second, 2
-  half again as fast in 4, 3 twice as fast in 8. It moves the point the cloud is read at, so the sun's
-  light on it and the stars stay where they were (its weather goes with it). The clear sky's far
-  clouds (`field_deep`) have no clock and stay still.
-- **coredisc** (the chart's black hole, `holeAt`): the disc's own streaks on a faster, held clock,
-  and over it 1 two broad bright arcs going round once in 12 s with a glint on each, 2 five glints
-  each at its own ring's pace (inner ones faster), 3 one hot clump round in 8 s with a fading tail.
-- **knots** (the chart's pink knots): 1 three poses a full band apart on a 6-12 s cycle, 2 five
-  poses half a band apart on a 3-6 s cycle, 3 three poses on an 8-16 s cycle that light the gas
-  round a knot a band up on its brightest.
-- **supernova** (the chart, and the map in a cloud): 1 a lit bubble growing for 3 s, two bands up,
-  then one, gone at 11 s; 2 a front three bands up running out for 6 s, the gas behind it lit two
-  bands, then one, gone at 13 s; 3 the light falling off with distance in whole bands, its reach
-  growing as it steps down from three bands to none at 12 s. On the chart a take replaces the light
-  echo's ring (`u_echo`), and the star is drawn as a plus at most, never frame 2's four-point star.
+Both now read the frame's own clock, a pose a frame, and are still drawn as the chart draws everything:
+in whole blocks and whole bands of their ramps, with no blur and nothing between pixels. So an arc or
+a streak moves a fraction of a block a frame and the blocks it crosses change one at a time, and a
+knot's size and light pass through every block and band between its dimmest and brightest (its step
+`ONE_KNOT_STEP`: a quarter band and a quarter of its size at the top). The lit gas round a knot grows
+out from it as it brightens (to 2.2 knot radii, its inner 1.6 a little brighter) and draws back, in
+place of switching on whole. The arcs are where take 1's were at the same moment.
+
+The cost of smooth in pixel art is that more pixels change each frame, a few at a time (the disc's
+crop about 3,000 to 4,500 a frame against PAINTED's 2,000); the held poses changed few, in jumps.
 
 ## Map drift
 
-See the takes above. The drift moves where the cloud is read, not the picture, so the band memory and
-the paint band the moved cloud as they band the still one, and nothing past the bake's margin (48
-blocks) is ever read: the slide, the curl and B's own drift together stay under 46.
+The drift moves where the cloud is read, not the picture, so the band memory and the paint band the
+moved cloud as they band the still one, and nothing past the bake's margin (48 blocks) is ever read:
+the slide, the curl and B's own drift together stay under 46. The sun's light on it and the stars stay
+where they were (its weather goes with it). The clear sky's far clouds (`field_deep`) have no clock and
+stay still.
 
 ## Map supernova
 
 The map's distant supernova (`SystemView._Nova`) is drawn under the gas, so in a cloud it mostly
-cannot be seen. A take lights the gas round it in the painted cloud's own pass (`paint_cloud`, beside
-the weather's light), so the band memory bands it as it bands the rest: B's puffs (emission,
-reflection, dark) whole steps up their own ramp; a shell or a remnant's strands, which keep their
-own drawing, light in proportion to the gas there, so the bright gas brightens most and the empty sky
-not at all. The star keeps its plus but loses its spikes and its tinted glow patch. The light
-outlasts the star (`_Nova` lets its event go at 6.8 s), so `OneMotion` keeps the last one for 20 s.
+cannot be seen. Its light is drawn in the painted cloud's own pass (`paint_cloud`, beside the weather's
+light), so the band memory bands it as it bands the rest: B's puffs (emission, reflection, dark) whole
+steps up their own ramp; a shell or a remnant's strands, which keep their own drawing, light in
+proportion to the gas there, so the bright gas brightens most and the empty sky not at all. The star
+keeps its plus but loses its spikes and its tinted glow patch. The light outlasts the star (`_Nova`
+lets its event go at 6.8 s), so `OneMotion` keeps the last one for 20 s.
