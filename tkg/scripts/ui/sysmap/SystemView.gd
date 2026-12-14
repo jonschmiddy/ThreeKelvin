@@ -343,7 +343,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	node = n
 	layout = SystemLayout.of(n)
 	kind = KIND_NAMES[layout.star]
-	painted = is_painted()
+	painted = is_painted() or OneStyle.on()
 	radiant = not painted and is_radiant()
 	_pt = {}
 	for c in get_children():
@@ -442,7 +442,7 @@ func show_system(n: MapGen.MapNode) -> void:
 		# with a checkered edge: `sector_b_state`)
 		_sky_look.band_glow = 0.0
 	bubble_r = _bubble_r()
-	if painted:
+	if painted and not OneStyle.on():
 		# (PAINTED: B's small teal heart round the sun, the rose lit all round it)
 		bubble_r *= 0.45
 	_tint = star_light()
@@ -456,7 +456,7 @@ func show_system(n: MapGen.MapNode) -> void:
 		f.setup(n.index * 31 + 5 + fi * 977, spec[0], spec[1], spec[2], spec[3])
 		# (PAINTED: bare blocks; the paint gives the stars their pluses and sparkles,
 		# and an arm drawn here was matched as a speck of halo or galaxy)
-		f.bare = painted
+		f.bare = painted and not OneStyle.on()
 		f.rate = spec[4]
 		_fields.append(f)
 	# Far star fields sit behind the cloud, as gas hides what is behind it.
@@ -499,7 +499,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	_weather = SkyWeatherS.new()
 	_scene.add_child(_weather)
 	depth_k = DEPTH_K if bool(_sky_look.get("nebula", true)) else DEPTH_K_CLEAR
-	if painted and _neb_mat != null and layout.star != SystemLayout.StarKind.PULSAR and int(_sky_look.neb) != NebulaField.Kind.DARK:
+	if painted and not OneStyle.on() and _neb_mat != null and layout.star != SystemLayout.StarKind.PULSAR and int(_sky_look.neb) != NebulaField.Kind.DARK:
 		# (PAINTED's cloud is B's three sheets, depth and all: SIMPLIFIED's dust sheets
 		# over it set in jagged maroon plates)
 		depth_k = 0.0
@@ -650,11 +650,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	if painted:
 		# PAINTED puts everything far into the far picture, which the paint pass reads.
 		_shadow_mat.set_shader_parameter("painted", true)
-		var near := [_belts, _palette]
-		var far: Array[Node] = []
-		for ch in _scene.get_children():
-			if not near.has(ch):
-				far.append(ch)
+		var far := _scene.get_children().filter(func(ch: Node) -> bool: return not [_belts, _palette].has(ch))
 		var svp := SectorPaintedS.build(self)
 		# (the distant galaxies in a clear sky only: a cloud's palette has no steps
 		# for them, and they came out as specks of its gas)
@@ -712,6 +708,7 @@ func show_system(n: MapGen.MapNode) -> void:
 		RadiantGlow.glow_mat(_glow).set_shader_parameter("light", Vector2(CX, CY) / Vector2(960, 540))
 		if layout.star == SystemLayout.StarKind.CORE:
 			RadiantGlow.glow_mat(_glow).set_shader_parameter("rays", GLOW_CORE_RAYS)
+	OneStyle.dress_map(self)
 	# THE INSTRUMENTS, single pixels over the place: the fabric, then the orbits
 	_fabric = _Fabric.new()
 	_fabric.view = self
@@ -752,7 +749,7 @@ func show_system(n: MapGen.MapNode) -> void:
 		_neb_mat.set_shader_parameter("ftex", Vector2(SkyBakeS.FIELD_W, SkyBakeS.FIELD_H))
 		_neb_mat.set_shader_parameter("fmb", float(SkyBakeS.FIELD_MB))
 		_neb_mat.set_shader_parameter("cc_em", skc)
-		if painted:
+		if painted and not OneStyle.on():
 			# PAINTED's cloud built as B's (Jon: "fluffy and full and connected")
 			await SectorPaintedS.bake_puffs(self, _bake.field0)
 		_neb_mat.set_shader_parameter("bubble_r", bubble_r)
@@ -1832,9 +1829,8 @@ func step() -> void:
 	if star != null:
 		star.position = o
 		if _glow != null:
-			RadiantGlow.glow_mat(_glow).set_shader_parameter("light", o / Vector2(960, 540))
-			RadiantGlow.glow_mat(_glow).set_shader_parameter("pulse", RadiantGlow.sun_pulse(star))
-			RadiantGlow.glow_mat(_glow).set_shader_parameter("hole", RadiantGlow.hole_of(star))
+			RadiantGlow.follow(_glow, star, o / Vector2(960, 540))
+			OneStyle.cut_map(self, o)
 		if layout.star == SystemLayout.StarKind.PULSAR:
 			star.set("sub", pc - o)
 		if star is SunViewS and _kcor > 0.0:
@@ -1947,7 +1943,7 @@ func step() -> void:
 		from.resize(SHADOW_CASTERS)
 		_shadow_mat.set_shader_parameter("cast_from", from)
 		_shadow_mat.set_shader_parameter("per_body", true)
-	if radiant and _neb_mat != null:
+	if (radiant or OneStyle.on()) and _neb_mat != null:
 		# RADIANT: the shafts the worlds throw through the lit gas, and a flare
 		_neb_mat.set_shader_parameter("r_bodies", bp)
 		_neb_mat.set_shader_parameter("r_rings", rg)

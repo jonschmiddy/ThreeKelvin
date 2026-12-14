@@ -112,7 +112,18 @@ static func style_name(s: StringName) -> String:
 	match s:
 		&"painted": return "PAINTED"
 		&"radiant": return "RADIANT"
+		ONE: return "ONE"
 		_: return "SIMPLIFIED"
+
+
+## ONE, a take for Jon to judge (Dec 13): PAINTED's look, SIMPLIFIED's stars, RADIANT's light.
+## A harness's `style=one` only: never in Settings, never saved. Why: docs/why/OneStyle.md
+const ONE := &"one"
+
+
+## ONE is up (`style=one`).
+static func one() -> bool:
+	return render_style == ONE
 
 ## Built styles in Settings' order.
 static func built_styles() -> Array[StringName]:
@@ -524,7 +535,7 @@ static func load_and_apply() -> void:
 		var arg := a as String
 		if arg.begins_with("style="):
 			_harness_style = true
-			render_style = valid_style(arg.substr(6))
+			render_style = ONE if arg.substr(6) == String(ONE) else valid_style(arg.substr(6))
 			if String(render_style) != arg.substr(6):
 				push_warning("style=%s is not built; drawing %s" % [arg.substr(6), style_name(DEFAULT_STYLE)])
 		elif arg.begins_with("graphics="):

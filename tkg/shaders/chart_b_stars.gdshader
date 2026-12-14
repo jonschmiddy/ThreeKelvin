@@ -47,6 +47,8 @@ uniform vec4 torn3 = vec4(1.0, 0.0, 1.0, 0.0);
 uniform bool solid = false;
 uniform vec4 solidW = vec4(1.9, 0.38, 0.92499, 0.0);
 uniform vec2 solidT = vec2(0.0);
+// ONE (`DisplaySettings.ONE`): no four-point sparkles, a dot or a plus at most
+uniform bool clean_stars = false;
 
 varying vec4 v_s;      // level, colour class / 4, tier / 3, sprite (0 dot 1 plus 2 four-point 3 four-point long)
 varying vec2 v_loc;
@@ -143,6 +145,7 @@ void vertex() {
 			tier = 3.0;
 			sprite = on ? 3.0 : 1.0;
 		}
+		if (clean_stars) sprite = min(sprite, 1.0);
 		if (lv > 0.05 && (diag & 18) == 0 && !tgone) {
 			blk = floor((scr - vp_origin) * 0.5);
 			s = vec4(lv, cls / 4.0, tier / 3.0, sprite);

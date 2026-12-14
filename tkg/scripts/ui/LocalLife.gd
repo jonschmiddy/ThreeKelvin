@@ -39,7 +39,7 @@ var _plan_made := false
 
 func _init(s: LocalSky) -> void:
 	sky = s
-	style = {&"painted": 1, &"radiant": 2}.get(s.style, 0)
+	style = {&"painted": 1, &"radiant": 2, DisplaySettings.ONE: 1}.get(s.style, 0)
 
 
 func step(delta: float) -> void:

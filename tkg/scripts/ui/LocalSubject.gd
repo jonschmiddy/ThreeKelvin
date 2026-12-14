@@ -263,7 +263,7 @@ func _build() -> void:
 	_ship_y = -1.0
 	var planned := SubjectPlan.plan(subject, oid, danger, node_index)
 	_bounds = SubjectPlan.box_bounds(planned)
-	var painted := LocalSky.style_now() == &"painted"
+	var painted := LocalSky.style_now() in [&"painted", DisplaySettings.ONE]
 	cast.clear()
 	for m: Dictionary in planned:
 		var id := StringName(m.id)

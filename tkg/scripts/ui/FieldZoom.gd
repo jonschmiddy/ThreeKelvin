@@ -276,11 +276,18 @@ static func _repaint_after(r: ColorRect) -> ColorRect:
 	return rp
 
 
-## A repaint (`_repaint_after`) shown in RADIANT only; in any other style it and its copy draw nothing.
+## A repaint (`_repaint_after`) shown in RADIANT and ONE only; in any other style it and its copy draw nothing.
 static func retake(rp: ColorRect) -> void:
-	var on := one_light and LocalSky.style_now() == &"radiant"
+	var on := one_light and LocalSky.style_now() in [&"radiant", DisplaySettings.ONE]
 	rp.visible = on
 	(rp.get_meta(&"copy") as CanvasItem).visible = on
+
+
+## ONE: the void its repaint leaves be, the painted sky's own (`sky_repaint`'s `void_c`).
+static func one_void(deep: ShaderMaterial, c: Color) -> void:
+	var rp := repaint_of(deep)
+	if rp != null:
+		(rp.material as ShaderMaterial).set_shader_parameter("void_c", Vector3(c.r, c.g, c.b))
 
 
 ## A sky's repaint (its deep layer's `deep`), or null.
