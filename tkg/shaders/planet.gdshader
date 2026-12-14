@@ -135,6 +135,8 @@ uniform vec3 r_haze = vec3(0.05, 0.3, 16.0);
 // toward you) and its drawn radius, for the eclipse they cast on its face
 uniform vec4 moon_sh[4];
 uniform int n_moon_sh = 0;
+// (ONE's eclipse takes, a harness's only: `OneShadow`)
+#include "res://shaders/one_eclipse.gdshaderinc"
 // how far the lit side's middle tones are carried up (LOCAL and the map set 1)
 uniform float lift = 0.0;
 uniform vec3 p_amb = vec3(0.07, 0.10, 0.19);
@@ -651,7 +653,7 @@ vec4 paint(vec2 uv) {
 					if (rho > ring_in && rho < ring_out) cov += texture(ring_prof, vec2((rho - ring_in) / (ring_out - ring_in), 0.5)).r;
 				}
 			}
-			rs = 1.0 - ring_cast * cov * 0.25;
+			rs = ecl > 0 ? ecl_ring(cov * 0.25, p_chk(x, y)) : 1.0 - ring_cast * cov * 0.25;
 		}
 		// A MOON'S SHADOW ON THE FACE (Jon: "shouldn't moons cast eclipses on their
 		// planets?"): where the light toward the star from this point passes the
@@ -660,6 +662,12 @@ vec4 paint(vec2 uv) {
 		for (int k = 0; k < 4; k++) {
 			if (k >= n_moon_sh) break;
 			vec4 M = moon_sh[k];
+			if (ecl > 0) {
+				bool mu;
+				// (the map's moons are glyphs a pixel or two across: their spot as wide as today's)
+				rs *= ecl_sphere(vec3(x, y, nz * r), M.xyz, M.w < 3.0 ? max(M.w, 1.2) * 1.6 : M.w, L, p_chk(x, y), mu);
+				continue;
+			}
 			vec3 d3 = M.xyz - vec3(x, y, nz * r);
 			float tm = dot(d3, L);
 			if (tm <= 0.0) continue;
@@ -671,6 +679,9 @@ vec4 paint(vec2 uv) {
 			float lit = painted ? (perp < um ? 0.0 : (perp < um + pen * 0.6 ? 0.5 : 1.0)) : smoothstep(um * 0.7, um + pen, perp);
 			rs *= mix(0.12, 1.0, lit);
 		}
+		// (a moon in its world's shadow, pixel by pixel: ONE's eclipse takes)
+		bool ecl_um = false;
+		if (ecl > 0 && ecl_has_host) rs *= ecl_sphere(nv, ecl_host.xyz, ecl_host.w, normalize(ecl_light), p_chk(x, y), ecl_um);
 		float shade = 0.1 + 0.9 * lam * rs * k_light * (1.0 + 0.1 * flare);
 		// (the showcase's lit side: its middle tones carried up, so a world reads lit
 		// across its face and not as a thin crescent on a dark ball)
@@ -809,6 +820,7 @@ vec4 paint(vec2 uv) {
 			else if (outD && lamS > 0.35 && r > 6.0) col = p_ext(ramp, 7);
 			else if (out2 && lamS < 0.0 && r > 9.0) col = p_bounce;
 			else col = p_ext(ramp, ci);
+			if (ecl == 3 && ecl_um && col != p_out) col = ecl_copper(v);
 		}
 		if (radiant && !painted && !unlit && !(has_emit && !cloud)) {
 			// RADIANT: the ground's colour as an albedo (linear), lit

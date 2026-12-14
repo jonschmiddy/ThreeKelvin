@@ -49,6 +49,8 @@ uniform bool painted = false;
 // RADIANT: the ring scatters the light -- bright on the sun's side, and lit from
 // behind it glows through its thin parts, a translucent veil of light
 uniform bool radiant = false;
+// (ONE's eclipse takes, a harness's only: `OneShadow`)
+#include "res://shaders/one_eclipse.gdshaderinc"
 
 vec3 rampc(int ramp, int k) { return texelFetch(ramps, ivec2(clamp(k, 0, 5), ramp), 0).rgb; }
 float bayer2(float x, float y) {
@@ -79,6 +81,7 @@ void fragment() {
 	float lit_face = mu > 0.0 ? 1.0 : 0.0;
 	float sun_up = sqrt(clamp(abs(mu) * 1.6, 0.0, 1.0));
 	float a_sum = 0.0, v_sum = 0.0, d_sum = 0.0, s_sum = 0.0;
+	float e_um = 0.0, e_pen = 0.0;
 	const int NS = 4;
 	for (int j = 0; j < NS; j++) for (int i = 0; i < NS; i++) {
 		vec2 s = pix + (vec2(float(i), float(j)) + 0.5) / float(NS) * float(cell) - 0.5 * float(cell);
@@ -100,6 +103,11 @@ void fragment() {
 		float miss = sqrt(max(0.0, dot(P, P) - b * b));
 		float sh = b < 0.0 ? smoothstep(0.96, 1.04, miss) : 1.0;
 		s_sum += o * (b < 0.0 && miss < 1.0 ? 1.0 : 0.0);
+		if (ecl > 0 && b < 0.0) {
+			float pen = ecl == 2 ? 0.1 - 0.03 * b : 0.0;
+			e_um += o * (miss < 1.0 - pen ? 1.0 : 0.0);
+			e_pen += o * (miss >= 1.0 - pen && miss < 1.0 + pen ? 1.0 : 0.0);
+		}
 		sh = mix(1.0 - dark_shadow, 1.0, sh);
 		float v;
 		// (the sun's height only takes the edge off: a ring lit at a slant
@@ -132,6 +140,14 @@ void fragment() {
 			if (s_sum / a_sum > 0.5) st = 1;
 			col = rampc(ramp, st);
 			aq = a < 0.1 ? 0.0 : (a < 0.5 ? (chk ? 1.0 : 0.0) : 1.0);
+		}
+		if (ecl > 0) {
+			// (ONE's eclipse takes: the world's shadow across the ring, in flat steps)
+			int cl = max(cell, 1);
+			bool chk = ((((int(gp.x) + 1000 * cl) / cl) + ((int(gp.y) + 1000 * cl) / cl)) & 1) == 1;
+			float fu = e_um / a_sum, fp = e_pen / a_sum;
+			if (fu > 0.5) col = ecl == 3 ? ecl_copper(ramp == ramp_b ? 1.0 : 0.0) : rampc(ramp, 0);
+			else if (fu + fp > 0.5 && chk) col = rampc(ramp, 0);
 		}
 		COLOR = vec4(col * aq, aq);
 	}
