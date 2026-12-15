@@ -641,10 +641,13 @@ func _overheat() -> bool:
 	Sig.overheated.emit(burn)
 	Sig.hull_burned.emit(burn, &"overheat")
 	Run.take_hull_damage(burn, "The ship overheated and burned through its own hull.", true)
+	# Meltdown lands even when the burn killed you, and the fight still ends as a death (Jon, Dec 15).
+	# Why: docs/why/Combat.md#meltdown
+	var ended := _meltdown(burn)
 	if Run.dead:
 		_finish(&"dead", Run.death_reason)
 		return true
-	return _meltdown(burn)
+	return ended
 
 
 ## MELTDOWN (Pyrath's hull perk, Jon, Dec 7): the burn your hull just took hits every living enemy
@@ -978,7 +981,8 @@ func damage_enemy(amount: int, hits: int, label: String,
 		Sig.enemy_destroyed.emit(which)
 		if enemies.size() > 1:
 			log_line("%s is wreckage." % e.template.name, &"good")
-	if alive().is_empty():
+	# A dead ship never wins, though its last hit took the last foe. Why: docs/why/Combat.md#meltdown
+	if alive().is_empty() and not Run.dead:
 		_victory()
 	return total
 
@@ -1668,8 +1672,9 @@ func _settle_over(f: SharedFight) -> void:
 		_finish(&"broke_off",
 			"It makes a blind jump and gets away hurt. It mends as it feeds. No salvage.")
 		return
-	# The host decides the win; everyone in the fight at the last kill is paid.
-	if alive().is_empty():
+	# The host decides the win; everyone in the fight at the last kill is paid. Not a host whose
+	# own dying Meltdown made that kill. Why: docs/why/Combat.md#meltdown
+	if alive().is_empty() and not Run.dead:
 		_victory()
 
 

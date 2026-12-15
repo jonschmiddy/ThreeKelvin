@@ -938,11 +938,40 @@ decides the kill (`Shared hits`). It replaces Ignition, the 5-set that halved
 the burn, so a Pyrath ship's own burn is full again.
 
 YOUR BURN FIRST. Overheat is predictable self-damage (the ruling), so it is
-taken whole before the enemies are hit: if it kills you, the fight ends as a
-death and no enemy is hit. If the hits kill the last enemy, `_victory` ends
-the fight and `_overheat` returns true, so `end_turn` (and the stun's
-`_overheat` in the party path) stops before the enemy acts, the same way a
-charge or a drone ending the fight does.
+taken whole before the enemies are hit. If the hits kill the last enemy,
+`_victory` ends the fight and `_overheat` returns true, so `end_turn` (and the
+stun's `_overheat` in the party path) stops before the enemy acts, the same way
+a charge or a drone ending the fight does.
+
+AS YOU DIE (Jon, Dec 15: "wouldn't it be more fun to have it fire as you die?
+Like martyrdom in call of duty? Could lead to funny moments."). Until then a
+burn that killed you finished the fight as a death before `_meltdown` ran, so
+the perk failed in the one moment a player hopes for it. Now the order is: the
+burn kills you, Meltdown's hits land on every living enemy through
+`damage_enemy` (Block and Brace first, as any hit), then the fight is finished
+as a death. The perk text is unchanged and now true as written. Dying ends the
+run: a dead ship never wins, so `damage_enemy` and `_settle_over` run
+`_victory` only while `Run.dead` is false. A burn that kills you and the last
+enemy is a death, never a win, and the Custodian killed that way does not win
+the run (the bug Dead ship returns no fire was about). Feedback still returns
+no fire from a dead ship; Meltdown is the one exception, because its text says
+it fires when you overheat and the burn is the overheat.
+
+In a party: the dying ship's hits go to the host by `Net.hurt_foe`, one per
+living enemy, before `_finish` sends its `leave_fight` (both reliable RPCs on
+the same channel, so in that order), so the host still has it in the crew and
+counts them; the host redoes the mitigation and decides the kill, and a
+partner can win the fight the death softened. Each hit is sent once and
+applied once. A host's own dying Meltdown that takes the last enemy pushes the
+fight over to itself at once, inside the hit; `_settle_over` skips the win
+while `Run.dead`, so the host ends once, as a death. The ship then goes down as
+any death does (the DISABLED wreck when a partner can tow it). Nothing new
+crosses the wire.
+
+Kills: `Run.kills` counts fights won, at `_victory`, so a ship that dies taking
+enemies with it is credited nothing, as any death is. The death line and the
+death record are unchanged. `-- sheet=HullBonusTest` and `-- sheet=MidJoinTest`
+hold it.
 
 Not an attack: it does not count toward Hold Fire, Salvo or lock-on, and it
 does not Cut. It does close a hail, as every hit does (`struck`).

@@ -26,6 +26,7 @@ func _run() -> void:
 	_meltdown()
 	_meltdown_ends_the_fight()
 	_meltdown_after_your_burn()
+	_meltdown_as_you_die()
 	_meltdown_other_hulls()
 	print("-- hoard (orvaken)")
 	_hoard()
@@ -271,15 +272,61 @@ func _meltdown_ends_the_fight() -> void:
 		not one.finished and one.enemies[0].hp <= 0 and one.enemies[1].hp > 0)
 
 
-## Your burn comes first: when it kills you, no foe is hit.
+## Your burn comes first: it is taken whole, and the hits come after it.
 func _meltdown_after_your_burn() -> void:
 	_used(&"pyrath")
 	var cb := _fight()
-	cb.enemies[0].hp = 4
+	var hp0 := Run.hp
+	Run.heat = Run.heat_cap() + 6
+	var hull_at_hit: Array[int] = []
+	var see := func(to_player: bool, _w: int, _t: int, _a: int, _m: int, _h: int) -> void:
+		if not to_player:
+			hull_at_hit.append(Run.hp)
+	Sig.combat_hit.connect(see)
+	cb._overheat()
+	Sig.combat_hit.disconnect(see)
+	h._ok("your hull took the 6 before the foe was hit (your hull at the hit: %s, from %d)" % [str(hull_at_hit), hp0],
+		hull_at_hit == [hp0 - 6] and _hps(cb) == [9993])
+
+
+## AS YOU DIE (Jon, Dec 15: "wouldn't it be more fun to have it fire as you die? Like martyrdom in call
+## of duty?"): a burn that kills you still hits every living foe, Block first, and the fight is a death.
+func _meltdown_as_you_die() -> void:
+	_used(&"pyrath")
+	var cb := _fight([DB.enemies[&"lancer"], DB.enemies[&"cutter"]])
+	cb.enemies[0].block = 2
+	cb.enemies[2].hp = 0
+	Run.hp = 3
+	var kills := Run.kills
+	Run.heat = Run.heat_cap() + 6
+	var over := cb._overheat()
+	h._ok("a burn that kills you hits each living foe, Block first, a wreck not (%s, block %d): the fight is a death (%s)" % [
+		str(_hps(cb)), cb.enemies[0].block, cb.result],
+		over and cb.finished and cb.result == &"dead" and Run.dead and _hps(cb) == [9995, 9993, 0] and cb.enemies[0].block == 0)
+	h._ok("no kill counted for the dead ship (%d to %d)" % [kills, Run.kills], Run.kills == kills)
+	# the last foes too: still dead, never a win, through the game's own END TURN
+	_used(&"pyrath")
+	var last := _fight([DB.enemies[&"cutter"]])
+	for e in last.enemies:
+		e.hp = 4
 	Run.hp = 3
 	Run.heat = Run.heat_cap() + 6
-	h._ok("a burn that kills you ends the fight as a death, the foe untouched (%s, %d)" % [cb.result, cb.enemies[0].hp],
-		cb._overheat() and cb.result == &"dead" and cb.enemies[0].hp == 4)
+	last.end_turn()
+	h._ok("a burn that kills you and the last foe: dead, not won (%s, %s, won %s)" % [last.result, str(_hps(last)), Run.won],
+		last.finished and last.result == &"dead" and Run.dead and not Run.won and _hps(last) == [0, 0])
+	# the Custodian is no exception: a dead ship never reaches the core (`PlayerDeathTest`'s bug)
+	_used(&"pyrath")
+	var core := Combat.new()
+	core.plan(DB.enemies[&"custodian"], 1, [])
+	core.begin(null)
+	core.enemies[0].hp = 4
+	core.enemies[0].block = 0
+	core.enemies[0].brace = 0
+	Run.hp = 3
+	Run.heat = Run.heat_cap() + 6
+	core._overheat()
+	h._ok("the Custodian killed by your dying Meltdown: dead, the run not won (%s, %d, won %s)" % [
+		core.result, core.enemies[0].hp, Run.won], core.result == &"dead" and core.enemies[0].hp <= 0 and not Run.won)
 
 
 func _meltdown_other_hulls() -> void:
@@ -291,6 +338,13 @@ func _meltdown_other_hulls() -> void:
 		cb._overheat()
 		h._ok("a %s hull's overheat burns %d and hits no foe (%s)" % [mf, hp0 - Run.hp, str(_hps(cb))],
 			hp0 - Run.hp == 6 and _hps(cb) == [9999])
+		_used(mf)
+		var dies := _fight()
+		Run.hp = 3
+		Run.heat = Run.heat_cap() + 6
+		dies._overheat()
+		h._ok("a %s hull's lethal burn: dead, and no foe hit (%s)" % [mf, str(_hps(dies))],
+			dies.result == &"dead" and Run.dead and _hps(dies) == [9999])
 
 
 ## HOARD, Orvaken's hull perk (Jon, Dec 3): on every Orvaken hull, weight and grade, with no Orvaken

@@ -62,6 +62,96 @@ func _run() -> void:
 	_finish()
 
 
+# --- Meltdown as you die (Jon, Dec 15) ----------------------------------------
+
+## A Pyrath ship's lethal overheat in a shared fight: the burn kills it, its Meltdown is sent to the host
+## once a foe and before its leave, and it never wins. `perk_id` stands in for a Pyrath hull.
+func _dying_meltdown(cb: Combat) -> StringName:
+	var was := Run.hull.perk_id
+	Run.hull.perk_id = &"meltdown"
+	Run.hp = 3
+	Run.heat = Run.heat_cap() + 6
+	cb._overheat()
+	Run.hull.perk_id = was
+	return cb.result
+
+
+## As a guest: the hits reach the host and count, once each, and VELA can win the fight it softened.
+func _meltdown_as_it_dies() -> void:
+	print("\n--- (guest) a Pyrath ship's Meltdown as its overheat kills it")
+	var at := _systems[18]
+	await _go(at)
+	var me := Net.local_id()
+	var w := _plan(&"cutter", [&"cutter"])
+	await _host.open_fight(at, w.foe_ids(), w.foe_hp(), w.foe_brace(), w.foe_hp_now(), w.grown)
+	if not _ok("(melt) JOIN FIGHT is offered", await _until(func() -> bool: return Router.can_join_fight(), 4.0)):
+		return
+	Router.join_fight()
+	if not _ok("(melt) joined", await _until(func() -> bool:
+			return Router.combat != null and Router.combat.is_shared() and _host.fight_at(at).crew.has(me), 5.0)):
+		return
+	var f := _host.fight_at(at)
+	for e in f.foes:
+		e.block = 0
+		e.brace = 0
+	f.foes[0].hp = 4
+	f.foes[1].hp = 30
+	_host._push_fight(f)
+	var cb: Combat = Router.combat
+	await _until(func() -> bool: return cb.enemies[1].hp == 30, 3.0)
+	var serial := f.hit_serial
+	var kills := Run.kills
+	var res := _dying_meltdown(cb)
+	var left := await _until(func() -> bool: return not _host.fight_at(at).crew.has(me), 3.0)
+	f = _host.fight_at(at)
+	_ok("(melt) this ship is dead (%s, disabled %s) and out of the fight" % [res, Run.disabled],
+		res == &"dead" and Run.dead and left and Run.kills == kills)
+	_ok("(melt) the host took each hit once, from this ship, before its leave (foes %d, %d; %d hits; by %d)" % [
+		f.foes[0].hp, f.foes[1].hp, f.hit_serial - serial, f.last_hit[0] if f.last_hit.size() > 0 else 0],
+		f.foes[0].hp == 0 and f.foes[1].hp == 24 and f.hit_serial - serial == 2
+		and f.last_hit.size() > 0 and f.last_hit[0] == me and not f.over)
+	_host.hurt_foe(at, 1, 9999, 1)
+	_ok("(melt) VELA finishes the softened fight: over and paid (%s, %d)" % [f.over, f.paid], f.over and f.paid > 0)
+	await _settle()
+
+
+## As the host: its own Meltdown takes the last foes, so the push of the kill reaches its own dying fight
+## first. VELA is paid; the host stays dead, with one end, not a win.
+func _host_meltdown_as_it_dies() -> void:
+	print("\n--- (host) a Pyrath host's Meltdown takes the last foes as its overheat kills it")
+	# (SAVE & EXIT left the title up and no run)
+	_new_run()
+	var at := _systems[19]
+	await _go(at)
+	Router.start_combat(DB.enemies[&"cutter"], [DB.enemies[&"cutter"]], false, true)
+	await Harness.frames(_tree, 3)
+	var cb: Combat = Router.combat
+	if not _ok("(host-melt) the host's fight is open, and shared", cb != null and cb.is_shared() and Net.fight_at(at) != null):
+		return
+	var v := _plan(&"cutter", [&"cutter"])
+	Net._open_or_join(at, v.foe_ids(), v.foe_hp(), v.foe_brace(), v.foe_hp_now(), v.grown, 777)
+	var f := Net.fight_at(at)
+	for e in f.foes:
+		e.hp = 4
+		e.block = 0
+		e.brace = 0
+	Net._push_fight(f)
+	var ends: Array[StringName] = []
+	var count := func(r: StringName, _t: String) -> void: ends.append(r)
+	Sig.combat_ended.connect(count)
+	var kills := Run.kills
+	var res := _dying_meltdown(cb)
+	Sig.combat_ended.disconnect(count)
+	f = Net.fight_at(at)
+	_ok("(host-melt) VELA is still in it and the fight is over and paid: the host decided the kill (%s, %s, %d)" % [
+		str(f.crew), f.over, f.paid], f.over and f.paid > 0 and f.crew.has(777) and not f.crew.has(Net.local_id()))
+	_ok("(host-melt) the host is dead, once, never won (%s, ends %s, kills %d to %d, won %s)" % [res, str(ends),
+		kills, Run.kills, Run.won], res == &"dead" and ends == [&"dead"] and Run.dead and not Run.won and Run.kills == kills)
+	cb.release()
+	Router.combat = null
+	await Harness.frames(_tree, 3)
+
+
 # --- on the host --------------------------------------------------------------
 
 func _host_side() -> void:
@@ -98,6 +188,7 @@ func _host_side() -> void:
 		cb.release()
 	Router.combat = null
 	await _host_save_exit_closes_the_barrier()
+	await _host_meltdown_as_it_dies()
 	Net.leave_party()
 	await Harness.frames(_tree, 2)
 
@@ -171,6 +262,8 @@ func _guest_side() -> void:
 	await _hit_as_it_arrives()
 	await _join_after_the_kill()
 	await _party_lost_while_stunned()
+	# (last: the ship it leaves is a wreck)
+	await _meltdown_as_it_dies()
 	await _guest_done()
 
 
