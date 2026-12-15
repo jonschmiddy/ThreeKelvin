@@ -16,7 +16,8 @@ const SPOTS := {
 	&"bow": {rect = Rect2(0.86, 0.28, 0.14, 0.44), side = &"right", word = "BOW"},
 	&"plating": {rect = Rect2(0.64, 0.62, 0.2, 0.38), side = &"down", word = "PLATING"},
 	&"flank": {rect = Rect2(0.38, 0.64, 0.24, 0.36), side = &"down", word = "FLANK"},
-	&"hold": {rect = Rect2(0.14, 0.62, 0.22, 0.38), side = &"down", word = "HOLD"},
+	# the hold's tag says STORAGE: HOLD read as a verb (Jon, Dec 15). Why: docs/why/ShipParts.md#storage
+	&"hold": {rect = Rect2(0.14, 0.62, 0.22, 0.38), side = &"down", word = "STORAGE"},
 }
 
 ## A check's stat picks the part that does the work.

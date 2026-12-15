@@ -127,7 +127,7 @@ func _cue() -> void:
 		return
 	Run.sector_jetsam(n, true).items.append(CreditChit.of(40))
 	Hints.reset()
-	# A PART TO FIT OUTRANKS IT: HOLD: FIT THE NEW PART lights first, the door stays dark
+	# A PART TO FIT OUTRANKS IT: STORAGE: FIT THE NEW PART lights first, the door stays dark
 	var gun: ModuleData = null
 	for x in Run.installed:
 		if x.slot == ModuleData.Slot.WEAPON:
@@ -141,7 +141,7 @@ func _cue() -> void:
 		if Hints.lit() != &"":
 			first = Hints.lit()
 			break
-	_ok("a part to fit and loose things: HOLD: FIT THE NEW PART lights, not the door (%s)" % first,
+	_ok("a part to fit and loose things: STORAGE: FIT THE NEW PART lights, not the door (%s)" % first,
 		gun != null and first == &"hold")
 	if gun != null:
 		Run.install_module(gun)

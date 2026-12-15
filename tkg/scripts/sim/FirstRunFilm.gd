@@ -352,7 +352,7 @@ func _act(id: StringName) -> void:
 		&"plot":
 			await _click(Hints.ship_choices(sc).tag_named("PlotJump"), "BRIDGE: PLOT A JUMP")
 		&"hold":
-			await _click(Hints.ship_choices(sc).tag_named("FitPart"), "HOLD: FIT THE NEW PART")
+			await _click(Hints.ship_choices(sc).tag_named("FitPart"), "STORAGE: FIT THE NEW PART")
 		&"star":
 			await _jump(Hints._easy_row(Router.current as StarchartScreen))
 		&"event":

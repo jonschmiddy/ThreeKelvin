@@ -432,7 +432,7 @@ static func wreck_slot(sc: SectorScreen) -> EnemySlot:
 	return null
 
 
-## Under HOLD: FIT THE NEW PART (Jon, Dec 8: "the tutorial could have it glow or something"): loose
+## Under STORAGE: FIT THE NEW PART (Jon, Dec 8: "the tutorial could have it glow or something"): loose
 ## things in the system's pile, the SECTOR LOOT door at LOCAL's bottom middle (`LootDoor`).
 ## Why: docs/why/Hints.md#sector-loot
 func _loot_cue(sc: SectorScreen) -> Cue:
@@ -444,7 +444,7 @@ func _loot_cue(sc: SectorScreen) -> Cue:
 	return q
 
 
-## Rows 6, 9, 10: a tag on your ship (HOLD: FIT THE NEW PART, BRIDGE: SCAN SECTOR or PLOT A JUMP).
+## Rows 6, 9, 10: a tag on your ship (STORAGE: FIT THE NEW PART, BRIDGE: SCAN SECTOR or PLOT A JUMP).
 func _tag_cue(sc: SectorScreen, id: StringName, nm: String) -> Cue:
 	var ch := ship_choices(sc)
 	if ch == null or ch.tag_named(nm) == null:
@@ -730,7 +730,7 @@ func _track_part(cur) -> void:
 		_was_held = false
 		_was_cut = false
 		return
-	# (your ship opened is the hold tag's thing: HOLD: FIT THE NEW PART)
+	# (your ship opened is the hold tag's thing: STORAGE: FIT THE NEW PART)
 	if not _was_cut:
 		_was_cut = true
 		if _last_cand == &"hold":
@@ -807,7 +807,7 @@ func _first(id: StringName, n: int = 0) -> void:
 
 # ------------------------------------------------------------------ the hold
 
-## A part in the hold that a free mount takes, or null (HOLD: FIT THE NEW PART names it).
+## A part in the hold that a free mount takes, or null (STORAGE: FIT THE NEW PART names it).
 static func fitting_part() -> ModuleData:
 	for it in Run.cargo:
 		var m := it as ModuleData

@@ -215,7 +215,7 @@ func _danger(n: MapGen.MapNode) -> void:
 # ------------------------------------------------------------------ SECTOR LOOT
 
 ## SECTOR LOOT's door (Jon, Dec 8: "the tutorial could have it glow or something"): under a wreck
-## with parts left and HOLD: FIT THE NEW PART; lit in the cue look on the door; its press is done;
+## with parts left and STORAGE: FIT THE NEW PART; lit in the cue look on the door; its press is done;
 ## the pile opened twice unprompted retires it; a danger tag outranks it; the LOCAL tab's row too.
 func _loot(n: MapGen.MapNode) -> void:
 	Hints.reset()
@@ -234,7 +234,7 @@ func _loot(n: MapGen.MapNode) -> void:
 	wreck.items.clear()
 	sc = await _local(n)
 	await _stall(0.1)
-	_ok("the wreck emptied: HOLD: FIT THE NEW PART's row, over SECTOR LOOT's (%s, LOCAL's next %s)" % [
+	_ok("the wreck emptied: STORAGE: FIT THE NEW PART's row, over SECTOR LOOT's (%s, LOCAL's next %s)" % [
 		Hints.candidate(), Hints.local_next()],
 		Hints.candidate() == &"hold" and Hints.fitting_part() != null and Hints.local_next() == &"hold")
 	if gun != null:
@@ -276,7 +276,7 @@ func _loot(n: MapGen.MapNode) -> void:
 	Sig.resources_changed.emit()
 	# THE LOCAL TAB: on the sector map, LOCAL's next row is SECTOR LOOT
 	_ok("from the map, LOCAL's next is SECTOR LOOT (%s)" % Hints.local_next(), Hints.local_next() == &"loot")
-	# DONE TWICE BEFORE IT LIT: retired, and HOLD: FIT THE NEW PART lights in its place
+	# DONE TWICE BEFORE IT LIT: retired, and STORAGE: FIT THE NEW PART lights in its place
 	for i in 2:
 		sc = await _local(n)
 		# (a click: the stall starts again, so the door is not lit when it is pressed)

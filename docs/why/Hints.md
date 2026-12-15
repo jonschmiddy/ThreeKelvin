@@ -97,7 +97,7 @@ in the system's pile, the door lights in the cue look (`CueMark` round its box, 
 cue at a time; the pile's view opening is done (lit, it goes out; unlit, it counts toward retiring it,
 twice); TUTORIAL OFF and a danger tag keep it dark.
 
-Its rank is under HOLD: FIT THE NEW PART (the coordinator's call, Dec 8): the parts taken from a wreck
+Its rank is under STORAGE: FIT THE NEW PART (the coordinator's call, Dec 8): the parts taken from a wreck
 land in the hold, so fitting them comes before going back for what is left. The order for LOCAL is a
 wreck with parts left, the hold, SECTOR LOOT, the bay, then the bridge's two. The LOCAL tab reads the
 same order from the sector map (`local_next`).
@@ -111,7 +111,7 @@ So when the sector map has nothing of its own to light (no open event: `_event_c
 `ShipChoices.open_event_here` is false) and LOCAL holds its next thing, the HUD's LOCAL tab lights in
 the cue look (`CueMark`, mint, breathing) after the same 6-second stall. LOCAL's next thing is read
 from what is so, as its screen is not up (`local_next`): a wreck here with parts left, a part in the
-hold a free mount takes (HOLD: FIT THE NEW PART), or the bay of the station you are parked at, in
+hold a free mount takes (STORAGE: FIT THE NEW PART), or the bay of the station you are parked at, in
 LOCAL's own order, a retired row stepping aside. Clicking the tab (LOCAL coming up while it was the
 row) uses it, and LOCAL's own row then lights after its own stall. It retires as the others do (done
 twice before it lit), stays dark with TUTORIAL OFF and while a danger tag is up.

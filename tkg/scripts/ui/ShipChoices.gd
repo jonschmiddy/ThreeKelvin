@@ -351,7 +351,7 @@ static func open_event_here() -> bool:
 	return false
 
 
-## HOLD: FIT THE NEW PART, while a part in the hold fits a free mount: it opens your ship.
+## STORAGE: FIT THE NEW PART, while a part in the hold fits a free mount: it opens your ship.
 func _hold_tag() -> void:
 	if Hints.fitting_part() == null:
 		return
