@@ -679,7 +679,7 @@ func _build() -> void:
 	_view.ship_view().hums = true
 	_view.fx.landed.connect(_on_shot_landed)
 	_view.fx.volley_landed.connect(_on_volley_landed)
-	_melt = MeltdownFx.attach(_view, _on_volley_landed) if MeltdownFx.take() > 0 else null
+	_melt = MeltdownFx.attach(_view, _on_volley_landed)
 	_view.death_style = _death_style
 	_view.wreck_id = _wreck_id_of
 	# THE CUTAWAY: point at your own ship, out of a fight, and it is outlined in
@@ -3472,7 +3472,7 @@ var _queue: Array = []
 var _pre: Array = []
 ## Volleys in the air, by id: what they will say when they land.
 var _volleys: Dictionary = {}
-## Meltdown's hits as heat, a take for Jon's pick (`-- meltdownfx`); null without it.
+## Meltdown's hits drawn as a wall of heat instead of shots.
 var _melt: MeltdownFx = null
 var _volley_seq := 0
 ## Per enemy: the hull its slot shows while shots at it are in the air, and how
@@ -3801,7 +3801,7 @@ func _play_turn(heat: int = -1, beat: bool = false) -> void:
 	if heat >= 0 and shown_heat >= 0:
 		shown_heat = heat
 		_sync_hull()
-	if _melt != null:
+	if _melt != null and MeltdownFx.melts(steps):
 		steps = await _melt.lead(steps, _fire_q)
 	if beat and not steps.is_empty():
 		await _wait_s(TURN_BEAT_S)

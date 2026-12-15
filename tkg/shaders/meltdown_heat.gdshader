@@ -4,16 +4,16 @@ render_mode unshaded, blend_add;
 // Meltdown's heat on a hull's own pixels (`MeltdownFx`). TEXTURE is the hull's picture: its alpha
 // is the mask, its lightness how much light a pixel takes. The level falls in 4x4 Bayer steps
 // down the warm ramp, the grain changes with `tick` (about ten a second). Added, never mixed.
-// Why: docs/why/MeltdownFx.md#meltdown-takes
+// Why: docs/why/MeltdownFx.md#meltdown-heat
 
 uniform float level = 0.0;
-// where the heat comes from and how far it has reached, local px; it builds over `soak` px
+// the wall's edge along x and how far it has reached, local px, going `dir`; it builds over `soak` px
 uniform vec2 origin = vec2(0.0);
 uniform float front = 100000.0;
 uniform float soak = 24.0;
-// 0 round `origin`, 1 a wall along x (`dir` its way), 2 from inside, brightest at `mid`
-uniform int shape = 0;
 uniform float dir = 1.0;
+// lit from inside, brightest at `mid`, instead of from the edge the wall hit
+uniform bool whole = false;
 uniform vec2 mid = vec2(0.0);
 uniform vec2 half_size = vec2(40.0, 20.0);
 uniform float tick = 0.0;
@@ -36,14 +36,14 @@ void fragment() {
 		discard;
 	}
 	vec2 p = floor(lp);
-	float d = shape == 1 ? (p.x - origin.x) * dir : length(p - origin);
-	float m = clamp((front - d) / soak, 0.0, 1.0);
 	vec2 q = (p - mid) / max(half_size, vec2(1.0));
-	if (shape == 1) {
+	float m;
+	if (whole) {
+		m = mix(1.0, 0.15, clamp(length(q), 0.0, 1.0));
+	} else {
+		m = clamp((front - (p.x - origin.x) * dir) / soak, 0.0, 1.0);
 		// the side it hit stays hottest
 		m *= mix(1.0, 0.45, clamp(q.x * dir * 0.5 + 0.5, 0.0, 1.0));
-	} else if (shape == 2) {
-		m *= mix(1.0, 0.15, clamp(length(q), 0.0, 1.0));
 	}
 	float n = grain(floor(p / 2.0) + vec2(tick * 3.1, tick * 1.7));
 	float lum = dot(s.rgb, vec3(0.299, 0.587, 0.114));

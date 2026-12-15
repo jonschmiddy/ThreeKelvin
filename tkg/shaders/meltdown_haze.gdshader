@@ -1,21 +1,20 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-// Meltdown's heat haze over the sky behind the ships (`MeltdownFx`): a band behind a moving front,
-// a ring round your ship or a wall going your way, where the sky drawn before it is read back
-// and shifted sideways in whole steps of the sky's two-pixel grid, row by row, with a warm rim
-// in Bayer steps. Outside the band nothing is written. Why: docs/why/MeltdownFx.md#meltdown-takes
+// Meltdown's wall of heat over the sky behind the ships (`MeltdownFx`): a band behind a front going
+// `dir`, its rows a cell ahead or behind, where the sky drawn before it is read back and shifted
+// sideways in whole steps of the sky's two-pixel grid, row by row, with a warm rim in Bayer steps.
+// Outside the band nothing is written. Why: docs/why/MeltdownFx.md#meltdown-heat
 
 uniform sampler2D screen : hint_screen_texture, filter_nearest, repeat_disable;
-// 0 a ring round `origin`, 1 a wall along x going `dir`; local px
-uniform int shape = 0;
+// where the wall started and how far it has gone, local px
 uniform vec2 origin = vec2(0.0);
 uniform float dir = 1.0;
 uniform float front = 0.0;
-uniform float band = 28.0;
+uniform float band = 40.0;
 // how far the rows shift, in steps of two pixels, and the rim's level
 uniform float amp = 1.0;
-uniform float glow = 0.0;
+uniform float glow = 1.0;
 uniform float tick = 0.0;
 
 varying vec2 lp;
@@ -29,15 +28,9 @@ void vertex() {
 void fragment() {
 	vec2 cell = floor(floor(lp) / 2.0);
 	vec2 c2 = cell * 2.0 + 1.0;
-	float wob = 0.0;
-	float d;
-	if (shape == 1) {
-		// the wall's edge rolls: each row a little ahead or behind, in whole cells
-		wob = 2.0 * round(sin(cell.y * 0.31 + tick * 0.9) * 1.5 + sin(cell.y * 0.11 - tick * 0.6));
-		d = front + wob - (c2.x - origin.x) * dir;
-	} else {
-		d = front - length(c2 - origin);
-	}
+	// the wall's edge rolls: each row a little ahead or behind, in whole cells
+	float wob = 2.0 * round(sin(cell.y * 0.31 + tick * 0.9) * 1.5 + sin(cell.y * 0.11 - tick * 0.6));
+	float d = front + wob - (c2.x - origin.x) * dir;
 	if (d < 0.0 || d > band) {
 		discard;
 	}

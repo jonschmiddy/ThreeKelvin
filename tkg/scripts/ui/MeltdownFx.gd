@@ -1,40 +1,23 @@
 class_name MeltdownFx
 extends Control
 
-## Meltdown's hits drawn as heat, not shots, in three takes for Jon's pick (`-- meltdownfx=1|2|3`):
-## 1 a ring of haze from your ship, 2 a rolling wall of heat, 3 every hull heats at once. Each hit
-## lands as the heat reaches its enemy. Without the switch nothing here is made.
-## Why: docs/why/MeltdownFx.md#meltdown-takes
+## Meltdown's hits drawn as heat, not shots (Jon's pick, Dec 15): a wall of heat rolls from your
+## ship over the enemies, each hull lights from the edge it hits and smokes after, and each hit
+## lands as the wall reaches its enemy.
+## Why: docs/why/MeltdownFx.md#meltdown-heat
 
 const HEAT := preload("res://shaders/meltdown_heat.gdshader")
 const HAZE := preload("res://shaders/meltdown_haze.gdshader")
-## Fire and haze change shape this often a second.
+## Fire, haze and smoke change shape this often a second.
 const TICK_HZ := 10.0
-## How long the ring takes to cross the field, and the wall.
-const RING_S := 0.9
+## How long the wall takes to cross the field.
 const WALL_S := 0.9
-## How much the wave slows as it spreads (0 a steady pace).
+## How much the wall slows as it goes (0 a steady pace).
 const EASE := 0.4
-## Take 3: the hulls catch this long after your ship flares.
-const FLARE_S := 0.1
 ## A light's steps after it catches, in its own time (s, level): in, held, then down step by step.
 const COOL := [[0.04, 0.55], [0.16, 1.0], [0.3, 0.8], [0.46, 0.6], [0.64, 0.4], [0.82, 0.22], [1.0, 0.1]]
-const EMBER := [Color("#fff6e2"), Color("#ffdca0"), Color("#ffa63c"), Color("#cc641c"), Color("#964214"), Color("#5c280c")]
 ## Smoke lit from the hot hull under it: warm grey, cooling to the sky.
 const SMOKE := [Color("#8a7868"), Color("#6c5e54"), Color("#4c4440"), Color("#30302f")]
-
-static var _take := -1
-
-
-## The take in force, 0 for none (today's shots).
-static func take() -> int:
-	if _take < 0:
-		_take = 0
-		for a: String in OS.get_cmdline_user_args():
-			if a.begins_with("meltdownfx="):
-				var n := a.trim_prefix("meltdownfx=").to_int()
-				_take = n if n in [1, 2, 3] else 0
-	return _take
 
 
 ## The light on one hull's own pixels: an overlay of its picture through `HEAT`.
@@ -46,10 +29,12 @@ class Paint extends RefCounted:
 	var lit := -1.0
 	var span := 1.0
 	var peak := 1.0
-	## lit whole, from inside, whatever the take (reduced motion's flash)
+	## lit whole, from inside (your ship, and reduced motion's flash)
 	var whole := false
-	## a few of its solid pixels, host-local, for embers and smoke
+	## a few of its solid pixels, host-local, for smoke to rise from
 	var spots: PackedVector2Array = []
+	## the box its pixels fill, host-local (an enemy's picture sits in a much larger box)
+	var ink := Rect2()
 
 class Hit extends RefCounted:
 	var id := -1
@@ -57,21 +42,20 @@ class Hit extends RefCounted:
 	var at := 0.0
 	var done := false
 
-class Mote extends RefCounted:
+class Puff extends RefCounted:
 	var at: Vector2
 	var vel: Vector2
 	var age := 0.0
-	var life := 0.6
-	var smoke := false
+	var life := 0.8
 	var seed := 0
 
 var _view: EncounterView
 var _land: Callable
-## s since the heat left your ship; < 0 when no wave is out
+## s since the wall left your ship; < 0 when none is out
 var _t := -1.0
 var _hits: Array[Hit] = []
 var _paints: Dictionary = {}
-var _motes: Array[Mote] = []
+var _puffs: Array[Puff] = []
 var _bbc: BackBufferCopy = null
 var _haze: ColorRect = null
 var _haze_mat: ShaderMaterial = null
@@ -80,7 +64,7 @@ var _from := Vector2.ZERO
 var _dir := 1.0
 var _x0 := 0.0
 var _far := 1.0
-## the ring's radius or the wall's distance from `_x0` now
+## the wall's distance from `_x0` now
 var _reach := 0.0
 
 
@@ -98,6 +82,14 @@ static func attach(view: EncounterView, land: Callable) -> MeltdownFx:
 	return m
 
 
+## True when a held turn's steps carry Meltdown's hits.
+static func melts(steps: Array) -> bool:
+	for st: Dictionary in steps:
+		if bool(st.get("melt", false)):
+			return true
+	return false
+
+
 ## Takes a held or pushed hit when it is Meltdown's: true when it is now this effect's to land.
 func take_hit(q: Dictionary, id: int) -> bool:
 	if not bool(q.get("melt", false)) or bool(q.get("to_player", false)):
@@ -109,14 +101,13 @@ func take_hit(q: Dictionary, id: int) -> bool:
 		if DisplaySettings.reduced_motion:
 			_flash(who)
 		return true
-	if _t < 0.0 or _t > _wave_s():
+	if _t < 0.0 or _t > WALL_S:
 		_begin()
 	var h := Hit.new()
 	h.id = id
 	h.who = who
-	h.at = _reach_s(who)
+	h.at = _reach_s(_enemy_paint(who))
 	_hits.append(h)
-	_enemy_paint(who)
 	set_process(true)
 	return true
 
@@ -125,14 +116,12 @@ func take_hit(q: Dictionary, id: int) -> bool:
 ## them before the enemy's turn); back once each has landed, with the steps left.
 func lead(steps: Array, fire: Callable) -> Array[Dictionary]:
 	var rest: Array[Dictionary] = []
-	var mine := false
 	for st: Dictionary in steps:
 		if bool(st.get("melt", false)):
 			fire.call(st)
-			mine = true
 		else:
 			rest.append(st)
-	while mine and busy() and is_inside_tree():
+	while busy() and is_inside_tree():
 		await get_tree().process_frame
 	return rest
 
@@ -145,67 +134,50 @@ func busy() -> bool:
 	return false
 
 
-# ------------------------------------------------------------------ the wave
+# ------------------------------------------------------------------ the wall
 
-func _wave_s() -> float:
-	match take():
-		1:
-			return RING_S
-		2:
-			return WALL_S
-	return FLARE_S
-
-
-## The heat leaves your ship: where from, how far it goes, your hull's own flare.
+## The wall leaves your ship: where from, how far it goes, your hull's own glow.
 func _begin() -> void:
 	_t = 0.0
 	_hits.clear()
 	var ship := _local_rect(_view.ship_view())
 	_from = ship.get_center()
 	_dir = 1.0
-	_far = 1.0
 	var i := 0
 	while _view.enemy_view(i) != null:
 		var r := _local_rect(_view.enemy_view(i))
 		_dir = signf(r.get_center().x - _from.x) if i == 0 else _dir
-		_far = maxf(_far, (r.get_center() - _from).length() + r.size.length() * 0.5 + 40.0)
 		i += 1
 	_dir = 1.0 if _dir == 0.0 else _dir
 	_x0 = ship.end.x - 12.0 if _dir > 0.0 else ship.position.x + 12.0
-	if take() == 2:
-		_far = (size.x - _x0 if _dir > 0.0 else _x0) + 48.0
-	var sp := _ship_paint()
+	_far = (size.x - _x0 if _dir > 0.0 else _x0) + 48.0
+	if not _paints.has(-1):
+		_paints[-1] = _paint(_view.ship_view())
+	var sp: Paint = _paints[-1]
 	sp.lit = 0.0
-	if take() == 3:
-		sp.span = 0.9
-		_view.fx.flash(_from, true, true)
-	else:
-		sp.peak = 0.4
-		sp.span = 0.5
-		_haze_on()
+	sp.peak = 0.4
+	sp.span = 0.5
+	sp.whole = true
+	_haze_on()
 
 
-## How far the wave is out `t` s after it left: a little quicker off the hull, easing as it spreads.
-func _reach_at(t: float, dur: float) -> float:
-	var u := clampf(t / dur, 0.0, 1.0)
+## How far the wall is out `t` s after it left: a little quicker off the hull, easing as it goes.
+func _reach_at(t: float) -> float:
+	var u := clampf(t / WALL_S, 0.0, 1.0)
 	return _far * u * (1.0 + EASE - EASE * u)
 
 
-## When the heat reaches enemy `who`: the ring or the wall a little way into its hull.
-func _reach_s(who: int) -> float:
-	var art := _view.enemy_view(who)
-	if take() == 3 or art == null:
-		return FLARE_S
-	var r := _local_rect(art)
-	var d := 0.0
-	if take() == 1:
-		d = (r.get_center() - _from).length() - r.size.x * 0.35
-	else:
-		var near := r.position.x if _dir > 0.0 else r.end.x
-		d = (near - _x0) * _dir + r.size.x * 0.15
+## When the wall reaches a hull's drawn pixels, a little way in (`_reach_at` solved for t).
+func _reach_s(p: Paint) -> float:
+	if p == null or not is_instance_valid(p.host):
+		return 0.0
+	var xf := get_global_transform().affine_inverse() * p.host.get_global_transform()
+	var r := Rect2(xf * p.ink.position, Vector2.ZERO).expand(xf * p.ink.end)
+	var near := r.position.x if _dir > 0.0 else r.end.x
+	var d := (near - _x0) * _dir + r.size.x * 0.15
 	var f := clampf(d / _far, 0.0, 1.0)
 	var b := 1.0 + EASE
-	return (b - sqrt(b * b - 4.0 * EASE * f)) / (2.0 * EASE) * _wave_s()
+	return (b - sqrt(b * b - 4.0 * EASE * f)) / (2.0 * EASE) * WALL_S
 
 
 func _haze_on() -> void:
@@ -223,12 +195,8 @@ func _haze_on() -> void:
 		_view.move_child(_bbc, _view.backdrop.get_index() + 1)
 		_view.add_child(_haze)
 		_view.move_child(_haze, _bbc.get_index() + 1)
-	var ring := take() == 1
-	_haze_mat.set_shader_parameter("shape", 0 if ring else 1)
-	_haze_mat.set_shader_parameter("origin", _from if ring else Vector2(_x0, _from.y))
+	_haze_mat.set_shader_parameter("origin", Vector2(_x0, _from.y))
 	_haze_mat.set_shader_parameter("dir", _dir)
-	_haze_mat.set_shader_parameter("band", 26.0 if ring else 40.0)
-	_haze_mat.set_shader_parameter("glow", 0.5 if ring else 1.0)
 	_haze_mat.set_shader_parameter("front", 0.0)
 	_bbc.visible = true
 	_haze.visible = true
@@ -236,27 +204,19 @@ func _haze_on() -> void:
 
 # ------------------------------------------------------------------ the hulls
 
-func _ship_paint() -> Paint:
-	if not _paints.has(-1):
-		_paints[-1] = _paint(_view.ship_view())
-	var p: Paint = _paints[-1]
-	p.lit = -1.0
-	p.span = 1.0
-	p.peak = 1.0
-	return p
-
-
 func _enemy_paint(who: int) -> Paint:
 	if not _paints.has(who):
 		var art := _view.enemy_view(who)
 		if art == null:
 			return null
 		var p := _paint(art)
-		p.spots = _spots(art)
+		_find_ink(p, art)
 		_paints[who] = p
 	var q: Paint = _paints[who]
 	q.lit = -1.0
-	q.span = [0.55, 0.85, 1.0][take() - 1] if take() > 0 else 0.3
+	q.span = 0.85
+	q.peak = 1.0
+	q.whole = false
 	return q
 
 
@@ -278,20 +238,20 @@ func _paint(host: TextureRect) -> Paint:
 	return p
 
 
-## Up to 32 solid pixels of an enemy's picture, art-local, for embers and smoke to leave from.
-func _spots(art: EnemyArt) -> PackedVector2Array:
-	var out := PackedVector2Array()
+## Where an enemy's picture draws, art-local: the box its pixels fill, and up to 32 of its solid
+## pixels for smoke to rise from.
+func _find_ink(p: Paint, art: EnemyArt) -> void:
 	var img := art.snapshot()
 	var at := ((art.size - Vector2(img.get_size())) * 0.5).floor()
 	var box := art.ink_rect()
+	p.ink = Rect2(at + Vector2(box.position), Vector2(box.size))
 	for i in 240:
-		if out.size() >= 32:
+		if p.spots.size() >= 32:
 			break
 		var x := box.position.x + randi() % maxi(1, box.size.x)
 		var y := box.position.y + randi() % maxi(1, box.size.y)
 		if x < img.get_width() and y < img.get_height() and img.get_pixel(x, y).a > 0.5:
-			out.append(at + Vector2(x, y))
-	return out
+			p.spots.append(at + Vector2(x, y))
 
 
 ## Reduced motion: a short glow on the hull, nothing travelling.
@@ -301,7 +261,6 @@ func _flash(who: int) -> void:
 		return
 	p.lit = 0.0
 	p.span = 0.4
-	p.peak = 1.0
 	p.whole = true
 	set_process(true)
 
@@ -317,11 +276,11 @@ func _local_rect(c: Control) -> Rect2:
 # ------------------------------------------------------------------ each frame
 
 func _process(delta: float) -> void:
-	var tick := floorf(maxf(_t, 0.0) * TICK_HZ)
+	var tick := 0.0
 	if _t >= 0.0:
 		_t += delta
 		tick = floorf(_t * TICK_HZ)
-		_reach = _reach_at(_t, _wave_s())
+		_reach = _reach_at(_t)
 		for h in _hits:
 			if not h.done and _t >= h.at:
 				h.done = true
@@ -329,13 +288,13 @@ func _process(delta: float) -> void:
 				_land.call(h.id)
 		_step_haze(tick)
 	var live := _step_paints(delta, tick)
-	live = _step_motes(delta) or live
+	live = _step_puffs(delta) or live
 	queue_redraw()
-	if not live and (_t < 0.0 or (_t > _wave_s() and not busy())):
+	if not live and (_t < 0.0 or (_t > WALL_S and not busy())):
 		_stop()
 
 
-## Enemy `who` caught: its hull lights now; take 1 throws a little light, 2 smokes after, 3 embers.
+## Enemy `who` caught: its hull lights now, and smoke rises from every other spot a moment later.
 func _caught(who: int) -> void:
 	var p: Paint = _paints.get(who, null)
 	if p == null:
@@ -345,37 +304,25 @@ func _caught(who: int) -> void:
 	if not is_instance_valid(art):
 		return
 	var xf := get_global_transform().affine_inverse() * art.get_global_transform()
-	if take() == 1:
-		_view.fx.flash(xf * (art.size * 0.5), false, true)
-	for i in p.spots.size():
-		var m := Mote.new()
+	for i in range(0, p.spots.size(), 2):
+		var m := Puff.new()
 		m.at = xf * p.spots[i]
 		m.seed = randi()
-		if take() == 2:
-			if i % 2 != 0:
-				continue
-			m.smoke = true
-			m.age = -randf_range(0.15, 0.35)
-			m.life = randf_range(0.7, 1.0)
-			m.vel = Vector2(randf_range(-6.0, 6.0) + 12.0 * _dir, randf_range(-30.0, -16.0))
-		elif take() == 3:
-			m.age = -randf_range(0.0, 0.35)
-			m.life = randf_range(0.5, 0.9)
-			m.vel = Vector2(randf_range(-30.0, 30.0), randf_range(-60.0, -18.0))
-		else:
-			continue
-		_motes.append(m)
+		m.age = -randf_range(0.15, 0.35)
+		m.life = randf_range(0.7, 1.0)
+		m.vel = Vector2(randf_range(-6.0, 6.0) + 12.0 * _dir, randf_range(-30.0, -16.0))
+		_puffs.append(m)
 
 
 func _step_haze(tick: float) -> void:
 	if _haze == null or not _haze.visible:
 		return
-	var u := _t / _wave_s()
+	var u := _t / WALL_S
 	if u >= 1.0:
 		_haze.visible = false
 		_bbc.visible = false
 		return
-	# full while it spreads, then down in two steps as it thins out
+	# full while it rolls, then down in two steps as it thins out
 	var amp := 1.0 if u < 0.7 else (0.6 if u < 0.85 else 0.3)
 	_haze_mat.set_shader_parameter("front", _reach)
 	_haze_mat.set_shader_parameter("amp", amp)
@@ -393,7 +340,7 @@ func _step_paints(delta: float, tick: float) -> bool:
 		if p.lit >= 0.0:
 			p.lit += delta
 			lvl = _level(p.lit / p.span) * p.peak
-			live = live or p.lit < p.span * 1.0
+			live = live or p.lit < p.span
 		# (hidden with its hull: a breakup clears the picture by its alpha, not its visibility)
 		p.rect.visible = lvl > 0.0 and p.host.self_modulate.a > 0.0
 		if not p.rect.visible:
@@ -403,30 +350,14 @@ func _step_paints(delta: float, tick: float) -> bool:
 		p.mat.set_shader_parameter("tick", tick + float(who) * 5.0)
 		p.mat.set_shader_parameter("mid", p.host.size * 0.5)
 		p.mat.set_shader_parameter("half_size", p.host.size * 0.5)
-		_aim(p, who, inv)
+		# the wall's edge on this hull, in its own pixels; lit whole, the heat is from inside
+		var origin := inv * Vector2(_x0, _from.y)
+		var dir := signf((inv * Vector2(_x0 + _dir, _from.y)).x - origin.x)
+		p.mat.set_shader_parameter("whole", p.whole)
+		p.mat.set_shader_parameter("origin", origin)
+		p.mat.set_shader_parameter("front", 100000.0 if p.whole else _reach)
+		p.mat.set_shader_parameter("dir", dir if dir != 0.0 else 1.0)
 	return live
-
-
-## Where the heat comes from on this hull, in its own pixels.
-func _aim(p: Paint, who: int, inv: Transform2D) -> void:
-	var shape := 2
-	var front := 100000.0
-	var origin := p.host.size * 0.5
-	var dir := 1.0
-	var wave := who >= 0 and not p.whole
-	if wave and take() == 1:
-		shape = 0
-		origin = inv * _from
-		front = _reach
-	elif wave and take() == 2:
-		shape = 1
-		origin = inv * Vector2(_x0, _from.y)
-		dir = signf((inv * Vector2(_x0 + _dir, _from.y)).x - origin.x)
-		front = _reach
-	p.mat.set_shader_parameter("shape", shape)
-	p.mat.set_shader_parameter("origin", origin)
-	p.mat.set_shader_parameter("front", front)
-	p.mat.set_shader_parameter("dir", dir if dir != 0.0 else 1.0)
 
 
 ## A light `k` of the way through its steps (`COOL`).
@@ -437,9 +368,9 @@ static func _level(k: float) -> float:
 	return 0.0
 
 
-func _step_motes(delta: float) -> bool:
-	var kept: Array[Mote] = []
-	for m in _motes:
+func _step_puffs(delta: float) -> bool:
+	var kept: Array[Puff] = []
+	for m in _puffs:
 		m.age += delta
 		if m.age >= m.life:
 			continue
@@ -447,36 +378,32 @@ func _step_motes(delta: float) -> bool:
 			m.at += m.vel * delta
 			m.vel *= 0.97
 		kept.append(m)
-	_motes = kept
-	return not _motes.is_empty()
+	_puffs = kept
+	return not _puffs.is_empty()
 
 
 func _draw() -> void:
 	var tick := int(floorf(maxf(_t, 0.0) * TICK_HZ))
-	for m in _motes:
+	for m in _puffs:
 		if m.age < 0.0:
 			continue
 		var k := m.age / m.life
 		# a new shape ten times a second: size and a pixel's jitter from the tick
 		var roll := (m.seed + tick * 7919) % 97
+		if k > 0.7 and (tick + m.seed) % 2 == 0:
+			continue
 		var at := m.at.round() + Vector2(float(roll % 3) - 1.0, 0.0)
-		if m.smoke:
-			var s := 3.0 + float(roll % 2) + (1.0 if k > 0.5 else 0.0)
-			if k > 0.7 and (tick + m.seed) % 2 == 0:
-				continue
-			# a puff, its corners off
-			var c: Color = SMOKE[mini(int(k * 4.0), 3)]
-			draw_rect(Rect2(at + Vector2(1, 0), Vector2(s - 2.0, s)), c)
-			draw_rect(Rect2(at + Vector2(0, 1), Vector2(s, s - 2.0)), c)
-		else:
-			var s2 := 2.0 if roll % 3 == 0 and k < 0.6 else 1.0
-			draw_rect(Rect2(at, Vector2(s2, s2)), EMBER[mini(int(k * 5.0 + float(roll % 2)), 5)])
+		var s := 3.0 + float(roll % 2) + (1.0 if k > 0.5 else 0.0)
+		# a puff, its corners off
+		var c: Color = SMOKE[mini(int(k * 4.0), 3)]
+		draw_rect(Rect2(at + Vector2(1, 0), Vector2(s - 2.0, s)), c)
+		draw_rect(Rect2(at + Vector2(0, 1), Vector2(s, s - 2.0)), c)
 
 
 func _stop() -> void:
 	_t = -1.0
 	_hits.clear()
-	_motes.clear()
+	_puffs.clear()
 	for who: int in _paints:
 		var p: Paint = _paints[who]
 		if is_instance_valid(p.rect):
