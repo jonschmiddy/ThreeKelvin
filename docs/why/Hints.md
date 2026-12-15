@@ -51,6 +51,28 @@ said after a first, not after a stall, and `ShaderWarm.note_input` is its own
 thing. `-- hinttest`'s `_pointer_moving` holds it.
 ```
 
+## Lock On first
+
+Above the Lock On loop in `func _card_cue(sc: SectorScreen) -> Cue:`:
+
+```text
+THE CUE TEACHES THE BETTER MOVE (Jon, Dec 15). The first fight's card cue lit
+the first attack in the hand. On seed 4242's tutorial walk the opening hand
+held Range (0 energy, Lock On +2: the next attack does +2 a hit) and two
+Slugs, and the cue lit a Slug: playing Range first is free and strictly
+better, so the hint taught the weaker move. Now, while no lock-on is waiting
+(`Combat.lock_on` 0), a card that adds Lock On, deals no damage itself and is
+playable with energy left for an attack the cue would light, lights first.
+Picking it up or playing it does not use the cue (`_lock_card`); once it is
+played the attack lights, at once if the Lock On had lit (`_lock_led` keeps
+the fight clock run), else after the usual 6 s. The cue is used when an
+attack (or any other card) is picked up. With no such card in hand nothing
+changed. Same look, same clock (`_fight_t`), one cue at a time. A.S.H. says
+nothing about which card to play in a fight (her moments are hurt, hull, hot,
+haul, greed, launch and doubt, and she waits while a cue is up), so nothing
+she says contradicts it. `-- hinttest`'s `_lock_first` holds it.
+```
+
 ## Lit and bounce
 
 Jon, Dec 8, on the first fight: "have the cue start after 6 seconds, highlight the first attack card,

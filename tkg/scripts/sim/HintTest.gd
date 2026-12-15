@@ -33,6 +33,7 @@ func run(tree: SceneTree) -> void:
 	await _loot(n)
 	await _part(n)
 	await _fight()
+	await _lock_first()
 	await _heat()
 	await _off(n)
 	_end()
@@ -562,6 +563,88 @@ func _fight() -> void:
 		await _stall(8.0)
 		_ok("a second fight: no card cue", _cued(fs) == null)
 	await _leave_fight()
+
+
+## LOCK ON FIRST (Jon, Dec 15): a free Range in the first hand lights before the Slug beside it, its
+## play leaves the cue on and lights the Slug at once, and the Slug's pickup uses it; no Range, the Slug.
+func _lock_first() -> void:
+	Hints.reset()
+	var fs := await _start_fight()
+	if fs == null:
+		return
+	var cb: Combat = Router.combat
+	var rng := _test_card("Range", 0, 0, 0, 2)
+	var slug := _test_card("Slug", 1, 4, 2, 0)
+	await _deal(fs, cb, [slug, rng, _test_card("Slug", 1, 4, 2, 0)])
+	await _stall(5.8)
+	_ok("(lock) 5.8 s: no card lit", _cued(fs) == null)
+	await _stall(0.4)
+	var v := _cued(fs)
+	_ok("(lock) Slug, Range, Slug: 6 s lights Range, not the Slug before it (%s)" % (v.card.name if v != null else "none"),
+		v != null and v.card == rng)
+	if v == null or v.card != rng:
+		await _leave_fight()
+		return
+	fs._on_card_grabbed(v, v.global_position)
+	await _stall(0.1)
+	_ok("(lock) Range picked up: the cue is not used, still the row (%s, %d)" % [Hints.candidate(), Hints.unprompted(&"card")],
+		Hints.unprompted(&"card") == 0 and Hints.candidate() == &"card")
+	fs._end_aim(true)
+	cb.play(cb.hand.find(rng))
+	await _settle_hand(fs)
+	await _stall(0.1)
+	var w := _cued(fs)
+	_ok("(lock) Range played: the Slug lights at once, the lock-on waiting for it (%s, lock %d)" % [
+		w.card.name if w != null else "none", cb.lock_on], w != null and w.card == slug and cb.lock_on == 2)
+	if w != null:
+		fs._on_card_grabbed(w, w.global_position)
+		await _stall(0.1)
+		_ok("(lock) the Slug picked up: out, used, not counted (%d)" % Hints.unprompted(&"card"),
+			_cued(fs) == null and Hints.lit() == &"" and Hints.unprompted(&"card") == 0)
+		fs._end_aim(false)
+	await _leave_fight()
+	Hints.reset()
+	fs = await _start_fight()
+	if fs == null:
+		return
+	cb = Router.combat
+	var plain := _test_card("Slug", 1, 4, 2, 0)
+	await _deal(fs, cb, [_test_card("Hold Fast", 1, 0, 0, 0), plain])
+	await _stall(6.2)
+	v = _cued(fs)
+	_ok("(lock) no Lock On in hand: the Slug lights as before (%s)" % (v.card.name if v != null else "none"),
+		v != null and v.card == plain)
+	await _leave_fight()
+
+
+static func _test_card(nm: String, energy: int, damage: int, hits: int, lock_on: int) -> CardData:
+	var c := CardData.new()
+	c.name = nm
+	c.energy = energy
+	c.damage = damage
+	c.hits = hits
+	c.lock_on = lock_on
+	if nm == "Hold Fast":
+		c.block = 7
+	return c
+
+
+## The hand replaced by `cards`, 3 energy, laid out and settled.
+func _deal(fs: SectorScreen, cb: Combat, cards: Array) -> void:
+	cb.hand.assign(cards)
+	cb.energy = 3
+	Sig.hand_changed.emit()
+	await _settle_hand(fs)
+
+
+func _settle_hand(fs: SectorScreen) -> void:
+	await Harness.frames(_tree, 2)
+	for i in 600:
+		await _tree.process_frame
+		Hints.poll(0.0)
+		if Hints.hand_settled(fs):
+			break
+	await Harness.frames(_tree, 20)
 
 
 ## END TURN says what the turn's end costs, hull then heat (Jon, Dec 8), in the tall button

@@ -65,6 +65,10 @@ var _was_fuel := 0
 var _fight_of: Object = null
 var _first_fight: Object = null
 var _picked := false
+## The Lock On card the first fight's cue points at before its attack; picking it up or playing it
+## leaves the cue on, and once it is played after it lit the attack lights at once (`_lock_led`).
+var _lock_card: CardData = null
+var _lock_led := false
 ## A remark waiting for LOCAL at rest: after the first win, after the first part fitted.
 var _kill_due := false
 var _fit_due := false
@@ -76,7 +80,7 @@ var _was_held := false
 
 
 func _ready() -> void:
-	Sig.card_played.connect(func(_c: CardData) -> void: _picked = true)
+	Sig.card_played.connect(func(c: CardData) -> void: _picked = _picked or c != _lock_card)
 	Sig.run_started.connect(_on_run_started)
 	Sig.jumped.connect(_on_jumped)
 	Sig.combat_ended.connect(_on_fight_end)
@@ -368,15 +372,37 @@ func _card_cue(sc: SectorScreen) -> Cue:
 	var cb: Combat = Router.combat
 	if cb == null or cb != _first_fight or _picked or not hand_settled(sc):
 		return null
+	var views: Array[CardView] = []
 	for v in sc._hand._views:
 		var cv := v as CardView
-		if cv == null or not is_instance_valid(cv) or not cv.is_visible_in_tree():
-			continue
+		if cv != null and is_instance_valid(cv) and cv.is_visible_in_tree():
+			views.append(cv)
+	# A free Lock On first, when an attack is still affordable after it (Jon, Dec 15).
+	# Why: docs/why/Hints.md#lock-on-first
+	if cb.lock_on == 0:
+		for cv in views:
+			var l := cv.card
+			if l.lock_on > 0 and l.damage <= 0 and not l.unplayable and cb.can_play(l) \
+					and _attack_view(cb, views, cb.energy - l.energy) != null:
+				_lock_card = l
+				var lq := Cue.new(&"card", &"card")
+				lq.view = cv
+				return lq
+	var av := _attack_view(cb, views, cb.energy)
+	if av == null:
+		return null
+	_lock_card = null
+	var q := Cue.new(&"card", &"card")
+	q.view = av
+	return q
+
+
+## The first attack in the hand playable with `energy`, or null: the card the cue lights.
+static func _attack_view(cb: Combat, views: Array[CardView], energy: int) -> CardView:
+	for cv in views:
 		var c := cv.card
-		if not c.unplayable and c.damage > 0 and c.aims_at_enemy() and cb.can_play(c):
-			var q := Cue.new(&"card", &"card")
-			q.view = cv
-			return q
+		if not c.unplayable and c.damage > 0 and c.aims_at_enemy() and cb.can_play(c) and c.energy <= energy:
+			return cv
 	return null
 
 
@@ -635,19 +661,26 @@ func _track_fight(sc: SectorScreen) -> void:
 		_fight_of = cb
 		_picked = false
 		_fight_t = 0.0
+		_lock_card = null
+		_lock_led = false
 		if cb != null and enabled() and not seen(&"first_fight"):
 			_first_fight = cb
 			mark_seen(&"first_fight")
 	if cb == null:
 		_was_grab = false
 		return
-	if not hand_settled(sc) and not _picked:
+	if not hand_settled(sc) and not _picked and not _lock_led:
 		_fight_t = 0.0 if _lit != &"card" else _fight_t
-	var grab := sc._grab_view != null or sc._aim_view != null
+	var held := sc._grab_view if sc._grab_view != null else sc._aim_view
+	var grab := held != null
 	if grab and not _was_grab and not _picked:
-		_picked = true
-		if cb == _first_fight:
-			_did(&"card")
+		if _lock_card != null and is_instance_valid(held) and held.card == _lock_card:
+			# (the lit Lock On picked up: the clock stays run, so its attack lights once it lands)
+			_lock_led = _lit == &"card"
+		else:
+			_picked = true
+			if cb == _first_fight:
+				_did(&"card")
 	_was_grab = grab
 
 
