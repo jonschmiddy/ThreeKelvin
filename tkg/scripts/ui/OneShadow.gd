@@ -15,8 +15,9 @@ const LEN_TRUE := 20.0
 const LEN_DRAWN := 10.0
 ## and never more than this many drawn radii (a thin one longer read as a rod, `sky_nebula`'s cap)
 const LEN_MOST := 24.0
-## round 4's take 1: its length in drawn radii (three of the world's widths)
-const SHORT := 6.0
+## how much of the light each of the shadow's four steps takes (`sh_step`; was 0.18): Jon, Dec 14,
+## "maybe even more bold?" Why: docs/why/OneShadow.md#bolder
+const STEP := 0.235
 
 
 static func on() -> bool:
@@ -33,19 +34,14 @@ static func dress_map(v) -> void:
 	# (the eclipses on the map's worlds too: at LOCAL the giant's rings and their shadows sit off the view)
 	for w: Node in v._views.values():
 		dress_world(w)
+		# (a moon's shadow on its world as wide as PAINTED's, `ecl_moon_r`: LOCAL's stay as they were)
+		if on():
+			OneStyle.deep(w, "ecl_map", true)
 	if not on() or v._pt.is_empty() or v.layout.star == SystemLayout.StarKind.PULSAR:
 		return
 	v._shadows.visible = false
 	if v._neb_mat != null:
 		(v._neb_mat as ShaderMaterial).set_shader_parameter("r_shaft_k", 0.0)
-	# (round 4's takes, `onemove=shadow:N`: 0 none at all, 2 the plane's alone, 3 the gas's in the cloud's
-	# own pass, `oneShade`. Why: docs/why/OneShadow.md#round-4)
-	var k := OneMotion.move(&"shadow")
-	if k == 0:
-		return
-	if k >= 2:
-		_dress_plane(v, k, null)
-		return
 	var r := ColorRect.new()
 	r.name = "OneShadow"
 	r.size = Vector2(960, 540)
@@ -53,25 +49,19 @@ static func dress_map(v) -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = SCENE_SH
 	sm.set_shader_parameter("sh_on", true)
+	sm.set_shader_parameter("sh_step", STEP)
 	r.material = sm
 	var paint: CanvasItem = v._pt.rect
 	paint.get_parent().add_child(r)
 	paint.get_parent().move_child(r, paint.get_index() + 1)
-	_dress_plane(v, k, sm)
-
-
-## The plane's shadows (the grid and the orbits), and the map's note of what each frame sets: `sm` the gas
-## pass (null with round 4's takes 2 and 3), `k` round 4's take (-1 none).
-static func _dress_plane(v, k: int, sm: ShaderMaterial) -> void:
 	var lm := ShaderMaterial.new()
 	lm.shader = LINES_SH
 	lm.set_shader_parameter("sh_on", true)
+	lm.set_shader_parameter("sh_step", STEP)
 	v._lines.material = lm
 	(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_on", true)
-	if k > 0:
-		lm.set_shader_parameter("sh_take", k)
-		(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_take", k)
-	v.set_meta(&"one_shadow", {"scene": sm, "lines": lm, "take": k})
+	(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_step", STEP)
+	v.set_meta(&"one_shadow", {"scene": sm, "lines": lm})
 
 
 ## Each frame, from the casters the map's own shadows use (`bp`: place, drawn radius, true radius;
@@ -82,8 +72,6 @@ static func step_map(v, bp: PackedVector4Array, rg: PackedFloat32Array, from: Pa
 	var m: Dictionary = v.get_meta(&"one_shadow")
 	var lt := LEN_TRUE
 	var ld := LEN_DRAWN
-	# (round 4's take 1: short, gone within three of the world's widths as drawn)
-	var short: bool = int(m.get("take", -1)) == 1
 	var L: SystemLayout = v.layout
 	var z: float = maxf(v.zoom, 1e-4)
 	var sb := PackedVector4Array()
@@ -100,8 +88,6 @@ static func step_map(v, bp: PackedVector4Array, rg: PackedFloat32Array, from: Pa
 		var u: Vector2 = -v.toward_light(v.pos[i])
 		var fore := Vector2(u.x, u.y * v.TILT).length()
 		var len3 := minf(maxf(c.w * lt, c.z * ld), c.z * LEN_MOST)
-		if short:
-			len3 = c.z * SHORT
 		sb.append(Vector4(c.x, c.y, c.z, len3 * fore))
 		if pl.size() < PLANE:
 			pl.append(Vector4(v.pos[i].x, v.pos[i].y, c.z / z, len3 / z))
@@ -109,26 +95,16 @@ static func step_map(v, bp: PackedVector4Array, rg: PackedFloat32Array, from: Pa
 	# the moons after the worlds, as the map lists them: short, the length their size gives
 	for j in range(wi, n):
 		var c := bp[j]
-		sb.append(Vector4(c.x, c.y, c.z, c.z * SHORT if short else minf(maxf(c.w * lt, c.z * ld), c.z * LEN_MOST)))
+		sb.append(Vector4(c.x, c.y, c.z, minf(maxf(c.w * lt, c.z * ld), c.z * LEN_MOST)))
 	sb.resize(CASTERS)
 	var sm: ShaderMaterial = m.scene
-	if sm != null:
-		sm.set_shader_parameter("bodies", sb)
-		sm.set_shader_parameter("rings", rg)
-		sm.set_shader_parameter("n_bodies", n)
-		sm.set_shader_parameter("star_at", o)
-		if L.twin:
-			sm.set_shader_parameter("cast_from", from)
-			sm.set_shader_parameter("per_body", true)
-	elif int(m.get("take", -1)) == 3 and v._neb_mat != null:
-		# (round 4's take 3: the gas a step down its own ramp, before the band memory, `oneShade`)
-		var fr := PackedVector2Array()
-		for i in CASTERS:
-			fr.append(from[i] if L.twin and i < from.size() else o)
-		var nm := v._neb_mat as ShaderMaterial
-		nm.set_shader_parameter("one_sh", sb)
-		nm.set_shader_parameter("one_sh_from", fr)
-		nm.set_shader_parameter("one_sh_n", n)
+	sm.set_shader_parameter("bodies", sb)
+	sm.set_shader_parameter("rings", rg)
+	sm.set_shader_parameter("n_bodies", n)
+	sm.set_shader_parameter("star_at", o)
+	if L.twin:
+		sm.set_shader_parameter("cast_from", from)
+		sm.set_shader_parameter("per_body", true)
 	var np := pl.size()
 	pl.resize(PLANE)
 	pd.resize(PLANE)

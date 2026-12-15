@@ -10,6 +10,11 @@ uniform vec4 ecl_host = vec4(0.0);
 uniform bool ecl_has_host = false;
 uniform vec3 ecl_light = vec3(-0.83, -0.31, 0.47);
 
+// ON THE MAP (`OneShadow.dress_map`): a moon's shadow on its world as wide as PAINTED's whole spot,
+// its half-dark ring too, all of it night (Jon, Dec 14: "make them show more"; LOCAL's stay as they
+// were). Why: docs/why/OneShadow.md#map-eclipses
+uniform bool ecl_map = false;
+
 // copper's two steps, dark and lit
 const vec3 ECL_CU_LO = vec3(0.24, 0.10, 0.08);
 const vec3 ECL_CU_HI = vec3(0.47, 0.20, 0.11);
@@ -36,4 +41,10 @@ float ecl_ring(float cov) {
 // Copper, stepped by the ground's own value.
 vec3 ecl_copper(float v) {
 	return v > 0.5 ? ECL_CU_HI : ECL_CU_LO;
+}
+
+// How wide a moon's shadow is where it falls `tm` from the moon, for a moon whose own spot is `um`
+// wide: on the map PAINTED's spot and its half-dark ring (`planet`'s `pen`), elsewhere `um`.
+float ecl_moon_r(float um, float tm) {
+	return ecl_map ? um + 0.6 * (um * 0.9 + max(tm, 0.0) * 0.02) : um;
 }

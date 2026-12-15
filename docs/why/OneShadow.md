@@ -46,6 +46,17 @@ least 10 drawn radii. Not taken: a hard dark wedge narrowing to a point, and tha
 Rings throw a fainter band as wide as their outer edge (half as dark); moons throw their own, short ones.
 Pulsar systems keep their own light and get none.
 
+## Bolder
+
+Round 4: Jon, Dec 14, on three other takes of the world shadows (short, the plane only, soft) and none:
+today's, "but maybe even more bold?" The shape is kept (the band as wide as the world, four flat
+steps, the 2x2 checker at each seam, the same length); each step now takes 0.235 of the light, not
+0.18 (`OneShadow.STEP`, the shaders' `sh_step`), so by the world the gas keeps 6% of its light, not
+28%, and the last step before the end 77%, not 82%. The gas, the orbits and the grid take the same
+step, so a shadow reads as one thing across them. Over clear sky there is nothing lit to shade: the far
+stars and the band are not lit by the sun (`#world-shadows`), so only the grid and the orbits darken
+there, as before.
+
 ## Eclipses
 
 At LOCAL the world you orbit is drawn large and low (radius about 280 of the 960 x 540 view, its centre
@@ -77,17 +88,20 @@ let light through (its own profile decides). Where a world's shadow lands on its
 by sunlight its air bends into its shadow, as Earth's shadow reddens the Moon. Not taken: the night
 alone, and an umbra with a checkered penumbra.
 
-## Round 4
+## Map eclipses
 
-Jon, Dec 14, on round 3's film of n172's map wheeled in: "This is kinda weird. IDK." Three takes behind
-a harness's `onemove=shadow:N` (`OneMotion.move`), and `shadow:0` for none at all (the old shadows stay
-off), since he may drop it:
+Round 4: Jon, Dec 14, on a film of a ringed world on the map, "Didn't we do eclipses differently
+previously? What happened to those?", and of the eclipses, "make them show more... I guess I was just
+more thinking about the STARCHART shadows on the planets": a moon's shadow on its world on the sector
+map, not LOCAL. The map lights every style's worlds the same way (`SystemView.light_for_at`), and the
+spot sits where the line from the moon along its world's light meets the world in every style
+(`moon_sh`, the moon's place and depth about its world, set each frame from where the map draws it).
+What differed was its size: PAINTED and SIMPLIFIED draw a dark spot 1.6 times the moon (`um`) with a
+half-dark ring round it out to `um + 0.6 * pen` (`pen` grows with the moon's distance), while ONE's
+hard eclipse (`ecl_sphere`) drew only the dark middle, about two thirds as wide, under half the area,
+on worlds a few blocks across. So it showed less often and less.
 
-- **shadow 1, short**: today's band and four steps, gone within three of the world's widths as drawn
-  (6 drawn radii), on the gas and the plane.
-- **shadow 2, the plane only**: the grid and the orbits fade in each world's strip as today; the gas is
-  untouched (no gas pass).
-- **shadow 3, soft**: the gas a step down its own ramp, set in the cloud's own pass before the band
-  memory (`oneShade` in `sky_nebula`), fading smoothly along its length and at its sides, so the band
-  memory cuts its edge along the gas's own shading and there is no straight edge. Only in a cloud (a
-  clear sky's far clouds have no such pass); the plane fades softly too, a fifth of its light at most.
+On the map ONE's spot is now as wide as PAINTED's whole spot, ring and all, and all of it night, as
+ONE's eclipses are (`ecl_moon_r`, on with `ecl_map`, which `OneShadow.dress_map` sets on the map's worlds
+only): it shows whenever PAINTED's does, and darker. LOCAL's eclipses are as they were (its moons are
+drawn large, `M.w` at least 3, and `ecl_map` is never set there).

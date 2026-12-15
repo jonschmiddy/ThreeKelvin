@@ -7,37 +7,22 @@ extends RefCounted
 
 const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
 
-## the map gas's drift: how fast, and how many held poses a second (Jon: take 1, 2 a second)
-const DRIFT := Vector2(1.0, 2.0)
-## round 4's drift held still (`onemove=drift:0`): today's drift at this clock, so only the light moves
-const DRIFT_HELD := 20.0
+## the map gas's swirls (`one_map`'s): the sun's radius and the thick places', px, and the seconds a
+## swirl takes to wind and unwind
+const SWIRL_SUN := 160.0
+const SWIRL_KNOT := 110.0
+const SWIRL_PERIOD := 150.0
+## the most the swirls and a layer's slide carry the gas, px (`one_map`'s `ONE_SWIRL_MOST` and
+## `ONE_SLIDE_MOST`): together inside the bake's margin, less the 2 px a block it rounds to
+const SWIRL_MOST := 44.0
+const SLIDE_MOST := 40.0
 
 ## the map's last supernova, its light kept after its star goes
 static var _nova_last: Dictionary = {}
-## round 4's takes, read once from a harness's `onemove=drift:N,nova:N,shadow:N`
-static var _moves := {}
-static var _moves_read := false
 
 
 static func on() -> bool:
 	return OneStyle.on()
-
-
-## Round 4's take of `idea` (`&"drift"`, `&"nova"`, `&"shadow"`) a harness's `onemove=` names: 1 to 3 a
-## take, 0 the idea held (drift) or dropped (shadow), -1 none (today's). Always -1 off ONE.
-## Why: docs/why/OneMotion.md#round-4
-static func move(idea: StringName) -> int:
-	if not on():
-		return -1
-	if not _moves_read:
-		_moves_read = true
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("onemove="):
-				for part in a.substr(8).split(","):
-					var kv := part.split(":")
-					if kv.size() == 2:
-						_moves[StringName(kv[0])] = int(kv[1])
-	return int(_moves.get(idea, -1))
 
 
 ## The painted chart's place pass (`chart_b_place`, its `one_motion` part) each frame: on, and the
@@ -48,28 +33,17 @@ static func chart(m: ShaderMaterial, g: Dictionary, t: float, calm: bool) -> voi
 	m.set_shader_parameter("u_one", true)
 	var sn: Dictionary = {} if calm else ChartSky.supernova_at(g.b_sn, t, false)
 	m.set_shader_parameter("u_one_sn", Vector4(-9.0, -9.0, -1.0, 0.0) if sn.is_empty() else Vector4(sn.xy.x, sn.xy.y, sn.age, 0.0))
-	if move(&"nova") > 0:
-		m.set_shader_parameter("u_one_sn_take", move(&"nova"))
 
 
 ## The map's cloud (`OneStyle.cut_map` each frame, `one_map.gdshaderinc`), `x` seconds after it opened: the drift's
-## clock, held in its poses, and the supernova's place on the gas's sky and its age. Its light outlasts
-## the star (`_Nova` lets its event go at 6.8 s).
+## clock (the frame's own) and its swirls, and the supernova's place on the gas's sky and its age. Its
+## light outlasts the star (`_Nova` lets its event go at 6.8 s). Why: docs/why/OneMotion.md#map-drift
 static func map(m: ShaderMaterial, nova: Node2D, gas_off: Vector2, x: float) -> void:
 	if not on():
 		return
-	var dk := move(&"drift")
 	if not DisplaySettings.reduced_motion:
-		if dk < 0:
-			m.set_shader_parameter("one_drift", Vector2(floorf(x * DRIFT.y) / DRIFT.y * DRIFT.x, 1.0))
-		elif dk == 0:
-			# (held: today's pose at one clock, B's own block drift off with it, `blk_drift`)
-			m.set_shader_parameter("one_drift_take", -1)
-			m.set_shader_parameter("one_drift", Vector2(DRIFT_HELD, 1.0))
-		else:
-			_drift_take(m, nova, gas_off, x, dk)
-	if move(&"nova") > 0:
-		m.set_shader_parameter("one_nova_take", move(&"nova"))
+		m.set_shader_parameter("one_drift", Vector2(x, 1.0))
+		_swirls(m, nova, gas_off, x)
 	if nova == null:
 		return
 	var ev: Dictionary = nova.get("_ev")
@@ -83,26 +57,26 @@ static func map(m: ShaderMaterial, nova: Node2D, gas_off: Vector2, x: float) -> 
 	m.set_shader_parameter("one_nova", Vector4(at.x, at.y, age, 1.0))
 
 
-## A round 4 drift take (`one_drift_take`): on the frame's own clock, a pose a frame; take 3's swirls
-## set once a map, round the sun's place on the gas's sky and the two densest knots in view.
-static func _drift_take(m: ShaderMaterial, nova: Node2D, gas_off: Vector2, x: float, k: int) -> void:
-	m.set_shader_parameter("one_drift_take", k)
-	m.set_shader_parameter("one_drift", Vector2(x * DRIFT.x, 1.0))
-	if k != 3 or m.has_meta(&"one_swirl"):
+## The swirls (`one_swirl`), set once a map round the sun's place on the gas's sky and the two thickest
+## places in view. They are found in the bake a few frames after the map opens, so each starts unwound
+## at the clock `x` it was found at (its phase), the sun's and the third one way and the second the other.
+static func _swirls(m: ShaderMaterial, nova: Node2D, gas_off: Vector2, x: float) -> void:
+	if m.has_meta(&"one_swirl"):
 		return
 	var v = nova.get("view") if nova != null else null
-	# (the knots are found in the baked cloud, so not before its bake is read back)
+	# (the thick places are found in the baked cloud, so not before its bake is read back)
 	if v == null or v._bake == null or v._bake.field_img0 == null:
 		return
+	var ph := -TAU * x / SWIRL_PERIOD
 	var sun: Vector2 = v.star_exact(-1) - gas_off
-	var sw := PackedVector4Array([Vector4(sun.x, sun.y, 160.0, 0.0)])
+	var sw := PackedVector4Array([Vector4(sun.x, sun.y, SWIRL_SUN, ph)])
 	for q: Vector2 in _dense_knots(v, gas_off, sun):
-		sw.append(Vector4(q.x, q.y, 110.0, PI if sw.size() == 1 else 0.5))
+		sw.append(Vector4(q.x, q.y, SWIRL_KNOT, ph + (PI if sw.size() == 1 else 0.0)))
 	m.set_meta(&"one_swirl", sw)
-	var n := sw.size()
+	m.set_meta(&"one_swirl_x", x)
+	m.set_shader_parameter("one_swirl_n", sw.size())
 	sw.resize(3)
 	m.set_shader_parameter("one_swirl", sw)
-	m.set_shader_parameter("one_swirl_n", n)
 
 
 ## The two places in view where the baked cloud is thickest (`SkyBake.field_img0`, every channel

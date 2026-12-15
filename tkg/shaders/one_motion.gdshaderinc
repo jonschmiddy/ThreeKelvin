@@ -60,43 +60,22 @@ Cand oneKnotGlow(Cand sc, float dd, float pose) {
 	return sc;
 }
 
-// THE SUPERNOVA LIGHTS THE GAS: the star's light falling off with distance in whole bands up the
-// gas's own ramp (never over the sky), its reach growing as it steps down from three bands to none at
-// 12 s, in half-second steps. The star itself a plus at most (`supernovaSprite`).
-// ROUND 4's takes (`OneMotion.move`, a harness's `onemove=nova:N`), each on the frame's clock and
-// brighter than today's: 1 today's bands, 2 one wash, 3 a ring running out (a light echo).
-// Why: docs/why/OneMotion.md#round-4
-uniform int u_one_sn_take = 0;
-// a take's light as steps up the gas's ramp: whole steps (1, 3), or a fraction the ramp cuts along the
-// gas's own shading (2)
-float oneSnTake(float d, float age) {
-	if (u_one_sn_take == 1) {
-		float I = 4.4 * smoothstep(0.0, 0.5, age) * pow(1.0 - clamp((age - 1.0) / 11.0, 0.0, 1.0), 1.2);
-		float r0 = 0.03 + 0.045 * min(age / 4.0, 1.0);
-		return floor(I / (1.0 + sq(d / r0)));
-	} else if (u_one_sn_take == 2) {
-		float W = 3.0 * smoothstep(0.0, 1.0, age) * (1.0 - smoothstep(3.0, 12.0, age));
-		return W / (1.0 + pow(d / 0.09, 4.0));
-	}
-	float R = 0.01 * age;
-	float w = 0.012 + 0.001 * age;
-	float I = 4.6 * smoothstep(0.0, 0.4, age) * (1.0 - 0.6 * clamp(age / 12.0, 0.0, 1.0)) * (1.0 - smoothstep(11.0, 13.0, age));
-	return floor(I * exp(-sq((d - R) / w)) + 0.25);
-}
+// THE SUPERNOVA LIGHTS THE GAS (Jon, Dec 14, take 3; "brighter and more smooth"): a ring of light
+// running out through the gas from the star (a light echo), lit only where the ring is, up the gas's own
+// ramp and never over the sky. Read on the frame's clock in fractions of a band, so the ramp cuts it
+// along the gas's own shading and it runs out a block at a time. The star a plus at most
+// (`supernovaSprite`). Why: docs/why/OneMotion.md#chart-supernova
 Cand oneSnLight(Cand sc, vec2 g) {
 	float age = u_one_sn.z;
 	if (!u_one || age < 0.0 || sc.m == M_SKY || sc.m >= M_HOLE) {
 		return sc;
 	}
-	if (u_one_sn_take > 0) {
-		float nt = oneSnTake(length(g - u_one_sn.xy), age);
-		return nt <= 0.0 ? sc : cand(sc.m, sc.lv + nt / float(u_mlen[sc.m]), sc.sid, sc.aux);
-	}
-	float d = length(g - u_one_sn.xy), a = floor(age * 2.0) / 2.0;
-	float r0 = 0.025 + 0.035 * min(a / 4.0, 1.0);
-	float I = a < 3.0 ? 3.4 : (a < 7.0 ? 2.4 : (a < 12.0 ? 1.4 : 0.0));
-	float n = floor(I / (1.0 + sq(d / r0)));
-	if (n < 0.5) {
+	// (out at 0.01 of the plane a second, five bands up at first, two by 12 s, gone by 13)
+	float R = 0.01 * age;
+	float w = 0.012 + 0.001 * age;
+	float I = 5.4 * smoothstep(0.0, 0.4, age) * (1.0 - 0.6 * clamp(age / 12.0, 0.0, 1.0)) * (1.0 - smoothstep(11.0, 13.0, age));
+	float n = I * exp(-sq((length(g - u_one_sn.xy) - R) / w));
+	if (n < 0.05) {
 		return sc;
 	}
 	return cand(sc.m, sc.lv + n / float(u_mlen[sc.m]), sc.sid, sc.aux);
