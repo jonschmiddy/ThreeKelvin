@@ -224,6 +224,9 @@ func _rect() -> ColorRect:
 func setup(n: MapGen.MapNode) -> void:
 	if n == null or (n.index == node_index and LocalSky.style_now() == _style):
 		return
+	if n.index != node_index:
+		# (a new system's light is its own from its first frame, never eased from the last system's)
+		_lights = Vector4(INF, 0.0, 0.0, 0.0)
 	node_index = n.index
 	_style = LocalSky.style_now()
 	version += 1
@@ -423,9 +426,11 @@ func _light_want() -> Vector4:
 		var c := ch.get_global_transform() * ch.centre_px()
 		return Vector4(c.x, c.y, c.x, c.y)
 	var m := Router.current as SystemMapScreen
-	if title or m == null or m.view == null or m.flight == null:
+	if title or m == null or m.view == null:
 		return Vector4(INF, 0.0, 0.0, 0.0)
-	var st: Vector2 = m.call(&"_ladder_star")
+	# (before its opening framing is set, the star where that framing stands a lone star: lit from the
+	# map's first frame, not a few frames in. Why: docs/why/NavField.md#first-light)
+	var st: Vector2 = m.call(&"_ladder_star") if m.flight != null else m.call(&"_ladder_origin")
 	var away := Vector2(-6000.0, -3000.0)
 	if node_index >= 0 and node_index < Run.map.size():
 		var g: Vector2 = (Run.map[node_index] as MapGen.MapNode).gal
