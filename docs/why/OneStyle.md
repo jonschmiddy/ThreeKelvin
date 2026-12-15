@@ -65,11 +65,21 @@ The map's stars are the field's (`NavField`), a field-only LOCAL sky drawn ONE. 
 keeps PAINTED's star sprites, a dot or a plus at most.
 
 SIMPLIFIED's own suns are not all clean: `SunView` rolls a look for each, and its glare (ordinary suns),
-blinding and flicker (blue suns) looks draw eight diffraction spikes and faint wheeling rays, long straight
-lines out of the disc (the sweep, Dec 14: seed 4242's system 1, a twin, at LOCAL and on the map). Jon's
-"no straight lines" is about exactly that, so in ONE a sun in the sky has its spikes and rays at 0
-(`OneStyle.clean_sun`, LOCAL's and the map's suns); the rest of its look (shimmer, flicker, corona, dust)
-stays, and the panel's portraits keep theirs.
+blinding and flicker (blue suns) looks draw eight diffraction spikes and faint wheeling rays out of the
+disc (seed 4242's system 1, a twin). ONE keeps them (`#spike-takes`).
+
+## Spike takes
+
+The sweep (Dec 14) set those spikes and rays to 0 in ONE. Jon undid it ("Maybe we keep the diffraction
+spikes less? And maybe intermittent? IDK."), so with no switch ONE's suns are one-picks' again, and a
+test run's `onespikes=N` (ONE only; LOCAL's and the map's suns, never the panel's portraits) shows three
+takes on the suns that roll spikes (`OneStyle.spikes_now`, from `SunView.step`):
+
+1. Softer: the four long arms only (no diagonals), half as long and half as bright, no rays; always on.
+2. Glint: today's spikes and rays, gone most of the time; once in each 7 s, at the sun's own moment in
+   it, they flare up over 0.3 s and fade over 1.4 s (`OneStyle.glint`).
+3. Rays: no hard spikes at all; the soft rays wheeling slowly round the sun, two and a half times as
+   bright (a flicker sun, which rolls none, gets the glare's).
 
 ## Light
 

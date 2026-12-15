@@ -16,6 +16,10 @@ const SUN_CUT := 1.8
 const LIGHT_SH := preload("res://shaders/one_light.gdshader")
 ## how far the sun's light reaches into its gas (`one_sun`'s `os_reach`), in its drawn radii
 const REACH_R := 14.0
+const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
+
+## the test run's spike take (`onespikes=`), read once; -1 unread
+static var _spikes := -1
 
 
 static func on() -> bool:
@@ -80,7 +84,7 @@ static func dress_map(v) -> void:
 	for sn: Variant in [v.star, v.star2]:
 		if sn != null:
 			deep(sn, "painted", false)
-			clean_sun(sn)
+			spikes_of(sn)
 	for w: Node in v._views.values():
 		deep(w, "radiant", true)
 	var look: Dictionary = v.GLOW_LOOK.merged(v.GLOW_GIANT, true) if v.layout.star == SystemLayout.StarKind.RED else v.GLOW_LOOK
@@ -90,17 +94,62 @@ static func dress_map(v) -> void:
 		RadiantGlow.glow_mat(v._glow).set_shader_parameter("rays", v.GLOW_CORE_RAYS)
 
 
-## A sun in the sky (LOCAL's, the map's) with no straight lines out of it: SIMPLIFIED's `SunView` rolls
-## diffraction spikes and rays for its glare, blinding and flicker looks, which Jon cut (Dec 13: the stars
-## "don't have straight lines coming out of them"). The panel's portraits keep theirs.
-## Why: docs/why/OneStyle.md#stars
-static func clean_sun(sn: Node) -> void:
-	if not on() or not (sn is SunViewS):
-		return
-	var m: Variant = sn.get("_mat")
-	if m is ShaderMaterial:
-		(m as ShaderMaterial).set_shader_parameter("spikes", 0.0)
-		(m as ShaderMaterial).set_shader_parameter("rays", 0.0)
+## Jon's spike takes (Dec 14: "Maybe we keep the diffraction spikes less? And maybe intermittent?"), a
+## test run's `onespikes=1|2|3` in ONE only; 0, the default, keeps the suns as SIMPLIFIED rolls them.
+## Why: docs/why/OneStyle.md#spike-takes
+static func spike_take() -> int:
+	if _spikes < 0:
+		_spikes = 0
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("onespikes="):
+				_spikes = clampi(int(a.substr(10)), 0, 3)
+	return _spikes if on() else 0
+
+
+## A sun in the sky (LOCAL's, the map's) takes the spike take; the panel's portraits never do.
+static func spikes_of(sn: Variant) -> void:
+	if sn is SunViewS:
+		sn.spike_take = spike_take()
+
+
+## A spiked sun's spikes and rays this moment under take `k` (`SunView.step`, after its own `arms`).
+static func spikes_now(m: ShaderMaterial, p: Dictionary, arms: PackedVector4Array, t: float, k: int) -> void:
+	var reach := 1.0
+	var lit := 1.0
+	var rays := float(p.rays)
+	match k:
+		1:
+			# softer: the four long arms only, half as long and half as bright, and no rays
+			for j in range(4, 8):
+				arms[j] = Vector4(1e4, 0.0, 1.0, 0.0)  # (an arm pointed off the box draws nothing)
+			m.set_shader_parameter("arms", arms)
+			reach = 0.5
+			lit = 0.5
+			rays = 0.0
+		2:
+			# glint: today's, gone most of the time, flaring up now and then
+			lit = glint(int(p.seed), t)
+			reach = 0.35 + 0.65 * lit
+			rays *= lit
+		3:
+			# rays: no hard spikes, the soft rays wheeling round it, brighter
+			lit = 0.0
+			rays = maxf(rays, 0.15) * 2.5
+	m.set_shader_parameter("spikes", float(p.spikes) * reach if lit > 0.01 else 0.0)
+	m.set_shader_parameter("spike_c", (p.spike_c as Vector3) * lit)
+	m.set_shader_parameter("rays", rays)
+
+
+## The glint take's flare at `t` s, 0 to 1: once in each 7 s at the sun's own moment in it, up in 0.3 s,
+## held 0.2 s and gone over 1.4 s.
+static func glint(seed: int, t: float) -> float:
+	var n := floorf(t / 7.0)
+	var x := t - (n * 7.0 + 0.5 + 4.5 * SkyBakeS.hash2(seed, int(n)))
+	if x < 0.0 or x > 1.9:
+		return 0.0
+	if x < 0.3:
+		return smoothstep(0.0, 0.3, x)
+	return 1.0 - smoothstep(0.5, 1.9, x)
 
 
 ## The map's glow cut round its suns each frame (the sun at `o`, canvas px), its sun's light on its

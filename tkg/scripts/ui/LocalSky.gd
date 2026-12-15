@@ -319,7 +319,7 @@ func setup(n: MapGen.MapNode) -> void:
 	node = n
 	_build()
 	for sn: Node in [star, star2]:
-		OneStyle.clean_sun(sn)
+		OneStyle.spikes_of(sn)
 	deep_mat = null
 	var after := _deep_after()
 	if after != null:
