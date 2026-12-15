@@ -19,6 +19,11 @@ uniform bool nebdepth = false;
 uniform sampler2D rad : filter_nearest;
 // the galaxy's core, game px, as the one light's (`sky_repaint`'s `core_at`)
 uniform vec2 core_at = vec2(-3000.0, -1500.0);
+// A BRIGHT CLOUD KEEPS ITS COLOURS (LOCAL in a sky of its own cloud; the sweep's F9, Dec 14): the light
+// added here never clips a channel to white; past `keep_at` the brightest channel rolls off and the
+// colour is scaled with it, so its hue and its saturation hold. Why: docs/why/OneStyle.md#bright-cloud
+uniform bool keep_col = false;
+uniform float keep_at = 0.62;
 
 vec3 T(ivec2 p) {
 	ivec2 s = textureSize(sky, 0);
@@ -51,7 +56,8 @@ vec3 sun_glow(ivec2 ip, vec3 c) {
 	}
 	// (added light in the sun's colour; the gas or band under it a little brighter too, never so much
 	// that the glow reads as the band's blue on one side and the sun's on the other)
-	return clamp(c + os_hue() * 0.16 * g + (c - void_c) * g * 0.4, 0.0, 1.0);
+	vec3 o = c + os_hue() * 0.16 * g + (c - void_c) * g * 0.4;
+	return keep_col ? max(o, vec3(0.0)) : clamp(o, 0.0, 1.0);
 }
 
 // RADIANT's light a block round p (its billows' broad shapes)
@@ -81,6 +87,18 @@ vec3 neb_depth(ivec2 ip, vec3 c) {
 	return clamp(o, 0.0, 1.0);
 }
 
+// `c` (lit, unclamped) with its brightest channel rolled off past `keep_at`, never above the picture's
+// own `src` where that is brighter, and the colour scaled with it
+vec3 kept(vec3 c, vec3 src) {
+	float m = max(c.r, max(c.g, c.b));
+	float k = max(keep_at, max(src.r, max(src.g, src.b)));
+	if (m <= k) {
+		return c;
+	}
+	float m2 = k + (1.0 - k) * (1.0 - exp(-(m - k) / max(1.0 - k, 1e-3)));
+	return c * (m2 / m);
+}
+
 void fragment() {
 	ivec2 ip = ivec2(floor(SCREEN_UV / SCREEN_PIXEL_SIZE));
 	vec3 c = T(ip);
@@ -95,6 +113,9 @@ void fragment() {
 	}
 	if (sunglow) {
 		c = sun_glow(ip, c);
+	}
+	if (keep_col) {
+		c = kept(c, T(ip));
 	}
 	COLOR = vec4(c, 1.0);
 }

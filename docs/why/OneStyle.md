@@ -191,3 +191,16 @@ rays' reach ends (`ray_len`). Turning the sun's light on the gas off left it; tu
 it away. In ONE the pulsar's map has no rays; its halos, beam and cloud are as before. RADIANT shares
 the look and was not changed.
 
+## Bright cloud
+
+An emission cloud round LOCAL (the sweep's F9, `sky=emission seed=1`): by its sun the cloud washed to
+white, its teal and magenta gone. Three passes stack there: the one light (`sky_repaint`, RADIANT's),
+whose lit side is the gas times up to 1.75 and paled toward grey by up to a third; the sun on the gas
+(`one_light`, `sunlit` and `sunglow`); and the glow (`RadiantGlow`, its bright pass from 0.5). Each pushed
+the bright gas further and each clipped every channel at 1, so a bright teal became white. Taking any one
+pass away left the white; taking all three away left the teal and the sun. In ONE, in an emission cloud
+round LOCAL only (`_bright_cloud`): the one light's lit side is not paled and, with the sun's added
+light, keeps its colour (`keep_col` in both passes: past 0.62, or the picture's own brightest where that
+is brighter, the brightest channel rolls off toward 1 and the other two are scaled with it, so the hue and
+saturation hold), and the glow takes only the cloud's brightest gas (`BRIGHT_THR`, 0.85). The sun and its
+own glow are as before. Other clouds, the field, the map and RADIANT do not change.

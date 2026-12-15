@@ -16,6 +16,8 @@ const SUN_CUT := 1.8
 const LIGHT_SH := preload("res://shaders/one_light.gdshader")
 ## how far the sun's light reaches into its gas (`one_sun`'s `os_reach`), in its drawn radii
 const REACH_R := 14.0
+## the glow's threshold in an emission cloud round LOCAL (LocalSky's is 0.5). Why: docs/why/OneStyle.md#bright-cloud
+const BRIGHT_THR := 0.85
 const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
 
 ## the test run's spike take (`onespikes=`), read once; -1 unread
@@ -227,11 +229,24 @@ static func dress_local(sky, rp: ColorRect) -> void:
 	var m := light_after(rp, sky._tint, own_cloud, not sky.field_only, false)
 	if m != null:
 		rp.set_meta(&"one", m)
+	if own_cloud and int(sky._neb_mat.get_shader_parameter("kind")) == NebulaField.Kind.EMISSION:
+		_bright_cloud(rp, m, sky._glow)
 	var dm: ShaderMaterial = sky.deep_mat
 	if not own_cloud and dm != null:
 		_sun_of(dm, sky._tint)
 		rp.set_meta(&"one_deep", dm)
 	rp.set_meta(&"one_field", bool(sky.field_only))
+
+
+## An emission cloud round LOCAL keeps its colours by its sun (the sweep's F9): the one light's lit side
+## and its sun's added light rolled off short of white, and only the cloud's brightest gas in the glow.
+## Why: docs/why/OneStyle.md#bright-cloud
+static func _bright_cloud(rp: ColorRect, m: ShaderMaterial, glow: Variant) -> void:
+	(rp.material as ShaderMaterial).set_shader_parameter("keep_col", true)
+	if m != null:
+		m.set_shader_parameter("keep_col", true)
+	if glow is SubViewport:
+		((glow as SubViewport).get_node("Bright") as ColorRect).material.set_shader_parameter("thr", BRIGHT_THR)
 
 
 ## The light pass (`one_light`) just after `after`, reading the picture drawn so far: null when it
