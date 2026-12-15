@@ -18,6 +18,11 @@ const C_FILL := 0.72
 const C_RECENT := 6
 ## A gap at each end of a line, so a star sits clear of its lines.
 const GAP := 4.0
+## Takes 2 and 3: the antialiased marks' sizes, set so each weighs on screen what A's does.
+const SOFT_LINE := Color(0.76, 0.82, 0.89, 0.56)
+const BLOCK_LINE_W := 1.0
+const BLOCK_LINE := Color(0.76, 0.82, 0.89, 0.28)
+const BLOCK_DOT := 2.6
 const LINE := Color(0.76, 0.82, 0.89, 0.7)
 const STAR := Color(0.66, 0.77, 0.9, 1.0)
 const HERE := Color(1.0, 1.0, 1.0, 1.0)
@@ -25,6 +30,11 @@ const HERE := Color(1.0, 1.0, 1.0, 1.0)
 static var _read := false
 static var _take := ""
 static var _spiral := ""
+## A's jitter takes (Jon, Dec 14: "it jitters kinda bad when the galaxy rotates"), behind
+## `-- titlesmooth=1|2|3`; 0 is A as built. Why: docs/why/TitleRun.md#smooth-takes
+static var _smooth := 0
+## A harness draws only "dots" or only "lines" to measure each; empty draws both.
+static var parts := ""
 ## A harness may try other seeds for `fixed`.
 static var fixed_seed := FIXED_SEED
 ## The `new` spiral, rolled once a process as today's title galaxy is.
@@ -48,10 +58,19 @@ static func _args() -> void:
 			var m := s.substr(12).to_lower()
 			if m in ["fixed", "new"]:
 				_spiral = m
+		elif s.begins_with("titlesmooth="):
+			var n := int(s.substr(12))
+			if n in [1, 2, 3]:
+				_smooth = n
 
 static func take() -> String:
 	_args()
 	return _take
+
+## The jitter take A is drawn with; 0 (as built) for B and C, which it leaves alone.
+static func smooth() -> int:
+	_args()
+	return _smooth if _take == "A" else 0
 
 static func on() -> bool:
 	_args()
@@ -144,6 +163,8 @@ func _process(_delta: float) -> void:
 		_follow()
 	visible = true
 	queue_redraw()
+	if smooth() == 3:
+		_blocks()
 
 ## The keep-out, in this control's px: each of `avoid` grown by `CLEAR`.
 func _keep_out() -> Array[Rect2]:
@@ -237,12 +258,15 @@ func _px(g: Vector2) -> Vector2:
 func _draw() -> void:
 	if chart == null or path.is_empty():
 		return
+	if smooth() != 0:
+		_draw_take()
+		return
 	var keep := _keep_out()
 	var at := PackedVector2Array()
 	for g in path:
 		at.append(_px(g))
 	var hp := _px(here)
-	if _take != "B":
+	if _take != "B" and parts != "dots":
 		var done := {}
 		for i in range(1, at.size()):
 			var a := at[i - 1] + Vector2.ONE
@@ -253,13 +277,155 @@ func _draw() -> void:
 			done[key] = true
 			var u := (b - a).normalized()
 			_line_clear(a + u * GAP, b - u * GAP, keep)
+	if parts == "lines":
+		return
 	for p in at:
 		if p != hp:
 			_dot(p + Vector2.ONE, 3.0, STAR, keep)
 	_dot(hp + Vector2.ONE, 4.0, HERE, keep)
 
+# ------------------------------------------------------------------ A's jitter takes
+
+## The take's marks in this control's px: `dots` and `here` the dots' centres, `segs` each
+## line kept as [a, b] centre to centre (before its gaps), `true` where the sky has each system.
+## The takes keep a line by its true length and the systems it joins, so none pops.
+func layout() -> Dictionary[String, Variant]:
+	var m := smooth()
+	var tru := PackedVector2Array()
+	var dots := PackedVector2Array()
+	# The sky sits on whole pixels: at a half-pixel `chart.position` it shows half a pixel up and left.
+	var cf := chart.position.floor()
+	for g in path:
+		var t := cf + chart.sky_px(g)
+		tru.append(t)
+		dots.append(_centre(g, t, m))
+	var th := cf + chart.sky_px(here)
+	var segs: Array[PackedVector2Array] = []
+	var done := {}
+	for i in range(1, path.size()):
+		var a := dots[i - 1]
+		var b := dots[i]
+		var key: Array = [a, b] if a < b else [b, a]
+		var d := a.distance_to(b)
+		if m >= 1:
+			key = [path[i - 1], path[i]] if path[i - 1] < path[i] else [path[i], path[i - 1]]
+			d = tru[i - 1].distance_to(tru[i])
+		if d <= GAP * 2.0 + 1.0 or done.has(key):
+			continue
+		done[key] = true
+		segs.append(PackedVector2Array([a, b]))
+	var shown := PackedVector2Array()
+	var hc := _centre(here, th, m)
+	for i in path.size():
+		if (path[i] != here) if m >= 1 else (dots[i] != hc):
+			shown.append(dots[i])
+	return {"true": tru, "dots": shown, "here": hc, "here_true": th, "segs": segs}
+
+## A system's dot centre where it shows: A on its 2 px block, take 1 on its own pixel,
+## takes 2 and 3 where it is.
+func _centre(g: Vector2, t: Vector2, m: int) -> Vector2:
+	match m:
+		1:
+			return t.round()
+		2, 3:
+			return t
+	return _px(g) + Vector2.ONE - (chart.position - chart.position.floor())
+
+func _draw_take() -> void:
+	if smooth() == 3:
+		if _vp != null:
+			draw_texture_rect(_vp.get_texture(), Rect2(_vo, Vector2(_vp.size) * 2.0), false)
+		return
+	var keep := _keep_out()
+	var l := layout()
+	var soft := smooth() == 2
+	if _take != "B" and parts != "dots":
+		for s: PackedVector2Array in l.segs:
+			var a := s[0]
+			var b := s[1]
+			var u := (b - a).normalized()
+			for sp in _cut(a + u * GAP, b - u * GAP, keep):
+				if soft:
+					draw_line(sp[0], sp[1], SOFT_LINE, 1.0, true)
+				else:
+					draw_line(sp[0], sp[1], LINE, -1.0)
+	if parts == "lines":
+		return
+	for p: Vector2 in l.dots:
+		if soft:
+			_round(p, 3.0, STAR, keep, self)
+		else:
+			_dot(p, 3.0, STAR, keep)
+	if soft:
+		_round(l.here, 4.0, HERE, keep, self)
+	else:
+		_dot(l.here, 4.0, HERE, keep)
+
+## An antialiased disc on `on` (this control, or take 3's half-size canvas); none under the menu.
+func _round(c: Vector2, r: float, col: Color, keep: Array[Rect2], on: CanvasItem, k := 1.0) -> void:
+	if _under(c, r, keep):
+		return
+	on.draw_circle(c * k + _ko(on), r * k, col, true, -1.0, true)
+
+## Take 3: the marks drawn antialiased at the sky's own 2 px blocks, half size in a canvas of
+## their own, shown block for block over the sky's blocks.
+var _vp: SubViewport = null
+var _paint: Node2D = null
+## Where the canvas's first block sits, in this control's px (on the sky's block grid).
+var _vo := Vector2.ZERO
+
+func _blocks() -> void:
+	var cf := chart.position.floor()
+	_vo = Vector2(fposmod(cf.x, 2.0), fposmod(cf.y, 2.0)) - Vector2(2.0, 2.0)
+	var want := Vector2i(((size - _vo) / 2.0).ceil())
+	if _vp == null:
+		_vp = SubViewport.new()
+		_vp.transparent_bg = true
+		_vp.disable_3d = true
+		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(_vp)
+		_paint = Node2D.new()
+		_paint.draw.connect(_paint_blocks)
+		_vp.add_child(_paint)
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# the canvas holds colour times alpha already
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+		material = mat
+	if _vp.size != want:
+		_vp.size = want
+	_paint.queue_redraw()
+
+## The offset from this control's px to the canvas `on` draws on, at half size.
+func _ko(on: CanvasItem) -> Vector2:
+	return -_vo * 0.5 if on == _paint else Vector2.ZERO
+
+func _paint_blocks() -> void:
+	var keep := _keep_out()
+	var l := layout()
+	if parts != "dots":
+		for s: PackedVector2Array in l.segs:
+			var a := s[0]
+			var b := s[1]
+			var u := (b - a).normalized()
+			for sp in _cut(a + u * GAP, b - u * GAP, keep):
+				_paint.draw_line(sp[0] * 0.5 + _ko(_paint), sp[1] * 0.5 + _ko(_paint), BLOCK_LINE,
+					BLOCK_LINE_W, true)
+	if parts == "lines":
+		return
+	for p: Vector2 in l.dots:
+		_round(p, BLOCK_DOT, STAR, keep, _paint, 0.5)
+	_round(l.here, BLOCK_DOT + 1.0, HERE, keep, _paint, 0.5)
+
+# ------------------------------------------------------------------ shared
+
 ## A line, less what of it would pass under the wordmark or the menu (C turns close in).
 func _line_clear(a: Vector2, b: Vector2, keep: Array[Rect2]) -> void:
+	for sp in _cut(a, b, keep):
+		draw_line(sp[0], sp[1], LINE, -1.0)
+
+## The pieces of a to b clear of `keep`, each [from, to]; none under a pixel long.
+func _cut(a: Vector2, b: Vector2, keep: Array[Rect2]) -> Array[PackedVector2Array]:
 	var spans: Array[Vector2] = [Vector2(0.0, 1.0)]
 	for r in keep:
 		var cut := _inside(a, b, r)
@@ -275,9 +441,11 @@ func _line_clear(a: Vector2, b: Vector2, keep: Array[Rect2]) -> void:
 			if cut.y < sp.y:
 				next.append(Vector2(cut.y, sp.y))
 		spans = next
+	var out: Array[PackedVector2Array] = []
 	for sp in spans:
 		if (sp.y - sp.x) * a.distance_to(b) >= 1.0:
-			draw_line(a.lerp(b, sp.x), a.lerp(b, sp.y), LINE, -1.0)
+			out.append(PackedVector2Array([a.lerp(b, sp.x), a.lerp(b, sp.y)]))
+	return out
 
 ## Where along a to b the line is inside `r` (Liang-Barsky), as (from, to); from >= to if never.
 static func _inside(a: Vector2, b: Vector2, r: Rect2) -> Vector2:
@@ -300,8 +468,14 @@ static func _inside(a: Vector2, b: Vector2, r: Rect2) -> Vector2:
 
 ## A round dot of radius `r` (a square with its corners cut) about `c`; none under the menu.
 func _dot(c: Vector2, r: float, col: Color, keep: Array[Rect2]) -> void:
-	for k in keep:
-		if k.intersects(Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)):
-			return
+	if _under(c, r, keep):
+		return
 	draw_rect(Rect2(c - Vector2(r - 1.0, r), Vector2(r * 2.0 - 2.0, r * 2.0)), col)
 	draw_rect(Rect2(c - Vector2(r, r - 1.0), Vector2(r * 2.0, r * 2.0 - 2.0)), col)
+
+## Whether a dot of radius `r` about `c` would touch the wordmark or the menu.
+static func _under(c: Vector2, r: float, keep: Array[Rect2]) -> bool:
+	for k in keep:
+		if k.intersects(Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)):
+			return true
+	return false

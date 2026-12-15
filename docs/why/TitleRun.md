@@ -67,6 +67,13 @@ is the per-process scratch file, `TestRun.scratch`):
       (`MapChart.clock_override` a thirtieth a frame, so run it with
       --fixed-fps 30), or stills at three turns, or `cost`: the read of the
       save at the title's open and the game view's GPU time over 600 frames.
+  smooths=0,1,2,3   with takes= and saves=: each of A's jitter takes too
+                    (`-- titlesmooth`), into out/<take><smooth>_<name>.
+  trace             a JSON line a frame: where the take put each mark and
+                    where the sky has each system (`TitleRun.layout`).
+  black parts=dots|lines
+                    the sky dark and only the dots or only the lines drawn,
+                    to measure the marks frame to frame.
   seeds=a,b,c out=<dir>
       `fixed`'s spiral at each seed, a still each, to pick one by eye.
   chart save=<file> out=<dir>
@@ -74,4 +81,38 @@ is the per-process scratch file, `TestRun.scratch`):
       hold the title's marks against the chart's trail.
 
 Windowed runs go through tools/dev/render.sh with --resolution 960x540.
+```
+
+## Smooth takes
+
+```text
+JON (Dec 14), on A: "I like the constellation, but it jitters kinda bad when the
+galaxy rotates."
+
+THE CAUSE, measured on the middle run (8 s, 30 fps): a system moves 0.14 px a
+frame on average (0.30 at most), so A's dot, held on its 2 px block, stands
+still for a while and then jumps 2 px, each at its own moment: 2.6 jumps a
+second a dot, 29 a second over the eleven. Each jump re-slopes the 1 px lines
+at that dot: 35 a second, up to 10.5 degrees at once. No mark ever steps
+backward and no line pops in or out; it is the jumps alone.
+
+THE TAKES, behind `-- titlesmooth=1|2|3` with `titlerun=A` (B and C are left
+as they are). With no switch A is drawn by its own code, pixel for pixel.
+  1  half steps: each dot on its own window pixel, lines 1 px between them.
+     Jumps are half the size and twice as many (5.2 a second a dot, which is
+     past the 4 to 5 a second where the eye stops seeing single hops).
+  2  glide: no snapping. Antialiased lines and round dots where the system
+     is, a fraction of a pixel at a time.
+  3  soft blocks: the marks drawn antialiased at the sky's own 2 px blocks, in
+     a half-size canvas shown block for block over the sky. It moves by
+     blocks fading rather than jumping, and keeps the galaxy's pixel size.
+Every take keeps a line by its true length and the two systems it joins, so
+none can pop at the GAP test. Takes 2 and 3's line colour and sizes are set
+so each weighs on screen what A's does (antialiasing adds about a quarter).
+
+WHERE THE SKY SHOWS A POINT: the title's chart sits at a half pixel
+(`chart.position` .5), and the sky's 2 px blocks show half a pixel up and left
+of where `sky_px` puts them; A's dots, drawn at the half pixel, land on the
+same pixels. The takes work from `chart.position.floor()`, so their dots sit
+where A's do on average (measured off the frames).
 ```

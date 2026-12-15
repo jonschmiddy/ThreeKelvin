@@ -76,15 +76,20 @@ func _title() -> void:
 	var out := ProjectSettings.globalize_path(String(_args.get("out", "user://titlerun")))
 	if _args.has("fixedseed"):
 		TitleRun.fixed_seed = int(_args.fixedseed)
+	TitleRun.parts = String(_args.get("parts", ""))
 	if not _args.has("saves"):
 		await _one(TitleRun.take(), String(_args.get("save", "none")), out)
 		return
 	# takes=A,B,C saves=short=<file>,middle=<file>: each take over each save, into out/<take>_<name>
+	# smooths=0,1,2,3: each of A's jitter takes too, into out/<take><smooth>_<name>
 	for t in String(_args.get("takes", TitleRun.take())).split(","):
 		TitleRun._take = t
-		for pair in String(_args.saves).split(","):
-			var kv := pair.split("=")
-			await _one(t, kv[1], out.path_join("%s_%s" % [t, kv[0]]))
+		for sm in String(_args.get("smooths", "-")).split(","):
+			if sm != "-":
+				TitleRun._smooth = int(sm)
+			for pair in String(_args.saves).split(","):
+				var kv := pair.split("=")
+				await _one(t, kv[1], out.path_join("%s%s_%s" % [t, sm if sm != "-" else "", kv[0]]))
 
 
 func _one(take: String, save: String, out: String) -> void:
@@ -92,7 +97,9 @@ func _one(take: String, save: String, out: String) -> void:
 	if save == "none" or save == "":
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
 	else:
-		DirAccess.copy_absolute(save, ProjectSettings.globalize_path(SaveGame.path))
+		var err := DirAccess.copy_absolute(save, ProjectSettings.globalize_path(SaveGame.path))
+		if err != OK:
+			print("TITLERUN could not copy %s: %s" % [save, error_string(err)])
 	var t0 := 100.0
 	MapChart.clock_override = t0
 	LauncherScreen._sky_kind = -1
@@ -103,9 +110,14 @@ func _one(take: String, save: String, out: String) -> void:
 		await get_tree().process_frame
 		waited += 1
 	await _frames(40)
-	print("TITLERUN %s %s seed %d over %s, %d systems flown, pan %s zoom %.3f, ready after %d frames" % [
-		take, GalaxyGen.type_name(Run.galaxy_kind), Run.galaxy_seed, save.get_file(), TitleRun.path.size(),
-		ls._sky.pan, ls._sky.zoom, waited])
+	print("TITLERUN %s smooth %d %s seed %d over %s, %d systems flown, pan %s zoom %.3f, ready after %d frames" % [
+		take, TitleRun.smooth(), GalaxyGen.type_name(Run.galaxy_kind), Run.galaxy_seed, save.get_file(),
+		TitleRun.path.size(), ls._sky.pan, ls._sky.zoom, waited])
+	# `black`: the marks alone over a dark screen, to measure them frame to frame
+	if _args.has("black"):
+		ls._sky.modulate = Color.BLACK
+		if ls._field != null:
+			ls._field.visible = false
 	if _args.has("cost"):
 		await _cost(ls)
 		return
@@ -117,11 +129,33 @@ func _one(take: String, save: String, out: String) -> void:
 			_grab().save_png(out.path_join("still_t%03d.png" % int(k)))
 		return
 	var n := int(float(_args.get("secs", "8")) * 30.0)
+	# `trace`: where the take put each mark and where the sky has it, a JSON line a frame
+	var tr: FileAccess = FileAccess.open(out.path_join("trace.jsonl"), FileAccess.WRITE) \
+		if _args.has("trace") else null
 	for f in n:
 		MapChart.clock_override = t0 + f / 30.0
 		await RenderingServer.frame_post_draw
 		_grab().save_png(out.path_join("f%04d.png" % f))
+		if tr != null:
+			tr.store_line(JSON.stringify(_trace(ls._run_marks.layout())))
+	if tr != null:
+		tr.close()
 	print("TITLERUN wrote %d frames to %s" % [n, out])
+
+
+func _trace(l: Dictionary[String, Variant]) -> Dictionary[String, Variant]:
+	var segs: Array = []
+	for sg: PackedVector2Array in l.segs:
+		segs.append([sg[0].x, sg[0].y, sg[1].x, sg[1].y])
+	return {"true": _xy(l["true"]), "dots": _xy(l.dots), "here": [l.here.x, l.here.y],
+		"here_true": [l.here_true.x, l.here_true.y], "segs": segs}
+
+
+func _xy(v: PackedVector2Array) -> Array[Array]:
+	var out: Array[Array] = []
+	for p in v:
+		out.append([p.x, p.y])
+	return out
 
 
 func _grab() -> Image:
