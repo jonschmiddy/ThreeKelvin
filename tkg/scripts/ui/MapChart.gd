@@ -1067,7 +1067,7 @@ func _draw() -> void:
 		prof_add("chart", Time.get_ticks_usec() - t0)
 
 func _draw_chart() -> void:
-	# (ONE's chart life, a take for Jon: the pulsars it draws turn on a layer of their own, `ChartLife`)
+	# (ONE's chart life: the pulsars it draws turn on a layer of their own, `ChartLife`)
 	ChartLife.begin(self)
 	if Run.map.is_empty():
 		return

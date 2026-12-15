@@ -3,47 +3,41 @@ The reasoning behind ONE's chart life (`ChartLife`, `chart_life.gdshaderinc`); e
 ## Chart life
 
 Jon, Dec 14, on the ideas page of things that could make ONE's chart more alive (wow 5): he kept two,
-10 (new stars light up in the pink knots: a white flash, then a small blue star) and 11 (the chart's
-pulsar marks turn, their two beams sweeping round). Only galaxies that still make stars get 10; an
-anemic one that makes none does not. He left no notes on them; the same day he asked for "smoother"
-on the disc, the knots and the gas, so every take moves a little every frame and never jumps between
-held poses.
+10 (new stars light up in the pink knots) and 11 (the chart's pulsar marks turn). Three takes of each
+went to him on a pick page the same day, and he picked one of each: for star birth "Do Take 3. :)",
+the bubble; for the pulsars take 2, the beams that lean toward you. Those two are now ONE's chart,
+with no switch; the other takes and the harness's `chartlife=` switch are gone.
 
-They are takes for him to pick from, behind a harness's `chartlife=birth:N,pulsar:N` (N 1 to 3), in
-ONE only (`style=one`) and never under reduced motion. Without the switch, or in any other style, the
-chart is drawn exactly as one-picks draws it: the place pass's `u_life` and `u_life_np` stay zero and
-the pulsars keep `ChartGlyphs`' mark.
+They draw in ONE only (`style=one`) and never under reduced motion (`ChartLife.on`). In any other
+style the place pass's `u_life` stays zero and the pulsars keep `ChartGlyphs`' mark, so PAINTED,
+SIMPLIFIED and RADIANT draw the chart exactly as before. The same day Jon asked for "smoother" on the
+disc, the knots and the gas, so both move a little every frame and never jump between held poses.
 
-Star birth (`chart_life.gdshaderinc`, the place pass, after everything else in `scene`): each pink
-knot (the knot loop's own rule, its cells looked up again two round so a birth beside a knot is
-found) has its own births, on a clock of slots, each a hash of the knot and the slot. Each new star
-stands in the disc's plane, so it turns with the galaxy and is squashed with it.
+Star birth, the bubble (`chart_life.gdshaderinc`, the place pass, after everything else in `scene`):
+each pink knot (the knot loop's own rule, its cells looked up again two round so a birth beside a knot
+is found) has its own births, on a clock of 15 s slots, each a hash of the knot and the slot. A new
+star lights white in the knot and settles to a small blue star for about half a minute; its light
+pushes a ring of bright pink gas out through the knot and the arm round it, lying in the disc's plane
+(so it turns with the galaxy and is squashed with it), the gas inside a band darker. The ring slows,
+steps down a band at 6 s and another at 12, and is gone into the gas by 16 s; the inside fills back in
+at 14 s. The ring only lights gas, never the empty sky.
 
-1. a flash and a lasting blue star: a white plus that draws back to its middle, the knot's gas lit
-   a band round it for the moment, then a small blue star for about half a minute;
-2. a knot kindling into a cluster: the knot swells and brightens over four seconds, three or four
-   blue stars light in it one after another, then it settles a little, still bigger and brighter
-   than it was, the new stars in its pink, and goes back to the knot it was as they fade (a first
-   try used the pink up after the burst, a band or two dimmer: on the pale arm a dim knot read as
-   no knot at all, and its blue stars as nothing);
-3. a bubble: a new star in the knot whose light pushes a ring of bright pink gas out through the knot
-   and the arm round it, the gas inside a band darker, the ring slowing and fading.
+Pulsars, a beam that sweeps past you (`ChartLife.Marks`, a layer over the chart's marks that draws
+only the pulsars, every frame: the chart's marks are drawn only when something moves): the mark's two
+beams swing round a cone whose axis leans 0.75 rad toward you, as far as the beams lean from it, so
+once a turn a beam points straight at you. A beam shortens as it comes round to face you, and the
+star flashes white as it does: the plus goes white, then its four corners light. Each pulsar turns at
+its own speed (a turn in 2.6 to 4 s) from its own angle.
 
-Pulsars (`ChartLife.Marks`, a layer over the chart's marks that draws only the pulsars, every frame:
-the chart's marks are drawn only when something moves):
+How often: each pink knot has a birth about every 43 s at a gas of 1 (`BIRTH_RATE`, 1.4 a minute).
+The takes were tried at 4 a minute, about one every 15 s, and the bubble ran at 0.35 of that since it
+is bigger and lasts longer than the first take's flash; 1.4 is that rate, as Jon saw it on the page.
 
-1. lighthouse: the mark's two beams turn round its middle, each pulsar at its own speed (a turn in
-   2.6 to 4 s);
-2. a beam that sweeps past you: the beams swing round a cone leaning toward you, shortening as one
-   comes round to face you, and the star flashes white as it does;
-3. beams in the gas: the beams reach out through the remnant round the pulsar and light its gas two
-   bands as they cross it (never the empty sky), a band of wake behind; the mark keeps their near
-   part. They leave the mark itself (where the marks' layer drew it last frame), so only a pulsar the
-   chart shows has them, and they reach just past its remnant as the chart draws it.
-
-How often: each pink knot has a birth about every 15 s at a gas of 1 (`BIRTH_RATE`, 4 a minute; at
-1.5 a minute a twelve-second view of an arm showed four or five in all), take 2 at 0.3 of that and
-take 3 at 0.35, since theirs are bigger and last longer.
+What was tried and dropped (Dec 14, the takes Jon did not pick): for births, a white plus that drew
+back to a lasting blue star, and a knot that swelled into a small cluster of three or four blue stars;
+for pulsars, a lighthouse (the beams turning flat round the mark), and beams reaching out through the
+remnant and lighting its gas. On a busy arm take 1 left two or three old stars in every knot, which
+washed the small knots' pink out to pale blue.
 
 ## Which galaxies
 
@@ -57,5 +51,6 @@ merger remnant (0.30) and the dwarf spheroidal. A starburst (1.9) has births abo
 grand-design (1.0).
 
 The blue compact dwarf passes the test but gets none yet: it is a ball, and a ball's knots are drawn by
-their own loop (`scene`'s "A BALL'S STAR BIRTH", in the ball's own frame), which the takes do not
-reach. The spirals' knot loop is the one they follow. If Jon picks a take it goes into the ball's loop too.
+their own loop (`scene`'s "A BALL'S STAR BIRTH", in the ball's own frame), which the bubble does not
+reach. The spirals' knot loop is the one it follows. Bringing it to the ball is a change of its own,
+left for a later pass.

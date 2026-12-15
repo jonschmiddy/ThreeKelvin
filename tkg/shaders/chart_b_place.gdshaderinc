@@ -2100,12 +2100,9 @@ Cand scene(Px P, vec2 v, vec2 vb, ivec2 sblk, bool lensed, float tk) {
 			}
 		}
 	}
-	// (ONE's chart life, takes for Jon: new stars by the knots, pulsars' beams in the gas, `chart_life`)
-	if (u_life.x > 0.5 && galaxy && !ellip && !laneShown && !billowFront && !solid) {
+	// (ONE's chart life: new stars by the knots, each blowing a bubble in the gas, `chart_life`)
+	if (u_life > 0.0 && galaxy && !ellip && !laneShown && !billowFront && !solid) {
 		sc = lifeBirth(P, g, mag, sc);
-	}
-	if (u_life_np > 0) {
-		sc = lifeBeams(P, sc);
 	}
 	return sc;
 }
