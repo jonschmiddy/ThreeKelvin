@@ -35,7 +35,7 @@ var _store := {}
 var _loaded := false
 var _tutorial := true
 var _tutorial_read := false
-## Seconds since the player's last input (`InputWatch`), and in the first fight since the hand settled.
+## Seconds since the player's last click, key or wheel step (`InputWatch`), and in the first fight since the hand settled.
 var _idle := 0.0
 ## The last row that was the candidate (`_cand` may blink to none between).
 var _last_cand: StringName = &""
@@ -245,16 +245,14 @@ static func breath(t: float) -> float:
 	return 0.5 - 0.5 * cos(TAU * t / BREATH_S)
 
 
-## The player's input (`InputWatch`, in the game's own view): the stall clock starts again.
+## The player's input (`InputWatch`, in the game's own view): a click, a key or a wheel step starts
+## the stall clock again; the pointer moving alone does not (Jon, Dec 15). Why: docs/why/Hints.md#the-stall
 func note_input(e: InputEvent) -> void:
-	var mm := e as InputEventMouseMotion
-	if mm != null and mm.relative == Vector2.ZERO:
-		return
 	var mb := e as InputEventMouseButton
 	var k := e as InputEventKey
-	if (mb != null and not mb.pressed) or (k != null and (not k.pressed or k.echo)):
-		return
-	_idle = 0.0
+	# (a trackpad's scroll and pinch are its wheel steps)
+	if (mb != null and mb.pressed) or (k != null and k.pressed and not k.echo) or e is InputEventGesture:
+		_idle = 0.0
 
 
 ## The cue lit now (`card`, `plot`...), or &"" (the harnesses).

@@ -12,11 +12,11 @@ now. Idea 2's shakedown slip went on top the same day (scope C) and came off aft
 - **The cue rule.** One cue at a time; the highest true row wins (`CUES`, highest first, after the two
   danger rows: the tank under a third or the hull under a quarter on LOCAL, and heat past the cap in a
   fight, which light nothing after a stall but outrank everything below them on their screens).
-- **The stall.** 6 seconds with no input (any key or button pressed, or the pointer moved, in the game's
-  own view: `InputWatch`), counted from the process delta `poll` is given, never the wall clock (films run
-  the movie writer, and a wall-clock timer races it). A new row restarts it. In the first fight the clock
-  is the hand's own: 6 seconds with the hand settled and no card picked up, pointing at cards or not
-  (Jon: "have the cue start after 6 seconds").
+- **The stall.** 6 seconds with no click, key press or wheel step, in the game's own view (`InputWatch`);
+  see The stall below for why the pointer moving does not count. Counted from the process delta `poll` is
+  given, never the wall clock (films run the movie writer, and a wall-clock timer races it). A new row
+  restarts it. In the first fight the clock is the hand's own: 6 seconds with the hand settled and no card
+  picked up, pointing at cards or not (Jon: "have the cue start after 6 seconds").
 - **The look.** Each subject wears the game's own pointing look, breathing (Jon's look A and ignored-cue A:
   it breathes until it is used and never rests or stops by itself): mint round a row or a card
   (`CueMark`), ember corners round a wreck (`EnemySlot.set_cue`), the bay lit with its DOCK
@@ -32,6 +32,24 @@ now. Idea 2's shakedown slip went on top the same day (scope C) and came off aft
   the danger tags, END TURN's hull cost, the energy blink, the chart's heads and PICK A STAR, the map's
   events first and the cutaway's hull number stay: they are the interface, not a lesson.
 - **Co-op.** Everything here is drawn on your own screen from your own input; nothing crosses the wire.
+
+## The stall
+
+Above `func note_input(e: InputEvent) -> void:`:
+
+```text
+FROM THE LAST CLICK, NOT THE LAST MOVE (Jon, Dec 15: "Yeah to the hint clock").
+Until then any pointer movement started the 6 seconds again, so a confused
+player sweeping the mouse round the screen looking for something to click,
+the player the cue is for, never saw one. The review he shared put it as
+"Inactivity and confusion are different player behaviors." Now only a click
+(a mouse button pressed), a key pressed (not its repeat) or a wheel step (a
+wheel is a button; a trackpad's scroll and pinch are gestures) start it again.
+The first fight's card cue keeps its own clock (`_fight_t`), and a new row
+still restarts the stall. Nothing else reads this clock: A.S.H.'s remarks are
+said after a first, not after a stall, and `ShaderWarm.note_input` is its own
+thing. `-- hinttest`'s `_pointer_moving` holds it.
+```
 
 ## Lit and bounce
 

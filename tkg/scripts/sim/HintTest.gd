@@ -23,6 +23,7 @@ func run(tree: SceneTree) -> void:
 	if not _ok("a system to stand in", n != null):
 		return _end()
 	await _stall_rule(n)
+	await _pointer_moving(n)
 	await _one_at_a_time(n)
 	await _retire(n)
 	await _danger(n)
@@ -59,13 +60,11 @@ func _stall_rule(n: MapGen.MapNode) -> void:
 	_ok("LOCAL at rest: the bridge's tag is the row (%s)" % id, id == &"scan" or id == &"plot")
 	await _stall(5.4)
 	_ok("5.7 s of nothing: not lit yet", Hints.lit() == &"")
-	var mm := InputEventMouseMotion.new()
-	mm.relative = Vector2(3, 0)
-	Hints.note_input(mm)
+	Hints.note_input(_click())
 	await _stall(5.0)
-	_ok("the pointer moved at 5.7 s: 5 s after it, still not lit", Hints.lit() == &"")
+	_ok("a click at 5.7 s: 5 s after it, still not lit", Hints.lit() == &"")
 	await _stall(1.2)
-	_ok("6 s after the last input: lit (%s)" % Hints.lit(), Hints.lit() == id)
+	_ok("6 s after the last click: lit (%s)" % Hints.lit(), Hints.lit() == id)
 	var ch := Hints.ship_choices(sc)
 	var tag := ch.tag_named("ScanSector" if id == &"scan" else "PlotJump") if ch != null else null
 	var seen_k := 0.0
@@ -83,6 +82,49 @@ func _stall_rule(n: MapGen.MapNode) -> void:
 	await _stall(0.1)
 	_ok("its thing done: out, and not counted toward retiring it",
 		Hints.lit() == &"" and Hints.unprompted(id) == 0 and (tag == null or not is_instance_valid(tag) or tag.cue == 0.0))
+
+
+## The pointer moving every frame, no click: the cue still lights at 6 s; a click starts the six again
+## (Jon, Dec 15: "Inactivity and confusion are different player behaviors").
+func _pointer_moving(n: MapGen.MapNode) -> void:
+	Hints.reset()
+	var sc := await _local(n)
+	if not _ok("(moving) LOCAL is up and idle", sc != null and Hints.local_idle(sc)):
+		return
+	# (the row comes up on the first step, its clock at 0; the click there starts it too)
+	await _stall(0.1)
+	Hints.note_input(_click())
+	var mm := InputEventMouseMotion.new()
+	var lit_at := -1.0
+	for i in 100:
+		mm.relative = Vector2(3, -2) if i % 2 == 0 else Vector2(-2, 3)
+		Hints.note_input(mm)
+		await _stall(0.1)
+		if lit_at < 0.0 and Hints.lit() != &"":
+			lit_at = (i + 1) * 0.1
+	_ok("the pointer moving every frame for 10 s, no click: lit at 6 s (%.1f s, %s)" % [lit_at, Hints.lit()],
+		absf(lit_at - Hints.STALL_S) < 0.05 and Hints.lit() != &"")
+	Hints.reset()
+	await _local(n)
+	await _stall(5.0)
+	Hints.note_input(_click())
+	for i in 50:
+		mm.relative = Vector2(3, 0)
+		Hints.note_input(mm)
+		await _stall(0.1)
+	_ok("a click at 5 s, the pointer moving after it: 5 s on, still not lit", Hints.lit() == &"")
+	await _stall(1.2)
+	_ok("6 s after the click: lit (%s)" % Hints.lit(), Hints.lit() != &"")
+	Hints.reset()
+	await _local(n)
+
+
+## A left click pressed, as `InputWatch` sees a real one.
+static func _click() -> InputEventMouseButton:
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_LEFT
+	mb.pressed = true
+	return mb
 
 
 ## Two rows true: only the higher lights; nothing else wears a cue.
@@ -214,8 +256,7 @@ func _loot(n: MapGen.MapNode) -> void:
 			others = maxf(others, t.cue)
 	_ok("one cue at a time: no tag lit (%.2f)" % others, others == 0.0)
 	# (the press is the player's input, as `InputWatch` sees a real click)
-	var mm := InputEventMouseMotion.new()
-	mm.relative = Vector2(3, 0)
+	var mm := _click()
 	Hints.note_input(mm)
 	door.pressed.emit()
 	await Harness.frames(_tree, 10)
@@ -237,7 +278,7 @@ func _loot(n: MapGen.MapNode) -> void:
 	# DONE TWICE BEFORE IT LIT: retired, and HOLD: FIT THE NEW PART lights in its place
 	for i in 2:
 		sc = await _local(n)
-		# (a hand on the mouse: the stall starts again, so the door is not lit when it is pressed)
+		# (a click: the stall starts again, so the door is not lit when it is pressed)
 		Hints.note_input(mm)
 		await _stall(0.1)
 		_ok("opened by hand, not lit (%s)" % Hints.lit(), Hints.lit() == &"")
