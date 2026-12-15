@@ -86,7 +86,9 @@ ripping is weird". Of three takes (today's bands smoothed, one wash, a ring) he 
 3), on the map and the chart; on the chart's earlier "It could be brighter and more smooth". What ships
 (`oneNovaStep`): a ring of light running out through the gas from where the star went, a light echo,
 out at 26 px a second and about 30 px wide, five steps up at first, two by 12 s, gone by 13; lit only
-where the ring is. It is read on the frame's clock and in fractions of a step (round 2's light came in
+where the ring is. Its centre is the star's own point carried by the swirls as the cloud is, so the
+ring stays round the star on the screen while the gas turns (first built from the un-swirled point, it
+sat up to 44 px off). It is read on the frame's clock and in fractions of a step (round 2's light came in
 whole steps and half-second poses, so its bands jumped), so the band memory cuts it along the gas's own
 shading and its edge runs out a block at a time. Brighter than the take Jon saw (5.4 steps at first
 against 4).

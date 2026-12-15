@@ -71,7 +71,8 @@ float oneNovaStep(vec2 sp) {
 		return 0.0;
 	}
 	float age = one_nova.z;
-	float d = length((sp - one_nova.xy) * vec2(1.0, 1.15));
+	// (the star's own point carried as the cloud's is, so the ring stays round the star on the screen)
+	float d = length((sp - oneDrifted(one_nova.xy)) * vec2(1.0, 1.15));
 	float R = 26.0 * age;
 	float w = 12.0 + 1.2 * age;
 	float I = 5.4 * smoothstep(0.0, 0.4, age) * (1.0 - 0.6 * clamp(age / 12.0, 0.0, 1.0)) * (1.0 - smoothstep(11.0, 13.0, age));
