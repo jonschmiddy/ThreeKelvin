@@ -129,12 +129,10 @@ their cap (it reads as a highlight there), and the Exchange window's world is ba
 
 ## The core
 
-The core's black hole (`CoreLegacy`) stands where a sun would, so it was swept up with the suns when ONE
-gave them back SIMPLIFIED's drawing: at LOCAL and on the map its `painted` was turned off, and it drew
-SIMPLIFIED's hole, a smooth blurred shadow edge in PAINTED's banded gas, while the chart drew PAINTED's
-(the sweep, Dec 14: seed 4242's system 324). Jon wanted clean suns, with no rays and no halos; the hole is
-not a sun, and his pick for it (C's hole, Oct 5) is the same shape in every style. So in ONE only the
-`SunView`s take SIMPLIFIED's drawing, and the hole keeps PAINTED's, as the chart's does.
+The core's black hole (`CoreLegacy`) stands where a sun would, so ONE turns its `painted` off at LOCAL
+and on the map with the suns', and it draws a soft, blurred edge there, while the chart draws PAINTED's
+banded hole. The sweep (Dec 14) gave it PAINTED's drawing at LOCAL and on the map too; Jon saw both and
+kept the soft one (Dec 14: "Keep the Before"), so only the chart's hole is PAINTED's.
 
 ## Band edge
 

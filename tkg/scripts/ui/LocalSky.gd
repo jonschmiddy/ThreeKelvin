@@ -576,7 +576,7 @@ func _build() -> void:
 			continue
 		_set_deep(sn, "cell", 2)
 		_set_deep(sn, "px_scale", 2.0)
-		if painted and not (one and sn is SunViewS):  # (ONE: the core's hole keeps PAINTED's, OneStyle.md#the-core)
+		if painted and not one:
 			_set_deep(sn, "painted", true)
 		if radiant:
 			_set_deep(sn, "radiant", true)

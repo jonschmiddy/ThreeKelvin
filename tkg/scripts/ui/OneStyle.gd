@@ -77,9 +77,8 @@ static func dress_map(v) -> void:
 	# (the map's own cloud, over its paint, lit by its sun and as billows: `cut_map` keeps its sun)
 	if v._neb_mat != null:
 		v._pt["one"] = light_after(v._pt.rect, v.star_light(), true, false, true, (v._pt.svp as SubViewport).get_texture())
-	# (SIMPLIFIED's suns; the core's hole keeps PAINTED's. Why: docs/why/OneStyle.md#the-core)
 	for sn: Variant in [v.star, v.star2]:
-		if sn is SunViewS:
+		if sn != null:
 			deep(sn, "painted", false)
 			clean_sun(sn)
 	for w: Node in v._views.values():
