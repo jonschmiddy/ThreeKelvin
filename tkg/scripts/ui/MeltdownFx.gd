@@ -46,6 +46,8 @@ class Paint extends RefCounted:
 	var lit := -1.0
 	var span := 1.0
 	var peak := 1.0
+	## lit whole, from inside, whatever the take (reduced motion's flash)
+	var whole := false
 	## a few of its solid pixels, host-local, for embers and smoke
 	var spots: PackedVector2Array = []
 
@@ -298,8 +300,9 @@ func _flash(who: int) -> void:
 	if p == null:
 		return
 	p.lit = 0.0
-	p.span = 0.35
-	p.peak = 0.8
+	p.span = 0.4
+	p.peak = 1.0
+	p.whole = true
 	set_process(true)
 
 
@@ -410,11 +413,12 @@ func _aim(p: Paint, who: int, inv: Transform2D) -> void:
 	var front := 100000.0
 	var origin := p.host.size * 0.5
 	var dir := 1.0
-	if who >= 0 and take() == 1:
+	var wave := who >= 0 and not p.whole
+	if wave and take() == 1:
 		shape = 0
 		origin = inv * _from
 		front = _reach
-	elif who >= 0 and take() == 2:
+	elif wave and take() == 2:
 		shape = 1
 		origin = inv * Vector2(_x0, _from.y)
 		dir = signf((inv * Vector2(_x0 + _dir, _from.y)).x - origin.x)
