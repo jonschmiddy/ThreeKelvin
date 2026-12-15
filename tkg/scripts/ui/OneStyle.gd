@@ -105,6 +105,9 @@ static func dress_map(v) -> void:
 	RadiantGlow.glow_mat(v._glow).set_shader_parameter("light", Vector2(v.CX, v.CY) / Vector2(960, 540))
 	if v.layout.star == SystemLayout.StarKind.CORE:
 		RadiantGlow.glow_mat(v._glow).set_shader_parameter("rays", v.GLOW_CORE_RAYS)
+	elif v.layout.star == SystemLayout.StarKind.PULSAR:
+		# (no rays at a pulsar: its beam fed them a flat grey wedge. Why: docs/why/OneStyle.md#a-pulsar-on-the-map)
+		RadiantGlow.glow_mat(v._glow).set_shader_parameter("rays", 0.0)
 
 
 ## Jon's spike takes (Dec 14: "Maybe we keep the diffraction spikes less? And maybe intermittent?"), a

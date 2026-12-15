@@ -181,3 +181,13 @@ size of the field's own. In ONE on a red giant's map the field's far clouds are 
 (`cut_map` turns `os_on` off): they stay the field's dim navy, as at every other far cloud on the map. The
 giant's own glow and the map's cloud, where there is one, are as before.
 
+## A pulsar on the map
+
+The pulsar's map (the sweep's F5, seed 4242 system 198, a neutron star in a cloud): a flat grey wedge lay
+over the beam's shell. It was the map's glow's key-light rays (`radiant_glow`'s `rays`, read along the
+line from each pixel to the star): a pulsar's beam is a bright line through the star, so every pixel off
+the beam's middle read the beam on its way in and took its light, a soft fan with a flat edge where the
+rays' reach ends (`ray_len`). Turning the sun's light on the gas off left it; turning the rays off took
+it away. In ONE the pulsar's map has no rays; its halos, beam and cloud are as before. RADIANT shares
+the look and was not changed.
+
