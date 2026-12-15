@@ -100,6 +100,8 @@ var _beam_k := {}
 ## than the veil
 const PARALLAX_NEB := 0.1
 var _neb_mat: ShaderMaterial
+## the cloud's rect, hidden until its field is in. Why: docs/why/SystemView.md#cloud-waits-for-its-field
+var _neb_rect: ColorRect = null
 var _neb_t0 := 0.0
 ## THE WEATHER, every system's (`SkyWeather`): it schedules and places each
 ## event and drives the layers that draw it
@@ -338,6 +340,14 @@ func _past_sync() -> void:
 			dst.set_shader_parameter(nm, src.get_shader_parameter(nm))
 
 
+## The cloud shown once its field is in (`_neb_rect`), and PAINTED's band memory started afresh on it.
+func _show_cloud() -> void:
+	if _neb_rect != null and is_instance_valid(_neb_rect):
+		_neb_rect.visible = true
+		if not _pt.is_empty():
+			_pt.frames = 0
+
+
 ## Show system `n`. Returns once its sky is baked.
 func show_system(n: MapGen.MapNode) -> void:
 	node = n
@@ -449,6 +459,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	_tint2 = brightest_to_one(STAR_B_COL)
 	_beam_k.clear()
 	_neb_mat = null
+	_neb_rect = null
 	_weather = null
 	for fi in FIELDS.size():
 		var spec: Array = FIELDS[fi]
@@ -477,20 +488,9 @@ func show_system(n: MapGen.MapNode) -> void:
 	_scene.add_child(veil)
 	# THE CLOUD ROUND THE SYSTEM, behind the dust sheets, and its weather
 	if neb_on:
-		var neb := ColorRect.new()
-		neb.size = Vector2(960, 540)
-		_neb_mat = ShaderMaterial.new()
-		_neb_mat.shader = NEB_SKY
-		_neb_mat.set_shader_parameter("kind", int(_sky_look.neb))
-		_neb_mat.set_shader_parameter("shape", int(_sky_look.shape))
-		_neb_mat.set_shader_parameter("hue", _sky_look.hue)
-		_neb_mat.set_shader_parameter("sd", float(n.index % 97) * 0.731 + 3.0)
-		# (a reflection cloud only scatters light: a little dimmer, so it is deep
-		# navy far from the sun and never a pale periwinkle wash)
-		_neb_mat.set_shader_parameter("exposure", {NebulaField.Kind.REFLECTION: 0.8, NebulaField.Kind.EMISSION: 1.05}.get(int(_sky_look.neb), 1.0))
-		neb.material = _neb_mat
-		neb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_scene.add_child(neb)
+		_neb_rect = SkyBakeS.cloud_rect(NEB_SKY, _sky_look, n.index)
+		_neb_mat = _neb_rect.material
+		_scene.add_child(_neb_rect)
 		_neb_t0 = wclock() - 1.0
 		# (the distant galaxies seen through the cloud, faint: at full strength they
 		# sat on the lit gas like stickers)
@@ -757,6 +757,7 @@ func show_system(n: MapGen.MapNode) -> void:
 		_neb_mat.set_shader_parameter("star_light", star_light())
 		# the sky's own glow round the star is the cloud's light now
 		_sky_mat.set_shader_parameter("light_k", 0.0)
+		_show_cloud()
 	# STAR B'S GLOW ON THE SKY AND ITS LIGHT ON THE CLOUD (`_step_twin_sky`): how
 	# bright it is against star A, 0 with one sun (the shaders then add nothing)
 	_sky_mat.set_shader_parameter("star2_k", star2_light_k())

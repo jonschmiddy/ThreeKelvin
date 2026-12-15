@@ -167,6 +167,25 @@ func field(parent: Node, kind: int, shape: int, sd: float, cc: Vector2) -> void:
 	field2 = ImageTexture.create_from_image(imgs[2])
 
 
+## The cloud round system `idx` (`sh`, `sky_nebula`; its look `look`, as `look_for`'s), hidden: unbaked,
+## its field reads white, so the map shows it once `field` is in. Why: docs/why/SystemView.md#cloud-waits-for-its-field
+static func cloud_rect(sh: Shader, look: Dictionary, idx: int) -> ColorRect:
+	var neb := ColorRect.new()
+	neb.size = Vector2(W, H)
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("kind", int(look.neb))
+	m.set_shader_parameter("shape", int(look.shape))
+	m.set_shader_parameter("hue", look.hue)
+	m.set_shader_parameter("sd", float(idx % 97) * 0.731 + 3.0)
+	# (a reflection cloud only scatters light: a little dimmer, so it is deep
+	# navy far from the sun and never a pale periwinkle wash)
+	m.set_shader_parameter("exposure", {NebulaField.Kind.REFLECTION: 0.8, NebulaField.Kind.EMISSION: 1.05}.get(int(look.neb), 1.0))
+	neb.material = m
+	neb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	neb.visible = false
+	return neb
+
 # ---------------------------------------------------------------- the mockup's 2D noise
 static func hash2(x: int, y: int) -> float:
 	var h := ((x * 374761393) ^ (y * 668265263)) & 0xFFFFFFFF
