@@ -975,4 +975,7 @@ hold it.
 
 Not an attack: it does not count toward Hold Fire, Salvo or lock-on, and it
 does not Cut. It does close a hail, as every hit does (`struck`).
+
+`melting` is true only while these hits land, for the screen alone: with
+`-- meltdownfx` it draws them as heat (`docs/why/MeltdownFx.md`).
 ```

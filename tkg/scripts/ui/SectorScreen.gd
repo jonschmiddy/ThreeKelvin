@@ -679,6 +679,7 @@ func _build() -> void:
 	_view.ship_view().hums = true
 	_view.fx.landed.connect(_on_shot_landed)
 	_view.fx.volley_landed.connect(_on_volley_landed)
+	_melt = MeltdownFx.attach(_view, _on_volley_landed) if MeltdownFx.take() > 0 else null
 	_view.death_style = _death_style
 	_view.wreck_id = _wreck_id_of
 	# THE CUTAWAY: point at your own ship, out of a fight, and it is outlined in
@@ -3471,6 +3472,8 @@ var _queue: Array = []
 var _pre: Array = []
 ## Volleys in the air, by id: what they will say when they land.
 var _volleys: Dictionary = {}
+## Meltdown's hits as heat, a take for Jon's pick (`-- meltdownfx`); null without it.
+var _melt: MeltdownFx = null
 var _volley_seq := 0
 ## Per enemy: the hull its slot shows while shots at it are in the air, and how
 ## many volleys are still coming.
@@ -3798,6 +3801,8 @@ func _play_turn(heat: int = -1, beat: bool = false) -> void:
 	if heat >= 0 and shown_heat >= 0:
 		shown_heat = heat
 		_sync_hull()
+	if _melt != null:
+		steps = await _melt.lead(steps, _fire_q)
 	if beat and not steps.is_empty():
 		await _wait_s(TURN_BEAT_S)
 	elif not burns.is_empty():
@@ -3939,7 +3944,7 @@ func _on_hit(to_player: bool, who: int, dealt: int, absorbed: int, missed: int, 
 	# (and what its Cuts paid, and what of that the full hold turned away, popped as it lands)
 	var q := {k = &"hit", to_player = to_player, who = who, dealt = dealt,
 		absorbed = absorbed, missed = missed, hits = maxi(1, hits), pre = pre, kind = kind,
-		cut = 0 if to_player else combat.cut_landed, over = 0 if to_player else combat.cut_over}
+		cut = 0 if to_player else combat.cut_landed, over = 0 if to_player else combat.cut_over, melt = combat.melting}
 	if _hold:
 		_queue.append(q)
 		return
@@ -3959,6 +3964,8 @@ func _fire_q(q: Dictionary) -> void:
 			_slot_shown[who] = clampi(int(q.pre), 0, e.max_hp)
 		_slot_volleys[who] = int(_slot_volleys.get(who, 0)) + 1
 		_show_slot(who)
+	if _melt != null and _melt.take_hit(q, id):
+		return
 	# Without motion the shot has nothing to cross: it lands now.
 	if not Router.animating():
 		_on_volley_landed(id)
