@@ -157,3 +157,16 @@ blocks or more with none beside them side on, every tone under 0.075) is read as
 stands for, the mean of the 4 x 4 blocks round it. The first test (no two lit blocks side on in the
 4 x 4) left a two-block checker where the dither meets the band's solid tone (`sky_repaint` `one_band`, on LOCAL and the map, never the chart). It is a fix,
 so it is on in ONE.
+
+## Core map
+
+The core's map (Jon, Dec 14, on the sweep's F4: "IDK what is even going on here?"). With the soft hole
+back (`#the-core`) the map round it is still RADIANT's cloud as ONE lights every map's: lit from the
+system's sun toward the galaxy's core. At the core that light has nowhere to come from, so the gas is a
+dark brown sheet, lit only by a far point off the frame, with one hard white smear where the wash's edge
+crosses the bright gas. A candidate for Jon, behind a test run's `onecoremap=1`: the gas lit by the hole's
+disc. The light is the disc's orange (`CORE_LIGHT`) from the hole itself (its `core_at` on the hole, not
+off past it), reaching `CORE_REACH` drawn radii, and the cloud keeps RADIANT's soft haze and floor of
+before Nov 7 (`CORE_HAZE`, `CORE_FLOOR`) so the far gas is not black. Without the switch the core's map
+is as the sweep left it.
+

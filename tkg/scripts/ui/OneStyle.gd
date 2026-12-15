@@ -20,6 +20,14 @@ const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
 
 ## the test run's spike take (`onespikes=`), read once; -1 unread
 static var _spikes := -1
+## the test run's core map candidate (`onecoremap=`), read once; -1 unread
+static var _coremap := -1
+## the core map candidate: the hole's disc's light (linear, brightest 1), its reach in drawn radii, and the
+## cloud's haze and floor (RADIANT's soft wash of before Nov 7). Why: docs/why/OneStyle.md#core-map
+const CORE_LIGHT := Vector3(1.0, 0.42, 0.12)
+const CORE_REACH := 22.0
+const CORE_HAZE := 2.2
+const CORE_FLOOR := 0.16
 
 
 static func on() -> bool:
@@ -81,6 +89,11 @@ static func dress_map(v) -> void:
 	# (the map's own cloud, over its paint, lit by its sun and as billows: `cut_map` keeps its sun)
 	if v._neb_mat != null:
 		v._pt["one"] = light_after(v._pt.rect, v.star_light(), true, false, true, (v._pt.svp as SubViewport).get_texture())
+	if v._neb_mat != null and v.layout.star == SystemLayout.StarKind.CORE and core_map_take() == 1:
+		v._neb_mat.set_shader_parameter("r_core_haze", CORE_HAZE)
+		v._neb_mat.set_shader_parameter("r_floor", CORE_FLOOR)
+		_sun_of(v._pt.one, CORE_LIGHT)
+		(v._pt.one as ShaderMaterial).set_shader_parameter("os_reach", CORE_REACH)
 	for sn: Variant in [v.star, v.star2]:
 		if sn != null:
 			deep(sn, "painted", false)
@@ -104,6 +117,18 @@ static func spike_take() -> int:
 			if a.begins_with("onespikes="):
 				_spikes = clampi(int(a.substr(10)), 0, 3)
 	return _spikes if on() else 0
+
+
+## The core map candidate (`onecoremap=1`, ONE only; Jon on the sweep's F4, Dec 14: "IDK what is even
+## going on here?"): the core's map lit from the hole and its gas in the disc's light. 0 draws it as before.
+## Why: docs/why/OneStyle.md#core-map
+static func core_map_take() -> int:
+	if _coremap < 0:
+		_coremap = 0
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("onecoremap="):
+				_coremap = clampi(int(a.substr(11)), 0, 1)
+	return _coremap if on() else 0
 
 
 ## A sun in the sky (LOCAL's, the map's) takes the spike take; the panel's portraits never do.
@@ -165,6 +190,9 @@ static func cut_map(v, o: Vector2) -> void:
 		var away := Vector2(-3000.0, -1500.0)
 		if v.node != null and v.node.gal != Vector2.ZERO:
 			away = -v.node.gal.normalized() * 3000.0
+		# (the core map candidate: at the core the light is the hole's own, as LOCAL's one light has it)
+		if v.layout.star == SystemLayout.StarKind.CORE and core_map_take() == 1:
+			away = Vector2.ZERO
 		(v._pt.one as ShaderMaterial).set_shader_parameter("core_at", o / 2.0 + away)
 	if v._neb_mat != null:
 		OneMotion.map(v._neb_mat, v._nova, v.neb_off(), v.wclock() - v._neb_t0)
