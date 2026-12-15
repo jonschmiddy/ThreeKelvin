@@ -170,3 +170,14 @@ off past it), reaching `CORE_REACH` drawn radii, and the cloud keeps RADIANT's s
 before Nov 7 (`CORE_HAZE`, `CORE_FLOOR`) so the far gas is not black. Without the switch the core's map
 is as the sweep left it.
 
+## A giant on the map
+
+A red giant's map in a clear sky (the sweep's F6, seed 4242 system 9): the field's far clouds round the sun
+were lit in coarse lavender-blue plates. The field's far clouds (`field_deep`) take the system's sun as
+their light (`_sun_of` on the field's `deep_mat`, set by `dress_local`), reaching 14 of its drawn radii; a
+giant is drawn so big that the reach covers most of the frame, and `field_deep` lifts and half-tints the
+dim navy gas toward the light, so the red sun's light came out lavender on the blue gas, in blocks the
+size of the field's own. In ONE on a red giant's map the field's far clouds are not lit by the sun
+(`cut_map` turns `os_on` off): they stay the field's dim navy, as at every other far cloud on the map. The
+giant's own glow and the map's cloud, where there is one, are as before.
+

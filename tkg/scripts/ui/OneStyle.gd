@@ -200,6 +200,9 @@ static func cut_map(v, o: Vector2) -> void:
 	var fs: Variant = Router.field.get("_painted") if Router.field != null and is_instance_valid(Router.field) else null
 	if fs is LocalSky and is_instance_valid(fs):
 		_sun_mats(FieldZoom.repaint_of((fs as LocalSky).deep_mat), "os_r", r)
+		# (a red giant's light kept off the far clouds. Why: docs/why/OneStyle.md#a-giant-on-the-map)
+		if v.layout.star == SystemLayout.StarKind.RED and (fs as LocalSky).deep_mat != null:
+			(fs as LocalSky).deep_mat.set_shader_parameter("os_on", false)
 	if v._glow == null or not (v.star is SunViewS):
 		return
 	var k: float = v.star_k() * SUN_CUT
