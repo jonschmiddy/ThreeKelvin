@@ -193,6 +193,9 @@ func setup(c: Combat = null) -> void:
 	_events.changed.connect(_refresh)
 	_refresh()
 	_attach_station_face()
+	# a Dec 16 mock, off unless `-- perkshow=N`: the hull perks at work. Why: docs/why/FeelTakes.md#perk-show
+	if FeelTakes.perkshow() > 0:
+		PerkShow.attach(self, c, _energy, _player_chips, _view)
 	if not fighting():
 		_pay_haul.call_deferred()
 
@@ -4156,11 +4159,14 @@ func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false)
 			HitText.colour(&"hurt" if to_player else (&"kill" if killed else &"damage")), true)
 		y -= HitText.LINE
 	# What its Cuts paid, in the totes' rust, over the hull it came off (F1A).
-	if int(q.get("cut", 0)) > 0:
+	var split := int(q.get("over", 0)) > 0 and FeelTakes.perkshow() == PerkShow.READOUT
+	if split:
+		y = _pop_split(at, y, int(q.cut), int(q.over))
+	if int(q.get("cut", 0)) > 0 and not split:
 		fx.pop(at + Vector2(0, y), "+%d SCRAP" % int(q.cut), HitText.colour(&"scrap"), true, 0.04)
 		y -= HitText.LINE
 	# Some of it would not fit: it waits in SECTOR LOOT (Jon, Dec 4). Why: docs/why/SectorScreen.md#haul
-	if int(q.get("over", 0)) > 0:
+	if int(q.get("over", 0)) > 0 and not split:
 		fx.pop(at + Vector2(0, y), HOLD_FULL, HitText.colour(&"miss"), true, 0.06)
 		y -= HitText.LINE
 	if int(q.absorbed) > 0:
@@ -4169,6 +4175,15 @@ func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false)
 	if int(q.missed) > 0:
 		fx.pop(at + Vector2(0, y), "MISS" if int(q.missed) >= int(q.hits) else "%d MISSED" % int(q.missed),
 			HitText.colour(&"miss"), true, 0.08)
+
+
+## A Dec 16 mock (`-- perkshow=2`): a Cut into a full hold says what went in and what was left outside.
+func _pop_split(at: Vector2, y: float, cut: int, over: int) -> float:
+	if cut > over:
+		_view.fx.pop(at + Vector2(0, y), "+%d SCRAP" % (cut - over), HitText.colour(&"scrap"), true, 0.04)
+		y -= HitText.LINE
+	_view.fx.pop(at + Vector2(0, y), "%d LEFT OUTSIDE" % over, UITheme.LEAVE, true, 0.06)
+	return y - HitText.LINE
 
 
 ## Two frames of white on whatever was hit (audit F3).

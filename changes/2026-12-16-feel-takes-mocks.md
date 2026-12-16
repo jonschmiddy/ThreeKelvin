@@ -1,0 +1,1 @@
+- **Added** — Two mock switches for Jon's Dec 16 picks, off by default: `-- deckfly=1|2|3` shows a fitted part's cards going into the deck in the refit view, and `-- perkshow=1|2|3` shows Hold Fire, Meltdown and Hoard at work in a fight, what a scrap spend does to the next Hoard, and scrap the hold turned away.

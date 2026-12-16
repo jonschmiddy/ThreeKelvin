@@ -89,6 +89,10 @@ var _keys: Label
 ## Why: docs/why/CutawayView.md#the-deck
 var _deck_stack: DeckStack
 var _deck_strip: DeckStrip
+## A Dec 16 mock (`-- deckfly=N`): the parts aboard when the view last settled, and the cards in the air.
+## Why: docs/why/FeelTakes.md#deck-fly
+var _deck_was: Array[ModuleData] = []
+var _deck_fly: DeckFly = null
 ## The three gaps between the left panel's blocks (`Rule`, `_fit_gaps`).
 var _gap_a: Rule = null
 var _gap_b: Rule = null
@@ -165,6 +169,13 @@ func _build() -> void:
 
 	_build_left()
 	_build_panel()
+	# a Dec 16 mock, off unless `-- perkshow=N`: a patch's scrap lowering next fight's Hoard
+	# Why: docs/why/FeelTakes.md#perk-show
+	if FeelTakes.perkshow() > 0:
+		var ps := PerkShow.new()
+		ps.perk_rows = _perks
+		ps.ship = _ship
+		add_child(ps)
 	Sig.ship_changed.connect(_on_ship_changed)
 	# (and when a pile here changes: a partner took something, an event paid out)
 	Sig.map_changed.connect(_on_ship_changed)
@@ -1361,11 +1372,6 @@ func _refresh() -> void:
 	_class.add_theme_color_override("font_color", _accent())
 	# the real hull beside its pips, as the yard prints it (tutorial stranger fixes, Dec 8)
 	_attrs.setup(Run.attributes(), _accent(), true)
-	var fitted := 0
-	var mounts := 0
-	for slot in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
-		mounts += Run.slots_for(slot)
-		fitted += Run.slots_used(slot)
 	# the deck a fight deals from (`DeckBuilder.build`: every part's cards, the malfunctions), counted
 	# where ship select counts it (`Run.deck_size`)
 	var deck := DeckBuilder.build()
@@ -1374,7 +1380,7 @@ func _refresh() -> void:
 	_deck_stack.queue_redraw()
 	_deck_strip.set_cards(deck)
 	# one line, and no hold count over the hold (Jon, Dec 7: "to make more room on the left panel")
-	_mount_line.text = "MOUNTS %d OF %d\n%d CARDS\n%d CARDS A TURN" % [fitted, mounts, Run.deck_size(), Run.hand_size()]
+	_mount_line.text = _deck_line(Run.deck_size())
 	_attrs.add_theme_constant_override("separation", 0)
 	ShipScreen.fill_perks(_perks, false, true)
 	ShipScreen.fill_routines(_routines)
@@ -1387,6 +1393,95 @@ func _refresh() -> void:
 	_layout(k, _room)
 	_mounts.refresh()
 	_panel_vis()
+	if FeelTakes.deckfly() > 0:
+		_deck_moved()
+
+
+## The deck block's lines, counting `cards` in the deck.
+func _deck_line(cards: int) -> String:
+	var fitted := 0
+	var mounts := 0
+	for slot in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
+		mounts += Run.slots_for(slot)
+		fitted += Run.slots_used(slot)
+	return "MOUNTS %d OF %d\n%d CARDS\n%d CARDS A TURN" % [fitted, mounts, cards, Run.hand_size()]
+
+
+## THE CARDS GOING IN (a Dec 16 mock, `-- deckfly=1|2|3`): what the settled refit put on the ship or took off it,
+## its cards flown into the stack or out. Never while a part is in the hand. Why: docs/why/FeelTakes.md#deck-fly
+func _deck_moved() -> void:
+	if _lifted != null:
+		return
+	var now: Array[ModuleData] = []
+	now.assign(Run.installed)
+	if _deck_fly == null:
+		_deck_fly = DeckFly.new()
+		_deck_fly.take = FeelTakes.deckfly()
+		_deck_fly.stack = _deck_stack
+		_deck_fly.counted.connect(func(n: int) -> void: _mount_line.text = _deck_line(n))
+		add_child(_deck_fly)
+		_deck_was = now
+		return
+	var added: Array[ModuleData] = []
+	var gone: Array[ModuleData] = []
+	for m in now:
+		if not _deck_was.has(m):
+			added.append(m)
+	for m in _deck_was:
+		if not now.has(m):
+			gone.append(m)
+	_deck_was = now
+	if not added.is_empty() or not gone.is_empty():
+		_fly_deck.call_deferred(added, gone)
+
+
+## The cards of the parts `added` and `gone`, flown once the view has laid them out.
+func _fly_deck(added: Array[ModuleData], gone: Array[ModuleData]) -> void:
+	if not is_inside_tree() or _deck_fly == null:
+		return
+	var cin: Array[CardData] = []
+	var cout: Array[CardData] = []
+	var from := Rect2()
+	var to := Rect2()
+	for m in added:
+		cin.append_array(m.resolved_cards())
+		from = _part_box(m)
+	for m in gone:
+		cout.append_array(m.resolved_cards())
+		to = _hold_box(m)
+	# the deck as `DeckBuilder.build` deals it, each card marked new or not
+	var deck: Array[CardData] = []
+	var lit: Array[bool] = []
+	for m in Run.installed:
+		for c in m.resolved_cards():
+			deck.append(c)
+			lit.append(added.has(m))
+	for id in Run.dross:
+		deck.append(DB.malfunction(id))
+		lit.append(false)
+	var x0 := _hold_panel.size.x + 12.0
+	_deck_fly.row_area = Rect2(x0, roundf((size.y - CardView.CARD_H) / 2.0), size.x - x0 - 12.0, CardView.CARD_H)
+	move_child(_deck_fly, -1)
+	_deck_fly.play(cin, from, cout, to, deck, lit, Run.deck_size() - cin.size() + cout.size(),
+		DB.manufacturers.get(Run.hull.manufacturer) as ManufacturerData)
+
+
+## A fitted part as drawn on the hull, global px (the hull's middle if it is not drawn).
+func _part_box(m: ModuleData) -> Rect2:
+	var xf := _mounts.get_global_transform()
+	for s in _mounts.spots():
+		if s.held == m:
+			var r := _mounts.part_rect(m, s.slot, _mounts.part_drawn_at(s), _mounts.part_mag())
+			return Rect2(xf * r.position, r.size * xf.get_scale())
+	return UiRect.of(_ship)
+
+
+## A part's picture in the hold, global px (the hold itself if it is not there).
+func _hold_box(m: ModuleData) -> Rect2:
+	for c in _hold.get_children():
+		if c is ItemIcon and (c as ItemIcon).held_item() == m:
+			return UiRect.of(c as Control)
+	return UiRect.of(_hold)
 
 
 ## A container's untaken things into a grid (taken ones are gone from it: they
