@@ -105,3 +105,32 @@ On the map ONE's spot is now as wide as PAINTED's whole spot, ring and all, and 
 ONE's eclipses are (`ecl_moon_r`, on with `ecl_map`, which `OneShadow.dress_map` sets on the map's worlds
 only): it shows whenever PAINTED's does, and darker. LOCAL's eclipses are as they were (its moons are
 drawn large, `M.w` at least 3, and `ecl_map` is never set there).
+
+## Moon shadow takes
+
+Jon, Dec 16, on round 4's eclipse film: "It looks really big for the moon size? Can you zoom in as far as
+you can and give a couple of options?", then "I really want to be able to see eclipses and such on planets
+with moons in the sector map." Today's map spot (`#map-eclipses`) is 1.6 times the moon (at least 1.2 px)
+plus PAINTED's ring, about two and a half times the moon's drawn radius, on worlds a few blocks across. A
+test run's `onemoon=N` (ONE's map only, `OneShadow.moon_take`, the shader's `ecl_moon_take`; 0 is today's)
+draws three takes, each night where it is dark (`ecl_moon_lit`):
+
+1. Moon-sized: night out to the moon's drawn radius (`mrad`), hard, and never under 1.1 of the world's
+   blocks (a px at the opening zoom), so the smallest moon still leaves a spot you can find.
+2. Dark core, dithered edge: night only the moon's size, and round it out to a block and a half past it a
+   ring dithered half night on the world's own checker, so it reads from further off without a solid blot.
+3. Shrinks with distance: the shadow's cone. The dark middle shrinks and the dithered edge widens with the
+   moon's distance from the face (`ECL_CONE`, 0.08 a px), so a near moon casts a crisp spot its own size
+   and a far one a dithered ring with a half-dark middle.
+
+The map's world is drawn in blocks (a px at the opening zoom, 2 px at the closest) and a moon at the
+opening zoom is a dot a pixel or two across, so a spot only the moon's size would often fall between
+block centres and not show: every take keeps the block the shadow's middle falls in dark (take 3 half
+dark once its middle has shrunk away). LOCAL's eclipses never read the switch.
+
+How often (seed 4242, every system's map at its opening zoom, measured by the line from each moon along
+its world's light): 213 of 288 systems have a world with moons, 291 worlds, 422 moons. 226 of those worlds
+get a moon's shadow on the face you see at some point in its orbit (157 of 188 plain, 69 of 103 ringed);
+a moon-world shows one about 9% of the time. The first moon goes round in 25 s and its shadow crosses for
+about 2 s a pass; the second and third (17 s and 13 s) about 0.7 s and 0.4 s. The takes change only the
+spot's size, so how often is the same, give or take the frames near the limb.

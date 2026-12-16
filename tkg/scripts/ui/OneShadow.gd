@@ -18,10 +18,23 @@ const LEN_MOST := 24.0
 ## how much of the light each of the shadow's four steps takes (`sh_step`; was 0.18): Jon, Dec 14,
 ## "maybe even more bold?" Why: docs/why/OneShadow.md#bolder
 const STEP := 0.235
+## the test run's moon shadow take (`onemoon=`), read once; -1 unread
+static var _moon := -1
 
 
 static func on() -> bool:
 	return DisplaySettings.one()
+
+
+## A test run's take on the map's moon shadows (`onemoon=1|2|3`, ONE only; Jon, Dec 16: "the moon's
+## shadow is big"); 0, the default, is today's. Why: docs/why/OneShadow.md#moon-shadow-takes
+static func moon_take() -> int:
+	if _moon < 0:
+		_moon = 0
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("onemoon="):
+				_moon = clampi(int(a.substr(8)), 0, 3)
+	return _moon if on() else 0
 
 
 # ---------------------------------------------------------------- the map's world shadows
@@ -37,6 +50,7 @@ static func dress_map(v) -> void:
 		# (a moon's shadow on its world as wide as PAINTED's, `ecl_moon_r`: LOCAL's stay as they were)
 		if on():
 			OneStyle.deep(w, "ecl_map", true)
+			OneStyle.deep(w, "ecl_moon_take", moon_take())
 	if not on() or v._pt.is_empty() or v.layout.star == SystemLayout.StarKind.PULSAR:
 		return
 	v._shadows.visible = false
