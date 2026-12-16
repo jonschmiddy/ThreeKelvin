@@ -551,6 +551,23 @@ static func core_reach(nodes: Array) -> Dictionary[int, bool]:
 	return out
 
 
+## A STATION NEAR THE START (Jon, Dec 16): one the slowest ship reaches in this many jumps.
+## Why: docs/why/MapGen.md#a-station-near-the-start
+const START_STATION_JUMPS := 2
+## (the system the last `generate` made a station for this, or -1, for `-- maptest`)
+static var start_station_made := -1
+
+
+## Fewest slowest-ship jumps from the start to a station, or -1 if none is within `START_STATION_JUMPS`.
+static func start_station_jumps(nodes: Array) -> int:
+	var core := _core_of(nodes)
+	for k in range(1, START_STATION_JUMPS + 1):
+		for i: int in _flown(nodes, fly_radius(), core, 0, false, k):
+			if (nodes[i] as MapNode).type == NodeType.STATION:
+				return k
+	return -1
+
+
 static func _core_of(nodes: Array) -> int:
 	for n in nodes:
 		if (n as MapNode).type == NodeType.CORE:
@@ -751,9 +768,10 @@ static func _shell_moves_anyone(nodes: Array, b: MapNode, shell: NebulaField.Clo
 
 
 ## Every system a ship with jump radius `r` can get to from `from` (the start): index ->
-## true; `back`, every system that can get TO `from` instead. Bucketed by `r`, so a walk
-## costs about one look at each system.
-static func _flown(nodes: Array, r: float, core: int, from: int = 0, back: bool = false) -> Dictionary:
+## true; `back`, every system that can get TO `from` instead; `jumps` > 0 stops after that many.
+## Bucketed by `r`, so a walk costs about one look at each system.
+static func _flown(nodes: Array, r: float, core: int, from: int = 0, back: bool = false,
+		jumps: int = 0) -> Dictionary:
 	var sq := maxf(0.05, float(Run.galaxy.squash))
 	var grid := {}
 	var q := PackedVector2Array()
@@ -767,7 +785,9 @@ static func _flown(nodes: Array, r: float, core: int, from: int = 0, back: bool 
 		(grid[key] as Array).append(i)
 	var seen := {from: true}
 	var frontier: Array[int] = [from]
-	while not frontier.is_empty():
+	var step := 0
+	while not frontier.is_empty() and (jumps <= 0 or step < jumps):
+		step += 1
 		var next: Array[int] = []
 		for i in frontier:
 			var a: MapNode = nodes[i]
@@ -1310,8 +1330,9 @@ static func _place_stations(nodes: Array) -> void:
 	stations.sort_custom(func(a: MapNode, b: MapNode) -> bool:
 		return keep_key[a.index] < keep_key[b.index])
 	var keep := int(round(float(stations.size()) * STATION_KEEP))
-	for i in range(keep, stations.size()):
-		(stations[i] as MapNode).type = NodeType.SYSTEM
+	var spared: Array = stations.slice(keep)
+	for raw in spared:
+		(raw as MapNode).type = NodeType.SYSTEM
 	stations = stations.slice(0, keep)
 	# 2. SPACED
 	var gap_key := {}
@@ -1327,6 +1348,7 @@ static func _place_stations(nodes: Array) -> void:
 			kept.append(raw)
 		else:
 			extra.append(raw)
+	spared.append_array(extra)
 	for raw in extra:
 		var s: MapNode = raw
 		s.type = NodeType.SYSTEM
@@ -1345,6 +1367,46 @@ static func _place_stations(nodes: Array) -> void:
 		if best != null:
 			best.type = NodeType.STATION
 			kept.append(best)
+	_station_near_start(nodes, kept, spared)
+
+
+## 3. ONE NEAR THE START (Jon, Dec 16): with none in `START_STATION_JUMPS` of the slowest ship's jumps,
+## the best system there becomes one, and a station within a jump of it goes back to a system.
+## Why: docs/why/MapGen.md#a-station-near-the-start
+static func _station_near_start(nodes: Array, kept: Array, spared: Array) -> void:
+	start_station_made = -1
+	if start_station_jumps(nodes) > 0:
+		return
+	var best: MapNode = null
+	var best_k := INF
+	for i: int in _flown(nodes, fly_radius(), _core_of(nodes), 0, false, START_STATION_JUMPS):
+		var c: MapNode = nodes[i]
+		if c.type != NodeType.SYSTEM:
+			continue
+		# (fewest stations to move first, then one the thinning dropped, then the nearest; lower index on a tie)
+		var k := 100.0 * _too_close(c, kept).size() + (0.0 if spared.has(c) else 10.0) \
+			+ hop_distance(c, nodes[0] as MapNode)
+		if k < best_k or (k == best_k and best != null and c.index < best.index):
+			best_k = k
+			best = c
+	if best == null:
+		return
+	for raw in _too_close(best, kept):
+		(raw as MapNode).type = NodeType.SYSTEM
+		kept.erase(raw)
+	best.type = NodeType.STATION
+	kept.append(best)
+	start_station_made = best.index
+
+
+## The stations in `kept` within a bare drive's jump of `n`.
+static func _too_close(n: MapNode, kept: Array) -> Array[MapNode]:
+	var out: Array[MapNode] = []
+	for raw in kept:
+		if hop_distance(n, raw as MapNode) <= Run.JUMP_RADIUS:
+			out.append(raw as MapNode)
+	return out
+
 
 ## Further than a bare drive's jump from every station in `kept`.
 static func _clear_of_stations(n: MapNode, kept: Array) -> bool:

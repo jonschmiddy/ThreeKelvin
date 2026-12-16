@@ -1088,3 +1088,28 @@ chart (it draws every ship, the wreck in red) with the TowBar saying DISABLED. T
 STARCHART and PARTY work; LOCAL, SECTOR, the ship and the station send it back to the chart.
 No jump is offered, as `Run.can_jump_to` asks `not dead`. `wreck_moved` redraws the chart
 where the tow put it; `towed_in` shows the station's map once the station has repaired it.
+
+## First fight
+
+Above `const FIRST_FOE := &"cutter"`:
+
+```text
+A PROFILE'S FIRST FIGHT IS ALWAYS THE RUSTJAW CUTTER, alone (Jon, Dec 16,
+from the checked list of new-player ideas). Before, the foe was rolled per
+system: at danger 1 and 2 `fight_pool` holds only the Cutter, but a pack
+could roll at danger 2 and a fauna region gave a whale, so the first fight
+was usually a Cutter by luck, not by design.
+"First" is the card cue's own flag (`Hints.seen(&"first_fight")`, marked by
+`Hints._track_fight` when that fight comes up), so the Cutter and the card
+cue always come together and REPLAY TUTORIAL brings both back. With TUTORIAL
+off no card cue comes and nothing is swapped (`Hints.enabled()`), which also
+keeps every headless harness and the sim on the rolled foes.
+The three doors a solo game opens a fight by all ask `first_fight_pack`:
+the arrival's ambush, ENGAGE (`engage_here`) and an event's fight
+(`start_ambush`, whose foe is still drawn so `Rng.foe` moves the same).
+Left alone: the Custodian and the Hellbender (bosses), JOIN FIGHT and any
+fight in a party (`Net.is_networked()`: the shared fight is built from the
+host's ids), a resumed fight (it restarts from the saved ids, already the
+Cutter) and the dev flags. Nothing new is saved: the node keeps the foes it
+rolled.
+```

@@ -935,6 +935,7 @@ func resolve_current_node() -> void:
 		if pack.is_empty():
 			n.ambush_pending = false
 		else:
+			pack = first_fight_pack(pack)
 			# A partner already fighting here: the pack folds into their fight (Nov 5).
 			var theirs := party_fight_here()
 			if theirs.is_empty():
@@ -1326,10 +1327,11 @@ func engage_here() -> void:
 		return
 	# Idempotent roll, so a restored or older save still has its foes.
 	_roll_here(n)
-	var extras: Array = []
-	for i in range(1, n.foes.size()):
-		extras.append(DB.enemies[n.foes[i]])
-	start_combat(DB.enemies[n.foes[0]], extras)
+	var pack: Array = []
+	for id in n.foes:
+		pack.append(DB.enemies[id])
+	pack = first_fight_pack(pack)
+	start_combat(pack[0], pack.slice(1))
 
 ## The node is not consumed by winning: the hellbender is a visitor. Shared like any fight.
 func engage_hellbender() -> void:
@@ -1343,7 +1345,29 @@ func engage_hellbender() -> void:
 ## Shared since Oct 22: private fights meant nobody in a party could join another's.
 ## Why: docs/why/Router.md#option-fights
 func start_ambush(foe: StringName = &"") -> void:
-	start_combat(option_foe(Run.node_at(), foe), [], false, true)
+	# (the foe is still drawn, so `Rng.foe` moves the same with or without the first fight's Cutter)
+	var pack := first_fight_pack([option_foe(Run.node_at(), foe)])
+	start_combat(pack[0], pack.slice(1), false, true)
+
+
+## A PROFILE'S FIRST FIGHT IS THE RUSTJAW CUTTER, alone (Jon, Dec 16), the fight the card cue lights in.
+## Why: docs/why/Router.md#first-fight
+const FIRST_FOE := &"cutter"
+
+
+## The first fight is still due: the card cue's own flag (`Hints`), solo, TUTORIAL on.
+func first_fight_due() -> bool:
+	return not Net.is_networked() and Hints.enabled() and not Hints.seen(&"first_fight")
+
+
+## `pack` (templates, lead first) as a fight should open: the lone Cutter while the first fight is due.
+func first_fight_pack(pack: Array) -> Array[EnemyTemplate]:
+	var out: Array[EnemyTemplate] = []
+	out.assign(pack)
+	if out.is_empty() or not first_fight_due() or out[0].boss or out[0].miniboss:
+		return out
+	out.assign([DB.enemies[FIRST_FOE]])
+	return out
 
 
 ## The party's fight open at this system that this ship is not in, as

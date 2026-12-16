@@ -12,8 +12,8 @@ now. Idea 2's shakedown slip went on top the same day (scope C) and came off aft
 - **The cue rule.** One cue at a time; the highest true row wins (`CUES`, highest first, after the two
   danger rows: the tank under a third or the hull under a quarter on LOCAL, and heat past the cap in a
   fight, which light nothing after a stall but outrank everything below them on their screens).
-- **The stall.** 6 seconds with no click, key press or wheel step, in the game's own view (`InputWatch`);
-  see The stall below for why the pointer moving does not count. Counted from the process delta `poll` is
+- **The stall.** 6 seconds with no progress (Jon, Dec 16; see The stall below for the list). Clicks, keys,
+  the wheel and the pointer do not count. Counted from the process delta `poll` is
   given, never the wall clock (films run the movie writer, and a wall-clock timer races it). A new row
   restarts it. In the first fight the clock is the hand's own: 6 seconds with the hand settled and no card
   picked up, pointing at cards or not (Jon: "have the cue start after 6 seconds").
@@ -35,20 +35,41 @@ now. Idea 2's shakedown slip went on top the same day (scope C) and came off aft
 
 ## The stall
 
-Above `func note_input(e: InputEvent) -> void:`:
+Above `func note_progress() -> void:`:
 
 ```text
-FROM THE LAST CLICK, NOT THE LAST MOVE (Jon, Dec 15: "Yeah to the hint clock").
-Until then any pointer movement started the 6 seconds again, so a confused
-player sweeping the mouse round the screen looking for something to click,
-the player the cue is for, never saw one. The review he shared put it as
-"Inactivity and confusion are different player behaviors." Now only a click
-(a mouse button pressed), a key pressed (not its repeat) or a wheel step (a
-wheel is a button; a trackpad's scroll and pinch are gestures) start it again.
-The first fight's card cue keeps its own clock (`_fight_t`), and a new row
-still restarts the stall. Nothing else reads this clock: A.S.H.'s remarks are
-said after a first, not after a stall, and `ShaderWarm.note_input` is its own
-thing. `-- hinttest`'s `_pointer_moving` holds it.
+FROM THE LAST PROGRESS, NOT THE LAST CLICK (Jon, Dec 16, from the checked list
+of new-player ideas). Until then a click, a key press, a wheel step or a
+trackpad gesture started the 6 seconds again, anywhere, so a lost player who
+kept clicking round the screen, the player the cue is for, never saw one.
+Now nothing the hand does counts by itself; only what moved the game on:
+  - a cue advancing (a new top row) or its thing done, used or counted
+    toward retiring it (`_did`);
+  - a card played (`Sig.card_played`);
+  - a part fitted, picked up, moved, removed, bought or stowed, or the hold
+    changed (`Sig.ship_changed`);
+  - a jump (`Sig.jumped`), or the ship's system changing (`Run.at`);
+  - a fight begun or ended, and each new turn after END TURN
+    (`Sig.combat_started`, `Sig.combat_ended`, `Sig.turn_started`);
+  - a contract signed, delivered or dropped (`Sig.contracts_changed`);
+  - a screen swapped (`Sig.screen_changed`, or `Router.current` another);
+  - a panel opened or shut: your ship's (the cutaway), a wreck's or the
+    pile's window, an event's page on LOCAL, the map's panel between its
+    list and an event, a star picked on the chart, the escape menu, docked;
+  - an option picked (the system's `taken` grows).
+The screen and panel rows are read each poll (`_progress_mark`): a change
+from the last poll is progress. A click that opens nothing, a key that does
+nothing, the wheel and the pointer leave all of them where they were.
+`InputWatch`, which fed the clicks in, is gone.
+The first fight's card cue keeps its own clock (`_fight_t`). Nothing else
+reads this clock: A.S.H.'s remarks are said after a first, not after a stall,
+and `ShaderWarm.note_input` is its own thing. `-- hinttest`'s `_pointer_moving`
+and `_clicking_nothing` hold it.
+
+Before it (Jon, Dec 15: "Yeah to the hint clock"), any pointer movement
+started the 6 seconds again, and the Dec 15 rule cut that to a click, a key or
+a wheel step ("Inactivity and confusion are different player behaviors").
+Dec 16 carries the same thought on to clicks.
 ```
 
 ## Lock On first
