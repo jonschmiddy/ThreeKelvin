@@ -1,8 +1,7 @@
 extends Node
 
-## The title takes (`TitleRun`) on safe test saves, filmed for Jon's pick page: make a save,
-## film or still the title over it, time it, pick `fixed`'s seed, or show the run's own chart.
-## Why: docs/why/TitleRun.md#proof-harness
+## The title (`TitleRun`, `LauncherScreen`) on safe test saves: make a save, film or still the
+## title over it, or time it. Why: docs/why/TitleRun.md#proof-harness
 
 var _args: Dictionary = {}
 
@@ -20,10 +19,6 @@ func _run() -> void:
 	await _frames(5)
 	if _args.has("make"):
 		_make(String(_args.make))
-	elif _args.has("chart"):
-		await _chart()
-	elif _args.has("seeds"):
-		await _seeds()
 	else:
 		await _title()
 	get_tree().quit()
@@ -72,27 +67,23 @@ func _make(dest: String) -> void:
 		Vector2(rim.x, rim.y / sq).length(), error_string(err)])
 
 
+## `saves=name=<file>,...` each save into out/<name>; `rollseeds=a,b,c` a launch at each roll of
+## the global generator (the spiral's), into out/r<seed>; else the one `save=`.
 func _title() -> void:
 	var out := ProjectSettings.globalize_path(String(_args.get("out", "user://titlerun")))
-	if _args.has("fixedseed"):
-		TitleRun.fixed_seed = int(_args.fixedseed)
-	TitleRun.parts = String(_args.get("parts", ""))
-	if not _args.has("saves"):
-		await _one(TitleRun.take(), String(_args.get("save", "none")), out)
-		return
-	# takes=A,B,C saves=short=<file>,middle=<file>: each take over each save, into out/<take>_<name>
-	# smooths=0,1,2,3: each of A's jitter takes too, into out/<take><smooth>_<name>
-	for t in String(_args.get("takes", TitleRun.take())).split(","):
-		TitleRun._take = t
-		for sm in String(_args.get("smooths", "-")).split(","):
-			if sm != "-":
-				TitleRun._smooth = int(sm)
-			for pair in String(_args.saves).split(","):
-				var kv := pair.split("=")
-				await _one(t, kv[1], out.path_join("%s%s_%s" % [t, sm if sm != "-" else "", kv[0]]))
+	var save := String(_args.get("save", "none"))
+	if _args.has("rollseeds"):
+		for r in String(_args.rollseeds).split(","):
+			await _one(save, out.path_join("r" + r), int(r))
+	elif _args.has("saves"):
+		for pair in String(_args.saves).split(","):
+			var kv := pair.split("=")
+			await _one(kv[1], out.path_join(kv[0]))
+	else:
+		await _one(save, out)
 
 
-func _one(take: String, save: String, out: String) -> void:
+func _one(save: String, out: String, roll := -1) -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	if save == "none" or save == "":
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
@@ -103,6 +94,8 @@ func _one(take: String, save: String, out: String) -> void:
 	var t0 := 100.0
 	MapChart.clock_override = t0
 	LauncherScreen._sky_kind = -1
+	if roll >= 0:
+		seed(roll)
 	Router.show_launcher()
 	var ls := Router.current as LauncherScreen
 	var waited := 0
@@ -110,14 +103,9 @@ func _one(take: String, save: String, out: String) -> void:
 		await get_tree().process_frame
 		waited += 1
 	await _frames(40)
-	print("TITLERUN %s smooth %d %s seed %d over %s, %d systems flown, pan %s zoom %.3f, ready after %d frames" % [
-		take, TitleRun.smooth(), GalaxyGen.type_name(Run.galaxy_kind), Run.galaxy_seed, save.get_file(),
+	print("TITLERUN %s seed %d over %s, %d systems flown, pan %s zoom %.3f, ready after %d frames" % [
+		GalaxyGen.type_name(Run.galaxy_kind), Run.galaxy_seed, save.get_file(),
 		TitleRun.path.size(), ls._sky.pan, ls._sky.zoom, waited])
-	# `black`: the marks alone over a dark screen, to measure them frame to frame
-	if _args.has("black"):
-		ls._sky.modulate = Color.BLACK
-		if ls._field != null:
-			ls._field.visible = false
 	if _args.has("cost"):
 		await _cost(ls)
 		return
@@ -129,65 +117,33 @@ func _one(take: String, save: String, out: String) -> void:
 			_grab().save_png(out.path_join("still_t%03d.png" % int(k)))
 		return
 	var n := int(float(_args.get("secs", "8")) * 30.0)
-	# `trace`: where the take put each mark and where the sky has it, a JSON line a frame
-	var tr: FileAccess = FileAccess.open(out.path_join("trace.jsonl"), FileAccess.WRITE) \
-		if _args.has("trace") else null
 	for f in n:
 		MapChart.clock_override = t0 + f / 30.0
 		await RenderingServer.frame_post_draw
 		_grab().save_png(out.path_join("f%04d.png" % f))
-		if tr != null:
-			tr.store_line(JSON.stringify(_trace(ls._run_marks.layout())))
-	if tr != null:
-		tr.close()
 	print("TITLERUN wrote %d frames to %s" % [n, out])
-
-
-func _trace(l: Dictionary[String, Variant]) -> Dictionary[String, Variant]:
-	var segs: Array = []
-	for sg: PackedVector2Array in l.segs:
-		segs.append([sg[0].x, sg[0].y, sg[1].x, sg[1].y])
-	return {"true": _xy(l["true"]), "dots": _xy(l.dots), "here": [l.here.x, l.here.y],
-		"here_true": [l.here_true.x, l.here_true.y], "segs": segs}
-
-
-func _xy(v: PackedVector2Array) -> Array[Array]:
-	var out: Array[Array] = []
-	for p in v:
-		out.append([p.x, p.y])
-	return out
 
 
 func _grab() -> Image:
 	return GameShell.instance.view.get_texture().get_image()
 
 
-## The run's own chart at the title's first turn, to hold the title's marks against.
-func _chart() -> void:
-	var out := ProjectSettings.globalize_path(String(_args.get("out", "user://titlerun")))
-	DirAccess.make_dir_recursive_absolute(out)
-	DirAccess.copy_absolute(String(_args.save), ProjectSettings.globalize_path(SaveGame.path))
-	SaveGame.load_into_run()
-	MapChart.clock_override = 100.0 * LauncherScreen.TITLE_TURN
-	Router.show_starchart()
-	await _frames(60)
-	var sc := Router.current as StarchartScreen
-	sc._chart.zoom = MapChart.ZOOM_MIN
-	sc._chart.pan = Vector2.ZERO
-	sc._chart.queue_redraw()
-	await _frames(60)
-	await RenderingServer.frame_post_draw
-	_grab().save_png(out.path_join("chart.png"))
-
-
-## The read of the save at the title's open (`TitleRun.pick`), and the game view's GPU time over
-## 600 frames with vsync off; run it with and without the switch, alone on the machine.
+## The read of the save at the title's open (`TitleRun.pick`), the marks' own work a frame
+## (`TitleRun.marks`), and the game view's GPU time and wall time over 600 frames with vsync
+## off; run it alone on the machine, holding COST_LOCK.
 func _cost(ls: LauncherScreen) -> void:
 	var t0 := Time.get_ticks_usec()
 	for i in 10:
 		TitleRun.pick()
-	print("TITLERUN cost: the title's pick %.2f ms (the save read, when there is one)" % [
-		(Time.get_ticks_usec() - t0) / 10000.0])
+	var read_ms := (Time.get_ticks_usec() - t0) / 10000.0
+	var marks_ms := 0.0
+	if ls._run_marks != null:
+		t0 = Time.get_ticks_usec()
+		for i in 100:
+			ls._run_marks.marks(ls._run_marks.keep_out())
+		marks_ms = (Time.get_ticks_usec() - t0) / 100000.0
+	print("TITLERUN cost: the title's pick %.2f ms (the save read, when there is one), marks %.3f ms a frame" % [
+		read_ms, marks_ms])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var rid := GameShell.instance.view.get_viewport_rid()
@@ -202,25 +158,6 @@ func _cost(ls: LauncherScreen) -> void:
 		await get_tree().process_frame
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 		calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
-	print("TITLERUN cost: %s GPU game view %.3f ms a frame, %.1f draw calls, wall %.2f ms a frame, marks %s" % [
-		TitleRun.take() if TitleRun.take() != "" else "today", gpu / n, calls / n,
-		(Time.get_ticks_usec() - w0) / 1000.0 / n, ls._run_marks != null and ls._run_marks.visible])
-
-
-func _seeds() -> void:
-	var out := ProjectSettings.globalize_path(String(_args.get("out", "user://titlerun")))
-	DirAccess.make_dir_recursive_absolute(out)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
-	MapChart.clock_override = 100.0
-	for sd in String(_args.seeds).split(","):
-		TitleRun.fixed_seed = int(sd)
-		Router.show_launcher()
-		var ls := Router.current as LauncherScreen
-		var waited := 0
-		while waited < 900 and not (ls._sky.visible and ls._sky.sky_drawn()):
-			await get_tree().process_frame
-			waited += 1
-		await _frames(30)
-		await RenderingServer.frame_post_draw
-		_grab().save_png(out.path_join("seed_%s.png" % sd))
-		print("TITLERUN seed %s: %s" % [sd, GalaxyGen.type_name(Run.galaxy_kind)])
+	print("TITLERUN cost: GPU game view %.3f ms a frame, %.1f draw calls, wall %.2f ms a frame, marks %s" % [
+		gpu / n, calls / n, (Time.get_ticks_usec() - w0) / 1000.0 / n,
+		ls._run_marks != null and ls._run_marks.visible])

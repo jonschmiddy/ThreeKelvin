@@ -1,8 +1,6 @@
 The reasoning behind `tkg/scripts/ui/TitleRun.gd`; each heading is referenced from the code by a `Why:` line.
 
-## Takes
-
-At the top of `TitleRun.gd`:
+## What ships
 
 ```text
 JON'S IDEA (Dec 14): "For the title screen, i think it would be cool to have it
@@ -10,43 +8,82 @@ be a spiral galaxy at the start. IF a player has a current run or whatever...
 the title screen would show THAT galaxy in particular... maybe with a
 constellation-like display of their current run? IDK."
 
-Built as takes for him to pick from, behind developer switches; with neither
-switch the title is today's (a random kind and seed each launch,
-`LauncherScreen._roll_sky_galaxy`).
+He was shown takes behind developer switches and picked, Dec 14:
+  no run saved   `new`: a new spiral every launch, one of the spirals a first
+                 run can fly (`Ladder.kinds_of(0)`), kept while the process
+                 lives so coming back to the title draws the same one. He did
+                 not pick `fixed` (the same spiral every launch).
+  a run saved    take A, the constellation: thin lines join the systems flown,
+                 in flight order, and a white dot is where you are. He did not
+                 pick B (the stars alone) or C (A with the camera closer).
+  A's jitter     take 3, soft blocks: "It is pixellated and fits." He did not
+                 pick 1 (half steps) or 2 (glide).
+All three are the title with no switch, in every style; the `titlespiral=`,
+`titlerun=` and `titlesmooth=` switches are gone. Before this the title
+rolled any kind of galaxy at launch; that roll is gone too.
 
--- titlespiral=fixed|new   with no run, a spiral. `fixed` is the same
-                           Grand-Design Spiral every launch (FIXED_SEED);
-                           `new` is one of the spirals a first run can fly
-                           (`Ladder.kinds_of(0)`), a new one each launch and
-                           kept while the process lives, as today's is.
--- titlerun=A|B|C          with a saved run, that run's galaxy (kind, params,
-                           seed, arm angle, as the run flies it), turning as
-                           today, and the systems it flew:
-                           A  a constellation: thin lines in flight order;
-                           B  the stars alone, no lines;
-                           C  A's constellation, the camera closer over it.
-                           Your current stop is the brightest mark in each.
-                           With no run, the spiral (`new` unless
-                           `titlespiral=fixed` is given too).
+THE SAVE IS ONLY READ (`SaveGame.peek`), once as the title opens (about 30 ms
+on a 260 KB save; never a frame): the galaxy and the trail's systems off the
+file, nothing consumed and nothing written into `Run` but the galaxy the title
+always wrote there. A dead run has no save; the won run's last save
+(`core_won`) counts as none; a file that does not parse, fails the shape check,
+or is from a version this build cannot load (`SaveGame._read`) is none too, so
+each of those is the spiral. A save this build can still load, from an older
+version, shows its run with the defaults CONTINUE would load it with. Without
+the run's map the gas takes the title's one tint rather than each region's, and
+a remnant's pulsar sits at its centre: the title draws every galaxy that way.
 
-THE SAVE IS ONLY READ (`SaveGame.flown`): the galaxy and the trail's systems
-off the file, nothing consumed and nothing written into `Run` but the galaxy
-the title already writes there. A dead run has no save; the won run's last
-save (`core_won`) counts as none. Without the run's map the gas takes the
-title's one tint rather than each region's, and a remnant's pulsar sits at its
-centre: today's title draws every galaxy that way.
+THE MARKS never pass under the wordmark or the menu: the galaxy moves right just
+far enough that the ring the path reaches clears both (each grown by CLEAR) at
+every turn, and whatever of a line or a dot would still fall under them is not
+drawn. Lines are kept by their true length and the two systems they join, so
+none pops in or out as the sky turns. No live run, no marks node at all.
+```
 
-THE MARKS sit on the sky's 2 px blocks, lines 1 px wide with no halo or ray,
-drawn each frame at the angle the sky turns to (`MapChart.sky_px`, through
-the solid camera where the sky is). They never pass under the wordmark or the
-menu: A and B move the galaxy right just far enough that the ring the path
-reaches clears both at every turn. C holds the middle of the last six systems
-(C_RECENT) in the box right of the menu, as close as lets them turn inside it
-(C_MIN to C_MAX times the title's framing); a long run's older systems run off
-the screen. Whatever of a line or a star would still fall under the wordmark
-or the menu is not drawn (C's older systems, as the galaxy turns them past).
-Dots, not glyphs: a visited star 6 px across, the current stop 8 px and
-white; at the galaxy's own 2 px a star was lost among its stars.
+## Soft blocks
+
+```text
+JON (Dec 14), on A as first built: "I like the constellation, but it jitters
+kinda bad when the galaxy rotates."
+
+THE CAUSE, measured on the middle run (8 s, 30 fps): a system moves 0.14 px a
+frame on average (0.30 at most), so a dot held on its 2 px block stands still
+for a while and then jumps 2 px, each at its own moment: 2.6 jumps a second a
+dot, 29 a second over the eleven. Each jump re-slopes the 1 px lines at that
+dot: 35 a second, up to 10.5 degrees at once.
+
+THE FIX he picked (take 3): the marks drawn antialiased at the sky's own 2 px
+blocks, in a half-size canvas (a SubViewport) shown block for block over the
+sky. A mark moves by blocks fading rather than jumping, and keeps the galaxy's
+pixel size. Measured: no dot jumps, no line pixel flips by more than half the
+line's brightness, a dot at most 0.1 px off its system. The line's colour and
+the dots' sizes are set so each weighs on screen what a hard 1 px line and a
+3 px dot did (antialiasing adds about a quarter).
+
+WHERE THE SKY SHOWS A POINT: the title's chart sits at a half pixel
+(`chart.position` .5), and the sky's 2 px blocks show half a pixel up and left
+of where `sky_px` puts them, so the marks work from `chart.position.floor()`.
+The canvas's first block sits on the sky's block grid (`_vo`); the control
+draws the canvas again only when that or its size changes.
+```
+
+## Cost
+
+```text
+Measured on the long run (23 systems), RTX 3070, vsync off, 600 frames, COST_LOCK
+held, another builder's renders on the machine (Dec 16; two passes each):
+                          GPU, game view   draw calls   wall a frame   marks() a frame
+  no run (one-picks)      0.065 / 0.125       14        1.37 / 1.82        -
+  take 3 as built         0.073 / 0.172       62        2.92 / 5.08     0.50 / 0.59
+  as shipped              0.076 / 0.085       62        2.65 / 2.82     0.26 / 0.26
+The GPU side is noise. Most of the marks' CPU was marks() itself, GDScript: a
+projection call a system (`sky_px`), two array literals a step of every line's
+clip (`_inside`) and an Array key a line. It now projects the path and the ship
+in one call (`MapChart.sky_pxs`, the same arithmetic in the same order), clips
+with no arrays and keys a line by a Vector4: half the time, the pixels the same
+(0 px on the middle and long runs in ONE and SIMPLIFIED, 240 frames each). The
+lines go to the canvas in one `draw_multiline` (0 px too), though the renderer
+still counts a draw a line. Only while the title shows a run.
 ```
 
 ## Proof harness
@@ -54,65 +91,21 @@ white; at the galaxy's own 2 px a star was lost among its stars.
 At the top of `tkg/scripts/sim/TitleRunShot.gd`:
 
 ```text
-The takes on test saves, all in the harness's own throwaway profile (its save
+The title on test saves, all in the harness's own throwaway profile (its save
 is the per-process scratch file, `TestRun.scratch`):
 
   make=<file> jumps=N runseed=S
       a run flown N jumps toward the core at a player's pace (the rim to the
       core in about 22 jumps), saved, and the save copied to <file>. Headless.
-  save=<file>|none out=<dir> [secs=8] [stills] [cost] [fixedseed=N]
-  takes=A,B,C saves=name=<file>,...  (each take over each save, one process)
-      the save copied in (or the scratch save removed), the title shown again
-      with the switches, then 8 s of PNG frames at a true-speed clock
-      (`MapChart.clock_override` a thirtieth a frame, so run it with
-      --fixed-fps 30), or stills at three turns, or `cost`: the read of the
-      save at the title's open and the game view's GPU time over 600 frames.
-  smooths=0,1,2,3   with takes= and saves=: each of A's jitter takes too
-                    (`-- titlesmooth`), into out/<take><smooth>_<name>.
-  trace             a JSON line a frame: where the take put each mark and
-                    where the sky has each system (`TitleRun.layout`).
-  black parts=dots|lines
-                    the sky dark and only the dots or only the lines drawn,
-                    to measure the marks frame to frame.
-  seeds=a,b,c out=<dir>
-      `fixed`'s spiral at each seed, a still each, to pick one by eye.
-  chart save=<file> out=<dir>
-      that run loaded and its star chart zoomed out at the title's turn, to
-      hold the title's marks against the chart's trail.
+  save=<file>|none out=<dir> [secs=8] [stills] [cost]
+  saves=name=<file>,...     each save in turn, into out/<name>
+  rollseeds=a,b,c           a launch at each seed of the global generator, so
+                            the spiral's roll is the same run to run
+      the save copied in (or the scratch save removed), the title shown again,
+      then 8 s of PNG frames at a true-speed clock (`MapChart.clock_override`
+      a thirtieth a frame, so run it with --fixed-fps 30), or stills at three
+      turns, or `cost`: the read of the save at the title's open, the marks'
+      own work a frame, and the game view's GPU and wall time over 600 frames.
 
 Windowed runs go through tools/dev/render.sh with --resolution 960x540.
-```
-
-## Smooth takes
-
-```text
-JON (Dec 14), on A: "I like the constellation, but it jitters kinda bad when the
-galaxy rotates."
-
-THE CAUSE, measured on the middle run (8 s, 30 fps): a system moves 0.14 px a
-frame on average (0.30 at most), so A's dot, held on its 2 px block, stands
-still for a while and then jumps 2 px, each at its own moment: 2.6 jumps a
-second a dot, 29 a second over the eleven. Each jump re-slopes the 1 px lines
-at that dot: 35 a second, up to 10.5 degrees at once. No mark ever steps
-backward and no line pops in or out; it is the jumps alone.
-
-THE TAKES, behind `-- titlesmooth=1|2|3` with `titlerun=A` (B and C are left
-as they are). With no switch A is drawn by its own code, pixel for pixel.
-  1  half steps: each dot on its own window pixel, lines 1 px between them.
-     Jumps are half the size and twice as many (5.2 a second a dot, which is
-     past the 4 to 5 a second where the eye stops seeing single hops).
-  2  glide: no snapping. Antialiased lines and round dots where the system
-     is, a fraction of a pixel at a time.
-  3  soft blocks: the marks drawn antialiased at the sky's own 2 px blocks, in
-     a half-size canvas shown block for block over the sky. It moves by
-     blocks fading rather than jumping, and keeps the galaxy's pixel size.
-Every take keeps a line by its true length and the two systems it joins, so
-none can pop at the GAP test. Takes 2 and 3's line colour and sizes are set
-so each weighs on screen what A's does (antialiasing adds about a quarter).
-
-WHERE THE SKY SHOWS A POINT: the title's chart sits at a half pixel
-(`chart.position` .5), and the sky's 2 px blocks show half a pixel up and left
-of where `sky_px` puts them; A's dots, drawn at the half pixel, land on the
-same pixels. The takes work from `chart.position.floor()`, so their dots sit
-where A's do on average (measured off the frames).
 ```

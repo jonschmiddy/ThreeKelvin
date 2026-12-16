@@ -1,108 +1,42 @@
 class_name TitleRun
 extends Control
-## Jon's Dec 14 title idea in takes, behind `-- titlerun=A|B|C` and `-- titlespiral=fixed|new`:
-## no run, a spiral; a saved run, its own galaxy and the systems it flew. Draws the marks.
-## Why: docs/why/TitleRun.md#takes
+## The title's saved run (Jon, Dec 14): its own galaxy turning, and the systems it flew joined
+## in flight order, drawn as soft blocks. With no live run the title is a new spiral instead.
+## Why: docs/why/TitleRun.md#what-ships
 
-## The spiral `fixed` shows at every launch: a Grand-Design Spiral, seed 42 picked by eye of 12 (Dec 14).
-const FIXED_KIND := 0
-const FIXED_SEED := 42
 ## The marks keep this far off the wordmark and the menu, px.
 const CLEAR := 12.0
-## C: how much closer than the title's framing, at most and at least.
-const C_MAX := 2.5
-const C_MIN := 2.0
-## C: the share of the free box's half width the last systems may swing through as it turns.
-const C_FILL := 0.72
-## C: how many of the last systems flown it frames; the older ones run off the screen.
-const C_RECENT := 6
 ## A gap at each end of a line, so a star sits clear of its lines.
 const GAP := 4.0
-## Takes 2 and 3: the antialiased marks' sizes, set so each weighs on screen what A's does.
-const SOFT_LINE := Color(0.76, 0.82, 0.89, 0.56)
-const BLOCK_LINE_W := 1.0
-const BLOCK_LINE := Color(0.76, 0.82, 0.89, 0.28)
-const BLOCK_DOT := 2.6
-const LINE := Color(0.76, 0.82, 0.89, 0.7)
+## The marks' sizes in screen px, set so each weighs on screen what a hard 1 px line and dot would.
+const LINE_W := 1.0
+const LINE := Color(0.76, 0.82, 0.89, 0.28)
+const DOT := 2.6
 const STAR := Color(0.66, 0.77, 0.9, 1.0)
 const HERE := Color(1.0, 1.0, 1.0, 1.0)
 
-static var _read := false
-static var _take := ""
-static var _spiral := ""
-## A's jitter takes (Jon, Dec 14: "it jitters kinda bad when the galaxy rotates"), behind
-## `-- titlesmooth=1|2|3`; 0 is A as built. Why: docs/why/TitleRun.md#smooth-takes
-static var _smooth := 0
-## A harness draws only "dots" or only "lines" to measure each; empty draws both.
-static var parts := ""
-## A harness may try other seeds for `fixed`.
-static var fixed_seed := FIXED_SEED
-## The `new` spiral, rolled once a process as today's title galaxy is.
-static var _new_kind := -1
-static var _new_seed := 0
 ## The saved run's systems in flight order, and where its ship is (galaxy units); empty with no run.
 static var path := PackedVector2Array()
 static var here := Vector2.ZERO
 
-static func _args() -> void:
-	if _read:
-		return
-	_read = true
-	for a in OS.get_cmdline_user_args():
-		var s := String(a)
-		if s.begins_with("titlerun="):
-			var t := s.substr(9).to_upper()
-			if t in ["A", "B", "C"]:
-				_take = t
-		elif s.begins_with("titlespiral="):
-			var m := s.substr(12).to_lower()
-			if m in ["fixed", "new"]:
-				_spiral = m
-		elif s.begins_with("titlesmooth="):
-			var n := int(s.substr(12))
-			if n in [1, 2, 3]:
-				_smooth = n
-
-static func take() -> String:
-	_args()
-	return _take
-
-## The jitter take A is drawn with; 0 (as built) for B and C, which it leaves alone.
-static func smooth() -> int:
-	_args()
-	return _smooth if _take == "A" else 0
-
-static func on() -> bool:
-	_args()
-	return _take != "" or _spiral != ""
-
-## The galaxy the switches ask for, into `Run` as the title's own roll is; false without them.
-## The save is only read: a dead or won run has none, so it is the spiral.
+## The saved run's galaxy into `Run` (as the title's own roll is) and its trail into `path`;
+## false with no live run, so the title rolls its spiral. The save is only read.
 static func pick() -> bool:
 	path = PackedVector2Array()
 	here = Vector2.ZERO
-	if not on():
-		return false
-	if _take != "" and _flown(SaveGame.peek()):
-		return true
-	if _spiral == "fixed":
-		_put_rolled(FIXED_KIND, fixed_seed)
-		return true
-	# (cosmetic, so the global generator, as the title's roll is)
-	if _new_kind < 0:
-		var kinds := Ladder.kinds_of(0)
-		_new_kind = kinds[randi() % kinds.size()]
-		_new_seed = randi()
-	_put_rolled(_new_kind, _new_seed)
-	return true
+	return _flown(SaveGame.peek())
 
-## The saved run's galaxy into `Run` and its trail into `path`, read off the file and nothing
-## else; false with no run, or the won run's last save (`SaveGame.save_core_won`).
+## False with no save, a damaged or unreadable one, or the won run's last save
+## (`SaveGame.save_core_won`); a dead run has none.
 static func _flown(d: Dictionary[String, Variant]) -> bool:
 	if d.is_empty() or bool(d.get("core_won", false)):
 		return false
-	var map: Array = d.get("map", [])
-	for i: Variant in d.get("trail", []):
+	var mv: Variant = d.get("map", [])
+	var tv: Variant = d.get("trail", [])
+	if typeof(mv) != TYPE_ARRAY or typeof(tv) != TYPE_ARRAY:
+		return false
+	var map: Array = mv
+	for i: Variant in (tv as Array):
 		path.append(_gal(map, int(i)))
 	if path.is_empty():
 		return false
@@ -113,7 +47,10 @@ static func _flown(d: Dictionary[String, Variant]) -> bool:
 	var saved := SaveGame.galaxy_of(kind, d.get("galaxy", {}))
 	for k: StringName in saved:
 		g[k] = saved[k]
-	_put(kind, g, int(d.get("galaxy_seed", 0)), float(d.get("galaxy_spin", 0.0)))
+	Run.galaxy_kind = kind
+	Run.galaxy = g.duplicate(true)
+	Run.galaxy_seed = int(d.get("galaxy_seed", 0))
+	Run.galaxy_spin = float(d.get("galaxy_spin", 0.0))
 	return true
 
 static func _gal(map: Array, i: int) -> Vector2:
@@ -124,29 +61,19 @@ static func _gal(map: Array, i: int) -> Vector2:
 		return Vector2.ZERO
 	return Vector2(float((v as Array)[0]), float((v as Array)[1]))
 
-static func _put_rolled(kind: int, sd: int) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = sd
-	var g := GalaxyGen.roll(kind, r)
-	_put(kind, g, sd, r.randf() * TAU)
-
-static func _put(kind: int, g: Dictionary, sd: int, spin: float) -> void:
-	Run.galaxy_kind = kind
-	Run.galaxy = g.duplicate(true)
-	Run.galaxy_seed = sd
-	Run.galaxy_spin = spin
-
 # ------------------------------------------------------------------ the marks
 
 var chart: MapChart = null
 ## The wordmark and the menu: no mark is ever drawn under them.
 var avoid: Array[Control] = []
 var _placed := false
-## C: the middle of the path, and where on the screen it is held.
-var _focus := Vector2.ZERO
-var _hold := Vector2.ZERO
-var _zoom := -1.0
-var _framed := -1.0
+
+## The marks are drawn antialiased at the sky's own 2 px blocks, half size in a canvas of
+## their own, shown block for block over the sky's. Why: docs/why/TitleRun.md#soft-blocks
+var _vp: SubViewport = null
+var _paint: Node2D = null
+## Where the canvas's first block sits, in this control's px (on the sky's block grid).
+var _vo := Vector2.ZERO
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -159,15 +86,11 @@ func _process(_delta: float) -> void:
 		return
 	if not _placed and not _place():
 		return
-	if _take == "C":
-		_follow()
 	visible = true
-	queue_redraw()
-	if smooth() == 3:
-		_blocks()
+	_blocks()
 
 ## The keep-out, in this control's px: each of `avoid` grown by `CLEAR`.
-func _keep_out() -> Array[Rect2]:
+func keep_out() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for c in avoid:
 		if c != null and is_instance_valid(c) and c.size.x > 0.0:
@@ -176,16 +99,13 @@ func _keep_out() -> Array[Rect2]:
 			out.append(r.grow(CLEAR))
 	return out
 
-## Once the menu is laid out: A and B move the galaxy right just enough that the ring the
-## path reaches clears the menu at every turn; C picks its zoom and where to hold the path.
+## Once the menu is laid out, the galaxy moves right just enough that the ring the path
+## reaches clears the wordmark and the menu at every turn.
 func _place() -> bool:
-	var keep := _keep_out()
+	var keep := keep_out()
 	if keep.size() < avoid.size() or size.x <= 0.0:
 		return false
 	_placed = true
-	if _take == "C":
-		_place_close(keep)
-		return true
 	var sq := float(Run.galaxy.get("squash", 0.62))
 	var rho := 0.0
 	for g in path:
@@ -201,183 +121,52 @@ func _place() -> bool:
 	return true
 
 func _hits(ring: PackedVector2Array, keep: Array[Rect2], dx: float) -> bool:
-	for g in ring:
-		var p := chart.position + chart.sky_px(g) + Vector2(dx, 0.0)
+	for q in chart.sky_pxs(ring):
+		var p := chart.position + q + Vector2(dx, 0.0)
 		for r in keep:
 			if r.has_point(p):
 				return true
 	return false
 
-## C: the free box right of the menu and under the wordmark; the middle of the last
-## `C_RECENT` systems is held at its centre, as close as lets them turn inside it.
-func _place_close(keep: Array[Rect2]) -> void:
-	var left := 0.0
-	var top := 0.0
-	for r in keep:
-		if r.end.y > size.y * 0.5:
-			left = maxf(left, r.end.x)
-		else:
-			top = maxf(top, r.end.y)
-	var box := Rect2(Vector2(left, top), Vector2(size.x - 24.0 - left, size.y - 24.0 - top))
-	_hold = box.get_center().floor()
-	var sq := float(Run.galaxy.get("squash", 0.62))
-	var recent: Array[Vector2] = []
-	for i in range(path.size() - 1, -1, -1):
-		if not path[i] in recent:
-			recent.append(path[i])
-		if recent.size() >= C_RECENT:
-			break
-	_focus = Vector2.ZERO
-	for g in recent:
-		_focus += g
-	_focus /= float(recent.size())
-	var d := 0.0
-	for g in recent:
-		d = maxf(d, Vector2(g.x - _focus.x, (g.y - _focus.y) / sq).length())
-	var s0 := chart.chart_radius() * MapChart.DISC * chart.zoom
-	var k := C_MAX
-	if d > 0.0 and s0 > 0.0:
-		k = clampf(minf(box.size.x, box.size.y / ChartSky.TILT) * 0.5 * C_FILL / (d * s0), C_MIN, C_MAX)
-	_framed = chart.zoom
-	_zoom = chart.zoom * k
-	chart.zoom = _zoom
-
-## C: the zoom kept (a resize frames the sky again) and the path's middle held where it was put.
-func _follow() -> void:
-	if not is_equal_approx(chart.zoom, _zoom):
-		_framed = chart.zoom
-		_placed = false
-		_place()
-	var p := chart.position + chart.sky_px(_focus)
-	chart.pan += _hold - p
-
-## A point of the galaxy as the sky draws it, on its 2 px block, in this control's px.
-func _px(g: Vector2) -> Vector2:
-	return chart.position + (chart.sky_px(g) / 2.0).floor() * 2.0
-
-func _draw() -> void:
-	if chart == null or path.is_empty():
-		return
-	if smooth() != 0:
-		_draw_take()
-		return
-	var keep := _keep_out()
-	var at := PackedVector2Array()
-	for g in path:
-		at.append(_px(g))
-	var hp := _px(here)
-	if _take != "B" and parts != "dots":
-		var done := {}
-		for i in range(1, at.size()):
-			var a := at[i - 1] + Vector2.ONE
-			var b := at[i] + Vector2.ONE
-			var key := [a, b] if a < b else [b, a]
-			if a.distance_to(b) <= GAP * 2.0 + 1.0 or done.has(key):
-				continue
-			done[key] = true
-			var u := (b - a).normalized()
-			_line_clear(a + u * GAP, b - u * GAP, keep)
-	if parts == "lines":
-		return
-	for p in at:
-		if p != hp:
-			_dot(p + Vector2.ONE, 3.0, STAR, keep)
-	_dot(hp + Vector2.ONE, 4.0, HERE, keep)
-
-# ------------------------------------------------------------------ A's jitter takes
-
-## The take's marks in this control's px: `dots` and `here` the dots' centres, `segs` each
-## line kept as [a, b] centre to centre (before its gaps), `true` where the sky has each system.
-## The takes keep a line by its true length and the systems it joins, so none pops.
-func layout() -> Dictionary[String, Variant]:
-	var m := smooth()
-	var tru := PackedVector2Array()
-	var dots := PackedVector2Array()
+## What is drawn this frame, in this control's px: `lines` the pieces of each line clear of
+## `keep` (gaps taken off), `stars` the systems flown, `here` the ship's (empty if under `keep`).
+## A line is kept by its true length and the two systems it joins, so none pops as the sky turns.
+func marks(keep: Array[Rect2]) -> Dictionary[String, Variant]:
 	# The sky sits on whole pixels: at a half-pixel `chart.position` it shows half a pixel up and left.
 	var cf := chart.position.floor()
-	for g in path:
-		var t := cf + chart.sky_px(g)
-		tru.append(t)
-		dots.append(_centre(g, t, m))
-	var th := cf + chart.sky_px(here)
-	var segs: Array[PackedVector2Array] = []
+	# (one projection for the path and the ship: the marks' work is most of the title's frame)
+	var gs := path.duplicate()
+	gs.append(here)
+	var at := chart.sky_pxs(gs)
+	for i in at.size():
+		at[i] = cf + at[i]
+	var lines: Array[PackedVector2Array] = []
 	var done := {}
 	for i in range(1, path.size()):
-		var a := dots[i - 1]
-		var b := dots[i]
-		var key: Array = [a, b] if a < b else [b, a]
-		var d := a.distance_to(b)
-		if m >= 1:
-			key = [path[i - 1], path[i]] if path[i - 1] < path[i] else [path[i], path[i - 1]]
-			d = tru[i - 1].distance_to(tru[i])
-		if d <= GAP * 2.0 + 1.0 or done.has(key):
+		var a := at[i - 1]
+		var b := at[i]
+		var p0 := path[i - 1]
+		var p1 := path[i]
+		var key := Vector4(p0.x, p0.y, p1.x, p1.y) if p0 < p1 else Vector4(p1.x, p1.y, p0.x, p0.y)
+		if a.distance_to(b) <= GAP * 2.0 + 1.0 or done.has(key):
 			continue
 		done[key] = true
-		segs.append(PackedVector2Array([a, b]))
-	var shown := PackedVector2Array()
-	var hc := _centre(here, th, m)
+		var u := (b - a).normalized()
+		lines.append_array(_cut(a + u * GAP, b - u * GAP, keep))
+	var stars := PackedVector2Array()
 	for i in path.size():
-		if (path[i] != here) if m >= 1 else (dots[i] != hc):
-			shown.append(dots[i])
-	return {"true": tru, "dots": shown, "here": hc, "here_true": th, "segs": segs}
-
-## A system's dot centre where it shows: A on its 2 px block, take 1 on its own pixel,
-## takes 2 and 3 where it is.
-func _centre(g: Vector2, t: Vector2, m: int) -> Vector2:
-	match m:
-		1:
-			return t.round()
-		2, 3:
-			return t
-	return _px(g) + Vector2.ONE - (chart.position - chart.position.floor())
-
-func _draw_take() -> void:
-	if smooth() == 3:
-		if _vp != null:
-			draw_texture_rect(_vp.get_texture(), Rect2(_vo, Vector2(_vp.size) * 2.0), false)
-		return
-	var keep := _keep_out()
-	var l := layout()
-	var soft := smooth() == 2
-	if _take != "B" and parts != "dots":
-		for s: PackedVector2Array in l.segs:
-			var a := s[0]
-			var b := s[1]
-			var u := (b - a).normalized()
-			for sp in _cut(a + u * GAP, b - u * GAP, keep):
-				if soft:
-					draw_line(sp[0], sp[1], SOFT_LINE, 1.0, true)
-				else:
-					draw_line(sp[0], sp[1], LINE, -1.0)
-	if parts == "lines":
-		return
-	for p: Vector2 in l.dots:
-		if soft:
-			_round(p, 3.0, STAR, keep, self)
-		else:
-			_dot(p, 3.0, STAR, keep)
-	if soft:
-		_round(l.here, 4.0, HERE, keep, self)
-	else:
-		_dot(l.here, 4.0, HERE, keep)
-
-## An antialiased disc on `on` (this control, or take 3's half-size canvas); none under the menu.
-func _round(c: Vector2, r: float, col: Color, keep: Array[Rect2], on: CanvasItem, k := 1.0) -> void:
-	if _under(c, r, keep):
-		return
-	on.draw_circle(c * k + _ko(on), r * k, col, true, -1.0, true)
-
-## Take 3: the marks drawn antialiased at the sky's own 2 px blocks, half size in a canvas of
-## their own, shown block for block over the sky's blocks.
-var _vp: SubViewport = null
-var _paint: Node2D = null
-## Where the canvas's first block sits, in this control's px (on the sky's block grid).
-var _vo := Vector2.ZERO
+		if path[i] != here and not _under(at[i], DOT, keep):
+			stars.append(at[i])
+	var hp := at[path.size()]
+	var shown := PackedVector2Array()
+	if not _under(hp, DOT + 1.0, keep):
+		shown.append(hp)
+	return {"lines": lines, "stars": stars, "here": shown}
 
 func _blocks() -> void:
 	var cf := chart.position.floor()
-	_vo = Vector2(fposmod(cf.x, 2.0), fposmod(cf.y, 2.0)) - Vector2(2.0, 2.0)
-	var want := Vector2i(((size - _vo) / 2.0).ceil())
+	var vo := Vector2(fposmod(cf.x, 2.0), fposmod(cf.y, 2.0)) - Vector2(2.0, 2.0)
+	var want := Vector2i(((size - vo) / 2.0).ceil())
 	if _vp == null:
 		_vp = SubViewport.new()
 		_vp.transparent_bg = true
@@ -392,37 +181,32 @@ func _blocks() -> void:
 		var mat := CanvasItemMaterial.new()
 		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 		material = mat
-	if _vp.size != want:
+		queue_redraw()
+	if _vp.size != want or vo != _vo:
 		_vp.size = want
+		_vo = vo
+		queue_redraw()
 	_paint.queue_redraw()
 
-## The offset from this control's px to the canvas `on` draws on, at half size.
-func _ko(on: CanvasItem) -> Vector2:
-	return -_vo * 0.5 if on == _paint else Vector2.ZERO
+## The canvas shown block for block; it is drawn again only when it moves or resizes.
+func _draw() -> void:
+	if _vp != null:
+		draw_texture_rect(_vp.get_texture(), Rect2(_vo, Vector2(_vp.size) * 2.0), false)
 
 func _paint_blocks() -> void:
-	var keep := _keep_out()
-	var l := layout()
-	if parts != "dots":
-		for s: PackedVector2Array in l.segs:
-			var a := s[0]
-			var b := s[1]
-			var u := (b - a).normalized()
-			for sp in _cut(a + u * GAP, b - u * GAP, keep):
-				_paint.draw_line(sp[0] * 0.5 + _ko(_paint), sp[1] * 0.5 + _ko(_paint), BLOCK_LINE,
-					BLOCK_LINE_W, true)
-	if parts == "lines":
-		return
-	for p: Vector2 in l.dots:
-		_round(p, BLOCK_DOT, STAR, keep, _paint, 0.5)
-	_round(l.here, BLOCK_DOT + 1.0, HERE, keep, _paint, 0.5)
-
-# ------------------------------------------------------------------ shared
-
-## A line, less what of it would pass under the wordmark or the menu (C turns close in).
-func _line_clear(a: Vector2, b: Vector2, keep: Array[Rect2]) -> void:
-	for sp in _cut(a, b, keep):
-		draw_line(sp[0], sp[1], LINE, -1.0)
+	var m := marks(keep_out())
+	var ko := -_vo * 0.5
+	# (every line in one call: the same pixels as a call a line, measured)
+	var seg := PackedVector2Array()
+	for sp: PackedVector2Array in m.lines:
+		seg.append(sp[0] * 0.5 + ko)
+		seg.append(sp[1] * 0.5 + ko)
+	if not seg.is_empty():
+		_paint.draw_multiline(seg, LINE, LINE_W, true)
+	for p: Vector2 in m.stars:
+		_paint.draw_circle(p * 0.5 + ko, DOT * 0.5, STAR, true, -1.0, true)
+	for p: Vector2 in m.here:
+		_paint.draw_circle(p * 0.5 + ko, (DOT + 1.0) * 0.5, HERE, true, -1.0, true)
 
 ## The pieces of a to b clear of `keep`, each [from, to]; none under a pixel long.
 func _cut(a: Vector2, b: Vector2, keep: Array[Rect2]) -> Array[PackedVector2Array]:
@@ -453,8 +237,9 @@ static func _inside(a: Vector2, b: Vector2, r: Rect2) -> Vector2:
 	var t1 := 1.0
 	var d := b - a
 	for k in 4:
-		var p := [-d.x, d.x, -d.y, d.y][k] as float
-		var q := [a.x - r.position.x, r.end.x - a.x, a.y - r.position.y, r.end.y - a.y][k] as float
+		var p: float = d.x if k == 1 else (-d.y if k == 2 else (d.y if k == 3 else -d.x))
+		var q: float = (r.end.x - a.x) if k == 1 else ((a.y - r.position.y) if k == 2 else \
+			((r.end.y - a.y) if k == 3 else (a.x - r.position.x)))
 		if is_zero_approx(p):
 			if q < 0.0:
 				return Vector2(1.0, 0.0)
@@ -465,13 +250,6 @@ static func _inside(a: Vector2, b: Vector2, r: Rect2) -> Vector2:
 		else:
 			t1 = minf(t1, t)
 	return Vector2(t0, t1)
-
-## A round dot of radius `r` (a square with its corners cut) about `c`; none under the menu.
-func _dot(c: Vector2, r: float, col: Color, keep: Array[Rect2]) -> void:
-	if _under(c, r, keep):
-		return
-	draw_rect(Rect2(c - Vector2(r - 1.0, r), Vector2(r * 2.0 - 2.0, r * 2.0)), col)
-	draw_rect(Rect2(c - Vector2(r, r - 1.0), Vector2(r * 2.0, r * 2.0 - 2.0)), col)
 
 ## Whether a dot of radius `r` about `c` would touch the wordmark or the menu.
 static func _under(c: Vector2, r: float, keep: Array[Rect2]) -> bool:

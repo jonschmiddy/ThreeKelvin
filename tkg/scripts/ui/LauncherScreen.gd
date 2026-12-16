@@ -36,7 +36,7 @@ const POPUP_INSET_V := 96
 var _dev_box: Button = null
 var _seed_field: LineEdit = null
 var _sky: MapChart = null
-## The saved run's marks over the sky, under `-- titlerun` (`TitleRun`); null without it.
+## The saved run's marks over the sky (`TitleRun`); null with no live run.
 var _run_marks: TitleRun = null
 ## the chart's field under it (`NavField.title`), or null with `-- field=off`
 var _field: NavField = null
@@ -564,7 +564,7 @@ func _make_sky() -> void:
 	# Hidden until sized and framed, as a wrong-size galaxy for a frame is a visible pop.
 	_sky.visible = false
 	add_child(_sky)
-	if TitleRun.on():
+	if not TitleRun.path.is_empty():
 		_run_marks = TitleRun.new()
 		_run_marks.chart = _sky
 		add_child(_run_marks)
@@ -621,10 +621,13 @@ static var _sky_params: Dictionary = {}
 static var _sky_spin: float = 0.0
 
 func _roll_sky_galaxy() -> void:
+	# A live saved run shows its own galaxy (Jon, Dec 14). Why: docs/why/TitleRun.md#what-ships
 	if TitleRun.pick():
 		return
 	if _sky_kind < 0:
-		_sky_kind = randi() % GalaxyGen.count()
+		# A new spiral each launch, of the kinds a first run can fly.
+		var kinds := Ladder.kinds_of(0)
+		_sky_kind = kinds[randi() % kinds.size()]
 		_sky_seed = randi()
 		# Own generator, so the title's galaxy never moves the one the player flies into.
 		var r := RandomNumberGenerator.new()
