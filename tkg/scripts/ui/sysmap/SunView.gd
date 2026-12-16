@@ -49,8 +49,8 @@ var _kd := 1.0
 var _spray_g := -1
 var _spray_u := 0.0
 var _drops: Array = []
-## ONE's spike take on this sun (`OneStyle.spikes_now`; 0 none): LOCAL's and the map's suns only
-var spike_take := 0
+## ONE's softer spikes on this sun (`OneStyle.spikes_now`): LOCAL's and the map's suns only
+var soft_spikes := false
 
 
 func _init() -> void:
@@ -182,8 +182,8 @@ func step(t: float) -> void:
 				k *= 0.7 + 0.5 * SkyBakeS.noise2(t * 1.1 + j * 3.7, float(j))
 			arms.append(Vector4(cos(a + turn), sin(a + turn), k, 0.0))
 		m.set_shader_parameter("arms", arms)
-		if spike_take > 0:
-			OneStyle.spikes_now(m, P, arms, t, spike_take)
+		if soft_spikes:
+			OneStyle.spikes_now(m, P, arms)
 	# the lists the shader reads from `_data`: points, discs, sunspot members
 	_np = 0
 	_nb = 0

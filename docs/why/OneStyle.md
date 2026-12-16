@@ -66,20 +66,18 @@ keeps PAINTED's star sprites, a dot or a plus at most.
 
 SIMPLIFIED's own suns are not all clean: `SunView` rolls a look for each, and its glare (ordinary suns),
 blinding and flicker (blue suns) looks draw eight diffraction spikes and faint wheeling rays out of the
-disc (seed 4242's system 1, a twin). ONE keeps them (`#spike-takes`).
+disc (seed 4242's system 1, a twin). ONE keeps them, softer (`#softer-spikes`).
 
-## Spike takes
+## Softer spikes
 
 The sweep (Dec 14) set those spikes and rays to 0 in ONE. Jon undid it ("Maybe we keep the diffraction
-spikes less? And maybe intermittent? IDK."), so with no switch ONE's suns are one-picks' again, and a
-test run's `onespikes=N` (ONE only; LOCAL's and the map's suns, never the panel's portraits) shows three
-takes on the suns that roll spikes (`OneStyle.spikes_now`, from `SunView.step`):
-
-1. Softer: the four long arms only (no diagonals), half as long and half as bright, no rays; always on.
-2. Glint: today's spikes and rays, gone most of the time; once in each 7 s, at the sun's own moment in
-   it, they flare up over 0.3 s and fade over 1.4 s (`OneStyle.glint`).
-3. Rays: no hard spikes at all; the soft rays wheeling slowly round the sun, two and a half times as
-   bright (a flicker sun, which rolls none, gets the glare's).
+spikes less? And maybe intermittent? IDK."), and three takes went behind a test switch: 1 softer, 2 a
+glint (today's spikes gone most of the time, flaring up once in each 7 s), 3 soft rays only (no hard
+spikes, the wheeling rays two and a half times as bright). Jon picked 1 (Dec 16), so it is ONE's spikes
+with no switch, and the other two are gone. On the suns that roll spikes (glare, blinding, flicker),
+LOCAL's and the map's only, never the panel's portraits (`OneStyle.spikes_of`): the four long arms only,
+no diagonals, half as long and half as bright, no rays; always on (`OneStyle.spikes_now`, from
+`SunView.step`).
 
 ## Light
 
@@ -164,11 +162,10 @@ The core's map (Jon, Dec 14, on the sweep's F4: "IDK what is even going on here?
 back (`#the-core`) the map round it is still RADIANT's cloud as ONE lights every map's: lit from the
 system's sun toward the galaxy's core. At the core that light has nowhere to come from, so the gas is a
 dark brown sheet, lit only by a far point off the frame, with one hard white smear where the wash's edge
-crosses the bright gas. A candidate for Jon, behind a test run's `onecoremap=1`: the gas lit by the hole's
-disc. The light is the disc's orange (`CORE_LIGHT`) from the hole itself (its `core_at` on the hole, not
-off past it), reaching `CORE_REACH` drawn radii, and the cloud keeps RADIANT's soft haze and floor of
-before Nov 7 (`CORE_HAZE`, `CORE_FLOOR`) so the far gas is not black. Without the switch the core's map
-is as the sweep left it.
+crosses the bright gas. A candidate went behind a test run's switch: the gas lit orange by the hole's disc
+from the hole itself, with RADIANT's soft haze and floor of before Nov 7 so the far gas was not black. Jon
+could not see a difference (Dec 16: "Yeah I couldn't see it"), so it and its switch are gone and the
+core's map is as the sweep left it.
 
 ## A giant on the map
 

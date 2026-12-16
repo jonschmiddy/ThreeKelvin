@@ -18,18 +18,6 @@ const LIGHT_SH := preload("res://shaders/one_light.gdshader")
 const REACH_R := 14.0
 ## the glow's threshold in an emission cloud round LOCAL (LocalSky's is 0.5). Why: docs/why/OneStyle.md#bright-cloud
 const BRIGHT_THR := 0.85
-const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
-
-## the test run's spike take (`onespikes=`), read once; -1 unread
-static var _spikes := -1
-## the test run's core map candidate (`onecoremap=`), read once; -1 unread
-static var _coremap := -1
-## the core map candidate: the hole's disc's light (linear, brightest 1), its reach in drawn radii, and the
-## cloud's haze and floor (RADIANT's soft wash of before Nov 7). Why: docs/why/OneStyle.md#core-map
-const CORE_LIGHT := Vector3(1.0, 0.42, 0.12)
-const CORE_REACH := 22.0
-const CORE_HAZE := 2.2
-const CORE_FLOOR := 0.16
 
 
 static func on() -> bool:
@@ -91,11 +79,6 @@ static func dress_map(v) -> void:
 	# (the map's own cloud, over its paint, lit by its sun and as billows: `cut_map` keeps its sun)
 	if v._neb_mat != null:
 		v._pt["one"] = light_after(v._pt.rect, v.star_light(), true, false, true, (v._pt.svp as SubViewport).get_texture())
-	if v._neb_mat != null and v.layout.star == SystemLayout.StarKind.CORE and core_map_take() == 1:
-		v._neb_mat.set_shader_parameter("r_core_haze", CORE_HAZE)
-		v._neb_mat.set_shader_parameter("r_floor", CORE_FLOOR)
-		_sun_of(v._pt.one, CORE_LIGHT)
-		(v._pt.one as ShaderMaterial).set_shader_parameter("os_reach", CORE_REACH)
 	for sn: Variant in [v.star, v.star2]:
 		if sn != null:
 			deep(sn, "painted", false)
@@ -112,74 +95,22 @@ static func dress_map(v) -> void:
 		RadiantGlow.glow_mat(v._glow).set_shader_parameter("rays", 0.0)
 
 
-## Jon's spike takes (Dec 14: "Maybe we keep the diffraction spikes less? And maybe intermittent?"), a
-## test run's `onespikes=1|2|3` in ONE only; 0, the default, keeps the suns as SIMPLIFIED rolls them.
-## Why: docs/why/OneStyle.md#spike-takes
-static func spike_take() -> int:
-	if _spikes < 0:
-		_spikes = 0
-		for a: String in OS.get_cmdline_user_args():
-			if a.begins_with("onespikes="):
-				_spikes = clampi(int(a.substr(10)), 0, 3)
-	return _spikes if on() else 0
-
-
-## The core map candidate (`onecoremap=1`, ONE only; Jon on the sweep's F4, Dec 14: "IDK what is even
-## going on here?"): the core's map lit from the hole and its gas in the disc's light. 0 draws it as before.
-## Why: docs/why/OneStyle.md#core-map
-static func core_map_take() -> int:
-	if _coremap < 0:
-		_coremap = 0
-		for a: String in OS.get_cmdline_user_args():
-			if a.begins_with("onecoremap="):
-				_coremap = clampi(int(a.substr(11)), 0, 1)
-	return _coremap if on() else 0
-
-
-## A sun in the sky (LOCAL's, the map's) takes the spike take; the panel's portraits never do.
+## A sun in the sky (LOCAL's, the map's) keeps softer spikes (Jon's pick, Dec 16); the panel's portraits
+## keep SIMPLIFIED's. Why: docs/why/OneStyle.md#softer-spikes
 static func spikes_of(sn: Variant) -> void:
 	if sn is SunViewS:
-		sn.spike_take = spike_take()
+		sn.soft_spikes = on()
 
 
-## A spiked sun's spikes and rays this moment under take `k` (`SunView.step`, after its own `arms`).
-static func spikes_now(m: ShaderMaterial, p: Dictionary, arms: PackedVector4Array, t: float, k: int) -> void:
-	var reach := 1.0
-	var lit := 1.0
-	var rays := float(p.rays)
-	match k:
-		1:
-			# softer: the four long arms only, half as long and half as bright, and no rays
-			for j in range(4, 8):
-				arms[j] = Vector4(1e4, 0.0, 1.0, 0.0)  # (an arm pointed off the box draws nothing)
-			m.set_shader_parameter("arms", arms)
-			reach = 0.5
-			lit = 0.5
-			rays = 0.0
-		2:
-			# glint: today's, gone most of the time, flaring up now and then
-			lit = glint(int(p.seed), t)
-			reach = 0.35 + 0.65 * lit
-			rays *= lit
-		3:
-			# rays: no hard spikes, the soft rays wheeling round it, brighter
-			lit = 0.0
-			rays = maxf(rays, 0.15) * 2.5
-	m.set_shader_parameter("spikes", float(p.spikes) * reach if lit > 0.01 else 0.0)
-	m.set_shader_parameter("spike_c", (p.spike_c as Vector3) * lit)
-	m.set_shader_parameter("rays", rays)
-
-
-## The glint take's flare at `t` s, 0 to 1: once in each 7 s at the sun's own moment in it, up in 0.3 s,
-## held 0.2 s and gone over 1.4 s.
-static func glint(seed: int, t: float) -> float:
-	var n := floorf(t / 7.0)
-	var x := t - (n * 7.0 + 0.5 + 4.5 * SkyBakeS.hash2(seed, int(n)))
-	if x < 0.0 or x > 1.9:
-		return 0.0
-	if x < 0.3:
-		return smoothstep(0.0, 0.3, x)
-	return 1.0 - smoothstep(0.5, 1.9, x)
+## A spiked sun's spikes this moment (`SunView.step`, after its own `arms`): the four long arms only, half
+## as long and half as bright, and no rays.
+static func spikes_now(m: ShaderMaterial, p: Dictionary, arms: PackedVector4Array) -> void:
+	for j in range(4, 8):
+		arms[j] = Vector4(1e4, 0.0, 1.0, 0.0)  # (an arm pointed off the box draws nothing)
+	m.set_shader_parameter("arms", arms)
+	m.set_shader_parameter("spikes", float(p.spikes) * 0.5)
+	m.set_shader_parameter("spike_c", (p.spike_c as Vector3) * 0.5)
+	m.set_shader_parameter("rays", 0.0)
 
 
 ## The map's glow cut round its suns each frame (the sun at `o`, canvas px), its sun's light on its
@@ -195,9 +126,6 @@ static func cut_map(v, o: Vector2) -> void:
 		var away := Vector2(-3000.0, -1500.0)
 		if v.node != null and v.node.gal != Vector2.ZERO:
 			away = -v.node.gal.normalized() * 3000.0
-		# (the core map candidate: at the core the light is the hole's own, as LOCAL's one light has it)
-		if v.layout.star == SystemLayout.StarKind.CORE and core_map_take() == 1:
-			away = Vector2.ZERO
 		(v._pt.one as ShaderMaterial).set_shader_parameter("core_at", o / 2.0 + away)
 	if v._neb_mat != null:
 		OneMotion.map(v._neb_mat, v._nova, v.neb_off(), v.wclock() - v._neb_t0)
