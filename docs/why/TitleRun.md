@@ -67,6 +67,34 @@ The canvas's first block sits on the sky's block grid (`_vo`); the control
 draws the canvas again only when that or its size changes.
 ```
 
+## Pixel line takes
+
+```text
+JON (Dec 16, on the finished title): "The motion is right and it's good. Just a
+visual thing. Could the line be more pixelated? It looks almost like vector art
+here."
+
+The soft blocks draw the line antialiased, so it is a soft grey stroke two
+blocks wide that fades as it moves. Three takes behind `-- titleline=1|2|3`;
+with no switch the line is today's. Each take draws the very same line (the same
+ends, the same gaps, the same clip at the wordmark and the menu, worked out by
+`marks()` at the same moment); only how its pixels are lit changes. The dots
+are untouched.
+
+  1 hard 1 px     the line on the game's own pixels (Bresenham, every pixel
+                  full or empty), at A's first colour (alpha 0.7): the star
+                  chart's trail is a hard 1 px line too. Drawn behind the
+                  canvas in a control of its own (`_hard`).
+  2 hard 2 px     the same on the sky's 2 px blocks, in the canvas, each block
+                  full or empty: the galaxy's own pixel size.
+  3 dotted blocks one 2 px block in every three along the line, counted from
+                  its start, as the chart's `_dotted` counts its routes.
+
+A hard line steps a whole pixel (1) or block (2, 3) at a time where today's
+fades; the dots still fade. Each run of pixels is a width-1 quad edge to edge,
+all in one `draw_multiline`.
+```
+
 ## Cost
 
 ```text

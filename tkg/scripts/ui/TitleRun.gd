@@ -15,6 +15,25 @@ const DOT := 2.6
 const STAR := Color(0.66, 0.77, 0.9, 1.0)
 const HERE := Color(1.0, 1.0, 1.0, 1.0)
 
+## The line's look in takes (Jon, Dec 16: "Could the line be more pixelated?"), behind
+## `-- titleline=1|2|3`: 1 hard 1 px, 2 hard 2 px blocks, 3 dotted blocks; 0 is today's soft
+## line. The same line in the same place each frame. Why: docs/why/TitleRun.md#pixel-line-takes
+static var line_take := -1
+const LINE_HARD := Color(0.76, 0.82, 0.89, 0.7)
+const LINE_BLOCK := Color(0.76, 0.82, 0.89, 0.36)
+const LINE_DOTS := Color(0.76, 0.82, 0.89, 0.6)
+## Take 3: a block on, then this many blocks off.
+const DOT_EVERY := 3
+
+static func line_look() -> int:
+	if line_take < 0:
+		line_take = 0
+		for a in OS.get_cmdline_user_args():
+			var s := String(a)
+			if s.begins_with("titleline=") and int(s.substr(10)) in [1, 2, 3]:
+				line_take = int(s.substr(10))
+	return line_take
+
 ## The saved run's systems in flight order, and where its ship is (galaxy units); empty with no run.
 static var path := PackedVector2Array()
 static var here := Vector2.ZERO
@@ -74,6 +93,11 @@ var _vp: SubViewport = null
 var _paint: Node2D = null
 ## Where the canvas's first block sits, in this control's px (on the sky's block grid).
 var _vo := Vector2.ZERO
+## Take 1's lines, on the game's own pixels behind the canvas (null in the other takes).
+var _hard: Control = null
+## This frame's marks, worked out once for whichever draws first.
+var _m: Dictionary[String, Variant] = {}
+var _m_frame := -1
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -177,6 +201,14 @@ func _blocks() -> void:
 		_paint.draw.connect(_paint_blocks)
 		_vp.add_child(_paint)
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if line_look() == 1:
+			_hard = Control.new()
+			_hard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_hard.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			# under the dots, as the canvas draws its lines under them
+			_hard.show_behind_parent = true
+			_hard.draw.connect(_paint_hard)
+			add_child(_hard)
 		# the canvas holds colour times alpha already
 		var mat := CanvasItemMaterial.new()
 		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
@@ -187,6 +219,16 @@ func _blocks() -> void:
 		_vo = vo
 		queue_redraw()
 	_paint.queue_redraw()
+	if _hard != null:
+		_hard.queue_redraw()
+
+## This frame's marks: the canvas and take 1's lines draw from the one working-out.
+func _marks_now() -> Dictionary[String, Variant]:
+	var f := Engine.get_frames_drawn()
+	if f != _m_frame:
+		_m_frame = f
+		_m = marks(keep_out())
+	return _m
 
 ## The canvas shown block for block; it is drawn again only when it moves or resizes.
 func _draw() -> void:
@@ -194,19 +236,83 @@ func _draw() -> void:
 		draw_texture_rect(_vp.get_texture(), Rect2(_vo, Vector2(_vp.size) * 2.0), false)
 
 func _paint_blocks() -> void:
-	var m := marks(keep_out())
+	var m := _marks_now()
 	var ko := -_vo * 0.5
 	# (every line in one call: the same pixels as a call a line, measured)
 	var seg := PackedVector2Array()
+	var look := line_look()
 	for sp: PackedVector2Array in m.lines:
-		seg.append(sp[0] * 0.5 + ko)
-		seg.append(sp[1] * 0.5 + ko)
+		if look == 2:
+			_runs(Vector2i((sp[0] * 0.5 + ko).floor()), Vector2i((sp[1] * 0.5 + ko).floor()), seg)
+		elif look == 3:
+			_dots(sp[0] * 0.5 + ko, sp[1] * 0.5 + ko, seg)
+		elif look == 0:
+			seg.append(sp[0] * 0.5 + ko)
+			seg.append(sp[1] * 0.5 + ko)
 	if not seg.is_empty():
-		_paint.draw_multiline(seg, LINE, LINE_W, true)
+		if look == 0:
+			_paint.draw_multiline(seg, LINE, LINE_W, true)
+		else:
+			# (whole pixels as width-1 quads, no smoothing)
+			_paint.draw_multiline(seg, LINE_BLOCK if look == 2 else LINE_DOTS, 1.0, false)
 	for p: Vector2 in m.stars:
 		_paint.draw_circle(p * 0.5 + ko, DOT * 0.5, STAR, true, -1.0, true)
 	for p: Vector2 in m.here:
 		_paint.draw_circle(p * 0.5 + ko, (DOT + 1.0) * 0.5, HERE, true, -1.0, true)
+
+## Take 1: the lines on the game's own pixels.
+func _paint_hard() -> void:
+	var seg := PackedVector2Array()
+	for sp: PackedVector2Array in _marks_now().lines:
+		_runs(Vector2i(sp[0].floor()), Vector2i(sp[1].floor()), seg)
+	if not seg.is_empty():
+		_hard.draw_multiline(seg, LINE_HARD, 1.0, false)
+
+## The pixels of a line from pixel p to pixel q (Bresenham), into `seg` as the runs along its
+## long axis: each run a width-1 quad from one pixel edge to the other, so every pixel is whole.
+static func _runs(p: Vector2i, q: Vector2i, seg: PackedVector2Array) -> void:
+	var dx := absi(q.x - p.x)
+	var dy := -absi(q.y - p.y)
+	var sx := 1 if p.x < q.x else -1
+	var sy := 1 if p.y < q.y else -1
+	var wide := dx >= -dy
+	var err := dx + dy
+	var at := p
+	var from := p
+	while at != q:
+		var nx := at
+		var e2 := 2 * err
+		if e2 >= dy:
+			err += dy
+			nx.x += sx
+		if e2 <= dx:
+			err += dx
+			nx.y += sy
+		if (wide and nx.y != at.y) or (not wide and nx.x != at.x):
+			_run(from, at, seg)
+			from = nx
+		at = nx
+	_run(from, at, seg)
+
+static func _run(a: Vector2i, b: Vector2i, seg: PackedVector2Array) -> void:
+	if a.y == b.y:
+		seg.append(Vector2(mini(a.x, b.x), a.y + 0.5))
+		seg.append(Vector2(maxi(a.x, b.x) + 1, a.y + 0.5))
+	else:
+		seg.append(Vector2(a.x + 0.5, mini(a.y, b.y)))
+		seg.append(Vector2(a.x + 0.5, maxi(a.y, b.y) + 1))
+
+## Take 3: a block every `DOT_EVERY` blocks along a to b, counted from a (as the chart's
+## `_dotted` counts its routes), each on the block the line passes through there.
+static func _dots(a: Vector2, b: Vector2, seg: PackedVector2Array) -> void:
+	var span := a.distance_to(b)
+	var step := (b - a) / maxf(span, 0.001)
+	var i := 0.5
+	while i < span:
+		var q := (a + step * i).floor()
+		seg.append(Vector2(q.x, q.y + 0.5))
+		seg.append(Vector2(q.x + 1.0, q.y + 0.5))
+		i += DOT_EVERY
 
 ## The pieces of a to b clear of `keep`, each [from, to]; none under a pixel long.
 func _cut(a: Vector2, b: Vector2, keep: Array[Rect2]) -> Array[PackedVector2Array]:
