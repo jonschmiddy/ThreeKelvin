@@ -2,16 +2,16 @@ class_name DeckFly
 extends Control
 
 ## THE CARDS GOING IN (Jon, Dec 16, take 2 of three, "fan then sweep"): a part fitted in the refit view fans its
-## cards up over it at full size, lit, for a beat, then sweeps them into the deck's stack together. A part taken off
-## flies nothing: the stack dips, "-N CARDS" rises by its lines, the count ticks down. Drawn over the view, never in
-## the pointer's way. Why: docs/why/DeckFly.md#fan-then-sweep, docs/why/DeckFly.md#taking-off
+## cards up over it at full size, lit, for a beat, then sweeps them into the deck's stack together. A part dropped in
+## the hold plays it backwards: its cards lift off the stack, fan over it and fold into it. Drawn over the view, never
+## in the pointer's way. Why: docs/why/DeckFly.md#fan-then-sweep, docs/why/DeckFly.md#taking-off
 
 ## The count beside the stack, as the cards land or leave.
 signal counted(n: int)
 
 ## A card back's scale against a face: the stack's backs are 24x34 against 112x160.
 const BACK_S := 0.21
-const LIT_IN := UITheme.MARK
+const LIT := UITheme.MARK
 const BACK_FILL := Color8(22, 26, 34)
 
 ## Going in, s from the fit: fanned out over the part, held, landed in the stack (each card a little after the last).
@@ -20,18 +20,16 @@ const IN_HOLD := 0.78
 const IN_LAND := 1.2
 const IN_STAGGER := 0.03
 const LAND_STAGGER := 0.02
-## Taking off, s: the stack sunk by OUT_SINK, held while the count ticks a card each OUT_TICK, settled back from
-## OUT_REST to OUT_END. A px a card, at most OUT_PX. A swap's cards go in OUT_LEAD after.
-const OUT_SINK := 0.2
-const OUT_TICK := 0.1
-const OUT_REST := 0.7
-const OUT_END := 1.05
-const OUT_PX := 4.0
-const OUT_LEAD := 0.45
+## Taking off is going in backwards, s: off the stack (each card a little after the last), fanned by OUT_FAN, held,
+## folded into the part by OUT_END. A swap's new cards start OUT_LEAD in, the old ones put away first.
+const OUT_FAN := IN_LAND - IN_HOLD
+const OUT_FOLD := IN_LAND - IN_FAN
+const OUT_END := IN_LAND
+const OUT_LEAD := OUT_END + 0.1
 
 ## The deck's stack in the left panel (`DeckStack`), where cards land.
 var stack: Control
-## The lines beside it ("MOUNTS / N CARDS / N CARDS A TURN"): a part taken off says "-N CARDS" right of them.
+## The lines beside it ("MOUNTS / N CARDS / N CARDS A TURN"): "-N CARDS" and "+N CARDS" rise right of them.
 var line: Label = null
 
 var _t := 0.0
@@ -41,8 +39,7 @@ var _flights: Array[Flight] = []
 var _flash_until := -1.0
 var _field := DeckStack.PLAIN_FIELD
 var _ink := UITheme.COLD
-## How far the stack sinks, px (0 when no take-off is playing), and the take-off's own pop text.
-var _sink := 0.0
+## The count's own pop text.
 var _fx: CombatFx = null
 ## A fit's "+N CARDS", said when its first card lands (-1: nothing waiting).
 var _say_at := -1.0
@@ -97,9 +94,9 @@ func _ready() -> void:
 	set_process(not _flights.is_empty())
 
 
-## Plays one refit's cards: `cin` came aboard with a part drawn at `from` (global px), `cout` left with one;
-## `before` is the count shown until they land. A new play finishes the last at once.
-func play(cin: Array[CardData], from: Rect2, cout: Array[CardData], before: int,
+## Plays one refit's cards: `cin` came aboard with a part drawn at `from` (global px), `cout` left with one now
+## at `to` in the hold; `before` is the count shown until they move. A new play finishes the last at once.
+func play(cin: Array[CardData], from: Rect2, cout: Array[CardData], to: Rect2, before: int,
 		mf: ManufacturerData) -> void:
 	_stop()
 	_n = before
@@ -109,7 +106,7 @@ func play(cin: Array[CardData], from: Rect2, cout: Array[CardData], before: int,
 	var home := _stack_mid()
 	var lead := 0.0
 	if not cout.is_empty():
-		_out(cout.size(), home)
+		_out(cout, _local(to), home)
 		lead = OUT_LEAD
 	if not cin.is_empty():
 		_in(cin, _local(from), home, lead)
@@ -124,11 +121,6 @@ func play(cin: Array[CardData], from: Rect2, cout: Array[CardData], before: int,
 ## Whether cards are still in the air (the harnesses).
 func busy() -> bool:
 	return not _flights.is_empty()
-
-
-## How far the stack has sunk, px (the harnesses).
-func sunk() -> float:
-	return _sink
 
 
 ## How long one play lasts, s: cards in, out, or both (a swap).
@@ -171,18 +163,23 @@ static func _deaf(n: Node) -> void:
 		_deaf(c)
 
 
-## A removed part's `k` cards (Jon, Dec 16, the "quiet" take): no card flies. The stack sinks by the cards'
-## thickness, "-N CARDS" rises by its lines in the game's pop text, the count ticks down, the stack settles back.
-func _out(k: int, home: Vector2) -> void:
-	for i in k:
-		# no card: a tick of the count, kept on the clock like a flight
-		var f := Flight.new()
-		f.add(0.0, home, 0.0, 0.0, 0.0).add(OUT_END, home, 0.0, 0.0, 0.0)
-		f.tick_at = OUT_SINK * 0.5 + minf(i * OUT_TICK, OUT_REST - OUT_SINK)
+## A part dropped in the hold (Jon, Dec 16: "the cards should come from the deck to that module. EXACLTY the same
+## type of animation that happens when you add the module"): `_in` backwards, keys mirrored, eases swapped, the
+## count ticking down as each card lifts off. "-N CARDS" rises by the lines as they go.
+func _out(cout: Array[CardData], to: Rect2, home: Vector2) -> void:
+	var spots := _fan_spots(cout.size(), to, true)
+	var dst := to.get_center()
+	for i in cout.size():
+		var off := i * LAND_STAGGER
+		var f := _card(cout[i]).add(off, home, BACK_S, 0.0, 1.0)
+		f.lit = LIT
+		f.add(OUT_FAN, spots[i] + Vector2(0, -3), 1.0, 1.0, 1.0, 1.0, 30.0, 1)
+		f.add(OUT_FOLD - i * IN_STAGGER, spots[i], 1.0, 1.0, 1.0, 1.0)
+		f.add(OUT_END, dst, 0.3, 1.0, 0.0, 0.0, 0.0, 2)
+		f.tick_at = off
 		f.tick = -1
-		_flights.append(f)
-	_sink = minf(OUT_PX, float(k))
-	_say("-%d CARDS" % k, HitText.colour(&"miss"))
+		f.flash = true
+	_say("-%d CARDS" % cout.size(), HitText.colour(&"miss"))
 
 
 ## "-N CARDS" or "+N CARDS" by the deck's lines, in the game's pop text (Jon, Dec 16: "When adding a part have + X
@@ -219,7 +216,7 @@ func _in(cin: Array[CardData], from: Rect2, home: Vector2, lead: float) -> void:
 	var src := from.get_center()
 	for i in cin.size():
 		var f := _card(cin[i]).add(lead, src, 0.3, 1.0, 0.0)
-		f.lit = LIT_IN
+		f.lit = LIT
 		f.add(lead + IN_FAN + i * IN_STAGGER, spots[i], 1.0, 1.0, 1.0, 1.0, 0.0, 1)
 		f.add(lead + IN_HOLD, spots[i] + Vector2(0, -3), 1.0, 1.0, 1.0, 1.0)
 		var land := lead + IN_LAND + i * LAND_STAGGER
@@ -232,13 +229,15 @@ func _in(cin: Array[CardData], from: Rect2, home: Vector2, lead: float) -> void:
 	_say_text = "+%d CARDS" % cin.size()
 
 
-## Where `n` fanned cards stand over `over`: an arch, centred on it, kept inside the view.
-func _fan_spots(n: int, over: Rect2) -> Array[Vector2]:
+## Where `n` fanned cards stand over `over`: an arch, centred on it, kept inside the view. `beside`, right of it
+## instead: the hold is at the top of the screen, and a fan over a part there hid the part its cards go into.
+func _fan_spots(n: int, over: Rect2, beside: bool = false) -> Array[Vector2]:
 	var step := minf(70.0, (size.x * 0.5) / maxf(1.0, float(n)))
 	var w := CardView.CARD_W + step * (n - 1)
-	var cx := clampf(over.get_center().x, w * 0.5 + 6.0, size.x - w * 0.5 - 6.0)
-	var cy := clampf(over.position.y - 10.0 - CardView.CARD_H * 0.5, CardView.CARD_H * 0.5 + 6.0,
-		size.y - CardView.CARD_H * 0.5 - 6.0)
+	var cx := over.end.x + 10.0 + w * 0.5 if beside else over.get_center().x
+	cx = clampf(cx, w * 0.5 + 6.0, size.x - w * 0.5 - 6.0)
+	var cy := over.get_center().y if beside else over.position.y - 10.0 - CardView.CARD_H * 0.5
+	cy = clampf(cy, CardView.CARD_H * 0.5 + 6.0, size.y - CardView.CARD_H * 0.5 - 6.0)
 	var out: Array[Vector2] = []
 	for i in n:
 		var off := float(i) - float(n - 1) * 0.5
@@ -265,21 +264,9 @@ func _step(dt: float) -> void:
 		_say(_say_text, HitText.colour(&"gain"))
 	if stack != null:
 		stack.self_modulate = Color(1.7, 1.7, 1.7) if _t < _flash_until else Color.WHITE
-		_sink_stack()
 	queue_redraw()
 	if _t >= _end + 0.02:
 		_stop()
-
-
-## The take-off's stack: sunk quickly, held while the count ticks, eased back up by the end of the take-off.
-func _sink_stack() -> void:
-	var ds := stack as DeckStack
-	if ds == null or _sink <= 0.0:
-		return
-	var u := FxKit.ease_out(clampf(_t / OUT_SINK, 0.0, 1.0))
-	if _t > OUT_REST:
-		u = 1.0 - FxKit.ease_in_out(clampf((_t - OUT_REST) / (OUT_END - OUT_REST), 0.0, 1.0))
-	ds.sink = _sink * u
 
 
 ## A card at its place for `_t`.
@@ -346,9 +333,6 @@ func _stop() -> void:
 	_flights.clear()
 	if stack != null:
 		stack.self_modulate = Color.WHITE
-		if stack is DeckStack:
-			(stack as DeckStack).sink = 0.0
-	_sink = 0.0
 	# (a play cut short by the next says nothing more)
 	_say_at = -1.0
 	set_process(false)

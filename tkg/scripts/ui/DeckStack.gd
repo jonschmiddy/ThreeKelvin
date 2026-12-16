@@ -34,11 +34,6 @@ var count := true:
 
 
 var _lit := false
-## How far the top backs have sunk toward the bottom one, px: the take-off mock's quiet take (`DeckFly`).
-var sink := 0.0:
-	set(v):
-		sink = v
-		queue_redraw()
 
 
 func _init() -> void:
@@ -80,7 +75,6 @@ func _draw() -> void:
 	var ink := manufacturer.colour if manufacturer != null else UITheme.COLD
 	for i in 3:
 		var r := Rect2(1 + i * 4, 2 - i, 14, 20) if small else Rect2(4 + i * 5, 2 + (2 - i) * 2, 24, 34)
-		r.position += (Vector2(-1.25, 1.0) * sink * i * 0.5).round()
 		draw_rect(r, Color8(22, 26, 34), true)
 		draw_rect(r.grow(-1), field.darkened(0.3), true)
 		draw_rect(r, UITheme.MARK if _lit and i == 2 else ink.darkened(0.2), false, 1.0)

@@ -89,11 +89,13 @@ var _keys: Label
 ## Why: docs/why/CutawayView.md#the-deck
 var _deck_stack: DeckStack
 var _deck_pop: DeckPopup = null
-## A part's cards fanned and swept into the stack as it is fitted, and out as it comes off (Jon, Dec 16), and the
-## parts aboard when the view last settled, which it compares. Why: docs/why/DeckFly.md#fan-then-sweep
+## A part's cards fanned and swept into the stack as it is fitted, and out as it comes off (Jon, Dec 16), the
+## parts aboard when they last played, which it compares, and whether a play is waiting for the frame's end.
+## Why: docs/why/DeckFly.md#fan-then-sweep
 var _deck_fly: DeckFly
 var _deck_was: Array[ModuleData] = []
 var _deck_known := false
+var _deck_due := false
 ## The three gaps between the left panel's blocks (`Rule`, `_fit_gaps`).
 var _gap_a: Rule = null
 var _gap_b: Rule = null
@@ -1411,44 +1413,48 @@ func _deck_line(cards: int) -> String:
 func _deck_moved() -> void:
 	if _lifted != null:
 		return
-	var now: Array[ModuleData] = []
-	now.assign(Run.installed)
 	if not _deck_known:
 		_deck_known = true
-		_deck_was = now
+		_deck_was.assign(Run.installed)
+		return
+	# one play for the frame: a swap settles twice (the old part into the hold, then the new one on)
+	if not _deck_due:
+		_deck_due = true
+		_fly_deck.call_deferred()
+
+
+## What came aboard and what left since the last play, its cards played once the view has laid them out.
+func _fly_deck() -> void:
+	_deck_due = false
+	if _lifted != null or not is_inside_tree():
 		return
 	var added: Array[ModuleData] = []
 	var gone: Array[ModuleData] = []
-	for m in now:
+	for m in Run.installed:
 		if not _deck_was.has(m):
 			added.append(m)
 	for m in _deck_was:
-		if not now.has(m):
+		if not Run.installed.has(m):
 			gone.append(m)
-	_deck_was = now
-	if not added.is_empty() or not gone.is_empty():
-		_fly_deck.call_deferred(added, gone)
-
-
-## The cards of the parts `added` and `gone`, played once the view has laid them out.
-func _fly_deck(added: Array[ModuleData], gone: Array[ModuleData]) -> void:
-	if not is_inside_tree():
-		return
+	_deck_was.assign(Run.installed)
 	var cin: Array[CardData] = []
 	var cout: Array[CardData] = []
 	var from := Rect2()
+	var to := Rect2()
 	for m in added:
 		cin.append_array(m.resolved_cards())
 		from = _part_box(m)
+	# (in this view a part leaves the ship only into the hold: dragged there, or pushed there by a swap)
 	for m in gone:
 		cout.append_array(m.resolved_cards())
+		to = _hold_box(m)
 	if cin.is_empty() and cout.is_empty():
 		return
 	# over everything in the view but an open deck popup
 	move_child(_deck_fly, -1)
 	if _deck_pop != null:
 		move_child(_deck_pop, -1)
-	_deck_fly.play(cin, from, cout, Run.deck_size() - cin.size() + cout.size(),
+	_deck_fly.play(cin, from, cout, to, Run.deck_size() - cin.size() + cout.size(),
 		DB.manufacturers.get(Run.hull.manufacturer) as ManufacturerData)
 
 
@@ -1460,6 +1466,14 @@ func _part_box(m: ModuleData) -> Rect2:
 			var r := _mounts.part_rect(m, s.slot, _mounts.part_drawn_at(s), _mounts.part_mag())
 			return Rect2(xf * r.position, r.size * xf.get_scale())
 	return UiRect.of(_ship)
+
+
+## A part in the hold as drawn there, global px (the hold's box if it is not drawn).
+func _hold_box(m: ModuleData) -> Rect2:
+	for c in _hold.get_children():
+		if c is ItemIcon and (c as ItemIcon).held_item() == m:
+			return UiRect.of(c as Control)
+	return UiRect.of(_hold)
 
 
 ## A container's untaken things into a grid (taken ones are gone from it: they

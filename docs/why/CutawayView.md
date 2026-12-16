@@ -369,8 +369,8 @@ POINTED AT, the deck fanned over the ship's picture, right of the panel at rest,
 across the picture's 676 px stepped 43 px apart, each showing its left side and name, and it went when the pointer
 left. Jon: "it just fans the cards and you can't scrub through them. Can we open a popup instead?" Now pointing
 lights the stack and a click opens every card in a popup (`DeckPopup`, docs/why/DeckPopup.md); Esc shuts the popup
-before the view. A part fitted or taken off fans its cards into the stack or out of it (`DeckFly`,
-docs/why/DeckFly.md).
+before the view. A part fitted fans its cards up and sweeps them into the stack; one dropped in the hold
+plays that backwards, its cards off the stack and into it (`DeckFly`, docs/why/DeckFly.md).
 
 IT FOLLOWS THE SHIP: `_refresh` runs on every fit, lift, store and take, and
 hands the stack and the strip the deck again; the strip lays itself out again

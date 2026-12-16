@@ -202,9 +202,9 @@ func _fit() -> void:
 	await _wait(0.1)
 	cut._on_hold_drop({"module": m, "origin": &"hold"}, Run.find_hold_slot(m))
 	var off := _cost_start()
-	await _wait(1.1)
+	await _wait(1.2)
 	_report("taking off, cards flying", _cost_end(off))
-	await _wait(1.9)
+	await _wait(1.8)
 
 
 ## Another weapon of two cards or more put in the hold, then dropped on the fitted one: its cards go, the new ones come.
@@ -238,7 +238,7 @@ func _swap() -> void:
 	await _glide(sky.round(), 0.5)
 	await _wait(0.4)
 	cut._on_mount_drop({"module": other, "origin": &"hold"}, m.slot, m.mount)
-	await _wait(3.2)
+	await _wait(4.0)
 
 
 func _hold_icon(cut: CutawayView, m: ModuleData) -> Vector2:

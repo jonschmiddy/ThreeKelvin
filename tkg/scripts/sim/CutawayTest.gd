@@ -1037,9 +1037,10 @@ func _deck_scroll(cut: CutawayView, wname: String) -> void:
 	await _settle()
 
 
-## A part lifted off and stowed fans its cards out of the stack, red, the count line at the end right; fitted
-## again they fan in and sweep into the stack, the count ticking up to right. Stepped at 60 a second, the length
-## `DeckFly.length` says; each step's cost printed (not judged: the gate runs on a busy machine).
+## A part lifted off into the hold plays the fit backwards: its cards lift off the stack, fan lit over the part in the
+## hold and fold into it, "-N CARDS" by the lines, the count ticking down; fitted again they fan in and sweep into the
+## stack, "+N CARDS" as they land; a real swap puts the old cards away before the new ones start. Stepped at 60 a
+## second, the length `DeckFly.length` says; each step's cost printed (not judged: the gate runs on a busy machine).
 func _deck_fly(cut: CutawayView, wname: String, want: int) -> void:
 	var part: ModuleData = null
 	for m: ModuleData in Run.installed:
@@ -1049,6 +1050,7 @@ func _deck_fly(cut: CutawayView, wname: String, want: int) -> void:
 	var slot := part.slot
 	var at := part.mount
 	var fly := cut._deck_fly
+	var line_x := cut._mount_line.get_global_rect().position.x
 	CutawayView.fixed_step = 1.0 / 60.0
 	cut._on_lift(part)
 	await cut._on_hold_drop({module = part, origin = &"hull"}, _free_cell(part))
@@ -1056,19 +1058,20 @@ func _deck_fly(cut: CutawayView, wname: String, want: int) -> void:
 	var less := DeckBuilder.build().size()
 	var k := part.grant_count()
 	var said := _said(fly, "-%d CARDS" % k)
-	_ok("%s: a part taken off flies no card; the stack sinks %.0f px and \"-%d CARDS\" rises by its lines" % [wname,
-		fly.sunk(), k], fly.busy() and _flying(fly).is_empty() and fly.sunk() == minf(DeckFly.OUT_PX, k) and said != null
-		and said.at.x > cut._mount_line.get_global_rect().position.x)
+	var box := fly._local(cut._hold_box(part))
+	_ok("%s: a part dropped in the hold flies its %d cards, lit, off the stack to it (%s), \"-%d CARDS\" by the lines" % [
+		wname, k, box, k], fly.busy() and _flying(fly).size() == k and _all_lit(fly, DeckFly.LIT) and said != null
+		and said.at.x > line_x and not box.is_equal_approx(fly._local(UiRect.of(cut._hold))) and _mirrors(fly, box))
 	var frames := await _fly_frames(fly)
-	_ok("%s: done in %d frames at 60 (%.2f s by `DeckFly.length`), the stack at rest and it and the line at %d" % [wname,
-		frames, DeckFly.length(0, k), less], not fly.busy() and _flying(fly).is_empty() and st_n(cut) == less
-		and cut._deck_stack.sink == 0.0 and cut._mount_line.text.contains("\n%d CARDS\n" % less)
-		and absi(frames - roundi(DeckFly.length(0, k) * 60.0)) <= 3)
+	_ok("%s: done in %d frames at 60 (%.2f s by `DeckFly.length`, as long as a fit), the stack and the line at %d" % [
+		wname, frames, DeckFly.length(0, k), less], not fly.busy() and _flying(fly).is_empty() and st_n(cut) == less
+		and cut._mount_line.text.contains("\n%d CARDS\n" % less) and absi(frames - roundi(DeckFly.length(0, k) * 60.0)) <= 3
+		and is_equal_approx(DeckFly.length(0, k), DeckFly.IN_LAND))
 	await cut._on_mount_drop({module = part, origin = &"cargo"}, slot, at)
 	await _settle()
 	var inn := _flying(fly)
 	_ok("%s: fitted again, its cards fan in lit, the line still at %d and nothing said until they land" % [wname, less],
-		fly.busy() and inn.size() == k and _all_lit(fly, DeckFly.LIT_IN) and cut._mount_line.text.contains("\n%d CARDS\n" % less)
+		fly.busy() and inn.size() == k and _all_lit(fly, DeckFly.LIT) and cut._mount_line.text.contains("\n%d CARDS\n" % less)
 		and _said(fly, "+%d CARDS" % k) == null)
 	var cost: Array[int] = []
 	frames = await _fly_frames(fly, cost)
@@ -1079,28 +1082,64 @@ func _deck_fly(cut: CutawayView, wname: String, want: int) -> void:
 	_ok("%s: landed in %d frames (%.2f s), the stack and the line back at %d, \"+%d CARDS\" said by the lines" % [wname,
 		frames, DeckFly.length(k, 0), want, k], not fly.busy() and st_n(cut) == want
 		and cut._mount_line.text.contains("\n%d CARDS\n" % want) and absi(frames - roundi(DeckFly.length(k, 0) * 60.0)) <= 3
-		and plus != null and plus.at.x > cut._mount_line.get_global_rect().position.x)
+		and plus != null and plus.at.x > line_x)
 	# lifted and put straight back is no change: nothing plays
 	cut._on_lift(part)
 	await _settle()
 	await cut._on_mount_drop({module = part, origin = &"hull"}, slot, at)
 	await _settle()
 	_ok("%s: a part lifted and put back where it was plays nothing" % wname, not fly.busy() and Run.installed.has(part))
-	# a swap, played straight: "-N CARDS" at once, "+N CARDS" only as the new cards land, after the first is gone
-	var cards := part.resolved_cards()
+	# a real swap: a twin from the hold dropped on the part's mount pushes the part into the hold
+	var twin := part.duplicate(true) as ModuleData
+	Run.place_in_hold(twin)
+	cut._refresh()
+	await _settle()
+	var old_minus = _said(fly, "-%d CARDS" % k)
 	var old_plus = _said(fly, "+%d CARDS" % k)
-	fly.play(cards, cut._part_box(part), cards, want, null)
+	await cut._on_mount_drop({module = twin, origin = &"cargo"}, slot, at)
+	# (the view plays it once laid out: `_fly_deck` is deferred)
+	await _tree.process_frame
+	await _tree.process_frame
 	var minus = _said(fly, "-%d CARDS" % k)
+	var away := fly._local(cut._hold_box(part))
+	var last_out := 0.0
+	var first_in := INF
+	for f in fly._flights:
+		if f.tick < 0:
+			last_out = maxf(last_out, f.keys[-1].t)
+		else:
+			first_in = minf(first_in, f.keys[0].t)
+	_ok("%s: a swap flies the old part's %d cards to it in the hold (%s) and only then the twin's %d in (%.2f s, %.2f s)" % [
+		wname, k, away, k, last_out, first_in], Run.installed.has(twin) and Run.cargo.has(part) and fly._flights.size() == 2 * k
+		and minus != null and minus != old_minus and first_in >= last_out and _mirrors(fly, away))
 	var plus_t := -1.0
 	while fly.busy():
 		var plus_now = _said(fly, "+%d CARDS" % k)
 		if plus_t < 0.0 and plus_now != null and plus_now != old_plus:
 			plus_t = fly._t
 		await _tree.process_frame
-	_ok("%s: a swap says \"-%d CARDS\" at once and \"+%d CARDS\" at %.2f s, as its cards land, not both at once" % [wname,
-		k, k, plus_t], minus != null and plus_t >= DeckFly.OUT_LEAD + DeckFly.IN_LAND - 0.02 and plus_t >= minus.life
+	_ok("%s: the swap says \"-%d CARDS\" at once and \"+%d CARDS\" at %.2f s, as its cards land, not both at once" % [wname,
+		k, k, plus_t], plus_t >= DeckFly.OUT_LEAD + DeckFly.IN_LAND - 0.02 and plus_t >= minus.life
 		and st_n(cut) == want and cut._mount_line.text.contains("\n%d CARDS\n" % want))
 	CutawayView.fixed_step = 0.0
+
+
+## Whether the take-off's cards play a fit backwards: each starts on the stack as a back, fans out lit and face up at
+## full size, and ends shrunk and faded on the middle of `box` (the part in the hold, the view's px).
+static func _mirrors(fly: DeckFly, box: Rect2) -> bool:
+	var n := 0
+	for f in fly._flights:
+		if f.tick >= 0:
+			continue
+		n += 1
+		var a: DeckFly.Pose = f.keys[0]
+		var fan: DeckFly.Pose = f.keys[1]
+		var z: DeckFly.Pose = f.keys[-1]
+		if not (a.p.is_equal_approx(fly._stack_mid()) and a.face == 0.0 and is_equal_approx(a.s, DeckFly.BACK_S)
+				and fan.face == 1.0 and fan.s == 1.0 and fan.glow == 1.0 and z.p.is_equal_approx(box.get_center())
+				and z.a == 0.0 and is_equal_approx(z.s, 0.3) and is_equal_approx(z.t, DeckFly.OUT_END)):
+			return false
+	return n > 0
 
 
 ## The newest pop with `text` the fly has said, or null.
