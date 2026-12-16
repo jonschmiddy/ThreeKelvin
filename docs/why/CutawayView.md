@@ -365,11 +365,12 @@ stack read one count, `Run.deck_size`. Since Dec 8 nothing in it is free: the
 chassis's two Snap Shots are gone (Jon: "Only cards come from modules. None are
 just given for free.").
 
-POINTED AT, the deck fans over the ship's picture, right of the panel at rest
-(12 px in from it and from the right edge), in the middle of the view's height,
-over everything else in the view and taking no clicks. Thirteen cards across
-the picture's 676 px step 43 px apart: each card's left side and name show, as
-the yard's floor shows its ten. It goes when the pointer leaves.
+POINTED AT, the deck fanned over the ship's picture, right of the panel at rest, until Dec 16. Thirteen cards
+across the picture's 676 px stepped 43 px apart, each showing its left side and name, and it went when the pointer
+left. Jon: "it just fans the cards and you can't scrub through them. Can we open a popup instead?" Now pointing
+lights the stack and a click opens every card in a popup (`DeckPopup`, docs/why/DeckPopup.md); Esc shuts the popup
+before the view. A part fitted fans its cards up and sweeps them into the stack; one dropped in the hold
+plays that backwards, its cards off the stack and into it (`DeckFly`, docs/why/DeckFly.md).
 
 IT FOLLOWS THE SHIP: `_refresh` runs on every fit, lift, store and take, and
 hands the stack and the strip the deck again; the strip lays itself out again

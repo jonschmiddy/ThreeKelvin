@@ -1416,3 +1416,33 @@ angle is taken from the drawn position, and the foreshortening does not
 matter: scaling y by a positive constant preserves the ORDER of points
 around a circle even though it changes the angles themselves.
 ```
+
+## A station near the start
+
+Above `const START_STATION_JUMPS := 2` and `func _station_near_start(nodes: Array, kept: Array, spared: Array) -> void:`:
+
+```text
+ALWAYS A STATION WITHIN TWO JUMPS OF THE START (Jon, Dec 16, from the checked
+list of new-player ideas). Only a STATION takes a ship in: DOCK, its repair,
+its shelves and its bays (`Router.at_station` refuses every other type). The
+start is a quiet, cleared outpost (`NodeType.START`), not a station, so it
+does not count. The thinning (above) keeps stations at random, so none was
+promised near the start: before this, 133 of 1,000 galaxies (seeds 1 to 1000)
+(`-- maptest seeds=1000 from=1 noknown nokinds`) had none within two jumps.
+
+A jump is the slowest starting ship's: `fly_radius()`, the bare drive (a
+light hull, `Run.JUMP_RADIUS`) a little under, with the two-ring rule, the
+same walk the flyable-core and no-islands passes fly (`_flown`, here stopped
+after `START_STATION_JUMPS` jumps). `start_station_jumps` says how many.
+
+The fix runs last in `_place_stations`, so the spacing rule still holds.
+From the systems the walk reaches: the one with the fewest stations within a
+bare drive's jump of it (none, almost always), then a station the thinning
+dropped (it was rolled a station, so this only spares it), then the nearest
+to the start, the lower index on a tie. Any station within a jump of it goes
+back to being a system, so no two stations are ever a jump apart (needed in
+3 of the gate's 376 galaxies, where every system near the start sat within
+a jump of a station two or three jumps out). Nothing moves and it makes no
+`Rng` draw, so a seed still gives one map.
+A saved run keeps its map (the save stores each node's type).
+```

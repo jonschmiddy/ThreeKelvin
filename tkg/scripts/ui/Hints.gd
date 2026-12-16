@@ -6,7 +6,7 @@ extends Node
 ## Why: docs/why/Hints.md#the-ship-shows-you
 
 const SECTION := "hints"
-## No input for this long and the next thing lights, s; in the first fight, no card picked up.
+## No progress for this long and the next thing lights, s; in the first fight, no card picked up.
 const STALL_S := 6.0
 ## One breath of a lit cue, s (look A: it breathes until it is used, Jon, Dec 8).
 const BREATH_S := 1.8
@@ -35,8 +35,10 @@ var _store := {}
 var _loaded := false
 var _tutorial := true
 var _tutorial_read := false
-## Seconds since the player's last click, key or wheel step (`InputWatch`), and in the first fight since the hand settled.
+## Seconds since the last progress (`note_progress`); in the first fight, `_fight_t` since the hand settled.
 var _idle := 0.0
+## Where things stood at the last poll (`_progress_mark`): a change is progress.
+var _was_mark: Array[int] = []
 ## The last row that was the candidate (`_cand` may blink to none between).
 var _last_cand: StringName = &""
 ## The row that lit, kept while it blinks out (a click on it can take its screen first).
@@ -49,7 +51,6 @@ var _lit: StringName = &""
 var _lit_cue: Cue = null
 var _lit_t := 0.0
 var _mark: CueMark = null
-var _watch: InputWatch = null
 ## What was so on the last poll, for the things done (`_track`).
 var _was_screen: Object = null
 var _was_sel := -1
@@ -85,6 +86,12 @@ func _ready() -> void:
 	Sig.jumped.connect(_on_jumped)
 	Sig.combat_ended.connect(_on_fight_end)
 	Sig.overheated.connect(func(burn: int) -> void: _first(&"heat", burn))
+	# Progress, not input, starts the stall again. Why: docs/why/Hints.md#the-stall
+	for s: Signal in [Sig.ship_changed, Sig.screen_changed, Sig.contracts_changed]:
+		s.connect(note_progress)
+	for s: Signal in [Sig.card_played, Sig.jumped, Sig.turn_started, Sig.combat_started]:
+		s.connect(note_progress.unbind(1))
+	Sig.combat_ended.connect(note_progress.unbind(2))
 
 
 # ------------------------------------------------------------------ the switch and the store
@@ -211,8 +218,11 @@ func _process(delta: float) -> void:
 func poll(delta: float) -> void:
 	clock += delta
 	_idle += delta
-	_ensure_watch()
 	_track()
+	var mark := _progress_mark()
+	if mark != _was_mark:
+		_was_mark = mark
+		note_progress()
 	if not enabled():
 		_out()
 		return
@@ -249,14 +259,31 @@ static func breath(t: float) -> float:
 	return 0.5 - 0.5 * cos(TAU * t / BREATH_S)
 
 
-## The player's input (`InputWatch`, in the game's own view): a click, a key or a wheel step starts
-## the stall clock again; the pointer moving alone does not (Jon, Dec 15). Why: docs/why/Hints.md#the-stall
-func note_input(e: InputEvent) -> void:
-	var mb := e as InputEventMouseButton
-	var k := e as InputEventKey
-	# (a trackpad's scroll and pinch are its wheel steps)
-	if (mb != null and mb.pressed) or (k != null and k.pressed and not k.echo) or e is InputEventGesture:
-		_idle = 0.0
+## Progress (Jon, Dec 16): something moved forward, so the stall clock starts again. A click on
+## nothing, a key that does nothing, the wheel or the pointer is not progress. Why: docs/why/Hints.md#the-stall
+func note_progress() -> void:
+	_idle = 0.0
+
+
+## Where things stand, as the stall reads it: the place, the screen, and each panel open or shut.
+## A change between two polls is progress (a screen or panel opened or shut, an option picked).
+func _progress_mark() -> Array[int]:
+	var cur: Object = Router.current if is_instance_valid(Router.current) else null
+	var n: MapGen.MapNode = Run.node_at() if Run.hull != null and not Run.map.is_empty() else null
+	var out: Array[int] = [Run.at, cur.get_instance_id() if cur != null else 0, int(menu_up()),
+		int(Router.docked), int(_cut_of(cur) != null), n.taken.size() if n != null else -1]
+	var sc := cur as SectorScreen
+	if sc != null:
+		var d := sc._events
+		out.append_array([int(sc.fighting()), int(visible_transfer(sc) != null),
+			String(d.page).hash() if d != null and is_instance_valid(d) else 0])
+	var map := cur as SystemMapScreen
+	if map != null and map.panel != null and is_instance_valid(map.panel):
+		out.append(String(map.panel.mode).hash())
+	var ch := cur as StarchartScreen
+	if ch != null:
+		out.append(ch._selected)
+	return out
 
 
 ## The cue lit now (`card`, `plot`...), or &"" (the harnesses).
@@ -267,15 +294,6 @@ func lit() -> StringName:
 ## The highest true row now, lit or not.
 func candidate() -> StringName:
 	return _cand
-
-
-func _ensure_watch() -> void:
-	if _watch != null and is_instance_valid(_watch) and _watch.is_inside_tree():
-		return
-	if Router.content == null or not Router.content.is_inside_tree():
-		return
-	_watch = InputWatch.new()
-	Router.content.get_viewport().add_child(_watch)
 
 
 # ------------------------------------------------------------------ what lights
@@ -748,6 +766,7 @@ func _track_part(cur) -> void:
 func _did(id: StringName) -> void:
 	if not enabled():
 		return
+	note_progress()
 	if _lit == id or _was_lit == id:
 		print("[cue] %s used" % id)
 		_out()
@@ -926,12 +945,3 @@ class CueMark extends Control:
 		if level <= 0.0 or not rect.has_area():
 			return
 		MarkOutline.draw_rect_mark(self, rect, float(UITheme.MARK_PX), Color(UITheme.MARK, level))
-
-
-## The player's input as the game's view sees it (a real hand or a film's pushed one).
-class InputWatch extends Node:
-	func _init() -> void:
-		name = "CueInputWatch"
-
-	func _input(e: InputEvent) -> void:
-		Hints.note_input(e)

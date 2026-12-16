@@ -24,6 +24,7 @@ func run(tree: SceneTree) -> void:
 		return _end()
 	await _stall_rule(n)
 	await _pointer_moving(n)
+	await _clicking_nothing(n)
 	await _one_at_a_time(n)
 	await _retire(n)
 	await _danger(n)
@@ -32,6 +33,7 @@ func run(tree: SceneTree) -> void:
 	await _local_tab(n)
 	await _loot(n)
 	await _part(n)
+	await _first_foe(n)
 	await _fight()
 	await _lock_first()
 	await _heat()
@@ -51,7 +53,7 @@ func _end() -> void:
 
 # ------------------------------------------------------------------ the stall
 
-## Six seconds of nothing and the row lights; any input starts the six again; using it puts it out.
+## Six seconds without progress and the row lights; progress starts the six again; using it puts it out.
 func _stall_rule(n: MapGen.MapNode) -> void:
 	var sc := await _local(n)
 	if not _ok("LOCAL is up and idle", sc != null and Hints.local_idle(sc)):
@@ -61,11 +63,12 @@ func _stall_rule(n: MapGen.MapNode) -> void:
 	_ok("LOCAL at rest: the bridge's tag is the row (%s)" % id, id == &"scan" or id == &"plot")
 	await _stall(5.4)
 	_ok("5.7 s of nothing: not lit yet", Hints.lit() == &"")
-	Hints.note_input(_click())
+	# (progress: the hold changed, as a part moved does)
+	Sig.ship_changed.emit()
 	await _stall(5.0)
-	_ok("a click at 5.7 s: 5 s after it, still not lit", Hints.lit() == &"")
+	_ok("progress at 5.7 s: 5 s after it, still not lit", Hints.lit() == &"")
 	await _stall(1.2)
-	_ok("6 s after the last click: lit (%s)" % Hints.lit(), Hints.lit() == id)
+	_ok("6 s after the last progress: lit (%s)" % Hints.lit(), Hints.lit() == id)
 	var ch := Hints.ship_choices(sc)
 	var tag := ch.tag_named("ScanSector" if id == &"scan" else "PlotJump") if ch != null else null
 	var seen_k := 0.0
@@ -85,47 +88,79 @@ func _stall_rule(n: MapGen.MapNode) -> void:
 		Hints.lit() == &"" and Hints.unprompted(id) == 0 and (tag == null or not is_instance_valid(tag) or tag.cue == 0.0))
 
 
-## The pointer moving every frame, no click: the cue still lights at 6 s; a click starts the six again
-## (Jon, Dec 15: "Inactivity and confusion are different player behaviors").
+## The pointer moving every frame: the cue still lights at 6 s; progress starts the six again
+## (Jon, Dec 15: "Inactivity and confusion are different player behaviors"; Dec 16, progress only).
 func _pointer_moving(n: MapGen.MapNode) -> void:
 	Hints.reset()
 	var sc := await _local(n)
 	if not _ok("(moving) LOCAL is up and idle", sc != null and Hints.local_idle(sc)):
 		return
-	# (the row comes up on the first step, its clock at 0; the click there starts it too)
-	await _stall(0.1)
-	Hints.note_input(_click())
+	# (timed from the row coming up, its clock at 0: LOCAL may take a moment to settle)
+	await _row()
 	var mm := InputEventMouseMotion.new()
 	var lit_at := -1.0
 	for i in 100:
 		mm.relative = Vector2(3, -2) if i % 2 == 0 else Vector2(-2, 3)
-		Hints.note_input(mm)
+		mm.position = _empty_spot() + mm.relative
+		_tree.root.push_input(mm)
 		await _stall(0.1)
 		if lit_at < 0.0 and Hints.lit() != &"":
 			lit_at = (i + 1) * 0.1
-	_ok("the pointer moving every frame for 10 s, no click: lit at 6 s (%.1f s, %s)" % [lit_at, Hints.lit()],
+	_ok("the pointer moving every frame for 10 s: lit at 6 s (%.1f s, %s)" % [lit_at, Hints.lit()],
 		absf(lit_at - Hints.STALL_S) < 0.05 and Hints.lit() != &"")
 	Hints.reset()
 	await _local(n)
 	await _stall(5.0)
-	Hints.note_input(_click())
+	Sig.ship_changed.emit()
 	for i in 50:
 		mm.relative = Vector2(3, 0)
-		Hints.note_input(mm)
+		mm.position = _empty_spot() + mm.relative
+		_tree.root.push_input(mm)
 		await _stall(0.1)
-	_ok("a click at 5 s, the pointer moving after it: 5 s on, still not lit", Hints.lit() == &"")
+	_ok("progress at 5 s, the pointer moving after it: 5 s on, still not lit", Hints.lit() == &"")
 	await _stall(1.2)
-	_ok("6 s after the click: lit (%s)" % Hints.lit(), Hints.lit() != &"")
+	_ok("6 s after the progress: lit (%s)" % Hints.lit(), Hints.lit() != &"")
 	Hints.reset()
 	await _local(n)
 
 
-## A left click pressed, as `InputWatch` sees a real one.
-static func _click() -> InputEventMouseButton:
+## Clicking empty space every second is not progress: the cue lights at 6 s all the same (Jon, Dec 16).
+## Why: docs/why/Hints.md#the-stall
+func _clicking_nothing(n: MapGen.MapNode) -> void:
+	Hints.reset()
+	var sc := await _local(n)
+	if not _ok("(clicking) LOCAL is up and idle", sc != null and Hints.local_idle(sc)):
+		return
+	var id := await _row()
+	var lit_at := -1.0
+	for i in 100:
+		if i % 10 == 0:
+			for down: bool in [true, false]:
+				_tree.root.push_input(_click(_empty_spot(), down))
+		await _stall(0.1)
+		if lit_at < 0.0 and Hints.lit() != &"":
+			lit_at = (i + 1) * 0.1
+	_ok("a click on empty space every second for 10 s: lit at 6 s all the same (%.1f s, %s)" % [lit_at, Hints.lit()],
+		absf(lit_at - Hints.STALL_S) < 0.05 and Hints.lit() == id and id != &"")
+	_ok("and the clicks opened nothing: the same LOCAL, nothing up on it",
+		Router.current == sc and Hints.visible_transfer(sc) == null and Hints._cut_of(sc) == null)
+	Hints.reset()
+	await _local(n)
+
+
+## A left click on `at`, pressed or let go, as a real one comes in.
+static func _click(at: Vector2 = Vector2.ZERO, down: bool = true) -> InputEventMouseButton:
 	var mb := InputEventMouseButton.new()
 	mb.button_index = MOUSE_BUTTON_LEFT
-	mb.pressed = true
+	mb.pressed = down
+	mb.position = at
+	mb.global_position = at
 	return mb
+
+
+## Open space on LOCAL, above your ship and below the goal line: nothing there takes a click.
+func _empty_spot() -> Vector2:
+	return _tree.root.get_visible_rect().size * Vector2(0.5, 0.3)
 
 
 ## Two rows true: only the higher lights; nothing else wears a cue.
@@ -256,15 +291,11 @@ func _loot(n: MapGen.MapNode) -> void:
 		if t != null:
 			others = maxf(others, t.cue)
 	_ok("one cue at a time: no tag lit (%.2f)" % others, others == 0.0)
-	# (the press is the player's input, as `InputWatch` sees a real click)
-	var mm := _click()
-	Hints.note_input(mm)
 	door.pressed.emit()
 	await Harness.frames(_tree, 10)
 	await _stall(0.1)
 	_ok("its press: out, and not counted toward retiring it (%d)" % Hints.unprompted(&"loot"),
 		Hints.lit() == &"" and Hints.unprompted(&"loot") == 0)
-	Hints.note_input(mm)
 	await _shut_pile(sc)
 	# DANGER OUTRANKS IT
 	Run.fuel = 3
@@ -279,8 +310,7 @@ func _loot(n: MapGen.MapNode) -> void:
 	# DONE TWICE BEFORE IT LIT: retired, and STORAGE: FIT THE NEW PART lights in its place
 	for i in 2:
 		sc = await _local(n)
-		# (a click: the stall starts again, so the door is not lit when it is pressed)
-		Hints.note_input(mm)
+		# (LOCAL just opened, which is progress: the door is not lit when it is pressed)
 		await _stall(0.1)
 		_ok("opened by hand, not lit (%s)" % Hints.lit(), Hints.lit() == &"")
 		sc._open_loose()
@@ -563,6 +593,42 @@ func _fight() -> void:
 		await _stall(8.0)
 		_ok("a second fight: no card cue", _cued(fs) == null)
 	await _leave_fight()
+
+
+## THE FIRST FIGHT IS THE CUTTER (Jon, Dec 16): an event's whale as the profile's first fight comes as a
+## lone Rustjaw Cutter, the card cue's fight; the next is the one rolled; REPLAY TUTORIAL brings it back.
+func _first_foe(n: MapGen.MapNode) -> void:
+	Hints.reset()
+	await _local(n)
+	_ok("a fresh profile: the first fight is due", Router.first_fight_due())
+	var whale: EnemyTemplate = DB.enemies[&"whale"]
+	var pack := Router.first_fight_pack([whale, DB.enemies[&"lancer"]])
+	_ok("a pack as the first fight: the lone Cutter (%d, %s)" % [pack.size(), (pack[0] as EnemyTemplate).id],
+		pack.size() == 1 and (pack[0] as EnemyTemplate).id == Router.FIRST_FOE)
+	_ok("the Custodian is left alone", Router.first_fight_pack([DB.core_boss()])[0] == DB.core_boss())
+	Run.heat = 0
+	Router.start_ambush(&"whale")
+	await Harness.frames(_tree, 20)
+	Hints.poll(0.0)
+	var cb: Combat = Router.combat
+	var ids := cb.foe_ids() if cb != null else PackedStringArray()
+	_ok("an event's whale, the first fight: a lone Rustjaw Cutter (%s)" % ", ".join(ids),
+		ids == PackedStringArray(["cutter"]))
+	_ok("and it is the card cue's fight", cb != null and Hints._first_fight == cb and Hints.seen(&"first_fight"))
+	await _leave_fight()
+	_ok("after it, not due", not Router.first_fight_due())
+	Router.start_ambush(&"whale")
+	await Harness.frames(_tree, 20)
+	ids = Router.combat.foe_ids() if Router.combat != null else PackedStringArray()
+	_ok("the next fight is the one asked for (%s)" % ", ".join(ids), ids == PackedStringArray(["whale"]))
+	await _leave_fight()
+	Hints.reset()
+	_ok("REPLAY TUTORIAL: due again", Router.first_fight_due())
+	Hints.set_tutorial(false)
+	_ok("TUTORIAL OFF: never swapped", not Router.first_fight_due()
+		and Router.first_fight_pack([whale])[0] == whale)
+	Hints.set_tutorial(true)
+	Hints.reset()
 
 
 ## LOCK ON FIRST (Jon, Dec 15): a free Range in the first hand lights before the Slug beside it, its

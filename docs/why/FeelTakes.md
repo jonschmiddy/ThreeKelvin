@@ -4,34 +4,20 @@ The reasoning behind `tkg/scripts/ui/FeelTakes.gd` and `tkg/scripts/sim/FeelTake
 
 Jon said yes on Dec 16 to two pieces of player feedback, "mock first": the new cards going into the deck
 when you fit a part in the refit view, and the three hull perks (Hold Fire, Meltdown, Hoard) shown at work
-in a fight. Each has three takes that differ in idea, behind `-- deckfly=1|2|3` and `-- perkshow=1|2|3`.
-With both switches off (0 or absent) nothing new is built or drawn, so the game is today's.
+in a fight. Each had three takes that differ in idea, behind `-- deckfly=1|2|3` and `-- perkshow=1|2|3`.
+Jon picked the deck's take 2 and it was built for real on main (`DeckFly`, docs/why/DeckFly.md), so the
+`deckfly` switch and its takes are gone; `-- perkshow=1` is left. With it off (0 or absent) nothing new is
+built or drawn, so the game is today's.
 
 ## The harness
 
-`-- sheet=FeelTakesShot what=fit|fight|patch out=<dir> [deckfly=N] [perkshow=N] [perk=holdfire|meltdown|hoard|spend|overflow]
-[seed=N] [mid=F] [film=F] [tag=T]`, windowed through `render.sh`, `--fixed-fps 30`. `what=fit` opens the
-refit view on a Graevor medium (seed 4242) with one weapon taken off to the hold, fits it back through the
-view's own drop handler (`_on_mount_drop`), then lifts it off to the hold (`_on_lift`, `_on_hold_drop`),
-saving every frame. `what=fight` starts a fight for the perk's manufacturer (two Cutters for Meltdown; 30 scrap
+`-- sheet=FeelTakesShot what=fight|patch out=<dir> [perkshow=N] [perk=holdfire|meltdown|hoard|spend|overflow]
+[seed=N] [mid=F] [film=F] [tag=T]`, windowed through `render.sh`, `--fixed-fps 30`. (Its `what=fit`, the deck
+takes, went with the `deckfly` switch; `sheet=DeckFlyFilm` films the deck as built.) `what=fight` starts a fight for the perk's manufacturer (two Cutters for Meltdown; 30 scrap
 aboard for Hoard and a spend; a full hold for a Cut) and plays the moment: END TURN with no attack (Hold Fire), a
 hot card over the line and END TURN (Meltdown), the fight opening (Hoard), Cash Out, a Cut and the win after it.
 `what=patch` patches an Orvaken hull in the refit view. Round 2 films the whole run with `--write-movie` (its
 sound with it); the harness prints `clip <what> start|end <frame>` so each piece can be cut out.
-
-## Deck fly
-
-The refit view (`CutawayView`) shows a part's cards going into the deck's stack when the part is fitted, and
-coming out when it is taken off to the hold, in one of three ideas: 1, each card pops off the part and flies to
-the stack, one after another, the count beside the stack ticking as each lands; 2, the cards fan up over the
-part at full size for a beat, readable, then sweep into the stack together; 3, the stack opens into a row of the
-whole deck, the old cards dimmed, the new ones dropping into their gaps lit, and it closes. A removed part plays
-its take backwards (out of the stack, to where the part went in the hold; red where take 2 and 3 light a card).
-
-The view compares the parts aboard each time it settles (`CutawayView._deck_moved`): never while a part is in the
-hand, so lifting a part and putting it back is no change. The cards are the real `CardView`s at the size the
-view's own deck spread draws them, and a card shrinking into the stack turns into the stack's own back. The
-overlay ignores the pointer and a new fit finishes the last one at once, so nothing waits on it.
 
 ## Perk show
 

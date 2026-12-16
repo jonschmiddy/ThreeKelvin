@@ -1,7 +1,7 @@
 extends Node
 
-## The two feel mocks photographed in the real screens (Jon, Dec 16: "mock first"): a part fitted in the
-## refit view (`-- deckfly=N`), and the three hull perks in a fight (`-- perkshow=N`).
+## The perk mock photographed in the real screens (Jon, Dec 16: "mock first"): the three hull perks in a fight
+## and a patch's spend in the refit view (`-- perkshow=N`).
 ## Why: docs/why/FeelTakes.md#the-harness
 
 var _out := ""
@@ -25,9 +25,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	CutawayView.fixed_step = 1.0 / 30.0
 	ShipView.shot_clock = 0.0
-	match Harness.arg("what", "fit"):
-		"fit":
-			await _fit()
+	match Harness.arg("what", "fight"):
 		"fight":
 			await _fight()
 		"patch":
@@ -57,63 +55,6 @@ func _clip(name: String) -> void:
 func _still(name: String) -> void:
 	get_tree().root.get_texture().get_image().save_png("%s/%s.png" % [_out, name])
 	print("feeltakes: %s" % name)
-
-
-# ------------------------------------------------------------------ the refit
-
-## A part fitted from the hold onto an empty mount, then taken off again, filmed.
-func _fit() -> void:
-	Rng.forced = Harness.seed_arg(4242)
-	var mk := StringName(Harness.arg("manufacturer", "graevor"))
-	Run.start_new_run(mk, int(HullData.Weight.MEDIUM))
-	# a weapon off the ship into the hold, so there is a mount to fit it back on
-	var m: ModuleData = null
-	for im: ModuleData in Run.installed:
-		if im.slot == ModuleData.Slot.WEAPON and im.resolved_cards().size() >= 2:
-			m = im
-	if m == null:
-		m = Run.installed[0]
-	var slot := m.slot
-	var index := m.mount
-	Run.uninstall_module(m)
-	var idx := -1
-	for n: MapGen.MapNode in Run.map:
-		if n.type == MapGen.NodeType.SYSTEM and not n.cleared:
-			idx = n.index
-			break
-	Run.at = idx
-	Run.map[idx].visited = true
-	SectorScreen._approached_at = idx
-	Router.show_local()
-	await _frames(60)
-	var sc := Router.current as SectorScreen
-	var cut := sc.open_cutaway() if sc != null else null
-	if cut == null:
-		print("feeltakes: the cutaway would not open")
-		return
-	await _frames(40)
-	print("feeltakes: fitting %s (%d cards) at %s %d" % [m.name, m.resolved_cards().size(), slot, index])
-	_still("fit_before")
-	_clip("fit_clip")
-	await _frames(6)
-	cut._on_mount_drop({"module": m, "origin": &"hold"}, slot, index)
-	await _frames(1)
-	if cut._deck_fly != null:
-		print("feeltakes: stack %s, lands at %s, fly %s, view %s" % [UiRect.of(cut._deck_stack), cut._deck_fly._stack_mid(),
-			UiRect.of(cut._deck_fly), UiRect.of(cut)])
-	var mid := int(Harness.arg("mid", "8")) - 1
-	await _frames(mid)
-	_still("fit_mid")
-	await _frames(40 - mid)
-	_still("fit_after")
-	# and off again, to the hold
-	cut._on_lift(m)
-	await _frames(2)
-	cut._on_hold_drop({"module": m, "origin": &"hold"}, Run.find_hold_slot(m))
-	await _frames(int(Harness.arg("mid", "8")))
-	_still("unfit_mid")
-	await _frames(40)
-	_clip("")
 
 
 # ------------------------------------------------------------------ the fight
