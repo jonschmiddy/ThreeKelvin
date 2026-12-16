@@ -321,7 +321,7 @@ func _step_eclipse() -> void:
 		st.set_shader_parameter("sun_r", float(sky.layout.star_r) * sky.star_k() * lerpf(1.0, k, alpha))
 
 
-## The light going as the moon covers the sun, in held steps (`LocalEclipse.dark_of`): the sky's picture
+## The light going as the moon covers the sun, a smooth ramp (`LocalEclipse.dark_of`): the sky's picture
 ## (`local_eclipse_dark`) and the view's own sunlit things (`LocalEclipse.dim_view`).
 ## Why: docs/why/LocalEclipse.md#the-light-goes
 func _step_dark(e: Dictionary) -> void:
@@ -331,7 +331,9 @@ func _step_dark(e: Dictionary) -> void:
 	if k > 0.0:
 		var m := _dark_mat
 		m.set_shader_parameter("dark", k)
-		m.set_shader_parameter("light", L)
+		m.set_shader_parameter("knee", LocalEclipse.KNEE)
+		m.set_shader_parameter("low_k", LocalEclipse.LOW_K)
+		m.set_shader_parameter("lit_k", LocalEclipse.LIT_K)
 		m.set_shader_parameter("sun", e.S)
 		m.set_shader_parameter("sun_r", float(e.sr))
 		var bodies := bodies_near_first()

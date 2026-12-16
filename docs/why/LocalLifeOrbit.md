@@ -77,3 +77,11 @@ of Enceladus and Triton:
 Jon's pick, take 1: slow lift-offs on lines of exhaust that lean over downrange and linger
 (the line pale where it is in sunlight, dark where it is not), and landings that come down glowing
 through the air, then a retro burn at the ground. A slot every 11 s, eight in ten used, each 22 s.
+
+Jon saw a landing filmed on Dec 16 and picked MAKE IT EASIER TO SEE: at game size the craft was one
+grey pixel for its first 4 to 5 s, a short orange spark through the air, then gone as it touched the
+edge. Now, still a block or two, as a craft seen from orbit should be: a lit craft (dim in the world's
+shadow) with a red running light a block behind it, blinking; through the air (0.04 to 0.42 of the
+radius up) a long wake, white-hot to orange to red, sixteen points 0.12 of the way down long; over
+the ground a retro burn two blocks long, flickering; a white flash with a cross of blue as it sets
+down (0.7 s); then the pad's light, slow-blinking, for 6 s, and out. All of it inside the 22 s slot.

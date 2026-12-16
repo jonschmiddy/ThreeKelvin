@@ -98,9 +98,9 @@ func _check(sky: LocalSky, tag: String, bad: Array[String]) -> bool:
 	return seen
 
 
-## The light goes in smooth steps (Jon, Dec 16: "The sky should darken? Like in smooth steps."): none
-## uncovered, all in totality, never back up as the moon comes on, held most of the way in a dozen-odd
-## steps, never a jump; and the view's sunlit things go dark with it and come back.
+## The light goes on one smooth ramp (Jon, Dec 16: "smoother.. not so stepped"): none uncovered, all in
+## totality, never back up as the moon comes on, never held, never a jump; darker at totality, the day side
+## still brighter than the night side ("darker"); and the view's sunlit things go dark with it and come back.
 func _check_dark(one: Vector2i) -> void:
 	var prev := 0.0
 	var held := 0
@@ -111,10 +111,24 @@ func _check_dark(one: Vector2i) -> void:
 		var d := LocalEclipse.dark_of(float(k) / float(n))
 		up = up or d < prev - 1e-6
 		most = maxf(most, d - prev)
-		held += 1 if absf(d - prev) < 1e-6 else 0
+		held += 1 if absf(d - prev) < 1e-7 else 0
 		prev = d
-	h._ok("the light goes in held steps: 0 uncovered, 1 in totality, never back up as the moon comes on, held %.0f%% of the way, the most it moves at a 2000th of the cover %.3f" % [100.0 * float(held) / float(n), most],
-		LocalEclipse.dark_of(0.0) == 0.0 and LocalEclipse.dark_of(1.0) == 1.0 and not up and float(held) / float(n) > 0.4 and most < 0.02)
+	h._ok("the light goes on one smooth ramp: 0 uncovered, 1 in totality, never back up as the moon comes on, held %d of %d, the most it moves at a 2000th of the cover %.4f" % [held, n, most],
+		LocalEclipse.dark_of(0.0) == 0.0 and LocalEclipse.dark_of(1.0) == 1.0 and not up and held == 0 and most < 0.002)
+	# (a body's light at every dark: rising in its light, so day > night all the way down)
+	var rising := true
+	for dk in [0.0, 0.25, 0.5, 0.75, 1.0]:
+		var last := -1.0
+		for i in 101:
+			var v := LocalEclipse.body_light(float(i) / 100.0, dk)
+			rising = rising and v > last
+			last = v
+	# ONE's day side and night side at system 183 (lum 0.31, 0.09), RADIANT's (0.39, 0.22)
+	var one_day := LocalEclipse.body_light(0.31, 1.0)
+	var rad_day := LocalEclipse.body_light(0.39, 1.0)
+	h._ok("in totality the day side keeps a third of its light or less (ONE %.2f, RADIANT %.2f), still over the night side (%.3f > %.3f, %.3f > %.3f), at every darkness" % [one_day / 0.31, rad_day / 0.39,
+		one_day, LocalEclipse.body_light(0.09, 1.0), rad_day, LocalEclipse.body_light(0.22, 1.0)],
+		rising and one_day / 0.31 <= 0.36 and one_day > LocalEclipse.body_light(0.09, 1.0) and rad_day > LocalEclipse.body_light(0.22, 1.0))
 	if one.x < 0:
 		return
 	Rng.forced = 4242
@@ -130,7 +144,7 @@ func _check_dark(one: Vector2i) -> void:
 	LocalEclipse.dim_view(v, 0.0)
 	var back := ship.self_modulate
 	h._ok("in totality your hull goes dark (%s), its own alpha kept, and comes back after (%s)" % [dark, back],
-		dark.r < 0.6 and dark.b > dark.r and is_equal_approx(dark.a, 0.75) and back == Color(1, 1, 1, 0.75))
+		dark.r < 0.35 and dark.b > dark.r and is_equal_approx(dark.a, 0.75) and back == Color(1, 1, 1, 0.75))
 	ship.self_modulate = Color(2.4, 2.4, 2.4, 1.0)
 	LocalEclipse.dim_view(v, 1.0)
 	h._ok("a hit's white flash is left alone", ship.self_modulate.r > 2.0)
