@@ -29,6 +29,7 @@ render_mode unshaded, blend_premul_alpha;
 // height; its visibility; the quad's half size in px).
 
 #include "res://shaders/local_dust_kit.gdshaderinc"
+#include "res://shaders/local_dust_takes.gdshaderinc"
 
 uniform int style = 0; // 0 simplified, 1 painted, 2 radiant
 // the light a mote gathers: its body's colour, and its core's (the star's)
@@ -66,16 +67,22 @@ void fragment() {
 	float vis = v_col.z;
 	float h = v_col.w;
 	// (the quad's half size, as `LocalDust._ext` made it)
-	vec2 ext = kind == 3 ? vec2(ceil(R) + 2.0, ceil(v_col.y) + 2.0) : vec2(h);
+	vec2 ext = kind == 3 || kind == 7 ? vec2(ceil(R) + 2.0, ceil(v_col.y) + 2.0) : vec2(h);
+	if (kind == 6) {
+		// (a chip: its pose in COLOR.w, its quad from its size and flash, as `LocalDustTakes.ext`)
+		ext = vec2(ceil(R) + (v_col.y > 0.0 ? 3.0 : 1.0));
+	}
 	// this pixel's whole offset from the mote's middle
 	vec2 d = floor(UV * (2.0 * ext + 1.0)) - ext;
 	ivec2 rel = ivec2(d) + ivec2(int(seed * 37.0), int(seed * 91.0));
 	float th = dust_bayer4(rel);
-	vec2 res = dust_pixel(kind, d, R, seed, to_star, inten, v_col.y, vis, th, style);
-	if (res.x <= 0.0) {
+	// (the takes' kinds, 5 and up, may also cover a little of what is behind: a chip's dark side)
+	vec3 res = kind >= 5 ? dust_take_pixel(kind, d, R, seed, to_star, inten, v_col.y, vis, h, th, rel, style)
+			: vec3(dust_pixel(kind, d, R, seed, to_star, inten, v_col.y, vis, th, style), 0.0);
+	if (res.x <= 0.0 && res.z <= 0.0) {
 		discard;
 	}
 	// its body's colour, its brightest steps toward the star's light
 	vec3 c = mix(glow, core_col, clamp(res.y, 0.0, 1.0));
-	COLOR = vec4(c * res.x, 0.0);
+	COLOR = vec4(c * res.x, res.z);
 }

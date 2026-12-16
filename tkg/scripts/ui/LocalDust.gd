@@ -63,6 +63,17 @@ var abrupt := 0
 ## this control's global position
 var boxes: Array[Rect2] = []
 static var off := false
+## the test switch `-- localdust=1|2|3` (`LocalDustTakes`); 0, today's, with none. Why: docs/why/LocalDustTakes.md
+static var _take := -1
+
+
+static func take() -> int:
+	if _take < 0:
+		_take = 0
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("localdust=") and a.substr(10).is_valid_int():
+				_take = clampi(int(a.substr(10)), 0, 3)
+	return _take
 
 
 func _init() -> void:
@@ -143,17 +154,19 @@ func _process(delta: float) -> void:
 			# (a far speck seen closer: a mote, with its fall of light)
 			kind = 0
 		# ITS GLINT: a slow turn catching the light, eased; held a step
-		var gl := 0.0
-		if float(m.gw) > 0.0:
-			gl = pow(maxf(0.0, sin(tt * float(m.gw) + float(m.gph))), 14.0)
+		var gl := _glint(m, kind, tt)
 		if absf(gl - float(m.gl_shown)) > HOLD_G or (gl == 0.0 and float(m.gl_shown) < HOLD_G):
 			m.gl_shown = gl
 		var ext := _ext(kind, R, float(m.aux) * ze, float(m.gl_shown))
-		var want := _allow(p, float(m.ry), g, ext, rects)
+		var near := _near_view(g, ext)
+		var want := _allow(p, float(m.ry), g, ext, rects if near else _NO_RECTS)
 		var v: float = m.vis
 		var nv := v + clampf(want - v, -FADE_OUT * dt, FADE_IN * dt)
 		step = maxf(step, absf(nv - v))
 		m.vis = nv
+		if not near:
+			m.v_shown = 0.0
+			continue
 		# Place is held until it moves a whole step, and two frames, or it reads as shimmer.
 		# Why: docs/why/LocalDust.md#local-dust
 		var sx: float = m.sx
@@ -191,13 +204,10 @@ func _process(delta: float) -> void:
 		var qx := (2.0 * ext.x + 1.0) / s_own
 		var qy := (2.0 * ext.y + 1.0) / s_own
 		var o := n * 16
+		# (slots 1, 2, 4 and 6, no turn and no shear, stay the 0 the resize filled them with)
 		_buf[o] = qx
-		_buf[o + 1] = 0.0
-		_buf[o + 2] = 0.0
 		_buf[o + 3] = lc.x
-		_buf[o + 4] = 0.0
 		_buf[o + 5] = qy
-		_buf[o + 6] = 0.0
 		_buf[o + 7] = lc.y
 		_buf[o + 8] = float(m.l_shown)
 		_buf[o + 9] = float(m.aux) * ze if kind == 3 else float(m.gl_shown)
@@ -207,6 +217,7 @@ func _process(delta: float) -> void:
 		_buf[o + 13] = float(kind)
 		_buf[o + 14] = float(m.seed)
 		_buf[o + 15] = ang
+		_take_fields(o, m, kind, tt, ze, ext.x)
 		n += 1
 		boxes.append(Rect2(c - ext - Vector2(0.5, 0.5) - origin, ext * 2.0 + Vector2.ONE))
 	worst_step = maxf(worst_step, step)
@@ -231,9 +242,29 @@ func _process(delta: float) -> void:
 		_mat.set_shader_parameter("view_px", Vector2(vp.get_visible_rect().size))
 
 
+## A mote's glint, 0..1: a take's from `LocalDustTakes`.
+func _glint(m: Dictionary, kind: int, tt: float) -> float:
+	if kind >= LocalDustTakes.GRAIN:
+		return LocalDustTakes.glint(m, tt)
+	if float(m.gw) > 0.0:
+		return pow(maxf(0.0, sin(tt * float(m.gw) + float(m.gph))), 14.0)
+	return 0.0
+
+
+## A take's mote's own two fields in the buffer (its flash or height, its pose or clock).
+func _take_fields(o: int, m: Dictionary, kind: int, tt: float, ze: float, ext_x: float) -> void:
+	if kind < LocalDustTakes.GRAIN:
+		return
+	var pk := LocalDustTakes.pack(m, kind, tt, ze, ext_x, int(m.mf) == _n)
+	_buf[o + 9] = pk.x
+	_buf[o + 11] = pk.y
+
+
 ## How far a mote's quad reaches from its middle, px: its radius and a pixel of
 ## fall (a glint's cross further), a filament its half length and height.
 static func _ext(kind: int, R: float, H: float, gl: float) -> Vector2:
+	if kind >= LocalDustTakes.GRAIN:
+		return LocalDustTakes.ext(kind, R, H, gl)
 	if kind == 3:
 		return Vector2(ceilf(R) + 2.0, ceilf(H) + 2.0)
 	var h := ceilf(R) + 2.0
@@ -243,7 +274,8 @@ static func _ext(kind: int, R: float, H: float, gl: float) -> Vector2:
 
 
 func _scatter_k() -> float:
-	return 1.8 if _style == 2 else 1.0
+	var k := 1.8 if _style == 2 else 1.0
+	return k if take() == 0 else k * LocalDustTakes.scatter(take())
 
 
 func _h(a: int, b: int) -> float:
@@ -258,8 +290,9 @@ func _seed_motes() -> void:
 	var low := DisplaySettings.graphics_low
 	var wind := 1.0 if _h(idx, 9) < 0.5 else -1.0
 	var k := 0
-	for li in LAYERS.size():
-		var L: Array = LAYERS[li]
+	var table: Array = LAYERS if take() == 0 else LocalDustTakes.layers(take())
+	for li in table.size():
+		var L: Array = table[li]
 		var cnt: int = L[1] if low else L[0]
 		for j in cnt:
 			k += 1
@@ -275,7 +308,7 @@ func _seed_motes() -> void:
 				aux = 8.0 + 9.0 * _h(hs, 3)
 				ry = aux + 2.0
 			var glint := _h(hs, 4) < float(L[13])
-			_motes.append({
+			var mo := {
 				"x": _h(hs, 5) * 2000.0, "y": _h(hs, 6), "z": z, "kind": kind, "r": r, "aux": aux, "ry": ry,
 				"inten": lerpf(L[7], L[8], _h(hs, 7)),
 				"vx": lerpf(L[9], L[10], _h(hs, 8)) * wind,
@@ -284,7 +317,10 @@ func _seed_motes() -> void:
 				"seed": _h(hs, 11),
 				"gw": (0.22 + 0.3 * _h(hs, 12)) if glint else 0.0, "gph": _h(hs, 13) * TAU,
 				"vis": 0.0, "sx": NAN, "sy": NAN, "l_shown": 0.0, "gl_shown": 0.0, "v_shown": 0.0, "a_shown": 0.0, "mf": -9,
-			})
+			}
+			if kind >= LocalDustTakes.GRAIN:
+				LocalDustTakes.extra(mo, kind, [_h(hs, 14), _h(hs, 15), _h(hs, 16), _h(hs, 17)])
+			_motes.append(mo)
 	_colours()
 
 
@@ -358,6 +394,18 @@ func _collect(n: Node, out: Array[Rect2]) -> void:
 		if c is Control and not (c is Container) and c.get_child_count() == 0 and (c as Control).size.x * (c as Control).size.y < 200000.0:
 			out.append(UiRect.of(c as Control))
 		_collect(c, out)
+
+
+## A take's mote far off the view's sides, out of reach of anything it keeps clear of, skips the search
+## and the drawing (its visibility still eases); today's always counts as near.
+const _NO_RECTS: Array[Rect2] = []
+
+
+func _near_view(g: Vector2, ext: Vector2) -> bool:
+	if take() == 0:
+		return true
+	var reach := KEEP + THIN + ext.x + 2.0
+	return g.x > -reach and g.x < get_viewport_rect().size.x + reach
 
 
 ## How visible a mote may be: 0 within KEEP of anything it must not cover, easing between.
