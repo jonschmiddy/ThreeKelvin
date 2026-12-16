@@ -14,7 +14,8 @@ He was shown takes behind developer switches and picked, Dec 14:
                  lives so coming back to the title draws the same one. He did
                  not pick `fixed` (the same spiral every launch).
   a run saved    take A, the constellation: thin lines join the systems flown,
-                 in flight order, and a white dot is where you are. He did not
+                 in flight order, and a white dot is where you are (the lines
+                 dotted since Dec 16: Dotted line). He did not
                  pick B (the stars alone) or C (A with the camera closer).
   A's jitter     take 3, soft blocks: "It is pixellated and fits." He did not
                  pick 1 (half steps) or 2 (glide).
@@ -67,32 +68,63 @@ The canvas's first block sits on the sky's block grid (`_vo`); the control
 draws the canvas again only when that or its size changes.
 ```
 
-## Pixel line takes
+## Dotted line
 
 ```text
 JON (Dec 16, on the finished title): "The motion is right and it's good. Just a
 visual thing. Could the line be more pixelated? It looks almost like vector art
-here."
+here." The soft blocks drew the line antialiased, a soft grey stroke. Three
+takes went behind `-- titleline=1|2|3`: 1 a hard 1 px line (as the star chart
+draws its trail), 2 a hard line on the sky's 2 px blocks, 3 dotted: one 2 px
+block, then two empty, along the line, counted from its start as the chart's
+`_dotted` counts its routes (alpha 0.6). He picked 3: "I love the dotted... but
+it jitters?" The soft line, takes 1 and 2 and the switch are gone; the dotted
+line is the title's in every style (nothing in it depends on the style).
 
-The soft blocks draw the line antialiased, so it is a soft grey stroke two
-blocks wide that fades as it moves. Three takes behind `-- titleline=1|2|3`;
-with no switch the line is today's. Each take draws the very same line (the same
-ends, the same gaps, the same clip at the wordmark and the menu, worked out by
-`marks()` at the same moment); only how its pixels are lit changes. The dots
-are untouched.
+THE CAUSE, measured on take 3's own frames (8 s at true speed, 30 fps, the
+harness's `dump` beside them; the marks put every lit dot pixel where it is,
+none lit that they did not put; tk-scratch/title-run/round3 has the tools):
+  middle run, 64 dots    a dot's point on its line moves 0.21 px a frame (0.30
+                         at most); its block stood still in 88% of frames and
+                         jumped a whole block (2 px, 2.8 diagonally) in 12%:
+                         3.6 jumps a second a dot, 233 a second over the line,
+                         each dot on its own frame.
+  long run, 146 dots     still 92%, jumped 8%: 2.3 a second a dot, 337 a second.
+  A dot also came or went at once at the far end of a line as its length on
+  screen changed: 9 in the 8 s (middle), 15 (long). No line was cut by the
+  wordmark or the menu in either, and the dots were counted from each line's
+  own start, so none was counted again from somewhere else: the jitter is the
+  dots holding their blocks and jumping, as A's dots did on Dec 14 (Soft blocks).
 
-  1 hard 1 px     the line on the game's own pixels (Bresenham, every pixel
-                  full or empty), at A's first colour (alpha 0.7): the star
-                  chart's trail is a hard 1 px line too. Drawn behind the
-                  canvas in a control of its own (`_hard`).
-  2 hard 2 px     the same on the sky's 2 px blocks, in the canvas, each block
-                  full or empty: the galaxy's own pixel size.
-  3 dotted blocks one 2 px block in every three along the line, counted from
-                  its start, as the chart's `_dotted` counts its routes.
+THE FIX is his soft blocks again (`dots`, `cells`):
+  each dot drawn where its point is: its one block shared out over the blocks
+    of the sky's grid it overlaps, by how much of it each holds, so it slides
+    across them by fading. Measured on the frames, middle / long: it moves
+    every frame (0.23 / 0.17 px on average, at most 0.45 / 0.41), never a
+    block, and its light is centred 0.04 / 0.07 px from its point on average
+    (take 3: 0.77 / 0.76 px).
+  shared by light, not by colour value (alpha x share^0.6, `LIGHT`): the screen
+    blends in sRGB, so shared by value a dot split over four blocks gave under
+    half its light (at its dimmest 44% of its brightest, the median dot), and
+    every dot pulsed as it crossed blocks, a jitter of its own. By light 88%
+    (middle) and 86% (long); take 3's held blocks 96% / 96%. No dot came or
+    went at once in either run.
+  each dot at 1 + 6k px from its line's start (the system's gap), so it rides
+    with the sky; a line's end or a cut fades a dot by how much of its 2 px is
+    left, and a line no longer than its two gaps fades its last dot out with it
+    (it used to stop at a pixel longer, and a piece of a cut line under a pixel
+    long was left out: either would drop a dot at once).
+At rest on a block a dot is take 3's block exactly. Between blocks it is
+softer: on the middle run the dot's biggest block holds a median 54% of it,
+three quarters or more in 13% of frames.
 
-A hard line steps a whole pixel (1) or block (2, 3) at a time where today's
-fades; the dots still fade. Each run of pixels is a width-1 quad edge to edge,
-all in one `draw_multiline`.
+WHY NOT DOTS FIXED IN THE GALAXY: a line's length on screen changes as the sky
+turns (the disc is tilted to 0.38, so a line runs from its whole length to 38%
+of it in half a turn, 2.5 minutes at the title's speed). Dots held at fixed
+places of the galaxy would close up as the line turns end on, under 2.3 px
+apart, and the dotted look would go. Held at fixed distances from the line's
+start, the farthest dot of the longest line slides against its far system by
+1.9 px a second at most, while the sky carries it 6.
 ```
 
 ## Cost
@@ -134,6 +166,8 @@ is the per-process scratch file, `TestRun.scratch`):
       a thirtieth a frame, so run it with --fixed-fps 30), or stills at three
       turns, or `cost`: the read of the save at the title's open, the marks'
       own work a frame, and the game view's GPU and wall time over 600 frames.
+      `dump` writes marks.json beside the frames: each frame's line pieces,
+      systems and the line's dots (`TitleRun.dots`), to measure the frames by.
 
 Windowed runs go through tools/dev/render.sh with --resolution 960x540.
 ```

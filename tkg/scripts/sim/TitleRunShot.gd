@@ -4,6 +4,8 @@ extends Node
 ## title over it, or time it. Why: docs/why/TitleRun.md#proof-harness
 
 var _args: Dictionary = {}
+## `dump`: the marks a frame, written beside the frames as marks.json.
+var _dump: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -121,7 +123,33 @@ func _one(save: String, out: String, roll := -1) -> void:
 		MapChart.clock_override = t0 + f / 30.0
 		await RenderingServer.frame_post_draw
 		_grab().save_png(out.path_join("f%04d.png" % f))
+		if _args.has("dump") and ls._run_marks != null:
+			_dump.append(_marks_row(ls._run_marks))
+	if not _dump.is_empty():
+		var fd := FileAccess.open(out.path_join("marks.json"), FileAccess.WRITE)
+		fd.store_string(JSON.stringify(_dump))
+		fd.close()
+		_dump = []
 	print("TITLERUN wrote %d frames to %s" % [n, out])
+
+
+## `dump`: what the marks are this frame, for the proof's measures: each line's pieces, the systems'
+## dots and the line's dots (`TitleRun.dots`: x, y, weight, id), the canvas's offset and where the
+## marks' control sits in the frame, all in px.
+func _marks_row(tr: TitleRun) -> Dictionary[String, Variant]:
+	var m := tr.marks(tr.keep_out())
+	var ln := []
+	for sp: PackedVector2Array in m.lines:
+		ln.append([sp[0].x, sp[0].y, sp[1].x, sp[1].y])
+	var st := []
+	for q: Vector2 in m.stars:
+		st.append([q.x, q.y])
+	var dd := []
+	for q: Vector4 in TitleRun.dots(m):
+		dd.append([q.x, q.y, q.z, q.w])
+	var row: Dictionary[String, Variant] = {"lines": ln, "stars": st, "dots": dd, "vo": [tr._vo.x, tr._vo.y],
+		"at": [tr.global_position.x, tr.global_position.y]}
+	return row
 
 
 func _grab() -> Image:
