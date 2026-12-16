@@ -211,7 +211,7 @@ func gun_pictures_canvas() -> Array[Array]:
 		if g == null or g.tex == null:
 			continue
 		var r := part_rect(m, s.slot, s.at, k)
-		out.append([Rect2((r.position - c0) / px, r.size / px), g.tex.get_image()])
+		out.append([Rect2((r.position - c0) / px, r.size / px), gun_picture(g, k).get_image()])
 	return out
 
 
@@ -376,6 +376,10 @@ func _swap_mark(r: Rect2, k: float) -> void:
 func part_rect(m: ModuleData, slot: ModuleData.Slot, at: Vector2,
 		k: float) -> Rect2:
 	var g := gun_for(m, slot)
+	if g != null and sharp(g, k):
+		# (the sharp picture is about twice the ship picture, so half the scale: the same size on screen)
+		var hk := k * 0.5
+		return Rect2((Vector2(roundf(at.x), roundf(at.y)) - g.hi_anchor * hk).round(), Vector2(g.hi.get_size()) * hk)
 	if g != null:
 		return Rect2((Vector2(roundf(at.x), roundf(at.y)) - g.anchor * k).round(), g.size() * k)
 	# Authored size, not packed: turning a part to fit the hold must not stand it on end.
@@ -404,10 +408,12 @@ func _fitted(m: ModuleData, slot: ModuleData.Slot, at: Vector2, k: float,
 
 	# The part alone, no plate (hover aside). Flip goes as arguments: the transform resets.
 	# Why: docs/why/MountPoints.md#fitted-part-drawing
+	# At an even scale of 2 or more, its storage picture (null otherwise). Why: docs/why/MountPoints.md#storage-pictures
+	var hi := ModuleIcon.hold_art(m, k)
 	if full:
-		ModuleIcon.draw_plate(self, m, r, f, m.flipped, k)
+		ModuleIcon.draw_plate(self, m, r, f, m.flipped, k, hi)
 	else:
-		ModuleIcon.draw_body(self, m, r, col, f, m.flipped, k)
+		ModuleIcon.draw_body(self, m, r, col, f, m.flipped, k, hi)
 
 	# No rarity bar on the hull: it read as a stripe through the part. Hover shows the plate.
 	# Why: docs/why/MountPoints.md#rarity-bar
@@ -425,11 +431,22 @@ func gun_for(m: ModuleData, slot: ModuleData.Slot) -> ShipGun:
 	return ShipGun.of(m.id, h.gun_sides[m.mount], h.manufacturer if m.manufacturer == &"" else &"")
 
 
+## Whether gun `g` is drawn from its sharp picture at scale `k`: one where it lands whole, an even
+## scale of 2 or more. Why: docs/why/ShipGun.md#sharp-guns
+static func sharp(g: ShipGun, k: float) -> bool:
+	return g.hi != null and k >= 2.0 and k == roundf(k) and int(k) % 2 == 0
+
+
+## The picture gun `g` is drawn from at scale `k`.
+static func gun_picture(g: ShipGun, k: float) -> Texture2D:
+	return g.hi if sharp(g, k) else g.tex
+
+
 ## A gun at full size; hovered, on its plate's ground and edge as the hold icon would be.
 func _gun(m: ModuleData, g: ShipGun, r: Rect2, k: float, full: bool) -> void:
 	if full:
 		draw_rect(r, ModuleData.rarity_colour(m.rarity).lerp(UITheme.VOID, ModuleIcon.GROUND), true)
-	draw_texture_rect(g.tex, r, false)
+	draw_texture_rect(gun_picture(g, k), r, false)
 	if full:
 		for q in ModuleIcon.plate_ink(m, r, k):
 			draw_rect(q[0], q[1], true)

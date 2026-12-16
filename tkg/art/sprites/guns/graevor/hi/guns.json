@@ -1,0 +1,50 @@
+{
+ "beam": {
+  "belly": {
+   "anchor": [
+    46,
+    0
+   ],
+   "file": "beam_belly.png"
+  },
+  "top": {
+   "anchor": [
+    46,
+    46
+   ],
+   "file": "beam_top.png"
+  }
+ },
+ "slug": {
+  "belly": {
+   "anchor": [
+    30,
+    0
+   ],
+   "file": "slug_belly.png"
+  },
+  "top": {
+   "anchor": [
+    30,
+    42
+   ],
+   "file": "slug_top.png"
+  }
+ },
+ "torch": {
+  "belly": {
+   "anchor": [
+    10,
+    0
+   ],
+   "file": "torch_belly.png"
+  },
+  "top": {
+   "anchor": [
+    10,
+    36
+   ],
+   "file": "torch_top.png"
+  }
+ }
+}
