@@ -41,6 +41,9 @@ const SHAFT_ROW := 47
 ## A post's bolted base (its plate and the housing the column stands in): its bottom rows, the same 18 in all
 ## three rooms' pictures. LAUNCH lowers the rest `ShipLift.SINK_ROWS` into it. Why: docs/why/ShipRoom.md#posts-sink-into-their-bases
 const POST_BASE := 18
+## Posts placed by hand, each post's middle in columns from the hull's left end: Orvaken's heavy and medium,
+## whose rule pair stood at their ends (Jon, Dec 15). Why: docs/why/ShipRoom.md#posts-by-hand
+const BY_HAND := {&"orvaken": {HullData.Weight.HEAVY: [62, 240], HullData.Weight.MEDIUM: [70, 178]}}
 
 var weight: HullData.Weight = HullData.Weight.MEDIUM
 var room: ShipRoom
@@ -148,7 +151,10 @@ func _stand_hull(hull: HullData, kit: Array[ModuleData]) -> void:
 	else:
 		var under := undersides(body, at.x, at.y, SOLID)
 		guns = belly_guns(body, at, under, pics)
-		_place_posts(under, room.tuck(), _hull_with_guns(body, at, pics))
+		var hand: Array[int] = []
+		for c: int in (BY_HAND.get(hull.manufacturer, {}) as Dictionary).get(weight, []):
+			hand.append(thing.position.x + c)
+		_place_posts(under, room.tuck(), _hull_with_guns(body, at, pics), hand)
 		stood = Stood.new()
 		stood.key = key
 		stood.guns.assign(guns)
@@ -314,7 +320,14 @@ static func _hull_with_guns(body: Image, at: Vector2i, pics: Array) -> Image:
 ## The two posts by the rule: the clear pair nearest the berth's old posts, both level. Where no
 ## level pair clears the belly guns, a post may stand behind one, seated on the hull's own underside
 ## (Jon, Dec 1: "the guns hang down"). Why: docs/why/ShipRoom.md#posts-clear-the-guns
-func _place_posts(under: PackedInt32Array, tuck: int, over: Image) -> void:
+func _place_posts(under: PackedInt32Array, tuck: int, over: Image, hand: Array[int] = []) -> void:
+	# (by hand where both seat on the hull; a post may stand behind a gun)
+	if hand.size() == 2 and seat_at(under, hand[0]) >= 0 and seat_at(under, hand[1]) >= 0:
+		behind_gun = not (_clear(hand[0]) and _clear(hand[1]))
+		post_top = mini(seat_at(under, hand[0]), seat_at(under, hand[1])) - tuck
+		post_x.assign([hand[0] - POST_HALF, hand[1] - POST_HALF])
+		_build_posts(over)
+		return
 	var c0 := room.centre(weight)
 	var half := int(ShipRoom.APART[weight]) / 2
 	var old := [c0 - half, c0 + half]

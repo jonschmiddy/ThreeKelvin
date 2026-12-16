@@ -95,6 +95,28 @@ bounds the picture is centred on, so no word set out here moves the ship
 or anything on it; inside the room as it really lands.
 ```
 
+## Balanced layout
+
+Jon, Dec 15, on the Nova's refit view: "the coolant line and hull plating modules sit right on top of each other.
+Having the hull plating positioned more on the bottom would be more balanced." Nearest-first put four of the
+Nova's five parts above the hull (HULL PLATING stacked over COOLANT LINE) and one below. After every part has
+its place, `_balance` counts the parts above and below the hull's middle row; while one side holds two more than
+the other, the system or utility on that side mounted nearest the other side moves to its nearest clear place
+there (`_spot_for` with a side, the same search and clearances), each part at most once. Guns never cross: a top
+gun drawn under the hull read wrong (the Pyrath light's Ember Lance went 94 px down).
+
+A part crosses only to a place at most `CROSS` (1.15) times as far out as where it was, by `_offsets`' own measure,
+or the next part is tried. Without it the Picker's RANGING SCOPE, beside the hull at mid height, jumped over the
+top and stacked on its COOLANT LINE, the fault Jon named. Measured on all 30 layouts that crossed with no bound:
+the mirror moves (a part pushed far out on one side by crowding, with room as close on the other) all came in at
+1.00 to 1.07; the bad ones at 1.30 to 2.04.
+
+Measured on every startable manufacturer's light, medium and heavy, launch kit at C, B, A and S and every mount
+full at C and S (126 layouts): 24 changed, every one to within one part of even; the other 102 are identical
+(six stay uneven, nothing on the fuller side having a place close enough across). At launch that is the Nova and
+the Pyrath medium (HULL PLATING below), the Orvaken light at C and B (SIGNAL BOARD above, beside the COOLANT
+LINE), and Rasken's and Heskard's lights (COOLANT LINE below).
+
 ## Exhaust lanes
 
 Above `func _exhaust_lanes(ink: Rect2, rs: Rect2) -> Array[Rect2]:`:

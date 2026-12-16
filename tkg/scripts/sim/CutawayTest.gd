@@ -32,6 +32,7 @@ func run(tree: SceneTree) -> void:
 		return _finish()
 	# `-- cutawaytest plumes`: the flames kept clear alone (10b2)
 	if "plumes" in OS.get_cmdline_user_args():
+		await _check_balance()
 		await _check_plumes()
 		return _finish()
 	# `-- cutawaytest perks`: the perk rows alone (10a0)
@@ -323,6 +324,7 @@ func run(tree: SceneTree) -> void:
 	# 10b. every empty mount's words, on every startable hull
 	await _check_empty_words()
 	# 10b2. no lifted part or its words on an engine's flame, every hull at S, every mount full
+	await _check_balance()
 	await _check_plumes()
 	# 10c. what a carried part can go on: every mount marked is a drop that lands
 	await _check_swap_marks()
@@ -1406,6 +1408,61 @@ func _check_plumes() -> void:
 			cut.queue_free()
 			host.queue_free()
 			await _tree.process_frame
+
+
+## As launched at C (Jon, Dec 15: on the Nova "the coolant line and hull plating modules sit right on top of each
+## other"): the Nova's HULL PLATING crosses below, and the Picker's SIGNAL BOARD above while its RANGING SCOPE,
+## whose place above is too far out, stays. Why: docs/why/CutawayView.md#balanced-layout
+func _check_balance() -> void:
+	for case in [[&"pyrath", HullData.Weight.HEAVY, {&"plating": "below", &"coolline": "above"}, [3, 2]],
+			[&"orvaken", HullData.Weight.LIGHT, {&"board": "above", &"scope": "below", &"plating": "below"}, [2, 3]]]:
+		seed_run(4242)
+		Run.start_new_run(case[0], int(case[1]))
+		Run.cargo.clear()
+		var host := Control.new()
+		host.size = Vector2(960, 459)
+		_tree.root.add_child(host)
+		var cut := CutawayView.open_over(host, null)
+		for i in 4:
+			await _tree.process_frame
+		var ud := _sides(cut)
+		var where := {}
+		var ink := Rect2(cut._ship.ink_rect())
+		ink.position.y -= float(cut._ship._bob_amp)
+		for slot in [ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
+			var pts := Run.hull.mounts_along(slot, Run.slots_for(slot))
+			for i in pts.size():
+				var m := Run.module_at(slot, i)
+				if m != null:
+					var r := cut._mounts.part_rect(m, slot, pts[i], 1.0)
+					r.position += cut._mounts.lift.get(MountPoints.spot_key(slot, i), Vector2.ZERO)
+					where[m.id] = "below" if r.get_center().y >= ink.get_center().y else "above"
+		var want: Dictionary = case[2]
+		var right := ud[0] == int(case[3][0]) and ud[1] == int(case[3][1])
+		for id: StringName in want:
+			right = right and where.get(id) == want[id]
+		_ok("%s %s as launched: %s, %d up and %d down (%s, %d up, %d down)" % [case[0], HullData.weight_name(case[1]), want,
+			case[3][0], case[3][1], where, ud[0], ud[1]], right)
+		cut.queue_free()
+		host.queue_free()
+		await _tree.process_frame
+
+
+## [above, below]: the fitted parts by the hull's middle row as laid out.
+func _sides(cut: CutawayView) -> Array[int]:
+	var out: Array[int] = [0, 0]
+	var ink := Rect2(cut._ship.ink_rect())
+	ink.position.y -= float(cut._ship._bob_amp)
+	for slot in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
+		var pts := Run.hull.mounts_along(slot, Run.slots_for(slot))
+		for i in pts.size():
+			var m := Run.module_at(slot, i)
+			if m == null:
+				continue
+			var r := cut._mounts.part_rect(m, slot, pts[i], 1.0)
+			r.position += cut._mounts.lift.get(MountPoints.spot_key(slot, i), Vector2.ZERO)
+			out[1 if r.get_center().y >= ink.get_center().y else 0] += 1
+	return out
 
 
 ## A part on every mount: first as `CutawayShot fit=full` fits it (the picture Jon saw), then any gap filled.

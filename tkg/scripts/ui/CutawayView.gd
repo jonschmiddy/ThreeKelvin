@@ -373,42 +373,39 @@ func _layout(kk: int, room: Rect2) -> Rect2:
 	# the biggest parts first: they have the fewest places to go
 	parts.sort_custom(func(a: Array, c: Array) -> bool:
 		return _mounts.part_rect(a[3], a[0], a[2], 1.0).get_area() > _mounts.part_rect(c[3], c[0], c[2], 1.0).get_area())
+	var laid: Array[Laid] = []
 	for p in parts:
 		var slot: ModuleData.Slot = p[0]
 		var pt: Vector2 = p[2]
 		var m: ModuleData = p[3]
 		var key := MountPoints.spot_key(slot, int(p[1]))
 		var b := _mounts.part_rect(m, slot, pt, 1.0)
-		var tw := f.get_string_size(m.name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
-		var order: Array[String] = []
-		order.append_array(["L", "R"] if pt.x > ink.get_center().x else ["R", "L"])
-		order.append_array(["T", "B"])
-		var found := false
-		for o in offs:
-			var pr := Rect2(b.position + o, b.size)
-			if not free.call(pr, 2.0):
-				continue
-			for sd in order:
-				var tag := _sprite_box(MountPoints.tag_box(_px(pr, kk), sd, tw), kk)
-				if not tag.intersects(pr) and free.call(tag, 1.0):
-					lift[key] = o
-					sides[key] = sd
-					placed.append(pr)
-					placed.append(tag)
-					bounds = bounds.merge(pr).merge(tag)
-					found = true
-					break
-			if found:
-				break
-		if not found:
+		var lp := Laid.new()
+		lp.key = key
+		lp.gun = slot == ModuleData.Slot.WEAPON
+		lp.pt = pt
+		lp.b = b
+		lp.tw = f.get_string_size(m.name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
+		lp.order.append_array(["L", "R"] if pt.x > ink.get_center().x else ["R", "L"])
+		lp.order.append_array(["T", "B"])
+		if _spot_for(lp, kk, offs, free):
+			placed.append_array([lp.pr, lp.tag])
+			laid.append(lp)
+		else:
 			# nowhere inside this room: straight up off the hull, and say so
 			_layout_ok = false
 			var o := Vector2(0, (ink.position.y - 5.0) - b.end.y)
 			lift[key] = o
-			sides[key] = order[0]
+			sides[key] = lp.order[0]
 			var pr := Rect2(b.position + o, b.size)
 			placed.append(pr)
 			bounds = bounds.merge(pr)
+	# two more parts on one side of the hull than the other: one crosses, if it lands about as close (Jon, Dec 15)
+	_balance(laid, ink.get_center().y, kk, offs, free, placed)
+	for lp in laid:
+		lift[lp.key] = lp.o
+		sides[lp.key] = lp.side
+		bounds = bounds.merge(lp.pr).merge(lp.tag)
 	# THE EMPTY MOUNTS' WORDS, near the ring, off the hull and everything placed
 	# (an "EMPTY WEAPON" laid over the hull plating read as part of it)
 	var missed: Array = []
@@ -548,6 +545,80 @@ func _exhaust_lanes(ink: Rect2, rs: Rect2) -> Array[Rect2]:
 		else:
 			out.append(Rect2(b.position.x, b.position.y, maxf(rs.end.x, b.end.x) - b.position.x, b.size.y))
 	return out
+
+
+## One part as `_layout` lays it: its box on the hull, its tag's width and sides to try, and where it went.
+class Laid:
+	var key := ""
+	var gun := false
+	var pt := Vector2.ZERO
+	var b := Rect2()
+	var tw := 0.0
+	var order: Array[String] = []
+	var o := Vector2.ZERO
+	var side := ""
+	var pr := Rect2()
+	var tag := Rect2()
+
+
+## `e`'s nearest clear place with room for its tag, kept above the hull's middle row `cy` when `half` is
+## -1 and below it when 1, and no farther out than `reach` (as `_offsets` measures); false, with `e`
+## unchanged, when there is none.
+func _spot_for(e: Laid, kk: int, offs: Array[Vector2], free: Callable, half := 0, cy := 0.0, reach := INF) -> bool:
+	for o in offs:
+		if Vector2(o.x * 1.3, o.y).length() > reach:
+			return false
+		var pr := Rect2(e.b.position + o, e.b.size)
+		if half != 0 and (pr.get_center().y < cy) != (half < 0):
+			continue
+		if not free.call(pr, 2.0):
+			continue
+		for sd in e.order:
+			var tag := _sprite_box(MountPoints.tag_box(_px(pr, kk), sd, e.tw), kk)
+			if not tag.intersects(pr) and free.call(tag, 1.0):
+				e.o = o
+				e.side = sd
+				e.pr = pr
+				e.tag = tag
+				return true
+	return false
+
+
+## A part crosses to the hull's other side only to a place this much farther out at most (`_balance`).
+const CROSS := 1.15
+
+
+## While one side of the hull holds two more parts than the other, its system or utility mounted nearest the
+## other side moves to its nearest clear place there, if that is no more than `CROSS` farther out (Jon, Dec 15).
+## Why: docs/why/CutawayView.md#balanced-layout
+func _balance(laid: Array[Laid], cy: float, kk: int, offs: Array[Vector2], free: Callable, placed: Array[Rect2]) -> void:
+	var tried := {}
+	while true:
+		var up: Array[Laid] = []
+		var down: Array[Laid] = []
+		for e in laid:
+			if e.pr.get_center().y < cy:
+				up.append(e)
+			else:
+				down.append(e)
+		if absi(up.size() - down.size()) < 2:
+			return
+		var to := 1 if up.size() > down.size() else -1
+		var heavy := up if to == 1 else down
+		heavy.sort_custom(func(a: Laid, c: Laid) -> bool: return a.pt.y * to > c.pt.y * to)
+		var moved := false
+		for e in heavy:
+			if e.gun or tried.has(e.key):
+				continue
+			tried[e.key] = true
+			placed.erase(e.pr)
+			placed.erase(e.tag)
+			moved = _spot_for(e, kk, offs, free, to, cy, Vector2(e.o.x * 1.3, e.o.y).length() * CROSS)
+			placed.append_array([e.pr, e.tag])
+			if moved:
+				break
+		if not moved:
+			return
 
 
 ## Offsets sorted nearest first, sideways at 1.3x, and kept since layout runs on every change.
