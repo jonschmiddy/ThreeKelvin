@@ -946,6 +946,7 @@ func _check_deck() -> void:
 		_ok("%s: pointed away, unlit" % wname, not st.lit())
 		await _deck_popup(cut, host, wname, want, junk[0])
 		await _deck_fly(cut, wname, want)
+		await _deck_off(cut, wname, want)
 		cut.queue_free()
 		host.queue_free()
 		await _settle()
@@ -1081,6 +1082,48 @@ func _deck_fly(cut: CutawayView, wname: String, want: int) -> void:
 	await cut._on_mount_drop({module = part, origin = &"hull"}, slot, at)
 	await _settle()
 	_ok("%s: a part lifted and put back where it was plays nothing" % wname, not fly.busy() and Run.installed.has(part))
+	CutawayView.fixed_step = 0.0
+
+
+## The take-off mock (`-- deckoff=1|2`): 1 plays fitting backwards, unlit, into the part in the hold; 2 flies no card,
+## sinks the stack, says "-N CARDS" and ticks the line down. Both end with the count right; fitting is untouched.
+func _deck_off(cut: CutawayView, wname: String, want: int) -> void:
+	var part: ModuleData = null
+	for m: ModuleData in Run.installed:
+		if m.grant_count() > 0:
+			part = m
+			break
+	var slot := part.slot
+	var at := part.mount
+	var fly := cut._deck_fly
+	var k := part.grant_count()
+	var less := want - k
+	CutawayView.fixed_step = 1.0 / 60.0
+	for take in [DeckFly.OFF_BACK, DeckFly.OFF_QUIET]:
+		DeckFly.off = take
+		cut._on_lift(part)
+		await cut._on_hold_drop({module = part, origin = &"hull"}, _free_cell(part))
+		await _settle()
+		var air := _flying(fly)
+		var sank := fly.sunk()
+		var popped := fly._fx != null and not fly._fx._pops.is_empty()
+		if take == DeckFly.OFF_BACK:
+			_ok("%s, take-off 1: its %d cards out of the stack, not red, headed back into the part in the hold" % [wname, k],
+				fly.busy() and air.size() == k and _all_lit(fly, DeckFly.BACK_LIT) and sank == 0.0)
+		else:
+			_ok("%s, take-off 2: no card flies, the stack sinks %.0f px, \"-%d CARDS\" pops off it" % [wname, sank, k],
+				fly.busy() and air.is_empty() and sank > 0.0 and popped
+				and fly._fx._pops[-1].text == "-%d CARDS" % k)
+		var frames := await _fly_frames(fly)
+		_ok("%s, take-off %d: done in %d frames (%.2f s), the stack and the line at %d, the stack back at rest" % [wname, take,
+			frames, DeckFly.length(0, k), less], not fly.busy() and st_n(cut) == less and cut._deck_stack.sink == 0.0
+			and cut._mount_line.text.contains("\n%d CARDS\n" % less) and absi(frames - roundi(DeckFly.length(0, k) * 60.0)) <= 3)
+		await cut._on_mount_drop({module = part, origin = &"cargo"}, slot, at)
+		await _settle()
+		_ok("%s, take-off %d: fitting again still fans its cards in lit" % [wname, take], fly.busy()
+			and _flying(fly).size() == k and _all_lit(fly, DeckFly.LIT_IN))
+		await _fly_frames(fly)
+	DeckFly.off = DeckFly.OFF_TODAY
 	CutawayView.fixed_step = 0.0
 
 

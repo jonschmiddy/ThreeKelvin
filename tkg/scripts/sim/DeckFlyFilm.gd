@@ -1,8 +1,9 @@
 extends Node
 
 ## The deck in the refit view and the shipyard filmed with a drawn pointer, for Before | After films (Jon, Dec 16):
-## `what=fit` a part fitted from the hold and taken off again; `what=deck` the refit view's stack pointed at and
-## clicked; `what=yard` the shipyard's. `measure=1` (no movie) prints frame costs at rest and while cards fly.
+## `what=fit` a part fitted from the hold and taken off again; `what=swap` a part from the hold dropped on a fitted
+## one (one out, one in); `what=deck` the refit view's stack pointed at and clicked; `what=yard` the shipyard's.
+## `-- deckoff=1|2` picks the take-off (`DeckFly.off_take`). `measure=1` (no movie) prints frame costs at rest and while cards fly.
 ## Uses only what main has too, so the same file films today's game. Why: docs/why/DeckFly.md#the-films
 
 var _ptr := Vector2(480, 300)
@@ -52,6 +53,8 @@ func _run() -> void:
 	match Harness.arg("what", "fit"):
 		"fit":
 			await _fit()
+		"swap":
+			await _swap()
 		"deck":
 			await _deck()
 		"yard":
@@ -158,12 +161,18 @@ func _start(default_mk: String, default_w: String) -> void:
 
 # ------------------------------------------------------------------ a part fitted and taken off
 
-func _fit() -> void:
-	_start("graevor", "medium")
+## The ship's last weapon with two cards or more.
+func _weapon() -> ModuleData:
 	var m: ModuleData = null
 	for im: ModuleData in Run.installed:
 		if im.slot == ModuleData.Slot.WEAPON and im.resolved_cards().size() >= 2:
 			m = im
+	return m
+
+
+func _fit() -> void:
+	_start("graevor", "medium")
+	var m := _weapon()
 	var slot := m.slot
 	var index := m.mount
 	var cut := await _open_refit(m)
@@ -196,6 +205,40 @@ func _fit() -> void:
 	await _wait(1.1)
 	_report("taking off, cards flying", _cost_end(off))
 	await _wait(1.9)
+
+
+## Another weapon of two cards or more put in the hold, then dropped on the fitted one: its cards go, the new ones come.
+func _swap() -> void:
+	_start("graevor", "medium")
+	var m := _weapon()
+	var other: ModuleData = null
+	for id: StringName in DB.modules:
+		var c := DB.modules[id] as ModuleData
+		if c.slot != m.slot or c.id == m.id or c.starter_only or c.resolved_cards().size() < 2:
+			continue
+		var d := c.duplicate(true) as ModuleData
+		if not Run.stow(d):
+			continue
+		if Run.refit_allowed(d, m.slot, m.mount):
+			other = d
+			break
+		Run.take_from_hold(d)
+	if other == null:
+		print("deckflyfilm: no part to swap in")
+		return
+	var cut := await _open_refit()
+	if cut == null:
+		print("deckflyfilm: the refit view would not open")
+		return
+	print("deckflyfilm: swapping %s (%d cards) for %s (%d cards), from frame %d" % [m.name, m.resolved_cards().size(),
+		other.name, other.resolved_cards().size(), Engine.get_frames_drawn()])
+	await _glide(_hold_icon(cut, other), 0.6)
+	await _wait(0.8)
+	var sky := cut.get_global_rect().position + Vector2(cut.size.x * 0.62, cut.size.y - 40.0)
+	await _glide(sky.round(), 0.5)
+	await _wait(0.4)
+	cut._on_mount_drop({"module": other, "origin": &"hold"}, m.slot, m.mount)
+	await _wait(3.2)
 
 
 func _hold_icon(cut: CutawayView, m: ModuleData) -> Vector2:

@@ -1086,6 +1086,7 @@ func _build_deck_block(hc: VBoxContainer) -> void:
 	_mount_line = UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
 	_mount_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_mount_line)
+	_deck_fly.line = _mount_line
 
 
 ## Air over the deck block, and between its stack and its lines.
