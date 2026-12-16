@@ -1,0 +1,1 @@
+- **Changed** — at full zoom, ship guns are drawn sharp from bigger pictures, and fitted parts use their storage pictures.

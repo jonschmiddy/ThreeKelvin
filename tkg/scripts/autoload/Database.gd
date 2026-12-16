@@ -1494,10 +1494,10 @@ const HULL_MOUNTS := {
 		utility = [Vector2(294, 47), Vector2(265, 23), Vector2(247, 21)],
 	},
 	"orvaken/hull_heavy_zero": {
-		weapon = [Vector2(227, 130), Vector2(300, 50), Vector2(91, 44), Vector2(161, 127), Vector2(342, -60)],
+		weapon = [Vector2(177, 130), Vector2(240, 50), Vector2(85, 44), Vector2(120, 127), Vector2(282, -60)],
 		guns = [&"belly", &"top", &"top", &"belly", &"belly"],
-		system = [Vector2(91, 77), Vector2(162, 83), Vector2(269, 85)],
-		utility = [Vector2(205, 27), Vector2(324, 83)],
+		system = [Vector2(85, 77), Vector2(120, 83), Vector2(219, 85)],
+		utility = [Vector2(155, 27), Vector2(264, 83)],
 	},
 }
 
@@ -1683,9 +1683,9 @@ const HULL_LINES := {
 		flank = [Vector2(75, 58), Vector2(105, 59), Vector2(134, 59), Vector2(164, 59), Vector2(194, 59), Vector2(223, 59), Vector2(253, 59), Vector2(282, 59), Vector2(312, 62)],
 	},
 	"orvaken/hull_heavy_zero": {
-		dorsal = [Vector2(29, 47), Vector2(74, 47), Vector2(118, 47), Vector2(163, 47), Vector2(208, 47), Vector2(253, 47), Vector2(298, 47), Vector2(342, 63), Vector2(387, 50)],
-		ventral = [Vector2(29, 114), Vector2(74, 121), Vector2(118, 120), Vector2(163, 121), Vector2(208, 121), Vector2(253, 121), Vector2(298, 121), Vector2(342, 118), Vector2(387, 109)],
-		flank = [Vector2(29, 80), Vector2(74, 84), Vector2(118, 83), Vector2(163, 84), Vector2(208, 84), Vector2(253, 84), Vector2(298, 84), Vector2(342, 90), Vector2(387, 79)],
+		dorsal = [Vector2(29, 49), Vector2(66, 49), Vector2(104, 49), Vector2(141, 49), Vector2(178, 49), Vector2(215, 49), Vector2(252, 49), Vector2(290, 67), Vector2(327, 50)],
+		ventral = [Vector2(29, 114), Vector2(66, 118), Vector2(104, 120), Vector2(141, 121), Vector2(178, 121), Vector2(215, 121), Vector2(252, 120), Vector2(290, 121), Vector2(327, 109)],
+		flank = [Vector2(29, 81), Vector2(66, 83), Vector2(104, 84), Vector2(141, 85), Vector2(178, 85), Vector2(215, 85), Vector2(252, 84), Vector2(290, 94), Vector2(327, 79)],
 	},
 	"orvaken/hull_light_zero": {
 		dorsal = [Vector2(85, 44), Vector2(96, 9), Vector2(108, 7), Vector2(120, 5), Vector2(131, 5), Vector2(142, 5), Vector2(154, 5), Vector2(166, 5), Vector2(177, 8)],

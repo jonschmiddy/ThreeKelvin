@@ -9,6 +9,8 @@ writes, per manufacturer with a recipe here:
 `ship_guns.py` runs this after every install, so a reinstalled plain gun takes its manufacturer
 copies with it. The gun stays unbranded in play; only its picture on that manufacturer's hull changes.
 Why: docs/why/ShipGun.md#manufacturer-drawn-yard-guns
+`manufacturer_gun_hi` is the same recipe on the sharp pictures, each detail k times as big; `ship_guns_hi.py`
+writes those copies to art/sprites/guns/<manufacturer>/hi/. Why: docs/why/ShipGun.md#sharp-guns
 
 The recipe, 0 generations: every pixel to the manufacturer's ramp at its own brightness, the
 outline to the manufacturer's ink (a lit emitter to the furnace ramp on Pyrath), then the manufacturer's
@@ -234,6 +236,131 @@ def manufacturer_gun(im, gid, side, manufacturer):
     _bx0, _bx1, by0, by1 = g["barrel"]
     win = tuple(sorted((fy(by0), fy(by1))))
     DETAIL[manufacturer](p, h, g, fy, win)
+    return out
+
+
+# --- the sharp copies (`ship_guns_hi.py`) -------------------------------------------------------------
+# The same recipe on a picture k times the ship picture: the same colours, each detail in the same place
+# and k times as big, its edges 1 px as the big drawings' outlines are. Why: docs/why/ShipGun.md#sharp-guns
+
+
+def span(v, k, n=1):
+    """The big picture's columns (or rows) of ship pixels v .. v+n-1."""
+    return range(v * k, (v + n) * k)
+
+
+def dome_rivet(p, x, y, ramp, shadow):
+    """A 2x2 domed head lit from the top left, its shadow under it."""
+    for (dx, dy), c in (((0, 0), ramp[0]), ((1, 0), ramp[1]), ((0, 1), ramp[1]), ((1, 1), ramp[3])):
+        if solid(p[x + dx, y + dy]):
+            p[x + dx, y + dy] = c
+    for dx in (0, 1):
+        if solid(p[x + dx, y + 2]):
+            p[x + dx, y + 2] = shadow
+
+
+def graevor_detail_hi(p, h, g, fy, win, k):
+    """Graevor's collar, rivets and hazard stencil, k times as big."""
+    for x in span(g["collar"], k, 2):
+        band(p, h, x, win, STEEL, INK["graevor"], k)
+    rx0, rx1, ry = g["rivets"]
+    y = min(fy(yy) for yy in span(ry, k))
+    for x in range(rx0 * k, rx1 * k + 1, 3 * k):
+        if all(solid(p[x + dx, y + dy]) for dx in (0, 1) for dy in (0, 1, 2)):
+            dome_rivet(p, x, y, STEEL, hexc("#1f1f2e"))
+    hx, hy, hw, hh = g["hazard"]
+    for j, y in enumerate(sorted(fy(yy) for yy in span(hy, k, hh))):
+        for x in span(hx, k, hw):
+            if solid(p[x, y]):
+                p[x, y] = HAZARD if ((x - j) // (2 * k)) % 2 == 0 else hexc("#2e333a")
+
+
+def pyrath_vent_hi(p, h, g, fy, k):
+    """Pyrath's vent k times as big: the glow falls off over two columns either side."""
+    xs, ya, yb = g["vent"]
+    ys = sorted(fy(yy) for yy in list(span(ya, k)) + list(span(yb, k)))
+    ya, yb = ys[0], ys[-1]
+    slit = {x for s in xs for x in span(s, k)}
+    glow = []
+    for x in sorted(slit):
+        for y in range(ya, yb + 1):
+            p[x, y] = FURNACE[3] if ya + k <= y <= yb - k else FURNACE[2]
+        for y in (ya - 1, yb + 1):
+            if 0 <= y < h and p[x, y][3]:
+                p[x, y] = hexc("#1a0802")
+        for nx, kk in ((x - 1, 0.55), (x + 1, 0.55), (x - 2, 0.3), (x + 2, 0.3)):
+            if nx not in slit:
+                glow += [(nx, y, kk) for y in range(ya, yb + 1)]
+    for x, y, kk in glow:
+        c = p[x, y]
+        if solid(c) and c not in (FURNACE[2], FURNACE[3]):
+            w = kk if ya + k <= y <= yb - k else kk * 0.55
+            p[x, y] = tuple(round(c[i] + (FURNACE[1][i] - c[i]) * w) for i in range(3)) + (255,)
+
+
+def pyrath_detail_hi(p, h, g, fy, win, k):
+    """Pyrath's bands, soot, vent and lens, k times as big."""
+    for b in g["bands"]:
+        for x in span(b, k):
+            band(p, h, x, win, BRASS, INK["pyrath"], k)
+    sx0, sx1 = g["soot"]
+    mid = (sx0 + sx1 + 1) * k // 2
+    for x in range(sx0 * k, (sx1 + 1) * k):
+        for y in range(h):
+            c = p[x, y]
+            if not solid(c) or is_emitter(c):
+                continue
+            if (x + y) % 2 == 0 if x >= mid else (x + y) % 4 == 0:
+                p[x, y] = tuple(max(0, int(v * 0.55)) for v in c[:3]) + (255,)
+    pyrath_vent_hi(p, h, g, fy, k)
+    if g["muzzle"] is not None:
+        for x in span(g["muzzle"], k):
+            e = extents(p, h, x, *win)
+            if e:
+                for y in range(e[0] + 1, e[1]):
+                    p[x, y] = FURNACE[3] if e[0] + k < y < e[1] - k else FURNACE[2]
+
+
+def orvaken_detail_hi(p, h, g, fy, win, k):
+    """Orvaken's rust patch, its weld bead and the red band, k times as big; domed rivets in the corners."""
+    px, py, pw, ph = g["patch"]
+    ys = sorted(fy(yy) for yy in span(py, k, ph))
+    y0, y1 = ys[0], ys[-1]
+    x0, x1 = px * k, (px + pw) * k - 1
+    cells = [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if p[x, y][3]]
+    for x, y in cells:
+        c = p[x, y]
+        if y == y0:
+            p[x, y] = RUST[-1]
+        elif y == y1 or x == x0:
+            p[x, y] = INK["orvaken"]
+        else:
+            p[x, y] = ramp_at(RUST, luma(c) * 0.7 + 55)
+    lite = [hexc("#e1ddcb"), hexc("#aca594"), hexc("#aca594"), hexc("#5e5c5a")]
+    for x, y in ((x0 + 2, y0 + 2), (x1 - 4, y0 + 2), (x0 + 2, y1 - 4), (x1 - 4, y1 - 4)):
+        if all((x + dx, y + dy) in cells for dx in (0, 1) for dy in (0, 1, 2)):
+            dome_rivet(p, x, y, lite, INK["orvaken"])
+    for xs in range(x1 - k + 1, x1 + 1):
+        for i, y in enumerate(range(y0, y1 + 1)):
+            if solid(p[xs, y]):
+                p[xs, y] = WELD[2] if 0 < i < y1 - y0 and (i // k) % 2 else WELD[1]
+    for x in span(g["red"], k, 2):
+        band(p, h, x, win, FADED_RED, INK["orvaken"], k)
+
+
+DETAIL_HI = {"graevor": graevor_detail_hi, "pyrath": pyrath_detail_hi, "orvaken": orvaken_detail_hi}
+
+
+def manufacturer_gun_hi(im, gid, side, manufacturer, k=2):
+    """`manufacturer_gun` for the plain gun's sharp picture `im`, on a canvas k times its ship picture's."""
+    out = remap(im, manufacturer)
+    p = out.load()
+    h = out.height
+    g = GEO[gid]
+    fy = (lambda y: y) if side == "top" else (lambda y: h - 1 - y)
+    _bx0, _bx1, by0, by1 = g["barrel"]
+    win = tuple(sorted((fy(by0 * k), fy(by1 * k + k - 1))))
+    DETAIL_HI[manufacturer](p, h, g, fy, win, k)
     return out
 
 

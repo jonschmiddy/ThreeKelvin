@@ -500,3 +500,18 @@ utility mount still pings while a part that fits it is carried: that ring is the
 drop target, not a picture of a part. A card pointed at in a fight lights its part
 on the hull only when the part is a gun.
 ```
+
+## Storage pictures
+
+Inside `_fitted()`, above `var hi := ModuleIcon.hold_art(m, k)`:
+
+```text
+At an even scale of 2 or more a fitted part is drawn from its 40 px storage picture
+(`ModuleIcon.hold_art`) at half the scale, the same size on screen, instead of its 20 px
+sprite doubled. Jon approved it on Dec 15 with the sharp guns
+(docs/why/ShipGun.md#sharp-guns): in the refit view, where your ship is at 2x, the 20 px
+sprites looked blocky beside the storage pictures in the panel. Only the cutaway shows a
+part that is not a gun on the hull (`shows`), so that is where this shows; a gun with no
+on-ship picture is drawn the same way. `hold_art` is null at 1x, 3x and the half sheet,
+so every other view is unchanged.
+```

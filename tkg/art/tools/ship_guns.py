@@ -11,6 +11,8 @@ Writes tkg/art/sprites/guns/:
                      side flipped and relit by relight.py (lit from above)
     guns.json        {id: {side: {file, anchor}}}, read by ShipGun.gd
     <manufacturer>/         the unbranded guns in that manufacturer's colours, by manufacturer_guns.py
+Run `ship_guns_hi.py` after it: the sharp pictures in hi/ and <manufacturer>/hi/ are cut to these
+canvases. The cleanup below removes only pictures, never a folder, so hi/ is left alone.
 
 Every gun is shrunk to SCALE of its drawn size first (Jon, Nov 17: "too big"),
 the way the hold icons are: an area shrink on premultiplied colour, hard alpha at

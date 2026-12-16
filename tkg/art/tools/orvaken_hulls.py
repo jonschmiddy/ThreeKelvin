@@ -3,13 +3,14 @@
     uv run --with pillow python -I tkg/art/tools/orvaken_hulls.py [SRC] [--no-copy]
     uv run --with pillow python -I tkg/art/tools/anchors.py --splice
 
-SRC is the folder of finals (default tk-scratch/makers/orvaken/final beside the repo):
-light_final.png (else L1_final.png), medium_final.png, heavy_final.png, facing right (final
-Nov 29). Re-run both after replacing any of them; the hand-set boxes below (glass, strips,
+SRC is the folder of finals (default tk-scratch/makers/probate/final beside the repo, Orvaken's
+old name): light_final.png (else L1_final.png), medium_final.png, heavy_final.png, facing right
+(final Nov 29). Re-run both after replacing any of them; the hand-set boxes below (glass, strips,
 nozzles, mounts) are the only things tied to where the parts are drawn.
 
-1. copies each final to art/sprites/hulls/orvaken/hull_<weight>_zero.png, byte for byte, and
-   writes its half (every second pixel, as the other folders' halves are);
+1. copies each final to art/sprites/hulls/orvaken/hull_<weight>_zero.png, byte for byte (the
+   heavy with CUTS' columns taken out), and writes its half (every second pixel, as the other
+   folders' halves are);
 2. reads off the art what stays as drawn at every grade, the weld beads, the magnet's rim seam,
    the cockpit glass, the light's nozzle strips and the lights, as row runs [x, y, w, 1] in the
    hull's `lit.boxes` in art/hull_grade.json (HullGrade puts them back after every pass and
@@ -37,17 +38,22 @@ OUT = os.path.join(TKG, "art", "sprites", "hulls", "orvaken")
 PLACES = os.path.join(TKG, "art", "hull_grade.json")
 DB_GD = os.path.join(TKG, "scripts", "autoload", "Database.gd")
 PARTS_GD = os.path.join(TKG, "scripts", "data", "HullParts.gd")
-SRC = os.path.normpath(os.path.join(TKG, "..", "..", "tk-scratch", "makers", "orvaken", "final"))
+SRC = os.path.normpath(os.path.join(TKG, "..", "..", "tk-scratch", "makers", "probate", "final"))
 if not os.path.isdir(SRC):
     # a worktree sits one folder deeper (GitHub/tk-wt/<name>)
-    SRC = os.path.normpath(os.path.join(TKG, "..", "..", "..", "tk-scratch", "makers", "orvaken", "final"))
+    SRC = os.path.normpath(os.path.join(TKG, "..", "..", "..", "tk-scratch", "makers", "probate", "final"))
 
 FILES = {"light": ["light_final.png", "L1_final.png"], "medium": ["medium_final.png"],
          "heavy": ["heavy_final.png"]}
+# Columns taken out of a final as it is installed, (first, count) in the final's pixels: the heavy
+# cut to the Graevor heavy's 302 px of hull (Jon, Dec 15) so the refit view opens on it at 2x. Every
+# hand-set x below is in the installed picture's pixels, after the cut.
+# Why: docs/why/CutawayView.md#breaker-length
+CUTS = {"heavy": [(85, 14), (126, 12), (146, 24), (287, 10)]}
 
 # The mounts, in the order the grades open them (C first, then A's gun, then S's system).
 # Weapons are (column, side): the row comes off the art. Light 2 guns at S, medium 3, heavy 4,
-# one spare each; nothing on the heavy's front (the junction box and magnet past column 300). The
+# one spare each; nothing on the heavy's front (the junction box and magnet past column 240). The
 # heavy's and medium's first belly guns are at the nose, so their stands hold them amidships.
 # An int instead is the mount's row as set by hand on the mount editor (`apply_mounts.py`).
 # Systems and utilities are points inside the hull.
@@ -61,9 +67,9 @@ MOUNTS = {
         system=[(135, 39), (135, 75), (220, 61)],
         utility=[(294, 47), (265, 23), (247, 21)]),
     "heavy": dict(
-        weapon=[(227, "belly", 130), (300, "top", 50), (91, "top", 44), (161, "belly", 127), (342, "belly", -60)],
-        system=[(91, 77), (162, 83), (269, 85)],
-        utility=[(205, 27), (324, 83)]),
+        weapon=[(177, "belly", 130), (240, "top", 50), (85, "top", 44), (120, "belly", 127), (282, "belly", -60)],
+        system=[(85, 77), (120, 83), (219, 85)],
+        utility=[(155, 27), (264, 83)]),
 }
 
 
@@ -73,7 +79,7 @@ MOUNTS = {
 GLASS = {
     "light": [((163, 6, 20, 8), "grey")],
     "medium": [((0, 0, 324, 112), "teal")],
-    "heavy": [((220, 21, 26, 5), "dark")],
+    "heavy": [((170, 21, 26, 5), "dark")],
 }
 # the light's two lit strips on its nozzle (the lip and the collar ring), every pixel of them
 STRIPS = {"light": [(63, 49, 1, 33), (90, 49, 2, 33)]}
@@ -85,7 +91,7 @@ LIGHTS = {
     "light": [("led", (126, 60, 9, 12)), ("led", (151, 60, 9, 12)), ("lamp", (138, 79, 12, 6)),
               ("lamp", (164, 57, 7, 24))],
     "medium": [("lens", (173, 9, 9, 9)), ("lens", (182, 9, 10, 9))],
-    "heavy": [("panel", (317, 73, 14, 18)), ("lamp", (332, 57, 12, 14)), ("lamp", (332, 91, 12, 14))],
+    "heavy": [("panel", (257, 73, 14, 18)), ("lamp", (272, 57, 12, 14)), ("lamp", (272, 91, 12, 14))],
 }
 # The flight lights, as Graevor's hulls carry them (HullGrade's nav and markers; Jon, Nov 29: "some
 # ... flight lights?"): a white light at the nose, amber at the tail's top and bottom corners, the
@@ -96,12 +102,12 @@ NAV = {
                   markers=[[150, 4, "white", "hull"], [200, 20, "white", "hull"], [140, 88, "amber", "hull"]]),
     "medium": dict(nav=[[321, 64, "white"], [97, 30, "amber"], [97, 92, "amber"], [246, 14, "beacon"]],
                    markers=[[160, 10, "white", "hull"], [200, 90, "amber", "hull"], [247, 8, "white", "tip"]]),
-    "heavy": dict(nav=[[386, 75, "white"], [53, 44, "amber"], [50, 110, "amber"], [212, 11, "beacon"]],
-                  markers=[[180, 51, "white", "hull"], [296, 48, "white", "hull"], [220, 129, "amber", "hull"],
-                           [200, 7, "white", "tip"]]),
+    "heavy": dict(nav=[[326, 75, "white"], [53, 44, "amber"], [50, 110, "amber"], [162, 11, "beacon"]],
+                  markers=[[130, 51, "white", "hull"], [237, 48, "white", "hull"], [170, 129, "amber", "hull"],
+                           [150, 7, "white", "tip"]]),
 }
 # the heavy's magnet: a weld bead right of this column is its rim seam
-SEAM_FROM = {"heavy": 360}
+SEAM_FROM = {"heavy": 300}
 # Cables lying across plates, traced by their middle (the medium's loop over its three grey
 # plates): the dark pixels within CABLE_HALF rows of the line are `cables`, which HullScars'
 # plate finder sees through, so a plate under a cable is one plate, not two.
@@ -313,6 +319,15 @@ def weld_mask(im):
     return keep
 
 
+def cut_columns(im, cuts):
+    """The picture with each (first, count) run of columns taken out."""
+    keep = [x for x in range(im.width) if not any(a <= x < a + n for a, n in cuts)]
+    out = Image.new("RGBA", (len(keep), im.height))
+    for i, x in enumerate(keep):
+        out.paste(im.crop((x, 0, x + 1, im.height)), (i, 0))
+    return out
+
+
 def install(src, weight):
     for name in FILES[weight]:
         p = os.path.join(src, name)
@@ -320,6 +335,9 @@ def install(src, weight):
             dst = os.path.join(OUT, "hull_%s_zero.png" % weight)
             shutil.copyfile(p, dst)
             im = Image.open(dst).convert("RGBA")
+            if weight in CUTS:
+                im = cut_columns(im, CUTS[weight])
+                im.save(dst)
             half = Image.new("RGBA", (im.width // 2, im.height // 2))
             hp, fp = half.load(), im.load()
             for y in range(half.height):

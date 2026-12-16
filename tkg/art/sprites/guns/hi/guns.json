@@ -1,0 +1,370 @@
+{
+ "bailiff": {
+  "belly": {
+   "anchor": [
+    60,
+    0
+   ],
+   "file": "bailiff_belly.png"
+  },
+  "top": {
+   "anchor": [
+    60,
+    64
+   ],
+   "file": "bailiff_top.png"
+  }
+ },
+ "beam": {
+  "belly": {
+   "anchor": [
+    46,
+    0
+   ],
+   "file": "beam_belly.png"
+  },
+  "top": {
+   "anchor": [
+    46,
+    46
+   ],
+   "file": "beam_top.png"
+  }
+ },
+ "breaker": {
+  "belly": {
+   "anchor": [
+    66,
+    0
+   ],
+   "file": "breaker_belly.png"
+  },
+  "top": {
+   "anchor": [
+    66,
+    68
+   ],
+   "file": "breaker_top.png"
+  }
+ },
+ "breakertorch": {
+  "belly": {
+   "anchor": [
+    70,
+    0
+   ],
+   "file": "breakertorch_belly.png"
+  },
+  "top": {
+   "anchor": [
+    70,
+    61
+   ],
+   "file": "breakertorch_top.png"
+  }
+ },
+ "emberlance": {
+  "belly": {
+   "anchor": [
+    39,
+    0
+   ],
+   "file": "emberlance_belly.png"
+  },
+  "top": {
+   "anchor": [
+    39,
+    47
+   ],
+   "file": "emberlance_top.png"
+  }
+ },
+ "heliostat": {
+  "belly": {
+   "anchor": [
+    137,
+    0
+   ],
+   "file": "heliostat_belly.png"
+  },
+  "top": {
+   "anchor": [
+    137,
+    64
+   ],
+   "file": "heliostat_top.png"
+  }
+ },
+ "hopper": {
+  "belly": {
+   "anchor": [
+    66,
+    0
+   ],
+   "file": "hopper_belly.png"
+  },
+  "top": {
+   "anchor": [
+    66,
+    136
+   ],
+   "file": "hopper_top.png"
+  }
+ },
+ "keelsaw": {
+  "belly": {
+   "anchor": [
+    104,
+    0
+   ],
+   "file": "keelsaw_belly.png"
+  },
+  "top": {
+   "anchor": [
+    104,
+    78
+   ],
+   "file": "keelsaw_top.png"
+  }
+ },
+ "kh20": {
+  "belly": {
+   "anchor": [
+    32,
+    0
+   ],
+   "file": "kh20_belly.png"
+  },
+  "top": {
+   "anchor": [
+    32,
+    46
+   ],
+   "file": "kh20_top.png"
+  }
+ },
+ "kh40": {
+  "belly": {
+   "anchor": [
+    36,
+    0
+   ],
+   "file": "kh40_belly.png"
+  },
+  "top": {
+   "anchor": [
+    36,
+    56
+   ],
+   "file": "kh40_top.png"
+  }
+ },
+ "kh500": {
+  "belly": {
+   "anchor": [
+    30,
+    0
+   ],
+   "file": "kh500_belly.png"
+  },
+  "top": {
+   "anchor": [
+    30,
+    68
+   ],
+   "file": "kh500_top.png"
+  }
+ },
+ "kh88": {
+  "belly": {
+   "anchor": [
+    32,
+    0
+   ],
+   "file": "kh88_belly.png"
+  },
+  "top": {
+   "anchor": [
+    32,
+    46
+   ],
+   "file": "kh88_top.png"
+  }
+ },
+ "km4": {
+  "belly": {
+   "anchor": [
+    46,
+    0
+   ],
+   "file": "km4_belly.png"
+  },
+  "top": {
+   "anchor": [
+    46,
+    38
+   ],
+   "file": "km4_top.png"
+  }
+ },
+ "overpressure": {
+  "belly": {
+   "anchor": [
+    95,
+    0
+   ],
+   "file": "overpressure_belly.png"
+  },
+  "top": {
+   "anchor": [
+    95,
+    64
+   ],
+   "file": "overpressure_top.png"
+  }
+ },
+ "plasma": {
+  "belly": {
+   "anchor": [
+    46,
+    0
+   ],
+   "file": "plasma_belly.png"
+  },
+  "top": {
+   "anchor": [
+    46,
+    64
+   ],
+   "file": "plasma_top.png"
+  }
+ },
+ "pry": {
+  "belly": {
+   "anchor": [
+    40,
+    0
+   ],
+   "file": "pry_belly.png"
+  },
+  "top": {
+   "anchor": [
+    40,
+    68
+   ],
+   "file": "pry_top.png"
+  }
+ },
+ "ripper": {
+  "belly": {
+   "anchor": [
+    60,
+    0
+   ],
+   "file": "ripper_belly.png"
+  },
+  "top": {
+   "anchor": [
+    60,
+    122
+   ],
+   "file": "ripper_top.png"
+  }
+ },
+ "slug": {
+  "belly": {
+   "anchor": [
+    30,
+    0
+   ],
+   "file": "slug_belly.png"
+  },
+  "top": {
+   "anchor": [
+    30,
+    42
+   ],
+   "file": "slug_top.png"
+  }
+ },
+ "sparkthrower": {
+  "belly": {
+   "anchor": [
+    44,
+    0
+   ],
+   "file": "sparkthrower_belly.png"
+  },
+  "top": {
+   "anchor": [
+    44,
+    74
+   ],
+   "file": "sparkthrower_top.png"
+  }
+ },
+ "sunspot": {
+  "belly": {
+   "anchor": [
+    58,
+    0
+   ],
+   "file": "sunspot_belly.png"
+  },
+  "top": {
+   "anchor": [
+    58,
+    124
+   ],
+   "file": "sunspot_top.png"
+  }
+ },
+ "torch": {
+  "belly": {
+   "anchor": [
+    10,
+    0
+   ],
+   "file": "torch_belly.png"
+  },
+  "top": {
+   "anchor": [
+    10,
+    36
+   ],
+   "file": "torch_top.png"
+  }
+ },
+ "ventcan": {
+  "belly": {
+   "anchor": [
+    81,
+    0
+   ],
+   "file": "ventcan_belly.png"
+  },
+  "top": {
+   "anchor": [
+    81,
+    64
+   ],
+   "file": "ventcan_top.png"
+  }
+ },
+ "widow": {
+  "belly": {
+   "anchor": [
+    62,
+    0
+   ],
+   "file": "widow_belly.png"
+  },
+  "top": {
+   "anchor": [
+    62,
+    62
+   ],
+   "file": "widow_top.png"
+  }
+ }
+}

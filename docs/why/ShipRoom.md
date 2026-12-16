@@ -85,6 +85,21 @@ still draws). A tarp is measured the same way with no guns, on the tarps' shared
 (`tarps-share-their-posts`).
 Graevor's launch kit gives heavy 377/521 top 258, light 128/266 top 278, medium 696/783 top 284 (PORT.md's table).
 
+## posts-by-hand
+
+Jon, Dec 15, on the Orvaken room after the Breaker was cut to 302 px: "the stands need to be better placed on the
+heavy ship. The medium ship stands can also be more evenly distributed. The right one is too far to the right."
+The rule's flat-hull preference had stood the heavy at its very ends (382 under the engine block, 613 under the
+nose ring) and the medium's right post under its nose (880), 22 in from the end against the left post's 70.
+`YardStandSet.BY_HAND` sets each post's middle in columns from the hull's left end, for Orvaken's heavy
+(62 and 240: 392 and 570 in the room, 62 and 61 in from the ends, both clear of the belly gun) and medium (70
+and 178: 722 and 830, 70 in from each end; the right post stands behind the belly gun, as the Dec 1 ruling
+allows). The left post is where the rule had it, beside the welder's lift. Everything else is the rule's: the
+top is the higher seat less the tuck, the posts draw behind the hull and its guns, and a column where a post
+would not seat on the hull falls back to the rule. Every other hull, and both of Orvaken's in a tarp, stand
+by the rule as before; the light kept its posts. YardSeatTest holds the hand posts to the same checks as the
+rule's (seated, level within 15 rows, the lit lip on the hull, 80 % of the spread, behind a gun drawn behind it).
+
 ## tarps-share-their-posts
 
 Jon, Dec 10: "The ships under the tarps are exactly the same, so the stands should be exactly the same." Every
@@ -131,7 +146,7 @@ wave and its fixed rod are gone.
 
 Jon, Nov 29, on Orvaken's set: "I think the heavy might be too big for the ship selection room? They
 also not on the stands correctly." The berths (`CENTRE`, PORT.md) were laid out for Graevor's and
-Pyrath's heavies, about 300 px of pixels; Orvaken's heavy runs 362 with its magnet out front, so
+Pyrath's heavies, about 300 px of pixels; Orvaken's heavy ran 362 with its magnet out front (302 since Dec 15), so
 centred on its berth it reached 3 px into the light's and 10 into the medium's, and its front post
 stood at the medium's back. No hull is scaled in a room (a fraction of a pixel-art hull is a blur),
 so the room makes room instead: `ShipRoom.berths` keeps every hull's pixels GAP (14 px) from its
