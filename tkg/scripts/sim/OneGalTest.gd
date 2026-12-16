@@ -1,14 +1,16 @@
 extends "res://scripts/sim/NavFilm.gd"
 
 ## ONE's far galaxies (Jon, Dec 14: "real shaped galaxies that are believable... Not just grey specks"),
-## `-- sheet=OneGalTest [seeds=4242,11,777]`. Headless: every colour `one_gal.gdshaderinc` draws in is one
-## of B's chart tokens and none is a grey. Windowed (`render.sh`, `style=one`): on each seed's chart, the
-## galaxies' own pass drawn alone against the sky under it, every galaxy pixel is still a token (nothing
-## relit it) and every galaxy has its heart. Why: docs/why/OneStyle.md#far-galaxies
+## `-- sheet=OneGalTest [seeds=4242,11,777]`. Headless: every colour `one_gal.gdshaderinc` draws in is a
+## chart token, none grey. Windowed (`render.sh`, `style=one`), each seed's chart, the galaxies' pass alone
+## against the sky: every pixel a token (nothing relit it), every galaxy its heart, and lone dots past the
+## rims (the gas edges, Dec 16). Why: docs/why/OneStyle.md#far-galaxies, docs/why/OneStyle.md#gas-edges
 
 const INC := "res://shaders/one_gal.gdshaderinc"
 ## the hearts' tokens: the bulge's cream and gold, the ball's peach
 const HEARTS := ["#fff3d0", "#fbd27a", "#f1b583"]
+## the fringe's tones past a rim (`ogHalo`): the arms' two darkest blues, the ball's violet
+const FRINGE := ["#1d2a5c", "#2f4c91", "#50345a"]
 
 var h := Harness.new()
 
@@ -131,6 +133,21 @@ func _judge(s: String, with: Image, without: Image, toks: Array[Color], hearts: 
 				off += 1
 	h._ok("seed %s: the pass draws galaxies (%d px)" % [s, n], n > 400)
 	h._ok("seed %s: every galaxy pixel is drawn in its own token, nothing relit (%d of %d off)" % [s, off, n], off == 0)
+	# (gas edges: past each rim its outer tone a step down, dithered ever sparser, so lone dots out in the sky)
+	var fringe: Array[Color] = []
+	for hx: String in FRINGE:
+		fringe.append(Color(hx))
+	var lone := 0
+	for i in w * ht:
+		if mask[i] == 0:
+			continue
+		var x := i % w
+		var y := i / w
+		var side := (x > 0 and mask[i - 1] == 1) or (x < w - 1 and mask[i + 1] == 1)
+		if side or (y > 0 and mask[i - w] == 1) or (y < ht - 1 and mask[i + w] == 1):
+			continue
+		if _near(with.get_pixel(x, y), fringe, 2.5 / 255.0):
+			lone += 1
 	# (8-connected patches of 3 px or more; a patch with no heart is a lensed arc or a pair's tail, in the arms' blue)
 	var seen := PackedByteArray()
 	seen.resize(w * ht)
@@ -164,4 +181,7 @@ func _judge(s: String, with: Image, without: Image, toks: Array[Color], hearts: 
 				no_heart += 1
 	h._ok("seed %s: every galaxy has its heart (%d patches, %d without: arcs and tails)" % [s, patches, no_heart],
 		patches > 40 and no_heart <= patches / 10)
+	# (Dec 16, seeds 4242, 11, 777: 2.6 to 3.4 a galaxy; the solid edges before it, 0.1 to 0.2)
+	h._ok("seed %s: gas edges, a dithered fringe past the rims (%d lone dots, %d galaxies)" % [s, lone, patches],
+		lone >= patches)
 	with.save_png("%s/chart_%s.png" % [_dir, s])

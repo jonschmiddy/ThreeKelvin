@@ -22,20 +22,6 @@ static func on() -> bool:
 	return DisplaySettings.one()
 
 
-## The far galaxies' takes for Jon (Dec 16), a harness's `onesky=gal:N` (N 1-3): 0 with no switch, or in
-## any other style, so ONE draws them as he approved them. Why: docs/why/OneStyle.md#round-5-takes
-static func sky_take(key: String) -> int:
-	if not on():
-		return 0
-	for a: String in OS.get_cmdline_user_args():
-		if a.begins_with("onesky="):
-			for part: String in a.substr(7).split(","):
-				var kv := part.split(":")
-				if kv.size() == 2 and kv[0] == key:
-					return clampi(int(kv[1]), 0, 3)
-	return 0
-
-
 ## How thick each kind of world's air is in ONE (Jon, Dec 16: "Gas giants would have the most. Earth like
 ## planets would have a modest atmosphere. Moons or desolate planets would have either a thin atmosphere
 ## (mars-like) or nothing at all (mercury-like)."): `planet.gdshader`'s `one_air`, 1 thin, 2 modest, 3 dense
@@ -268,9 +254,9 @@ static func _world_of(n: Node) -> int:
 
 
 ## A sky's deep layer (`FieldZoom.deep_layer`, `rp` its repaint): ONE's far galaxies on the chart and
-## the title (Jon's take 1, Dec 14), drawn alone in a pass of their own just after the one light, so it
-## never relights them; the sky's own pass leaves them out. Made in every style and shown in ONE only
-## (`gal_on`), so a style picked later finds it. Why: docs/why/OneStyle.md#far-galaxies
+## the title (Jon's take 1, Dec 14, with its gas edges, Dec 16), drawn alone in a pass of their own just
+## after the one light, so it never relights them; the sky's own pass leaves them out. Made in every style
+## and shown in ONE only (`gal_on`), so a style picked later finds it. Why: docs/why/OneStyle.md#far-galaxies
 static func dress_deep(deep: ShaderMaterial, rp: ColorRect) -> void:
 	if rp == null:
 		return
@@ -281,8 +267,6 @@ static func dress_deep(deep: ShaderMaterial, rp: ColorRect) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = deep.shader
 	m.set_shader_parameter("one_gal", 2)
-	# (Jon's takes on the title's note, Dec 16: `onesky=gal:N`; 0 as he approved them)
-	m.set_shader_parameter("og_take", sky_take("gal"))
 	r.material = m
 	rp.get_parent().add_child(r)
 	rp.get_parent().move_child(r, rp.get_index() + 1)

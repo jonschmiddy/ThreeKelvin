@@ -217,22 +217,23 @@ lit as before. Every other style's deep field is untouched.
 - FULL: about as many galaxies as take 1 in the chart's open sky, more of them big enough to show their
   kind.
 
-## Round 5 takes
+## Gas edges
 
 Jon on the far galaxies, Dec 16: approved ("Smooth."), but on the title: "They look........ like
 crunchy... like hard almost? Does that make sense? Like they don't look diffuse or gassy... but more sharp.
-IDK. Kinda weird. The colors, shapes, and distribution of galaxies are GREAT." Three takes, each a
-different idea, behind a harness's switch, `-- style=one onesky=gal:N` (N 1 to 3; `OneStyle.sky_take`,
-`one_gal`'s `og_take`). With no switch, and in every other style, `sky_take` answers 0 and the galaxies
-are as he approved them, pixel for pixel. The colours, the kinds, the shapes and the spread are the same in
-all four. The chart and the title draw the same galaxies in the same pass, so every take changes both.
+IDK. Kinda weird. The colors, shapes, and distribution of galaxies are GREAT." Round 5 gave him three
+takes, each a different idea, behind a harness's switch; he picked take 2, gas edges, on both the title and
+the chart, and it ships with no switch. The other two and the switch (`onesky=`) are gone, with their code.
+The chart and the title draw the same galaxies in the same pass, so it changes both, and nothing else.
 
-- 1, a soft glow round each: the body as it is, solid, with a smooth glow of its outermost colour (the
-  arms' blue round a disc, the ball's rose round an elliptical) falling off past its rim, at least a block
-  and a half wide across its narrow side.
-- 2, gas edges: no smooth light at all, B's own way. Each seam between two steps and the rim is a 4 x 4
-  Bayer dither fixed to the galaxy (so it rides with it, never crawls), wider on the big ones, and past
-  the rim the outermost tone a step down is dithered ever sparser out into the sky.
-- 3, light falling off from the heart into a haze: the heart covers the sky, and each block out from it
-  covers less (to 0.38 at the rim), so the body fades into the sky; past the rim a faint haze of its
-  outermost colour goes on fading, half again as wide as take 1's glow.
+GAS EDGES, no smooth light at all, B's own way: each seam between two steps and the rim is shifted by a
+4 x 4 Bayer dither fixed to the galaxy (`ogGal`'s `j`; so it rides with it and never crawls), wider on the
+big ones (up to two and a half half-blocks), so a step dissolves into the next as gas does. Past the rim
+the body's outermost tone a step down (the arms' second blue round a disc, the ball's second violet round an
+elliptical, the far ones' darkest) is dithered ever sparser out into the sky (`ogHalo`): at least a block
+and a half wide across the galaxy's narrow side, never past the cell the field looks through. Every block
+it draws is a whole token at full cover (the big one up front's fringe fades with it by the panel), so
+nothing new is in the palette. The colours, the kinds, the shapes and the spread are as he approved them.
+
+Not picked: 1, a smooth glow of the outermost colour round the solid body, and 3, the body see-through from
+the heart out (0.38 at the rim) with a faint haze past it.

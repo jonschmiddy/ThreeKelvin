@@ -30,12 +30,9 @@ const float OG_A[3] = float[3](-0.6, -0.5, -0.4);
 const float OG_B[3] = float[3](0.01, 0.012, 0.015);
 const float OG_BC[3] = float[3](0.02, 0.05, 0.09);
 
-// JON'S NOTE ON THE TITLE (Dec 16: "like crunchy... like hard almost? ... they don't look diffuse or gassy...
-// but more sharp"): three takes for him, a harness's `onesky=gal:N` (`OneStyle.sky_take`): 1 a soft glow
-// round each, 2 gas edges dithered out into the sky, 3 the light falling off from the heart into a haze.
-// 0 as he approved it. The colours, kinds and spread are the same in all four.
-// Why: docs/why/OneStyle.md#round-5-takes
-uniform int og_take = 0;
+// GAS EDGES (Jon, Dec 16, on the title: "like crunchy... like hard almost? ... they don't look diffuse or
+// gassy"; he picked take 2 of three): each galaxy's seams and rim dithered, and a sparser dithered fringe
+// past the rim out into the sky. Why: docs/why/OneStyle.md#gas-edges
 
 // a colour from ramp `k` (0 arm, 1 bulge, 2 ball, 3 knot) at step `s`, for depth `dep` (0 far),
 // `dim` steps down (the middle depth's outskirts, the big one by the panel): rgb and its rank (0 none)
@@ -82,7 +79,7 @@ float ogArm(float r, float th, float wind, float r0, float turn) {
 
 // ONE GALAXY at `d` (chart px from its middle), `bq` chart px a block: rgb and its rank (0 none).
 // `R` its radius (chart px), `an` its turn, `ar` how round it is as seen, `g` its randoms, `chk` the block's
-// checker (a seam between two steps is a block's checker, B's way)
+// checker (a pair's tail breaks up into pink on it)
 vec4 ogGal(vec2 d, float bq, int kind, float R, float an, float ar, int dep, int dim, vec3 g, bool chk) {
 	float reach = kind == OG_PAIR ? 2.3 * R : R;
 	if (dot(d, d) > reach * reach + bq * bq) {
@@ -92,15 +89,12 @@ vec4 ogGal(vec2 d, float bq, int kind, float R, float an, float ar, int dep, int
 		return ogHeartTone(kind, dep);
 	}
 	vec2 e = kitRot(an) * d / R;
-	// (half a block, in the galaxy's own measure; the seam's checker shifts a step by it)
+	// (half a block, in the galaxy's own measure)
 	float hb = 0.5 * bq / R;
-	float j = (chk ? 0.5 : -0.5) * hb;
 	float Rb = R / bq;
-	if (og_take == 2) {
-		// (take 2: each seam and the rim a 4 x 4 Bayer fixed to the galaxy, wider on the big ones, so a step
-		// dissolves into the next as gas does)
-		j = (kitBayer4(ivec2(floor(d / bq))) - 0.5) * 2.0 * hb * clamp(Rb * 0.22, 1.0, 2.5);
-	}
+	// (each seam and the rim shifted by a 4 x 4 Bayer fixed to the galaxy, wider on the big ones, so a step
+	// dissolves into the next as gas does)
+	float j = (kitBayer4(ivec2(floor(d / bq))) - 0.5) * 2.0 * hb * clamp(Rb * 0.22, 1.0, 2.5);
 	if (kind == OG_E) {
 		float rho = length(vec2(e.x, e.y / ar)) + j;
 		if (rho > 1.0) {
@@ -231,45 +225,26 @@ float ogRho(vec2 d, int kind, float R, float an, float ar, out float a2) {
 	return rho;
 }
 
-// THE LIGHT PAST A GALAXY'S BODY (takes 1-3): rgb and its alpha, straight (0 none). `cap` how far out it
-// may reach (chart px: inside the cells the field looks through). Its colour the body's outermost tone.
+// THE FRINGE PAST A GALAXY'S BODY: its outermost tone a step down, dithered (a 4 x 4 Bayer fixed to the
+// galaxy, so it rides with it) ever sparser out to nothing; rgb and its alpha (0 none). `cap` how far out
+// it may reach (chart px: inside the cells the field looks through).
 vec4 ogHalo(vec2 d, float bq, int kind, float R, float an, float ar, int dep, float cap) {
 	float a2;
 	float rho = ogRho(d, kind, R, an, ar, a2);
-	// (at least a block and a half past the rim across its narrow side, more for take 3's haze)
-	float H = clamp(1.5 * bq / (R * a2), 0.6, 2.0) * (og_take == 3 ? 1.4 : 1.0);
+	// (at least a block and a half past the rim across its narrow side)
+	float H = clamp(1.5 * bq / (R * a2), 0.6, 2.0);
 	H = min(H, cap / R - 1.0);
 	float t = max(rho - 1.0, 0.0) / max(H, 1e-3);
 	if (H <= 0.0 || t >= 1.0) {
 		return vec4(0.0);
 	}
 	bool ell = kind == OG_E || kind == OG_S0;
-	if (og_take == 2) {
-		// 2, GAS EDGES: the body's outermost tone a step down, dithered (a 4 x 4 Bayer fixed to the galaxy,
-		// so it rides with it) ever sparser out to nothing
-		vec3 tone = dep == 0 ? (ell ? OG_FAR_E[0] : OG_FAR_S[0]) : (ell ? OG_BALL[1] : OG_ARM[1]);
-		float dens = 0.55 * pow(1.0 - t, 1.3);
-		return kitBayer4(ivec2(floor(d / bq)) + ivec2(1, 2)) < dens ? vec4(tone, 1.0) : vec4(0.0);
-	}
-	vec3 tone = dep == 0 ? (ell ? OG_FAR_E[1] : OG_FAR_S[1]) : (ell ? OG_BALL[2] : OG_ARM[2]);
-	if (og_take == 1) {
-		// 1, A SOFT GLOW round the solid body, smooth, brightest at its rim
-		float A = dep == 0 ? 0.3 : (dep == 1 ? 0.36 : 0.42);
-		return vec4(tone, A * (1.0 - t) * (1.0 - t));
-	}
-	// 3, THE HAZE the body's light falls off into
-	return vec4(tone, (dep == 0 ? 0.2 : 0.28) * pow(1.0 - t, 1.5));
+	vec3 tone = dep == 0 ? (ell ? OG_FAR_E[0] : OG_FAR_S[0]) : (ell ? OG_BALL[1] : OG_ARM[1]);
+	float dens = 0.55 * pow(1.0 - t, 1.3);
+	return kitBayer4(ivec2(floor(d / bq)) + ivec2(1, 2)) < dens ? vec4(tone, 1.0) : vec4(0.0);
 }
 
-// take 3: how much of the sky a body's block covers, by how far out it is (the heart all of it)
-float ogBodyA(vec2 d, float bq, int kind, float R, float an, float ar) {
-	if (og_take != 3 || ogHeart(d, bq)) {
-		return 1.0;
-	}
-	float a2;
-	return mix(1.0, 0.38, smoothstep(0.1, 1.0, ogRho(d, kind, R, an, ar, a2)));
-}
-// (the stronger of two lights past the bodies)
+// (the stronger of two fringes past the bodies)
 vec4 ogMore(vec4 a, vec4 b) {
 	return b.a > a.a ? b : a;
 }
@@ -294,7 +269,7 @@ vec2 ogAt(vec2 sp, int l, vec2 off, out float bq) {
 	return fzAtL(sp, f, OG_A[l]) / fz_deep + off;
 }
 
-// ONE's deep field at sp: premultiplied (a galaxy's blocks cover the sky, alpha 1, but in take 3; 0 none)
+// ONE's deep field at sp: premultiplied (a galaxy's blocks cover the sky, alpha 1; 0 none)
 vec4 oneField(vec2 sp, ivec2 blk) {
 	vec3 r3 = fzRun(3);
 	vec3 r5 = fzRun(5);
@@ -334,9 +309,8 @@ vec4 oneField(vec2 sp, ivec2 blk) {
 	}
 	// NEAREST FIRST, each depth hiding what is behind it: now and then a big one up front, a face-on
 	// spiral, a barred one, an edge-on split by its dust, or a giant elliptical
-	// (takes 1-3: the strongest light past a body seen so far, and how much of the sky the body covers)
+	// (the strongest fringe past a body seen so far)
 	vec4 halo = vec4(0.0);
-	float ba = 1.0;
 	if (fgp > 0.0) {
 		float ff = fzF(BG_F_GAL, FG_B, FG_BC);
 		float bqf = 2.0 * fzSL(FG_A) * fzM(ff) / fz_deep;
@@ -369,14 +343,13 @@ vec4 oneField(vec2 sp, ivec2 blk) {
 				}
 				if (o.a > best.a) {
 					best = o;
-					ba = ogBodyA(qf - ctr, bqf, t, sz, g.y * KIT_TAU, arf);
-				} else if (o.a <= 0.0 && og_take > 0) {
+				} else if (o.a <= 0.0) {
 					halo = ogMore(halo, ogHalo(qf - ctr, bqf, t, sz, g.y * KIT_TAU, arf, 3, 2.6 * sz) * vec4(1.0, 1.0, 1.0, open));
 				}
 			}
 		}
 		if (best.a > 0.0) {
-			return vec4(best.rgb * ba, ba);
+			return vec4(best.rgb, 1.0);
 		}
 	}
 	// then the near depth (the groups' brightest among it), the middle (the clusters' giants and the light
@@ -398,8 +371,7 @@ vec4 oneField(vec2 sp, ivec2 blk) {
 				vec4 o = ogGal(dg, bq, t, Rg, g.y * KIT_TAU, arg, 2, 0, g, chk);
 				if (o.a > best.a) {
 					best = o;
-					ba = ogBodyA(dg, bq, t, Rg, g.y * KIT_TAU, arg);
-				} else if (o.a <= 0.0 && og_take > 0) {
+				} else if (o.a <= 0.0) {
 					halo = ogMore(halo, ogHalo(dg, bq, t, Rg, g.y * KIT_TAU, arg, 2, 2.6 * Rg));
 				}
 			}
@@ -412,8 +384,7 @@ vec4 oneField(vec2 sp, ivec2 blk) {
 				vec4 o = ogGal(dc, bq, OG_E, Rc, g.y * KIT_TAU, mix(0.65, 0.9, g.x), 2, 0, g, chk);
 				if (o.a > best.a) {
 					best = o;
-					ba = ogBodyA(dc, bq, OG_E, Rc, g.y * KIT_TAU, mix(0.65, 0.9, g.x));
-				} else if (o.a <= 0.0 && og_take > 0) {
+				} else if (o.a <= 0.0) {
 					halo = ogMore(halo, ogHalo(dc, bq, OG_E, Rc, g.y * KIT_TAU, mix(0.65, 0.9, g.x), 2, 2.6 * Rc));
 				}
 				if (o.a <= 0.0 && lens && cl[n].w > 0.9) {
@@ -424,7 +395,6 @@ vec4 oneField(vec2 sp, ivec2 blk) {
 					float arc = smoothstep(0.55, 0.85, 0.5 + 0.5 * sin(th * 2.0 + g.x * 9.0)) * (0.65 + 0.35 * sin(th * 5.0 + g.y * 9.0));
 					if (abs(length(v) - re) < 0.5 * bq && arc > 0.45 && best.a < 2.0) {
 						best = vec4(arc > 0.75 ? OG_ARM[3] : OG_ARM[2], 2.0);
-						ba = og_take == 3 ? 0.6 : 1.0;
 					}
 				}
 			}
@@ -463,17 +433,16 @@ vec4 oneField(vec2 sp, ivec2 blk) {
 				vec4 o = ogGal(q - ctr, bq, t, sz, fract(g.y * 7.0) * KIT_TAU, ar, l, 0, g, chk);
 				if (o.a > best.a) {
 					best = o;
-					ba = ogBodyA(q - ctr, bq, t, sz, fract(g.y * 7.0) * KIT_TAU, ar);
-				} else if (o.a <= 0.0 && og_take > 0) {
+				} else if (o.a <= 0.0) {
 					// (within the cells the field looks through: a cell from its middle)
 					halo = ogMore(halo, ogHalo(q - ctr, bq, t, sz, fract(g.y * 7.0) * KIT_TAU, ar, l, 0.95 * cell));
 				}
 			}
 		}
 		if (best.a > 0.0) {
-			return vec4(best.rgb * ba, ba);
+			return vec4(best.rgb, 1.0);
 		}
 	}
-	// (takes 1-3: no body here, the light past one; premultiplied)
+	// (no body here, the fringe past one; premultiplied)
 	return vec4(halo.rgb * halo.a, halo.a);
 }
