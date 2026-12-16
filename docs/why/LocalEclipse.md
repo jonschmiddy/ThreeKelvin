@@ -1,0 +1,90 @@
+The reasoning behind `tkg/scripts/ui/LocalEclipse.gd`, the crossing moon in `LocalLife`, the eclipse
+in `LocalLifeOrbit` and `shaders/local_eclipse.gdshader`. Each heading is referenced from the code by
+a `Why:` line.
+
+# The moon over the sun
+
+Jon asked for it Dec 14 ("This should be rare, but I love it. Should look like a real solar
+eclipse.") and picked take 2, the corona: streamers, pink prominences at the edge and Baily's
+beads. His notes on it:
+
+- "Can the eclipse look a bit better here?"
+- "Also the animation is really jittery."
+- "Also the moon should not spawn out from nowhere."
+- "Also we should get the moons shadow on the world, but it should be in the right spot compared
+  to its star, if that makes sense."
+
+## The real moon
+
+The take drew a dark disc that eased in beside the sun and out again. Now the eclipse is the
+system's own moon on a real orbit. Where one lines up (`moon_r`: the same rarity as the take, one
+system in three that has a moon, by a fixed roll; a sun, not a pulsar or the core, on screen and
+clear of the world), the world's first moon is drawn a little wider than the sun (3 px of the
+960 x 540 more in radius, so totality lasts a few seconds), and `LocalLife` puts it on an orbit
+that carries it over the sun's middle: a circle round the world, `a (cos ph p0 + sin ph v0)`, its
+period 8 minutes, so it crosses once every 8 minutes, the first crossing 1 to 4 minutes after
+LOCAL opens (the take's timing). It goes round all the time, as the other moons do, so it is seen
+coming in and going away; it holds still with them while anything is staged.
+
+Its orbit is chosen so the crossing is slow enough to see (its plane tipped toward or away from
+you until its disc is on the sun's for about 20 s), keeps clear of your ship, a station's side and
+the dock's corridor all the way round (`MoonTest`), and keeps its shadow on the world's lit face
+all through the crossing. Best is one with the moon on screen 8 s before and after; LOCAL's sun
+sits near the top of the screen, though, so mostly the moon comes in past the screen's edge
+instead (never out from behind the world). Where the slow orbit's arc would cross your ship (a big
+world close by, the sun beyond your ship), a quicker, flatter one is tried, its disc on the sun's
+for 14 or 10 s. If no orbit does all that, the moon is just a big moon on an ordinary orbit. Over
+four runs, 30 of the 37 worlds that line up get a crossing: about one world with moons in five.
+
+As it nears the sun on screen it turns its night side to you: its light swings round from the one
+the moons always take to one from behind it and a little to the side (`moon_light`), starting
+six radii out, so it is a thin crescent on its way in and dark only over the sun (a moon in front
+of the sun is a new moon). Fully backlit any sooner, it was a black disc you could hardly see
+coming.
+
+## Smooth crossing
+
+The take's disc moved a whole block at a time, eased fast-slow-fast, on PAINTED's and ONE's
+8-a-second poses, so it jumped. The moon now goes at an even speed on the moons' own smooth clock,
+and its disc is drawn round its true middle between blocks (`PlanetView.set_drift`), so over the
+sun its edge creeps a block at a time along the edge instead of the whole disc jumping. Everything
+the eclipse shows (how much of the sun is covered, totality, the beads, the diamond ring) is
+worked out from that true place.
+
+## The shadow
+
+The sunlight past the moon lands on the world where a line from the moon along the world's light
+(the direction toward its star, as the world is lit) meets the world's face (`shadow_on`). The
+orbit is chosen so that, at the crossing's middle, it lands on the lit face on the line from the
+sun toward the world's middle (`orbits`, `f`), as far out as makes it round: the light comes in
+slanted, which stretches a spot one way, and the face curves away from you, which squashes it the
+other; at `f = (1 - Lz) / sqrt(|Lxy|^2 + (1 - Lz)^2)` of the radius the two cancel. Nearer the
+middle, the first try, it was a long smear that raced toward the terminator. As the moon moves its
+shadow moves with it, along the same light. That is the right spot compared to its star: the shadow is
+always offset from the moon the way the light travels, as every moon's shadow is drawn on its
+world (`moon_sh`, `OneShadow`). It is drawn as a dark middle with a soft edge (a radius given
+negative: two steps of half-light in ONE and PAINTED, a smooth edge in the others), on the day
+side only. The rest of the world keeps its light: in space nothing but the shadow's own spot goes
+dark.
+
+## The corona
+
+`local_eclipse.gdshader`, drawn only round the sun while the moon is within a few px of it:
+
+- The moon's own disc is darkened to its night side (with a faint crescent of light off the world
+  on the side toward it), so it is the same silhouette in every style.
+- Baily's beads: the moon's edge dips in valleys a block deep, and as the last of the sun goes
+  and comes back it shines through them; the diamond ring is a bead and a short cross at the last
+  point of the sun.
+- The corona: a thin bright ring at the limb, long streamers along the sun's equator tapering to
+  points, short brushes at its poles, pink prominences. Each block is the mean of four quarter
+  blocks, so at this size the ring reads round (the take's ring was eight-sided), in six steps,
+  dithered only in its faint outer reach.
+- The sun's glare goes in totality, and nothing else: for each ring round the sun, the part of its
+  mean light above the far sky's is taken off. The take darkened the whole sky (the nebula went
+  dark) and a ring round the sun (RADIANT's lit cloud round the sun showed as a brown disc). In
+  space there is no sky to darken; only the sun's own glow goes, in every style alike.
+- PAINTED paints its halo rings round the sun after all of this, from the sun's size, so they
+  were left standing in totality as a dull red disc round the moon. While the moon is on the sun
+  they are drawn round a sun shrunk by what is left of it (the square root of the part uncovered,
+  and none in totality), so they thin as the sun goes and come back as it does.

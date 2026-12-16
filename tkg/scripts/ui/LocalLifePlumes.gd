@@ -1,104 +1,92 @@
 extends RefCounted
 
-## Ice plumes' takes (`LocalLifeTakes`): geysers off an ice world's limb, lit only where they rise out of
-## its shadow into the sun. From the sky's clock alone. Why: docs/why/LocalLifeTakes.md#plumes
+## A geyser now and then on an ice world (`LocalLifeOrbit`), as a real cryovolcanic jet: spray from a
+## fissure on the surface, fast and narrow, every grain on its own ballistic arc in the world's low
+## gravity, most falling back; lit only where the sun reaches it. From the sky's clock alone.
+## Why: docs/why/LocalLifeOrbit.md#the-geyser
 
 const ICE_HI := Color(0.93, 0.98, 1.0)
 const ICE_MID := Color(0.68, 0.82, 0.93)
-const ICE_DARK := Color(0.2, 0.27, 0.37)
+const CRACK := Color(0.3, 0.42, 0.58)
+## a slot every EVERY s, seven in ten used; each geyser LASTS s from its first spray to its last grain down
+const EVERY := 20.0
+const LASTS := 13.0
+const USED := 0.7
+## spraying for EMIT s; the fastest grain tops out RISE s after it left
+const EMIT := 5.0
+const RISE := 3.2
+const GRAINS := 150
+## the fissure's half length along the ground, sky px
+const CRACK_HALF := 2.5
 
 
-static func paint(ctl: LocalLifeTakes, n: Node2D, tk: int) -> void:
-	var limb: PackedFloat32Array = ctl.limb
-	if limb.is_empty():
+static func paint(ctl: LocalLifeOrbit, n: Node2D) -> void:
+	var sites: PackedFloat32Array = ctl.limb_lit if not ctl.limb_lit.is_empty() else ctl.limb
+	if sites.is_empty():
 		return
-	var t: float = ctl.tt
-	var R: float = ctl.R
-	match tk:
-		1:
-			# one geyser at a time, now and then
-			for ev: Array in ctl.events_of(&"plumes", 1, t):
-				var j := int(ev[0])
-				var sp := _site(ctl, limb, j, 0.0)
-				_spray(ctl, n, sp, float(ev[1]), j, [70, 4.5, clampf(0.2 * R, 10.0, 42.0), 2.4, 0.18, 0.0])
-		2:
-			# a row of vents along a crack, waking in turn
-			for ev: Array in ctl.events_of(&"plumes", 2, t):
-				var j := int(ev[0])
-				for k in 5:
-					var sp := _site(ctl, limb, j, float(k) * 5.0 / maxf(R, 1.0))
-					var hh := clampf((0.1 + 0.09 * ctl.h(j * 7 + k, 60)) * R, 6.0, 26.0)
-					_spray(ctl, n, sp, float(ev[1]) - 1.1 * float(k), j * 7 + k, [26, 3.2, hh, 2.0, 0.06, 0.0])
-		3:
-			# a burst, its finest spray left drifting as a haze
-			for ev: Array in ctl.events_of(&"plumes", 3, t):
-				var j := int(ev[0])
-				var sp := _site(ctl, limb, j, 0.0)
-				_spray(ctl, n, sp, float(ev[1]), j, [150, 0.9, clampf(0.28 * R, 14.0, 56.0), 2.6, 0.35, 0.4])
+	for ev: Array in ctl.events(ctl.tt, EVERY, LASTS, USED, 301):
+		var j := int(ev[0])
+		_geyser(ctl, n, _site(ctl, sites, j), float(ev[1]), j)
 
 
-## A vent on the limb in view (event `j`, `da` radians along from it): [base, up, side], world px.
-static func _site(ctl: LocalLifeTakes, limb: PackedFloat32Array, j: int, da: float) -> Array[Vector3]:
-	var a := limb[int(ctl.h(j, 61) * float(limb.size())) % limb.size()] + da
-	var sz := 0.05 + 0.25 * ctl.h(j, 62)
+## A fissure on the face just inside the limb in view (event `j`): [middle, up, along it], world px.
+static func _site(ctl: LocalLifeOrbit, sites: PackedFloat32Array, j: int) -> Array[Vector3]:
+	var a := sites[int(ctl.h(j, 61) * float(sites.size())) % sites.size()]
+	var sz := 0.1 + 0.2 * ctl.h(j, 62)
 	var cz := sqrt(1.0 - sz * sz)
 	var up := Vector3(cos(a) * cz, sin(a) * cz, sz)
-	var out: Array[Vector3] = [up * float(ctl.R), up, Vector3(-up.y, up.x, 0.0).normalized()]
+	var out: Array[Vector3] = [up * ctl.R, up, Vector3(-up.y, up.x, 0.0).normalized()]
 	return out
 
 
-## A spray from `sp`, `age` s after it began: `o` = [count, emitting s, height px, rise s, spread, haze share].
-static func _spray(ctl: LocalLifeTakes, n: Node2D, sp: Array[Vector3], age: float, j: int, o: Array) -> void:
-	if age < 0.0:
-		return
+## One geyser `age` s after its first spray. The height its fastest grain reaches is a fifth of the world's
+## radius (as before on screen); gravity and speed follow from that and RISE.
+static func _geyser(ctl: LocalLifeOrbit, n: Node2D, sp: Array[Vector3], age: float, j: int) -> void:
 	var B := sp[0]
 	var up := sp[1]
-	var side := sp[2]
-	var H := float(o[2])
-	var T := float(o[3])
-	var spread := float(o[4])
-	var haze := float(o[5])
-	var v0 := 2.0 * H / T
-	var g := v0 / T
-	var away := -Vector2(ctl.L.x, ctl.L.y).normalized()
-	for i in int(o[0]):
+	var along := sp[2]
+	var out := up.cross(along).normalized()
+	var H := clampf(0.2 * ctl.R, 10.0, 42.0)
+	var vmax := 2.0 * H / RISE
+	var g := vmax / RISE
+	# (the jet leans a little, as each of a fissure's jets does)
+	var lean := (ctl.h(j, 63) - 0.5) * 0.24
+	# (backlit ice shines: small grains throw the light forward)
+	var fwd := 0.8 + 0.2 * clampf(-ctl.L.z * 2.0, 0.0, 1.0)
+	_fissure(ctl, n, B, along, age)
+	for i in GRAINS:
 		var hi := j * 977 + i
-		var age_i := age - ctl.h(hi, 70) * float(o[1])
-		if age_i < 0.0:
+		# (most of it at the start, tailing off)
+		var tau := age - EMIT * pow(ctl.h(hi, 70), 0.85)
+		if tau < 0.0:
 			continue
-		var drifts := ctl.h(hi, 71) < haze
-		var fall := 2.0 * T * (0.85 + 0.3 * ctl.h(hi, 72))
-		var life := (T * 0.9 + 18.0 * (0.6 + 0.4 * ctl.h(hi, 73))) if drifts else fall
-		if age_i > life:
+		# (more slow grains than fast ones: it thins as it climbs)
+		var v := vmax * (0.4 + 0.6 * pow(ctl.h(hi, 76), 1.2))
+		var th := lean + (ctl.h(hi, 74) + ctl.h(hi, 75) - 1.0) * 0.16
+		var d := (up * cos(th) + along * sin(th) + out * (ctl.h(hi, 77) - 0.5) * 0.18).normalized()
+		var vup := v * d.dot(up)
+		if tau > 2.0 * vup / g:
+			# (back on the ground)
 			continue
-		var d := (up + side * (ctl.h(hi, 74) - 0.5) * 2.0 * spread + Vector3(0.0, 0.0, (ctl.h(hi, 75) - 0.5) * spread)).normalized()
-		var v := v0 * (0.7 + 0.3 * ctl.h(hi, 76))
-		var P: Vector3
-		var a := 1.0
-		if drifts and age_i > T * 0.9:
-			var ta := T * 0.9
-			var x := age_i - ta
-			var w := Vector3(away.x, away.y, 0.0) * (1.0 + 0.8 * ctl.h(hi, 77)) + side * (ctl.h(hi, 78) - 0.5) * 1.6
-			P = B + d * v * ta - up * 0.5 * g * ta * ta + w * x + up * 0.3 * x
-			a = 0.55 * (1.0 - x / (life - ta))
-			# (the haze thin and broken: a checker of it, held on the screen)
-			var q0: Vector2 = (ctl.at(P) as Vector2).floor()
-			if int(q0.x + q0.y) % 2 != 0:
-				continue
-		else:
-			P = B + d * v * age_i - up * 0.5 * g * age_i * age_i
-			a = 1.0 - smoothstep(0.75, 1.0, age_i / fall)
-		_drop(ctl, n, P, B, up, H, a)
+		var base := B + along * (ctl.h(hi, 78) - 0.5) * 2.0 * CRACK_HALF
+		var P := base + d * v * tau - up * 0.5 * g * tau * tau
+		if ctl.hidden(P) or not ctl.lit(P):
+			continue
+		var q := ctl.at(P)
+		if not LocalLifeOrbit.SCREEN.has_point(q):
+			continue
+		# (a grain alone is faint; where many pass, near the crack, they add up bright)
+		var hgt := (P - B).dot(up) / H
+		LocalLifeOrbit.dot(n, q, Color(ICE_HI if hgt > 0.5 else ICE_MID, (0.75 if hgt > 0.5 else 0.45) * fwd))
 
 
-static func _drop(ctl: LocalLifeTakes, n: Node2D, P: Vector3, B: Vector3, up: Vector3, H: float, a: float) -> void:
-	if a <= 0.0 or ctl.hidden(P):
+## The fissure the spray comes from, a short dark crack on the lit ground while it sprays.
+static func _fissure(ctl: LocalLifeOrbit, n: Node2D, B: Vector3, along: Vector3, age: float) -> void:
+	var k := smoothstep(0.0, 0.6, age) * (1.0 - smoothstep(EMIT, EMIT + 1.5, age))
+	if k <= 0.0:
 		return
-	var q: Vector2 = ctl.at(P)
-	if not LocalLifeTakes.SCREEN.has_point(q):
-		return
-	if not ctl.lit(P):
-		LocalLifeTakes.dot(n, q, Color(ICE_DARK, 0.55 * a))
-		return
-	var hgt := (P - B).dot(up) / maxf(H, 1.0)
-	LocalLifeTakes.dot(n, q, Color(ICE_HI if hgt > 0.45 else ICE_MID, a))
+	for s in range(-int(CRACK_HALF), int(CRACK_HALF) + 1):
+		var P := B + along * float(s)
+		if ctl.hidden(P) or not ctl.lit(P):
+			continue
+		LocalLifeOrbit.dot(n, ctl.at(P), Color(CRACK, 0.7 * k))

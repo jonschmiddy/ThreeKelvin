@@ -1,8 +1,8 @@
 extends RefCounted
 
-## Satellites' takes 2 and 3 (`LocalLifeTakes`): small craft among the satellites and to and from the
-## world; in take 3 a small station they work from. From the sky's clock alone.
-## Why: docs/why/LocalLifeTakes.md#satellites
+## The busy orbit round a settled world (`LocalLifeOrbit`, Jon's pick): a small station with blinking
+## lights, shuttles up to it, docked a while and down again, and a tug. From the sky's clock alone.
+## Why: docs/why/LocalLifeOrbit.md#the-busy-orbit
 
 const DRIVE_UP := Color(1.0, 0.74, 0.38)
 const DRIVE_ORB := Color(0.62, 0.82, 1.0)
@@ -18,12 +18,8 @@ const ST_A := 1.24
 const ST_PERIOD := 300.0
 
 
-static func paint(ctl: LocalLifeTakes, n: Node2D, tk: int) -> void:
+static func paint(ctl: LocalLifeOrbit, n: Node2D) -> void:
 	var t: float = ctl.tt
-	if tk == 2:
-		for ev: Array in ctl.events(t, 6.0, 30.0, 0.8, 101):
-			_craft(ctl, n, int(ev[0]), float(ev[1]))
-		return
 	var docked := false
 	for ev: Array in ctl.events(t, 9.0, 26.0, 0.85, 201):
 		docked = _shuttle(ctl, n, int(ev[0]), float(ev[1])) or docked
@@ -31,47 +27,13 @@ static func paint(ctl: LocalLifeTakes, n: Node2D, tk: int) -> void:
 	_station(ctl, n, docked)
 
 
-## Take 2: a craft climbing from the ground to an orbit, coming down to it, or passing along one.
-static func _craft(ctl: LocalLifeTakes, n: Node2D, j: int, age: float) -> void:
-	var dur := 22.0 + 8.0 * ctl.h(j, 40)
-	var u := age / dur
-	if u > 1.0:
-		return
-	var kind := int(ctl.h(j, 41) * 3.0) % 3
-	var o := [1.12 + 0.3 * ctl.h(j, 42), 0.1 + 0.6 * ctl.h(j, 43), (ctl.h(j, 44) - 0.5) * 0.6, ctl.h(j, 45) * TAU,
-		-1.0 if ctl.h(j, 46) < 0.3 else 1.0, kind]
-	var pts: Array[Vector3] = []
-	for k in 6:
-		pts.append(_craft_at(ctl, o, u - 0.007 * float(k)))
-	var drive := DRIVE_UP if kind == 0 else DRIVE_ORB
-	var hot := kind == 1 and (pts[0].length() / ctl.R) < 1.1 and u < 0.97
-	_mover(ctl, n, pts, drive, hot)
-
-
-static func _craft_at(ctl: LocalLifeTakes, o: Array, u: float) -> Vector3:
-	u = clampf(u, 0.0, 1.0)
-	var a := float(o[0])
-	var rr := a
-	var ph := float(o[3])
-	match int(o[5]):
-		0:
-			rr = 1.0 + (a - 1.0) * smoothstep(0.0, 1.0, u)
-			ph += float(o[4]) * (0.5 * u + 0.9 * u * u)
-		1:
-			rr = a - (a - 1.0) * smoothstep(0.0, 1.0, u)
-			ph += float(o[4]) * (1.1 * u - 0.5 * u * u)
-		_:
-			ph += float(o[4]) * 1.8 * u
-	return ctl.orbit(rr, float(o[1]), float(o[2]), ph)
-
-
 ## A small craft at `pts[0]`, its wake behind along `pts`; `hot` glowing as it comes down through the air.
-static func _mover(ctl: LocalLifeTakes, n: Node2D, pts: Array[Vector3], drive: Color, hot: bool) -> void:
+static func _mover(ctl: LocalLifeOrbit, n: Node2D, pts: Array[Vector3], drive: Color, hot: bool) -> void:
 	var P := pts[0]
 	if ctl.hidden(P):
 		return
 	var q: Vector2 = ctl.at(P)
-	if not LocalLifeTakes.SCREEN.has_point(q):
+	if not LocalLifeOrbit.SCREEN.has_point(q):
 		return
 	var lit: bool = ctl.lit(P)
 	var last := (q + Vector2(0.5, 0.5)).floor()
@@ -85,56 +47,56 @@ static func _mover(ctl: LocalLifeTakes, n: Node2D, pts: Array[Vector3], drive: C
 			continue
 		last = cell
 		var f := 1.0 - float(shown) / float(pts.size())
-		LocalLifeTakes.dot(n, qk, Color(PLASMA if hot else drive, (0.9 if shown == 0 else 0.55) * f))
+		LocalLifeOrbit.dot(n, qk, Color(PLASMA if hot else drive, (0.9 if shown == 0 else 0.55) * f))
 		shown += 1
 	if hot:
-		LocalLifeTakes.dot(n, q, HOT)
+		LocalLifeOrbit.dot(n, q, HOT)
 		return
-	LocalLifeTakes.dot(n, q, Color(LocalLifeTakes.BODY * ctl.tint, 1.0) if lit else DARK)
+	LocalLifeOrbit.dot(n, q, Color(LocalLifeOrbit.BODY * ctl.tint, 1.0) if lit else DARK)
 
 
-## Take 3's station on its orbit now.
-static func station_at(ctl: LocalLifeTakes, t: float) -> Vector3:
+## The station on its orbit now.
+static func station_at(ctl: LocalLifeOrbit, t: float) -> Vector3:
 	return ctl.orbit(ST_A, 0.18 + 0.2 * ctl.h(0, 50), (ctl.h(0, 51) - 0.5) * 0.4, ctl.h(0, 52) * TAU + TAU * t / ST_PERIOD)
 
 
-static func _station(ctl: LocalLifeTakes, n: Node2D, docked: bool) -> void:
+static func _station(ctl: LocalLifeOrbit, n: Node2D, docked: bool) -> void:
 	var t: float = ctl.tt
 	var P := station_at(ctl, t)
 	if ctl.hidden(P):
 		return
 	var q: Vector2 = (ctl.at(P) as Vector2).floor()
-	if not LocalLifeTakes.SCREEN.has_point(q):
+	if not LocalLifeOrbit.SCREEN.has_point(q):
 		return
 	var lit: bool = ctl.lit(P)
 	var k := 0.75 if P.z < 0.0 else 1.0
-	var body := Color(LocalLifeTakes.BODY * ctl.tint * k, 1.0) if lit else DARK
-	var top := Color(LocalLifeTakes.BODY * ctl.tint * k * 1.2, 1.0) if lit else DARK
-	var panel := Color(LocalLifeTakes.PANEL * k, 1.0) if lit else Color(DARK, 0.8)
+	var body := Color(LocalLifeOrbit.BODY * ctl.tint * k, 1.0) if lit else DARK
+	var top := Color(LocalLifeOrbit.BODY * ctl.tint * k * 1.2, 1.0) if lit else DARK
+	var panel := Color(LocalLifeOrbit.PANEL * k, 1.0) if lit else Color(DARK, 0.8)
 	for x in 2:
-		LocalLifeTakes.dot(n, q + Vector2(x, -1), top)
-		LocalLifeTakes.dot(n, q + Vector2(x, 0), body)
-		LocalLifeTakes.dot(n, q + Vector2(x, 1), Color(body * 0.7, 1.0))
+		LocalLifeOrbit.dot(n, q + Vector2(x, -1), top)
+		LocalLifeOrbit.dot(n, q + Vector2(x, 0), body)
+		LocalLifeOrbit.dot(n, q + Vector2(x, 1), Color(body * 0.7, 1.0))
 	for x: int in [-1, 2]:
-		LocalLifeTakes.dot(n, q + Vector2(x, 0), GREY if lit else DARK)
+		LocalLifeOrbit.dot(n, q + Vector2(x, 0), GREY if lit else DARK)
 	for x: int in [-3, -2, 3, 4]:
 		for y: int in [-1, 0]:
-			LocalLifeTakes.dot(n, q + Vector2(x, y), panel)
+			LocalLifeOrbit.dot(n, q + Vector2(x, y), panel)
 	if fmod(t, 1.6) < 0.2:
-		LocalLifeTakes.dot(n, q + Vector2(-3, 1), LIGHT_W)
+		LocalLifeOrbit.dot(n, q + Vector2(-3, 1), LIGHT_W)
 	if fmod(t + 0.8, 1.6) < 0.2:
-		LocalLifeTakes.dot(n, q + Vector2(4, 1), LIGHT_R)
+		LocalLifeOrbit.dot(n, q + Vector2(4, 1), LIGHT_R)
 	if docked and fmod(t, 0.8) < 0.4:
-		LocalLifeTakes.dot(n, q + Vector2(0, -2), LIGHT_G)
+		LocalLifeOrbit.dot(n, q + Vector2(0, -2), LIGHT_G)
 	if lit:
 		var o := [ST_A, 0.18 + 0.2 * ctl.h(0, 50), (ctl.h(0, 51) - 0.5) * 0.4, 0.0, ST_PERIOD, 1.0]
 		var fl: int = ctl.sunrise(o, ctl.h(0, 52) * TAU + TAU * t / ST_PERIOD)
 		if fl > 0:
-			LocalLifeTakes.flash(n, q, fl)
+			LocalLifeOrbit.flash(n, q, fl)
 
 
 ## A shuttle up to the station, docked a while, then down again; true while it is docked.
-static func _shuttle(ctl: LocalLifeTakes, n: Node2D, j: int, age: float) -> bool:
+static func _shuttle(ctl: LocalLifeOrbit, n: Node2D, j: int, age: float) -> bool:
 	if age > 11.0 and age < 15.0:
 		return true
 	var pts: Array[Vector3] = []
@@ -159,7 +121,7 @@ static func _shuttle(ctl: LocalLifeTakes, n: Node2D, j: int, age: float) -> bool
 
 
 ## A tug out from the station to a satellite and back, every 40 s; true while it is home.
-static func _tug(ctl: LocalLifeTakes, n: Node2D) -> bool:
+static func _tug(ctl: LocalLifeOrbit, n: Node2D) -> bool:
 	var sats: Array = ctl.sats
 	if sats.is_empty():
 		return true

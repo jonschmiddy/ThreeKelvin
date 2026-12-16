@@ -675,6 +675,17 @@ vec4 paint(vec2 uv) {
 		for (int k = 0; k < 4; k++) {
 			if (k >= n_moon_sh) break;
 			vec4 M = moon_sh[k];
+			if (M.w < 0.0) {
+				// THE ECLIPSE'S SHADOW (`LocalEclipse`, a radius given negative): a dark middle and a
+				// soft edge, in steps where the style paints in steps
+				vec3 de = M.xyz - vec3(x, y, nz * r);
+				float te = dot(de, L);
+				if (te <= 0.0) continue;
+				float pe = length(de - te * L) / -M.w;
+				float le = (painted || ecl) ? (pe < 0.6 ? 0.0 : (pe < 1.05 ? 0.4 : (pe < 1.5 ? 0.72 : 1.0))) : smoothstep(0.4, 1.6, pe);
+				rs *= mix(0.1, 1.0, le);
+				continue;
+			}
 			if (ecl) {
 				bool mu;
 				// (the map's moons are glyphs a pixel or two across: their spot as wide as today's)
