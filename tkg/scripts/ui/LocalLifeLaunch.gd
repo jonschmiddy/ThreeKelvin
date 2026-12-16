@@ -83,36 +83,80 @@ static func _launch(ctl: LocalLifeOrbit, n: Node2D, s: Array, age: float) -> voi
 			LocalLifeOrbit.dot(n, ctl.at(P), DRIVE)
 
 
-## A landing: down from high downrange, glowing through the air, a retro burn at the ground.
+## A landing, made to be seen at game size (Jon, Dec 16: "make it easier to see"): a lit craft with a
+## blinking running light, down from high downrange; a long glowing streak through the air; a retro burn
+## at the ground; a flash as it sets down, then its pad light on a few seconds.
+## Why: docs/why/LocalLifeOrbit.md#launches-and-landings
+const DOWN := 15.0
+## the streak through the air, between these heights (world radii)
+const AIR := Vector2(0.04, 0.42)
+## the flash on setting down, then the pad light, s
+const FLASH_S := 0.7
+const PAD_S := 6.0
+const CRAFT := Color(1.0, 0.97, 0.9)
+const CRAFT_DARK := Color(0.5, 0.53, 0.6)
+const NAV := Color(1.0, 0.3, 0.26)
+const PAD := Color(1.0, 0.96, 0.82)
+
+
 static func _landing(ctl: LocalLifeOrbit, n: Node2D, s: Array, age: float) -> void:
 	var n0: Vector3 = s[0]
 	var e: Vector3 = s[1]
-	var DOWN := 15.0
 	var u := age / DOWN
 	if u > 1.0:
+		_set_down(ctl, n, n0, age - DOWN)
 		return
 	var pts: Array[Vector3] = []
-	for k in 8:
-		pts.append(climb(ctl, n0, -e, 1.0 - clampf(u - 0.006 * float(k), 0.0, 1.0), 0.6))
+	for k in 16:
+		pts.append(climb(ctl, n0, -e, 1.0 - clampf(u - 0.008 * float(k), 0.0, 1.0), 0.6))
 	var P := pts[0]
 	if ctl.hidden(P):
 		return
-	var q := ctl.at(P)
+	var q := (ctl.at(P) + Vector2(0.5, 0.5)).floor()
 	var alt := (P.length() / ctl.R) - 1.0
-	if alt > 0.05 and alt < 0.3:
-		# re-entry: a hot bead and its glowing wake, hottest in the middle of the air
-		var last := (q + Vector2(0.5, 0.5)).floor()
-		var shown := 0
-		for k in range(1, pts.size()):
-			var qk := (ctl.at(pts[k]) + Vector2(0.5, 0.5)).floor()
-			if qk == last or ctl.hidden(pts[k]):
-				continue
-			last = qk
-			var f := 1.0 - float(shown) / 7.0
-			LocalLifeOrbit.dot(n, qk, Color(PLASMA if shown < 3 else PLASMA_RED, 0.85 * f))
-			shown += 1
-		LocalLifeOrbit.dot(n, q, HOT)
+	if alt > AIR.x and alt < AIR.y:
+		_streak(ctl, n, pts)
 		return
-	LocalLifeOrbit.dot(n, q, Color(LocalLifeOrbit.BODY * ctl.tint, 1.0) if ctl.lit(P) else Color(0.2, 0.22, 0.26))
-	if alt <= 0.05 and fmod(ctl.tt, 0.4) < 0.2:
-		LocalLifeOrbit.dot(n, ctl.at(P - n0 * 1.5), RETRO)
+	# a lit craft (a dim one in the world's shadow) and its running light a block behind it, blinking
+	LocalLifeOrbit.dot(n, q, Color(CRAFT * ctl.tint, 1.0) if ctl.lit(P) else CRAFT_DARK)
+	var back := (ctl.at(pts[3]) - ctl.at(P))
+	if fmod(ctl.tt, 1.0) < 0.35 and back.length() > 0.5:
+		LocalLifeOrbit.dot(n, q + (back.normalized() * 1.4).round(), NAV)
+	if alt <= AIR.x:
+		# the retro burn under it, two blocks long, flickering
+		LocalLifeOrbit.dot(n, ctl.at(P - n0 * 1.2), RETRO)
+		if fmod(ctl.tt, 0.25) < 0.17:
+			LocalLifeOrbit.dot(n, ctl.at(P - n0 * 2.2), Color(RETRO, 0.6))
+
+
+## Through the air: a hot bead and a long glowing wake behind it, white-hot to orange to red.
+static func _streak(ctl: LocalLifeOrbit, n: Node2D, pts: Array[Vector3]) -> void:
+	var last := (ctl.at(pts[0]) + Vector2(0.5, 0.5)).floor()
+	for k in range(1, pts.size()):
+		if ctl.hidden(pts[k]):
+			break
+		var qk := (ctl.at(pts[k]) + Vector2(0.5, 0.5)).floor()
+		if qk == last:
+			continue
+		var f := 1.0 - float(k) / float(pts.size())
+		var col := HOT if k < 3 else (PLASMA if k < 8 else PLASMA_RED)
+		LocalLifeOrbit.line(n, last, qk, Color(col, 0.4 + 0.6 * f))
+		last = qk
+	LocalLifeOrbit.dot(n, ctl.at(pts[0]), HOT)
+	LocalLifeOrbit.dot(n, ctl.at(pts[0]), Color(1, 1, 1, 0.6))
+
+
+## Set down: a flash at the pad, then the pad's light on a few seconds, slow-blinking, and out.
+static func _set_down(ctl: LocalLifeOrbit, n: Node2D, n0: Vector3, since: float) -> void:
+	var P := n0 * ctl.R
+	if ctl.hidden(P) or since > PAD_S:
+		return
+	var q := (ctl.at(P) + Vector2(0.5, 0.5)).floor()
+	if since < FLASH_S:
+		var k := 1.0 - since / FLASH_S
+		LocalLifeOrbit.dot(n, q, Color(1, 1, 1, 1.0))
+		for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			LocalLifeOrbit.dot(n, q + d, Color(RETRO, k))
+		return
+	var fade := clampf(PAD_S - since, 0.0, 1.0)
+	LocalLifeOrbit.dot(n, q, Color(PAD, (1.0 if fmod(since, 1.2) < 0.8 else 0.45) * fade))

@@ -153,22 +153,31 @@ static func moon_light(base: Vector3, q: Vector2, near: float) -> Vector3:
 
 # ------------------------------------------------------------------ the light goes
 
-## the light's held steps from full to totality's, each eased into over the last RISE of its own stretch
-const STEPS := 12
-const RISE := 0.35
-## your ship, your party's, an event's subject and the dust in front in totality: a little cold, about two
-## fifths of their light left (the world's lit face keeps a third, `local_eclipse_dark`)
-const VIEW_DARK := Color(0.44, 0.46, 0.52)
+## your ship, your party's, an event's subject and the dust in front in totality: a little cold, about a
+## third of their light left (the world's day side about as much, `local_eclipse_dark`)
+const VIEW_DARK := Color(0.3, 0.32, 0.37)
 
 
-## How dark the eclipse makes what the sun lights, from the share of the sun covered: 0, then down
-## through STEPS small held steps, to 1 in totality. Slow at first and quicker near totality, as the
-## light goes (the last sliver is the most of what is left).
+## a body in totality (`local_eclipse_dark`, which takes these): light up to KNEE kept at LOW_K (the night
+## side), past it at LIT_K (the day side): one rising curve, so the day side never drops below the night
+## side, however dark (Jon, Dec 16: "darker")
+const KNEE := 0.1
+const LOW_K := 0.6
+const LIT_K := 0.2
+
+
+## A body's light `x` (0..1) with the eclipse `dark` (0..1): the curve above, eased in by `dark`.
+static func body_light(x: float, dark: float) -> float:
+	var t := x * LOW_K if x <= KNEE else KNEE * LOW_K + (x - KNEE) * LIT_K
+	return lerpf(x, t, clampf(dark, 0.0, 1.0))
+
+
+## How dark the eclipse makes what the sun lights, from the share of the sun covered: 0 uncovered, 1 in
+## totality, one smooth ramp (Jon, Dec 16: "smoother.. not so stepped"). Slow at first and quicker near
+## totality, as the light goes (the last sliver is the most of what is left).
 ## Why: docs/why/LocalEclipse.md#the-light-goes
 static func dark_of(cover: float) -> float:
-	var f := pow(clampf(cover, 0.0, 1.0), 1.6) * float(STEPS)
-	var i := floorf(f)
-	return minf((i + smoothstep(1.0 - RISE, 1.0, f - i)) / float(STEPS), 1.0)
+	return pow(clampf(cover, 0.0, 1.0), 1.6)
 
 
 ## The view's own sunlit things go dark with the sky by `dark`: your ship's and your party's hulls (their

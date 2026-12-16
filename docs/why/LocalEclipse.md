@@ -92,27 +92,33 @@ dark.
 ## The light goes
 
 Jon, Dec 16, on the finished eclipse: "The sky should darken? Like in smooth steps. It's SOOO MUCH
-better now though. Incredible." The first take had kept everything else at full light ("in space
-there is no sky to darken"); he wants the drama of the light going.
+better now though. Incredible." Round 2 did it in twelve small held steps; he then picked DARKER:
+"Have the stars come out a bit more. The transitions from light to dark and dark to light should me
+smoother.. not so stepped."
 
-- How dark (`LocalEclipse.dark_of`): from the share of the sun covered, `cover^1.6`, so it is slow
-  at first and quicker near totality, as the last sliver is most of what light is left; 1 in
-  totality.
-- Smooth steps: twelve held steps from full light to totality's, each eased into over the last 35%
-  of its own stretch (a soft riser, about 0.2 s), never a jump and never a long even fade, which
-  reads as a video filter. On the 20 s crossing it goes down over about 9 s, holds 2 s and comes
-  back over about 6.
-- What goes (`local_eclipse_dark.gdshader`, the sky's finished picture read back once, before the
-  corona is drawn over it): the lit faces of the world you orbit and its moons, by how square they
-  face the sun, to 0.48 of their light (their night sides keep theirs, city lights and the moon's
-  shadow too; any lower and the day side went darker than the night side, which read as the light
-  turned inside out); the rest of the sky toward the void, to half (the nebula and the glow round
-  the sun go, Jon's "the sky should darken"); a block well over its neighbours, a star, a beacon,
-  a satellite's glint, keeps its light, so the stars come out. The sun's own disc is left: it is the
-  light. Totality's light leans a little cold (the corona's pearl).
+- How dark (`LocalEclipse.dark_of`): one smooth ramp from the share of the sun covered, `cover^1.6`,
+  slow at first and quicker near totality, as the last sliver is most of what light is left; 1 in
+  totality. The held steps read as steps at 2x, so they are gone. On the 20 s crossing it goes down
+  over about 8 s, holds about 2 s and comes back over about 6.
+- The world and its moons (`local_eclipse_dark.gdshader`, the sky's finished picture read back once,
+  before the corona is drawn over it): each block's light goes down one rising curve
+  (`LocalEclipse.body_light`, its numbers passed to the shader): up to 0.1 it keeps 0.6 of itself (the
+  night side), past that only 0.2 more for each step up (the day side), so ONE's day side keeps a third
+  of its light and RADIANT's less. Round 2 took the day side down by its own factor and left the night
+  side, and past about half the day side fell below the night side and read as the light turned inside
+  out; one rising curve for every block cannot do that, however dark. City lights (bright, warm, no
+  more than two neighbours nearly as bright; an edge of the ground has three or more) keep theirs.
+- The sky: its glow goes toward the void, to 0.4 (the nebula and the glow round the sun). A point of
+  light, over all eight of its neighbours but one, is a star, and comes out: it is lifted over its
+  neighbours by up to 1.1 times its lead, so the faint ones show. Beacons (coloured) and glints and
+  satellites (bright) are left as they are. A faint dither block of the glow round the sun is a point
+  too and lit up as a dotted halo, so only clear points away from the glare (past three sun radii) are
+  lifted; the rest go with the sky. A checkered ring (the small station's) has bright diagonals, so it
+  is not a point and goes dark with the sky; round 2 asked only the four side neighbours and kept it
+  lit. The sun's own disc is left: it is the light. Totality's light leans a little cold.
 - In front of the sky (`LocalEclipse.dim_view`): your ship's hull and your party's (their
   `self_modulate`, so the flames, hull lights and furnaces, drawn on their own layers, keep theirs),
-  an event's subject and the near dust, to about 0.45, a little cold. A hit's white flash is left
+  an event's subject and the near dust, to about 0.3, a little cold. A hit's white flash is left
   alone; at the end everything is set back to white once.
 - It shows wherever the eclipse does: LOCAL, in ONE, RADIANT, PAINTED and SIMPLIFIED alike, and
   pulls back with the rest of the life toward the map's scale. None with reduced motion (no moon
