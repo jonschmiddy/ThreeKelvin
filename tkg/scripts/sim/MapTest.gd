@@ -208,6 +208,12 @@ var _moved := 0
 var _moved_in := 0
 var _moved_most := 0.0
 var _shell_bad: Array[String] = []
+## A station near the start (Jon, Dec 16): galaxies with none in `MapGen.START_STATION_JUMPS` jumps,
+## and how many had one a single jump out.
+var _far_start := 0
+var _far_start_at: Array[String] = []
+var _start_one := 0
+var _start_made: Array[String] = []
 
 
 func _shell_spots() -> PackedVector2Array:
@@ -244,6 +250,14 @@ func _islands_of(map: Array) -> void:
 		var p: MapGen.MapNode = raw
 		if p.type == MapGen.NodeType.PULSAR and NebulaField.shell_of(p.gal) == null:
 			_shell_bad.append("seed %d (%s): %s is off its shell's centre" % [Rng.forced, kind, MapGen.star_name(p)])
+	var sj := MapGen.start_station_jumps(map)
+	if sj < 0:
+		_far_start += 1
+		_far_start_at.append("seed %d (%s)" % [Rng.forced, kind])
+	elif sj == 1:
+		_start_one += 1
+	if MapGen.start_station_made >= 0:
+		_start_made.append("seed %d (%s): %s" % [Rng.forced, kind, MapGen.star_name(map[MapGen.start_station_made])])
 	if MapGen.islands_joined > 0:
 		_moved += MapGen.islands_joined
 		_moved_in += 1
@@ -265,6 +279,13 @@ func _islands_verdict() -> void:
 		% _shell_bad.size(), _galaxies > 0 and _shell_bad.is_empty())
 	for w in _shell_bad.slice(0, 8):
 		_fail(w)
+	print("  STATION NEAR THE START: %d of %d galaxies have none within %d jumps; %d have one a single jump out"
+		% [_far_start, _galaxies, MapGen.START_STATION_JUMPS, _start_one])
+	print("  ... the pass made one in %d: %s" % [_start_made.size(), ", ".join(_start_made.slice(0, 40))])
+	_ok("every start has a station within %d of the slowest ship's jumps (%d without, in %d galaxies)"
+		% [MapGen.START_STATION_JUMPS, _far_start, _galaxies], _galaxies > 0 and _far_start == 0)
+	for w in _far_start_at.slice(0, 8):
+		_fail("no station near the start: " + w)
 
 
 ## STATIONS A GALAXY under S3 (Jon, Nov 3): the bounds every pinned galaxy

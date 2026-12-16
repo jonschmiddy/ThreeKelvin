@@ -35,6 +35,9 @@ func _run() -> void:
 	print("-- kept from the set bonus test")
 	_feed()
 	_shared_stamp()
+	print("-- meltdown's sound, on the fight screen")
+	await _meltdown_heard(false)
+	await _meltdown_heard(true)
 	h.verdict("hullbonustest")
 	get_tree().quit(h.code())
 
@@ -345,6 +348,54 @@ func _meltdown_other_hulls() -> void:
 		dies._overheat()
 		h._ok("a %s hull's lethal burn: dead, and no foe hit (%s)" % [mf, str(_hps(dies))],
 			dies.result == &"dead" and Run.dead and _hps(dies) == [9999])
+
+
+## Meltdown's sound (Jon, Dec 16) through the real fight screen's END TURN: asked once for a wall that
+## hits two foes, on the burn's frame, at MELT_DB and its own pitch; with reduced motion too, where no
+## wall moves but the hits land. Why: docs/why/Audio.md#meltdown-sound
+func _meltdown_heard(calm: bool) -> void:
+	_used(&"pyrath")
+	for m: MapGen.MapNode in Run.map:
+		if m.type == MapGen.NodeType.SYSTEM and not Router.no_fights_at(m):
+			Run.at = m.index
+			break
+	Run.map[Run.at].visited = true
+	SectorScreen._approached_at = Run.at
+	DisplaySettings.reduced_motion = calm
+	Router.animate_in_harness = not calm
+	Router.show_local()
+	await Harness.frames(get_tree(), 12)
+	Router.start_combat(DB.enemies[&"cutter"], [DB.enemies[&"lancer"]], false, false)
+	var sc := Router.current as SectorScreen
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 20000 and not (sc != null and sc.fighting() and Hints.hand_settled(sc)):
+		await get_tree().process_frame
+		sc = Router.current as SectorScreen
+	var cb := Router.combat
+	var how := "reduced motion" if calm else "the wall"
+	if h._ok("%s: a fight screen opens" % how, sc != null and cb != null and sc.fighting()):
+		_soak(cb)
+		Run.heat = Run.heat_cap() + 6
+		Audio.taping = true
+		Audio.tape.clear()
+		sc._on_end_turn()
+		await get_tree().create_timer(3.0).timeout
+		var melt: Array = Audio.tape.filter(func(r: Array) -> bool: return StringName(r[6]) == Audio.MELT_SFX)
+		var burn: Array = Audio.tape.filter(func(r: Array) -> bool: return StringName(r[6]) == &"overheat")
+		h._ok("%s: both foes hit (%s)" % [how, str(_hps(cb))], _hps(cb) == [9993, 9993])
+		h._ok("%s: Meltdown's sound asked once (%d)" % [how, melt.size()], melt.size() == 1)
+		if melt.size() == 1 and burn.size() == 1:
+			h._ok("%s: on the burn's frame (%d, %d), at %.1f dB and pitch %.2f" % [how, melt[0][5], burn[0][5],
+				melt[0][2], melt[0][3]], melt[0][5] == burn[0][5] and is_equal_approx(float(melt[0][2]),
+				Audio.MELT_DB) and is_equal_approx(float(melt[0][3]), 1.0))
+		else:
+			h._ok("%s: the burn's own sound asked once (%d)" % [how, burn.size()], false)
+		cb._finish(&"fled", "")
+	Audio.taping = false
+	Audio.tape.clear()
+	DisplaySettings.reduced_motion = false
+	Router.animate_in_harness = false
+	await Harness.frames(get_tree(), 10)
 
 
 ## HOARD, Orvaken's hull perk (Jon, Dec 3): on every Orvaken hull, weight and grade, with no Orvaken

@@ -89,6 +89,9 @@ var charging: Array[ChargingCard] = []
 ## Presentation only. Reading the last `card_played` drew every shot as the card before it.
 ## Why: docs/why/Combat.md#resolving-card
 var resolving: CardData = null
+## Presentation only: true while Meltdown's hits land, so a screen can draw them as heat.
+## Why: docs/why/Combat.md#meltdown
+var melting := false
 
 ## Which enemy the card being played is aimed at. Set by play(); damage_enemy
 ## falls back to it so the resolver never has to know about targeting.
@@ -656,10 +659,12 @@ func _meltdown(burn: int) -> bool:
 	if Run.hull == null or not Run.hull.has_perk(&"meltdown"):
 		return false
 	var label: String = DB.hull_perks[&"meltdown"].name
+	melting = true
 	for e in alive():
 		damage_enemy(burn, 1, label, e)
 		if finished:
-			return true
+			break
+	melting = false
 	return finished
 
 func _enemy_act() -> void:
