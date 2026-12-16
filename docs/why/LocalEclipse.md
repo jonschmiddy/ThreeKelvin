@@ -80,11 +80,40 @@ dark.
   points, short brushes at its poles, pink prominences. Each block is the mean of four quarter
   blocks, so at this size the ring reads round (the take's ring was eight-sided), in six steps,
   dithered only in its faint outer reach.
-- The sun's glare goes in totality, and nothing else: for each ring round the sun, the part of its
-  mean light above the far sky's is taken off. The take darkened the whole sky (the nebula went
-  dark) and a ring round the sun (RADIANT's lit cloud round the sun showed as a brown disc). In
-  space there is no sky to darken; only the sun's own glow goes, in every style alike.
+- The sun's glare goes in totality: for each ring round the sun, the part of its mean light above
+  the far sky's is taken off. The take darkened a ring round the sun as a flat disc (RADIANT's lit
+  cloud round the sun showed as a brown disc); this takes only what is the sun's own. The rest of
+  the scene goes dark as well since Dec 16 (below, the light goes).
 - PAINTED paints its halo rings round the sun after all of this, from the sun's size, so they
   were left standing in totality as a dull red disc round the moon. While the moon is on the sun
   they are drawn round a sun shrunk by what is left of it (the square root of the part uncovered,
   and none in totality), so they thin as the sun goes and come back as it does.
+
+## The light goes
+
+Jon, Dec 16, on the finished eclipse: "The sky should darken? Like in smooth steps. It's SOOO MUCH
+better now though. Incredible." The first take had kept everything else at full light ("in space
+there is no sky to darken"); he wants the drama of the light going.
+
+- How dark (`LocalEclipse.dark_of`): from the share of the sun covered, `cover^1.6`, so it is slow
+  at first and quicker near totality, as the last sliver is most of what light is left; 1 in
+  totality.
+- Smooth steps: twelve held steps from full light to totality's, each eased into over the last 35%
+  of its own stretch (a soft riser, about 0.2 s), never a jump and never a long even fade, which
+  reads as a video filter. On the 20 s crossing it goes down over about 9 s, holds 2 s and comes
+  back over about 6.
+- What goes (`local_eclipse_dark.gdshader`, the sky's finished picture read back once, before the
+  corona is drawn over it): the lit faces of the world you orbit and its moons, by how square they
+  face the sun, to 0.48 of their light (their night sides keep theirs, city lights and the moon's
+  shadow too; any lower and the day side went darker than the night side, which read as the light
+  turned inside out); the rest of the sky toward the void, to half (the nebula and the glow round
+  the sun go, Jon's "the sky should darken"); a block well over its neighbours, a star, a beacon,
+  a satellite's glint, keeps its light, so the stars come out. The sun's own disc is left: it is the
+  light. Totality's light leans a little cold (the corona's pearl).
+- In front of the sky (`LocalEclipse.dim_view`): your ship's hull and your party's (their
+  `self_modulate`, so the flames, hull lights and furnaces, drawn on their own layers, keep theirs),
+  an event's subject and the near dust, to about 0.45, a little cold. A hit's white flash is left
+  alone; at the end everything is set back to white once.
+- It shows wherever the eclipse does: LOCAL, in ONE, RADIANT, PAINTED and SIMPLIFIED alike, and
+  pulls back with the rest of the life toward the map's scale. None with reduced motion (no moon
+  crosses).

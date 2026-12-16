@@ -149,3 +149,43 @@ static func moon_light(base: Vector3, q: Vector2, near: float) -> Vector3:
 	var back := Vector3(q.x, q.y, -1.5 * near).normalized()
 	var k := 1.0 - smoothstep(near * 1.2, near * 6.0, q.length())
 	return base.slerp(back, k) if base.dot(back) > -0.99 else back
+
+
+# ------------------------------------------------------------------ the light goes
+
+## the light's held steps from full to totality's, each eased into over the last RISE of its own stretch
+const STEPS := 12
+const RISE := 0.35
+## your ship, your party's, an event's subject and the dust in front in totality: a little cold, about two
+## fifths of their light left (the world's lit face keeps a third, `local_eclipse_dark`)
+const VIEW_DARK := Color(0.44, 0.46, 0.52)
+
+
+## How dark the eclipse makes what the sun lights, from the share of the sun covered: 0, then down
+## through STEPS small held steps, to 1 in totality. Slow at first and quicker near totality, as the
+## light goes (the last sliver is the most of what is left).
+## Why: docs/why/LocalEclipse.md#the-light-goes
+static func dark_of(cover: float) -> float:
+	var f := pow(clampf(cover, 0.0, 1.0), 1.6) * float(STEPS)
+	var i := floorf(f)
+	return minf((i + smoothstep(1.0 - RISE, 1.0, f - i)) / float(STEPS), 1.0)
+
+
+## The view's own sunlit things go dark with the sky by `dark`: your ship's and your party's hulls (their
+## flames and lights are drawn apart and keep theirs), the event's subject and the dust in front.
+## `dark` 0 sets them back. A hit's white flash is left alone.
+static func dim_view(v: EncounterView, dark: float) -> void:
+	if v == null or not is_instance_valid(v):
+		return
+	var col := Color.WHITE.lerp(VIEW_DARK, clampf(dark, 0.0, 1.0))
+	var hulls: Array[ShipView] = [v.ship_view()]
+	for s: ConvoySlot in v._made_convoy:
+		if is_instance_valid(s):
+			hulls.append(s.art)
+	for h in hulls:
+		if h != null and is_instance_valid(h) and h.self_modulate.r <= 1.01:
+			h.self_modulate = Color(col.r, col.g, col.b, h.self_modulate.a)
+	var others: Array[CanvasItem] = [LocalSubject.of(v), v.dust]
+	for n in others:
+		if n != null and is_instance_valid(n):
+			n.modulate = Color(col.r, col.g, col.b, n.modulate.a)

@@ -104,6 +104,8 @@ func _set_t0(sky: LocalSky, secs: float) -> void:
 ## `t0=auto`: the first sky clock (to 10 min) at which the idea's events are on for the most of the film.
 func _busy_start(sky: LocalSky, secs: float) -> float:
 	var orb: LocalLifeOrbit = sky.life.get("_orbit")
+	if orb != null and _idea == &"landing":
+		return _landing_start(orb)
 	if orb == null or not (_idea == &"plumes" or _idea == &"launch"):
 		return 3.0
 	var o: Array = [LocalLifePlumesS.EVERY, LocalLifePlumesS.LASTS, LocalLifePlumesS.USED, 301] if _idea == &"plumes" \
@@ -123,6 +125,33 @@ func _busy_start(sky: LocalSky, secs: float) -> float:
 		t0 += 1.0
 	print("lifeorbit: t0 auto %.1f (something on %.0f half-seconds)" % [best, score])
 	return best
+
+
+## `idea=landing t0=auto`: a second before the first landing (to 10 min) whose craft is in view the whole
+## way down and touches down in sunlight, so one landing is filmed start to finish.
+func _landing_start(orb: LocalLifeOrbit) -> float:
+	var L := LocalLifeLaunchS
+	for j in range(0, int(600.0 / L.EVERY)):
+		var id: int = j * 13 + 401
+		if orb.h(id, 1) > L.USED or orb.h(id, 80) < 0.55:
+			continue
+		var s: Array[Vector3] = L._limb_site(orb, id)
+		if s.is_empty():
+			continue
+		var seen := 0
+		for k in 21:
+			if not orb.hidden(L.climb(orb, s[0], -s[1], 1.0 - float(k) / 20.0, 0.6)):
+				seen += 1
+		var down := L.climb(orb, s[0], -s[1], 0.0, 0.6)
+		if seen == 21 and orb.lit(down):
+			var t0 := (float(j) + 0.45 * orb.h(id, 2)) * L.EVERY
+			var path: Array[String] = []
+			for k in 16:
+				path.append(str((orb.at(L.climb(orb, s[0], -s[1], 1.0 - float(k) / 15.0, 0.6)) * 2.0).round()))
+			print("lifeorbit: landing %d starts at sky t %.2f, the craft each second (frame px): %s" % [id, t0, " ".join(path)])
+			return maxf(t0 - 1.0, 0.0)
+	print("lifeorbit: no landing seen whole in 10 min")
+	return 3.0
 
 
 const LocalLifePlumesS := preload("res://scripts/ui/LocalLifePlumes.gd")

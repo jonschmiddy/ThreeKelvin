@@ -6,6 +6,7 @@ extends RefCounted
 ## world, and the moon over the sun (`LocalEclipse`). Why: docs/why/LocalLifeOrbit.md
 
 const ECLIPSE_SH := preload("res://shaders/local_eclipse.gdshader")
+const DARK_SH := preload("res://shaders/local_eclipse_dark.gdshader")
 const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
 const PlumesS := preload("res://scripts/ui/LocalLifePlumes.gd")
 const LaunchS := preload("res://scripts/ui/LocalLifeLaunch.gd")
@@ -27,6 +28,12 @@ var _layer: _Layer = null
 var _copy: BackBufferCopy = null
 var _ecl: ColorRect = null
 var _ecl_mat: ShaderMaterial = null
+## the light going in the eclipse (`local_eclipse_dark`), over the whole sky, and the copy after it
+var _dark: ColorRect = null
+var _dark_mat: ShaderMaterial = null
+var _copy2: BackBufferCopy = null
+## how dark the view's own things were last made (`LocalEclipse.dim_view`), so they are set back once
+var _dimmed := 0.0
 
 # THIS FRAME, in the sky's own 480 x 270 px: the world you orbit, its light, the clock, how much shows
 var c := Vector2.ZERO
@@ -84,27 +91,43 @@ func _host() -> Node:
 
 func _ensure(host: Node) -> void:
 	if _layer == null or not is_instance_valid(_layer) or _layer.get_parent() != host:
-		for n: Node in [_layer, _copy, _ecl]:
+		for n: Node in [_layer, _copy, _dark, _copy2, _ecl]:
 			if n != null and is_instance_valid(n):
 				n.queue_free()
 		_layer = _Layer.new()
 		_layer.ctl = self
 		host.add_child(_layer)
-		_copy = BackBufferCopy.new()
-		_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-		host.add_child(_copy)
-		_ecl = ColorRect.new()
-		_ecl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_ecl_mat = ShaderMaterial.new()
-		_ecl_mat.shader = ECLIPSE_SH
-		_ecl.material = _ecl_mat
-		host.add_child(_ecl)
-		_copy.visible = false
-		_ecl.visible = false
+		_copy = _back_copy(host)
+		_dark = _pass(host, DARK_SH)
+		_dark_mat = _dark.material
+		_dark.position = Vector2.ZERO
+		_dark.size = Vector2(960, 540)
+		_copy2 = _back_copy(host)
+		_ecl = _pass(host, ECLIPSE_SH)
+		_ecl_mat = _ecl.material
 	# (last, over everything the sky has: its air and city lights are added as it goes)
 	if _ecl.get_index() != host.get_child_count() - 1:
-		for n: Node in [_layer, _copy, _ecl]:
+		for n: Node in [_layer, _copy, _dark, _copy2, _ecl]:
 			host.move_child(n, -1)
+
+
+func _back_copy(host: Node) -> BackBufferCopy:
+	var b := BackBufferCopy.new()
+	b.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	b.visible = false
+	host.add_child(b)
+	return b
+
+
+func _pass(host: Node, sh: Shader) -> ColorRect:
+	var r := ColorRect.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	r.material = m
+	r.visible = false
+	host.add_child(r)
+	return r
 
 
 func _measure() -> void:
@@ -261,6 +284,7 @@ func _step_eclipse() -> void:
 	var on := not e.is_empty()
 	_ecl.visible = on
 	_copy.visible = on
+	_step_dark(e)
 	if not on:
 		return
 	var S: Vector2 = e.S
@@ -295,6 +319,38 @@ func _step_eclipse() -> void:
 	if st != null:
 		var k := sqrt(maxf(0.0, 1.0 - float(e.cover))) * (1.0 - float(e.tot))
 		st.set_shader_parameter("sun_r", float(sky.layout.star_r) * sky.star_k() * lerpf(1.0, k, alpha))
+
+
+## The light going as the moon covers the sun, in held steps (`LocalEclipse.dark_of`): the sky's picture
+## (`local_eclipse_dark`) and the view's own sunlit things (`LocalEclipse.dim_view`).
+## Why: docs/why/LocalEclipse.md#the-light-goes
+func _step_dark(e: Dictionary) -> void:
+	var k := LocalEclipse.dark_of(float(e.cover)) * alpha if not e.is_empty() else 0.0
+	_dark.visible = k > 0.0
+	_copy2.visible = k > 0.0
+	if k > 0.0:
+		var m := _dark_mat
+		m.set_shader_parameter("dark", k)
+		m.set_shader_parameter("light", L)
+		m.set_shader_parameter("sun", e.S)
+		m.set_shader_parameter("sun_r", float(e.sr))
+		var bodies := bodies_near_first()
+		m.set_shader_parameter("bodies", bodies)
+		m.set_shader_parameter("n_bodies", bodies.size())
+	if k > 0.0 or _dimmed > 0.0:
+		LocalEclipse.dim_view(life.view(), k)
+		_dimmed = k
+
+
+## The world and its moons as discs (centre, radius, sky px), the nearest you first, at most eight.
+func bodies_near_first() -> PackedVector3Array:
+	var all: Array = [[c, R, 0.0]]
+	all.append_array(moons_g)
+	all.sort_custom(func(a: Array, b: Array) -> bool: return float(a[2]) > float(b[2]))
+	var out := PackedVector3Array()
+	for b: Array in all.slice(0, 8):
+		out.append(Vector3((b[0] as Vector2).x, (b[0] as Vector2).y, float(b[1])))
+	return out
 
 
 # ------------------------------------------------------------------ drawing

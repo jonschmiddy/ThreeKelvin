@@ -98,6 +98,45 @@ func _check(sky: LocalSky, tag: String, bad: Array[String]) -> bool:
 	return seen
 
 
+## The light goes in smooth steps (Jon, Dec 16: "The sky should darken? Like in smooth steps."): none
+## uncovered, all in totality, never back up as the moon comes on, held most of the way in a dozen-odd
+## steps, never a jump; and the view's sunlit things go dark with it and come back.
+func _check_dark(one: Vector2i) -> void:
+	var prev := 0.0
+	var held := 0
+	var most := 0.0
+	var up := false
+	var n := 2000
+	for k in range(1, n + 1):
+		var d := LocalEclipse.dark_of(float(k) / float(n))
+		up = up or d < prev - 1e-6
+		most = maxf(most, d - prev)
+		held += 1 if absf(d - prev) < 1e-6 else 0
+		prev = d
+	h._ok("the light goes in held steps: 0 uncovered, 1 in totality, never back up as the moon comes on, held %.0f%% of the way, the most it moves at a 2000th of the cover %.3f" % [100.0 * float(held) / float(n), most],
+		LocalEclipse.dark_of(0.0) == 0.0 and LocalEclipse.dark_of(1.0) == 1.0 and not up and float(held) / float(n) > 0.4 and most < 0.02)
+	if one.x < 0:
+		return
+	Rng.forced = 4242
+	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
+	var sky := await _park(one.x, one.y)
+	var v := sky.life.view() if sky != null and sky.life != null else null
+	var ship := v.ship_view() if v != null else null
+	if not h._ok("LOCAL's view and your ship", ship != null):
+		return
+	ship.self_modulate.a = 0.75
+	LocalEclipse.dim_view(v, 1.0)
+	var dark := ship.self_modulate
+	LocalEclipse.dim_view(v, 0.0)
+	var back := ship.self_modulate
+	h._ok("in totality your hull goes dark (%s), its own alpha kept, and comes back after (%s)" % [dark, back],
+		dark.r < 0.6 and dark.b > dark.r and is_equal_approx(dark.a, 0.75) and back == Color(1, 1, 1, 0.75))
+	ship.self_modulate = Color(2.4, 2.4, 2.4, 1.0)
+	LocalEclipse.dim_view(v, 1.0)
+	h._ok("a hit's white flash is left alone", ship.self_modulate.r > 2.0)
+	ship.self_modulate = Color.WHITE
+
+
 func _run() -> void:
 	_tree = get_tree()
 	await _tree.process_frame
@@ -150,5 +189,6 @@ func _run() -> void:
 		var r2 := float(((p_off.moons as Array)[0] as Dictionary).r)
 		h._ok("with reduced motion, and with the life off, no moon crosses the sun and the moon is its own size (%.0f px, %.0f, against %.0f crossing)" % [r1, r2, r0],
 			on.has("eclipse") and not p_rm.has("eclipse") and not p_off.has("eclipse") and r1 == r2)
+	await _check_dark(one)
 	h.verdict("localeclipsetest")
 	_tree.quit(h.code())
