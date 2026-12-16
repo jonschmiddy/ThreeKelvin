@@ -89,6 +89,36 @@ dark.
   they are drawn round a sun shrunk by what is left of it (the square root of the part uncovered,
   and none in totality), so they thin as the sun goes and come back as it does.
 
+## Near the sun
+
+Jon, Dec 16, on round 3: "Everything is good, but the black outline around the moon before and after
+it crosses is ... weird ? Is that right?" It was not. Turned to its night side six radii out, the moon's
+disc went to about the sky's own colour, and ONE's dark outline round every moon (a block outside its
+disc) was left as a black ring round nothing; within a few px of the sun the shader then painted the
+disc darker than the sky round it. Stars, twinkles and the near dust's glints showed over it, so it
+read as a hole.
+
+A moon that close to the sun in the sky is a new moon: its night side toward you and a thin lit
+crescent on the side facing the sun. Within `LOOK` (6) times the two radii of the sun's middle,
+`local_eclipse.gdshader` draws that (`look_k`, eased in from 3 to 6 radii out):
+
+- The disc is the other moons' night-side tone (`TONE`, 29, 33, 46 against their 31, 34, 47; a
+  little lighter on the side toward the world, its light), not black and never darker than the sky's
+  darkest. It goes down to round 3's silhouette only as it covers the sun (by 60% covered), where a
+  black disc against the light is what you see.
+- The crescent: lit by `LocalEclipse.crescent_light`, from behind the moon and toward the sun, 55
+  degrees behind at first contact and 15 at six radii, so it narrows as it comes in, a sliver at first
+  contact, and is gone once the moon is on the sun (90 degrees, straight from behind). Pale, a little of
+  the sun's tint, and whiter where the sky just past it is bright (RADIANT's glow round the sun),
+  where a pale grey crescent was lost in it.
+- No ring: a block of its outline darker than the sky one block further out is that sky, on its way in,
+  across the sun (outside the sun's disc) and on its way out. In totality the corona's own ring is there.
+- Nothing shows over it: the stars and far points under it are covered by the disc itself, and the near
+  dust (`LocalDust`, drawn in front of the whole sky) keeps out of its box (`moon_keep`), as it keeps out
+  of your ship's.
+
+Over the sun and in totality it is as round 3: Jon said everything else is good.
+
 ## The light goes
 
 Jon, Dec 16, on the finished eclipse: "The sky should darken? Like in smooth steps. It's SOOO MUCH

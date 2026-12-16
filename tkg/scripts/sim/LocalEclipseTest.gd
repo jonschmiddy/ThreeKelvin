@@ -129,6 +129,24 @@ func _check_dark(one: Vector2i) -> void:
 	h._ok("in totality the day side keeps a third of its light or less (ONE %.2f, RADIANT %.2f), still over the night side (%.3f > %.3f, %.3f > %.3f), at every darkness" % [one_day / 0.31, rad_day / 0.39,
 		one_day, LocalEclipse.body_light(0.09, 1.0), rad_day, LocalEclipse.body_light(0.22, 1.0)],
 		rising and one_day / 0.31 <= 0.36 and one_day > LocalEclipse.body_light(0.09, 1.0) and rad_day > LocalEclipse.body_light(0.22, 1.0))
+	# the moon near the sun (Jon, Dec 16: "the black outline around the moon before and after it crosses"):
+	# a crescent on the sun's side, its width (1 - sin of the light's angle behind it, in radii) narrowing
+	# as it nears the sun, a sliver at first contact, gone over the sun
+	var near := 13.0
+	var wide := 2.0
+	var narrows := true
+	var faces := true
+	for i in range(int(near * LocalEclipse.LOOK), 0, -1):
+		var q := Vector2(float(i), float(i) * 0.4).normalized() * float(i)
+		var L := LocalEclipse.crescent_light(q, near)
+		var w := 1.0 - (-L.z)
+		narrows = narrows and w <= wide + 1e-6
+		faces = faces and (w <= 1e-6 or Vector2(L.x, L.y).dot(q) > 0.0)
+		wide = w
+	var at_contact := 1.0 - (-LocalEclipse.crescent_light(Vector2(near, 0.0), near).z)
+	var over := 1.0 - (-LocalEclipse.crescent_light(Vector2(near * 0.5, 0.0), near).z)
+	h._ok("near the sun the moon is a crescent on the sun's side, narrowing as it comes in (%.2f of its radius at first contact) and gone over the sun (%.3f)" % [at_contact, over],
+		narrows and faces and at_contact <= 0.2 and at_contact > 0.0 and over < 1e-4)
 	if one.x < 0:
 		return
 	Rng.forced = 4242

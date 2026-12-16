@@ -172,6 +172,23 @@ static func body_light(x: float, dark: float) -> float:
 	return lerpf(x, t, clampf(dark, 0.0, 1.0))
 
 
+## within this many times the two radii of the sun's middle, the moon's look near the sun is drawn
+## (`local_eclipse.gdshader`'s `look_k`): its night side, a thin crescent toward the sun, nothing over it
+const LOOK := 6.0
+
+
+## The light the crossing moon's crescent is lit by, `q` the sun from the moon on screen, `near` the two
+## radii: from behind it, toward the sun, so the crescent narrows as it nears the sun (about a block at
+## first contact on a moon 7 blocks across) and is gone over it, a new moon.
+## Why: docs/why/LocalEclipse.md#near-the-sun
+static func crescent_light(q: Vector2, near: float) -> Vector3:
+	var s := q.length()
+	var a := deg_to_rad(lerpf(55.0, 15.0, smoothstep(near, near * LOOK, s)) if s >= near \
+		else lerpf(90.0, 55.0, smoothstep(near * 0.6, near, s)))
+	var u := q / s if s > 0.001 else Vector2.RIGHT
+	return Vector3(u.x * cos(a), u.y * cos(a), -sin(a))
+
+
 ## How dark the eclipse makes what the sun lights, from the share of the sun covered: 0 uncovered, 1 in
 ## totality, one smooth ramp (Jon, Dec 16: "smoother.. not so stepped"). Slow at first and quicker near
 ## totality, as the light goes (the last sliver is the most of what is left).
