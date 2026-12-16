@@ -214,9 +214,10 @@ canvas in the game's place (`GameShell.cover`, as the desk shows its 1920x1080
 canvas), through the same glass. The marks keep their size and look: a line dot
 a block square, a system and the ship a 5x5-block stamp lit as the marks' canvas
 lights a circle (`_stamp`); only where they sit is finer. The game's own marks
-are hidden while it shows (`self_modulate`) and come back whenever anything is
+were meant to be hidden while it shows and to come back whenever anything is
 over the title (`covered`: a popup or the settings), since the canvas is drawn
-over everything in the frame. The canvas holds the game's frame of the same
+over everything in the frame; round seven found them still drawn under the
+glide's (see there). The canvas holds the game's frame of the same
 moment (the harness's `views`: about 1,000 px apart from it, the marks
 themselves, against 7,500 to 8,600 from the frame before), so the marks drawn
 are this frame's.
@@ -228,16 +229,12 @@ are this frame's.
   longer sit on the sky's, so up close a 1 px sliver of sky shows at a stamp's
   edges.
 
-TAKE 3, A SLOW GALAXY, ONE STEP: the galaxy turns `SLOW` times slower from where
-it stood when the title placed it (`settle_turn`), and every mark is held until
-one would show a change (`_key`: each dot's block and its light in sixteenths,
-each system's and the ship's block); then all move at once, `STEP_GAP` s after
-the last step at the soonest. The gap is there because a line lying almost flat
-has its dots cross blocks one after another: on the long run 13 dots of one line
-crossed one at a time, three a second, for four seconds; with the gap they move
-together. 400 is the speed where a step comes every 2 to 3 s: one turn in 33
-hours, against today's five minutes.
-                       SLOW   one step every (300 s)   longest hold
+TAKE 3, A SLOW GALAXY, ONE STEP (removed in round seven: Jon keeps today's
+turn): the galaxy turned 400 times slower, one turn in 33 hours against today's
+five minutes, and every mark was held until one would show a change, then all
+moved at once, 2 s after the last step at the soonest (a line lying almost flat
+had 13 dots crossing blocks one at a time, three a second, for four seconds).
+                       slower   one step every (300 s)   longest hold
   no gap                800        3.13 / 1.84 s        22.7 / 11.4 s
   2 s gap               800        4.48 / 3.19 s        21.0 / 11.4 s
   2 s gap               500        3.33 / 2.63 s        13.8 /  7.3 s
@@ -256,6 +253,79 @@ screen (k = 2):
 Take 1's are a dot's square moving a screen pixel or more. Take 3's steps: on
 the middle run a fading dot's light, then 1 dot; on the long run 13 dots, then
 4, then 1; no system moved.)
+```
+
+## Round seven
+
+```text
+JON (Dec 16, on round 6's take 1): "WAAAY BETTER. Still a lil jitter." The
+galaxy keeps today's turn (take 3 is gone). Two takes behind `-- titlefix=4|5`;
+take 1 stays as round six made it, the Before. With no switch the title is
+still Sharp dots' line, and take 1 still round six's (each 0 px apart on all
+240 frames of both runs).
+
+WHAT STILL MOVED IN STEPS, take 1 at a real 1920x1080 window (k = 2), middle /
+long runs, 8 s:
+  THE GAME'S OWN MARKS, STILL DRAWN. Take 1 hid them with an alpha of 0, but
+    their canvas is premultiplied, so its colour was added all the same: every
+    dot and stamp showed twice, the frame's copy moving by blocks (4 screen px)
+    under the glide's. It showed beside the glide's on 1,479 / 3,125 px a frame,
+    a third of the marks' pixels, and 470 / 710 of those changed every frame;
+    where the two overlapped a dot was 184 bright, against the title's 134.
+  THE GLIDE'S MARKS, a screen pixel at a time: each line dot 12.6 / 8.7 steps a
+    second, each system 10.4 / 8.5.
+  THE SKY'S SPARKLES (`chart_b_stars`): 126 / 119 stars each hopping its whole
+    block (4 screen px) 1.5 / 1.4 times a second, those near the line 2.6 / 2.9.
+    With the sparkles off (`skydiag=16`) the stars left hop 0.28 times a second;
+    the plane's own stars (32) do not show on the title.
+The doubled marks are the likeliest lil jitter: they sit on the line the eye
+follows, in every frame. The sparkles come next, the only things left that
+jump their whole width.
+
+TAKE 4: each mark once (`TitleRun.own_tint`: all four channels 0 under the
+glide), and drawn where it truly sits with its edge pixels lit by how much of
+them it covers: a dot's block, and a stamp's 5x5 blocks, as textures with a
+clear pixel round them drawn at their fraction of a pixel, filtered. Size,
+colour and light are the title's own (at their brightest dots 135 and systems
+192, the title's 134 and 192; take 1 showed 184 and 208).
+
+TAKE 5: take 4, and the sky's sparkles glide too. Their pass (`chart_b_stars`,
+`title_glide_stars.gdshaderinc`) is drawn twice more in the screen-size canvas,
+under the marks, with the sky's own settings copied in each frame after the
+sky's late push (`frame_pre_draw`): 1 covers each sparkle's blocks with the
+darkest sky beside it, 2 draws it where it truly sits in its block, each
+screen pixel lit by how much the sprite's blocks cover it, in the frame's own
+colours. A sparkle glides only where the frame shows it plainly (its middle
+0.07 brighter than the sky a knight's move round it and no neighbour brighter,
+none under the wordmark or the menu); a part shows where it beats that sky by
+0.03. The sky's picture sits on half a pixel, so its block b is the frame's
+pixels 2b-2 and 2b-1. SIMPLIFIED and RADIANT draw their sparkles with
+`chart_c_stars`, which has no glide: take 5 is take 4 there.
+  LEFT: stars still hop 0.15 times a second each (1.43 in takes 1 and 4),
+  those at the edge of those tests; over bright gas a covered block sometimes
+  takes a neighbour's colour for a frame.
+
+Measured off the frames, middle / long, against where each mark truly is (the
+dump); a mark as it shows, over the game's frame with no marks in it (take 4's,
+the same clock), so take 1's own copy counts (first 120 frames):
+                 line dots              systems             sky's stars
+                 off          jerk          off          jerk          hops a second
+  take 1    0.67 / 0.69  0.48 / 0.33   0.28 / 0.27  0.20 / 0.18    1.43 / 1.44
+  take 4    0.00 / 0.03  0.00 / 0.02   0.22 / 0.25  0.10 / 0.13    1.43 / 1.44
+  take 5    0.00 / 0.08  0.00 / 0.06   0.23 / 0.27  0.11 / 0.15    0.15 / 0.15
+(off: how far a mark is drawn from its true place, screen px; jerk: how much
+its move differs from its true move, frame to frame. The systems' measure takes
+in the sky round them and take 5's the stars gliding by, so neither reaches 0.
+A star hops when it moves over 1.5 screen px in a frame: 4 px, its whole block,
+in takes 1 and 4; in take 5 99% of moves are under 0.8 px.)
+  COST, long run, 600 frames, two passes each, COST_LOCK held (Dec 16):
+                    GPU, game view   GPU, glide canvas   draw calls   wall a frame
+    no switch        0.072 / 0.070         -                 62        3.00 / 2.77
+    take 1           0.073 / 0.071    0.061 / 0.059          66        3.01 / 2.92
+    take 4           0.065 / 0.064    0.056 / 0.055          66        2.72 / 2.88
+    take 5           0.066 / 0.071    0.100 / 0.102          68        2.79 / 2.87
+  Take 5's two sparkle passes cost 0.045 ms of GPU a frame at 1080p; the wall
+  time is noise. Only while the title shows a run.
 ```
 
 ## Cost
@@ -302,10 +372,11 @@ is the per-process scratch file, `TestRun.scratch`):
       `cross=N` films the line's dots crossing blocks over N frames (`CROSS`).
       `titlehop=1|2` and `titlebeat=4` film the hop takes as the game reads them; `dump`
       writes the dots as drawn and where the sky has each system (`sys`).
-      `titlefix=1|3` films round six's takes; take 1 is filmed off the shell's
-      canvas in a window the harness sizes to 1920x1080, `views` saving the
-      game's own frame beside each. `stepcount=S` counts how often the marks
-      change over S s of clock (take 3), no frames drawn.
+      `titlefix=1|4|5` films the glide's takes off the shell's canvas, in a
+      window the harness sizes to 1920x1080, `views` saving the game's own
+      frame beside each, and `cost` times that canvas too. `skydiag=N` sets
+      the sky's tuning switch (`ChartSky.diag`: 16 no sparkles, 32 no plane
+      stars), to tell which of the sky's stars hop.
       Films and stills step in two frames at true speed first, so the dots know
       their speed (a dot with none is drawn soft).
 

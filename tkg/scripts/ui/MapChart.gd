@@ -350,6 +350,10 @@ func warm_sky() -> void:
 	_build_stars()
 	_ensure_gpu()
 
+## The sky under the chart (null before it is made).
+func chart_sky() -> ChartSky:
+	return _sky
+
 ## Whether the sky is drawn as it is meant to be, palette and all.
 func sky_drawn() -> bool:
 	return _sky != null and _sky.ready_to_draw()

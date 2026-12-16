@@ -234,51 +234,14 @@ func _hop_takes(ls: LauncherScreen, marks: TitleRun) -> void:
 	h._ok("take 2: the marks step %d times in 2 s at %d beats a second, %d of them off the beat" % [
 		steps, int(TitleRun.beat), off_beat], steps >= 14 and off_beat == 0)
 	h._ok("and the takes' switches are a player's, so the game still reads his own run",
-		not TestRun.active_for(PackedStringArray(["titlehop=2", "titlebeat=4", "titlefix=3"])))
-	_round_six(marks)
+		not TestRun.active_for(PackedStringArray(["titlehop=2", "titlebeat=4", "titlefix=5"])))
+	_glide_takes()
 
 
-## Round 6's takes (`-- titlefix=1|3`, Jon, Dec 16: "they all 4 jitter"): 3 the galaxy `SLOW` times
-## slower from where it stands, the marks held between steps and `STEP_GAP` s apart at least; 1's
-## stamps for a system and the ship as the marks' canvas draws them.
-func _round_six(marks: TitleRun) -> void:
-	var sky := marks.chart
-	var speed := sky.turn_speed
-	var angle := sky.sky_angle
-	var t0 := 100.0
-	MapChart.clock_override = t0
-	var was := sky.turn()
-	TitleRun.fix_take = 3
-	marks.settle_turn()
-	var moved := absf(angle_difference(sky.turn(), was))
-	var slow := speed / sky.turn_speed
-	var steps := 0
-	var held_off := 0
-	var closest := INF
-	var last := t0
-	var prev: Dictionary = {}
-	for f in 1800:
-		var t := t0 + f / 30.0
-		MapChart.clock_override = t
-		var m := marks.drawn()
-		if f > 0 and not is_same(m, prev):
-			steps += 1
-			closest = minf(closest, t - last)
-			last = t
-		elif f > 0 and t - last >= TitleRun.STEP_GAP:
-			# (held past the gap: the marks as they are now would show nothing different)
-			var fresh := marks.marks(marks.keep_out())
-			fresh.dots = TitleRun.dots(fresh)
-			held_off += int(marks._key(fresh) != marks._key(m))
-		prev = m
-	h._ok("take 3: the galaxy turns %.0f times slower from where it stood (%.6f rad off), the marks stepping %d times in 60 s"
-		% [slow, moved, steps], absf(slow - TitleRun.SLOW) < 0.01 and moved < 1e-6 and steps > 0 and steps <= 30)
-	h._ok("and %.1f s apart at least, held past that only while nothing would show a change (%d frames otherwise)"
-		% [closest, held_off], held_off == 0 and closest >= TitleRun.STEP_GAP - 0.001)
-	sky.turn_speed = speed
-	sky.sky_angle = angle
-	MapChart.clock_override = -1.0
-	TitleRun.fix_take = 0
+## The glide's takes (`-- titlefix=1|4|5`, Jon, Dec 16, on round 6's take 1: "WAAAY BETTER. Still a
+## lil jitter"): 1's stamp for a system as the marks' canvas draws it; 4's and 5's dot and stamp at
+## the screen's pixels, a clear pixel round each so their edges are lit by what they cover.
+func _glide_takes() -> void:
 	var st: Image = TitleGlide._stamp(TitleRun.STAR, TitleRun.DOT * 0.5).get_image()
 	var even := true
 	for y in 5:
@@ -286,6 +249,25 @@ func _round_six(marks: TitleRun) -> void:
 			even = even and absf(st.get_pixel(x, y).a - st.get_pixel(4 - x, 4 - y).a) < 0.01
 	h._ok("take 1: a system's stamp is lit whole in its middle and evenly round it (corner %.2f)" % st.get_pixel(0, 0).a,
 		st.get_pixel(2, 2).a > 0.99 and even and st.get_pixel(0, 0).a < 0.05)
+	var dot: Image = TitleGlide._soft_dot(2).get_image()
+	var big: Image = TitleGlide._soft_stamp(ImageTexture.create_from_image(st), 2).get_image()
+	var off := 0
+	for y in dot.get_height():
+		for x in dot.get_width():
+			var rim := x == 0 or y == 0 or x == dot.get_width() - 1 or y == dot.get_height() - 1
+			off += int(absf(dot.get_pixel(x, y).a - (0.0 if rim else 1.0)) > 0.01)
+	for y in big.get_height():
+		for x in big.get_width():
+			var rim := x == 0 or y == 0 or x == big.get_width() - 1 or y == big.get_height() - 1
+			var want := 0.0 if rim else st.get_pixel(floori((x - 1) / 4.0), floori((y - 1) / 4.0)).a
+			off += int(absf(big.get_pixel(x, y).a - want) > 0.01)
+	h._ok("takes 4 and 5: a dot is a block (4 px at 2x) and a stamp its 5x5 blocks, each with a clear pixel round it (%dx%d, %dx%d; %d px off)"
+		% [dot.get_width(), dot.get_height(), big.get_width(), big.get_height(), off],
+		dot.get_width() == 6 and big.get_width() == 22 and off == 0)
+	# (the marks' canvas is premultiplied: its colour is added whatever its alpha, so only all four at 0 hide it)
+	h._ok("takes 4 and 5: the game's own marks draw nothing under the glide; take 1 keeps round 6's tint",
+		TitleRun.own_tint(true, 4) == Color(0, 0, 0, 0) and TitleRun.own_tint(true, 5) == Color(0, 0, 0, 0)
+		and TitleRun.own_tint(true, 1) == Color(1, 1, 1, 0) and TitleRun.own_tint(false, 4) == Color.WHITE)
 
 
 func _start_of(m: Dictionary[String, Variant], id: int) -> Vector2:

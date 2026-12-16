@@ -18,13 +18,16 @@ func _ready() -> void:
 	get_viewport().gui_disable_input = true
 	if _args.has("cross"):
 		TitleRun.cross = float(_args.cross) / 30.0
+	# (`skydiag=N`: the sky's tuning switch, `ChartSky.diag`: 16 no sparkles, 32 no plane stars)
+	if _args.has("skydiag"):
+		ChartSky.diag = int(_args.skydiag)
 	_run.call_deferred()
 
 
 func _run() -> void:
 	await _frames(5)
-	# (round 6's take 1 differs only at the screen's own pixels: a 1920x1080 window, the shell at 2x)
-	if TitleRun.fix() == 1:
+	# (the glide differs only at the screen's own pixels: a 1920x1080 window, the shell at 2x)
+	if TitleRun.fix() > 0:
 		DisplayServer.window_set_size(GameShell.BASE * 2)
 		await _frames(30)
 	if _args.has("make"):
@@ -120,9 +123,6 @@ func _one(save: String, out: String, roll := -1) -> void:
 	if _args.has("cost"):
 		await _cost(ls)
 		return
-	if _args.has("stepcount"):
-		_steps(ls._run_marks, t0, float(_args.stepcount))
-		return
 	if _args.has("stills"):
 		for k in [0.0, 100.0, 200.0]:
 			MapChart.clock_override = t0 + k - 2.0 / 30.0
@@ -142,7 +142,7 @@ func _one(save: String, out: String, roll := -1) -> void:
 		MapChart.clock_override = t0 + f / 30.0
 		await RenderingServer.frame_post_draw
 		_grab().save_png(out.path_join("f%04d.png" % f))
-		# (`views`: the game's own frame too, where the shell shows another: round 6's take 1)
+		# (`views`: the game's own frame too, where the shell shows another: the glide)
 		if _args.has("views"):
 			GameShell.instance.view.get_texture().get_image().save_png(out.path_join("v%04d.png" % f))
 		if _args.has("dump") and ls._run_marks != null:
@@ -178,26 +178,6 @@ func _marks_row(tr: TitleRun) -> Dictionary[String, Variant]:
 	return row
 
 
-## `stepcount=S`: S seconds of the title's clock at 30 frames a second, the marks only (no frame
-## drawn): how often the marks change, and the longest they hold (round 6's take 3).
-func _steps(tr: TitleRun, t0: float, secs: float) -> void:
-	var was: Dictionary = {}
-	var steps := 0
-	var held := 0
-	var longest := 0
-	for f in int(secs * 30.0):
-		MapChart.clock_override = t0 + f / 30.0
-		var m := tr.drawn()
-		if f > 0 and not is_same(m, was):
-			steps += 1
-			longest = maxi(longest, held)
-			held = 0
-		held += 1
-		was = m
-	print("TITLERUN steps: %d in %.0f s, one every %.2f s on average, the longest hold %.1f s" % [
-		steps, secs, secs / maxf(1.0, steps), maxi(longest, held) / 30.0])
-
-
 func _grab() -> Image:
 	if _marks != null and is_instance_valid(_marks) and _marks.glide_texture() != null:
 		return _marks.glide_texture().get_image()
@@ -224,8 +204,13 @@ func _cost(ls: LauncherScreen) -> void:
 	Engine.max_fps = 0
 	var rid := GameShell.instance.view.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(rid, true)
+	# (the glide's canvas too, `titlefix=`: the game's frame again, the marks, take 5's sparkles)
+	var gv := ls._run_marks.glide_view() if ls._run_marks != null else null
+	if gv != null:
+		RenderingServer.viewport_set_measure_render_time(gv.get_viewport_rid(), true)
 	await _frames(60)
 	var gpu := 0.0
+	var ggpu := 0.0
 	var calls := 0.0
 	var n := 600
 	var w0 := Time.get_ticks_usec()
@@ -233,7 +218,9 @@ func _cost(ls: LauncherScreen) -> void:
 		MapChart.clock_override = 100.0 + f / 30.0
 		await get_tree().process_frame
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		if gv != null:
+			ggpu += RenderingServer.viewport_get_measured_render_time_gpu(gv.get_viewport_rid())
 		calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
-	print("TITLERUN cost: GPU game view %.3f ms a frame, %.1f draw calls, wall %.2f ms a frame, marks %s" % [
-		gpu / n, calls / n, (Time.get_ticks_usec() - w0) / 1000.0 / n,
+	print("TITLERUN cost: GPU game view %.3f ms a frame, glide canvas %.3f, %.1f draw calls, wall %.2f ms a frame, marks %s" % [
+		gpu / n, ggpu / n, calls / n, (Time.get_ticks_usec() - w0) / 1000.0 / n,
 		ls._run_marks != null and ls._run_marks.visible])
