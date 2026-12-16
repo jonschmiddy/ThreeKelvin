@@ -279,7 +279,7 @@ func refresh() -> void:
 	_fuel_bar.set_tank(shown, Run.fuel_cap(), state)
 	_hint(_fuel, "Every jump burns some; run dry between stations and the run ends.")
 
-## THE HOARD READOUT (a Dec 16 mock, `-- hoardhud=1|2|3`), between the hull's figure and HEAT.
+## THE HOARD READOUT (a Dec 16 mock, `-- hoardhud=1..5`), between the hull's figure and HEAT.
 func _build_hoard() -> void:
 	_hoard = null
 	if FeelTakes.hoardhud() <= 0:

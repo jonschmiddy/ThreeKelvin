@@ -159,6 +159,7 @@ func _film() -> void:
 	if cut == null:
 		print("hoardhud: the cutaway would not open")
 		return
+	print("hoardhud: refit view open at frame %d" % Engine.get_frames_drawn())
 	await _frames(45)
 	for i in 2:
 		var holes := Run.open_spots()

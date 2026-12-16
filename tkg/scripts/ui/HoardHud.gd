@@ -1,8 +1,8 @@
 class_name HoardHud
 extends HBoxContainer
 
-## A Dec 16 mock (`-- hoardhud=1|2|3`, Jon: "show Hoard next to the HULL bar"): the Block an Orvaken hull's next fight
-## starts with, beside the hull in the top bar, in one of three ideas. Never the scrap. Why: docs/why/FeelTakes.md#hoard-hud
+## A Dec 16 mock (`-- hoardhud=1..5`, Jon: "show Hoard next to the HULL bar"): the Block an Orvaken hull's next fight
+## starts with, beside the hull in the top bar, in one of five takes. Never the scrap. Why: docs/why/FeelTakes.md#hoard-hud
 
 ## The one in the bar, for the words a spend says (`PerkShow`); null when there is none.
 static var live: HoardHud = null
@@ -18,7 +18,7 @@ const DIM_A := 0.45
 const SMALL_W := 4.0
 const TIP := "HOARD: %d BLOCK WHEN A FIGHT STARTS. 1 PER %d SCRAP, UP TO %d."
 
-## 1 a meter like HEAT, 2 cells on the end of the hull's, 3 the fight's Block chip.
+## 1 a meter like HEAT, 2 cells on the end of the hull's, 3 the fight's Block chip, 4 "HOARD +3 BLOCK", 5 "HOARD +3".
 var take := 1
 var _rule: Control = null
 var _cells: Cells = null
@@ -47,7 +47,7 @@ static func words_at() -> Vector2:
 func add_to(row: HBoxContainer, hull: BoxGauge, rule: Control) -> void:
 	_rule = rule
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_theme_constant_override("separation", HudBar.STAT_GAP if take == 1 else 0)
+	add_theme_constant_override("separation", HudBar.STAT_GAP if take == 1 or take >= 4 else 0)
 	if take == 2:
 		# one box with the hull's cells, two pixels on, so these read as more of that bar
 		var pair := HBoxContainer.new()
@@ -58,10 +58,16 @@ func add_to(row: HBoxContainer, hull: BoxGauge, rule: Control) -> void:
 		pair.add_child(self)
 	else:
 		row.add_child(self)
-	if take == 1:
+	if take == 1 or take >= 4:
 		var word := UITheme.body("HOARD", UITheme.COLD, UITheme.FS_SMALL)
 		add_child(word)
-	if take != 3:
+	if take >= 4:
+		# (Jon, Dec 16: "why not [HOARD + 3 HULL]"; it gives Block, so the words say BLOCK)
+		_num = UITheme.body("", UITheme.BRACE, UITheme.FS_SMALL)
+		_num.custom_minimum_size.x = UITheme.pixel_font().get_string_size(_words(Combat.HOARD_MAX),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_SMALL).x
+		add_child(_num)
+	if take <= 2:
 		_cells = Cells.new()
 		_cells.ghost = take == 2
 		# (1's are narrower than HEAT's, or the bar ran out with the dev tabs up)
@@ -109,6 +115,11 @@ func refresh() -> void:
 	_paint()
 
 
+## 4's "+3 BLOCK" and 5's "+3".
+func _words(n: int) -> String:
+	return "+%d BLOCK" % n if take == 4 else "+%d" % n
+
+
 ## What `_shown` is now: the cells, the figure, the chip; faint at 0.
 func _paint() -> void:
 	modulate.a = DIM_A if _shown <= 0 else 1.0
@@ -116,14 +127,16 @@ func _paint() -> void:
 		_cells.lit = _shown
 		_cells.queue_redraw()
 	if _num != null:
-		_num.text = ("%d/%d" % [_shown, Combat.HOARD_MAX]) if take == 1 else str(_shown)
+		_num.text = ("%d/%d" % [_shown, Combat.HOARD_MAX]) if take == 1 else (_words(_shown) if take >= 4 else str(_shown))
 
 
 func _process(dt: float) -> void:
 	_step -= dt
 	_pulse = maxf(0.0, _pulse - dt)
-	if _chip != null:
-		_chip.self_modulate = Color.WHITE.lerp(Color(2.2, 2.2, 2.2), _pulse / FLASH_S)
+	# the chip, or 4's and 5's words, flash as a Block goes (1 and 2 flash the cell)
+	var lit: Control = _chip if _chip != null else (_num if take >= 4 else null)
+	if lit != null:
+		lit.self_modulate = Color.WHITE.lerp(Color(2.2, 2.2, 2.2), _pulse / FLASH_S)
 	if _step <= 0.0 and _shown != _target:
 		_step = TICK_S
 		var down := _target < _shown

@@ -56,7 +56,7 @@ not attached on the station screens, so it says nothing there yet.
 
 Jon, Dec 16, still lost on Hoard after round 3: "Why not just show Hoard next to the HULL bar, to the right of it? to
 the left of heat? Maybe you could make a couple versions of how that might be represented." Three ideas behind
-`-- hoardhud=1|2|3` (`HoardHud`, built by `HudBar._build_hoard`); absent or 0 builds nothing, so the bar is today's.
+`-- hoardhud=1|2|3`, and two in words after it (4, 5) (`HoardHud`, built by `HudBar._build_hoard`); absent or 0 builds nothing, so the bar is today's.
 Each shows the Block the next fight starts with (`Combat._hoard`: 1 per `HOARD_PER` scrap, up to `HOARD_MAX`) and
 never the scrap, which stays off the HUD (Dec 2, scrap is physical). Only a hull with Hoard shows it.
 
@@ -66,8 +66,11 @@ never the scrap, which stays off the HUD (Dec 2, scrap is physical). Only a hull
    hull on your plate (`HullBar`), and Block's own words are that colour (`HitText.colour(&"block")`), so this one
    can be read as Brace, or as Block you have now.
 3. The fight's own Block chip (`StatusChip.make(&"block", ...)` in the chip's ink), the number in it.
+4. Jon, Dec 16, on 1 to 3: "why not [HOARD + 3 HULL] ... or something like that?" Hoard gives Block, not hull, so
+   the words are "HOARD +3 BLOCK": the word in the bar's label style, "+3 BLOCK" in the Block steel. No cells, no box.
+5. The short form, "HOARD +3", the number in steel.
 
-A spend ticks it down one Block at a time (`TICK_S`), the cell it leaves lit and fading (the chip flashes instead);
+A spend ticks it down one Block at a time (`TICK_S`), the cell it leaves lit and fading (the chip, or 4's and 5's words, flash instead);
 at 0 it stays, faint (`DIM_A`). Its hover is one line from the perk's numbers. With `-- perkshow=1` too, a spend's
 "-N BLOCK NEXT FIGHT" starts under the readout and rises to it (`HoardHud.words_at`), in a fight and in the refit
 view. `-- sheet=HoardHudShot` photographs and films it.
