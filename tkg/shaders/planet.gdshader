@@ -680,12 +680,9 @@ vec4 paint(vec2 uv) {
 				// (the map's moons are glyphs a pixel or two across: their spot as wide as today's,
 				// and on the map as wide as PAINTED's with its half-dark ring, `ecl_moon_r`)
 				vec3 ep = vec3(x, y, nz * r);
-				if (ecl_map && ecl_moon_take > 0) {
-					rs *= ecl_moon_lit(ep, M, L, r, float(max(cell, 1)), bayer2(x, y) < 1.5);
-					continue;
-				}
 				float eu = M.w < 3.0 ? max(M.w, 1.2) * 1.6 : M.w;
-				rs *= ecl_sphere(ep, M.xyz, ecl_moon_r(eu, dot(M.xyz - ep, L)), L, mu);
+				rs *= ecl_sphere(ep, M.xyz, ecl_moon_r(eu, dot(M.xyz - ep, L), M.w), L, mu);
+				if (ecl_map && ecl_moon_mid(ep, M.xyz, L, r, float(max(cell, 1)))) rs = 0.0;
 				continue;
 			}
 			vec3 d3 = M.xyz - vec3(x, y, nz * r);

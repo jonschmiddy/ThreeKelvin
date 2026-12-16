@@ -18,23 +18,21 @@ const LEN_MOST := 24.0
 ## how much of the light each of the shadow's four steps takes (`sh_step`; was 0.18): Jon, Dec 14,
 ## "maybe even more bold?" Why: docs/why/OneShadow.md#bolder
 const STEP := 0.235
-## the test run's moon shadow take (`onemoon=`), read once; -1 unread
-static var _moon := -1
+## a moon's shadow on the map at today's width from this zoom in (the closest) and at the moon's own size
+## from this one out (the opening zoom of most systems); a smoothstep on the zoom's log between.
+## Why: docs/why/OneShadow.md#moon-shadow-by-zoom
+const MOON_NEAR := 4.0
+const MOON_FAR := 0.345
 
 
 static func on() -> bool:
 	return DisplaySettings.one()
 
 
-## A test run's take on the map's moon shadows (`onemoon=1|2|3`, ONE only; Jon, Dec 16: "the moon's
-## shadow is big"); 0, the default, is today's. Why: docs/why/OneShadow.md#moon-shadow-takes
-static func moon_take() -> int:
-	if _moon < 0:
-		_moon = 0
-		for a: String in OS.get_cmdline_user_args():
-			if a.begins_with("onemoon="):
-				_moon = clampi(int(a.substr(8)), 0, 3)
-	return _moon if on() else 0
+## How much of today's width a moon's shadow keeps at map zoom `z`: 1 at `MOON_NEAR`, 0 at `MOON_FAR`.
+static func moon_k(z: float) -> float:
+	var u := clampf(log(maxf(z, 1e-4) / MOON_FAR) / log(MOON_NEAR / MOON_FAR), 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
 
 
 # ---------------------------------------------------------------- the map's world shadows
@@ -50,7 +48,6 @@ static func dress_map(v) -> void:
 		# (a moon's shadow on its world as wide as PAINTED's, `ecl_moon_r`: LOCAL's stay as they were)
 		if on():
 			OneStyle.deep(w, "ecl_map", true)
-			OneStyle.deep(w, "ecl_moon_take", moon_take())
 	if not on() or v._pt.is_empty() or v.layout.star == SystemLayout.StarKind.PULSAR:
 		return
 	v._shadows.visible = false
@@ -81,6 +78,12 @@ static func dress_map(v) -> void:
 ## Each frame, from the casters the map's own shadows use (`bp`: place, drawn radius, true radius;
 ## `rg` their rings; `from` each one's light with two suns): the gas pass's shapes, and the plane's.
 static func step_map(v, bp: PackedVector4Array, rg: PackedFloat32Array, from: PackedVector2Array, n: int, o: Vector2) -> void:
+	if on():
+		var k := moon_k(v.zoom)
+		for w: Node in v._views.values():
+			var vm: ShaderMaterial = w.world_mat() if w.has_method("world_mat") else null
+			if vm != null:
+				vm.set_shader_parameter("ecl_zoom_k", k)
 	if not v.has_meta(&"one_shadow"):
 		return
 	var m: Dictionary = v.get_meta(&"one_shadow")

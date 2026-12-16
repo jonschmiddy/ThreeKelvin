@@ -14,13 +14,10 @@ uniform vec3 ecl_light = vec3(-0.83, -0.31, 0.47);
 // its half-dark ring too, all of it night (Jon, Dec 14: "make them show more"; LOCAL's stay as they
 // were). Why: docs/why/OneShadow.md#map-eclipses
 uniform bool ecl_map = false;
-// A TEST RUN'S TAKE on the map's moon shadows (`onemoon=N`, ONE only; Jon, Dec 16: "the moon's shadow is
-// big"): 0 today's, 1 the moon's own size, hard, 2 a dark middle the moon's size in a dithered edge, 3 the
-// shadow's cone, its dark middle shrinking and its dithered edge widening with the moon's distance. None is
-// ever smaller than what the world can draw. Why: docs/why/OneShadow.md#moon-shadow-takes
-uniform int ecl_moon_take = 0;
-// take 3's cone: how much the dark middle shrinks and the edge widens, per px of the moon's distance
-const float ECL_CONE = 0.08;
+// How much of that width the map's zoom leaves (`OneShadow.moon_k`, set each frame): 1 at the closest
+// zoom, today's spot; toward 0 zoomed out, where the spot narrows to the moon's own size (Jon, Dec 16:
+// "I like today's view, but it's too big when the planet is zoomed out"). Why: docs/why/OneShadow.md#moon-shadow-by-zoom
+uniform float ecl_zoom_k = 1.0;
 
 // copper's two steps, dark and lit
 const vec3 ECL_CU_LO = vec3(0.24, 0.10, 0.08);
@@ -50,49 +47,21 @@ vec3 ecl_copper(float v) {
 	return v > 0.5 ? ECL_CU_HI : ECL_CU_LO;
 }
 
-// The light a moon's shadow leaves at `p` (world px about its centre, `rad` its radius) under
-// `ecl_moon_take`, for a moon at `M` (xyz, its drawn radius w) lit along `L`; `blk` a block across, `chk`
-// this block's half of a checker.
-float ecl_moon_lit(vec3 p, vec4 M, vec3 L, float rad, float blk, bool chk) {
-	vec3 d = M.xyz - p;
-	float t = dot(d, L);
-	if (t <= 0.0) {
-		return 1.0;
+// Whether `p` is in the block where the line from a moon at `M` along `L` meets the world (`rad` its radius,
+// `blk` a block across): on the map that block is always night, so a moon a pixel across still shows.
+bool ecl_moon_mid(vec3 p, vec3 M, vec3 L, float rad, float blk) {
+	float b = dot(M, L), c = dot(M, M) - rad * rad;
+	if (b * b - c < 0.0 || b - sqrt(b * b - c) <= 0.0) {
+		return false;
 	}
-	float perp = length(d - t * L);
-	// (the block where the shadow's middle meets the face: night, so a moon a pixel across still shows)
-	bool mid = false;
-	float b = dot(M.xyz, L), c = dot(M.xyz, M.xyz) - rad * rad;
-	if (b * b - c >= 0.0 && b - sqrt(b * b - c) > 0.0) {
-		vec3 h = M.xyz - L * (b - sqrt(b * b - c));
-		mid = abs(h.x - p.x) < 0.5 * blk && abs(h.y - p.y) < 0.5 * blk;
-	}
-	// (the smallest spot the world can show: one of its blocks, at least a px)
-	float lo = max(blk, 1.0);
-	float core = M.w, edge = M.w;
-	if (ecl_moon_take == 1) {
-		core = max(M.w, 1.1 * lo);
-		edge = core;
-	} else if (ecl_moon_take == 2) {
-		edge = max(M.w, lo) + 1.5 * lo;
-	} else if (ecl_moon_take == 3) {
-		core = M.w - t * ECL_CONE;
-		edge = M.w + t * ECL_CONE + 0.5 * lo;
-		if (mid && core <= 0.0) {
-			return 0.5;
-		}
-	}
-	if (perp < core || mid) {
-		return 0.0;
-	}
-	if (perp < edge) {
-		return chk ? 0.0 : 1.0;
-	}
-	return 1.0;
+	vec3 h = M - L * (b - sqrt(b * b - c));
+	// (a spot on the far side of the world is not on the face you see)
+	return h.z > 0.0 && abs(h.x - p.x) < 0.5 * blk && abs(h.y - p.y) < 0.5 * blk;
 }
 
 // How wide a moon's shadow is where it falls `tm` from the moon, for a moon whose own spot is `um`
-// wide: on the map PAINTED's spot and its half-dark ring (`planet`'s `pen`), elsewhere `um`.
-float ecl_moon_r(float um, float tm) {
-	return ecl_map ? um + 0.6 * (um * 0.9 + max(tm, 0.0) * 0.02) : um;
+// wide and whose drawn radius is `w`: on the map PAINTED's spot and its half-dark ring (`planet`'s
+// `pen`), narrowed toward `w` as the map zooms out (`ecl_zoom_k`); elsewhere `um`.
+float ecl_moon_r(float um, float tm, float w) {
+	return ecl_map ? mix(w, um + 0.6 * (um * 0.9 + max(tm, 0.0) * 0.02), ecl_zoom_k) : um;
 }

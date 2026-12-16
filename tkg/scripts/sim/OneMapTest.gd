@@ -199,6 +199,42 @@ func _eclipses(sys: int) -> void:
 	_ok("each moon's shadow is cast from where the moon is drawn, frame by frame (%d of %d off)" % [wrong, checked], checked > 0 and wrong == 0)
 	_ok("each world's light points toward its sun on the screen, so the shadow falls away from it (%d frames not)" % away, away == 0)
 	_ok("a moon's shadow lands on the lit face it shows in %d of %d world frames" % [seen, checked], seen > 0)
+	await _moon_zoom(map)
+
+
+## A moon's shadow on the map narrows as the map zooms out (Jon, Dec 16: "too big when the planet is zoomed
+## out"): today's width at the closest zoom, the moon's own at the opening zoom, smoothly by zoom, on every
+## world every frame, so no frame of a wheel jumps.
+func _moon_zoom(map: SystemMapScreen) -> void:
+	_ok("the moon's shadow is today's at the closest zoom (%.1f) and the moon's size at the opening zoom (%.3f)"
+		% [OneShadow.MOON_NEAR, OneShadow.MOON_FAR],
+		is_equal_approx(OneShadow.moon_k(OneShadow.MOON_NEAR), 1.0) and is_equal_approx(OneShadow.moon_k(OneShadow.MOON_FAR), 0.0)
+		and is_equal_approx(OneShadow.moon_k(0.2), 0.0) and is_equal_approx(OneShadow.moon_k(9.0), 1.0))
+	var prev := OneShadow.moon_k(0.3)
+	var most := 0.0
+	var rises := true
+	for s in 600:
+		var k := OneShadow.moon_k(0.3 * pow(4.2 / 0.3, float(s) / 599.0))
+		most = maxf(most, absf(k - prev))
+		rises = rises and k >= prev
+		prev = k
+	_ok("its width only grows as you zoom in, never by more than %.3f a 600th of the range (no step)" % most, rises and most < 0.01)
+	var v = map.view
+	var bad := 0
+	var frames := 0
+	var zooms := PackedFloat32Array()
+	map._zoom_to = v.ZOOM_MAX
+	for f in 90:
+		await get_tree().process_frame
+		var k := OneShadow.moon_k(v.zoom)
+		frames += 1
+		zooms.append(v.zoom)
+		for i: int in v._views:
+			var vm: ShaderMaterial = v._views[i].world_mat()
+			if vm != null and not is_equal_approx(float(vm.get_shader_parameter("ecl_zoom_k")), k):
+				bad += 1
+	_ok("while the map zooms in (%.3f to %.3f) every world's shadow follows the zoom each frame (%d off)"
+		% [zooms[0], zooms[zooms.size() - 1], bad], frames > 0 and bad == 0 and zooms[zooms.size() - 1] > zooms[0])
 
 
 ## Off ONE (PAINTED) the map's worlds keep their shadows as they were; ONE's LOCAL keeps its own.
@@ -210,7 +246,12 @@ func _other_styles() -> void:
 		for i: int in map.view._views:
 			var vm: ShaderMaterial = map.view._views[i].world_mat()
 			off = off and (vm == null or vm.get_shader_parameter("ecl_map") != true)
+		var no_k := true
+		for i: int in map.view._views:
+			var vm: ShaderMaterial = map.view._views[i].world_mat()
+			no_k = no_k and (vm == null or vm.get_shader_parameter("ecl_zoom_k") == null)
 		_ok("PAINTED's worlds keep their moon shadows as they were (no ecl_map)", off)
+		_ok("PAINTED's worlds' moon shadows do not narrow by zoom (no ecl_zoom_k)", no_k)
 		var nm: ShaderMaterial = map.view._neb_mat
 		_ok("PAINTED's gas has no ONE drift", nm == null or nm.get_shader_parameter("one_drift") == null)
 	DisplaySettings.render_style = &"one"
