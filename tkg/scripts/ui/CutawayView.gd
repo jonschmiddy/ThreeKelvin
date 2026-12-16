@@ -867,7 +867,7 @@ func _show(m: Variant, at: Rect2 = Rect2()) -> void:
 func _build_left() -> void:
 	_hold_panel = PanelContainer.new()
 	_hold_panel.add_theme_stylebox_override("panel",
-		UITheme.flat(Color(UITheme.PANEL, 0.98), UITheme.LINE, 1, 5, 10))
+		UITheme.flat(Color(UITheme.PANEL, UITheme.PANEL_A), UITheme.LINE, 1, 5, 10))
 	_hold_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_hold_panel)
 	var hc := VBoxContainer.new()

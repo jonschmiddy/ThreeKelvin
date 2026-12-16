@@ -131,7 +131,7 @@ wave and its fixed rod are gone.
 
 Jon, Nov 29, on Orvaken's set: "I think the heavy might be too big for the ship selection room? They
 also not on the stands correctly." The berths (`CENTRE`, PORT.md) were laid out for Graevor's and
-Pyrath's heavies, about 300 px of pixels; Orvaken's heavy runs 362 with its magnet out front, so
+Pyrath's heavies, about 300 px of pixels; Orvaken's heavy ran 362 with its magnet out front (302 since Dec 15), so
 centred on its berth it reached 3 px into the light's and 10 into the medium's, and its front post
 stood at the medium's back. No hull is scaled in a room (a fraction of a pixel-art hull is a blur),
 so the room makes room instead: `ShipRoom.berths` keeps every hull's pixels GAP (14 px) from its

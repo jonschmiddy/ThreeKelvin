@@ -21,8 +21,9 @@ const PAL := {
 ## The welders' spots: [lift centre x, deck row (his feet), floor row], clear of the posts and the launch belly
 ## guns, the torch tip a row under the belly: the light's nose, the heavy's engines, the medium's tail. The heavy's
 ## welder stands under his bottom engine bell's mouth, his head clear of the hull to its left (Jon, Dec 2: "the
-## middle guy is still aiming too low": at 333 his chest torch met only the hoses hanging under the plating).
-const WSPOTS := [[252, 280, 372], [297, 267, 334], [696, 334, 372]]
+## middle guy is still aiming too low": at 333 his chest torch met only the hoses hanging under the plating). Each
+## moved with his hull when the heavy was cut to 302 px (Dec 15): the light +18, the heavy +30, the medium -24.
+const WSPOTS := [[270, 280, 372], [327, 267, 334], [672, 334, 372]]
 ## Each one's job (Jon, Dec 2: "the three welders all have the same welding animation"): the light welds overhead
 ## (life_welder_strip 0-2), the heavy at his chest (6-8), the medium grinds (Graevor's tech_tg). [kind, burning
 ## frames, tool tip from his feet (where the frame's flame meets metal), rows the tip sits under the plating's

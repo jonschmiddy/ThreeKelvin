@@ -1,0 +1,1 @@
+- **Changed** — the refit view's left panel is slightly see-through, like the other panels.

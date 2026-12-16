@@ -131,15 +131,15 @@ const SPOTS := {
 		plating = Vector2i(230, 55),
 	},
 	"orvaken/hull_heavy_zero": {
-		bow = Vector2i(300, 90),
-		bridge = Vector2i(225, 24),
-		guns = Vector2i(282, 52),
-		mast = Vector2i(220, 16),
+		bow = Vector2i(240, 90),
+		bridge = Vector2i(175, 24),
+		guns = Vector2i(232, 52),
+		mast = Vector2i(170, 16),
 		radiators = Vector2i(80, 48),
 		engines = Vector2i(34, 55),
-		hold = Vector2i(220, 105),
-		flank = Vector2i(170, 100),
-		plating = Vector2i(260, 80),
+		hold = Vector2i(170, 105),
+		flank = Vector2i(120, 100),
+		plating = Vector2i(210, 80),
 	},
 }
 
