@@ -899,11 +899,11 @@ func _grants() -> int:
 	return n
 
 
-## THE DECK (Jon, Dec 8; Dec 9, its block): the stack beside the mounts' lines under the gauges, and pointed at,
-## the deck a fight deals from (`DeckBuilder.build`: the parts' cards and a malfunction, nothing free) fanned over
-## the picture right of the panel, every card on screen; it follows a part lifted off and put back, and goes
-## when the pointer leaves. Graevor's light at 459 and Orvaken's heavy S (the fullest panel) at LOCAL's 491.
-## Why: docs/why/CutawayView.md#the-deck
+## THE DECK (Jon, Dec 8; Dec 9, its block; Dec 16, the popup and the cards going in): the stack beside the mounts'
+## lines under the gauges, counting the deck a fight deals from (`DeckBuilder.build`: the parts' cards and a
+## malfunction, nothing free); pointed at, lit; clicked, every card in a popup (`DeckPopup`); a part lifted off and
+## put back fans its cards out and in (`DeckFly`). Graevor's light at 459 and Orvaken's heavy S at LOCAL's 491.
+## Why: docs/why/DeckPopup.md#the-deck-popup
 func _check_deck() -> void:
 	for c in [["light", HullData.Weight.LIGHT, 0, &"graevor", 459], ["orvaken heavy S", HullData.Weight.HEAVY, 3, &"orvaken", 491]]:
 		var wname: String = c[0]
@@ -920,10 +920,8 @@ func _check_deck() -> void:
 		for i in 4:
 			await _tree.process_frame
 		var st := cut._deck_stack
-		var strip := cut._deck_strip
 		var want := DeckBuilder.build().size()
 		var left := cut._hold_panel.get_global_rect()
-		var grid := cut._hold.get_global_rect()
 		var block := st.get_parent().get_parent() as Control
 		var lines := cut._mount_line.get_global_rect()
 		_ok("%s: the deck block under the gauges, its stack at the left and the lines beside it, %d px over it (%s, %s)" % [wname,
@@ -934,56 +932,189 @@ func _check_deck() -> void:
 			and st.get_global_rect().position.y >= cut._attrs.get_global_rect().end.y + CutawayView.DECK_AIR - 0.5
 			and cut._done.get_parent().get_child_count() == 1 and cut._gap_a.get_index() == cut._hold.get_index() + 1)
 		_ok("%s: it and the mounts' lines count the deck a fight deals, the malfunction in it (%d, %s)" % [wname, want,
-			cut._mount_line.text.replace("\n", " / ")], st.n == want and strip.count() == want
+			cut._mount_line.text.replace("\n", " / ")], st.n == want
 			and cut._mount_line.text.contains("\n%d CARDS\n" % want) and want == Run.deck_size() and want == _grants() + 1)
 		var clash := _panel_clash(cut)
 		_ok("%s: nothing on the left panel overlaps or leaves it with the stack in (%s)" % [wname, clash.slice(0, 4) if not clash.is_empty() else "clear"],
 			clash.is_empty() and cut._hold_panel.get_combined_minimum_size().y <= left.size.y + 0.5)
-		_ok("%s: the deck is put away at rest" % wname, not strip.visible)
+		_ok("%s: nothing open at rest, the stack unlit, no cards in the air" % wname, cut.deck_popup() == null and not st.lit()
+			and not cut._deck_fly.busy())
 		st.mouse_entered.emit()
-		await _settle()
-		var cards: Array[Rect2] = []
-		var junk_shown := 0
-		for k in strip.get_children():
-			if k is CardView:
-				cards.append((k as Control).get_global_rect())
-				if (k as CardView).card.name == DB.malfunction(junk[0]).name:
-					junk_shown += 1
-		var view := host.get_global_rect()
-		var placed := cards.size() == want
-		for r in cards:
-			placed = placed and view.encloses(r) and r.position.x >= left.end.x + 0.5
-		_ok("%s: pointed at, the deck is fanned right of the panel, every card on screen (%d cards, %s to %s)" % [wname, cards.size(),
-			cards[0].position if not cards.is_empty() else Vector2.ZERO, cards[-1].end if not cards.is_empty() else Vector2.ZERO],
-			strip.visible and placed and junk_shown == 1)
-		_ok("%s: over everything else in the view, taking no clicks" % wname,
-			strip.get_index() == cut.get_child_count() - 1 and strip.mouse_filter == Control.MOUSE_FILTER_IGNORE
-			and cards.size() > 0 and (strip.get_child(0) as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE)
-		# a part lifted off and stored, then put back on: the deck follows, open or not
-		var part: ModuleData = null
-		for m: ModuleData in Run.installed:
-			if m.grant_count() > 0:
-				part = m
-				break
-		var slot := part.slot
-		var at := part.mount
-		cut._on_lift(part)
-		await cut._on_hold_drop({module = part, origin = &"hull"}, _free_cell(part))
-		await _settle()
-		var less := DeckBuilder.build().size()
-		_ok("%s: a part taken off, its %d cards leave the deck (%d -> %d, stack %d, spread %d)" % [wname, part.grant_count(), want, less, st.n, strip.get_child_count()],
-			less == want - part.grant_count() and st.n == less and strip.count() == less and strip.get_child_count() == less
-			and cut._mount_line.text.contains("\n%d CARDS\n" % less))
-		await cut._on_mount_drop({module = part, origin = &"cargo"}, slot, at)
-		await _settle()
-		_ok("%s: fitted again, they come back (%d, stack %d, spread %d)" % [wname, DeckBuilder.build().size(), st.n, strip.get_child_count()],
-			Run.installed.has(part) and st.n == want and strip.count() == want and strip.get_child_count() == want)
+		_ok("%s: pointed at, the stack lights, the hand pointer, a tooltip saying a click looks" % wname, st.lit()
+			and st.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND and st.tooltip_text.contains("Click to look"))
 		st.mouse_exited.emit()
-		await _settle()
-		_ok("%s: the pointer gone, the deck is put away" % wname, not strip.visible)
+		_ok("%s: pointed away, unlit" % wname, not st.lit())
+		await _deck_popup(cut, host, wname, want, junk[0])
+		await _deck_fly(cut, wname, want)
 		cut.queue_free()
 		host.queue_free()
 		await _settle()
+
+
+## The stack clicked: the deck's popup over the view with every card in deck order, on screen, scrolling, a card
+## lifted when pointed at; Esc shuts it and not the view; a click on the dim shuts it.
+func _deck_popup(cut: CutawayView, host: Control, wname: String, want: int, junk: StringName) -> void:
+	await _click(cut._deck_stack.get_global_rect().get_center(), cut)
+	await _settle()
+	var pop := cut.deck_popup()
+	if not _ok("%s: a click on the stack opens the deck's popup over the view" % wname, pop != null
+			and pop.get_parent() == cut and pop.get_index() == cut.get_child_count() - 1):
+		return
+	var views: Array[CardView] = []
+	for n in pop.scroller().find_children("*", "CardView", true, false):
+		views.append(n as CardView)
+	var deck := DeckBuilder.build()
+	var same := views.size() == deck.size()
+	var junk_shown := 0
+	for i in mini(views.size(), deck.size()):
+		same = same and views[i].card.name == deck[i].name
+		if views[i].card.name == DB.malfunction(junk).name:
+			junk_shown += 1
+	_ok("%s: it holds every card of the deck in deck order, the malfunction last (%d of %d, %s)" % [wname, views.size(), want,
+		pop.count_line()], same and junk_shown == 1 and views[-1].card.name == DB.malfunction(junk).name
+		and pop.count_line() == "%d CARDS" % want)
+	var view := host.get_global_rect()
+	var sc := pop.scroller()
+	var case := sc.get_parent().get_parent().get_parent() as Control
+	var cols := 0
+	for v in views:
+		if is_equal_approx(v.get_global_rect().position.y, views[0].get_global_rect().position.y):
+			cols += 1
+	_ok("%s: the popup on screen, seven cards across, its scroll inside it (%s in %s, %d across)" % [wname,
+		case.get_global_rect(), view, cols], view.encloses(case.get_global_rect()) and case.get_global_rect().encloses(sc.get_global_rect())
+		and cols == mini(DeckPopup.COLS, want))
+	views[0].emitted_hover(true)
+	await _settle()
+	var risen := pop.lift().risen()
+	_ok("%s: a card pointed at rises with its readout (%s)" % [wname, risen.card.name if risen != null else "none"],
+		risen != null and risen.card == views[0].card and pop.lift().get_child_count() >= 2)
+	views[0].emitted_hover(false)
+	await _settle()
+	_ok("%s: pointed away, it goes back" % wname, pop.lift().risen() == null)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	_tree.root.push_input(esc)
+	await _settle()
+	_ok("%s: Esc shuts the popup and leaves the view open" % wname, cut.deck_popup() == null and cut.is_open())
+	cut.open_deck()
+	await _settle()
+	await _click(view.position + Vector2(view.size.x - 6.0, 6.0), cut)
+	_ok("%s: a click on the dim round it shuts it, the view open" % wname, cut.deck_popup() == null and cut.is_open())
+	await _deck_scroll(cut, wname)
+
+
+## A deck too long for the popup (fourteen malfunctions lodged): it scrolls under the wheel, and a card risen when it
+## does is put back.
+func _deck_scroll(cut: CutawayView, wname: String) -> void:
+	var was_dross := Run.dross.duplicate()
+	for i in 14:
+		Run.dross.append(DB.MALFUNCTIONS[i % DB.MALFUNCTIONS.size()][0])
+	cut.open_deck()
+	await _settle()
+	var pop := cut.deck_popup()
+	var sc := pop.scroller()
+	var n := sc.find_children("*", "CardView", true, false).size()
+	var first := sc.find_children("*", "CardView", true, false)[0] as CardView
+	first.emitted_hover(true)
+	await _settle()
+	var at := sc.get_global_rect().get_center()
+	var wd := InputEventMouseButton.new()
+	wd.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wd.pressed = true
+	wd.position = at
+	wd.global_position = at
+	wd.factor = 1.0
+	GameShell.input_target(_tree).notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+	_tree.root.push_input(wd)
+	for i in 3:
+		await _tree.process_frame
+	_ok("%s: %d cards, taller than the popup (%d px of %d), the wheel scrolls it (to %d) and puts the risen card back" % [wname,
+		n, int(sc.size.y), int(sc.get_v_scroll_bar().max_value), sc.scroll_vertical], n == DeckBuilder.build().size()
+		and sc.get_v_scroll_bar().max_value > sc.size.y and sc.scroll_vertical > 0 and pop.lift().risen() == null)
+	pop.close()
+	Run.dross.assign(was_dross)
+	await _settle()
+
+
+## A part lifted off and stowed fans its cards out of the stack, red, the count line at the end right; fitted
+## again they fan in and sweep into the stack, the count ticking up to right. Stepped at 60 a second, the length
+## `DeckFly.length` says; each step's cost printed (not judged: the gate runs on a busy machine).
+func _deck_fly(cut: CutawayView, wname: String, want: int) -> void:
+	var part: ModuleData = null
+	for m: ModuleData in Run.installed:
+		if m.grant_count() > 0:
+			part = m
+			break
+	var slot := part.slot
+	var at := part.mount
+	var fly := cut._deck_fly
+	CutawayView.fixed_step = 1.0 / 60.0
+	cut._on_lift(part)
+	await cut._on_hold_drop({module = part, origin = &"hull"}, _free_cell(part))
+	await _settle()
+	var less := DeckBuilder.build().size()
+	var out := _flying(fly)
+	_ok("%s: a part taken off, its %d cards fan out of the stack red (%d in the air, %s)" % [wname, part.grant_count(),
+		out.size(), cut._mount_line.text.replace("\n", " / ")], fly.busy() and out.size() == part.grant_count()
+		and _all_lit(fly, DeckFly.LIT_OUT) and cut._mount_line.text.contains("\n%d CARDS\n" % less))
+	var frames := await _fly_frames(fly)
+	_ok("%s: done in %d frames at 60 (%.2f s by `DeckFly.length`), the stack and the line at %d" % [wname, frames,
+		DeckFly.length(0, part.grant_count()), less], not fly.busy() and _flying(fly).is_empty() and st_n(cut) == less
+		and cut._mount_line.text.contains("\n%d CARDS\n" % less) and absi(frames - roundi(DeckFly.length(0, part.grant_count()) * 60.0)) <= 3)
+	await cut._on_mount_drop({module = part, origin = &"cargo"}, slot, at)
+	await _settle()
+	var inn := _flying(fly)
+	_ok("%s: fitted again, its cards fan in lit, the line still at %d until they land" % [wname, less], fly.busy()
+		and inn.size() == part.grant_count() and _all_lit(fly, DeckFly.LIT_IN) and cut._mount_line.text.contains("\n%d CARDS\n" % less))
+	var cost: Array[int] = []
+	frames = await _fly_frames(fly, cost)
+	cost.sort()
+	print("  deck fly %s: %d cards in, %d frames, a step %d us median, %d us at most (headless, no drawing)" % [wname,
+		part.grant_count(), frames, cost[cost.size() / 2] if not cost.is_empty() else 0, cost[-1] if not cost.is_empty() else 0])
+	_ok("%s: landed in %d frames (%.2f s), the stack and the line back at %d" % [wname, frames, DeckFly.length(part.grant_count(), 0),
+		want], not fly.busy() and st_n(cut) == want and cut._mount_line.text.contains("\n%d CARDS\n" % want)
+		and absi(frames - roundi(DeckFly.length(part.grant_count(), 0) * 60.0)) <= 3)
+	# lifted and put straight back is no change: nothing plays
+	cut._on_lift(part)
+	await _settle()
+	await cut._on_mount_drop({module = part, origin = &"hull"}, slot, at)
+	await _settle()
+	_ok("%s: a part lifted and put back where it was plays nothing" % wname, not fly.busy() and Run.installed.has(part))
+	CutawayView.fixed_step = 0.0
+
+
+static func st_n(cut: CutawayView) -> int:
+	return cut._deck_stack.n
+
+
+## The cards in the air, not yet let go.
+static func _flying(fly: DeckFly) -> Array[CardView]:
+	var out: Array[CardView] = []
+	for c in fly.get_children():
+		if c is CardView and not c.is_queued_for_deletion():
+			out.append(c as CardView)
+	return out
+
+
+static func _all_lit(fly: DeckFly, ink: Color) -> bool:
+	for f in fly._flights:
+		if f.lit != ink:
+			return false
+	return not fly._flights.is_empty()
+
+
+## Frames until the cards are down (a generous cap), each frame's own step timed into `cost` if given.
+func _fly_frames(fly: DeckFly, cost: Array[int] = []) -> int:
+	var n := 0
+	while fly.busy() and n < 600:
+		var t0 := Time.get_ticks_usec()
+		fly._step(0.0)
+		cost.append(Time.get_ticks_usec() - t0)
+		await _tree.process_frame
+		n += 1
+	await _tree.process_frame
+	return n
 
 
 ## Every word (its ink, not its box), button, gauge row and the hold on the left panel, pairwise: what

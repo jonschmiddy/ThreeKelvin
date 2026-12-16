@@ -85,10 +85,15 @@ var _dross: Label
 ## The row the routines and the malfunctions share (`_build_left`).
 var _tail: HFlowContainer
 var _keys: Label
-## THE DECK (Jon, Dec 8): its stack under the hold, spread over the picture while pointed at.
+## THE DECK (Jon, Dec 8): its stack under the gauges; clicked, every card in a popup (Dec 16).
 ## Why: docs/why/CutawayView.md#the-deck
 var _deck_stack: DeckStack
-var _deck_strip: DeckStrip
+var _deck_pop: DeckPopup = null
+## A part's cards fanned and swept into the stack as it is fitted, and out as it comes off (Jon, Dec 16), and the
+## parts aboard when the view last settled, which it compares. Why: docs/why/DeckFly.md#fan-then-sweep
+var _deck_fly: DeckFly
+var _deck_was: Array[ModuleData] = []
+var _deck_known := false
 ## The three gaps between the left panel's blocks (`Rule`, `_fit_gaps`).
 var _gap_a: Rule = null
 var _gap_b: Rule = null
@@ -767,6 +772,8 @@ func close() -> void:
 	if _goal <= 0.0:
 		return
 	close_popup()
+	if deck_popup() != null:
+		_deck_pop.close()
 	_shown = null
 	_panel_vis()
 	if _lifted != null:
@@ -1054,7 +1061,7 @@ func _fit_name() -> void:
 
 ## THE DECK BLOCK (Jon, Dec 9: "Maybe we get rid of R turns F flips? And we just combine both of these into that
 ## section?"): under the gauges, the deck's stack at the left and the mounts, the deck's cards and the hand beside it
-## in short lines; pointing at the stack spreads the deck. Ship select's stack, its emblem on the backs (Jon picked
+## in short lines; clicking the stack opens the deck (`DeckPopup`). Ship select's stack, its emblem on the backs (Jon picked
 ## B: "the emblem on the cards is tuff"), without its count: the lines beside it count the cards.
 ## Why: docs/why/CutawayView.md#the-deck
 func _build_deck_block(hc: VBoxContainer) -> void:
@@ -1070,11 +1077,12 @@ func _build_deck_block(hc: VBoxContainer) -> void:
 	_deck_stack = DeckStack.new()
 	_deck_stack.count = false
 	_deck_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_deck_stack.mouse_entered.connect(_spread_deck.bind(true))
-	_deck_stack.mouse_exited.connect(_spread_deck.bind(false))
+	_deck_stack.clicked.connect(open_deck)
 	row.add_child(_deck_stack)
-	_deck_strip = DeckStrip.new()
-	add_child(_deck_strip)
+	_deck_fly = DeckFly.new()
+	_deck_fly.stack = _deck_stack
+	_deck_fly.counted.connect(func(n: int) -> void: _mount_line.text = _deck_line(n))
+	add_child(_deck_fly)
 	_mount_line = UITheme.body("", UITheme.CHILL, UITheme.FS_SMALL)
 	_mount_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_mount_line)
@@ -1136,14 +1144,16 @@ func _build_foot(hc: VBoxContainer) -> void:
 	foot.add_child(_done)
 
 
-## The deck spread over the ship's picture, right of the panel at rest, in the middle of the
-## view's height, over everything else drawn; or put away.
-func _spread_deck(on: bool) -> void:
-	if on:
-		var x0 := _hold_panel.size.x + 12.0
-		_deck_strip.area = Rect2(x0, roundf((size.y - CardView.CARD_H) / 2.0), size.x - x0 - 12.0, CardView.CARD_H)
-		move_child(_deck_strip, -1)
-	_deck_strip.show_deck(on)
+## Every card in the deck a fight deals from, in a popup over the view (the stack clicked).
+func open_deck() -> void:
+	_show(null, Rect2())
+	_deck_pop = DeckPopup.open(self, DeckBuilder.build())
+	_deck_pop.closed.connect(func() -> void: _deck_pop = null)
+
+
+## The deck's popup while it is open, else null (the harnesses).
+func deck_popup() -> DeckPopup:
+	return _deck_pop if is_instance_valid(_deck_pop) else null
 
 
 ## A GAP BETWEEN TWO BLOCKS OF THE LEFT PANEL: `gap` px tall, a one-pixel rule
@@ -1361,20 +1371,14 @@ func _refresh() -> void:
 	_class.add_theme_color_override("font_color", _accent())
 	# the real hull beside its pips, as the yard prints it (tutorial stranger fixes, Dec 8)
 	_attrs.setup(Run.attributes(), _accent(), true)
-	var fitted := 0
-	var mounts := 0
-	for slot in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
-		mounts += Run.slots_for(slot)
-		fitted += Run.slots_used(slot)
 	# the deck a fight deals from (`DeckBuilder.build`: every part's cards, the malfunctions), counted
 	# where ship select counts it (`Run.deck_size`)
-	var deck := DeckBuilder.build()
 	_deck_stack.manufacturer = DB.manufacturers.get(Run.hull.manufacturer) as ManufacturerData
 	_deck_stack.n = Run.deck_size()
 	_deck_stack.queue_redraw()
-	_deck_strip.set_cards(deck)
-	# one line, and no hold count over the hold (Jon, Dec 7: "to make more room on the left panel")
-	_mount_line.text = "MOUNTS %d OF %d\n%d CARDS\n%d CARDS A TURN" % [fitted, mounts, Run.deck_size(), Run.hand_size()]
+	# (while cards fly the line ticks with them: `DeckFly.counted`)
+	if not _deck_fly.busy():
+		_mount_line.text = _deck_line(Run.deck_size())
 	_attrs.add_theme_constant_override("separation", 0)
 	ShipScreen.fill_perks(_perks, false, true)
 	ShipScreen.fill_routines(_routines)
@@ -1387,6 +1391,84 @@ func _refresh() -> void:
 	_layout(k, _room)
 	_mounts.refresh()
 	_panel_vis()
+	_deck_moved()
+
+
+## The deck block's lines, counting `cards` in the deck: one line, and no hold count over the hold (Jon, Dec 7: "to
+## make more room on the left panel").
+func _deck_line(cards: int) -> String:
+	var fitted := 0
+	var mounts := 0
+	for slot in [ModuleData.Slot.WEAPON, ModuleData.Slot.SYSTEM, ModuleData.Slot.UTILITY]:
+		mounts += Run.slots_for(slot)
+		fitted += Run.slots_used(slot)
+	return "MOUNTS %d OF %d\n%d CARDS\n%d CARDS A TURN" % [fitted, mounts, cards, Run.hand_size()]
+
+
+## What the settled refit put on the ship or took off it, its cards fanned into the stack or out (`DeckFly`). Never
+## while a part is in the hand; the view's first settle only remembers. Why: docs/why/DeckFly.md#fan-then-sweep
+func _deck_moved() -> void:
+	if _lifted != null:
+		return
+	var now: Array[ModuleData] = []
+	now.assign(Run.installed)
+	if not _deck_known:
+		_deck_known = true
+		_deck_was = now
+		return
+	var added: Array[ModuleData] = []
+	var gone: Array[ModuleData] = []
+	for m in now:
+		if not _deck_was.has(m):
+			added.append(m)
+	for m in _deck_was:
+		if not now.has(m):
+			gone.append(m)
+	_deck_was = now
+	if not added.is_empty() or not gone.is_empty():
+		_fly_deck.call_deferred(added, gone)
+
+
+## The cards of the parts `added` and `gone`, played once the view has laid them out.
+func _fly_deck(added: Array[ModuleData], gone: Array[ModuleData]) -> void:
+	if not is_inside_tree():
+		return
+	var cin: Array[CardData] = []
+	var cout: Array[CardData] = []
+	var from := Rect2()
+	var to := Rect2()
+	for m in added:
+		cin.append_array(m.resolved_cards())
+		from = _part_box(m)
+	for m in gone:
+		cout.append_array(m.resolved_cards())
+		to = _hold_box(m)
+	if cin.is_empty() and cout.is_empty():
+		return
+	# over everything in the view but an open deck popup
+	move_child(_deck_fly, -1)
+	if _deck_pop != null:
+		move_child(_deck_pop, -1)
+	_deck_fly.play(cin, from, cout, to, Run.deck_size() - cin.size() + cout.size(),
+		DB.manufacturers.get(Run.hull.manufacturer) as ManufacturerData)
+
+
+## A fitted part as drawn on the hull, global px (the hull's middle if it is not drawn).
+func _part_box(m: ModuleData) -> Rect2:
+	var xf := _mounts.get_global_transform()
+	for s in _mounts.spots():
+		if s.held == m:
+			var r := _mounts.part_rect(m, s.slot, _mounts.part_drawn_at(s), _mounts.part_mag())
+			return Rect2(xf * r.position, r.size * xf.get_scale())
+	return UiRect.of(_ship)
+
+
+## A part's picture in the hold, global px (the hold itself if it is not there).
+func _hold_box(m: ModuleData) -> Rect2:
+	for c in _hold.get_children():
+		if c is ItemIcon and (c as ItemIcon).held_item() == m:
+			return UiRect.of(c as Control)
+	return UiRect.of(_hold)
 
 
 ## A container's untaken things into a grid (taken ones are gone from it: they
@@ -1546,13 +1628,16 @@ func _input(e: InputEvent) -> void:
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
 		# a popup first, then the cutaway
 		get_viewport().set_input_as_handled()
-		if _popup != null:
+		if deck_popup() != null:
+			_deck_pop.close()
+		elif _popup != null:
 			close_popup()
 		else:
 			close()
 		return
 	var mm := e as InputEventMouseMotion
-	if mm != null:
+	# (not through the deck's popup: no part's card under it)
+	if mm != null and deck_popup() == null:
 		_point(mm.global_position)
 
 

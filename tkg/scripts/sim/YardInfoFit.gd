@@ -59,12 +59,70 @@ func _run() -> void:
 			_ok("%s: picked, no one-liner under the ship's name (Jon's B, Dec 7)" % tag,
 				not _says(cs, (DB.manufacturers[m] as ManufacturerData).identity.to_upper()))
 			picks += 1
+			if m == &"graevor" and w == HullData.Weight.MEDIUM:
+				await _deck_popup(cs, tag)
 		cs.deselect()
 	_ok("every open manufacturer's band with nothing picked was checked (%d)" % rests, rests >= 3)
 	bad += await _locked_bands()
 	print("  yardinfofit: %d picks, %d rest bands, %d boxes out of place" % [picks, rests, bad])
 	_ok("every open manufacturer's three ships were picked (%d)" % picks, picks >= 3)
 	_finish(dev_was)
+
+
+## THE DECK'S POPUP (Jon, Dec 16: "Can we open a popup instead?"): a click on the picked ship's stack opens every card
+## over the whole yard, in deck order, on screen; the pick stays; Esc shuts it, then CLOSE does.
+## Why: docs/why/DeckPopup.md#the-deck-popup
+func _deck_popup(cs: ChassisSelect, tag: String) -> void:
+	var stack: DeckStack = null
+	for n in cs._band.find_children("*", "Control", true, false):
+		if n is DeckStack:
+			stack = n as DeckStack
+	if not _ok("%s: the deck's stack is on the band" % tag, stack != null):
+		return
+	var picked := cs._picked
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_LEFT
+	mb.pressed = true
+	stack._gui_input(mb)
+	await Harness.frames(get_tree(), 3)
+	var pop: DeckPopup = null
+	for c in cs.get_children():
+		if c is DeckPopup and not c.is_queued_for_deletion():
+			pop = c as DeckPopup
+	if not _ok("%s: a click on the stack opens the deck's popup over the whole yard" % tag, pop != null
+			and pop.get_index() == cs.get_child_count() - 1):
+		return
+	var deck := YardInfo.deck()
+	var views := pop.scroller().find_children("*", "CardView", true, false)
+	var same := views.size() == deck.size()
+	for i in mini(views.size(), deck.size()):
+		same = same and (views[i] as CardView).card.name == deck[i].name
+	var case := pop.scroller().get_parent().get_parent().get_parent() as Control
+	_ok("%s: it holds the deck in order, %s, inside the window (%s)" % [tag, pop.count_line(), case.get_global_rect()],
+		same and pop.count_line() == "%d CARDS" % Run.deck_size()
+		and Rect2(0, 0, YardFront.W, YardFront.H).encloses(case.get_global_rect()))
+	_ok("%s: the ship stays picked under it" % tag, cs._picked == picked and picked >= 0)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	pop._input(esc)
+	await Harness.frames(get_tree(), 2)
+	_ok("%s: Esc shuts it, the ship still picked" % tag, not is_instance_valid(pop) and cs._picked == picked)
+	stack._gui_input(mb)
+	await Harness.frames(get_tree(), 2)
+	var again: DeckPopup = null
+	for c in cs.get_children():
+		if c is DeckPopup and not c.is_queued_for_deletion():
+			again = c as DeckPopup
+	var close: Button = null
+	if again != null:
+		for b in again.find_children("*", "Button", true, false):
+			if (b as Button).text == "CLOSE":
+				close = b as Button
+	if _ok("%s: opened again, it has CLOSE" % tag, close != null):
+		close.pressed.emit()
+		await Harness.frames(get_tree(), 2)
+		_ok("%s: CLOSE shuts it" % tag, not is_instance_valid(again))
 
 
 ## The badge's name, the two lines of lore, the bonus's name over its rule, SELECT A SHIP; no LAUNCH.
@@ -145,7 +203,7 @@ func _fit(cs: ChassisSelect, when: String) -> int:
 	var names: Array[String] = []
 	for n in cs._band.find_children("*", "Control", true, false):
 		var c := n as Control
-		if not c.is_visible_in_tree() or _in_strip(c):
+		if not c.is_visible_in_tree():
 			continue
 		if c is Label and (c as Label).text.strip_edges() != "":
 			boxes.append(_ink(c as Label))
@@ -188,7 +246,7 @@ func _loadout(cs: ChassisSelect, w: HullData.Weight, when: String) -> void:
 			guns += 1 if p.slot == ModuleData.Slot.WEAPON else 0
 	_ok("%s: the hull carries its weapons (%d)" % [when, guns], guns > 0 and s.mounts.is_inside_tree())
 	_ok("%s: and the blur leaves its guns sharp with it" % when, _guns_kept(s))
-	_ok("%s: the deck's spread is the deck" % when, YardInfo.deck().size() == Run.deck_size())
+	_ok("%s: the stack's deck is the deck" % when, YardInfo.deck().size() == Run.deck_size())
 	# the weapons fill from the nose back (Jon, Nov 13): no empty weapon mount ahead of a filled one
 	var n := Run.slots_for(ModuleData.Slot.WEAPON)
 	var pts := Run.hull.mounts_along(ModuleData.Slot.WEAPON, n)
@@ -222,15 +280,6 @@ static func _guns_kept(s: YardStandSet) -> bool:
 					return false
 				n += 1
 	return n > 0
-
-
-static func _in_strip(c: Node) -> bool:
-	var n := c
-	while n != null:
-		if n is DeckStrip:
-			return true
-		n = n.get_parent()
-	return false
 
 
 ## A label's box as its text is set, not its control's.

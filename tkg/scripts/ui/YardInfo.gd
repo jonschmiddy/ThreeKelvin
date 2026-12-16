@@ -18,8 +18,6 @@ const FIT_X := 504
 const STACK_AT := Vector2(694, 438)
 ## The weight's blurb under the hull's size: the left column, short of ATTRIBUTES.
 const BLURB_W := YardBand.COL_A - YardBand.COL_L - 10
-## A still can hold the deck spread out (`YardStandsShot deckopen`).
-static var hold_open := false
 
 
 ## The deck the fitted parts put in it, in fitting order, each card knowing its part.
@@ -81,19 +79,14 @@ static func fitted_column(band: YardBand, m: ManufacturerData) -> void:
 	var hand := band.word("HAND SIZE %d" % Run.hand_size(), UITheme.FS_SMALL, x, row, YardBand.ICE)
 	hand.mouse_filter = Control.MOUSE_FILTER_PASS
 	hand.tooltip_text = Widgets.tip(str(ChassisSelect.MOUNT_TIP["hand"]))
-	# (no deck line: the stack says it, Jon: "Deck 10 cards is redundant")
-	var strip := DeckStrip.new()
-	strip.set_cards(deck())
-	band.add_word_node(strip)
+	# (no deck line: the stack says it, Jon: "Deck 10 cards is redundant"); clicked, the deck's popup over the
+	# whole yard, which outlives the band's words (Jon, Dec 16). Why: docs/why/DeckPopup.md#the-deck-popup
 	var st := DeckStack.new()
 	st.manufacturer = m
 	st.n = Run.deck_size()
 	st.position = STACK_AT
 	band.add_word_node(st)
-	st.mouse_entered.connect(func() -> void: strip.show_deck(true))
-	st.mouse_exited.connect(func() -> void: strip.show_deck(false))
-	if hold_open:
-		strip.show_deck(true)
+	st.clicked.connect(func() -> void: DeckPopup.open(band.get_parent() as Control, deck()))
 	var perk: Dictionary = DB.hull_perks.get(Run.hull.perk_id, {})
 	if not perk.is_empty():
 		var pk := band.word("%s: %s" % [String(perk.name).to_upper(), String(perk.text).to_upper().trim_suffix(".")],

@@ -87,7 +87,7 @@ neither question: a malfunction has no manufacturer and fits no slot. They carry
 
 ## Lift not zoom
 
-Inside `_on_hover()`, above `var rest := v.global_position - global_position`:
+Inside `_on_hover()` (in `CardLift` since Dec 16, shared with the deck's popup), above `var rest := v.global_position - global_position`:
 
 ```text
 A LIFT, not a zoom.
@@ -106,7 +106,7 @@ resolution at all.
 
 ## Readout clamp
 
-Inside `_on_hover()`, above `await get_tree().process_frame`:
+Inside `_on_hover()` (in `CardLift` since Dec 16, shared with the deck's popup), above `await get_tree().process_frame`:
 
 ```text
 Only now can it be kept on screen.
@@ -124,7 +124,7 @@ on and taken this panel with it.
 
 ## Deaf copy
 
-Inside `_on_hover()`, above `var pop := CardView.new()`:
+Inside `_on_hover()` (in `CardLift` since Dec 16, shared with the deck's popup), above `var pop := CardView.new()`:
 
 ```text
 THE RISEN COPY TAKES NO MOUSE, AND ITS WORDS STILL LIGHT (Nov 24). Jon:

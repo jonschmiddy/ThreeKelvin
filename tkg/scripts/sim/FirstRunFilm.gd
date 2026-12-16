@@ -928,8 +928,8 @@ func _scene_salvage() -> void:
 	await _wait(3.0)
 
 
-## Your ship opened (a malfunction lodged by the harness): the deck's stack by DONE, pointed at,
-## the deck spread over the picture; the pointer away, put back.
+## Your ship opened (a malfunction lodged by the harness): the deck's stack pointed at, lit, and clicked, the deck
+## in its popup (Jon, Dec 16); Esc shuts it.
 func _scene_deck() -> void:
 	var sc := await _launch(false)
 	var junk: Array[StringName] = [DB.MALFUNCTIONS[0][0]]
@@ -942,17 +942,21 @@ func _scene_deck() -> void:
 	await _wait(2.5)
 	_mark("at_rest", {cards = cut._deck_stack.n, line = cut._mount_line.text})
 	await _glide(cut._deck_stack.get_global_rect().get_center().round(), 0.9)
-	await _wait(0.3)
-	if not cut._deck_strip.visible:
-		cut._deck_stack.mouse_entered.emit()
-		_mark("harness_hover", {why = "a pushed pointer did not enter the stack"})
-	_mark("spread", {shown = cut._deck_strip.visible, cards = cut._deck_strip.count()})
+	await _wait(1.0)
+	_mark("pointed", {lit = cut._deck_stack.lit()})
+	await _click_at(cut._deck_stack.get_global_rect().get_center(), "the deck")
+	if cut.deck_popup() == null:
+		cut.open_deck()
+		_mark("harness_open", {why = "a pushed click did not reach the stack"})
+	var pop := cut.deck_popup()
+	_mark("popup", {cards = pop.scroller().find_children("*", "CardView", true, false).size()})
 	await _wait(7.0)
-	await _glide(Vector2(560, 120), 0.8)
-	if cut._deck_strip.visible:
-		cut._deck_stack.mouse_exited.emit()
-		_mark("harness_unhover")
-	_mark("put_away", {shown = cut._deck_strip.visible})
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	GameShell.input_target(get_tree()).push_input(esc)
+	await _wait(0.3)
+	_mark("put_away", {shown = cut.deck_popup() != null, open = cut.is_open()})
 	await _wait(2.5)
 
 

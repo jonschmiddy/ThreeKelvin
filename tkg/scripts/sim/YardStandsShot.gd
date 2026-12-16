@@ -14,7 +14,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	YardInfo.hold_open = OS.get_cmdline_user_args().has("deckopen")
+	var deck_open := OS.get_cmdline_user_args().has("deckopen")
 	if Harness.arg("pin", "") != "":
 		YardScene.pin_clock = float(Harness.arg("pin", "6"))
 	await Harness.frames(get_tree(), 2)
@@ -47,11 +47,27 @@ func _run() -> void:
 			cs._pick_weight({"light": HullData.Weight.LIGHT, "medium": HullData.Weight.MEDIUM, "heavy": HullData.Weight.HEAVY}[pick])
 			await _secs(1.2)
 			_shot("%d_%s_picked" % [i, DB.STARTABLE[i]])
+			if deck_open:
+				await _deck(cs, "%d_%s_deck" % [i, DB.STARTABLE[i]])
 			cs._picked = -1
 			cs._yard.set_picked(-1)
 			cs._show_band()
 	print("yardstandsshot: done, %s" % _out)
 	get_tree().quit()
+
+
+## The picked ship's deck stack clicked, its popup shot, then closed.
+func _deck(cs: ChassisSelect, name: String) -> void:
+	var st := Harness.first(cs._band, func(n: Node) -> bool: return n is DeckStack) as DeckStack
+	if st == null:
+		return
+	st.clicked.emit()
+	await _secs(0.5)
+	_shot(name)
+	for c in cs.get_children():
+		if c is DeckPopup:
+			(c as DeckPopup).close()
+	await _secs(0.2)
 
 
 func _secs(s: float) -> void:
