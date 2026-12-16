@@ -97,6 +97,7 @@ func take_hit(q: Dictionary, id: int) -> bool:
 	var who := int(q.who)
 	if not Router.animating():
 		# no motion: it lands now, as a shot would; reduced motion shows a short flash on the hull
+		Audio.meltdown()
 		_land.call(id)
 		if DisplaySettings.reduced_motion:
 			_flash(who)
@@ -140,6 +141,7 @@ func busy() -> bool:
 func _begin() -> void:
 	_t = 0.0
 	_hits.clear()
+	Audio.meltdown()
 	var ship := _local_rect(_view.ship_view())
 	_from = ship.get_center()
 	_dir = 1.0
