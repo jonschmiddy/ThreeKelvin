@@ -3,7 +3,7 @@ extends Control
 
 ## THE HULL PERKS, SAID WHEN THEY FIRE (Jon, Dec 16, round 2 of a mock behind `-- perkshow=1`): when a perk acts, the
 ## game's own pop text names it and fades in about a second. Hold Fire's energy off the energy box, Hoard's Block on
-## your shield, a scrap spend's next Hoard where the scrap went. Meltdown and a Cut into a full hold are said by the
+## your shield, a scrap spend's lost Block where the scrap went (round 3: Hoard said in plain words). Meltdown and a Cut into a full hold are said by the
 ## fight screen's own pops (`SectorScreen`). No icons, nothing that stays. Why: docs/why/FeelTakes.md#perk-show
 
 ## The take: say it when it fires.
@@ -101,33 +101,41 @@ func _kept_on(at: Vector2, text: String) -> Vector2:
 
 ## HOARD: the Block the fight opened with, said on your shield once the screen has settled.
 func _say_hoard() -> void:
+	# until the chip has stood still a few frames: said while the screen still slid in, it landed on the hand's band
 	var waited := 0.0
-	while waited < SETTLE_S and (chips == null or chips.get_child_count() == 0 or not chips.is_visible_in_tree()
-			or Router.animating() and waited < 0.6):
+	var still := 0
+	var was := Vector2.INF
+	while waited < SETTLE_S and still < 6:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
+		var ok := chips != null and chips.get_child_count() > 0 and chips.is_visible_in_tree()
+		var at := (chips.get_child(0) as Control).global_position if ok else Vector2.INF
+		still = still + 1 if ok and at == was else 0
+		was = at
 	if _hoard_said or cb == null or cb.turn > 1 or cb.block <= 0 or not is_inside_tree():
 		return
 	_hoard_said = true
 	var n := mini(cb.block, hoard_of(Run.scrap_total()))
 	var at: Vector2
+	var text := "+%d BLOCK FROM SCRAP" % n
 	if chips != null and chips.get_child_count() > 0:
-		at = HitText.above(UiRect.of(chips.get_child(0) as Control))
+		# beside the chip, rising level with it: above it the words covered your hull bar and name
+		var r := UiRect.of(chips.get_child(0) as Control)
+		at = Vector2(r.end.x + 8.0 + HitText.ink_width(text) * 0.5, r.get_center().y + (HitText.CAP + HitText.RISE) * 0.5)
 	else:
 		at = HitText.above(UiRect.of(view.ship_view()))
-	var text := "+%d BLOCK  HOARD" % n
 	_fx.pop(_kept_on(at, text), text, HitText.colour(&"block"))
 
 
-## A spend that lowers next fight's Hoard: said where the scrap went (over your ship in a fight, on the patch in the
-## refit view).
+## A spend that lowers next fight's Hoard: the Block it costs, said where the scrap went (over your ship in a fight, on
+## the patch in the refit view), in the Block colour, which stands out on a rusty hull as the scrap colour did not.
 func _process(_delta: float) -> void:
 	_say_hold_fire()
 	var s := Run.scrap_total()
 	if s < _scrap_was and _has(&"hoard") and hoard_of(s) < hoard_of(_scrap_was):
-		var text := "NEXT HOARD %d TO %d" % [hoard_of(_scrap_was), hoard_of(s)]
+		var text := "-%d BLOCK NEXT FIGHT" % (hoard_of(_scrap_was) - hoard_of(s))
 		if screen != null:
-			screen.perk_pop(text, HitText.colour(&"scrap"))
+			screen.perk_pop(text, HitText.colour(&"block"))
 		elif spent_at != Vector2.INF:
-			_fx.pop(_kept_on(spent_at + Vector2(0, -12), text), text, HitText.colour(&"scrap"))
+			_fx.pop(_kept_on(spent_at + Vector2(0, -12), text), text, HitText.colour(&"block"))
 	_scrap_was = s

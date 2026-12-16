@@ -45,10 +45,18 @@ is that one take, `-- perkshow=1`; absent or 0 is today's game.
   gain colour rises off the energy box.
 - Meltdown: "MELTDOWN" over your ship as the wall leaves it (`MeltdownFx.began`), stacked over the burn's own
   "-N OVERHEAT" by the screen's pop stacking (`SectorScreen.perk_pop`); the hits already show on each enemy.
-- Hoard: "+8 BLOCK  HOARD" (its real number) on your Block chip as the fight opens, once the screen has settled.
-- A spend that lowers next fight's Hoard (1 Block per 5 scrap aboard, up to 8): "NEXT HOARD 8 TO 6" where the
-  scrap went: over your ship in a fight (Cash Out), on the patch in the refit view. A spend that leaves the Hoard
-  where it was says nothing, as the perk did not change.
+- Hoard: "+8 BLOCK FROM SCRAP" (its real number) beside your Block chip as the fight opens, once the chip has
+  stood still a few frames (said while the screen slid in, it landed on the hand's band; above the chip it covered
+  your hull bar and name).
+- A spend that lowers next fight's Hoard (1 Block per 5 scrap aboard, up to 8): "-2 BLOCK NEXT FIGHT" (the Block it
+  costs) where the scrap went: over your ship in a fight (Cash Out), on the patch in the refit view. A spend that
+  leaves the Hoard where it was says nothing, as the perk did not change.
+
+Round 3 (Dec 16): Jon kept Hold Fire, Meltdown and the full hold, but "I don't understand the hoard": "+8 BLOCK
+HOARD" and "NEXT HOARD 8 TO 6" named the perk and left the player to know what it does. The words now say what
+happens, Block from scrap and Block lost next fight, without the perk's name. Both are in the Block colour: the
+scrap colour on the patch was rust on Orvaken's rusty hull, the weakest of the round 2 films. Nothing is said at
+the Exchange.
 - A Cut into a full hold: "3 SCRAP LEFT OUTSIDE" (the real number) in place of "+3 SCRAP" over "HOLD FULL"; if part
   of it fit, "+N SCRAP" for that part first (`SectorScreen._pop_split`).
 
