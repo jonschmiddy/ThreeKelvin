@@ -1379,6 +1379,15 @@ func _on_hoarded(_block: int) -> void:
 	# the Block card's full take alone (`exact`): its other take is the thin one
 	play(HOARD_SFX, 0.06, 0, 0.0, 1.0, 0.0, true)
 
+## Meltdown's wall of heat: Flare 2, fading out as the kill boom lands (Jon, Dec 16), once a wall.
+## MELT_DB puts it back where he heard it, over the game's own sound. Why: docs/why/Audio.md#meltdown-sound
+const MELT_SFX := &"meltdown"
+const MELT_DB := 1.8
+
+func meltdown() -> void:
+	# (its pitch as he heard it; the limit keeps a wall's hits, all in one burst, to one sound)
+	play(MELT_SFX, 0.0, 500, MELT_DB)
+
 func _on_combat_ended(result: StringName, _summary: String) -> void:
 	# No sting for winning: Jon cut it; a fanfare over the reward was the game applauding itself.
 	match result:

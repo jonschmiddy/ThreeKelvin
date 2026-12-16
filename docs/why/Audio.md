@@ -866,3 +866,23 @@ built by `tools/build.py takes` into `final/`), trimmed, edge-faded and levelled
   half the Hoards.
 
 The generator does not make `scrap_cut` or `patch_weld`, so `build.py`'s `HELD_SFX` does not need them.
+
+## Meltdown sound
+
+Jon, Dec 15, on the first film of Meltdown's heat: "Should have a sound too?" Twelve ideas, two takes each, were
+made with ElevenLabs (`tk-scratch/meltdown-sound/`: prompts in `takes/gen.py`, every take and its level in
+`NOTES.md`) and heard over films of the real fight. He picked Flare 2 (`takes/melt/C2.wav`), then: "it needs to
+end earlier (like when the wave leaves the screen lol)". Cut there (0.85 s) it ended "too abruptly", so three
+fades were filmed; he picked the one that fades out over 0.5 to 1.6 s, its last bit under the Rustjaw's kill boom
+(`takes/melt/C2_tail2.wav`, kept here as `meltdown.wav`: an even fall in dB to -45, then a short cosine to silence).
+
+It plays once a wall, as the wall leaves your ship (`MeltdownFx._begin`), on the burn's frame beside the game's
+own `overheat`. With reduced motion no wall moves, but the hits still land, so it still plays (the 500 ms limit
+keeps a burst's hits to one sound). Its pitch is never varied: he picked this one take as he heard it.
+
+`MELT_DB` is +1.8: every film he judged mixed the take at file level over the game's recorded sound, which had
+already passed the Master and SFX faders at their 0.9 defaults (0.81, -1.8 dB). Played at 0 dB here it would sit
+1.8 dB lower against the game than he heard it. The file is not raised instead: its peak is 0.90, and +1.8 dB
+would clip it.
+
+The generator does not make `meltdown`, so `build.py`'s `HELD_SFX` does not need it.
