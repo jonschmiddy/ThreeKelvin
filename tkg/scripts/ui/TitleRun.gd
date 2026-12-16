@@ -1,7 +1,7 @@
 class_name TitleRun
 extends Control
 ## The title's saved run (Jon, Dec 14): its own galaxy turning, and the systems it flew joined
-## by dotted lines in flight order, drawn as soft blocks. With no live run, a new spiral instead.
+## by dotted lines in flight order, on the sky's own blocks. With no live run, a new spiral instead.
 ## Why: docs/why/TitleRun.md#what-ships
 
 ## The marks keep this far off the wordmark and the menu, px.
@@ -26,10 +26,29 @@ const CROSS := 2.0 / 30.0
 static var cross := CROSS
 ## The least a crossing spans, in blocks, so a dot that barely moves still never jumps.
 const CROSS_MIN := 0.02
+## A crossing too narrow to see: the dot hops whole from block to block.
+const HARD := Vector2(0.0001, 0.0001)
+
+## `-- titlehop=1|2` (Jon, Dec 16, on the sharp dots: "still tooo jittery"): 1 each dot fixed in
+## the galaxy and drawn as its stars are, 2 every mark held and all stepping at once `beat` times
+## a second (`titlebeat=4`, else 8). None: the crossing. Why: docs/why/TitleRun.md#hop-takes
+static var hop_take := -1
+static var beat := 8.0
 
 ## The saved run's systems in flight order, and where its ship is (galaxy units); empty with no run.
 static var path := PackedVector2Array()
 static var here := Vector2.ZERO
+
+static func hop() -> int:
+	if hop_take < 0:
+		hop_take = 0
+		for a in OS.get_cmdline_user_args():
+			var s := String(a)
+			if s.begins_with("titlehop=") and int(s.substr(9)) in [1, 2]:
+				hop_take = int(s.substr(9))
+			elif s == "titlebeat=4":
+				beat = 4.0
+	return hop_take
 
 ## The saved run's galaxy into `Run` (as the title's own roll is) and its trail into `path`;
 ## false with no live run, so the title rolls its spiral. The save is only read.
@@ -90,6 +109,11 @@ var _vo := Vector2.ZERO
 ## sets how wide its crossing is, so every crossing takes `cross` seconds.
 var _was: Dictionary[int, Vector4] = {}
 var _was_t := -1.0
+## Take 2's marks as drawn on its last beat, and that beat.
+var _held: Dictionary[String, Variant] = {}
+var _held_beat := -1
+## Take 1's parts of each line, by its place in the path.
+var _parts: Dictionary[int, int] = {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -184,7 +208,7 @@ func marks(keep: Array[Rect2]) -> Dictionary[String, Variant]:
 	var shown := PackedVector2Array()
 	if not _under(hp, DOT + 1.0, keep):
 		shown.append(hp)
-	return {"lines": lines, "starts": starts, "ids": ids, "stars": stars, "here": shown}
+	return {"lines": lines, "starts": starts, "ids": ids, "stars": stars, "here": shown, "at": at}
 
 func _blocks() -> void:
 	var cf := chart.position.floor()
@@ -216,8 +240,23 @@ func _draw() -> void:
 	if _vp != null:
 		draw_texture_rect(_vp.get_texture(), Rect2(_vo, Vector2(_vp.size) * 2.0), false)
 
-func _paint_blocks() -> void:
+## What is drawn this frame: `marks`, and the line's dots as the take draws them (`dots`, an
+## Array[Vector4] as `dots` returns); take 2 keeps all of it from one beat to the next.
+func drawn() -> Dictionary[String, Variant]:
+	var look := hop()
+	if look == 2:
+		var b := floori(MapChart.clock() * beat)
+		if b == _held_beat and not _held.is_empty():
+			return _held
+		_held_beat = b
 	var m := marks(keep_out())
+	m.dots = sky_dots(m) if look == 1 else dots(m)
+	if look == 2:
+		_held = m
+	return m
+
+func _paint_blocks() -> void:
+	var m := drawn()
 	var ko := -_vo * 0.5
 	# (every dot in one call, each block a width-1 quad with its own share of the dot)
 	var seg := PackedVector2Array()
@@ -225,11 +264,15 @@ func _paint_blocks() -> void:
 	var now := MapChart.clock()
 	var dt := now - _was_t
 	var next: Dictionary[int, Vector4] = {}
-	for d in dots(m):
+	var hard := hop() != 0
+	for d: Vector4 in m.dots:
 		var p := Vector2(d.x, d.y)
-		var v := speed(_was.get(int(d.w), Vector4.INF), p, dt)
-		next[int(d.w)] = Vector4(p.x, p.y, v.x, v.y)
-		cells(p * 0.5 + ko, d.z, crossing(v), seg, cols)
+		var x := HARD
+		if not hard:
+			var v := speed(_was.get(int(d.w), Vector4.INF), p, dt)
+			next[int(d.w)] = Vector4(p.x, p.y, v.x, v.y)
+			x = crossing(v)
+		cells(p * 0.5 + ko, d.z, x, seg, cols)
 	_was = next
 	_was_t = now
 	if not seg.is_empty():
@@ -263,6 +306,51 @@ static func dots(m: Dictionary[String, Variant]) -> Array[Vector4]:
 			k += 1
 			c += every
 	return out
+
+## Take 1's dots (as `dots`): each at a fixed place on its line in the galaxy, a k-th of the way, so
+## it turns with the sky as a star there does (`parts`). An end or a cut fades a dot as in `dots`.
+func sky_dots(m: Dictionary[String, Variant]) -> Array[Vector4]:
+	var lines: Array[PackedVector2Array] = m.lines
+	var starts: PackedVector2Array = m.starts
+	var ids: PackedInt32Array = m.ids
+	# (every line's dots in one projection)
+	var gs := PackedVector2Array()
+	var first: Dictionary[int, int] = {}
+	var count: Dictionary[int, int] = {}
+	for i in ids:
+		if first.has(i):
+			continue
+		var g0 := path[i - 1]
+		var g1 := path[i]
+		var nd := parts(i, (m.at as PackedVector2Array)[i - 1].distance_to((m.at as PackedVector2Array)[i]))
+		first[i] = gs.size()
+		count[i] = nd
+		for k in range(1, nd):
+			gs.append(g0.lerp(g1, float(k) / nd))
+	var at := chart.sky_pxs(gs)
+	var cf := chart.position.floor()
+	var out: Array[Vector4] = []
+	for n in lines.size():
+		var sp := lines[n]
+		var s := starts[n]
+		var u := (sp[1] - sp[0]).normalized()
+		var d0 := s.distance_to(sp[0])
+		var d1 := s.distance_to(sp[1])
+		var i := ids[n]
+		for k in range(1, count[i]):
+			var p := cf + at[first[i] + k - 1]
+			var c := (p - s).dot(u)
+			var w := clampf((minf(d1, c + 1.0) - maxf(d0, c - 1.0)) * 0.5, 0.0, 1.0)
+			if w > 0.0:
+				out.append(Vector4(p.x, p.y, w, i * 1000 + k))
+	return out
+
+## How many parts take 1 cuts the path's line `i` into: as many as are a dot's spacing apart at its
+## length on the screen (`px`) the first time it is drawn, kept so no dot pops as it turns.
+func parts(i: int, px: float) -> int:
+	if not _parts.has(i):
+		_parts[i] = maxi(1, roundi(px / (DOT_EVERY * 2.0)))
+	return _parts[i]
 
 ## A dot's speed in px/s from where it was (`was`: x, y, and its speed then) `dt` s ago; its
 ## speed then if no time passed or a long time did, and INF if it was not drawn.

@@ -14,6 +14,9 @@ static func active_for(args: PackedStringArray) -> bool:
 		var s := String(a)
 		if s in PLAYER_ARGS or s.is_valid_int() or s.begins_with("style=") or s.begins_with("graphics="):
 			continue
+		# (the title's line takes read the player's own run: `TitleRun.hop`)
+		if s.begins_with("titlehop=") or s.begins_with("titlebeat="):
+			continue
 		return true
 	return false
 

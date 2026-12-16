@@ -86,6 +86,7 @@ func _saved_run() -> void:
 	h._ok("its save is still there (the title only read it)", SaveGame.has_save())
 	await _clear_of_menu(ls, marks)
 	_dots_ride(ls, marks)
+	_hop_takes(ls, marks)
 
 
 func _shown(marks: TitleRun) -> bool:
@@ -128,7 +129,10 @@ func _clear_of_menu(ls: LauncherScreen, marks: TitleRun) -> void:
 			bad += int(_box(p, TitleRun.DOT, hard))
 		for p: Vector2 in m.here:
 			bad += int(_box(p, TitleRun.DOT + 1.0, hard))
-		for b in _lit(marks, m):
+		# (take 1's dots too, `-- titlehop=1`)
+		var ds := TitleRun.dots(m)
+		ds.append_array(marks.sky_dots(m))
+		for b in _lit(marks, ds):
 			dots_under += int(_box(b.get_center(), 1.0, soft))
 		cut += TitleRun.path.size() - (m.stars as PackedVector2Array).size() - (m.here as PackedVector2Array).size()
 	MapChart.clock_override = -1.0
@@ -193,6 +197,46 @@ func _dots_ride(ls: LauncherScreen, marks: TitleRun) -> void:
 	h._ok("and comes or goes by fading: %.3f of a dot a frame at most" % st.fade, st.fade < 0.1)
 
 
+## The two takes behind `-- titlehop=1|2` (Jon, Dec 16: "still tooo jittery"), over 61 frames:
+## take 1's dots each stay at their place in the galaxy; take 2's marks hold, all stepping on a beat.
+func _hop_takes(ls: LauncherScreen, marks: TitleRun) -> void:
+	var t0 := 100.0 + TAU / (ChartSky.OMEGA * ls._sky.turn_speed) * 0.3
+	TitleRun.hop_take = 1
+	var off := 0.0
+	var ids := {}
+	for f in 61:
+		MapChart.clock_override = t0 + f / 30.0
+		var m := marks.drawn()
+		for d: Vector4 in m.dots:
+			var i := floori(d.w / 1000.0)
+			var g := TitleRun.path[i - 1].lerp(TitleRun.path[i], float(int(d.w) % 1000) / marks.parts(i, 0.0))
+			var want := marks.chart.sky_pxs(PackedVector2Array([g]))[0] + marks.chart.position.floor()
+			off = maxf(off, want.distance_to(Vector2(d.x, d.y)))
+			ids[int(d.w)] = true
+	h._ok("take 1: %d dots, each where its place in the galaxy is (%.4f px off at most)" % [ids.size(), off],
+		ids.size() > 20 and off < 0.001)
+	TitleRun.hop_take = 2
+	marks._held_beat = -1
+	var was: Array = []
+	var steps := 0
+	var off_beat := 0
+	for f in 61:
+		MapChart.clock_override = t0 + f / 30.0
+		var m := marks.drawn()
+		var now: Array = [m.dots, m.stars, m.here]
+		var on_beat := floori((t0 + f / 30.0) * TitleRun.beat) != floori((t0 + (f - 1) / 30.0) * TitleRun.beat)
+		if f > 0 and str(now) != str(was):
+			steps += 1
+			off_beat += int(not on_beat)
+		was = now
+	MapChart.clock_override = -1.0
+	TitleRun.hop_take = 0
+	h._ok("take 2: the marks step %d times in 2 s at %d beats a second, %d of them off the beat" % [
+		steps, int(TitleRun.beat), off_beat], steps >= 14 and off_beat == 0)
+	h._ok("and the takes' switches are a player's, so the game still reads his own run",
+		not TestRun.active_for(PackedStringArray(["titlehop=2", "titlebeat=4"])))
+
+
 func _start_of(m: Dictionary[String, Variant], id: int) -> Vector2:
 	var ids: PackedInt32Array = m.ids
 	for n in ids.size():
@@ -219,11 +263,11 @@ func _drawn(marks: TitleRun, at: Vector2, w: float, x: Vector2) -> Vector4:
 	return Vector4(p.x, p.y, light, most / maxf(light, 0.000001))
 
 
-## The blocks the line's dots could light in `m`, as rects in this control's px: every block each
-## overlaps (a soft crossing's; a sharp one lights some of them).
-func _lit(marks: TitleRun, m: Dictionary[String, Variant]) -> Array[Rect2]:
+## The blocks `dots` could light, as rects in this control's px: every block each overlaps (a soft
+## crossing's; a sharp one lights some of them).
+func _lit(marks: TitleRun, dots: Array[Vector4]) -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for d in TitleRun.dots(m):
+	for d in dots:
 		var seg := PackedVector2Array()
 		var cols := PackedColorArray()
 		TitleRun.cells(Vector2(d.x, d.y) * 0.5 - marks._vo * 0.5, d.z, Vector2.ONE, seg, cols)

@@ -143,10 +143,10 @@ func _one(save: String, out: String, roll := -1) -> void:
 
 
 ## `dump`: what the marks are this frame, for the proof's measures: each line's pieces, the systems'
-## dots and the line's dots (`TitleRun.dots`: x, y, weight, id), the canvas's offset and where the
-## marks' control sits in the frame, all in px.
+## dots and the line's dots as drawn (`TitleRun.drawn`: x, y, weight, id), where the sky has each
+## system now (`sys`), the canvas's offset and where the marks' control sits in the frame, all in px.
 func _marks_row(tr: TitleRun) -> Dictionary[String, Variant]:
-	var m := tr.marks(tr.keep_out())
+	var m := tr.drawn()
 	var ln := []
 	for sp: PackedVector2Array in m.lines:
 		ln.append([sp[0].x, sp[0].y, sp[1].x, sp[1].y])
@@ -154,9 +154,13 @@ func _marks_row(tr: TitleRun) -> Dictionary[String, Variant]:
 	for q: Vector2 in m.stars:
 		st.append([q.x, q.y])
 	var dd := []
-	for q: Vector4 in TitleRun.dots(m):
+	for q: Vector4 in m.dots:
 		dd.append([q.x, q.y, q.z, q.w])
-	var row: Dictionary[String, Variant] = {"lines": ln, "stars": st, "dots": dd, "vo": [tr._vo.x, tr._vo.y],
+	# (every system where the sky has it this frame, and the ship last: held or not, take 2's marks)
+	var at := []
+	for q: Vector2 in tr.marks(tr.keep_out()).at:
+		at.append([q.x, q.y])
+	var row: Dictionary[String, Variant] = {"lines": ln, "stars": st, "dots": dd, "vo": [tr._vo.x, tr._vo.y], "sys": at,
 		"at": [tr.global_position.x, tr.global_position.y]}
 	return row
 

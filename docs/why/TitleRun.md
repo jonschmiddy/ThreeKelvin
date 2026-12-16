@@ -157,6 +157,43 @@ or went at once. 2 frames ships: it looks most like take 3 (the 4x crops are
 hard to tell apart at rest) and never moves a whole block in one frame.
 ```
 
+## Hop takes
+
+```text
+JON (Dec 16, on the sharp dots): "I like the sharpness... but it's still tooo
+jittery." Two takes behind `-- titlehop=1|2`, both drawn hard (each dot whole
+on the block its centre is in); with no switch the line is Sharp dots' crossing.
+
+TAKE 1, RIDE THE GALAXY (`sky_dots`): each dot fixed at a k-th of the way along
+its line in the galaxy and put where the sky has that point (`sky_pxs`, the
+camera the sky's stars go through), on the block its centre is in, as the
+sky's stars are (`chart_b_stars`: `floor((scr - vp_origin) * 0.5)`). A line has
+as many parts as are 6 px apart on the screen the first time it is drawn
+(`parts`), kept so no dot pops; as the sky turns its dots close up or open out
+(to between 0.38 and 1 / 0.38 of that over a turn, five minutes).
+TAKE 2, ONE BEAT (`drawn`): every mark (the dots, the systems, the ship) is
+held from one beat to the next, `beat` a second (8, or 4 with
+`-- titlebeat=4`), and all of them step at once on it.
+
+THE SKY'S OWN STARS hop as the dots did: on the same 8 s with no line, each
+bright star on dark sky (131 followed, middle run) holds its block and hops a
+whole block (2 px) at its own moment, 1.5 times a second a star; a frame with
+none hopping is 2 to 3% of frames. So the galaxy's stars already move as take
+1's dots do; what differs is that the dots stand in rows, evenly spaced.
+
+Measured off the harness's dump (the dots as drawn), middle / long runs, 8 s:
+                     hops a second   frames any   dots moving on   slides along its
+                     over the line   dot moves    such a frame     line against the
+                                                                   galaxy, px a second
+  Before (crossing)    229 / 328      100 / 100%    35 / 22%         0.31 / 0.22 (1.6 at most)
+  take 1               226 / 320      100 / 100%    11 / 7%          0.02 / 0.01
+  take 2, 8 a second   215 / 313       27 / 27%     43 / 28%         as Before
+  take 2, 4 a second   187 / 289       13 / 13%     75 / 52%         as Before
+Take 2 holds its marks behind where the sky has them by 0.29 / 0.19 px on
+average and 0.9 at most at 8 a second; 0.68 / 0.43 and 2.1 (a block) at 4.
+(A hop is the block holding most of a whole dot changing.)
+```
+
 ## Cost
 
 ```text
@@ -199,6 +236,8 @@ is the per-process scratch file, `TestRun.scratch`):
       `dump` writes marks.json beside the frames: each frame's line pieces,
       systems and the line's dots (`TitleRun.dots`), to measure the frames by.
       `cross=N` films the line's dots crossing blocks over N frames (`CROSS`).
+      `titlehop=1|2` and `titlebeat=4` film the hop takes as the game reads them; `dump`
+      writes the dots as drawn and where the sky has each system (`sys`).
       Films and stills step in two frames at true speed first, so the dots know
       their speed (a dot with none is drawn soft).
 
