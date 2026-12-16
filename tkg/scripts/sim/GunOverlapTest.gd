@@ -57,6 +57,7 @@ func _run() -> void:
 		one_sided.is_empty() and not ShipGun.ids().is_empty())
 	h._ok("there is a hull with on-ship guns to check", hulls > 0 and pairs > 0)
 	_manufacturers()
+	_sharp()
 	# (overlap is allowed, Jon Nov 17: the clashes above are a report, not a failure)
 	h.verdict("gunoverlaptest")
 	get_tree().quit(h.code())
@@ -151,6 +152,65 @@ func _drawn_parts() -> void:
 	mp.free()
 	h._ok("on Orvaken's %d hulls the Breaker Cannon is its own drawing, the Mining Laser Orvaken's copy (%d right)"
 		% [seen, ok], seen == 3 and ok == seen)
+
+
+## The guns drawn as they were made, not redrawn (`art/tools/ship_guns_hi.py`'s "drawing").
+const DRAWINGS: Array[StringName] = [&"breakertorch", &"emberlance", &"heliostat", &"overpressure", &"plasma", &"pry", &"ventcan"]
+
+
+## The sharp pictures: every installed gun side and every manufacturer's copy has one; a redrawn gun's is
+## exactly twice its ship picture, anchor too, a drawing's within 6%; a copy's matches the plain gun's;
+## and `MountPoints` draws them only at an even scale of 2 or more. Why: docs/why/ShipGun.md#sharp-guns
+func _sharp() -> void:
+	var bad: Array[String] = []
+	for id: StringName in ShipGun.ids():
+		for side: StringName in [&"top", &"belly"]:
+			var g := ShipGun.of(id, side)
+			var why := _sharp_wrong(g, id in DRAWINGS)
+			if why != "":
+				bad.append("%s %s: %s" % [id, side, why])
+			for manufacturer: StringName in ([&"graevor", &"pyrath", &"orvaken"] if id in [&"beam", &"slug", &"torch"] else []):
+				var c := ShipGun.of(id, side, manufacturer)
+				if c == null or c.hi == null or g == null or c.hi == g.hi or c.hi.get_size() != g.hi.get_size() or c.hi_anchor != g.hi_anchor:
+					bad.append("%s %s %s: no copy on the plain gun's sharp canvas and anchor" % [manufacturer, id, side])
+	h._ok("every gun side and manufacturer copy has its sharp picture, 2x its ship picture (wrong: %s)" % "; ".join(bad),
+		bad.is_empty() and not ShipGun.ids().is_empty())
+	var kh := ShipGun.of(&"kh20", &"top")
+	var picks: Array[String] = []
+	for k: float in [0.5, 1.0, 1.5, 2.0, 3.0, 4.0]:
+		picks.append("%s:%s" % [k, "hi" if MountPoints.gun_picture(kh, k) == kh.hi else "tex"])
+	h._ok("the sharp picture is drawn at 2x and 4x only (%s)" % ", ".join(picks),
+		", ".join(picks) == "0.5:tex, 1.0:tex, 1.5:tex, 2.0:hi, 3.0:tex, 4.0:hi")
+	var mp := MountPoints.new()
+	for fr: HullData in DB.hull_frames:
+		var hull := DB.at_tier(fr, HullData.TIER_NAMES.size() - 1)
+		if hull.manufacturer == &"graevor" and not hull.gun_sides.is_empty():
+			mp.ship = hull
+			break
+	var m := (DB.modules[&"kh20"] as ModuleData).duplicate() as ModuleData
+	m.mount = 0
+	var g := mp.gun_for(m, ModuleData.Slot.WEAPON)
+	var at := Vector2(100, 80)
+	h._ok("a redrawn gun's box at 2x is its 1x box doubled, and 1x is the ship picture's",
+		g != null and g.hi != null and mp.part_rect(m, ModuleData.Slot.WEAPON, at, 2.0) == Rect2(at - g.anchor * 2.0, g.size() * 2.0)
+		and mp.part_rect(m, ModuleData.Slot.WEAPON, at, 1.0) == Rect2(at - g.anchor, g.size()))
+	mp.free()
+
+
+## What is wrong with gun `g`'s sharp picture, or "": exactly twice its ship picture and anchor, or
+## for a `drawing` within 0.94 to 1.06 of twice, its anchor within as much of its size.
+func _sharp_wrong(g: ShipGun, drawing: bool) -> String:
+	if g == null or g.hi == null:
+		return "no sharp picture"
+	var hs := Vector2(g.hi.get_size())
+	var want := g.size() * 2.0
+	if not drawing:
+		return "" if hs == want and g.hi_anchor == g.anchor * 2.0 else "%s at %s, not %s at %s" % [hs, g.hi_anchor, want, g.anchor * 2.0]
+	var f := hs / want
+	var off := (g.hi_anchor - g.anchor * 2.0).abs() / want
+	if f.x < 0.94 or f.x > 1.06 or f.y < 0.94 or f.y > 1.06 or off.x > 0.06 or off.y > 0.06:
+		return "%s is %s of 2x, anchor %s off" % [hs, f, off]
+	return ""
 
 
 ## The gun each manufacturer launches with, on the mount the launch fills first (the foremost one the

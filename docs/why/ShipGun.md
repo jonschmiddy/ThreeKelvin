@@ -109,3 +109,40 @@ three keys, `torch`, `keel` and `bulkhead`, are other parts' ids, so those parts
 - The 20 px sprite runs to its box's edge, but the Scrap Chute's pipe end fills the top-right corner
   the AUGMENTED wedge is drawn on (AttrTest: 5.2% of its art hidden at 1x, against 5%), so that one
   keeps a clear pixel round it (`SPRITE_MARGIN`).
+
+## Sharp guns
+
+The refit view draws your ship at 2x. Every other part there is drawn at one game pixel a
+pixel, from its 40 px storage picture, so it looks sharp. A gun was its ship picture doubled,
+every pixel a 2x2 block, and looked blocky beside them (Jon: "They're blurry compared to the
+rest of the high res modules"). Jon approved the fix on Dec 15 from renders of all three
+manufacturers' heavies: each gun has a second picture, about twice its ship picture, drawn
+wherever the ship is at an even scale of 2 or more.
+
+- Why exactly 2x: the gun has to stand where it stood and be the same size. At 2x the sharp
+  picture is drawn at half the scale (one of its pixels is one game pixel), so its box on
+  screen is the old box. Hover, pick-up and the leaders use `MountPoints.part_rect`, which
+  gives the sharp box at those scales, so they all agree. At an odd or fractional scale the
+  half-scale picture would land on half pixels, so 1x (LOCAL, the map, the yards) keeps the
+  ship picture.
+- Where they come from: 16 guns were redrawn by hand at exactly twice the ship picture's ink,
+  from the drawing Jon picked (the brief and the review sheets are in tk-scratch/guns_big).
+  Each stands on a canvas twice the ship picture's, so its anchor is twice the ship anchor.
+- Seven drawings are used as drawn: Pyrath's Ember Lance, Heliostat Lance, Overpressure Cannon,
+  Plasma Lance and Thermal Purge Cannon, and Orvaken's Breaker Torch and Pry Jaws. Each was
+  already within about 5% of twice its ship picture (0.947 to 1.024 of its width), and
+  resampling it that little would blur every column. Its anchor is the drawn anchor (the ship
+  anchor over the shrink), so it lands within a few pixels of where the ship picture did.
+- `art/tools/ship_guns_hi.py [SRC_DIR]` installs them after `ship_guns.py`. SRC_DIR (default
+  tk-scratch/guns_big/src) holds the big picture of the side each gun was drawn for and a
+  guns.json saying how it was made. The other side is made as `ship_guns.py` makes it: relit
+  or a plain flip, the lettering stamped back upright (its boxes scaled from the drawing), the
+  outline closed and the lights stamped back. It writes `art/sprites/guns/hi/` and, for the
+  yard guns, `art/sprites/guns/<manufacturer>/hi/` (`manufacturer_guns.manufacturer_gun_hi`:
+  the same recipe, each detail twice as big). Each folder's `guns.json` is laid out like the
+  ship picture's, its anchors in the sharp picture's pixels.
+- `ShipGun` loads the sharp picture with the ship picture, from the `hi/` folder beside the
+  table it came from, so a manufacturer's copy gets that manufacturer's sharp copy. A gun with
+  none keeps `hi` null and is drawn from its ship picture at every scale.
+- GunOverlapTest checks every gun side and copy has one, twice the ship picture (the seven
+  drawings within 6%), and that `MountPoints` draws it only at 2x and 4x.
