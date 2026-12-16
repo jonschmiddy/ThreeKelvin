@@ -34,6 +34,8 @@ var _tab_comms: Button
 var _hull_label: Label
 var _hull: BoxGauge
 var _hull_text: Label
+## Next fight's Hoard Block, a Dec 16 mock (`-- hoardhud=N`); null without it. Why: docs/why/FeelTakes.md#hoard-hud
+var _hoard: HoardHud = null
 var _heat_label: Label
 var _heat: BoxGauge
 var _heat_text: Label
@@ -123,6 +125,7 @@ func _build() -> void:
 	_hull_text = UITheme.body("", UITheme.COLD, UITheme.FS_SMALL)
 	_reserve(_hull_text, "000/000")
 	_row.add_child(_hintable(_hull_text))
+	_build_hoard()
 
 	# A rule between readouts: hull and heat side by side read as one long gauge.
 	_row.add_child(_divider())
@@ -259,6 +262,8 @@ func refresh() -> void:
 		UITheme.LEAVE if hp < Run.max_hp() * 0.35 else UITheme.COLD)
 	_hint(_hull_text, hull_note)
 
+	if _hoard != null:
+		_hoard.refresh()
 	_show_heat(heat)
 
 	_value(_credits, str(Run.credits))
@@ -273,6 +278,20 @@ func refresh() -> void:
 		fv.add_theme_color_override("font_color", FUEL_INK[state])
 	_fuel_bar.set_tank(shown, Run.fuel_cap(), state)
 	_hint(_fuel, "Every jump burns some; run dry between stations and the run ends.")
+
+## THE HOARD READOUT (a Dec 16 mock, `-- hoardhud=1|2|3`), between the hull's figure and HEAT.
+func _build_hoard() -> void:
+	_hoard = null
+	if FeelTakes.hoardhud() <= 0:
+		return
+	_hoard = HoardHud.new()
+	_hoard.take = FeelTakes.hoardhud()
+	var rule: Control = null
+	if _hoard.take != 2:
+		rule = _divider()
+		_row.add_child(rule)
+	_hoard.add_to(_row, _hull, rule)
+
 
 ## Heat's gauge and readout; past the cap its second line is the hull the turn's end burns.
 func _show_heat(heat: int) -> void:

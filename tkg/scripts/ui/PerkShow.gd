@@ -134,7 +134,10 @@ func _process(_delta: float) -> void:
 	var s := Run.scrap_total()
 	if s < _scrap_was and _has(&"hoard") and hoard_of(s) < hoard_of(_scrap_was):
 		var text := "-%d BLOCK NEXT FIGHT" % (hoard_of(_scrap_was) - hoard_of(s))
-		if screen != null:
+		# with the Hoard readout up (`-- hoardhud`), they rise to it. Why: docs/why/FeelTakes.md#hoard-hud
+		if HoardHud.words_at() != Vector2.INF:
+			_fx.pop(_kept_on(HoardHud.words_at(), text), text, HitText.colour(&"block"))
+		elif screen != null:
 			screen.perk_pop(text, HitText.colour(&"block"))
 		elif spent_at != Vector2.INF:
 			_fx.pop(_kept_on(spent_at + Vector2(0, -12), text), text, HitText.colour(&"block"))

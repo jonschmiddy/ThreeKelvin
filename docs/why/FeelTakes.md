@@ -51,3 +51,23 @@ own over the whole screen for the energy box and the Block chip; what is said ov
 own layer, so it stacks with the game's pops there. The sector screen attaches one only in a fight: one on the map
 behind an open refit view said a patch's spend a second time, over the ship behind it. Selling scrap totes at the Exchange spends too; the overlay is
 not attached on the station screens, so it says nothing there yet.
+
+## Hoard HUD
+
+Jon, Dec 16, still lost on Hoard after round 3: "Why not just show Hoard next to the HULL bar, to the right of it? to
+the left of heat? Maybe you could make a couple versions of how that might be represented." Three ideas behind
+`-- hoardhud=1|2|3` (`HoardHud`, built by `HudBar._build_hoard`); absent or 0 builds nothing, so the bar is today's.
+Each shows the Block the next fight starts with (`Combat._hoard`: 1 per `HOARD_PER` scrap, up to `HOARD_MAX`) and
+never the scrap, which stays off the HUD (Dec 2, scrap is physical). Only a hull with Hoard shows it.
+
+1. A meter like HEAT: "HOARD", eight cells, "4/8". Lit cells are the Block, unlit ones HEAT's empty cells.
+2. On the end of the hull's cells, two pixels on, no word or figure: steel cells, one per Block, the rest only
+   outlined so the hull does not read as eighteen cells. The fight already draws Brace in the same steel past the
+   hull on your plate (`HullBar`), and Block's own words are that colour (`HitText.colour(&"block")`), so this one
+   can be read as Brace, or as Block you have now.
+3. The fight's own Block chip (`StatusChip.make(&"block", ...)` in the chip's ink), the number in it.
+
+A spend ticks it down one Block at a time (`TICK_S`), the cell it leaves lit and fading (the chip flashes instead);
+at 0 it stays, faint (`DIM_A`). Its hover is one line from the perk's numbers. With `-- perkshow=1` too, a spend's
+"-N BLOCK NEXT FIGHT" starts under the readout and rises to it (`HoardHud.words_at`), in a fight and in the refit
+view. `-- sheet=HoardHudShot` photographs and films it.

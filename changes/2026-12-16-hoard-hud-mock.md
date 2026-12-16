@@ -1,0 +1,1 @@
+- **Added** — A mock switch for Jon's Dec 16 pick, off by default: `-- hoardhud=1|2|3` shows the Block an Orvaken hull's next fight starts with in the top bar, between HULL and HEAT, three ways.
