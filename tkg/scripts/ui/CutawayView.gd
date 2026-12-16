@@ -1437,20 +1437,18 @@ func _fly_deck(added: Array[ModuleData], gone: Array[ModuleData]) -> void:
 	var cin: Array[CardData] = []
 	var cout: Array[CardData] = []
 	var from := Rect2()
-	var to := Rect2()
 	for m in added:
 		cin.append_array(m.resolved_cards())
 		from = _part_box(m)
 	for m in gone:
 		cout.append_array(m.resolved_cards())
-		to = _hold_box(m)
 	if cin.is_empty() and cout.is_empty():
 		return
 	# over everything in the view but an open deck popup
 	move_child(_deck_fly, -1)
 	if _deck_pop != null:
 		move_child(_deck_pop, -1)
-	_deck_fly.play(cin, from, cout, to, Run.deck_size() - cin.size() + cout.size(),
+	_deck_fly.play(cin, from, cout, Run.deck_size() - cin.size() + cout.size(),
 		DB.manufacturers.get(Run.hull.manufacturer) as ManufacturerData)
 
 
@@ -1462,14 +1460,6 @@ func _part_box(m: ModuleData) -> Rect2:
 			var r := _mounts.part_rect(m, s.slot, _mounts.part_drawn_at(s), _mounts.part_mag())
 			return Rect2(xf * r.position, r.size * xf.get_scale())
 	return UiRect.of(_ship)
-
-
-## A part's picture in the hold, global px (the hold itself if it is not there).
-func _hold_box(m: ModuleData) -> Rect2:
-	for c in _hold.get_children():
-		if c is ItemIcon and (c as ItemIcon).held_item() == m:
-			return UiRect.of(c as Control)
-	return UiRect.of(_hold)
 
 
 ## A container's untaken things into a grid (taken ones are gone from it: they

@@ -27,21 +27,21 @@ so nothing ever waits on it.
 
 ## Taking off
 
-Jon on the films (Dec 16): "Fitting a part looks good, taking a part off looks bad. Deck popup is GREAT." So fitting
-and the popup stay, and taking off gets two ideas behind `-- deckoff=1|2` (`DeckFly.off_take`; the harnesses set
-`DeckFly.off`); absent is today's red fan over the hold.
+Jon on the first films (Dec 16): "Fitting a part looks good, taking a part off looks bad. Deck popup is GREAT." Two
+ideas were filmed against the red fan the part's cards used to make over the hold: fitting played backwards (the
+cards out of the stack, fanned over the part in the hold, shrunk into it) and quiet. He picked quiet, and said no to
+making the stack's height follow the deck's size, so the three backs stay and the stack only dips.
 
-1. Fitting played backwards: each card leaves the top of the stack as a back, turns face up as it rises and fans
-   over the part's picture in the hold, holds a beat (to 0.6 s), then shrinks into the part (1.05 s). It wears the
-   cold outline, not red: a part taken off is not lost, its cards only go back where they came from.
-2. Quiet: no card flies. The stack's top backs sink toward the bottom one, a px a card and at most 4 (`DeckStack.sink`;
-   the stack is always three backs, so it cannot stay lower without saying something about every deck's size; 2 px a
-   card flattened two cards' stack into one back), a small "-N CARDS" rises right of the deck lines, level with
-   "N CARDS", in the game's pop text (`CombatFx.pop`, the cold colour; centred on the stack it ran off the panel
-   over the stats, and just after "N CARDS" it rose into MOUNTS), the line ticks down a card at a time, and the
-   stack settles back as it ends.
+So no card flies when a part comes off. The stack's top backs sink toward the bottom one, a px a card and at most 4
+(`DeckStack.sink`; 2 px a card flattened two cards' stack into one back), "-N CARDS" rises right of the deck lines,
+level with "N CARDS", in the game's pop text (`CombatFx.pop`, the cold colour), the line ticks down a card at a
+time, and the stack settles back by `OUT_END` (1.05 s). Centred on the stack, the words ran off the panel over the
+stats; just after "N CARDS" they rose into MOUNTS.
 
-Both last as long as today's (`OUT_DROP`, 1.05 s), so `length` and a swap's `OUT_LEAD` are unchanged.
+Then: "When adding a part have + X CARDS too." A fit keeps its fan and sweep and says "+N CARDS" in the same place
+in the gain colour as its first card lands. It is said on the play's own clock (`_say_at`), not queued with a delay
+when the play starts: in a swap the "-N CARDS" is gone 1.05 s in and the "+N CARDS" comes at 1.65 s, and a queued
+pop would have been stacked above the first one as if both were on screen.
 
 ## The films
 

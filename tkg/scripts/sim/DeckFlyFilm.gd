@@ -3,7 +3,7 @@ extends Node
 ## The deck in the refit view and the shipyard filmed with a drawn pointer, for Before | After films (Jon, Dec 16):
 ## `what=fit` a part fitted from the hold and taken off again; `what=swap` a part from the hold dropped on a fitted
 ## one (one out, one in); `what=deck` the refit view's stack pointed at and clicked; `what=yard` the shipyard's.
-## `-- deckoff=1|2` picks the take-off (`DeckFly.off_take`). `measure=1` (no movie) prints frame costs at rest and while cards fly.
+## `measure=1` (no movie) prints frame costs at rest and while cards fly.
 ## Uses only what main has too, so the same file films today's game. Why: docs/why/DeckFly.md#the-films
 
 var _ptr := Vector2(480, 300)
