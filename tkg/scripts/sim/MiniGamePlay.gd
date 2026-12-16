@@ -185,7 +185,7 @@ func _timed_leave(d: DeskScene) -> void:
 			if not at.has(k) and d.ts <= (life.off_at if k == "collapse" else life.crt_at):
 				at[k] = e
 		if not at.has("collapse") and not d._done:
-			down = down and d.game.reveal.take_look == "active-pressed"
+			down = down and d.game.reveal.take_look == MiniKit.TAKE_DOWN
 		if d._done:
 			break
 	at["local"] = e

@@ -352,7 +352,7 @@ func took() -> void:
 	_took_t = t
 	_take_down = false
 	if reveal != null:
-		reveal.take_look = "active-pressed"
+		reveal.take_look = MiniKit.TAKE_DOWN
 		reveal.flash = true
 		_dirty = true
 
@@ -368,7 +368,7 @@ func take_hover(gf: Vector2) -> void:
 		return
 	var look := "active-hover" if leave_hit(gf) else "active"
 	if _take_down:
-		look = "active-pressed" if leave_hit(gf) else "active"
+		look = MiniKit.TAKE_DOWN if leave_hit(gf) else "active"
 	if reveal.take_look != look:
 		reveal.take_look = look
 		_dirty = true
@@ -380,7 +380,7 @@ func take_down(gf: Vector2) -> bool:
 		return false
 	_take_down = leave_hit(gf)
 	if _take_down:
-		reveal.take_look = "active-pressed"
+		reveal.take_look = MiniKit.TAKE_DOWN
 		_dirty = true
 	return _take_down
 

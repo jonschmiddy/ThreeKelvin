@@ -41,7 +41,7 @@ var material: Dictionary = {}
 var info: Dictionary = {}
 var _rewarded := false
 var _step := -1
-## TAKE's look: "active", "active-hover" or "active-pressed" (Jon, Nov 29: a real button).
+## TAKE's look: "active", "active-hover" or `MiniKit.TAKE_DOWN` (Jon, Nov 29: a real button).
 var take_look := "active"
 ## TAKE let go: the haul's name lights this much toward white, once (`MiniShell.took`).
 const FLASH_MIX := 0.65

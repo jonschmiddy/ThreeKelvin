@@ -311,6 +311,14 @@ whine rises over 0.12 s (`DeskAudio.OFF_RISE`) and the stow is heard first.
 (`MiniShell.took`) and the haul's name flashes toward white for 0.12 s (`MiniReveal.flash`), so the
 card shows the find being taken before the screen squeezes.
 
+**TAKE's own pressed look** (Jon, Dec 16, on the first take: "can the button look like it is
+pressed?"). The kit's "active-pressed" (a 1 px shift, the top edge a little darker) did not read at
+game size. TAKE now has its own skin, `MiniKit.TAKE_DOWN`: the face a step darker (#a85a1c), sunk
+under a dark edge (#4a2408) two rows deep on top and one column on the left, its light edges gone,
+the label 2 px down and 1 px right. The shared "active-pressed" is left alone: Centrifuge, Culture,
+Dock, Ice Core, Pulsar and Tuning use it for their own buttons, and their looks are held to the
+prototypes.
+
 **The plain reading** ("TAP TO LEAVE", no game) keeps the page's leave: DeskTest holds that
 timeline to the page shell. It has the same kind of wait when the tap comes after `done_at` (up to
 the 1.7 to 2.7 s above); Jon flagged only the mini game.
