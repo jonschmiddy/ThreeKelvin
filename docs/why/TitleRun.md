@@ -194,6 +194,70 @@ average and 0.9 at most at 8 a second; 0.68 / 0.43 and 2.1 (a block) at 4.
 (A hop is the block holding most of a whole dot changing.)
 ```
 
+## Round six
+
+```text
+JON (Dec 16, on round 5): "MUCH better, but still jittery", then "they all 4
+jitter". Two takes behind `-- titlefix=1|3`, measured below (a third, the galaxy
+still, he turned down before it was built: "no, i want the galaxy to move").
+With no switch the title is Sharp dots' line: 0 px apart on all 240 frames of
+both test runs.
+
+TAKE 1, THE SCREEN'S OWN PIXELS (`TitleGlide`). The game is drawn into a
+960x540 frame (`GameShell.view`, a SubViewport) and the shell shows it k times
+over through the glass (`_glass`, the screen filter), k the biggest whole number
+that fits the window; the project's stretch mode is off. Nothing in the game's
+frame can be finer than its pixel, so the take draws a second canvas the
+screen's size (960x540 times k): the game's frame k times over, block for block,
+and the marks over it, each placed to the screen pixel. The shell shows that
+canvas in the game's place (`GameShell.cover`, as the desk shows its 1920x1080
+canvas), through the same glass. The marks keep their size and look: a line dot
+a block square, a system and the ship a 5x5-block stamp lit as the marks' canvas
+lights a circle (`_stamp`); only where they sit is finer. The game's own marks
+are hidden while it shows (`self_modulate`) and come back whenever anything is
+over the title (`covered`: a popup or the settings), since the canvas is drawn
+over everything in the frame. The canvas holds the game's frame of the same
+moment (the harness's `views`: about 1,000 px apart from it, the marks
+themselves, against 7,500 to 8,600 from the frame before), so the marks drawn
+are this frame's.
+  COST, not timed: one more canvas the screen's size (8 MB at 1920x1080), the
+  game's frame drawn into it once more a frame (2 million pixels at 1080p), the
+  marks as rects and stamps. Only while the title shows a run. At k = 1 (a
+  960x540 window) a step is a game pixel, half a block.
+  NOT CHANGED: the sky's own stars still hop by blocks, and a mark's blocks no
+  longer sit on the sky's, so up close a 1 px sliver of sky shows at a stamp's
+  edges.
+
+TAKE 3, A SLOW GALAXY, ONE STEP: the galaxy turns `SLOW` times slower from where
+it stood when the title placed it (`settle_turn`), and every mark is held until
+one would show a change (`_key`: each dot's block and its light in sixteenths,
+each system's and the ship's block); then all move at once, `STEP_GAP` s after
+the last step at the soonest. The gap is there because a line lying almost flat
+has its dots cross blocks one after another: on the long run 13 dots of one line
+crossed one at a time, three a second, for four seconds; with the gap they move
+together. 400 is the speed where a step comes every 2 to 3 s: one turn in 33
+hours, against today's five minutes.
+                       SLOW   one step every (300 s)   longest hold
+  no gap                800        3.13 / 1.84 s        22.7 / 11.4 s
+  2 s gap               800        4.48 / 3.19 s        21.0 / 11.4 s
+  2 s gap               500        3.33 / 2.63 s        13.8 /  7.3 s
+  2 s gap (built)       400        2.68 / 2.31 s        10.7 /  6.1 s
+At that speed the turn cannot be seen: what still changes is the sky's own life
+(296 px a frame on the middle run, against 8,101 today).
+
+Measured off the harness's dump, middle / long runs, 8 s, take 1 at a 1920x1080
+screen (k = 2):
+                     moves a second      frames any   each move
+                     over the line       dot moves
+  Before (crossing)    229 / 328          100 / 100%   a block (2 game px)
+  take 1               858 / 1259         100 / 100%   0.52 / 0.51 game px (0.71 at most)
+  take 3               2 / 3 steps in 8 s 0.4 / 1.3%   a block
+(Before's moves are hops: the block holding most of a whole dot changing.
+Take 1's are a dot's square moving a screen pixel or more. Take 3's steps: on
+the middle run a fading dot's light, then 1 dot; on the long run 13 dots, then
+4, then 1; no system moved.)
+```
+
 ## Cost
 
 ```text
@@ -238,6 +302,10 @@ is the per-process scratch file, `TestRun.scratch`):
       `cross=N` films the line's dots crossing blocks over N frames (`CROSS`).
       `titlehop=1|2` and `titlebeat=4` film the hop takes as the game reads them; `dump`
       writes the dots as drawn and where the sky has each system (`sys`).
+      `titlefix=1|3` films round six's takes; take 1 is filmed off the shell's
+      canvas in a window the harness sizes to 1920x1080, `views` saving the
+      game's own frame beside each. `stepcount=S` counts how often the marks
+      change over S s of clock (take 3), no frames drawn.
       Films and stills step in two frames at true speed first, so the dots know
       their speed (a dot with none is drawn soft).
 

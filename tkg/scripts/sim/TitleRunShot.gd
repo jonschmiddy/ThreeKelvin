@@ -6,6 +6,8 @@ extends Node
 var _args: Dictionary = {}
 ## `dump`: the marks a frame, written beside the frames as marks.json.
 var _dump: Array[Dictionary] = []
+## The title's marks being filmed, so a frame is what the shell shows (`TitleRun.glide_texture`).
+var _marks: TitleRun = null
 
 
 func _ready() -> void:
@@ -21,6 +23,10 @@ func _ready() -> void:
 
 func _run() -> void:
 	await _frames(5)
+	# (round 6's take 1 differs only at the screen's own pixels: a 1920x1080 window, the shell at 2x)
+	if TitleRun.fix() == 1:
+		DisplayServer.window_set_size(GameShell.BASE * 2)
+		await _frames(30)
 	if _args.has("make"):
 		_make(String(_args.make))
 	else:
@@ -107,11 +113,15 @@ func _one(save: String, out: String, roll := -1) -> void:
 		await get_tree().process_frame
 		waited += 1
 	await _frames(40)
-	print("TITLERUN %s seed %d over %s, %d systems flown, pan %s zoom %.3f, ready after %d frames" % [
+	print("TITLERUN %s seed %d over %s, %d systems flown, pan %s zoom %.3f, ready after %d frames, window %s" % [
 		GalaxyGen.type_name(Run.galaxy_kind), Run.galaxy_seed, save.get_file(),
-		TitleRun.path.size(), ls._sky.pan, ls._sky.zoom, waited])
+		TitleRun.path.size(), ls._sky.pan, ls._sky.zoom, waited, GameShell.instance.get_viewport_rect().size])
+	_marks = ls._run_marks
 	if _args.has("cost"):
 		await _cost(ls)
+		return
+	if _args.has("stepcount"):
+		_steps(ls._run_marks, t0, float(_args.stepcount))
 		return
 	if _args.has("stills"):
 		for k in [0.0, 100.0, 200.0]:
@@ -132,6 +142,9 @@ func _one(save: String, out: String, roll := -1) -> void:
 		MapChart.clock_override = t0 + f / 30.0
 		await RenderingServer.frame_post_draw
 		_grab().save_png(out.path_join("f%04d.png" % f))
+		# (`views`: the game's own frame too, where the shell shows another: round 6's take 1)
+		if _args.has("views"):
+			GameShell.instance.view.get_texture().get_image().save_png(out.path_join("v%04d.png" % f))
 		if _args.has("dump") and ls._run_marks != null:
 			_dump.append(_marks_row(ls._run_marks))
 	if not _dump.is_empty():
@@ -165,7 +178,29 @@ func _marks_row(tr: TitleRun) -> Dictionary[String, Variant]:
 	return row
 
 
+## `stepcount=S`: S seconds of the title's clock at 30 frames a second, the marks only (no frame
+## drawn): how often the marks change, and the longest they hold (round 6's take 3).
+func _steps(tr: TitleRun, t0: float, secs: float) -> void:
+	var was: Dictionary = {}
+	var steps := 0
+	var held := 0
+	var longest := 0
+	for f in int(secs * 30.0):
+		MapChart.clock_override = t0 + f / 30.0
+		var m := tr.drawn()
+		if f > 0 and not is_same(m, was):
+			steps += 1
+			longest = maxi(longest, held)
+			held = 0
+		held += 1
+		was = m
+	print("TITLERUN steps: %d in %.0f s, one every %.2f s on average, the longest hold %.1f s" % [
+		steps, secs, secs / maxf(1.0, steps), maxi(longest, held) / 30.0])
+
+
 func _grab() -> Image:
+	if _marks != null and is_instance_valid(_marks) and _marks.glide_texture() != null:
+		return _marks.glide_texture().get_image()
 	return GameShell.instance.view.get_texture().get_image()
 
 

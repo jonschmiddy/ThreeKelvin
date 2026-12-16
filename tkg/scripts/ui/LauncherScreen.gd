@@ -567,6 +567,7 @@ func _make_sky() -> void:
 	if not TitleRun.path.is_empty():
 		_run_marks = TitleRun.new()
 		_run_marks.chart = _sky
+		_run_marks.covered = func() -> bool: return _popup != null or _settings != null
 		add_child(_run_marks)
 	_fit_sky()
 

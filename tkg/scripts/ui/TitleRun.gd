@@ -34,21 +34,38 @@ const HARD := Vector2(0.0001, 0.0001)
 ## a second (`titlebeat=4`, else 8). None: the crossing. Why: docs/why/TitleRun.md#hop-takes
 static var hop_take := -1
 static var beat := 8.0
+## `-- titlefix=1|3` (Jon, Dec 16, on round 5: "they all 4 jitter"): 1 the marks drawn at the
+## screen's own pixels (`TitleGlide`), 3 the galaxy turning `SLOW` times slower and every mark held
+## until one would show a change, `STEP_GAP` s at least. None: today's. Why: docs/why/TitleRun.md#round-six
+static var fix_take := -1
+const SLOW := 400.0
+const STEP_GAP := 2.0
 
 ## The saved run's systems in flight order, and where its ship is (galaxy units); empty with no run.
 static var path := PackedVector2Array()
 static var here := Vector2.ZERO
 
 static func hop() -> int:
-	if hop_take < 0:
-		hop_take = 0
-		for a in OS.get_cmdline_user_args():
-			var s := String(a)
-			if s.begins_with("titlehop=") and int(s.substr(9)) in [1, 2]:
-				hop_take = int(s.substr(9))
-			elif s == "titlebeat=4":
-				beat = 4.0
+	_switches()
 	return hop_take
+
+static func fix() -> int:
+	_switches()
+	return fix_take
+
+static func _switches() -> void:
+	if hop_take >= 0:
+		return
+	hop_take = 0
+	fix_take = 0
+	for a in OS.get_cmdline_user_args():
+		var s := String(a)
+		if s.begins_with("titlehop=") and int(s.substr(9)) in [1, 2]:
+			hop_take = int(s.substr(9))
+		elif s == "titlebeat=4":
+			beat = 4.0
+		elif s.begins_with("titlefix=") and int(s.substr(9)) in [1, 3]:
+			fix_take = int(s.substr(9))
 
 ## The saved run's galaxy into `Run` (as the title's own roll is) and its trail into `path`;
 ## false with no live run, so the title rolls its spiral. The save is only read.
@@ -114,6 +131,13 @@ var _held: Dictionary[String, Variant] = {}
 var _held_beat := -1
 ## Take 1's parts of each line, by its place in the path.
 var _parts: Dictionary[int, int] = {}
+## Round 6's take 3: what its held marks show (`_key`), and the clock when they stepped.
+var _held_key := PackedInt32Array()
+var _held_at := 0.0
+## Round 6's take 1, and whether anything is over the title now (the screen sets it): the glide's
+## canvas is over the whole picture, so it gives way to the game's own marks then.
+var _glide: TitleGlide = null
+var covered := Callable()
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -128,6 +152,15 @@ func _process(_delta: float) -> void:
 		return
 	visible = true
 	_blocks()
+	if fix() == 1 and _glide == null:
+		_glide = TitleGlide.new()
+		_glide.marks = self
+		add_child(_glide)
+	self_modulate.a = 0.0 if _glide != null and _glide.on else 1.0
+
+## Round 6's take 1's picture when the shell shows it, else null (the proof harness films it).
+func glide_texture() -> Texture2D:
+	return _glide.texture() if _glide != null else null
 
 ## The keep-out, in this control's px: each of `avoid` grown by `CLEAR`.
 func keep_out() -> Array[Rect2]:
@@ -158,7 +191,15 @@ func _place() -> bool:
 	while dx < 320.0 and _hits(ring, keep, dx):
 		dx += 2.0
 	chart.pan = Vector2(dx, 0.0)
+	settle_turn()
 	return true
+
+## Round 6's slow galaxy (`-- titlefix=3`), from where the sky stands now.
+func settle_turn() -> void:
+	if fix() == 3:
+		var turn := chart.turn_speed / SLOW
+		chart.sky_angle = chart.turn() - ChartSky.OMEGA * turn * MapChart.clock()
+		chart.turn_speed = turn
 
 func _hits(ring: PackedVector2Array, keep: Array[Rect2], dx: float) -> bool:
 	for q in chart.sky_pxs(ring):
@@ -251,9 +292,26 @@ func drawn() -> Dictionary[String, Variant]:
 		_held_beat = b
 	var m := marks(keep_out())
 	m.dots = sky_dots(m) if look == 1 else dots(m)
-	if look == 2:
+	if fix() == 3:
+		var key := _key(m)
+		if not _held.is_empty() and (key == _held_key or absf(MapChart.clock() - _held_at) < STEP_GAP):
+			return _held
+		_held_key = key
+		_held = m
+		_held_at = MapChart.clock()
+	elif look == 2:
 		_held = m
 	return m
+
+## What a frame of the marks shows, by block: each dot's and its light in sixteenths, each system's
+## and the ship's. Round 6's take 3 steps only when this changes.
+func _key(m: Dictionary[String, Variant]) -> PackedInt32Array:
+	var k := PackedInt32Array()
+	for d: Vector4 in m.dots:
+		k.append_array([int(d.w), floori((d.x - _vo.x) * 0.5), floori((d.y - _vo.y) * 0.5), roundi(d.z * 16.0)])
+	for p: Vector2 in (m.stars as PackedVector2Array) + (m.here as PackedVector2Array):
+		k.append_array([floori((p.x - _vo.x) * 0.5), floori((p.y - _vo.y) * 0.5)])
+	return k
 
 func _paint_blocks() -> void:
 	var m := drawn()
@@ -264,7 +322,7 @@ func _paint_blocks() -> void:
 	var now := MapChart.clock()
 	var dt := now - _was_t
 	var next: Dictionary[int, Vector4] = {}
-	var hard := hop() != 0
+	var hard := hop() != 0 or fix() == 3
 	for d: Vector4 in m.dots:
 		var p := Vector2(d.x, d.y)
 		var x := HARD
