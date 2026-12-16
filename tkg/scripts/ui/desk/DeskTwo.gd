@@ -59,6 +59,7 @@ func _init(m: Dictionary) -> void:
 	lamp_at = T.lamp
 	crt_at = T.crt
 	done_at = 12.8
+	off_at = CRT0 + 3.4
 	title_u = CRT0 + float(CB.boot) - 2.5
 	title_wipe = WIPE
 	small_q = 16

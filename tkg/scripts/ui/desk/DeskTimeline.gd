@@ -20,6 +20,9 @@ const OFF_CUT := 1.47
 ## A one-shot fires when the clock crosses its time going forward by at most this (never on a jump).
 const STEP_MAX := 0.25
 const LEAVE_STEP_MAX := 0.5
+## TAKE after a mini game (Jon, Dec 16: "a long delay"): the room's idle races back to the screen's
+## collapse in this long, then leaves as `leaving` does. Why: docs/why/DeskScene.md#take-leaves-at-once
+const QUICK_S := 0.25
 
 
 ## Scene time `real` seconds after the start.
@@ -46,6 +49,36 @@ static func leave_length(from: float) -> float:
 	return maxf(0.0, (from - A) / OFF_SPEED) + minf(from, A) * ZOOM_OUT_S / A
 
 
+## The quick leave after TAKE: from `from` down to `at` (the room's screen about to collapse) in
+## QUICK_S, slowing evenly to OFF_SPEED so the collapse plays at its own pace, then `leaving` from
+## `at`. Nothing is skipped: what the room does between them plays, faster. Too close to race: `leaving`.
+static func taking(e: float, from: float, at: float) -> float:
+	if not quick(from, at):
+		return leaving(e, from)
+	if e >= QUICK_S:
+		return leaving(e - QUICK_S, at)
+	var v0 := 2.0 * (from - at) / QUICK_S - OFF_SPEED
+	return from - v0 * e + (v0 - OFF_SPEED) * e * e / (2.0 * QUICK_S)
+
+
+## Whether a leave from `from` races to `at` (it is far enough above it to be worth racing).
+static func quick(from: float, at: float) -> bool:
+	return from - at > OFF_SPEED * QUICK_S
+
+
+## Real seconds the quick leave from `from` takes to reach LOCAL.
+static func taking_length(from: float, at: float) -> float:
+	return QUICK_S + leave_length(at) if quick(from, at) else leave_length(from)
+
+
+## Real seconds from `e` into the quick leave until it crosses scene time `s` (at or under `at`,
+## over A): what the quit sound's click is timed against.
+static func taking_lead(e: float, from: float, at: float, s: float) -> float:
+	if not quick(from, at):
+		return (from - s) / OFF_SPEED - e
+	return QUICK_S + (at - s) / OFF_SPEED - e
+
+
 ## The room bed's level at scene time `ts`: up with the room after act 1, down as leaving runs back.
 static func bed_level(ts: float) -> float:
 	return clampf((ts - (A - 0.3)) / 1.4, 0.0, 1.0)
@@ -59,12 +92,14 @@ static func hum_at(crt: float) -> float:
 ## The sounds a frame fires, going from scene time `p` to `ts` (`p` < 0: the first frame, none).
 ## Each is [name, value]: &"lamp", &"poweron", &"hum_warm" forward; &"power_off" (seconds into the
 ## file to start at) and &"lamp" while leaving. `off_fired`: this leave's power-off already went.
-static func sound_events(p: float, ts: float, is_leaving: bool, lamp: float, crt: float, off_fired: bool) -> Array[Array]:
+## `lead`: real seconds until the leave crosses `crt`, when it is not OFF_SPEED all the way (`taking_lead`).
+static func sound_events(p: float, ts: float, is_leaving: bool, lamp: float, crt: float, off_fired: bool, lead := -1.0) -> Array[Array]:
 	var out: Array[Array] = []
 	if p < 0.0:
 		return out
 	if is_leaving:
-		var lead := (ts - crt) / OFF_SPEED
+		if lead < 0.0:
+			lead = (ts - crt) / OFF_SPEED
 		if not off_fired and ts > crt and lead <= OFF_CUT:
 			out.append([&"power_off", maxf(0.0, OFF_CUT - lead)])
 		if p > lamp and ts <= lamp and p - ts <= LEAVE_STEP_MAX:

@@ -618,3 +618,6 @@ click and the plain stow. A click anywhere else does nothing; a click while the 
 the landed card and never takes. Esc after landing takes, as TAKE does (Jon, Nov 29: "Esc takes
 too"); before that it gives up a game, skips a reveal, or leaves a desk with no game. TAKE has a hover look and a pressed look (`MiniKit.SKIN`'s
 `active-hover`, `active-pressed`). This replaces Nov 20's status A, "a click anywhere on the card leaves".
+
+Dec 16: TAKE leaves at once (Jon: "a long delay"). The button stays down, the haul's name flashes,
+and the screen collapses 0.25 s after the release: `docs/why/DeskScene.md#take-leaves-at-once`.

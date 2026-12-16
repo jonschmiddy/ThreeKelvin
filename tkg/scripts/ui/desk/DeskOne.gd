@@ -63,6 +63,7 @@ func _init(m: Dictionary) -> void:
 	lamp_at = LAMP_AT
 	crt_at = CRT_AT
 	done_at = DONE_AT
+	off_at = 2.5 + float(OFF.pic)
 	title_u = T.title
 	title_wipe = TITLE_WIPE
 	steam_box = SB

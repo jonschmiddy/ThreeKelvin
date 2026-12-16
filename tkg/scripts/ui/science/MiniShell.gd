@@ -114,6 +114,9 @@ func tick(dt: float) -> bool:
 	_play_due()
 	_sync_loops()
 	_pull()
+	if reveal != null and reveal.flash and t - _took_t >= TOOK_FLASH:
+		reveal.flash = false
+		_dirty = true
 	# the card comes up, then the pull runs: drawn every step until it has landed
 	if _done_at >= 0.0 and not (revealed and card_up()):
 		_dirty = true
@@ -343,9 +346,25 @@ func leave_hit(gf: Vector2) -> bool:
 		and reveal.take_box().has_point(Vector2i(gf.floor()))
 
 
+## TAKE let go (a click, Enter or Esc): it stays down, and the haul's name flashes once, while the
+## screen goes. Why: docs/why/DeskScene.md#take-leaves-at-once
+func took() -> void:
+	_took_t = t
+	_take_down = false
+	if reveal != null:
+		reveal.take_look = "active-pressed"
+		reveal.flash = true
+		_dirty = true
+
+
+## Whether TAKE has been let go (`took`).
+func taken() -> bool:
+	return _took_t >= 0.0
+
+
 ## TAKE under the pointer at `gf`: its hover look while the pointer is on it (kept pressed while held).
 func take_hover(gf: Vector2) -> void:
-	if reveal == null or not revealed:
+	if reveal == null or not revealed or taken():
 		return
 	var look := "active-hover" if leave_hit(gf) else "active"
 	if _take_down:
@@ -357,6 +376,8 @@ func take_hover(gf: Vector2) -> void:
 
 ## The press on TAKE: true when it went down on it.
 func take_down(gf: Vector2) -> bool:
+	if taken():
+		return false
 	_take_down = leave_hit(gf)
 	if _take_down:
 		reveal.take_look = "active-pressed"
@@ -366,15 +387,20 @@ func take_down(gf: Vector2) -> bool:
 
 ## The release: true when it was pressed on TAKE and let go on it, which takes the haul.
 func take_up(gf: Vector2) -> bool:
-	var took := _take_down and leave_hit(gf)
+	if taken():
+		return false
+	var hit := _take_down and leave_hit(gf)
 	_take_down = false
 	if reveal != null:
 		reveal.take_look = "active-hover" if leave_hit(gf) else "active"
 		_dirty = true
-	return took
+	return hit
 
 
 var _take_down := false
+## When TAKE was let go (`t`), -1 before; the name's flash lasts TOOK_FLASH.
+var _took_t := -1.0
+const TOOK_FLASH := 0.12
 
 
 ## The card's tier: the material's own (a tier with no material pays the nearest lower one).
