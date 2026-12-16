@@ -508,7 +508,7 @@ void fragment() {
 		if (og.a <= 0.0) {
 			discard;
 		}
-		COLOR = vec4(og.rgb * gw, gw);
+		COLOR = og * gw;
 	} else {
 		vec3 neb = vec3(0.0);
 		float dark = 0.0;

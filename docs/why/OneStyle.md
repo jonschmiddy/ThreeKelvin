@@ -134,46 +134,42 @@ stands for, the mean of the 4 x 4 blocks round it. The first test (no two lit bl
 4 x 4) left a two-block checker where the dither meets the band's solid tone (`sky_repaint` `one_band`, on LOCAL and the map, never the chart). It is a fix,
 so it is on in ONE.
 
-## Round 4 takes
-
-Jon's notes on round 3 (Dec 14): the lit air "is a single line, but I think it could be better", and on
-the title and chart, "Why do the distant galaxies look like rocks? They're totally flat and brown?"; then
-"I want the galaxies in the background starfield of the starchart to look GOOD." Round 4 had three
-takes of each. Of the galaxies he picked the first (below, far galaxies), and it ships with no switch.
-Of the air: "There isn't a ton of difference between any of these, really", so the air has three
-bolder takes behind a harness's switch, `-- style=one onesky=air:N` (N 1 to 3; `OneStyle.sky_take`).
-With no switch, and in every other style, `sky_take` answers 0 and the air is as Jon picked it.
-
 ## Lit air
 
-LOCAL's big worlds in ONE (`one_air`, set with `one_lit` on LocalSky's worlds only): the air was
-PAINTED's one-block lit rim on the day limb, with a thin glow outside it that the light's six steps all
-but cut away. Round 4's three takes (a band a few px deep, a thin ring, a haze on the face) read alike.
-These three are each a different idea, in flat steps of the air's own colours with a block's checker at
-each seam, PAINTED's way; the rim's line is kept. How lit the air is over a limb comes from where the
-sun's shadow falls at that height (`one_air_lit`): past the terminator the ground is dark but the air
-above it still catches the sun, the higher the longer.
+LOCAL's big worlds in ONE (`one_air`, set with `one_lit` on LocalSky's worlds only). Round 4 had three
+bolder takes; Jon picked the second (Dec 16: "Holy shit this is GORGEOUS. This is EXACTLY what I meant."),
+and it ships with no switch; the other two are gone, with their code.
 
-- 1, a deep glowing limb, as from orbit: a band of scattered light 7 to 16 game px deep (a tenth of
-  the radius; more for a thick air) in five steps, pale near-white air at the ground, then the air's
-  own colour lifted a little, then a deeper shade fading into space; all round the day side and
-  thinning past the terminator. It is light, so it adds a little to the sky behind it as well as
-  covering it. The glow runs over the edge onto the lit ground too, three steps of pale air over the
-  outer 5% of the radius, so the band straddles the limb.
-- 2, backlit air: ONE lights worlds from a little behind, so the air scatters the light forward right
-  round the disc: a ring 4 to 9 px deep on the night side as well as the day, wider toward the sun,
-  in the air's colour on the day side, a deeper one on the night side, and the sunset's orange where it
-  crosses the terminator. (A sunset band on the ground along the terminator was tried and dropped: it
-  read as a line drawn across the world.)
-- 3, layered air: a low warm haze on the ground, a pale layer above it, and a thin, cooler high haze,
-  with the dark air between them showing (the ground to 2.5, 3.5 to 5.5 and 6.5 to 7.8 units up, a unit a
-  seventieth of the radius and at least 1.2 px); each layer lit at its own height, so toward the
-  terminator the low haze goes dark first and the high haze stays lit longest.
+BACKLIT AIR: ONE lights worlds from a little behind, so the air scatters the light forward right round the
+disc: a ring on the night side as well as the day, wider toward the sun, in the air's colour on the day
+side, a deeper one on the night side, and the sunset's orange where it crosses the terminator. It is drawn
+in three flat steps of those colours with a block's checker at each seam, PAINTED's way; the rim's line is
+kept. How lit the air is over a limb comes from where the sun's shadow falls at that height
+(`one_air_lit`): past the terminator the ground is dark but the air above it still catches the sun, the
+higher the longer. It stays within three tenths of the radius (and a px and a half) of the ground, so a
+small far world's air is in step with its size and never fills its box. (A sunset band on the ground along
+the terminator was tried and dropped: it read as a line drawn across the world.)
 
-Every take stays within three tenths of the radius (and a px and a half) of the ground, so a small
-far world's air is in step with its size and never fills its box.
+AS THICK AS THE WORLD'S AIR (Jon, the same note: "Gas giants would have the most. Earth like planets would
+have a modest atmosphere. Moons or desolate planets would have either a thin atmosphere (mars-like) or
+nothing at all (mercury-like)."). Each kind of world has a level (`OneStyle.AIR`, `one_air` 1 to 4), and
+only the ring's depth and strength change with it (`ONE_AIR_D`, `ONE_AIR_S`): a thinner air is a shallower
+ring, dimmer, its brightest step rarer; the colours, the backlight and the sunset are the same at every
+level.
 
-A world with no air gets none of them.
+- 4, a giant's, the thickest (1.25 times round 4's ring, a little brighter): the gas giant, the ice giant,
+  the storm giant, the violet giant, the hot Jupiter.
+- 3, dense, a Venus or a Titan (about round 4's ring): the haze world (the one kind marked `thick`), the
+  toxic world, the tar world.
+- 2, modest, an Earth (0.7 deep, a little dimmer): the living, ocean, city and planet-city worlds, the
+  hurricane, aurora and storm worlds, the glowing jungle, the swamp, the volcanic world, the eyeball world.
+- 1, thin, a Mars (0.4 deep, dim, its top step never reached): the desert, the iron world, the ice world,
+  the lava world, the cracked world, the crystal world, the evaporating world (its air goes into its tail).
+- none, a Mercury: every kind with no air already (rock, barren moon, scorched, shattered, graphite,
+  diamond, lined ice moon, rogue). No air was taken from a kind that had it.
+
+A belt's rocks close by are drawn as rock and iron worlds; they get no ONE air (`one_no_air`), as before.
+`OneAirTest` holds the mapping.
 
 ## Far galaxies
 
@@ -220,3 +216,23 @@ lit as before. Every other style's deep field is untouched.
   no parallax to show.
 - FULL: about as many galaxies as take 1 in the chart's open sky, more of them big enough to show their
   kind.
+
+## Round 5 takes
+
+Jon on the far galaxies, Dec 16: approved ("Smooth."), but on the title: "They look........ like
+crunchy... like hard almost? Does that make sense? Like they don't look diffuse or gassy... but more sharp.
+IDK. Kinda weird. The colors, shapes, and distribution of galaxies are GREAT." Three takes, each a
+different idea, behind a harness's switch, `-- style=one onesky=gal:N` (N 1 to 3; `OneStyle.sky_take`,
+`one_gal`'s `og_take`). With no switch, and in every other style, `sky_take` answers 0 and the galaxies
+are as he approved them, pixel for pixel. The colours, the kinds, the shapes and the spread are the same in
+all four. The chart and the title draw the same galaxies in the same pass, so every take changes both.
+
+- 1, a soft glow round each: the body as it is, solid, with a smooth glow of its outermost colour (the
+  arms' blue round a disc, the ball's rose round an elliptical) falling off past its rim, at least a block
+  and a half wide across its narrow side.
+- 2, gas edges: no smooth light at all, B's own way. Each seam between two steps and the rim is a 4 x 4
+  Bayer dither fixed to the galaxy (so it rides with it, never crawls), wider on the big ones, and past
+  the rim the outermost tone a step down is dithered ever sparser out into the sky.
+- 3, light falling off from the heart into a haze: the heart covers the sky, and each block out from it
+  covers less (to 0.38 at the rim), so the body fades into the sky; past the rim a faint haze of its
+  outermost colour goes on fading, half again as wide as take 1's glow.

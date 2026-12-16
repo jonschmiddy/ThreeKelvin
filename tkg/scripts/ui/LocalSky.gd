@@ -1897,6 +1897,8 @@ func _build_near() -> void:
 			var rv := PlanetView.new()
 			rv.set_world(&"rock" if hz < 0.6 else &"iron", node.index * 13 + k, rr)
 			rv.set_cell(2)
+			# (a belt's rocks have no air in ONE, whatever their kind: `OneStyle.dress_world`)
+			rv.set_meta(&"one_no_air", true)
 			_near_vp.add_child(rv)
 			_dress(rv)
 			_near.append([rv, rp, 0.25 + 0.3 * hz, rr, &"rock" if hz < 0.6 else &"iron", node.index * 13 + k, {}])

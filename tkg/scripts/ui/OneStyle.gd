@@ -22,8 +22,8 @@ static func on() -> bool:
 	return DisplaySettings.one()
 
 
-## The lit air's takes for Jon (Dec 14), a harness's `onesky=air:N` (N 1-3): 0 with no switch, or in
-## any other style, so ONE draws as he picked it. Why: docs/why/OneStyle.md#round-4-takes
+## The far galaxies' takes for Jon (Dec 16), a harness's `onesky=gal:N` (N 1-3): 0 with no switch, or in
+## any other style, so ONE draws them as he approved them. Why: docs/why/OneStyle.md#round-5-takes
 static func sky_take(key: String) -> int:
 	if not on():
 		return 0
@@ -34,6 +34,33 @@ static func sky_take(key: String) -> int:
 				if kv.size() == 2 and kv[0] == key:
 					return clampi(int(kv[1]), 0, 3)
 	return 0
+
+
+## How thick each kind of world's air is in ONE (Jon, Dec 16: "Gas giants would have the most. Earth like
+## planets would have a modest atmosphere. Moons or desolate planets would have either a thin atmosphere
+## (mars-like) or nothing at all (mercury-like)."): `planet.gdshader`'s `one_air`, 1 thin, 2 modest, 3 dense
+## (a Venus or a Titan: its air thick enough to hide the ground), 4 a giant's. A kind not here has no air
+## (its `Worlds.WORLD` has no `atm`). Why: docs/why/OneStyle.md#lit-air
+const AIR_THIN := 1
+const AIR_MODEST := 2
+const AIR_DENSE := 3
+const AIR_GIANT := 4
+const AIR := {
+	&"banded": AIR_GIANT, &"icegiant": AIR_GIANT, &"storm": AIR_GIANT, &"violet": AIR_GIANT, &"hotjup": AIR_GIANT,
+	&"haze": AIR_DENSE, &"toxic": AIR_DENSE, &"carbonB": AIR_DENSE,
+	&"verdant": AIR_MODEST, &"ocean": AIR_MODEST, &"city": AIR_MODEST, &"megacity": AIR_MODEST,
+	&"hurricane": AIR_MODEST, &"aurora": AIR_MODEST, &"biolum": AIR_MODEST, &"swamp": AIR_MODEST,
+	&"lightning": AIR_MODEST, &"volcanic": AIR_MODEST, &"eyeball": AIR_MODEST,
+	&"desert": AIR_THIN, &"iron": AIR_THIN, &"ice": AIR_THIN, &"lava": AIR_THIN, &"cracked": AIR_THIN,
+	&"crystal": AIR_THIN, &"comet": AIR_THIN,
+}
+
+
+## A kind of world's air in ONE (`AIR`): 0 none.
+static func air_of(world: StringName) -> int:
+	if not (Worlds.WORLD.get(world, {}) as Dictionary).has("atm"):
+		return 0
+	return int(AIR.get(world, AIR_MODEST))
 
 
 ## A shader setting on every material under `n` (a sun's box and corona, a world and its rings).
@@ -219,7 +246,25 @@ static func field_lights(rp: ColorRect, calm: Vector3) -> void:
 static func dress_world(v, node: Node) -> void:
 	if on() and v is LocalSky:
 		deep(node, "one_lit", true)
-		deep(node, "one_air", sky_take("air"))
+		# (its air as thick as its kind's, `AIR`; a belt's rocks none)
+		var air := 0
+		var id := _world_of(node)
+		if not node.has_meta(&"one_no_air") and id >= 0 and id < Worlds.WORLD_ORDER.size():
+			air = air_of(Worlds.WORLD_ORDER[id])
+		deep(node, "one_air", air)
+
+
+## The world id a world's view draws (its first material that has one), or -1.
+static func _world_of(n: Node) -> int:
+	if n is CanvasItem and (n as CanvasItem).material is ShaderMaterial:
+		var w: Variant = ((n as CanvasItem).material as ShaderMaterial).get_shader_parameter("world")
+		if w is int:
+			return int(w)
+	for c in n.get_children():
+		var w := _world_of(c)
+		if w >= 0:
+			return w
+	return -1
 
 
 ## A sky's deep layer (`FieldZoom.deep_layer`, `rp` its repaint): ONE's far galaxies on the chart and
@@ -236,6 +281,8 @@ static func dress_deep(deep: ShaderMaterial, rp: ColorRect) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = deep.shader
 	m.set_shader_parameter("one_gal", 2)
+	# (Jon's takes on the title's note, Dec 16: `onesky=gal:N`; 0 as he approved them)
+	m.set_shader_parameter("og_take", sky_take("gal"))
 	r.material = m
 	rp.get_parent().add_child(r)
 	rp.get_parent().move_child(r, rp.get_index() + 1)
