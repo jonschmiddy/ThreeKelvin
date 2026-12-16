@@ -22,8 +22,8 @@ static func on() -> bool:
 	return DisplaySettings.one()
 
 
-## Round 4's takes for Jon (Dec 14), a harness's `onesky=air:N,gal:N` (N 1-3): 0 with no switch, or
-## in any other style, so ONE draws as he picked it. Why: docs/why/OneStyle.md#round-4-takes
+## The lit air's takes for Jon (Dec 14), a harness's `onesky=air:N` (N 1-3): 0 with no switch, or in
+## any other style, so ONE draws as he picked it. Why: docs/why/OneStyle.md#round-4-takes
 static func sky_take(key: String) -> int:
 	if not on():
 		return 0
@@ -222,13 +222,36 @@ static func dress_world(v, node: Node) -> void:
 		deep(node, "one_air", sky_take("air"))
 
 
-## A sky's deep layer (`FieldZoom.deep_layer`, `rp` its repaint): round 4's takes of the chart's and
-## the title's galaxies (`gal:N`), drawn in B's colours and left so by the one light.
-## Why: docs/why/OneStyle.md#far-galaxies
+## A sky's deep layer (`FieldZoom.deep_layer`, `rp` its repaint): ONE's far galaxies on the chart and
+## the title (Jon's take 1, Dec 14), drawn alone in a pass of their own just after the one light, so it
+## never relights them; the sky's own pass leaves them out. Made in every style and shown in ONE only
+## (`gal_on`), so a style picked later finds it. Why: docs/why/OneStyle.md#far-galaxies
 static func dress_deep(deep: ShaderMaterial, rp: ColorRect) -> void:
-	var t := sky_take("gal")
-	if t == 0:
+	if rp == null:
 		return
-	deep.set_shader_parameter("one_gal", t)
-	if rp != null:
-		(rp.material as ShaderMaterial).set_shader_parameter("one_keep", true)
+	var r := ColorRect.new()
+	r.name = "OneGalaxies"
+	r.size = Vector2(960, 540)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = deep.shader
+	m.set_shader_parameter("one_gal", 2)
+	r.material = m
+	rp.get_parent().add_child(r)
+	rp.get_parent().move_child(r, rp.get_index() + 1)
+	deep.set_meta(&"one_gal", m)
+	rp.set_meta(&"one_gal", r)
+	rp.set_meta(&"one_deep_mat", deep)
+	gal_on(rp)
+
+
+## The galaxies' own pass (`dress_deep`) on in ONE only; in any other style it is hidden and the sky's
+## own pass draws the deep field as it always has (`FieldZoom.retake`, on a style change).
+static func gal_on(rp: ColorRect) -> void:
+	if not rp.has_meta(&"one_gal"):
+		return
+	var r: Variant = rp.get_meta(&"one_gal")
+	var deep: Variant = rp.get_meta(&"one_deep_mat")
+	if r is ColorRect and is_instance_valid(r) and deep is ShaderMaterial:
+		(r as ColorRect).visible = on()
+		(deep as ShaderMaterial).set_shader_parameter("one_gal", 1 if on() else 0)

@@ -52,27 +52,9 @@ const ivec2 PAIRS[8] = ivec2[8](ivec2(0, 2), ivec2(1, 3), ivec2(4, 5), ivec2(5, 
 const vec3 YOUNG = vec3(0.78, 0.84, 0.95);
 // the clouds in PAINTED's tokens (`LocalSky`'s painted far sky)
 uniform bool painted = false;
-// ONE's chart and title, round 4's takes of the deep field (`OneStyle.dress_deep`, a harness's
-// `onesky=gal:N`): 1 a rich deep field, 2 the bigger nearer ones in detail, 3 kin of the chart's own
-// galaxy; drawn in B's colours, and the one light leaves them as drawn. 0: as picked.
-// Why: docs/why/OneStyle.md#far-galaxies
+// ONE (`OneStyle.dress_deep`): 1 this sky's pass, its galaxies left out; 2 the galaxies alone, ONE's own
+// (`one_gal.gdshaderinc`), drawn after the one light. 0 every other style. Why: docs/why/OneStyle.md#far-galaxies
 uniform int one_gal = 0;
-// (B's ramps for them, `ChartPainted.RAMPS`, four steps each: the arms' blue, old gold, a cool white,
-// the knots' pink, the billows' gas, the ball's)
-const vec3 OG_BLUE[4] = vec3[4](vec3(0.114, 0.165, 0.361), vec3(0.184, 0.298, 0.569), vec3(0.31, 0.482, 0.776), vec3(0.525, 0.698, 0.91));
-const vec3 OG_GOLD[4] = vec3[4](vec3(0.337, 0.235, 0.102), vec3(0.533, 0.384, 0.157), vec3(0.745, 0.549, 0.243), vec3(0.941, 0.769, 0.471));
-const vec3 OG_WHITE[4] = vec3[4](vec3(0.169, 0.161, 0.247), vec3(0.329, 0.318, 0.427), vec3(0.58, 0.565, 0.643), vec3(0.85, 0.83, 0.84));
-const vec3 OG_PINK[4] = vec3[4](vec3(0.29, 0.086, 0.22), vec3(0.612, 0.196, 0.4), vec3(0.886, 0.404, 0.561), vec3(1.0, 0.702, 0.769));
-const vec3 OG_GAS[4] = vec3[4](vec3(0.169, 0.129, 0.259), vec3(0.314, 0.204, 0.353), vec3(0.541, 0.314, 0.384), vec3(0.784, 0.482, 0.384));
-// (an elliptical's: its faint edge the ball's violet, then rose, gold-cream and cream; B's old gold
-// went brown at its faint end, the rocks Jon saw)
-const vec3 OG_ELL[4] = vec3[4](vec3(0.169, 0.129, 0.259), vec3(0.47, 0.33, 0.36), vec3(0.8, 0.62, 0.42), vec3(0.98, 0.88, 0.66));
-const vec3 OG_CORE = vec3(0.984, 0.824, 0.478);
-const vec3 OG_DUST = vec3(0.078, 0.051, 0.078);
-const vec3 OG_RED = vec3(0.612, 0.227, 0.118);
-// the galaxy a block shows, for ONE's takes: from its middle (q px), its kind, size, randoms, light,
-// ramp, and the way to the screen's middle (where the chart's core stands)
-struct GHit { vec2 d; int t; float sz; vec3 g; float lit; float ramp; vec2 toc; };
 
 // THE DEEP FIELD'S CLUMPS (chart px): clusters (how many, by the run), loose
 // groups, faint filaments, empty voids
@@ -147,12 +129,8 @@ vec2 galShape(vec2 d, int t, float sz, float an, vec3 g) {
 // (step 0..4, ramp 0 warm 1 white 2 blue, core)
 // (C, `dd` its dither: a big one's light falls off softly from a bright core,
 // in dithered steps, never a flat disc; a small one's z is minus how far off it is)
-vec3 galInto(vec3 best, vec2 q, vec2 ctr, int t, float sz, vec3 g, float lit, float ramp, float dd, inout GHit hit, vec2 qc) {
+vec3 galInto(vec3 best, vec2 q, vec2 ctr, int t, float sz, vec3 g, float lit, float ramp, float dd) {
 	vec2 d = q - ctr;
-	// (ONE's kin, take 3: every disc a spiral, as the chart's own)
-	if (one_gal == 3 && (t == 2 || t == 3)) {
-		t = 1;
-	}
 	if (dot(d, d) > 4.0 * sz * sz + 4.0) {
 		return best;
 	}
@@ -163,7 +141,6 @@ vec3 galInto(vec3 best, vec2 q, vec2 ctr, int t, float sz, vec3 g, float lit, fl
 	if (st <= best.x) {
 		return best;
 	}
-	hit = GHit(d, t, sz, g, lit, ramp, normalize(qc - ctr + vec2(1e-3)));
 	return vec3(min(st, 4.0), ramp, sz > 9.0 ? s.y * lit : -far);
 }
 
@@ -362,7 +339,7 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 
 // THE CHART'S DEEP FIELD at sp: (step 0..4, ramp 0 warm 1 white 2 blue, core),
 // or a red speck (-1)
-vec3 deepField(vec2 sp, inout GHit hit) {
+vec3 deepField(vec2 sp) {
 	// the run's own field: where its clusters sit and how many, how old (red
 	// ellipticals) or young (blue spirals), how many pairs merging and far specks,
 	// a big one up front or not, the light of a rich cluster bent into arcs or not
@@ -376,12 +353,6 @@ vec3 deepField(vec2 sp, inout GHit hit) {
 	bool lens = fzRun(9).x < 0.4;
 	vec2 off = vec2(911.0, 377.0) + r3.xy * 6000.0;
 	vec2 q = fzAtL(sp, fzF(BG_F_GAL, GAL_B, GAL_BC), GAL_A) / fz_deep + off;
-	vec2 qc = fzAtL(vec2(0.0), fzF(BG_F_GAL, GAL_B, GAL_BC), GAL_A) / fz_deep + off;
-	// (ONE's takes: a fuller field for 1, a little thinner round 2's big ones, and 2's big ones more often)
-	float dnk = one_gal == 1 ? 1.6 : (one_gal == 2 ? 0.85 : 1.0);
-	if (one_gal == 2) {
-		fgp = max(fgp, 0.8);
-	}
 	float dd = (fz_depth & 4) != 0 ? (kitBayer4(ivec2(floor((sp + vec2(480.0, 270.0)) * 0.5))) - 0.5) * 0.5 : 0.0;
 	// the clumps near here: clusters (centre, radius, richness), groups (centre, radius, peak)
 	vec4 cl[9];
@@ -427,7 +398,7 @@ vec3 deepField(vec2 sp, inout GHit hit) {
 				dn += gr[n].w * e;
 				crowd = max(crowd, 0.5 * e);
 			}
-			dn = min(dn * dnk, 0.9);
+			dn = min(dn, 0.9);
 			for (int s = 0; s < 3; s++) {
 				vec3 h = kitHash3(c + ivec2(301 + s * 7919, 4441 + s * 3571));
 				if (h.z > dn) {
@@ -454,7 +425,7 @@ vec3 deepField(vec2 sp, inout GHit hit) {
 				float blue = mix(0.9, 0.45, age);
 				float ramp = t == 0 || t == 4 ? (hue < 0.8 ? 0.0 : 1.0) : (t == 2 ? (hue < 0.6 ? 1.0 : 2.0) : (hue < blue ? 2.0 : 1.0));
 				float lit = mix(0.42, 0.82, fract(h.z * 29.0 + g.y)) + 0.08 * crowd;
-				best = galInto(best, q, ctr, t, sz, g, lit, ramp, dd, hit, qc);
+				best = galInto(best, q, ctr, t, sz, g, lit, ramp, dd);
 			}
 		}
 	}
@@ -462,7 +433,7 @@ vec3 deepField(vec2 sp, inout GHit hit) {
 	// lensing run, the light of the galaxies behind bent into arcs
 	for (int n = 0; n < ncl; n++) {
 		vec3 g = kitHash3(ivec2(cl[n].xy) + ivec2(19, 23));
-		best = galInto(best, q, cl[n].xy + (g.xy - 0.5) * 10.0, 0, mix(15.0, 21.0, g.z) * cl[n].w, g, 0.95, 0.0, dd, hit, qc);
+		best = galInto(best, q, cl[n].xy + (g.xy - 0.5) * 10.0, 0, mix(15.0, 21.0, g.z) * cl[n].w, g, 0.95, 0.0, dd);
 		if (lens && cl[n].w > 0.9) {
 			vec2 v = q - cl[n].xy;
 			float re = cl[n].z * 0.42;
@@ -472,7 +443,6 @@ vec3 deepField(vec2 sp, inout GHit hit) {
 			float st = floor(a * arc * 4.2);
 			if (st > best.x) {
 				best = vec3(st, 2.0, 0.0);
-				hit.t = 5;
 			}
 		}
 	}
@@ -480,14 +450,13 @@ vec3 deepField(vec2 sp, inout GHit hit) {
 	for (int n = 0; n < ngr; n++) {
 		vec3 g = kitHash3(ivec2(gr[n].xy) + ivec2(71, 5));
 		int t = g.z < 0.45 ? 0 : (g.z < 0.8 ? 1 : 2);
-		best = galInto(best, q, gr[n].xy + (g.xy - 0.5) * 16.0, t, mix(8.0, 12.0, g.x) * (one_gal == 2 ? 1.4 : 1.0), g, 0.85, t == 0 ? 0.0 : (t == 1 ? 2.0 : 1.0), dd, hit, qc);
+		best = galInto(best, q, gr[n].xy + (g.xy - 0.5) * 16.0, t, mix(8.0, 12.0, g.x), g, 0.85, t == 0 ? 0.0 : (t == 1 ? 2.0 : 1.0), dd);
 	}
 	// now and then a big near one up front: a face-on spiral, an edge-on split
 	// by its dust, or a giant elliptical
 	if (fgp > 0.0) {
 		float ff = fzF(BG_F_GAL, FG_B, FG_BC);
 		vec2 qf = fzAtL(sp, ff, FG_A) / fz_deep + off;
-		vec2 qfc = fzAtL(vec2(0.0), ff, FG_A) / fz_deep + off;
 		ivec2 n0 = ivec2(floor(qf / FG_CELL));
 		for (int j = -1; j <= 1; j++) {
 			for (int i = -1; i <= 1; i++) {
@@ -508,7 +477,7 @@ vec3 deepField(vec2 sp, inout GHit hit) {
 				if (open <= 0.02) {
 					continue;
 				}
-				best = galInto(best, qf, ctr, t, sz, g, 0.95 * open, t == 1 ? 2.0 : (t == 2 ? 1.0 : 0.0), dd, hit, qfc);
+				best = galInto(best, qf, ctr, t, sz, g, 0.95 * open, t == 1 ? 2.0 : (t == 2 ? 1.0 : 0.0), dd);
 			}
 		}
 	}
@@ -523,101 +492,7 @@ vec3 deepField(vec2 sp, inout GHit hit) {
 	return best;
 }
 
-// ONE's takes: a block of galaxy `b` (deepField's step, ramp, core) in B's colours. Why: docs/why/OneStyle.md#far-galaxies
-vec3 og_ramp(float ramp, int s) {
-	return ramp < 0.5 ? OG_ELL[s] : (ramp < 1.5 ? OG_WHITE[s] : OG_BLUE[s]);
-}
-vec3 one_gal_col(vec3 b, GHit h, ivec2 blk) {
-	int s = clamp(int(b.x) - 1, 0, 3);
-	if (h.t == 5) {
-		return OG_BLUE[max(s - 1, 0)];
-	}
-	bool chk = ((blk.x + blk.y) & 1) == 1;
-	float an = h.g.y * KIT_TAU;
-	vec2 e = mat2(vec2(cos(an), -sin(an)), vec2(sin(an), cos(an))) * h.d;
-	float r = length(h.d) / max(h.sz, 1.0);
-	bool big = h.sz > 9.0;
-	// (the side toward the core: take 2's big ones lit on it a step up, the far side a step down)
-	float k = dot(h.d, h.toc) / max(h.sz, 1.0);
-	int lit = one_gal == 2 && big ? ((k > 0.35 || (k > 0.2 && chk)) ? 1 : ((k < -0.35 || (k < -0.2 && chk)) ? -1 : 0)) : 0;
-	int sl = clamp(s + lit, 0, 3);
-	if (one_gal == 1) {
-		// A RICH DEEP FIELD: each kind in its own colour, crisp; a spiral's heart gold, a far small one a step down
-		if (b.z < -0.5 && s > 0) {
-			s -= 1;
-		}
-		if (h.t == 1 || h.t == 3) {
-			return (b.z > 0.5 || (h.t == 1 && r < 0.22 && s >= 2)) ? OG_CORE : og_ramp(h.ramp, s);
-		}
-		if (h.t == 2) {
-			return r < 0.3 && s >= 2 ? OG_GOLD[s] : og_ramp(h.ramp, max(s, 1));
-		}
-		return (b.z > 0.55 && s >= 2) ? OG_CORE : (h.ramp < 0.5 ? OG_ELL[s] : OG_WHITE[s]);
-	}
-	if (one_gal == 2) {
-		// FEW AND GRAND: the big ones in detail (blue arms over their body, pink knots, a gold bulge, a
-		// dust lane through the edge-ons), lit from the core's side; the small ones quieter
-		if (!big) {
-			s = max(s - (b.z < -0.5 ? 1 : 0), 0);
-			return h.t == 0 || h.t == 4 ? OG_ELL[min(s, 2)] : og_ramp(h.ramp, min(s, 2));
-		}
-		if (h.t == 1) {
-			vec2 f = vec2(e.x, e.y / (0.6 + 0.35 * h.g.x));
-			float rf = length(f) / h.sz;
-			float th = atan(f.y, f.x);
-			float arms = 0.5 + 0.5 * cos(2.0 * (th - 2.4 * log(max(rf, 0.08))) + h.g.y * 7.0);
-			if (rf < 0.16) {
-				return OG_CORE;
-			}
-			if (rf < 0.3) {
-				return OG_GOLD[clamp(2 + lit, 1, 3)];
-			}
-			if (arms > 0.78 && rf < 1.0 && kitHash1(ivec2(floor(f * 0.5)) + ivec2(77, 13)) > 0.72) {
-				return OG_PINK[clamp(2 + lit, 1, 3)];
-			}
-			if (arms > 0.6 && rf < 1.05) {
-				return OG_BLUE[clamp(sl + 1, 1, 3)];
-			}
-			return rf < 0.75 ? OG_GAS[clamp(sl, 0, 2)] : OG_BLUE[clamp(sl - 1, 0, 2)];
-		}
-		if (h.t == 2) {
-			float th2 = 0.14 + 0.12 * h.g.x;
-			float bulge = exp(-dot(e, e) / (h.sz * h.sz) * 5.0);
-			if (bulge > 0.5) {
-				return bulge > 0.8 ? OG_CORE : OG_GOLD[clamp(2 + lit, 1, 3)];
-			}
-			if (abs(e.y) < max(h.sz * th2 * 0.28, 0.9)) {
-				return OG_DUST;
-			}
-			return OG_WHITE[clamp(sl, 0, 3)];
-		}
-		if (h.t == 3) {
-			return kitHash1(ivec2(floor(e * 0.5)) + ivec2(5, 91)) > 0.7 ? OG_PINK[clamp(sl, 1, 3)] : OG_BLUE[clamp(sl, 0, 3)];
-		}
-		return b.z > 0.55 ? OG_CORE : OG_ELL[clamp(sl, 0, 3)];
-	}
-	// KIN OF THE CHART'S GALAXY: its arms' blue over its billows' gas, its gold heart and pink knots; the
-	// round ones the chart's ball, warm at the middle
-	if (h.t == 0 || h.t == 4) {
-		return r < 0.25 && s >= 2 ? OG_GOLD[s] : OG_GAS[s];
-	}
-	vec2 f = vec2(e.x, e.y / (0.6 + 0.35 * h.g.x));
-	float rf = length(f) / h.sz;
-	float th = atan(f.y, f.x);
-	float arms = 0.5 + 0.5 * cos(2.0 * (th - 2.4 * log(max(rf, 0.08))) + h.g.y * 7.0);
-	if (rf < 0.2 || b.z > 0.55) {
-		return s >= 2 ? OG_CORE : OG_GOLD[s + 1];
-	}
-	if (rf < 0.34) {
-		return OG_GOLD[clamp(s, 1, 3)];
-	}
-	if (arms > 0.72 && h.sz > 5.0 && kitHash1(ivec2(floor(f * 0.5)) + ivec2(31, 7)) > 0.78) {
-		return OG_PINK[clamp(s, 1, 3)];
-	}
-	// (the billows' puffs between the arms, lumpy on the gas's own noise)
-	float puff = kitVnoise2(f / max(h.sz, 1.0) * 5.0 + h.g.xz * 30.0);
-	return arms > 0.55 ? OG_BLUE[s] : (puff > 0.55 ? OG_GAS[clamp(s, 0, 3)] : OG_BLUE[max(s - 1, 0)]);
-}
+#include "res://shaders/one_gal.gdshaderinc"
 
 void fragment() {
 	COLOR = vec4(0.0);
@@ -626,50 +501,56 @@ void fragment() {
 	}
 	ivec2 blk = ivec2(floor(SCREEN_UV * vec2(480.0, 270.0)));
 	vec2 sp = (vec2(blk) + 0.5) * 2.0 - vec2(480.0, 270.0);
-	vec3 neb = vec3(0.0);
-	float dark = 0.0;
-	// the map's clouds: in on the way out of LOCAL, gone past the map
-	float nw = fzClouds() * fzNear();
-	if (nw > 0.0) {
-		float far = 0.0;
-		vec2 cs = clouds(sp, blk, dark, far);
-		if (cs.x >= 9.0) {
-			neb = YOUNG;
-		} else if (cs.x >= 1.0) {
-			int ni = int(cs.y) * 4 + int(cs.x) - 1;
-			neb = painted ? NEB_P[ni] : NEB[ni];
-			// (C: the far ones a little bluer)
-			neb = mix(neb, neb * vec3(0.78, 0.9, 1.2), far * 0.8);
+	if (one_gal == 2) {
+		// (ONE's galaxies alone, in past the map)
+		float gw = smoothstep(1.0, 2.0, fzSteps());
+		vec4 og = gw > 0.0 ? oneField(sp, blk) : vec4(0.0);
+		if (og.a <= 0.0) {
+			discard;
 		}
-		neb *= nw;
-		dark *= nw;
-	}
-	// (ONE: the sun's light on the clouds alone, not on the band or the sky they are added to)
-	if (os_on) {
-		neb = os_lit(neb, os_step(blk));
-	}
-	// the chart's deep field: in past the map
-	float w = smoothstep(1.0, 2.0, fzSteps());
-	vec3 gal = vec3(0.0);
-	float ga = 0.0;
-	if (w > 0.0) {
-		GHit hit = GHit(vec2(0.0), 0, 1.0, vec3(0.0), 0.0, 0.0, vec2(1.0, 0.0));
-		vec3 b = deepField(sp, hit);
-		if (b.x >= 1.0 && one_gal > 0) {
-			gal = one_gal_col(b, hit, blk);
-			ga = w;
-		} else if (b.x >= 1.0) {
-			int s = int(b.x) - 1;
-			gal = b.z > 0.55 && s >= 2 ? CORE : (b.y < 0.5 ? RAMP_W[s] : (b.y < 1.5 ? RAMP_N[s] : RAMP_B[s]));
-			// (C: the far small ones a little bluer)
-			gal = mix(gal, gal * vec3(0.8, 0.9, 1.2), max(-b.z, 0.0) * 0.8);
-			ga = w;
-		} else if (b.x < 0.0) {
-			gal = one_gal > 0 ? OG_RED * (0.55 + 0.45 * b.y) : SPECK * (0.6 + 0.4 * b.y);
-			ga = w;
+		COLOR = vec4(og.rgb * gw, gw);
+	} else {
+		vec3 neb = vec3(0.0);
+		float dark = 0.0;
+		// the map's clouds: in on the way out of LOCAL, gone past the map
+		float nw = fzClouds() * fzNear();
+		if (nw > 0.0) {
+			float far = 0.0;
+			vec2 cs = clouds(sp, blk, dark, far);
+			if (cs.x >= 9.0) {
+				neb = YOUNG;
+			} else if (cs.x >= 1.0) {
+				int ni = int(cs.y) * 4 + int(cs.x) - 1;
+				neb = painted ? NEB_P[ni] : NEB[ni];
+				// (C: the far ones a little bluer)
+				neb = mix(neb, neb * vec3(0.78, 0.9, 1.2), far * 0.8);
+			}
+			neb *= nw;
+			dark *= nw;
 		}
+		// (ONE: the sun's light on the clouds alone, not on the band or the sky they are added to)
+		if (os_on) {
+			neb = os_lit(neb, os_step(blk));
+		}
+		// the chart's deep field: in past the map
+		float w = one_gal == 1 ? 0.0 : smoothstep(1.0, 2.0, fzSteps());
+		vec3 gal = vec3(0.0);
+		float ga = 0.0;
+		if (w > 0.0) {
+			vec3 b = deepField(sp);
+			if (b.x >= 1.0) {
+				int s = int(b.x) - 1;
+				gal = b.z > 0.55 && s >= 2 ? CORE : (b.y < 0.5 ? RAMP_W[s] : (b.y < 1.5 ? RAMP_N[s] : RAMP_B[s]));
+				// (C: the far small ones a little bluer)
+				gal = mix(gal, gal * vec3(0.8, 0.9, 1.2), max(-b.z, 0.0) * 0.8);
+				ga = w;
+			} else if (b.x < 0.0) {
+				gal = SPECK * (0.6 + 0.4 * b.y);
+				ga = w;
+			}
+		}
+		// the clouds add to the sky (its stars show through), a dark one dims it,
+		// a galaxy covers both
+		COLOR = vec4(gal * ga + neb * (1.0 - ga), ga + dark * (1.0 - ga));
 	}
-	// the clouds add to the sky (its stars show through), a dark one dims it,
-	// a galaxy covers both
-	COLOR = vec4(gal * ga + neb * (1.0 - ga), ga + dark * (1.0 - ga));
 }

@@ -146,8 +146,9 @@ uniform vec3 p_bounce = vec3(0.07, 0.10, 0.19);
 // the light falls across the sphere, with no highlight cap toward the viewer (it projected as a hard
 // oval, and a big world read see-through). Why: docs/why/OneStyle.md#the-oval
 uniform bool one_lit = false;
-// ONE's lit air on LOCAL, round 4's takes (`OneStyle.sky_take`, a harness's `onesky=air:N`): 1 a band of
-// lit air on the sunward limb, 2 backlit air round the night limb, 3 haze over the lit face; 0 as picked.
+// ONE's lit air on LOCAL, round 4's takes (`OneStyle.sky_take`, a harness's `onesky=air:N`): 1 a deep
+// glowing limb, 2 backlit air round the night side with the sunset on the terminator, 3 the air in layers
+// at different heights; 0 as picked.
 // Why: docs/why/OneStyle.md#lit-air
 uniform int one_air = 0;
 // THE MEMORY (see the top): 0 none; 1 this pass works it out; 2 drawn from it.
@@ -285,34 +286,95 @@ float one_band(float lamS, float tw, float s, bool chk) {
 	return 4.0 + s;
 }
 
-// ONE's air outside the ground (`one_air` 1 and 2), `h` game px up, `s` how square the limb faces the
-// sun: flat steps of the air's own colour, a block's checker at each seam (PAINTED's way)
-float one_step(float n, float px_step, bool chk) {
-	float f = fract(n), lv = floor(n);
-	return (f > 1.0 - 0.5 / max(px_step, 0.5) && chk) ? lv + 1.0 : lv;
+// ONE's air (`one_air`), outside the ground: `h` game px up, `nn` the limb's way out, `rg` the radius in game
+// px, `gp` game px a block, `chk` the block's checker; premultiplied. Flat steps of the air's own colours.
+// Why: docs/why/OneStyle.md#lit-air
+// (how lit the air is `h` up over this limb: past the terminator the higher air still catches the sun)
+float one_air_lit(vec2 nn, float h, float rg) {
+	vec3 Ln = normalize(light);
+	float s = dot(nn, Ln.xy) * (rg + h);
+	if (s >= 0.0) return 1.0;
+	float perp2 = (rg + h) * (rg + h) - s * s;
+	return smoothstep((rg - 0.5) * (rg - 0.5), (rg + 1.5) * (rg + 1.5), perp2);
 }
-// (out: the air's colour and how much of the sky it covers, premultiplied)
-vec4 one_air_out(float h, float rg, float s, float fwd, bool chk) {
-	vec3 pale = mix(atm, vec3(1.0), 0.3);
+// (a step 0..n from `v` 0..1, its seam a block's checker)
+float one_q(float v, float n, bool chk) {
+	return clamp(floor(v * n + (chk ? 0.25 : -0.25)), 0.0, n);
+}
+vec4 one_air_out(vec2 nn, float h, float rg, bool chk) {
+	vec3 Ln = normalize(light);
+	float sf = dot(nn, normalize(Ln.xy + vec2(1e-4, 0.0)));
+	float fwd = max(0.0, -Ln.z);
+	vec3 pale = mix(atm, vec3(1.0), 0.55);
+	vec3 deep = mix(atm, vec3(0.35, 0.4, 0.9), 0.35) * 0.75;
+	vec3 sunset = mix(vec3(1.0, 0.5, 0.22), atm, 0.25);
+	float tk = thick ? 1.4 : 1.0;
+	// (a small world's air in step with its size, inside its box)
+	float cap = 0.3 * rg + 1.5;
+	if (h > cap) return vec4(0.0);
 	if (one_air == 1) {
-		// a band a few game px deep on the sunward limb, thinning toward the terminator: pale air at the
-		// ground, its own colour, then thin, as a painter steps it
-		float T = clamp(rg * 0.04, 2.0, 6.0) * (thick ? 1.4 : 1.0) * sqrt(clamp((s + 0.25) / 1.05, 0.0, 1.0));
-		if (T < 0.75 || h > T + 0.5) return vec4(0.0);
-		float k = 3.0 - one_step(h / T * 3.0, T / 3.0, chk);
+		// 1, A DEEP GLOWING LIMB, as from orbit: light scattered in a band many px deep, brightest at the
+		// ground and fading into space, all round the day side and thinning past the terminator
+		float T = min(clamp(rg * 0.1, 7.0, 16.0) * tk, cap);
+		if (h > T) return vec4(0.0);
+		float sun = one_air_lit(nn, h, rg) * (0.3 + 0.7 * smoothstep(-0.35, 0.6, sf));
+		float v = pow(1.0 - h / T, 0.8) * sun * (1.05 + 0.3 * fwd);
+		float k = one_q(v, 5.0, chk);
 		if (k <= 0.0) return vec4(0.0);
-		float a = k >= 3.0 ? 0.85 : (k >= 2.0 ? 0.6 : 0.32);
-		return vec4((k >= 3.0 ? pale : atm) * a, a);
+		vec3 glow = mix(atm, vec3(1.0), 0.2);
+		vec3 c = k >= 5.0 ? pale : (k >= 4.0 ? mix(glow, pale, 0.5) : (k >= 2.0 ? glow : mix(atm, deep, 0.4)));
+		float a = k >= 5.0 ? 0.95 : (k >= 4.0 ? 0.85 : (k >= 3.0 ? 0.72 : (k >= 2.0 ? 0.5 : 0.28)));
+		// (light, so it adds a little to what is behind it as well as covering it)
+		return vec4(c * a, a * 0.8);
 	}
-	// 2: backlit, a ring right round: a line on the day side, deepest where the sunlight grazes past the
-	// world toward you (the terminator's limb), carried round the night limb, brighter the more it is behind
-	float b = s > 0.0 ? 1.0 - smoothstep(0.0, 0.85, s) : 1.0 - 0.55 * smoothstep(0.0, -1.0, s);
-	float T = 1.0 + clamp(rg * 0.035, 1.5, 4.0) * (thick ? 1.4 : 1.0) * b;
-	if (h > T + 0.5) return vec4(0.0);
-	float k = 2.0 - one_step(h / T * 2.0, T / 2.0, chk);
-	if (k <= 0.0) return vec4(0.0);
-	float a = min(0.95, (k >= 2.0 ? 0.9 : 0.5) * (0.5 + 0.5 * b) * (0.85 + 0.6 * fwd));
-	return vec4((k >= 2.0 && b > 0.5 ? pale : atm) * a, a);
+	if (one_air == 2) {
+		// 2, BACKLIT AIR: the sun a little behind, its light scattered forward through the air right round
+		// the disc, a bright ring on the night side too; where the ring crosses the terminator it reddens
+		float T = min(clamp(rg * 0.06, 4.0, 9.0) * tk * (1.0 + 0.4 * max(sf, 0.0)), cap);
+		if (h > T) return vec4(0.0);
+		float lit = max(one_air_lit(nn, h, rg), 0.8 + 0.2 * fwd);
+		float v = pow(1.0 - h / T, 0.6) * lit * (0.85 + 0.15 * abs(sf));
+		float k = one_q(v, 3.0, chk);
+		if (k <= 0.0) return vec4(0.0);
+		// (the air at the terminator's limb in the sunset's colour, the night side's in its own, deeper)
+		vec3 rc = abs(sf) < 0.35 ? sunset : (sf < 0.0 ? mix(atm, deep, 0.3) : atm);
+		vec3 c = k >= 3.0 ? mix(rc, vec3(1.0), 0.45) : (k >= 2.0 ? rc : mix(rc, deep, 0.5));
+		float a = k >= 3.0 ? 1.0 : (k >= 2.0 ? 0.85 : 0.45);
+		return vec4(c * a, a);
+	}
+	// 3, LAYERED AIR: a low warm haze on the ground, a pale layer above it and a thin high haze, with dark
+	// air between; past the terminator the low layer goes dark first and the high one stays lit longest
+	float u = min(max(rg / 70.0 * tk, 1.2), cap / 7.8);
+	float h0 = 2.5 * u, h1a = 3.5 * u, h1b = 5.5 * u, h2a = 6.5 * u, h2b = 7.8 * u;
+	float dayish = 0.25 + 0.75 * smoothstep(-0.4, 0.4, sf);
+	vec3 c = vec3(0.0);
+	float a = 0.0;
+	if (h < h0) {
+		float lit = one_air_lit(nn, h0 * 0.5, rg) * dayish;
+		if (lit > 0.15) { c = mix(sunset, atm, 0.45); a = lit > 0.55 ? 0.95 : 0.55; }
+	} else if (h >= h1a && h < h1b) {
+		float lit = one_air_lit(nn, (h1a + h1b) * 0.5, rg) * dayish;
+		if (lit > 0.15) { c = mix(atm, vec3(1.0), lit > 0.55 ? 0.5 : 0.2); a = lit > 0.55 ? 0.9 : 0.5; }
+	} else if (h >= h2a && h < h2b) {
+		float lit = one_air_lit(nn, (h2a + h2b) * 0.5, rg) * max(dayish, 0.6);
+		if (lit > 0.15) { c = mix(atm, vec3(0.65, 0.75, 1.0), 0.3); a = lit > 0.55 ? 0.7 : 0.35; }
+	} else if (h < h2b) {
+		// (the dark air between the layers, a faint veil of its colour)
+		float lit = one_air_lit(nn, h, rg) * dayish;
+		if (lit > 0.4 && chk) { c = deep; a = 0.3; }
+	}
+	return vec4(c * a, a);
+}
+// ONE's air on the ground at the limb (`one_air` 1): the glow washing over the lit limb; `e` game px in
+// from the limb, `lamS` the light
+vec3 one_air_in(vec3 col, float e, float rg, float lamS, float sf, bool chk) {
+	if (one_air == 1) {
+		float W = clamp(rg * 0.05, 3.0, 9.0) * (thick ? 1.4 : 1.0);
+		float v = (1.0 - e / W) * smoothstep(-0.05, 0.45, sf) * smoothstep(0.0, 0.25, lamS);
+		float k = one_q(v, 3.0, chk);
+		return k > 0.0 ? p_mix(col, mix(atm, vec3(1.0), 0.4), 0.22 * k) : col;
+	}
+	return col;
 }
 
 // ---------------------------------------------------------------- the surface
@@ -654,9 +716,9 @@ vec4 paint(vec2 uv) {
 		float dd = sqrt(x * x + y * y);
 		vec2 nn = vec2(x, y) / dd;
 		// the air outside the edge: light, thinning with height, brightest on the sunward side
-		if ((one_air == 1 || one_air == 2) && has_atm && !unlit) {
+		if (one_air > 0 && has_atm && !unlit) {
 			float gp = float(max(cell, 1));
-			air1 = one_air_out((dd - r) / gp, r / gp, dot(nn, normalize(L.xy + vec2(1e-4, 0.0))), max(0.0, -L.z), p_chk(x, y));
+			air1 = one_air_out(nn, (dd - r) / gp, r / gp, p_chk(x, y));
 		} else if (radiant && has_atm) {
 			// RADIANT: the air a shell a few percent of the radius deep (thicker for a
 			// thick air), lit on the star's side and, backlit, glowing all round
@@ -873,15 +935,9 @@ vec4 paint(vec2 uv) {
 			else if (out2 && lamS < 0.0 && r > 9.0) col = p_bounce;
 			else {
 				col = p_ext(ramp, ci);
-				// (ONE's take 3: the air thickening toward the lit limb, the ground's colour shifted to the
-				// air's in three steps, the rim's line kept)
-				if (one_air == 3 && has_atm && lamS > 0.1) {
+				if (one_air == 1 && has_atm) {
 					float gp = float(max(cell, 1));
-					float W = clamp(r / gp * 0.11, 3.0, 16.0) * (thick ? 1.5 : 1.0);
-					float e = (1.0 - sqrt(d2)) * r / gp;
-					float hz = 3.0 * (1.0 - e / W) * clamp((lamS - 0.1) / 0.5, 0.0, 1.0);
-					float lv = hz > 0.0 ? one_step(hz, W / 3.0, p_chk(x, y)) : 0.0;
-					if (lv > 0.0) col = p_mix(col, mix(atm, vec3(1.0), 0.35), 0.2 * min(lv, 3.0));
+					col = one_air_in(col, (1.0 - sqrt(d2)) * r / gp, r / gp, lamS, dot(o, L2) / max(length(o), 1e-4), p_chk(x, y));
 				}
 			}
 			if (ecl && ecl_um && col != p_out) col = ecl_copper(v);

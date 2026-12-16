@@ -138,49 +138,85 @@ so it is on in ONE.
 
 Jon's notes on round 3 (Dec 14): the lit air "is a single line, but I think it could be better", and on
 the title and chart, "Why do the distant galaxies look like rocks? They're totally flat and brown?"; then
-"I want the galaxies in the background starfield of the starchart to look GOOD." Three takes of each,
-behind a harness's switch, `-- style=one onesky=air:N,gal:N` (N 1 to 3; `OneStyle.sky_take`). With no
-switch, and in every other style, `sky_take` answers 0 and ONE draws as Jon picked it.
+"I want the galaxies in the background starfield of the starchart to look GOOD." Round 4 had three
+takes of each. Of the galaxies he picked the first (below, far galaxies), and it ships with no switch.
+Of the air: "There isn't a ton of difference between any of these, really", so the air has three
+bolder takes behind a harness's switch, `-- style=one onesky=air:N` (N 1 to 3; `OneStyle.sky_take`).
+With no switch, and in every other style, `sky_take` answers 0 and the air is as Jon picked it.
 
 ## Lit air
 
 LOCAL's big worlds in ONE (`one_air`, set with `one_lit` on LocalSky's worlds only): the air was
-PAINTED's one-block lit rim on the day limb, with RADIANT's thin shell outside it, which the light's
-six steps all but cut away. Three ideas, each in flat steps of the air's own colour with a block's
-checker at each seam, the rim's line kept:
+PAINTED's one-block lit rim on the day limb, with a thin glow outside it that the light's six steps all
+but cut away. Round 4's three takes (a band a few px deep, a thin ring, a haze on the face) read alike.
+These three are each a different idea, in flat steps of the air's own colours with a block's checker at
+each seam, PAINTED's way; the rim's line is kept. How lit the air is over a limb comes from where the
+sun's shadow falls at that height (`one_air_lit`): past the terminator the ground is dark but the air
+above it still catches the sun, the higher the longer.
 
-- 1, a band of lit air on the sunward limb, a few game px deep (4% of the radius, 2 to 6 px, more
-  for a thick air), thinning to nothing past the terminator: pale air at the ground, its own colour,
-  then thin. It covers the sky behind it (premultiplied), so it reads over a bright cloud.
-- 2, backlit air: a ring right round the disc, a line on the full day side, deepest where the
-  sunlight grazes past the world toward you (the terminator's limb) and carried round the night limb,
-  brighter the more the sun is behind.
-- 3, haze: the air thickening over the lit face toward the limb, the ground's colour shifted toward
-  the pale air in three steps over the outer 11% of the radius, only where it is lit.
+- 1, a deep glowing limb, as from orbit: a band of scattered light 7 to 16 game px deep (a tenth of
+  the radius; more for a thick air) in five steps, pale near-white air at the ground, then the air's
+  own colour lifted a little, then a deeper shade fading into space; all round the day side and
+  thinning past the terminator. It is light, so it adds a little to the sky behind it as well as
+  covering it. The glow runs over the edge onto the lit ground too, three steps of pale air over the
+  outer 5% of the radius, so the band straddles the limb.
+- 2, backlit air: ONE lights worlds from a little behind, so the air scatters the light forward right
+  round the disc: a ring 4 to 9 px deep on the night side as well as the day, wider toward the sun,
+  in the air's colour on the day side, a deeper one on the night side, and the sunset's orange where it
+  crosses the terminator. (A sunset band on the ground along the terminator was tried and dropped: it
+  read as a line drawn across the world.)
+- 3, layered air: a low warm haze on the ground, a pale layer above it, and a thin, cooler high haze,
+  with the dark air between them showing (the ground to 2.5, 3.5 to 5.5 and 6.5 to 7.8 units up, a unit a
+  seventieth of the radius and at least 1.2 px); each layer lit at its own height, so toward the
+  terminator the low haze goes dark first and the high haze stays lit longest.
+
+Every take stays within three tenths of the radius (and a px and a half) of the ground, so a small
+far world's air is in step with its size and never fills its box.
 
 A world with no air gets none of them.
 
 ## Far galaxies
 
-The cause of the rocks: the chart's and the title's far galaxies are the field's deep field
-(`field_deep.gdshader`, `NavField.md#field-zoom`), drawn in their own warm, white and blue ramps. In
-ONE the field gets RADIANT's one light (`sky_repaint`), and it relights each deep-field galaxy as a
-moon in its phase (`one_light_gal`): its colour drawn toward slate and cream (`far_hue`), its side
-toward the core a warm cream and the far side violet, and every lit pixel raised to a floor, so the
-faint outskirts the other styles leave near the void came up as a grey-brown body round it, bigger
-than the galaxy. With the one light leaving them as drawn (the probe, `one_keep`) they are PAINTED's
-again. The glow is not it: the field is under the chart's glow viewport, not in it.
+THE CAUSE OF THE ROCKS: the chart's and the title's far galaxies are the field's deep field
+(`field_deep.gdshader`, `NavField.md#field-zoom`). In ONE the field gets RADIANT's one light
+(`sky_repaint`), and it relit each deep-field galaxy as a moon in its phase (`one_light_gal`): its
+colour drawn toward slate and cream (`far_hue`), and every lit pixel raised to a floor, so the faint
+outskirts came up as a grey-brown body bigger than the galaxy.
 
-The takes are drawn in the deep field in B's ramps (`ChartPainted.RAMPS`: the arms' blue, old gold, a
-cool white, the knots' pink, the billows' gas, and an elliptical's violet to cream, as B's old gold went
-brown at its faint end), and the one light leaves them as drawn (`one_keep`):
+WHAT SHIPS (Jon, Dec 14, on round 4: "I like one, but some of the galaxies are misshapen? I want them to
+be real shaped galaxies that are believable... with good parallax and depth and color. Not just grey
+specks."): take 1, the rich deep field, worked to that note. ONE's galaxies are drawn alone in a pass of
+their own (`one_gal.gdshaderinc`, `field_deep`'s `one_gal` 2) placed just after the one light, so
+nothing relights them; the sky's own pass leaves them out (`one_gal` 1), and the stars under them are
+lit as before. Every other style's deep field is untouched.
 
-- 1, a rich deep field: more galaxies (the density 1.6 times), each kind in its own colour and crisp,
-  a spiral's heart gold, far small ones a step down, faint red specks.
-- 2, few and grand, the sky still full (Jon: "not tooo tooo fewer": 0.85 of the density): the big
-  nearer ones come often and in detail, blue arms over their body, pink knots, a gold bulge, a dust
-  lane through the edge-ons, each lit a step up on its side toward the screen's middle (the chart's
-  core) and down on the far side; the small ones quieter.
-- 3, kin of the chart's own galaxy: every disc a spiral in its colours, its arms' blue over the
-  billows' gas in puffs, a gold heart and pink knots; the round ones the chart's ball, warm at the
-  middle.
+- KINDS A PERSON KNOWS, each with a heart (the one block that holds its middle, its brightest): smooth
+  ellipticals, a cream and gold middle in a peach body with a violet halo; lenticulars, a bright bulge
+  in a flat lens with a crisp rim; face-on spirals, a gold bulge and two blue arms on a log spiral
+  (looser on the small ones, so the S still shows) with pink knots on the big ones, over the disc's own
+  faint light, darkest past the middle, so the arms stand out and the whole still reads as one disc;
+  barred spirals, a gold bar a block thick with the arms leaving its ends; edge-on discs, a blue line
+  with a gold bulge and, on the big ones, a dust lane a block below the middle; and pairs pulling at
+  each other, a spiral with a small round companion, a faint bridge and one arm torn out into a tail.
+  A spiral too small for arms (under about three blocks across its radius) is a blue oval round its
+  heart. No irregular blobs, no grey mergers, and nothing small with a gold cross round its heart:
+  at 2x that read as the chart's own orange marks.
+- COLOUR in B's chart tokens only (`ChartPainted.RAMPS`): the arms' blue, the bulge's gold, the knots'
+  pink, the ball's ramp, the dust's brown-black. The farthest are dimmer and redder: their discs in the
+  arms' deep blues round a violet middle, their ellipticals in the ball's violet and rose, both with a
+  peach heart. Ellipticals are rarer out in the open and common in the clusters, as in the sky.
+- DEPTH: three depths, each its own size, light and detail. The far, a crowd of small ones 3 to 4.5
+  chart px across (a heart and a body, redder); the middle, 4.5 to 7.5 (their outskirts a step down,
+  hearts gold); the near, 8 to 12 (every step, hearts cream, knots and dust lanes); the groups'
+  brightest with the near, the clusters' giant ellipticals with the middle, and the big one up front
+  some runs, now a spiral, a barred one, an edge-on or a giant elliptical, dissolving a block at a time
+  as it nears the panel or the bars. Nearer hides farther.
+- PARALLAX: each depth is its own layer of the field (`fzAtL`), zooming at its own rate on a hop (A:
+  far -0.6, middle -0.5, near -0.4, the big one -0.25) and sliding its own share of a pan or a wheel
+  (B on the chart: 0.02, 0.05, 0.09 and 0.12; all well behind the deep stars' 0.25). The wheel is the
+  field's own (`NavField.md#wheel-parallax`): the point under the cursor stays put in every depth and
+  the galaxies round it spread out by their depth, the near most; wheeled back out, every one is back.
+  The title's field is still (no hop, no wheel, no drift: `NavField.md#title-field`), so the title has
+  no parallax to show.
+- FULL: about as many galaxies as take 1 in the chart's open sky, more of them big enough to show their
+  kind.

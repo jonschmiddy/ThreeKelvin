@@ -21,9 +21,6 @@ uniform vec2 mid = vec2(240.0, 135.0);
 // ONE (`OneStyle.dress_local`): the paint's dark dither (the galaxy band's edge) read as one flat tone,
 // not as stars. Why: docs/why/OneStyle.md#band-edge
 uniform bool one_band = false;
-// ONE's round 4 takes of the chart's galaxies (`OneStyle.dress_deep`): the deep field as `field_deep`
-// drew it, its galaxies and their specks not lit again. Why: docs/why/OneStyle.md#far-galaxies
-uniform bool one_keep = false;
 
 vec3 T(ivec2 p) {
 	ivec2 s = textureSize(sky, 0);
@@ -220,9 +217,7 @@ void fragment() {
 	}
 	// the chart's galaxies as its deep field comes in; all in, a galaxy's pixel is its own hand alone
 	vec3 gh = vec3(-1.0);
-	if (one_keep && deep_k > 0.0 && D(c) > G_LIT) {
-		gh = c;
-	} else if (deep_k > 0.0 && D(c) > G_LIT) {
+	if (deep_k > 0.0 && D(c) > G_LIT) {
 		Gal g = gal_scan(ip, c);
 		if (g.on) {
 			gh = one_light_gal(g, p, c);

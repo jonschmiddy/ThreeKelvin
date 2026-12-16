@@ -282,6 +282,7 @@ static func retake(rp: ColorRect) -> void:
 	var on := one_light and LocalSky.style_now() in [&"radiant", DisplaySettings.ONE]
 	rp.visible = on
 	(rp.get_meta(&"copy") as CanvasItem).visible = on
+	OneStyle.gal_on(rp)
 
 
 ## ONE: the void its repaint leaves be, the painted sky's own (`sky_repaint`'s `void_c`).
@@ -324,10 +325,14 @@ static func set_one_light(on: bool) -> void:
 static func deep_from(far: ShaderMaterial, deep: Variant) -> void:
 	if not deep is ShaderMaterial:
 		return
+	# (ONE's galaxies' own pass too, `OneStyle.dress_deep`)
+	var twin: Variant = (deep as ShaderMaterial).get_meta(&"one_gal", null)
 	for k: String in DEEP_KEYS:
 		var v: Variant = far.get_shader_parameter(k)
 		if v != null:
 			(deep as ShaderMaterial).set_shader_parameter(k, v)
+			if twin is ShaderMaterial:
+				(twin as ShaderMaterial).set_shader_parameter(k, v)
 	# (its repaint told how far the chart's galaxies are in, as `field_deep`'s: past the map)
 	var rp := repaint_of(deep)
 	if rp != null:
