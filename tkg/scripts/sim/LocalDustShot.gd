@@ -1,7 +1,7 @@
 extends "res://scripts/sim/NavFilm.gd"
 
-## LOCAL's foreground dust (`LocalDust`, its takes behind `-- localdust=`) filmed at rest by a world or
-## mid-fight, timed, or the systems listed by how many round motes today shows. `reel=film|fight|cost|scan`.
+## LOCAL's foreground dust (`LocalDust`) filmed at rest by a world or mid-fight, or timed.
+## `reel=film|fight|cost`.
 ## Why: docs/why/LocalDustShot.md
 
 
@@ -17,14 +17,15 @@ func _run() -> void:
 		DisplaySettings.render_style = StringName(Harness.arg("style", ""))
 	LocalDust.off = "nodust" in OS.get_cmdline_user_args()
 	DisplaySettings.reduced_motion = "reduced" in OS.get_cmdline_user_args()
+	if "low" in OS.get_cmdline_user_args():
+		DisplaySettings.graphics_low = true
 	Run.start_new_run(&"graevor", HullData.Weight.MEDIUM)
 	StarchartScreen._primed_for = Run.galaxy_seed
-	if Harness.arg("reel", "film") == "scan":
-		await _scan()
-		_finish()
-		return
 	await _show(int(Harness.arg("node", str(Run.at))), int(Harness.arg("body", "-1")))
-	_mark("start", {seed = Rng.forced, sys = Run.at, style = String(DisplaySettings.render_style), take = LocalDust.take()})
+	if Harness.arg("dark", "") != "":
+		# (the eclipse's own dimming of the view, held: `LocalEclipse.dim_view`, as in totality at 1)
+		LocalEclipse.dim_view(_view(), float(Harness.arg("dark", "0")))
+	_mark("start", {seed = Rng.forced, sys = Run.at, style = String(DisplaySettings.render_style)})
 	match Harness.arg("reel", "film"):
 		"film":
 			await _reel_film()
@@ -139,8 +140,8 @@ func _reel_fight() -> void:
 		most = maxi(most, ds.size())
 		worst[0] = maxf(worst[0], _cover(ds, ships))
 		worst[1] = maxf(worst[1], _cover(ds, labels))
-	print("dustshot: fight take %d: up to %d motes showing; boxes overlap at worst %.4f of the ships, %.4f of the labels; largest visibility step %.3f, abrupt frames %d"
-		% [LocalDust.take(), most, worst[0], worst[1], dust.worst_step, dust.abrupt])
+	print("dustshot: fight: up to %d motes showing; boxes overlap at worst %.4f of the ships, %.4f of the labels; largest visibility step %.3f, abrupt frames %d"
+		% [most, worst[0], worst[1], dust.worst_step, dust.abrupt])
 
 
 const LocalShotS := preload("res://scripts/sim/LocalShot.gd")
@@ -200,7 +201,7 @@ func _reel_cost() -> void:
 				(cpu[v] as Array).append(float(Time.get_ticks_usec() - t0) / 1000.0)
 				await get_tree().process_frame
 				(gpu[v] as Array).append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
-	# (the keep-out search alone, once a frame whatever the take: the part of the dust's CPU no take changes)
+	# (the keep-out search alone, once a frame: the part of the dust's CPU its motes do not change)
 	var ko: Array = []
 	for i in n:
 		var t1 := Time.get_ticks_usec()
@@ -213,42 +214,7 @@ func _reel_cost() -> void:
 		var c: Array = cpu[v]
 		g.sort()
 		c.sort()
-		print("DUSTCOST %s" % JSON.stringify({take = LocalDust.take(), dust = v == 1, style = String(DisplaySettings.render_style),
+		print("DUSTCOST %s" % JSON.stringify({dust = v == 1, style = String(DisplaySettings.render_style),
 			motes = dust._motes.size(), gpu_med = snappedf(float(g[g.size() / 2]), 0.001), gpu_p90 = snappedf(float(g[int(g.size() * 0.9)]), 0.001),
 			cpu_med = snappedf(float(c[c.size() / 2]), 0.001), cpu_p90 = snappedf(float(c[int(c.size() * 0.9)]), 0.001), n = g.size()}))
 
-
-## Each system with a world, LOCAL parked by it: how many of today's round motes (a near mote 3 px
-## across or more, an out-of-focus disc, a clump) show over 4 s, and a still of the moment most did.
-func _scan() -> void:
-	var nmax := int(Harness.arg("max", "12"))
-	var seen := 0
-	for n: MapGen.MapNode in Run.map:
-		if seen >= nmax:
-			break
-		if n.type != MapGen.NodeType.SYSTEM:
-			continue
-		var body := -1
-		for b in SystemLayout.of(n).bodies:
-			if b.world != &"" and b.kind == &"planet":
-				body = b.index
-				break
-		if body < 0:
-			continue
-		seen += 1
-		await _show(n.index, body)
-		var best := -1
-		for k in 120:
-			await RenderingServer.frame_post_draw
-			var view := _view()
-			if view == null or view.dust == null:
-				break
-			var round := 0
-			for m: Dictionary in view.dust._motes:
-				var kind := int(m.kind)
-				if float(m.v_shown) > 0.5 and (kind == 1 or kind == 4 or (kind == 0 and float(m.r) >= 3.0)):
-					round += 1
-			if round > best:
-				best = round
-				get_viewport().get_texture().get_image().save_png("%s/scan_%03d.png" % [_dir, n.index])
-		print("SCAN node %d body %d %s: up to %d round motes showing" % [n.index, body, MapGen.star_name(n), best])

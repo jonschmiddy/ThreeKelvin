@@ -1,20 +1,34 @@
 class_name LocalDust
 extends Control
 
-## Foreground dust that never covers a ship, shot line, number, intent or name.
-## Zoom only adds detail and nothing pops: holds and fades avoid A, B, A flicker.
-## Why: docs/why/LocalDust.md#local-dust
+## Foreground dust that never covers a ship, shot line, number, intent or name: fine grain and
+## tumbling grit, no round motes (Jon, Dec 16). Zoom only adds detail and nothing pops: holds and
+## fades avoid A, B, A flicker. Why: docs/why/LocalDust.md#local-dust
 
 const SH := preload("res://shaders/local_dust.gdshader")
-## Layer table, far to near: counts, kind, depth, radius, light, drift, slide, glint share.
+## its two kinds (`local_dust_kit.gdshaderinc` draws them): a grain, a pixel or a pair; a chip, a shard
+const GRAIN := 0
+const CHIP := 1
+## Layer table, far to near: counts (full, low), kind, depth, size, light, drift, slide, glint share.
 const LAYERS := [
-	[72, 34, 2, 0.0, 0.3, 0.6, 1.0, 0.4, 0.8, 1.5, 3.5, 0.5, 0.65, 0.0],
-	[40, 18, 0, 0.3, 0.7, 1.4, 2.6, 0.6, 1.0, 4.0, 8.0, 0.72, 0.92, 0.4],
-	[16, 8, 0, 0.7, 0.9, 2.8, 4.2, 0.45, 0.7, 9.0, 14.0, 0.98, 1.12, 0.3],
-	[7, 3, 1, 0.9, 1.0, 6.0, 12.0, 0.8, 1.0, 14.0, 20.0, 1.2, 1.35, 0.0],
-	[3, 1, 3, 0.45, 0.6, 45.0, 90.0, 0.7, 0.9, 2.0, 4.0, 0.8, 0.85, 0.0],
-	[3, 1, 4, 0.5, 0.7, 10.0, 18.0, 0.7, 0.9, 3.0, 6.0, 0.82, 0.9, 0.0],
+	[42, 15, GRAIN, 0.0, 0.25, 0.5, 0.5, 0.6, 0.85, 1.2, 2.6, 0.45, 0.6, 0.3],
+	[40, 16, GRAIN, 0.25, 0.55, 0.5, 0.5, 0.75, 1.0, 3.0, 5.5, 0.65, 0.85, 0.3],
+	[26, 10, CHIP, 0.4, 0.7, 1.8, 2.6, 0.85, 1.05, 4.0, 7.5, 0.7, 0.9, 0.6],
+	[30, 12, GRAIN, 0.6, 0.85, 0.5, 1.0, 0.9, 1.15, 7.0, 10.5, 0.9, 1.05, 0.35],
+	[14, 6, CHIP, 0.7, 1.0, 2.8, 3.8, 0.95, 1.15, 8.0, 12.0, 0.95, 1.15, 0.6],
+	[14, 6, GRAIN, 0.85, 1.0, 1.0, 1.0, 1.0, 1.25, 12.0, 16.0, 1.1, 1.25, 0.4],
 ]
+## a grain's sparkle: how long it lasts (s) and how often it comes round (s); how much more of the
+## star's light a grain scatters toward you than a chip
+const SPARK_S := Vector2(0.45, 0.8)
+const SPARK_EVERY := Vector2(14.0, 34.0)
+const GRAIN_SCATTER := 1.8
+## a chip's tumble: its turn in the picture and end over end (rad/s), its flash's half width (s),
+## its turn drawn in POSES steps
+const SPIN := Vector2(0.1, 0.3)
+const TUMBLE := Vector2(0.25, 0.55)
+const FLASH_HALF_S := 0.35
+const POSES := 16
 ## how much more than the ship's own plane the nearest dust grows under a zoom
 const DEPTH_ZOOM := 0.5
 ## round a ship, a label or a gauge: no dust within KEEP (px), thinning in over THIN
@@ -63,17 +77,9 @@ var abrupt := 0
 ## this control's global position
 var boxes: Array[Rect2] = []
 static var off := false
-## the test switch `-- localdust=1|2|3` (`LocalDustTakes`); 0, today's, with none. Why: docs/why/LocalDustTakes.md
-static var _take := -1
-
-
-static func take() -> int:
-	if _take < 0:
-		_take = 0
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("localdust=") and a.substr(10).is_valid_int():
-				_take = clampi(int(a.substr(10)), 0, 3)
-	return _take
+## the keep-outs by column of the view (`_keep_out`), and the view's width, this frame
+var _cols: Array = []
+var _vw := 960.0
 
 
 func _init() -> void:
@@ -144,22 +150,17 @@ func _process(delta: float) -> void:
 	var origin := X.origin
 	for m: Dictionary in _motes:
 		var p := _rest_at(m, tt)
-		var e := 1.0 + DEPTH_ZOOM * float(m.z)
-		var ze := pow(zs, e)
-		# where the zoom puts it, and how big
+		# where the zoom puts it, and how big (the nearer, the more it grows)
+		var ze := pow(zs, 1.0 + DEPTH_ZOOM * float(m.z)) if zs != 1.0 else 1.0
 		var g := zp + (X * p - zp) * (ze / zs) if zs != 1.0 else X * p
 		var R := float(m.r) * ze
 		var kind := int(m.kind)
-		if kind == 2 and R > 1.2:
-			# (a far speck seen closer: a mote, with its fall of light)
-			kind = 0
-		# ITS GLINT: a slow turn catching the light, eased; held a step
-		var gl := _glint(m, kind, tt)
-		if absf(gl - float(m.gl_shown)) > HOLD_G or (gl == 0.0 and float(m.gl_shown) < HOLD_G):
-			m.gl_shown = gl
-		var ext := _ext(kind, R, float(m.aux) * ze, float(m.gl_shown))
-		var near := _near_view(g, ext)
-		var want := _allow(p, float(m.ry), g, ext, rects if near else _NO_RECTS)
+		# (far off the view's sides it only eases its visibility: no glint, no search, not drawn)
+		var near := _near_view(g, ceilf(R) + 3.0)
+		if near:
+			_glint_step(m, kind, tt)
+		var ext := _ext(kind, R, float(m.gl_shown))
+		var want := _allow(p, float(m.ry), g, ext, _near_rects(g, ext, rects) if near else _NO_RECTS)
 		var v: float = m.vis
 		var nv := v + clampf(want - v, -FADE_OUT * dt, FADE_IN * dt)
 		step = maxf(step, absf(nv - v))
@@ -183,7 +184,7 @@ func _process(delta: float) -> void:
 		# ITS LIGHT: the star's light scattered toward you, the nearer it hangs in
 		# front of the star the more; held until it moves a step
 		var sd := Vector2(sx, sy).distance_to(star)
-		var li := float(m.inten) * (1.0 + SCATTER.x * _scatter_k() * exp(-sd / SCATTER.y))
+		var li := float(m.inten) * (1.0 + SCATTER.x * float(m.sk) * exp(-sd / SCATTER.y))
 		if absf(li - float(m.l_shown)) > HOLD_L:
 			m.l_shown = snappedf(li, HOLD_L * 0.5)
 		# Visibility and lit side are held like the place, or a dither edge flickers a pixel.
@@ -210,14 +211,13 @@ func _process(delta: float) -> void:
 		_buf[o + 5] = qy
 		_buf[o + 7] = lc.y
 		_buf[o + 8] = float(m.l_shown)
-		_buf[o + 9] = float(m.aux) * ze if kind == 3 else float(m.gl_shown)
+		_buf[o + 9] = float(m.gl_shown)
 		_buf[o + 10] = show
-		_buf[o + 11] = ext.x
-		_buf[o + 12] = R if kind != 3 else float(m.r) * ze
+		_buf[o + 11] = ext.x if kind == GRAIN else _pose(m, tt)
+		_buf[o + 12] = R
 		_buf[o + 13] = float(kind)
 		_buf[o + 14] = float(m.seed)
 		_buf[o + 15] = ang
-		_take_fields(o, m, kind, tt, ze, ext.x)
 		n += 1
 		boxes.append(Rect2(c - ext - Vector2(0.5, 0.5) - origin, ext * 2.0 + Vector2.ONE))
 	worst_step = maxf(worst_step, step)
@@ -237,45 +237,61 @@ func _process(delta: float) -> void:
 	kp.resize(40)
 	_mat.set_shader_parameter("keep", kp)
 	_mat.set_shader_parameter("n_keep", nk)
+	_mat.set_shader_parameter("mod_col", _modulate_seen())
 	var vp := get_viewport()
 	if vp != null:
 		_mat.set_shader_parameter("view_px", Vector2(vp.get_visible_rect().size))
 
 
-## A mote's glint, 0..1: a take's from `LocalDustTakes`.
-func _glint(m: Dictionary, kind: int, tt: float) -> float:
-	if kind >= LocalDustTakes.GRAIN:
-		return LocalDustTakes.glint(m, tt)
-	if float(m.gw) > 0.0:
-		return pow(maxf(0.0, sin(tt * float(m.gw) + float(m.gph))), 14.0)
-	return 0.0
+## ITS GLINT, held a step: shown moved once it has moved HOLD_G, or gone once it is under it.
+func _glint_step(m: Dictionary, kind: int, tt: float) -> void:
+	var gl := _glint(m, kind, tt)
+	if absf(gl - float(m.gl_shown)) > HOLD_G or (gl == 0.0 and float(m.gl_shown) < HOLD_G):
+		m.gl_shown = gl
 
 
-## A take's mote's own two fields in the buffer (its flash or height, its pose or clock).
-func _take_fields(o: int, m: Dictionary, kind: int, tt: float, ze: float, ext_x: float) -> void:
-	if kind < LocalDustTakes.GRAIN:
-		return
-	var pk := LocalDustTakes.pack(m, kind, tt, ze, ext_x, int(m.mf) == _n)
-	_buf[o + 9] = pk.x
-	_buf[o + 11] = pk.y
+## The modulate the dust is drawn with, its own and its parents' (an eclipse's `LocalEclipse.dim_view`,
+## a fade): the engine multiplies it into the motes' packed data, so the shader takes it back out and
+## puts it on their light instead. Why: docs/why/LocalDust.md#modulate
+func _modulate_seen() -> Color:
+	var k := _mmi.self_modulate
+	var n: Node = _mmi
+	while n is CanvasItem:
+		k *= (n as CanvasItem).modulate
+		n = n.get_parent()
+	return k
 
 
-## How far a mote's quad reaches from its middle, px: its radius and a pixel of
-## fall (a glint's cross further), a filament its half length and height.
-static func _ext(kind: int, R: float, H: float, gl: float) -> Vector2:
-	if kind >= LocalDustTakes.GRAIN:
-		return LocalDustTakes.ext(kind, R, H, gl)
-	if kind == 3:
-		return Vector2(ceilf(R) + 2.0, ceilf(H) + 2.0)
-	var h := ceilf(R) + 2.0
-	if kind == 0:
-		h = ceilf(R + 1.0 + 5.0 * maxf(gl, 0.0)) + 1.0
-	return Vector2(h, h)
+## Its sparkle or flash, 0..1, eased: a grain catching the star now and then (a sin^2 rise and fall);
+## a chip's broad face square to the star once a tumble (only the chips with a face flat enough, `gw`).
+static func _glint(m: Dictionary, kind: int, tt: float) -> float:
+	var every := float(m.gw)
+	if every <= 0.0:
+		return 0.0
+	if kind == CHIP:
+		return pow(maxf(0.0, cos(float(m.gph) + float(m.tb) * tt)), float(m.fp))
+	var s := fposmod(tt + float(m.gph) * every / TAU, every)
+	return pow(sin(PI * s / float(m.gd)), 2.0) if s < float(m.gd) else 0.0
 
 
-func _scatter_k() -> float:
-	var k := 1.8 if _style == 2 else 1.0
-	return k if take() == 0 else k * LocalDustTakes.scatter(take())
+## A chip's pose for the shader: its turn step plus the length it is seen at (a tenth at a time).
+## It moves on only in the frames its place does, so each change is one step, never two in a row.
+## Why: docs/why/LocalDust.md#one-step-at-a-time
+func _pose(m: Dictionary, tt: float) -> float:
+	if int(m.mf) == _n or float(m.pose) < 0.0:
+		var a := fposmod(float(m.sph) + float(m.spin) * tt, TAU)
+		var fz := snappedf(0.45 + 0.54 * absf(cos(float(m.gph) + float(m.tb) * tt)), 0.1)
+		m.pose = floorf(a / TAU * float(POSES)) + clampf(fz, 0.45, 0.99)
+	return float(m.pose)
+
+
+## How far a mote's quad reaches from its middle, px: a grain's pixel and its sparkle's cross (seen
+## closer, a streak); a chip and its flash's spikes.
+static func _ext(kind: int, R: float, gl: float) -> Vector2:
+	if kind == CHIP:
+		var e := ceilf(R) + (3.0 if gl > 0.0 else 1.0)
+		return Vector2(e, e)
+	return Vector2(ceilf(R) + 2.0, ceilf(R) + 2.0) if R > 1.2 else Vector2(2.0, 2.0)
 
 
 func _h(a: int, b: int) -> float:
@@ -290,9 +306,8 @@ func _seed_motes() -> void:
 	var low := DisplaySettings.graphics_low
 	var wind := 1.0 if _h(idx, 9) < 0.5 else -1.0
 	var k := 0
-	var table: Array = LAYERS if take() == 0 else LocalDustTakes.layers(take())
-	for li in table.size():
-		var L: Array = table[li]
+	var sk := 1.8 if _style == 2 else 1.0
+	for L: Array in LAYERS:
 		var cnt: int = L[1] if low else L[0]
 		for j in cnt:
 			k += 1
@@ -301,27 +316,33 @@ func _seed_motes() -> void:
 			var depth_k := _h(hs, 2)
 			var r := lerpf(L[5], L[6], depth_k)
 			var kind: int = L[2]
-			# (the vertical half reach: a filament's height, a clump's or a disc's radius)
-			var aux := 0.0
-			var ry := r + 1.0
-			if kind == 3:
-				aux = 8.0 + 9.0 * _h(hs, 3)
-				ry = aux + 2.0
-			var glint := _h(hs, 4) < float(L[13])
 			var mo := {
-				"x": _h(hs, 5) * 2000.0, "y": _h(hs, 6), "z": z, "kind": kind, "r": r, "aux": aux, "ry": ry,
-				"inten": lerpf(L[7], L[8], _h(hs, 7)),
+				"x": _h(hs, 5) * 2000.0, "y": _h(hs, 6), "z": z, "kind": kind, "r": r,
+				"ry": r + (3.0 if kind == CHIP else 2.0), "inten": lerpf(L[7], L[8], _h(hs, 7)),
 				"vx": lerpf(L[9], L[10], _h(hs, 8)) * wind,
 				"f": lerpf(L[11], L[12], depth_k),
 				"ph": _h(hs, 10) * 100.0, "bob": 0.8 + 2.2 * z,
-				"seed": _h(hs, 11),
-				"gw": (0.22 + 0.3 * _h(hs, 12)) if glint else 0.0, "gph": _h(hs, 13) * TAU,
+				"seed": _h(hs, 11), "sk": sk * (1.0 if kind == CHIP else GRAIN_SCATTER),
+				"gw": 1.0 if _h(hs, 4) < float(L[13]) else 0.0, "gph": _h(hs, 13) * TAU,
 				"vis": 0.0, "sx": NAN, "sy": NAN, "l_shown": 0.0, "gl_shown": 0.0, "v_shown": 0.0, "a_shown": 0.0, "mf": -9,
 			}
-			if kind >= LocalDustTakes.GRAIN:
-				LocalDustTakes.extra(mo, kind, [_h(hs, 14), _h(hs, 15), _h(hs, 16), _h(hs, 17)])
+			_kind_fields(mo, kind, [_h(hs, 14), _h(hs, 15), _h(hs, 16), _h(hs, 17)])
 			_motes.append(mo)
 	_colours()
+
+
+## A grain's sparkle (how often, `gw`, and how long, `gd`); a chip's tumble: its turn and its way round,
+## its end over end, where it starts, and how sharp its flash is (`fp`: 0.3 at FLASH_HALF_S from its height).
+static func _kind_fields(m: Dictionary, kind: int, h: Array[float]) -> void:
+	if kind == GRAIN:
+		m.gw = lerpf(SPARK_EVERY.x, SPARK_EVERY.y, h[0]) if float(m.gw) > 0.0 else 0.0
+		m.gd = lerpf(SPARK_S.x, SPARK_S.y, h[1])
+		return
+	m.spin = lerpf(SPIN.x, SPIN.y, h[0]) * (1.0 if h[1] < 0.5 else -1.0)
+	m.tb = lerpf(TUMBLE.x, TUMBLE.y, h[2])
+	m.sph = h[3] * TAU
+	m.fp = log(0.3) / log(cos(FLASH_HALF_S * float(m.tb)))
+	m.pose = -1.0
 
 
 ## The light the system's dust gathers, by style.
@@ -362,10 +383,42 @@ func _rest_at(m: Dictionary, tt: float) -> Vector2:
 ## and chip in the view, in the game's own px.
 func _keep_out() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	if view == null:
-		return out
-	_collect(view, out)
+	_vw = get_viewport_rect().size.x
+	if view != null:
+		_collect(view, out)
+	_columns(out)
 	return out
+
+
+## The keep-outs sorted into the view's columns, COL px wide from -COL_AT: each rect in every column a
+## mote up to COL_EXT across could reach it from, so a mote searches only its own column's (`_allow`).
+const COL := 48.0
+const COL_AT := 64.0
+const COL_EXT := 8.0
+
+
+func _columns(rects: Array[Rect2]) -> void:
+	var nc := int(ceilf((_vw + COL_AT * 2.0) / COL))
+	while _cols.size() < nc:
+		var col: Array[Rect2] = []
+		_cols.append(col)
+	for c: Array in _cols:
+		c.clear()
+	var reach := KEEP + THIN + COL_EXT
+	for r in rects:
+		var c0 := clampi(int(floorf((r.position.x - reach + COL_AT) / COL)), 0, nc - 1)
+		var c1 := clampi(int(floorf((r.end.x + reach + COL_AT) / COL)), 0, nc - 1)
+		for ci in range(c0, c1 + 1):
+			(_cols[ci] as Array).append(r)
+
+
+## The keep-outs a mote at `g` must search: its column's, or all of them for one wider than COL_EXT.
+func _near_rects(g: Vector2, ext: Vector2, rects: Array[Rect2]) -> Array[Rect2]:
+	var ci := int(floorf((g.x + COL_AT) / COL))
+	if ext.x > COL_EXT or ci < 0 or ci >= _cols.size():
+		return rects
+	var col: Array[Rect2] = _cols[ci]
+	return col
 
 
 static func _xrect(xf: Transform2D, r: Rect2) -> Rect2:
@@ -396,16 +449,14 @@ func _collect(n: Node, out: Array[Rect2]) -> void:
 		_collect(c, out)
 
 
-## A take's mote far off the view's sides, out of reach of anything it keeps clear of, skips the search
-## and the drawing (its visibility still eases); today's always counts as near.
+## A mote far off the view's sides (`ext` at least its quad's half size), out of reach of anything it
+## keeps clear of, skips its glint, the search and the drawing (its visibility still eases).
 const _NO_RECTS: Array[Rect2] = []
 
 
-func _near_view(g: Vector2, ext: Vector2) -> bool:
-	if take() == 0:
-		return true
-	var reach := KEEP + THIN + ext.x + 2.0
-	return g.x > -reach and g.x < get_viewport_rect().size.x + reach
+func _near_view(g: Vector2, ext: float) -> bool:
+	var reach := KEEP + THIN + ext + 2.0
+	return g.x > -reach and g.x < _vw + reach
 
 
 ## How visible a mote may be: 0 within KEEP of anything it must not cover, easing between.
