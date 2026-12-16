@@ -14,11 +14,18 @@ const STAR := Color(0.66, 0.77, 0.9, 1.0)
 const HERE := Color(1.0, 1.0, 1.0, 1.0)
 
 ## The line is dotted (Jon, Dec 16): a 2 px block, then two empty, along it, counted from its
-## start, each dot drawn where it truly is. Why: docs/why/TitleRun.md#dotted-line
+## start. Why: docs/why/TitleRun.md#dotted-line
 const LINE := Color(0.76, 0.82, 0.89, 0.6)
 const DOT_EVERY := 3
 ## A dot's blocks share its light, not its colour value, so it is as bright between blocks as on one.
 const LIGHT := 0.6
+## How long a dot takes to cross to its next block, s; it holds its block whole the rest of the
+## time (Jon, Dec 16, picked "Too soft, make it sharper"). Why: docs/why/TitleRun.md#sharp-dots
+const CROSS := 2.0 / 30.0
+## (the proof harness films other crossings: `TitleRunShot cross=<frames at 30 fps>`)
+static var cross := CROSS
+## The least a crossing spans, in blocks, so a dot that barely moves still never jumps.
+const CROSS_MIN := 0.02
 
 ## The saved run's systems in flight order, and where its ship is (galaxy units); empty with no run.
 static var path := PackedVector2Array()
@@ -79,6 +86,10 @@ var _vp: SubViewport = null
 var _paint: Node2D = null
 ## Where the canvas's first block sits, in this control's px (on the sky's block grid).
 var _vo := Vector2.ZERO
+## Each dot's place and speed last drawn (x, y, px/s), by its id, and the clock then: its speed
+## sets how wide its crossing is, so every crossing takes `cross` seconds.
+var _was: Dictionary[int, Vector4] = {}
+var _was_t := -1.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -211,8 +222,16 @@ func _paint_blocks() -> void:
 	# (every dot in one call, each block a width-1 quad with its own share of the dot)
 	var seg := PackedVector2Array()
 	var cols := PackedColorArray()
+	var now := MapChart.clock()
+	var dt := now - _was_t
+	var next: Dictionary[int, Vector4] = {}
 	for d in dots(m):
-		cells(Vector2(d.x, d.y) * 0.5 + ko, d.z, seg, cols)
+		var p := Vector2(d.x, d.y)
+		var v := speed(_was.get(int(d.w), Vector4.INF), p, dt)
+		next[int(d.w)] = Vector4(p.x, p.y, v.x, v.y)
+		cells(p * 0.5 + ko, d.z, crossing(v), seg, cols)
+	_was = next
+	_was_t = now
 	if not seg.is_empty():
 		_paint.draw_multiline_colors(seg, cols, 1.0, false)
 	for p: Vector2 in m.stars:
@@ -245,13 +264,30 @@ static func dots(m: Dictionary[String, Variant]) -> Array[Vector4]:
 			c += every
 	return out
 
-## A dot of weight `w` centred on `p` (the canvas's px, one block): its block shared out over
-## the four it overlaps by how much of it each holds, as width-1 quads, so it slides, not jumps.
-## Why: docs/why/TitleRun.md#dotted-line
-static func cells(p: Vector2, w: float, seg: PackedVector2Array, cols: PackedColorArray) -> void:
+## A dot's speed in px/s from where it was (`was`: x, y, and its speed then) `dt` s ago; its
+## speed then if no time passed or a long time did, and INF if it was not drawn.
+static func speed(was: Vector4, p: Vector2, dt: float) -> Vector2:
+	if not is_finite(was.x):
+		return Vector2.INF
+	if dt > 0.0 and dt < 0.25:
+		return (p - Vector2(was.x, was.y)) / dt
+	return Vector2(was.z, was.w)
+
+## How wide a dot's crossing is on each axis, in blocks, at `v` px/s: what it covers in `cross`
+## seconds, so the crossing takes that long; a whole block (soft) at an unknown speed.
+static func crossing(v: Vector2) -> Vector2:
+	if not (is_finite(v.x) and is_finite(v.y)):
+		return Vector2.ONE
+	return Vector2(clampf(absf(v.x) * 0.5 * cross, CROSS_MIN, 1.0), clampf(absf(v.y) * 0.5 * cross, CROSS_MIN, 1.0))
+
+## A dot of weight `w` centred on `p` (the canvas's px, one block) on the blocks: whole on the
+## block its centre is in, and across the middle `x` (x and y) of the way to the next, shared
+## over the two (or four) by how far over it is. Why: docs/why/TitleRun.md#sharp-dots
+static func cells(p: Vector2, w: float, x: Vector2, seg: PackedVector2Array, cols: PackedColorArray) -> void:
 	var o := p - Vector2(0.5, 0.5)
 	var f := o.floor()
 	var t := o - f
+	t = Vector2(clampf((t.x - 0.5) / x.x + 0.5, 0.0, 1.0), clampf((t.y - 0.5) / x.y + 0.5, 0.0, 1.0))
 	for j in 2:
 		for i in 2:
 			var share := (t.x if i == 1 else 1.0 - t.x) * (t.y if j == 1 else 1.0 - t.y) * w

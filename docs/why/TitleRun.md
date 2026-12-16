@@ -15,7 +15,7 @@ He was shown takes behind developer switches and picked, Dec 14:
                  not pick `fixed` (the same spiral every launch).
   a run saved    take A, the constellation: thin lines join the systems flown,
                  in flight order, and a white dot is where you are (the lines
-                 dotted since Dec 16: Dotted line). He did not
+                 dotted since Dec 16: Dotted line, Sharp dots). He did not
                  pick B (the stars alone) or C (A with the camera closer).
   A's jitter     take 3, soft blocks: "It is pixellated and fits." He did not
                  pick 1 (half steps) or 2 (glide).
@@ -116,7 +116,7 @@ THE FIX is his soft blocks again (`dots`, `cells`):
     long was left out: either would drop a dot at once).
 At rest on a block a dot is take 3's block exactly. Between blocks it is
 softer: on the middle run the dot's biggest block holds a median 54% of it,
-three quarters or more in 13% of frames.
+three quarters or more in 13% of frames. He found that too soft: Sharp dots.
 
 WHY NOT DOTS FIXED IN THE GALAXY: a line's length on screen changes as the sky
 turns (the disc is tilted to 0.38, so a line runs from its whole length to 38%
@@ -125,6 +125,36 @@ places of the galaxy would close up as the line turns end on, under 2.3 px
 apart, and the dotted look would go. Held at fixed distances from the line's
 start, the farthest dot of the longest line slides against its far system by
 1.9 px a second at most, while the sky carries it 6.
+```
+
+## Sharp dots
+
+```text
+JON (Dec 16, on the soft dots above): picked "Too soft, make it sharper". A
+soft dot is between blocks nearly all the time: whole on one block (90% of its
+light or more) in 1% of frames, each crossing 40 to 57 frames long.
+
+THE DIAL (`CROSS`, `cells`): a dot holds the block its centre is in, whole, and
+crosses to the next over `CROSS` seconds, fading across as the soft dots did.
+On each axis the dot's place inside its block is pressed toward the block's
+middle: only the middle `x` of the way is a crossing, and `x` is how far the
+dot moves in `CROSS` (its speed, from its place last frame, `speed`), so every
+crossing takes the same time at any speed. x near 0 is take 3's held block; x
+of 1 block or more is the soft dot. At least 0.02 blocks, so a dot that barely
+moves still never jumps; a dot new on screen has no speed yet and is drawn
+soft for its one frame.
+
+Filmed at 2, 4 and 8 frames (30 fps, the harness's `cross=`), the same 8 s of
+the middle / long runs, measured as in Dotted line:
+                 whole on one block   crossing, frames    biggest move a frame
+  take 3              100 / 100%           0 (a jump)      2.84 / 2.86 px
+  2 frames             79 / 84%          1.7 (longest 5)    1.44 / 1.46
+  4 frames             59 / 69%          3.4 (longest 11)   0.77 / 0.96
+  8 frames             29 / 41%          7   (longest 20)   0.49 / 0.94
+  soft (round 3)        1 / 1%          40-57               0.45 / 0.41
+Every one at its dimmest 86 to 90% of its brightest (take 3: 96%), none came
+or went at once. 2 frames ships: it looks most like take 3 (the 4x crops are
+hard to tell apart at rest) and never moves a whole block in one frame.
 ```
 
 ## Cost
@@ -168,6 +198,9 @@ is the per-process scratch file, `TestRun.scratch`):
       own work a frame, and the game view's GPU and wall time over 600 frames.
       `dump` writes marks.json beside the frames: each frame's line pieces,
       systems and the line's dots (`TitleRun.dots`), to measure the frames by.
+      `cross=N` films the line's dots crossing blocks over N frames (`CROSS`).
+      Films and stills step in two frames at true speed first, so the dots know
+      their speed (a dot with none is drawn soft).
 
 Windowed runs go through tools/dev/render.sh with --resolution 960x540.
 ```

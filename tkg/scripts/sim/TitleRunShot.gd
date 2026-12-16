@@ -14,6 +14,8 @@ func _ready() -> void:
 		var i := s.find("=")
 		_args[s.substr(0, i) if i > 0 else s] = s.substr(i + 1) if i > 0 else ""
 	get_viewport().gui_disable_input = true
+	if _args.has("cross"):
+		TitleRun.cross = float(_args.cross) / 30.0
 	_run.call_deferred()
 
 
@@ -113,12 +115,19 @@ func _one(save: String, out: String, roll := -1) -> void:
 		return
 	if _args.has("stills"):
 		for k in [0.0, 100.0, 200.0]:
-			MapChart.clock_override = t0 + k
+			MapChart.clock_override = t0 + k - 2.0 / 30.0
 			await _frames(4)
-			await RenderingServer.frame_post_draw
+			# (two frames stepped in at true speed, so the line's dots know their speed)
+			for f in [-1, 0]:
+				MapChart.clock_override = t0 + k + f / 30.0
+				await RenderingServer.frame_post_draw
 			_grab().save_png(out.path_join("still_t%03d.png" % int(k)))
 		return
 	var n := int(float(_args.get("secs", "8")) * 30.0)
+	# (two frames before the first, so the line's dots know their speed on it)
+	for f in range(-2, 0):
+		MapChart.clock_override = t0 + f / 30.0
+		await RenderingServer.frame_post_draw
 	for f in n:
 		MapChart.clock_override = t0 + f / 30.0
 		await RenderingServer.frame_post_draw
