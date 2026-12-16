@@ -92,6 +92,8 @@ var _deck_strip: DeckStrip
 ## A Dec 16 mock (`-- deckfly=N`): the parts aboard when the view last settled, and the cards in the air.
 ## Why: docs/why/FeelTakes.md#deck-fly
 var _deck_was: Array[ModuleData] = []
+## A Dec 16 mock (`-- perkshow=1`): the perks named as they act; here, a patch's spend. Why: docs/why/FeelTakes.md#perk-show
+var _perk_show: PerkShow = null
 var _deck_fly: DeckFly = null
 ## The three gaps between the left panel's blocks (`Rule`, `_fit_gaps`).
 var _gap_a: Rule = null
@@ -169,13 +171,11 @@ func _build() -> void:
 
 	_build_left()
 	_build_panel()
-	# a Dec 16 mock, off unless `-- perkshow=N`: a patch's scrap lowering next fight's Hoard
+	# a Dec 16 mock, off unless `-- perkshow=1`: a patch's scrap lowering next fight's Hoard, said on the patch
 	# Why: docs/why/FeelTakes.md#perk-show
 	if FeelTakes.perkshow() > 0:
-		var ps := PerkShow.new()
-		ps.perk_rows = _perks
-		ps.ship = _ship
-		add_child(ps)
+		_perk_show = PerkShow.new()
+		add_child(_perk_show)
 	Sig.ship_changed.connect(_on_ship_changed)
 	# (and when a pile here changes: a partner took something, an event paid out)
 	Sig.map_changed.connect(_on_ship_changed)
@@ -1707,6 +1707,8 @@ func _on_hull_input(e: InputEvent) -> void:
 	var spot := _spot_at(mb.position)
 	if spot != null:
 		_mounts.accept_event()
+		if _perk_show != null:
+			_perk_show.spent_at = _patches.get_global_transform() * _patches.at(spot)
 		_patches.press(spot)
 		return
 	if on_hull(_ship, mb.position):

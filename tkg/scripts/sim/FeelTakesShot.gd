@@ -32,6 +32,7 @@ func _run() -> void:
 			await _fight()
 		"patch":
 			await _patch()
+	print("feeltakes: quit at frame %d" % Engine.get_frames_drawn())
 	tree.quit()
 
 
@@ -117,9 +118,10 @@ func _fit() -> void:
 
 # ------------------------------------------------------------------ the fight
 
-## One perk at work in a fight, `perk=holdfire|meltdown|hoard|spend|overflow`: a still in the state, then (`film=F`)
-## the moment it changes, filmed: an attack (Hold Fire), a hot card over the line (Meltdown), Cash Out (a spend), a
-## Cut into a full hold and the win after it (overflow, then LOCAL with the scrap left outside).
+## One perk at work in a fight, `perk=holdfire|meltdown|hoard|spend|overflow`, filmed (round 2: the whole run is the
+## movie; `clip` lines give each piece's frames): END TURN with no attack and the next turn's Hold Fire, a hot card
+## over the line and END TURN's Meltdown, the fight opening on Hoard, Cash Out (a spend), a Cut into a full hold and
+## the win after it (overflow, then LOCAL with the scrap left outside).
 func _fight() -> void:
 	var perk := Harness.arg("perk", "holdfire")
 	var mk: StringName = {"holdfire": &"graevor", "meltdown": &"pyrath"}.get(perk, &"orvaken")
@@ -142,41 +144,56 @@ func _fight() -> void:
 	var extras: Array = []
 	if perk == "meltdown":
 		extras.append(DB.enemies[&"cutter"])
+	Router.show_local()
+	await _frames(45)
+	if perk == "hoard":
+		_mark("hoard", true)
 	Router.start_combat(DB.enemies[&"cutter"], extras, true, false)
 	await _frames(int(Harness.arg("wait", "150")))
 	var cb := Router.combat
 	if cb == null:
 		print("feeltakes: no fight")
 		return
+	_say(cb, perk)
+	if perk == "hoard":
+		_still("hoard_%s" % Harness.arg("tag", "today"))
+		_mark("hoard", false)
+		return
 	if perk == "meltdown":
-		# heat one under the line, then (filmed) a hot card takes it over
-		Run.heat = Run.heat_cap() + (3 if Harness.arg("film", "0") == "0" else -1)
+		# heat one under the line; a hot card takes it over, then END TURN burns
+		Run.heat = Run.heat_cap() - 1
 		Sig.resources_changed.emit()
 		Sig.player_combat_state_changed.emit()
 		await _frames(20)
 	if perk == "spend":
 		_to_hand(cb, &"seal", "Cash Out")
-	_say(cb, perk)
-	_still("%s_%s" % [perk, Harness.arg("tag", "today")])
-	var film := int(Harness.arg("film", "0"))
-	if film <= 0:
-		return
-	_clip("%s_clip" % perk)
+	var sc := Router.current as SectorScreen
+	_mark(perk, true)
 	await _frames(15)
 	match perk:
-		"holdfire", "overflow":
-			_play(cb, func(c: CardData) -> bool: return c.cut if perk == "overflow" else c.deals_damage())
+		"overflow":
+			_play(cb, func(c: CardData) -> bool: return c.cut)
 		"meltdown":
 			_play(cb, func(c: CardData) -> bool: return c.heat > 0)
 		"spend":
 			_play(cb, func(c: CardData) -> bool: return c.name == "Cash Out")
+	if perk in ["holdfire", "meltdown"]:
+		await _frames(25)
+		sc._on_end_turn()
+		print("feeltakes: END TURN")
 	await _frames(int(Harness.arg("mid", "20")))
 	_say(cb, perk)
 	_still("%s_%s_mid" % [perk, Harness.arg("tag", "today")])
-	await _frames(film - 15 - int(Harness.arg("mid", "20")))
-	_clip("")
+	await _frames(int(Harness.arg("film", "90")) - 15 - int(Harness.arg("mid", "20")))
+	_say(cb, perk)
+	_mark(perk, false)
 	if perk == "overflow":
 		await _win(cb)
+
+
+## A piece of the movie starts or ends here: its frame, for cutting the film out of the whole run.
+func _mark(what: String, start: bool) -> void:
+	print("feeltakes: clip %s %s %d" % [what, "start" if start else "end", Engine.get_frames_drawn()])
 
 
 func _say(cb: Combat, perk: String) -> void:
@@ -206,6 +223,7 @@ func _play(cb: Combat, want: Callable) -> void:
 
 ## The fight won outright, then LOCAL with what the hold turned away waiting in SECTOR LOOT.
 func _win(cb: Combat) -> void:
+	_mark("overflow_after", true)
 	for e in cb.enemies:
 		if e.hp > 0:
 			cb.damage_enemy(9999, 1, "harness", e)
@@ -215,6 +233,7 @@ func _win(cb: Combat) -> void:
 			break
 	await _frames(int(Harness.arg("after", "240")))
 	_still("overflow_%s_local" % Harness.arg("tag", "today"))
+	_mark("overflow_after", false)
 
 
 # ------------------------------------------------------------------ a patch in the refit view
@@ -241,12 +260,14 @@ func _patch() -> void:
 	await _frames(40)
 	var holes := Run.open_spots()
 	print("feeltakes: %d holes, scrap %d" % [holes.size(), Run.scrap_total()])
-	_clip("patch_clip")
-	await _frames(10)
+	_mark("patch", true)
+	await _frames(20)
 	if not holes.is_empty():
+		if cut._perk_show != null:
+			cut._perk_show.spent_at = cut._patches.get_global_transform() * cut._patches.at(holes[0])
 		cut._patches.press(holes[0])
 	await _frames(int(Harness.arg("mid", "12")))
 	_still("patch_%s_mid" % Harness.arg("tag", "today"))
 	print("feeltakes: patched, scrap %d" % Run.scrap_total())
 	await _frames(70)
-	_clip("")
+	_mark("patch", false)

@@ -193,8 +193,9 @@ func setup(c: Combat = null) -> void:
 	_events.changed.connect(_refresh)
 	_refresh()
 	_attach_station_face()
-	# a Dec 16 mock, off unless `-- perkshow=N`: the hull perks at work. Why: docs/why/FeelTakes.md#perk-show
-	if FeelTakes.perkshow() > 0:
+	# a Dec 16 mock, off unless `-- perkshow=N`: the hull perks at work, in a fight (the refit view says its own).
+	# Why: docs/why/FeelTakes.md#perk-show
+	if FeelTakes.perkshow() > 0 and c != null:
 		PerkShow.attach(self, c, _energy, _player_chips, _view)
 	if not fighting():
 		_pay_haul.call_deferred()
@@ -683,6 +684,13 @@ func _build() -> void:
 	_view.fx.landed.connect(_on_shot_landed)
 	_view.fx.volley_landed.connect(_on_volley_landed)
 	_melt = MeltdownFx.attach(_view, _on_volley_landed)
+	# a Dec 16 mock, off unless `-- perkshow=1`: MELTDOWN said over your ship as the wall leaves it, once a burn
+	# Why: docs/why/FeelTakes.md#perk-show
+	if FeelTakes.perkshow() > 0:
+		_melt.began.connect(func() -> void:
+			if GameClock.now_ms() - _melt_said > 500:
+				_melt_said = GameClock.now_ms()
+				perk_pop("MELTDOWN", HitText.colour(&"damage")))
 	_view.death_style = _death_style
 	_view.wreck_id = _wreck_id_of
 	# THE CUTAWAY: point at your own ship, out of a fight, and it is outlined in
@@ -3477,6 +3485,8 @@ var _pre: Array = []
 var _volleys: Dictionary = {}
 ## Meltdown's hits drawn as a wall of heat instead of shots.
 var _melt: MeltdownFx = null
+## When MELTDOWN was last said (the Dec 16 perk mock), ms: a burst's hits say it once.
+var _melt_said := -100000
 var _volley_seq := 0
 ## Per enemy: the hull its slot shows while shots at it are in the air, and how
 ## many volleys are still coming.
@@ -4166,7 +4176,7 @@ func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false)
 			HitText.colour(&"hurt" if to_player else (&"kill" if killed else &"damage")), true)
 		y -= HitText.LINE
 	# What its Cuts paid, in the totes' rust, over the hull it came off (F1A).
-	var split := int(q.get("over", 0)) > 0 and FeelTakes.perkshow() == PerkShow.READOUT
+	var split := int(q.get("over", 0)) > 0 and FeelTakes.perkshow() == PerkShow.SAY
 	if split:
 		y = _pop_split(at, y, int(q.cut), int(q.over))
 	if int(q.get("cut", 0)) > 0 and not split:
@@ -4184,13 +4194,21 @@ func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false)
 			HitText.colour(&"miss"), true, 0.08)
 
 
-## A Dec 16 mock (`-- perkshow=2`): a Cut into a full hold says what went in and what was left outside.
+## A Dec 16 mock (`-- perkshow=1`): a Cut into a full hold says what went in, if any, and what was left outside, in
+## place of +N SCRAP over HOLD FULL.
 func _pop_split(at: Vector2, y: float, cut: int, over: int) -> float:
 	if cut > over:
 		_view.fx.pop(at + Vector2(0, y), "+%d SCRAP" % (cut - over), HitText.colour(&"scrap"), true, 0.04)
 		y -= HitText.LINE
-	_view.fx.pop(at + Vector2(0, y), "%d LEFT OUTSIDE" % over, UITheme.LEAVE, true, 0.06)
+	_view.fx.pop(at + Vector2(0, y), "%d SCRAP LEFT OUTSIDE" % over, HitText.colour(&"miss"), true, 0.06)
 	return y - HitText.LINE
+
+
+## A Dec 16 mock (`-- perkshow=1`): a perk's words popped over your ship, stacked with the screen's own pops there.
+func perk_pop(text: String, col: Color) -> void:
+	if _view == null or _view.fx == null:
+		return
+	_view.fx.pop(_pop_at(true, -1), text, col, true)
 
 
 ## Two frames of white on whatever was hit (audit F3).

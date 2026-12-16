@@ -996,11 +996,6 @@ func intent_rect_global() -> Rect2:
 	return _text_rect([_intent, _intent_text])
 
 
-## The hull bar alone, in global px (empty while it is hidden): `PerkShow` marks a burn's bite on it.
-func bar_rect_global() -> Rect2:
-	return UiRect.of(_bar) if _bar != null and _bar.is_visible_in_tree() else Rect2()
-
-
 ## The ship's readout under it (name, bars, hull, chips), in global px.
 func readout_rect_global() -> Rect2:
 	var r := _text_rect([_name, _hp])

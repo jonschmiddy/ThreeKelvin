@@ -6,6 +6,9 @@ extends Control
 ## lands as the wall reaches its enemy.
 ## Why: docs/why/MeltdownFx.md#meltdown-heat
 
+## The wall leaves your ship (or, with no motion, the hits land): the Dec 16 perk mock names it (`PerkShow`).
+signal began
+
 const HEAT := preload("res://shaders/meltdown_heat.gdshader")
 const HAZE := preload("res://shaders/meltdown_haze.gdshader")
 ## Fire, haze and smoke change shape this often a second.
@@ -98,6 +101,7 @@ func take_hit(q: Dictionary, id: int) -> bool:
 	if not Router.animating():
 		# no motion: it lands now, as a shot would; reduced motion shows a short flash on the hull
 		Audio.meltdown()
+		began.emit()
 		_land.call(id)
 		if DisplaySettings.reduced_motion:
 			_flash(who)
@@ -142,6 +146,7 @@ func _begin() -> void:
 	_t = 0.0
 	_hits.clear()
 	Audio.meltdown()
+	began.emit()
 	var ship := _local_rect(_view.ship_view())
 	_from = ship.get_center()
 	_dir = 1.0

@@ -9,12 +9,15 @@ With both switches off (0 or absent) nothing new is built or drawn, so the game 
 
 ## The harness
 
-`-- sheet=FeelTakesShot what=fit|fight out=<dir> [deckfly=N] [perkshow=N] [perk=holdfire|meltdown|hoard]
+`-- sheet=FeelTakesShot what=fit|fight|patch out=<dir> [deckfly=N] [perkshow=N] [perk=holdfire|meltdown|hoard|spend|overflow]
 [seed=N] [mid=F] [film=F] [tag=T]`, windowed through `render.sh`, `--fixed-fps 30`. `what=fit` opens the
 refit view on a Graevor medium (seed 4242) with one weapon taken off to the hold, fits it back through the
 view's own drop handler (`_on_mount_drop`), then lifts it off to the hold (`_on_lift`, `_on_hold_drop`),
-saving every frame. `what=fight` starts a fight for the perk's manufacturer (two Cutters for Meltdown, heat
-put over the line; 30 scrap aboard for Hoard) and takes a still on the fight's first turn.
+saving every frame. `what=fight` starts a fight for the perk's manufacturer (two Cutters for Meltdown; 30 scrap
+aboard for Hoard and a spend; a full hold for a Cut) and plays the moment: END TURN with no attack (Hold Fire), a
+hot card over the line and END TURN (Meltdown), the fight opening (Hoard), Cash Out, a Cut and the win after it.
+`what=patch` patches an Orvaken hull in the refit view. Round 2 films the whole run with `--write-movie` (its
+sound with it); the harness prints `clip <what> start|end <frame>` so each piece can be cut out.
 
 ## Deck fly
 
@@ -32,26 +35,25 @@ overlay ignores the pointer and a new fit finishes the last one at once, so noth
 
 ## Perk show
 
-The fight shows each hull perk at work, in one of three visual languages, all over the real screen and never
-clicked (`PerkShow`, an overlay `SectorScreen.setup` adds while the switch is on):
+Round 1 (Dec 16) had three takes: chips beside the readouts, marks drawn on the readouts, a tag on your ship. Jon
+on all three: "too much symbology on the screen. I wish there was a more clear way to show perk effects." He chose
+a new idea, "say it when it fires": when a perk acts, the game's usual pop text (`CombatFx.pop`, the kind that
+already says "-6 OVERHEAT" or "+3 SCRAP", rising and gone in 1.05 s) names it. No icons, nothing stays. Round 2
+is that one take, `-- perkshow=1`; absent or 0 is today's game.
 
-- Hold Fire: "+2 NEXT TURN" while you have not attacked this turn, gone the moment you do (a landed charge is an
-  attack, as `Combat.begin_turn` counts it).
-- Meltdown: once the heat END TURN will leave is over the line (`Combat.end_turn_burn`), the burn's size on every
-  living enemy, as `Combat._meltdown` will hit them.
-- Hoard: the Block it paid, marked on the fight's first turn while that Block lasts.
-- A spend that lowers next fight's Hoard (1 Block per 5 scrap aboard, up to 8): "HOARD 8 → 6" for a moment where
-  the spend happened, in a fight (Cash Out, Empty the Hopper) and in the refit view (a patch). Selling totes at
-  the Exchange spends too; the overlay watches the scrap aboard, so it would show there as well once attached.
-- Scrap a Cut paid that the hold could not take (`Combat.overflow`): in the fight, and after it on LOCAL, where it
-  waits in SECTOR LOOT (the door at the bottom middle).
+- Hold Fire: as a turn opens with its +2 (`Combat.held_fire`, set in `begin_turn`), "+2 ENERGY  HOLD FIRE" in the
+  gain colour rises off the energy box.
+- Meltdown: "MELTDOWN" over your ship as the wall leaves it (`MeltdownFx.began`), stacked over the burn's own
+  "-N OVERHEAT" by the screen's pop stacking (`SectorScreen.perk_pop`); the hits already show on each enemy.
+- Hoard: "+8 BLOCK  HOARD" (its real number) on your Block chip as the fight opens, once the screen has settled.
+- A spend that lowers next fight's Hoard (1 Block per 5 scrap aboard, up to 8): "NEXT HOARD 8 TO 6" where the
+  scrap went: over your ship in a fight (Cash Out), on the patch in the refit view. A spend that leaves the Hoard
+  where it was says nothing, as the perk did not change.
+- A Cut into a full hold: "3 SCRAP LEFT OUTSIDE" (the real number) in place of "+3 SCRAP" over "HOLD FULL"; if part
+  of it fit, "+N SCRAP" for that part first (`SectorScreen._pop_split`).
 
-Take 1 puts a chip beside the readout each one changes (the energy box, each enemy's hull, your Block, your plate,
-the loot door). Take 2 draws on the readout itself: hollow energy cells for next turn, the burn over each enemy
-like its intent and its bite flashing on the hull bar, a scrap mark on the Block number, Hoard as eight cells with
-the spent ones breaking off, the Cut's pop split into what fit and what was left outside, a red count on the loot
-door. Take 3 puts the perk's name on a tag over your ship (heat lines from it to each enemy for Meltdown), and on
-LOCAL a tag over the loot door.
-
-Today's HOLD FULL pop already says a Cut overflowed, in grey, over the enemy, under a "+N SCRAP" that counts the
-whole pay-out, fit or not; after the fight nothing says scrap waits in SECTOR LOOT beyond the door being there.
+The energy box sits in the hand's band, under the fight's own pop layer, so `PerkShow` carries a `CombatFx` of its
+own over the whole screen for the energy box and the Block chip; what is said over your ship goes on the screen's
+own layer, so it stacks with the game's pops there. The sector screen attaches one only in a fight: one on the map
+behind an open refit view said a patch's spend a second time, over the ship behind it. Selling scrap totes at the Exchange spends too; the overlay is
+not attached on the station screens, so it says nothing there yet.
