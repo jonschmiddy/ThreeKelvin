@@ -1983,15 +1983,27 @@ func near_plan() -> Dictionary:
 	spec.merge(over, true)
 	var moons: Array = []
 	var nm := mini(int(spec.get("moons", 0)), 3)
+	# (where a moon crosses the sun, the first is big enough to cover it: `LocalEclipse`)
+	var sun := SystemViewS.block_round(_sun_at(_lit))
+	var sr := float(layout.star_radius(_lit)) * star_k()
+	var er := LocalEclipse.moon_r(int(node.index), int(layout.star), sun, sr, at, R, nm)
 	for k in nm:
 		var hk := SkyBakeS.hash2(tgt.seed, 41 + k)
 		var a := -PI * (0.2 + 0.6 * (float(k) + hk) / float(maxi(nm, 1)))
-		var mr := roundf((5.0 + 6.0 * SkyBakeS.hash2(tgt.seed, 61 + k)) / 2.0) * 2.0
+		var mr := er if k == 0 and er > 0.0 else roundf((5.0 + 6.0 * SkyBakeS.hash2(tgt.seed, 61 + k)) / 2.0) * 2.0
 		var mp := at + Vector2(cos(a) * R * (1.3 + 0.3 * hk), sin(a) * R * (1.15 + 0.25 * hk))
 		# (a big world close by puts them far out: kept in the view, under the HUD)
 		mp = SystemViewS.block_round(Vector2(clampf(mp.x, 24.0, 936.0), maxf(mp.y, MOON_TOP)))
 		moons.append({"at": mp, "r": mr, "seed": tgt.seed + 17 * (k + 1)})
-	return {"world": tgt.world, "seed": tgt.seed, "R": R, "at": at, "over": over, "moons": moons, "spec": spec}
+	var plan := {"world": tgt.world, "seed": tgt.seed, "R": R, "at": at, "over": over, "moons": moons, "spec": spec}
+	if er > 0.0:
+		plan.eclipse = {"S": sun, "sr": sr}
+	return plan
+
+
+## The near world's light from a point `d` away from its star (the light `_step_near` gives it).
+func light_toward(d: Vector2) -> Vector3:
+	return _light_vec(d)
 
 
 ## Where and how big the orbited world is at rest,

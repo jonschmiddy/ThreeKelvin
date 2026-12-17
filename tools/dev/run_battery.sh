@@ -101,6 +101,7 @@ LIST+=(
 "sidebartest sidebartest 300 0 --headless --path tkg -- sheet=SideBarTest"
 "moontest_twin moontest 300 0 --headless --path tkg -- sheet=MoonTest twin=all"
 "moontest moontest 300 0 --headless --path tkg -- sheet=MoonTest"
+"localeclipsetest localeclipsetest 300 0 --headless --path tkg -- sheet=LocalEclipseTest"
 "scrollcheck_twin scrollcheck 240 0 --headless --path tkg -- sheet=SystemShot scrollcheck twin=all"
 "parseall parseall 180 0 --headless --path tkg -- parseall"
 "fightopentest fightopentest 180 0 --headless --fixed-fps 60 --path tkg -- sheet=FightOpenTest"
