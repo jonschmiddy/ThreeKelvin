@@ -49,6 +49,8 @@ uniform bool painted = false;
 // RADIANT: the ring scatters the light -- bright on the sun's side, and lit from
 // behind it glows through its thin parts, a translucent veil of light
 uniform bool radiant = false;
+// (ONE's eclipses: `OneShadow`)
+#include "res://shaders/one_eclipse.gdshaderinc"
 
 vec3 rampc(int ramp, int k) { return texelFetch(ramps, ivec2(clamp(k, 0, 5), ramp), 0).rgb; }
 float bayer2(float x, float y) {
@@ -132,6 +134,10 @@ void fragment() {
 			if (s_sum / a_sum > 0.5) st = 1;
 			col = rampc(ramp, st);
 			aq = a < 0.1 ? 0.0 : (a < 0.5 ? (chk ? 1.0 : 0.0) : 1.0);
+		}
+		if (ecl && s_sum / a_sum > 0.5) {
+			// (ONE's eclipses: the world's shadow across the ring, a dim copper)
+			col = ecl_copper(ramp == ramp_b ? 1.0 : 0.0);
 		}
 		COLOR = vec4(col * aq, aq);
 	}

@@ -776,6 +776,16 @@ func _auto_graphics_case() -> void:
 	_ok("  style=painted on an Intel chip: no hint, no measure, no pick", DisplaySettings.harness_style()
 		and not DisplaySettings.graphics_low and not GpuProbe.wanted()
 		and not GpuProbe.conclude(GpuProbe.LOW_MS * 5.0, false) and DisplaySettings.graphics_by == DisplaySettings.GFX_NOBODY)
+	# ONE (`DisplaySettings.ONE`, a take): a harness's `style=one` draws it; Settings never lists it,
+	# and the file never says it
+	DisplaySettings.harness_args = PackedStringArray(["style=one"])
+	DisplaySettings.load_and_apply()
+	DisplaySettings.save()
+	var kept := ConfigFile.new()
+	kept.load(SCRATCH)
+	_ok("  style=one: ONE drawn, not in Settings, not saved", DisplaySettings.render_style == DisplaySettings.ONE
+		and DisplaySettings.harness_style() and not DisplaySettings.built_styles().has(DisplaySettings.ONE)
+		and DisplaySettings.style_name(DisplaySettings.ONE) == "ONE" and DisplaySettings.style_in(kept) != DisplaySettings.ONE)
 	DisplaySettings.harness_args = PackedStringArray()
 	DisplaySettings._harness_low = false
 	DisplaySettings._harness_style = false

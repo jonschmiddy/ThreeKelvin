@@ -98,7 +98,7 @@ static func tables() -> Dictionary:
 ## A harness `style=painted` is honoured while PAINTED is
 ## unbuilt; the chart can draw it where settings cannot.
 static func wanted() -> bool:
-	return DisplaySettings.render_style == &"painted" or "style=painted" in OS.get_cmdline_user_args()
+	return DisplaySettings.render_style == &"painted" or "style=painted" in OS.get_cmdline_user_args() or OneStyle.on()
 
 
 # ------------------------------------------------------------------ the bake
@@ -529,6 +529,10 @@ static func runtime(sky: ChartSky, g: Dictionary) -> void:
 	sky._comp = ChartSky.shader_rect(mc)
 	sky._vp.add_child(sky._comp)
 	sky._lut_on = true
+	if OneStyle.on():
+		# ONE: no four-point sparkles, and RADIANT's glow over it, off the gas and not the stars
+		ms.set_shader_parameter("clean_stars", true)
+		sky._gvp = RadiantGlow.wrap(sky._vp, Vector2(sky._vp.size), ChartRadiant.GLOW_LOOK.merged(OneStyle.GLOW, true))
 
 
 ## The band memory's longest hold, frames (`chart_b_state`), and while a zoom
@@ -688,6 +692,7 @@ static func feed_events(m: ShaderMaterial, g: Dictionary, t: float, phi: float, 
 	m.set_shader_parameter("u_lt", lt)
 	m.set_shader_parameter("u_glim", floorf(t / 2.0) * 0.3)
 	m.set_shader_parameter("u_shaft", floorf(t / 2.0) * 0.12)
+	OneMotion.chart(m, g, t, calm)
 
 
 ## Lightning held: pose, round-frame x and y, seed.

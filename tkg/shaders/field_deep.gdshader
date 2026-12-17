@@ -17,6 +17,8 @@ render_mode unshaded, blend_premul_alpha;
 #include "res://shaders/chart_kit.gdshaderinc"
 #include "res://shaders/chart_bg.gdshaderinc"
 #include "res://shaders/field_zoom.gdshaderinc"
+// (ONE: the sun lights these clouds as they are drawn, `OneStyle.dress_local`; off in every other style)
+#include "res://shaders/one_sun.gdshaderinc"
 
 // each galaxy kind's steps, darkest to brightest (sRGB): warm, white, blue
 const vec3 RAMP_W[4] = vec3[4](vec3(0.12, 0.09, 0.07), vec3(0.25, 0.17, 0.11), vec3(0.44, 0.31, 0.19), vec3(0.66, 0.52, 0.34));
@@ -511,6 +513,10 @@ void fragment() {
 		}
 		neb *= nw;
 		dark *= nw;
+	}
+	// (ONE: the sun's light on the clouds alone, not on the band or the sky they are added to)
+	if (os_on) {
+		neb = os_lit(neb, os_step(blk));
 	}
 	// the chart's deep field: in past the map
 	float w = smoothstep(1.0, 2.0, fzSteps());

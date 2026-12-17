@@ -229,7 +229,7 @@ func setup(n: MapGen.MapNode) -> void:
 	version += 1
 	if not _enabled:
 		return
-	if _style == &"painted":
+	if _style == &"painted" or _style == DisplaySettings.ONE:
 		_paint_field(n)
 		return
 	if _painted != null and is_instance_valid(_painted):
@@ -271,6 +271,8 @@ func _paint_field(n: MapGen.MapNode) -> void:
 		add_child(_painted)
 	_painted.sky_pan_hold = pan
 	_painted.setup(n)
+	# (ONE: its one light is the field's to point, `_take_lights`)
+	_lights_drawn = Vector4(INF, 0.0, 0.0, 0.0)
 
 
 func _redraw() -> void:
@@ -391,7 +393,7 @@ func _process(delta: float) -> void:
 ## RADIANT's one light (`FieldZoom.one_light`): on the map from the core off past the system's star the
 ## way the system lies from it; on the chart and the title from the galaxy's core. Eased across a hop.
 func _take_lights(delta: float) -> void:
-	var rp := FieldZoom.repaint_of(_deep_mat)
+	var rp := FieldZoom.repaint_of(_painted.deep_mat if _painted != null and is_instance_valid(_painted) else _deep_mat)
 	if rp == null or not rp.visible:
 		return
 	var want := _light_want()
@@ -646,8 +648,9 @@ func setup_title() -> void:
 ## the style's own (`TITLE_VOID`).
 func _title_style() -> void:
 	_style = LocalSky.style_now()
-	_far_mat.set_shader_parameter("void_lin", TITLE_VOID.get(_style, TITLE_VOID[&"simplified"]))
-	_deep_mat.set_shader_parameter("painted", _style == &"painted")
+	var st := &"painted" if _style == DisplaySettings.ONE else _style
+	_far_mat.set_shader_parameter("void_lin", TITLE_VOID.get(st, TITLE_VOID[&"simplified"]))
+	_deep_mat.set_shader_parameter("painted", st == &"painted")
 	_relight()
 	_redraw()
 

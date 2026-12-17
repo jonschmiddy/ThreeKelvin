@@ -135,11 +135,17 @@ uniform vec3 r_haze = vec3(0.05, 0.3, 16.0);
 // toward you) and its drawn radius, for the eclipse they cast on its face
 uniform vec4 moon_sh[4];
 uniform int n_moon_sh = 0;
+// (ONE's eclipses: `OneShadow`)
+#include "res://shaders/one_eclipse.gdshaderinc"
 // how far the lit side's middle tones are carried up (LOCAL and the map set 1)
 uniform float lift = 0.0;
 uniform vec3 p_amb = vec3(0.07, 0.10, 0.19);
 uniform vec3 p_out = vec3(0.02, 0.03, 0.05);
 uniform vec3 p_bounce = vec3(0.07, 0.10, 0.19);
+// ONE ON LOCAL (`OneStyle.dress_world`): the painted lit side in bands of the light's own cosine, as
+// the light falls across the sphere, with no highlight cap toward the viewer (it projected as a hard
+// oval, and a big world read see-through). Why: docs/why/OneStyle.md#the-oval
+uniform bool one_lit = false;
 // THE MEMORY (see the top): 0 none; 1 this pass works it out; 2 drawn from it.
 // A block a pixel, `mem_n` a side, the world's middle `mem_half` in. Each
 // pixel: R its eased value, G its lit value when its shade was last set (both
@@ -264,6 +270,15 @@ vec3 p_ext(int ramp, int c) {
 	if (c == 2) return p_mix(rampc(ramp, 1), p_amb, 0.34);
 	if (c >= 7) return p_mix(rampc(ramp, 5), p_srgb(star_tint) * 0.9 + 0.1, 0.3);
 	return rampc(ramp, c - 2);
+}
+// ONE's lit side (`one_lit`): the step of B's extended ramp for light `lamS`, ground step `s`: its
+// own, one up past ONE_MID, two up past ONE_HI, each seam a block's checker `tw` either side
+const float ONE_MID = 0.4;
+const float ONE_HI = 0.7;
+float one_band(float lamS, float tw, float s, bool chk) {
+	if (lamS > ONE_HI + tw || (lamS > ONE_HI - tw && chk)) return 6.0 + min(s, 1.0);
+	if (lamS > ONE_MID + tw || (lamS > ONE_MID - tw && chk)) return 5.0 + s;
+	return 4.0 + s;
 }
 
 // ---------------------------------------------------------------- the surface
@@ -651,7 +666,7 @@ vec4 paint(vec2 uv) {
 					if (rho > ring_in && rho < ring_out) cov += texture(ring_prof, vec2((rho - ring_in) / (ring_out - ring_in), 0.5)).r;
 				}
 			}
-			rs = 1.0 - ring_cast * cov * 0.25;
+			rs = ecl ? ecl_ring(cov * 0.25) : 1.0 - ring_cast * cov * 0.25;
 		}
 		// A MOON'S SHADOW ON THE FACE (Jon: "shouldn't moons cast eclipses on their
 		// planets?"): where the light toward the star from this point passes the
@@ -660,6 +675,12 @@ vec4 paint(vec2 uv) {
 		for (int k = 0; k < 4; k++) {
 			if (k >= n_moon_sh) break;
 			vec4 M = moon_sh[k];
+			if (ecl) {
+				bool mu;
+				// (the map's moons are glyphs a pixel or two across: their spot as wide as today's)
+				rs *= ecl_sphere(vec3(x, y, nz * r), M.xyz, M.w < 3.0 ? max(M.w, 1.2) * 1.6 : M.w, L, mu);
+				continue;
+			}
 			vec3 d3 = M.xyz - vec3(x, y, nz * r);
 			float tm = dot(d3, L);
 			if (tm <= 0.0) continue;
@@ -671,6 +692,9 @@ vec4 paint(vec2 uv) {
 			float lit = painted ? (perp < um ? 0.0 : (perp < um + pen * 0.6 ? 0.5 : 1.0)) : smoothstep(um * 0.7, um + pen, perp);
 			rs *= mix(0.12, 1.0, lit);
 		}
+		// (a moon in its world's shadow, pixel by pixel: ONE's eclipses)
+		bool ecl_um = false;
+		if (ecl && ecl_has_host) rs *= ecl_sphere(nv, ecl_host.xyz, ecl_host.w, normalize(ecl_light), ecl_um);
 		float shade = 0.1 + 0.9 * lam * rs * k_light * (1.0 + 0.1 * flare);
 		// (the showcase's lit side: its middle tones carried up, so a world reads lit
 		// across its face and not as a thin crescent on a dark ball)
@@ -783,8 +807,8 @@ vec4 paint(vec2 uv) {
 			float lamF = dot(nv, normalize(L + vec3(0.0, 0.0, 0.6))) * rs * k_light;
 			float tw = 0.8 * float(max(cell, 1)) / max(r, 1.0);
 			float c;
-			if (lamS > 0.1 + tw && lamF > 0.66) c = 6.0 + min(s, 1.0);
-			else if (lamS > 0.1 + tw) c = 4.0 + s;
+			if (lamS > 0.1 + tw && lamF > 0.66 && !one_lit) c = 6.0 + min(s, 1.0);
+			else if (lamS > 0.1 + tw) c = one_lit ? one_band(lamS, tw, s, p_chk(x, y)) : 4.0 + s;
 			else if (lamS > 0.1 - tw && r > 4.5) c = p_chk(x, y) ? 4.0 + min(s, 0.0) : 2.0;
 			else if (lamS > 0.1) c = 4.0 + min(s, 0.0);
 			else c = (s > 0.0 && lamS > -0.25) ? 2.0 : 1.0;
@@ -809,6 +833,7 @@ vec4 paint(vec2 uv) {
 			else if (outD && lamS > 0.35 && r > 6.0) col = p_ext(ramp, 7);
 			else if (out2 && lamS < 0.0 && r > 9.0) col = p_bounce;
 			else col = p_ext(ramp, ci);
+			if (ecl && ecl_um && col != p_out) col = ecl_copper(v);
 		}
 		if (radiant && !painted && !unlit && !(has_emit && !cloud)) {
 			// RADIANT: the ground's colour as an albedo (linear), lit

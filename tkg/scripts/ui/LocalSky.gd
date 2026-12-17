@@ -111,6 +111,10 @@ var _pt := {}
 var style: StringName = &"simplified"
 var painted := false
 var radiant := false
+## ONE (`OneStyle`): drawn PAINTED, with RADIANT's light and SIMPLIFIED's stars and suns
+var one: bool:
+	get:
+		return style == DisplaySettings.ONE
 ## RADIANT's glow (`RadiantGlow`): the sky's picture wrapped
 var _glow: SubViewport = null
 ## and its look here: the star's rays, a deep violet shade, the glow behind the
@@ -293,7 +297,7 @@ func _ready() -> void:
 
 ## The style the sky is drawn in: the setting, or a harness's `style=`.
 static func style_now() -> StringName:
-	for s: StringName in [&"painted", &"radiant", &"simplified"]:
+	for s: StringName in [&"painted", &"radiant", &"simplified", DisplaySettings.ONE]:
 		if ("style=%s" % s) in OS.get_cmdline_user_args():
 			return s
 	return DisplaySettings.render_style
@@ -319,6 +323,10 @@ func setup(n: MapGen.MapNode) -> void:
 	if after != null:
 		deep_mat = FieldZoom.deep_layer(after)
 		deep_mat.set_shader_parameter("painted", painted)
+		if one:
+			# (ONE: the one light over the paint, as RADIANT's is over its palette cut; its void B's)
+			FieldZoom.one_void(deep_mat, Color(SectorPaintedS.SKY[0]))
+			OneStyle.dress_local(self, FieldZoom.repaint_of(deep_mat))
 
 
 ## Where the field's clouds and galaxies go in this sky: over its palette cut, or
@@ -386,7 +394,7 @@ func _build() -> void:
 	_wa = {}
 	_wb = {}
 	style = style_now()
-	painted = style == &"painted"
+	painted = style == &"painted" or one
 	radiant = style == &"radiant"
 	layout = SystemLayout.of(node)
 	kind = KIND_NAMES[layout.star]
@@ -439,7 +447,7 @@ func _build() -> void:
 	_far_mat.set_shader_parameter("u_skySeed", float(node.index % 97) * 0.37)
 	_far_mat.set_shader_parameter("star_light", _tint)
 	var clear: bool = not bool(_sky_look.get("nebula", true)) and layout.star < SystemLayout.StarKind.PULSAR
-	_far_mat.set_shader_parameter("glow_k", 1.0 if clear else 0.0)
+	_far_mat.set_shader_parameter("glow_k", 1.0 if clear and not one else 0.0)  # (ONE: OneStyle.md#stars)
 	_glow_r = 70.0 * (1.5 if layout.star == SystemLayout.StarKind.RED else 1.0)
 	_far_mat.set_shader_parameter("glow_r", _glow_r)
 	var ba := float(node.index) * 0.731 * 2.7
@@ -462,7 +470,7 @@ func _build() -> void:
 		_neb_mat.set_shader_parameter("cc_em", CC)
 		_neb_mat.set_shader_parameter("bubble_r", _bubble_r())
 		_neb_mat.set_shader_parameter("star_light", _tint)
-		if radiant:
+		if radiant or one:
 			_neb_mat.set_shader_parameter("radiant", true)
 			_neb_mat.set_shader_parameter("exposure", float(_neb_mat.get_shader_parameter("exposure")) * 0.86)
 		_neb.material = _neb_mat
@@ -490,7 +498,7 @@ func _build() -> void:
 	# (PAINTED's ramps pick a step by brightness, so a smooth ease through them
 	# is one hard line across the sky: stepped there, dithered)
 	_grade_mat.set_shader_parameter("stepped", painted)
-	if radiant:
+	if radiant or one:
 		# (RADIANT's lit volume fills the play evenly, near as bright as the
 		# band above: its light pressed in harder)
 		_grade_mat.set_shader_parameter("keep_hi", RADIANT_KEEP)
@@ -532,6 +540,7 @@ func _build() -> void:
 		pgrade.material = pgm
 		_scene.add_child(pgrade)
 		_scene.move_child(pgrade, 3)
+		OneStyle.take(self, pgrade)
 	# THE STAR AND THE WORLDS along the band
 	_worlds = Node2D.new()
 	_scene.add_child(_worlds)
@@ -559,14 +568,13 @@ func _build() -> void:
 			var sm := sn.get("_mat") as ShaderMaterial
 			sm.set_shader_parameter("half_pal", true)
 			sm.set_shader_parameter("cell", 2)
-			if painted:
-				sm.set_shader_parameter("painted", true)
+			sm.set_shader_parameter("painted", painted and not one)
 	for sn: Node2D in [star, star2]:
 		if sn == null:
 			continue
 		_set_deep(sn, "cell", 2)
 		_set_deep(sn, "px_scale", 2.0)
-		if painted:
+		if painted and not one:
 			_set_deep(sn, "painted", true)
 		if radiant:
 			_set_deep(sn, "radiant", true)
@@ -581,12 +589,12 @@ func _build() -> void:
 		_views[i] = v
 		if painted:
 			SectorPaintedS.paint_world(self, v)
-		if radiant:
+		if radiant or one:
 			_set_deep(v, "radiant", true)
 	# RADIANT'S GLOW AND COLOUR (`RadiantGlow`): the sky's picture wrapped, its
 	# light glowing in steps and its shade deep, the glow kept down behind the play
-	if radiant:
-		_glow = RadiantGlow.wrap(_scene, Vector2(960, 540), GLOW_LOOK)
+	if radiant or (one and not field_only):
+		_glow = RadiantGlow.wrap(_scene, Vector2(960, 540), GLOW_LOOK.merged(OneStyle.GLOW, true) if one else GLOW_LOOK)
 		RadiantGlow.glow_mat(_glow).set_shader_parameter("play", PLAY / 540.0)
 	_build_near()
 	_apply_closed()
@@ -715,7 +723,7 @@ func _bake_cloud(gen: int) -> void:
 	_neb_mat.set_shader_parameter("t2", f[2])
 	_neb_mat.set_shader_parameter("ftex", Vector2(SkyBakeS.FIELD_W, SkyBakeS.FIELD_H))
 	_neb_mat.set_shader_parameter("fmb", float(SkyBakeS.FIELD_MB))
-	if painted:
+	if painted and not one:
 		# PAINTED's cloud built as B's, the map's own way (`SectorPainted.bake_puffs`:
 		# its sheets of domed masses laid where the cloud is), kept with the field
 		if f.size() > 3:
@@ -1077,14 +1085,27 @@ func _process(delta: float) -> void:
 		_set_update(SubViewport.UPDATE_ALWAYS)
 	_live_frames += 1
 	if _glow != null:
-		RadiantGlow.glow_mat(_glow).set_shader_parameter("light", (star.position / Vector2(960, 540)) if star != null else Vector2(-1, -1))
-		RadiantGlow.glow_mat(_glow).set_shader_parameter("pulse", RadiantGlow.sun_pulse(star))
-		RadiantGlow.glow_mat(_glow).set_shader_parameter("hole", RadiantGlow.hole_of(star))
+		RadiantGlow.follow(_glow, star, (star.position / Vector2(960, 540)) if star != null else Vector2(-1, -1))
+		if one:
+			_cut_suns()
 	_take_lights()
 	if _fade >= 0.0 and _box != null:
 		_fade = minf(_fade + delta / FADE_IN, 1.0)
 		_box.modulate.a = _fade * _fade * (3.0 - 2.0 * _fade)
 	_step(delta)
+
+
+## ONE: no glow off the suns' discs (`RadiantGlow.cut_suns`), only off the gas and the worlds.
+func _cut_suns() -> void:
+	var cut: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	for i in 2:
+		var sn: Node2D = star if i == 0 else star2
+		if sn == null or not is_instance_valid(sn) or not sn.visible or not (sn is SunViewS):
+			continue
+		var r := float(layout.star_r if i == 0 else layout.star2_r) * star_k_of(-1 if i == 0 else SystemLayout.STAR_B) * _zl(Z_STAR)
+		cut[i] = Vector3(sn.position.x, sn.position.y, r * OneStyle.SUN_CUT)
+	RadiantGlow.cut_suns(_glow, cut[0], cut[1])
+	OneStyle.sun_to(FieldZoom.repaint_of(deep_mat), Vector2(cut[0].x, cut[0].y) / 2.0, cut[0].z / OneStyle.SUN_CUT / 2.0)
 
 
 ## RADIANT's one light (`FieldZoom.one_light`) from the core, off past the star the way the system lies
@@ -1462,7 +1483,7 @@ func _step_worlds(o: Vector2) -> void:
 				# as the map casts them, not from the lit sun.
 				var lu := _toward(p)
 				from.append(v.position + Vector2(lu.x, lu.y * TILT).normalized() * 400.0)
-	if radiant and _neb_mat != null:
+	if (radiant or one) and _neb_mat != null:
 		var rg := PackedFloat32Array()
 		rg.resize(24)
 		var n_cast := bp.size()
@@ -1908,7 +1929,7 @@ func _build_near() -> void:
 
 
 func _light_vec(d: Vector2) -> Vector3:
-	if radiant:
+	if radiant or one:
 		# (by its way only: the near world's `d` is short, so any depth lit it from the front)
 		var u := d.normalized() if d.length() > 0.001 else Vector2(-1.0, -0.6).normalized()
 		return Vector3(u.x, u.y, RADIANT_LIGHT_Z).normalized()
@@ -2111,9 +2132,10 @@ func _hold_storm(pv: WorldView, t_now: float) -> void:
 func _dress(v: Node) -> void:
 	if painted:
 		SectorPaintedS.paint_world(self, v)
-	if radiant:
+	if radiant or one:
 		_set_deep(v, "radiant", true)
 		_set_deep(v, "r_haze", NEAR_HAZE)
+	OneShadow.dress_world(v)
 
 
 # ------------------------------------------------------------ the zoom ladder

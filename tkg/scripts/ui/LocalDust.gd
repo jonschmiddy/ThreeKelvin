@@ -253,7 +253,7 @@ func _h(a: int, b: int) -> float:
 ## The dust of this system, layer by layer, and its colours.
 func _seed_motes() -> void:
 	_motes.clear()
-	_style = {&"painted": 1, &"radiant": 2}.get(sky.style, 0)
+	_style = {&"painted": 1, &"radiant": 2, DisplaySettings.ONE: 1}.get(sky.style, 0)
 	var idx: int = sky.node.index
 	var low := DisplaySettings.graphics_low
 	var wind := 1.0 if _h(idx, 9) < 0.5 else -1.0
