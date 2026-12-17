@@ -381,6 +381,63 @@ it weighs what the dots did, and its light holds about twice as steady (ripple
   line.
 ```
 
+## Round nine
+
+```text
+JON (Dec 16, on round 8's line): "The line is perfect. and I love that it
+doesn't jitter....... but it's too smooth and vector-like. it needs to be
+pixelated like the rest of the scene." The path, the gap at systems, the colour
+and the light stay; only how the line is drawn changes, to game pixels, one
+wide (`title_line_px.gdshader`). Three ideas behind `-- titleline=3|4|5`;
+round 8's 2 is the Before. Each piece's strip carries where each corner is in
+game px, and its number in the colour's alpha; its ends go to the shader.
+  3, SOFT PIXELS: each game pixel of the screen's grid lit by how much a line a
+    game pixel wide covers it (8 x 8 samples), lifted as round 8's (1.8).
+  4, WHOLE PIXELS ON THE SCREEN'S GRID: in each column (row, if steep) the one
+    pixel the line crosses at the column's middle, whole or none: the staircase
+    a pixel artist draws.
+  5, WHOLE PIXELS ON A GRID THAT RIDES WITH THE LINE: 4's staircase, but its
+    grid's corner set by the line itself (a pixel's middle on the middle of its
+    two systems), so the staircase glides with the line, its pixels' edges lit
+    by how much of a screen pixel they cover (4 x 4 samples). It changes only
+    as the line turns, and a pixel hands over to the next row within 0.2 px of
+    the row's edge (`PX_BAND`), its ends fading over as much.
+
+Measured off 240 frames of the middle and long runs at 2x, as round 8's (first
+120 frames for off to pulse), middle / long. POPS: game pixels along a line
+whose light jumps by more than 0.6 of the line's in one frame (the lift undone
+first; clear of the ends, the systems and bright sky), a second for every 100
+game px of line, and the frames with none:
+                 pops       none      off     jerk    ripple       pulse
+  2 (round 8)    0 / 0      all/all   0.06    0.006   3.4 / 8.4%   0.6%
+  3 soft         0 / 0      all/all   0.26    0.010   3.7 / 8.9%   0.8%
+  4 screen grid  134 / 82   none      0.47    0.052   1.8 / 7.1%   1.5%
+  5 riding grid  1.2 / 0    98%/all   0.31    0.112   3.1 / 8.6%   1.6%
+(off, jerk and pulse on the middle run, off and jerk in screen px; the long
+run's off and jerk within 0.03, its pulse about 1% more.)
+  3 does not step and does not jitter: it moves as 2 does, but where the line
+    sits between two rows both are part lit, so it reads as pixels with a soft
+    second row: the least "pixel art" of the three.
+  4 steps: as the galaxy turns, each column's pixel jumps a whole row when the
+    line crosses a row's middle, about a pixel a second for every pixel of line
+    (a 100 px line has 80 to 135 jumps a second). Crisp in a still, a crawling
+    staircase in motion: the jitter round 8 took away.
+  5 does not step: its staircase rides with the line and re-forms only as the
+    line turns, which a title's slow turn almost never does (1.2 pops a second
+    per 100 px). Its pixels glide a fraction of a screen pixel at a time, edges
+    part lit; the whole staircase sits on one fraction, so its place wobbles
+    together by about 0.1 screen px (jerk 0.11 against 2's 0.006), too small
+    to see in the 2x films. Flat lines are one row, crisp; a slant a staircase.
+WHICH: 5, the pixel artist's staircase without 4's crawl. Earlier rounds'
+dots were 2 game px blocks, as the sky's are; these are 1 game px, as asked.
+Pixels 2 game px square would be a small change in the shader (not built).
+COST, long run, 600 frames, two passes each, COST_LOCK held, glide canvas GPU
+a frame: 2 0.099 / 0.099 ms, 3 0.103 / 0.104, 4 0.100 / 0.101, 5 0.108 /
+0.104; wall 2.75 to 2.94 ms a frame in all four. At most a hundredth of a ms
+over 2, about noise. One draw for every line, as round 8's; the shader works
+only inside each piece's strip (a 3 game px band and 2 px ends).
+```
+
 ## Cost
 
 ```text
@@ -430,7 +487,7 @@ is the per-process scratch file, `TestRun.scratch`):
       frame beside each, and `cost` times that canvas too. `skydiag=N` sets
       the sky's tuning switch (`ChartSky.diag`: 16 no sparkles, 32 no plane
       stars), to tell which of the sky's stars hop. `titleline=1|2` films the
-      line; `linegam=G` lifts its part-lit pixels by another G
+      line (3, 4 and 5 in game pixels); `linegam=G` lifts its part-lit pixels by another G
       (`TitleGlide.line_gam`); `dump` writes each piece's line (`ids`) and the
       ship's mark (`here`) too.
       Films and stills step in two frames at true speed first, so the dots know

@@ -22,9 +22,16 @@ var _glide_stars: Array[ChartSky.MeshDraw] = []
 var _uniforms := PackedStringArray()
 ## Whether take 5's passes are made: 0 not yet (the sky builds its own late), 1 made, -1 none to make.
 var _stars_made := 0
-## `-- titleline=1|2`: the line's strips (`title_line`), under the marks, and its width in screen px.
+## `-- titleline=1|2`: the line's strips (`title_line`), under the marks, and its width in screen px;
+## 3, 4 and 5 draw it in game pixels (`title_line_px`).
 var _line: Node2D = null
 var _line_w := 1.0
+## The most pieces the game-pixel line draws (its shader's arrays), and how near a row's edge take 5
+## hands its pixel over to the next row, game px.
+const PX_PIECES := 96
+const PX_BAND := 0.2
+var _px_pieces := PackedVector4Array()
+var _px_anchors := PackedVector4Array()
 ## A part-lit pixel of the line lifted to 1 / this (`title_line`'s `gam`): over the sky under the line
 ## (sRGB 13 to 45) 1.8 holds its light within 8% from on a pixel to between two; unlifted, a 1 px
 ## line's swings by half. (the proof harness films others: `TitleRunShot linegam=<g>`)
@@ -102,7 +109,8 @@ func _build() -> void:
 		if TitleRun.line() > 0 and TitleRun.fix() != 1:
 			_line = Node2D.new()
 			var lm := ShaderMaterial.new()
-			lm.shader = preload("res://shaders/title_line.gdshader")
+			lm.shader = preload("res://shaders/title_line_px.gdshader") if TitleRun.line() >= 3 \
+				else preload("res://shaders/title_line.gdshader")
 			_line.material = lm
 			_line.draw.connect(_draw_line)
 			_vp.add_child(_line)
@@ -111,8 +119,12 @@ func _build() -> void:
 	_soft = [_soft_dot(k), _soft_stamp(_stamps[0], k), _soft_stamp(_stamps[1], k)]
 	if _line != null:
 		_line_w = 1.0 if TitleRun.line() == 1 else float(k)
-		(_line.material as ShaderMaterial).set_shader_parameter("width", _line_w)
-		(_line.material as ShaderMaterial).set_shader_parameter("gam", line_gam)
+		var lm := _line.material as ShaderMaterial
+		lm.set_shader_parameter("width", _line_w)
+		lm.set_shader_parameter("gam", line_gam)
+		lm.set_shader_parameter("look", TitleRun.line())
+		lm.set_shader_parameter("k", float(k))
+		lm.set_shader_parameter("band", PX_BAND)
 	_vp.size = GameShell.BASE * k
 	_back.size = Vector2(_vp.size)
 	if on:
@@ -212,6 +224,9 @@ func _draw_marks() -> void:
 func _draw_line() -> void:
 	if _now.is_empty():
 		return
+	if TitleRun.line() >= 3:
+		_draw_px_line()
+		return
 	var m: Dictionary = _now.m
 	var o: Vector2 = _now.at
 	var k := float(_k)
@@ -237,10 +252,61 @@ func _draw_line() -> void:
 		cols.fill(c)
 		RenderingServer.canvas_item_add_triangle_array(_line.get_canvas_item(), idx, tri.pts, cols, tri.uvs)
 
-## One piece from a to b (screen px), `w` wide, into `tri`'s triangles: across it, a pixel past each
-## side; along it, past each end a pixel, the end's own pixel, then the middle (none under 2 px). Each
+## The line in game pixels (`-- titleline=3|4|5`, `title_line_px`): each piece a strip wide enough for
+## any game pixel it lights, its corners carrying where they are in game px, its piece's number in the
+## colour's alpha; the pieces' ends (and, for 5, each whole line's middle) go to the shader.
+func _draw_px_line() -> void:
+	var m: Dictionary = _now.m
+	var o: Vector2 = _now.at
+	var k := float(_k)
+	var lm := _line.material as ShaderMaterial
+	var c := TitleRun.LINE
+	c.a *= float(_now.a)
+	lm.set_shader_parameter("line_col", c)
+	_px_pieces.resize(PX_PIECES)
+	_px_anchors.resize(PX_PIECES)
+	var tri := {"pts": PackedVector2Array(), "uvs": PackedVector2Array(), "idx": PackedInt32Array()}
+	var cols := PackedColorArray()
+	var sys: PackedVector2Array = m.at
+	var lines: Array = m.lines
+	var ids: PackedInt32Array = m.ids
+	var n := 0
+	for j in lines.size():
+		var sp: PackedVector2Array = lines[j]
+		var p0 := sp[0]
+		var p1 := sp[1]
+		var d := (p1 - p0).normalized()
+		if _at_system(p0, sys):
+			p0 += d * LINE_CLEAR
+		if _at_system(p1, sys):
+			p1 -= d * LINE_CLEAR
+		if (p1 - p0).dot(d) <= 0.0 or n >= PX_PIECES:
+			continue
+		var g0 := o + p0
+		var g1 := o + p1
+		# (5's grid: the line through a pixel's middle at its middle, so a flat line is one row there)
+		var mid := o + (sys[ids[j] - 1] + sys[ids[j]]) * 0.5 - Vector2(0.5, 0.5)
+		_px_pieces[n] = Vector4(g0.x, g0.y, g1.x, g1.y)
+		_px_anchors[n] = Vector4(mid.x, mid.y, 0.0, 0.0)
+		var first := (tri.pts as PackedVector2Array).size()
+		_strip(g0 * k, g1 * k, 3.0 * k, tri, 2.0 * k)
+		var pts: PackedVector2Array = tri.pts
+		var uvs: PackedVector2Array = tri.uvs
+		for v in range(first, pts.size()):
+			uvs[v] = pts[v] / k
+			cols.append(Color(1.0, 1.0, 1.0, n / 255.0))
+		tri.uvs = uvs
+		n += 1
+	lm.set_shader_parameter("pieces", _px_pieces)
+	lm.set_shader_parameter("anchors", _px_anchors)
+	var idx: PackedInt32Array = tri.idx
+	if not idx.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(_line.get_canvas_item(), idx, tri.pts, cols, tri.uvs)
+
+## One piece from a to b (screen px), `w` wide, into `tri`'s triangles: across it, `pad` px past each
+## side; along it, past each end `pad`, the end's own `pad`, then the middle (none under 2 `pad`). Each
 ## corner carries how far it is from the nearer end and from the middle (`title_line`'s UV).
-static func _strip(a: Vector2, b: Vector2, w: float, tri: Dictionary) -> void:
+static func _strip(a: Vector2, b: Vector2, w: float, tri: Dictionary, pad := 1.0) -> void:
 	var ln := a.distance_to(b)
 	if ln <= 0.0:
 		return
@@ -249,9 +315,9 @@ static func _strip(a: Vector2, b: Vector2, w: float, tri: Dictionary) -> void:
 	var idx: PackedInt32Array = tri.idx
 	var u := (b - a) / ln
 	var n := Vector2(-u.y, u.x)
-	var hw := w * 0.5 + 1.0
-	var cuts := PackedFloat32Array([-1.0, ln * 0.5, ln + 1.0]) if ln < 2.0 \
-		else PackedFloat32Array([-1.0, 1.0, ln - 1.0, ln + 1.0])
+	var hw := w * 0.5 + pad
+	var cuts := PackedFloat32Array([-pad, ln * 0.5, ln + pad]) if ln < 2.0 * pad \
+		else PackedFloat32Array([-pad, pad, ln - pad, ln + pad])
 	var first := pts.size()
 	for s in cuts:
 		for t in [-hw, hw]:

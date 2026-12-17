@@ -290,10 +290,15 @@ func _line_take() -> void:
 	TitleGlide._strip(Vector2(0, 0), Vector2(0, 1.5), 1.0, short)
 	var su: PackedVector2Array = short.uvs
 	var short_ok: bool = su.size() == 6 and is_equal_approx(su[2].x, 0.75) and absf(su[0].y) == 1.5
+	# (the game-pixel lines' strips reach further, to hold any pixel they light: `pad`)
+	var wide := {"pts": PackedVector2Array(), "uvs": PackedVector2Array(), "idx": PackedInt32Array()}
+	TitleGlide._strip(Vector2(100, 50), Vector2(130, 50), 6.0, wide, 4.0)
+	var wp: PackedVector2Array = wide.pts
+	short_ok = short_ok and wp.size() == 8 and wp[0] == Vector2(96, 43) and wp[7] == Vector2(134, 57)
 	var sys := PackedVector2Array([Vector2(10, 10)])
 	var trims: bool = TitleGlide._at_system(Vector2(10 + TitleRun.GAP, 10), sys) \
 		and not TitleGlide._at_system(Vector2(10 + TitleRun.GAP + 2.0, 10), sys)
-	h._ok("the line: a piece's strip a pixel past its ends and sides, each corner how far from its nearer end (%s); a piece under 2 px has no middle; only an end at a system stops further short"
+	h._ok("the line: a piece's strip a pixel past its ends and sides (further when asked), each corner how far from its nearer end (%s); a piece under 2 px has no middle; only an end at a system stops further short"
 		% str(ends), long_ok and short_ok and trims)
 
 
