@@ -4,7 +4,7 @@ extends HBoxContainer
 ## HOARD +N, between the hull and HEAT in the top bar on a hull with Hoard: the Block its next fight starts with, never
 ## the scrap (Jon, Dec 16: picked "HOARD +4" of five takes). Why: docs/why/HoardHud.md#hoard-n
 
-## The one in the bar, for the words a spend says (`PerkShow`); null when there is none.
+## The one in the bar (the harness reads it); null when there is none.
 static var live: HoardHud = null
 
 ## One Block ticking off, s, and how long the number flashes as it goes.
@@ -24,14 +24,6 @@ var _pulse := 0.0
 ## Next fight's Block from the scrap aboard, as `Combat._hoard` gives it.
 static func next_block() -> int:
 	return mini(Combat.HOARD_MAX, Run.scrap_total() / Combat.HOARD_PER)
-
-
-## Where a spend's words start, global: under the readout, so they rise to it; INF when it is not up.
-static func words_at() -> Vector2:
-	if live == null or not is_instance_valid(live) or not live.is_visible_in_tree():
-		return Vector2.INF
-	var r := live.get_global_rect()
-	return Vector2(r.get_center().x, r.end.y + HitText.CAP + HitText.RISE + 4.0)
 
 
 ## The hover: how the number is arrived at, for `scrap` in the hold (Jon, Dec 16, wording 2 of three).

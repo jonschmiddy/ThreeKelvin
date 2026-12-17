@@ -193,10 +193,9 @@ func setup(c: Combat = null) -> void:
 	_events.changed.connect(_refresh)
 	_refresh()
 	_attach_station_face()
-	# a Dec 16 mock, off unless `-- perkshow=N`: the hull perks at work, in a fight (the refit view says its own).
-	# Why: docs/why/FeelTakes.md#perk-show
+	# a Dec 16 mock, off unless `-- perkshow=N`: the hull perks at work, in a fight. Why: docs/why/FeelTakes.md#perk-show
 	if FeelTakes.perkshow() > 0 and c != null:
-		PerkShow.attach(self, c, _energy, _player_chips, _view)
+		PerkShow.attach(self, c, _energy)
 	if not fighting():
 		_pay_haul.call_deferred()
 

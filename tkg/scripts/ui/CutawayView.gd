@@ -89,8 +89,6 @@ var _keys: Label
 ## Why: docs/why/CutawayView.md#the-deck
 var _deck_stack: DeckStack
 var _deck_pop: DeckPopup = null
-## A Dec 16 mock (`-- perkshow=1`): the perks named as they act; here, a patch's spend. Why: docs/why/FeelTakes.md#perk-show
-var _perk_show: PerkShow = null
 ## A part's cards fanned and swept into the stack as it is fitted, and out as it comes off (Jon, Dec 16), the
 ## parts aboard when they last played, which it compares, and whether a play is waiting for the frame's end.
 ## Why: docs/why/DeckFly.md#fan-then-sweep
@@ -174,11 +172,6 @@ func _build() -> void:
 
 	_build_left()
 	_build_panel()
-	# a Dec 16 mock, off unless `-- perkshow=1`: a patch's scrap lowering next fight's Hoard, said on the patch
-	# Why: docs/why/FeelTakes.md#perk-show
-	if FeelTakes.perkshow() > 0:
-		_perk_show = PerkShow.new()
-		add_child(_perk_show)
 	Sig.ship_changed.connect(_on_ship_changed)
 	# (and when a pile here changes: a partner took something, an event paid out)
 	Sig.map_changed.connect(_on_ship_changed)
@@ -1709,8 +1702,6 @@ func _on_hull_input(e: InputEvent) -> void:
 	var spot := _spot_at(mb.position)
 	if spot != null:
 		_mounts.accept_event()
-		if _perk_show != null:
-			_perk_show.spent_at = _patches.get_global_transform() * _patches.at(spot)
 		_patches.press(spot)
 		return
 	if on_hull(_ship, mb.position):

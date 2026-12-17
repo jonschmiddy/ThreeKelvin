@@ -14,8 +14,8 @@ It shows the Block the next fight starts with (`Combat._hoard`: 1 per `HOARD_PER
 the scrap, which stays off the HUD (Dec 2, scrap is physical); only a hull with Hoard shows it. HOARD is in the bar's
 label grey, the number in the Block steel (`UITheme.BRACE`, `HitText.colour(&"block")`), held at the width of "+8"
 so HEAT does not move. A spend ticks it down one Block at a time (`TICK_S`), the number flashing as each goes; at 0
-it stays, faint (`DIM_A`). With `-- perkshow=1` (a mock still waiting on Jon), a spend's "-N BLOCK NEXT FIGHT"
-starts under it and rises to it (`words_at`), in a fight and in the refit view.
+it stays, faint (`DIM_A`). Nothing else says Hoard: the perk mock's words for a spend ("-N BLOCK NEXT FIGHT") and
+for a fight's opening ("+N BLOCK FROM SCRAP") were cut once this was in (Jon, Dec 16: "unnecessary").
 
 It costs 58 px of the bar (word, number, the rule before it and the gaps). Measured Dec 16 with 9999 credits, a full
 tank and 8 Block (`HoardHudShot what=fit`), it fits solo at any heat without the dev tabs and in a party up to 3

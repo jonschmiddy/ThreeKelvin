@@ -1,1 +1,1 @@
-- **Added** — A mock switch for Jon's Dec 16 picks, off by default: `-- perkshow=1` says Hold Fire, Meltdown and Hoard at work in a fight, what a scrap spend does to the next Hoard, and scrap the hold turned away.
+- **Added** — A mock switch for Jon's Dec 16 picks, off by default: `-- perkshow=1` says Hold Fire and Meltdown at work in a fight, and scrap the hold turned away.

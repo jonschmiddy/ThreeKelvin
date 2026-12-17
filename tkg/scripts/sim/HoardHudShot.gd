@@ -2,7 +2,7 @@ extends Node
 
 ## HOARD +N in the real top bar on an Orvaken medium in LOCAL, at the game's own 1920x1080 window: `what=bar` at 0, 4
 ## and 8 Block, `what=fit` the row with long values, `what=stills` both, `what=film` two patches ticking it down in
-## the refit view, `what=hover` its tag as it draws. Why: docs/why/HoardHud.md#hoard-n
+## the refit view, `what=hover` its tag as it draws, `what=fight` a fight opening on it. Why: docs/why/HoardHud.md#hoard-n
 
 var _out := ""
 var _h := Harness.new()
@@ -48,6 +48,8 @@ func _run() -> void:
 			await _film()
 		"hover":
 			await _hover()
+		"fight":
+			await _fight()
 	_h.verdict("hoardhudshot")
 	print("hoardhud: quit at frame %d" % Engine.get_frames_drawn())
 	tree.quit(_h.code())
@@ -169,8 +171,6 @@ func _film() -> void:
 		if holes.is_empty():
 			print("hoardhud: no hole to patch")
 			break
-		if cut._perk_show != null:
-			cut._perk_show.spent_at = cut._patches.get_global_transform() * cut._patches.at(holes[0])
 		cut._patches.press(holes[0])
 		print("hoardhud: patch %d at frame %d, scrap %d, next fight %d" % [i + 1, Engine.get_frames_drawn(),
 			Run.scrap_total(), HoardHud.next_block()])
@@ -181,6 +181,26 @@ func _film() -> void:
 			await _shoot("film_mid")
 		await _frames(40)
 	await _frames(30)
+
+
+## A fight opening with 23 scrap aboard: its Block arrives as 4, and no pop says it.
+func _fight() -> void:
+	_scrap(23)
+	await _frames(20)
+	Router.start_combat(DB.enemies[&"cutter"], [], true, false)
+	# every pop said as it opens, with or without `-- perkshow=1`: none of them names Block
+	var said: Array[String] = []
+	for i in int(Harness.arg("wait", "150")):
+		await _frames(1)
+		for fx: CombatFx in get_tree().root.find_children("*", "CombatFx", true, false):
+			for p: CombatFx.Pop in fx._pops:
+				if not p.text in said:
+					said.append(p.text)
+	var cb := Router.combat
+	_h._ok("the fight opens on Hoard's 4 Block (block %d)" % (cb.block if cb != null else -1),
+		cb != null and cb.turn == 1 and cb.block == 4)
+	_h._ok("no words for the Block (said: %s)" % [said], said.all(func(t: String) -> bool: return not "BLOCK" in t))
+	await _shoot("fight_open")
 
 
 ## The hover as it draws, the pointer moved onto the readout at 0, 23 and 47 scrap: in LOCAL, then in

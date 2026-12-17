@@ -4,20 +4,20 @@ The reasoning behind `tkg/scripts/ui/FeelTakes.gd` and `tkg/scripts/sim/FeelTake
 
 Jon said yes on Dec 16 to two pieces of player feedback, "mock first": the new cards going into the deck
 when you fit a part in the refit view, and the three hull perks (Hold Fire, Meltdown, Hoard) shown at work
-in a fight. Each had three takes that differ in idea, behind `-- deckfly=1|2|3` and `-- perkshow=1|2|3`.
+in a fight (Hoard's words were cut later; HOARD +N in the top bar shows it). Each had three takes that differ in idea, behind `-- deckfly=1|2|3` and `-- perkshow=1|2|3`.
 Jon picked the deck's take 2 and it was built for real on main (`DeckFly`, docs/why/DeckFly.md), so the
 `deckfly` switch and its takes are gone; `-- perkshow=1` is left. With it off (0 or absent) nothing new is
 built or drawn, so the game is today's.
 
 ## The harness
 
-`-- sheet=FeelTakesShot what=fight|patch out=<dir> [perkshow=N] [perk=holdfire|meltdown|hoard|spend|overflow]
-[seed=N] [mid=F] [film=F] [tag=T]`, windowed through `render.sh`, `--fixed-fps 30`. (Its `what=fit`, the deck
-takes, went with the `deckfly` switch; `sheet=DeckFlyFilm` films the deck as built.) `what=fight` starts a fight for the perk's manufacturer (two Cutters for Meltdown; 30 scrap
-aboard for Hoard and a spend; a full hold for a Cut) and plays the moment: END TURN with no attack (Hold Fire), a
-hot card over the line and END TURN (Meltdown), the fight opening (Hoard), Cash Out, a Cut and the win after it.
-`what=patch` patches an Orvaken hull in the refit view. Round 2 films the whole run with `--write-movie` (its
-sound with it); the harness prints `clip <what> start|end <frame>` so each piece can be cut out.
+`-- sheet=FeelTakesShot what=fight out=<dir> [perkshow=N] [perk=holdfire|meltdown|overflow] [seed=N] [mid=F]
+[film=F] [tag=T]`, windowed through `render.sh`, `--fixed-fps 30`. (Its `what=fit`, the deck takes, went with the
+`deckfly` switch; `sheet=DeckFlyFilm` films the deck as built. Its `what=patch` and `perk=hoard|spend` went with
+Hoard's words.) `what=fight` starts a fight for the perk's manufacturer (two Cutters for Meltdown; a full hold for
+a Cut) and plays the moment: END TURN with no attack (Hold Fire), a hot card over the line and END TURN (Meltdown),
+a Cut and the win after it. Round 2 films the whole run with `--write-movie` (its sound with it); the harness
+prints `clip <what> start|end <frame>` so each piece can be cut out.
 
 ## Perk show
 
@@ -31,23 +31,16 @@ is that one take, `-- perkshow=1`; absent or 0 is today's game.
   gain colour rises off the energy box.
 - Meltdown: "MELTDOWN" over your ship as the wall leaves it (`MeltdownFx.began`), stacked over the burn's own
   "-N OVERHEAT" by the screen's pop stacking (`SectorScreen.perk_pop`); the hits already show on each enemy.
-- Hoard: "+8 BLOCK FROM SCRAP" (its real number) beside your Block chip as the fight opens, once the chip has
-  stood still a few frames (said while the screen slid in, it landed on the hand's band; above the chip it covered
-  your hull bar and name).
-- A spend that lowers next fight's Hoard (1 Block per 5 scrap aboard, up to 8): "-2 BLOCK NEXT FIGHT" (the Block it
-  costs) where the scrap went: over your ship in a fight (Cash Out), on the patch in the refit view. A spend that
-  leaves the Hoard where it was says nothing, as the perk did not change.
 
-Round 3 (Dec 16): Jon kept Hold Fire, Meltdown and the full hold, but "I don't understand the hoard": "+8 BLOCK
-HOARD" and "NEXT HOARD 8 TO 6" named the perk and left the player to know what it does. The words now say what
-happens, Block from scrap and Block lost next fight, without the perk's name. Both are in the Block colour: the
-scrap colour on the patch was rust on Orvaken's rusty hull, the weakest of the round 2 films. Nothing is said at
-the Exchange.
 - A Cut into a full hold: "3 SCRAP LEFT OUTSIDE" (the real number) in place of "+3 SCRAP" over "HOLD FULL"; if part
   of it fit, "+N SCRAP" for that part first (`SectorScreen._pop_split`).
 
 The energy box sits in the hand's band, under the fight's own pop layer, so `PerkShow` carries a `CombatFx` of its
 own over the whole screen for the energy box and the Block chip; what is said over your ship goes on the screen's
-own layer, so it stacks with the game's pops there. The sector screen attaches one only in a fight: one on the map
-behind an open refit view said a patch's spend a second time, over the ship behind it. Selling scrap totes at the Exchange spends too; the overlay is
-not attached on the station screens, so it says nothing there yet.
+own layer, so it stacks with the game's pops there. The sector screen attaches one only in a fight.
+
+Hoard is not said. Round 2 said "+8 BLOCK FROM SCRAP" beside the Block chip as a fight opened and "-2 BLOCK NEXT
+FIGHT" where a spend's scrap went; round 3 (Jon: "I don't understand the hoard") put both in plain words. Then
+HOARD +N went into the top bar (`docs/why/HoardHud.md`), and Jon cut both: "The +x block next fight popup is
+unnecessary" and "cut the +8 BLOCK FROM SCRAP pop". The readout ticking down is a spend's feedback, and the Block
+the fight opens with is the fight's.

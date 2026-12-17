@@ -1,7 +1,7 @@
 extends Node
 
-## The perk mock photographed in the real screens (Jon, Dec 16: "mock first"): the three hull perks in a fight
-## and a patch's spend in the refit view (`-- perkshow=N`).
+## The perk mock photographed in the real screens (Jon, Dec 16: "mock first"): Hold Fire, Meltdown and a Cut into a
+## full hold in a fight (`-- perkshow=N`).
 ## Why: docs/why/FeelTakes.md#the-harness
 
 var _out := ""
@@ -28,8 +28,6 @@ func _run() -> void:
 	match Harness.arg("what", "fight"):
 		"fight":
 			await _fight()
-		"patch":
-			await _patch()
 	print("feeltakes: quit at frame %d" % Engine.get_frames_drawn())
 	tree.quit()
 
@@ -59,18 +57,15 @@ func _still(name: String) -> void:
 
 # ------------------------------------------------------------------ the fight
 
-## One perk at work in a fight, `perk=holdfire|meltdown|hoard|spend|overflow`, filmed (round 2: the whole run is the
-## movie; `clip` lines give each piece's frames): END TURN with no attack and the next turn's Hold Fire, a hot card
-## over the line and END TURN's Meltdown, the fight opening on Hoard, Cash Out (a spend), a Cut into a full hold and
-## the win after it (overflow, then LOCAL with the scrap left outside).
+## One perk at work in a fight, `perk=holdfire|meltdown|overflow`, filmed (round 2: the whole run is the movie;
+## `clip` lines give each piece's frames): END TURN with no attack and the next turn's Hold Fire, a hot card over the
+## line and END TURN's Meltdown, a Cut into a full hold and the win after it (then LOCAL with the scrap left outside).
 func _fight() -> void:
 	var perk := Harness.arg("perk", "holdfire")
 	var mk: StringName = {"holdfire": &"graevor", "meltdown": &"pyrath"}.get(perk, &"orvaken")
 	Rng.forced = Harness.seed_arg(4242)
 	Run.start_new_run(mk, int(HullData.Weight.MEDIUM))
 	Run.hand_size_override = 5
-	if mk == &"orvaken" and perk != "overflow":
-		Run.store_scrap(int(Harness.arg("scrap", "30")))
 	if perk == "overflow":
 		var free := Run.cargo_slots() - Run.cargo_used()
 		Run.store_scrap(Run.scrap_room() + free * ScrapPile.SMALL_CAP)
@@ -87,8 +82,6 @@ func _fight() -> void:
 		extras.append(DB.enemies[&"cutter"])
 	Router.show_local()
 	await _frames(45)
-	if perk == "hoard":
-		_mark("hoard", true)
 	Router.start_combat(DB.enemies[&"cutter"], extras, true, false)
 	await _frames(int(Harness.arg("wait", "150")))
 	var cb := Router.combat
@@ -96,18 +89,12 @@ func _fight() -> void:
 		print("feeltakes: no fight")
 		return
 	_say(cb, perk)
-	if perk == "hoard":
-		_still("hoard_%s" % Harness.arg("tag", "today"))
-		_mark("hoard", false)
-		return
 	if perk == "meltdown":
 		# heat one under the line; a hot card takes it over, then END TURN burns
 		Run.heat = Run.heat_cap() - 1
 		Sig.resources_changed.emit()
 		Sig.player_combat_state_changed.emit()
 		await _frames(20)
-	if perk == "spend":
-		_to_hand(cb, &"seal", "Cash Out")
 	var sc := Router.current as SectorScreen
 	_mark(perk, true)
 	await _frames(15)
@@ -116,8 +103,6 @@ func _fight() -> void:
 			_play(cb, func(c: CardData) -> bool: return c.cut)
 		"meltdown":
 			_play(cb, func(c: CardData) -> bool: return c.heat > 0)
-		"spend":
-			_play(cb, func(c: CardData) -> bool: return c.name == "Cash Out")
 	if perk in ["holdfire", "meltdown"]:
 		await _frames(25)
 		sc._on_end_turn()
@@ -141,14 +126,6 @@ func _say(cb: Combat, perk: String) -> void:
 	print("feeltakes: %s turn %d energy %d attacks %d block %d heat %d/%d burn %d scrap %d overflow %d" % [perk,
 		cb.turn, cb.energy, cb.attacks_this_turn, cb.block, Run.heat, Run.heat_cap(), cb.end_turn_burn(),
 		Run.scrap_total(), cb.overflow])
-
-
-## A card of part `mid` named `nm` put in the hand (the harness's, not a draw).
-func _to_hand(cb: Combat, mid: StringName, nm: String) -> void:
-	for c in (DB.modules[mid] as ModuleData).resolved_cards():
-		if c.name == nm:
-			cb.hand.append(c)
-	Sig.hand_changed.emit()
 
 
 ## The first playable card in the hand that `want` takes, played at the first enemy.
@@ -175,40 +152,3 @@ func _win(cb: Combat) -> void:
 	await _frames(int(Harness.arg("after", "240")))
 	_still("overflow_%s_local" % Harness.arg("tag", "today"))
 	_mark("overflow_after", false)
-
-
-# ------------------------------------------------------------------ a patch in the refit view
-
-## An Orvaken hull holed, the refit view open, one patch: its scrap lowers next fight's Hoard.
-func _patch() -> void:
-	Rng.forced = Harness.seed_arg(4242)
-	Run.start_new_run(&"orvaken", int(HullData.Weight.MEDIUM))
-	Run.hp = int(ceil(Run.max_hp() * 0.5))
-	Run.store_scrap(int(Harness.arg("scrap", "30")))
-	for n: MapGen.MapNode in Run.map:
-		if n.type == MapGen.NodeType.SYSTEM and not n.cleared:
-			Run.at = n.index
-			n.visited = true
-			SectorScreen._approached_at = n.index
-			break
-	Router.show_local()
-	await _frames(60)
-	var sc := Router.current as SectorScreen
-	var cut := sc.open_cutaway() if sc != null else null
-	if cut == null:
-		print("feeltakes: the cutaway would not open")
-		return
-	await _frames(40)
-	var holes := Run.open_spots()
-	print("feeltakes: %d holes, scrap %d" % [holes.size(), Run.scrap_total()])
-	_mark("patch", true)
-	await _frames(20)
-	if not holes.is_empty():
-		if cut._perk_show != null:
-			cut._perk_show.spent_at = cut._patches.get_global_transform() * cut._patches.at(holes[0])
-		cut._patches.press(holes[0])
-	await _frames(int(Harness.arg("mid", "12")))
-	_still("patch_%s_mid" % Harness.arg("tag", "today"))
-	print("feeltakes: patched, scrap %d" % Run.scrap_total())
-	await _frames(70)
-	_mark("patch", false)
