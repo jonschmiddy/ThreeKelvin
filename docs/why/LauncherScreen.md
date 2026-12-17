@@ -341,7 +341,9 @@ two straight edges for the rotation to drag across the view.
 Above `static var _sky_kind: int = -1`:
 
 ```text
-A galaxy for the title screen, rolled once per process and kept.
+A galaxy for the title screen, rolled once per process and kept: a spiral a
+first run can fly (Jon, Dec 14; it was any kind of galaxy before). A live saved
+run shows its own galaxy instead (`TitleRun`, docs/why/TitleRun.md).
 
 Written into Run, which is legitimate rather than a shortcut: RunState seeds
 Run.galaxy at _ready specifically so screens can draw before a run exists, and

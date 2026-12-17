@@ -351,6 +351,14 @@ static func warm_place(root: Node, low: bool) -> void:
 	root.get_tree().create_timer(1.0).timeout.connect(vp.queue_free)
 
 
+## The sparkles' pass (its material and quads) and the picture's first block's corner (this node's
+## px): for a pass that draws the same stars again (`TitleGlide`). Null and zero until built.
+func sparkles() -> MeshDraw:
+	return _stars
+
+func blocks_origin() -> Vector2:
+	return _vp_origin
+
 ## All viewports the sky draws in, any style; the composite last. Empty until built.
 func sky_viewports() -> Array[SubViewport]:
 	var out: Array[SubViewport] = []
