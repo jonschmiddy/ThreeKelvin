@@ -1,7 +1,7 @@
-// THE TITLE'S GLIDE (`TitleGlide`, `-- titlefix=5`): the sparkles drawn again over the game's frame,
+// THE TITLE'S GLIDE (`TitleGlide`): the sparkles drawn again over the game's frame,
 // in the screen-size canvas: 1 each star's own blocks covered with the sky round them, 2 each star
 // where it truly sits in its block, its edges lit by how much of a screen pixel they cover. Its
-// colours are the frame's own. 0: the sparkles' own pass. Why: docs/why/TitleRun.md#round-seven
+// colours are the frame's own. 0: the sparkles' own pass. Why: docs/why/TitleRun.md#the-glide
 uniform int glide = 0;
 uniform sampler2D glide_frame : filter_nearest;   // the game's frame
 uniform vec2 glide_org = vec2(0.0);               // the sky's first block's corner in it, px

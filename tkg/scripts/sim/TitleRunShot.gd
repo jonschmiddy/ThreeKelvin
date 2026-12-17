@@ -16,23 +16,17 @@ func _ready() -> void:
 		var i := s.find("=")
 		_args[s.substr(0, i) if i > 0 else s] = s.substr(i + 1) if i > 0 else ""
 	get_viewport().gui_disable_input = true
-	if _args.has("cross"):
-		TitleRun.cross = float(_args.cross) / 30.0
 	# (`skydiag=N`: the sky's tuning switch, `ChartSky.diag`: 16 no sparkles, 32 no plane stars)
 	if _args.has("skydiag"):
 		ChartSky.diag = int(_args.skydiag)
-	# (`linegam=G`: the line's part-lit pixels lifted to 1 / G, `TitleGlide.line_gam`)
-	if _args.has("linegam"):
-		TitleGlide.line_gam = float(_args.linegam)
 	_run.call_deferred()
 
 
 func _run() -> void:
 	await _frames(5)
-	# (the glide differs only at the screen's own pixels: a 1920x1080 window, the shell at 2x)
-	if TitleRun.fix() > 0:
-		DisplayServer.window_set_size(GameShell.BASE * 2)
-		await _frames(30)
+	# (the title's marks are drawn at the screen's own pixels: a 1920x1080 window, the shell at 2x)
+	DisplayServer.window_set_size(GameShell.BASE * 2)
+	await _frames(30)
 	if _args.has("make"):
 		_make(String(_args.make))
 	else:
@@ -123,21 +117,22 @@ func _one(save: String, out: String, roll := -1) -> void:
 		GalaxyGen.type_name(Run.galaxy_kind), Run.galaxy_seed, save.get_file(),
 		TitleRun.path.size(), ls._sky.pan, ls._sky.zoom, waited, GameShell.instance.get_viewport_rect().size])
 	_marks = ls._run_marks
+	# (`settings`: the settings open over the title, where the glide gives way to the title's own canvas)
+	if _args.has("settings"):
+		ls._open_settings()
+		await _frames(30)
 	if _args.has("cost"):
 		await _cost(ls)
 		return
 	if _args.has("stills"):
 		for k in [0.0, 100.0, 200.0]:
-			MapChart.clock_override = t0 + k - 2.0 / 30.0
+			MapChart.clock_override = t0 + k
 			await _frames(4)
-			# (two frames stepped in at true speed, so the line's dots know their speed)
-			for f in [-1, 0]:
-				MapChart.clock_override = t0 + k + f / 30.0
-				await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
 			_grab().save_png(out.path_join("still_t%03d.png" % int(k)))
 		return
 	var n := int(float(_args.get("secs", "8")) * 30.0)
-	# (two frames before the first, so the line's dots know their speed on it)
+	# (two frames before the first, as the films of every round were made)
 	for f in range(-2, 0):
 		MapChart.clock_override = t0 + f / 30.0
 		await RenderingServer.frame_post_draw
@@ -145,7 +140,7 @@ func _one(save: String, out: String, roll := -1) -> void:
 		MapChart.clock_override = t0 + f / 30.0
 		await RenderingServer.frame_post_draw
 		_grab().save_png(out.path_join("f%04d.png" % f))
-		# (`views`: the game's own frame too, where the shell shows another: the glide)
+		# (`views`: the game's own frame too, under the glide's)
 		if _args.has("views"):
 			GameShell.instance.view.get_texture().get_image().save_png(out.path_join("v%04d.png" % f))
 		if _args.has("dump") and ls._run_marks != null:
@@ -159,9 +154,8 @@ func _one(save: String, out: String, roll := -1) -> void:
 
 
 ## `dump`: what the marks are this frame, for the proof's measures: each line's pieces and its place in
-## the path (`ids`), the systems' and the ship's dots (`here`), the line's dots as drawn (`TitleRun.drawn`:
-## x, y, weight, id), where the sky has each
-## system now (`sys`), the canvas's offset and where the marks' control sits in the frame, all in px.
+## the path (`ids`), the systems' and the ship's dots (`here`), where the sky has each system now (`sys`),
+## the marks' own canvas's offset and where the marks' control sits in the frame, all in px.
 func _marks_row(tr: TitleRun) -> Dictionary[String, Variant]:
 	var m := tr.drawn()
 	var ln := []
@@ -170,17 +164,14 @@ func _marks_row(tr: TitleRun) -> Dictionary[String, Variant]:
 	var st := []
 	for q: Vector2 in m.stars:
 		st.append([q.x, q.y])
-	var dd := []
-	for q: Vector4 in m.dots:
-		dd.append([q.x, q.y, q.z, q.w])
-	# (every system where the sky has it this frame, and the ship last: held or not, take 2's marks)
+	# (every system where the sky has it this frame, and the ship last)
 	var at := []
-	for q: Vector2 in tr.marks(tr.keep_out()).at:
+	for q: Vector2 in m.at:
 		at.append([q.x, q.y])
 	var hp := []
 	for q: Vector2 in m.here:
 		hp.append([q.x, q.y])
-	var row: Dictionary[String, Variant] = {"lines": ln, "ids": Array(m.ids), "stars": st, "here": hp, "dots": dd,
+	var row: Dictionary[String, Variant] = {"lines": ln, "ids": Array(m.ids), "stars": st, "here": hp,
 		"vo": [tr._vo.x, tr._vo.y], "sys": at, "at": [tr.global_position.x, tr.global_position.y]}
 	return row
 
@@ -211,7 +202,7 @@ func _cost(ls: LauncherScreen) -> void:
 	Engine.max_fps = 0
 	var rid := GameShell.instance.view.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(rid, true)
-	# (the glide's canvas too, `titlefix=`: the game's frame again, the marks, take 5's sparkles)
+	# (the glide's canvas too: the game's frame again, the sky's sparkles, the marks)
 	var gv := ls._run_marks.glide_view() if ls._run_marks != null else null
 	if gv != null:
 		RenderingServer.viewport_set_measure_render_time(gv.get_viewport_rid(), true)
