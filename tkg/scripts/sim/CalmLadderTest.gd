@@ -1060,8 +1060,9 @@ func _field_wheel() -> void:
 	var f: NavField = Router.field
 	if not _ok("wheel: the field is there", f != null and is_instance_valid(f)):
 		return
-	# (each layer's share of the pan there: `field_zoom`'s stars, band, clouds, haze, galaxies)
-	var shares := {ZoomLadder.MAP: [0.01, 0.03, 0.04, 0.06, 0.08, 0.12, 0.2], ZoomLadder.CHART: [0.02, 0.1, 0.12, 0.25, 0.3, 0.45, 0.75]}
+	# (each layer's share of the pan there: `field_zoom`'s stars, band, clouds, haze, galaxies, and ONE's
+	# three depths of galaxies, `one_gal`'s OG_B and OG_BC)
+	var shares := {ZoomLadder.MAP: [0.01, 0.012, 0.015, 0.03, 0.04, 0.06, 0.08, 0.12, 0.2], ZoomLadder.CHART: [0.02, 0.05, 0.09, 0.1, 0.12, 0.25, 0.3, 0.45, 0.75]}
 	for r: int in [ZoomLadder.CHART, ZoomLadder.MAP]:
 		await _at(r)
 		await Harness.frames(_tree, 20)

@@ -107,3 +107,11 @@ the field by at least 0.6 of what the picture's first lines do (0.43 with the
 12 px fade into its near-black field, the black strip; 0.86 at 4 px). Not
 in the other styles: they keep a 24 px fade there, into a navy field.
 ```
+
+## Arrival
+
+LOCAL -> the map, read every frame from the map's first: the field's one light (`sky_repaint`'s
+`core_at`, RADIANT and ONE) where the map's first frame drew it must be where it rests (within 2 px), and
+in a cloud the map's cloud must never show before its field is baked. Both were wrong until Dec 14 (the
+one-sweep's F3 and G1): the light was the pass's default for about four frames and then snapped, and
+the unbaked cloud read white. `docs/why/NavField.md#first-light`, `docs/why/SystemView.md#cloud-waits-for-its-field`.

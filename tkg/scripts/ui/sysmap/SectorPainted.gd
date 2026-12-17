@@ -278,13 +278,18 @@ static func paint_mat(T: Dictionary, state: Texture2D) -> ShaderMaterial:
 
 
 ## What the tables read of a sky (`sky_key`, the halo's star), for a system with no `LocalSky` up:
-## its layout, its kind, and its cloud as `LocalSky._build` picks it (`_neb_mat` set if it has one).
+## its layout, its kind, and its cloud as `LocalSky._build` picks it (`_neb_mat`, the cloud's
+## material for `paint_cloud` to fill, null in a clear sky).
 static func sky_of(n: MapGen.MapNode) -> Dictionary[String, Variant]:
 	var lay := SystemLayout.of(n)
 	var kind: String = LocalSky.KIND_NAMES[lay.star]
 	var look := SkyBakeS.look_for(n, kind)
+	var neb: ShaderMaterial = null
+	if look.has("neb"):
+		neb = ShaderMaterial.new()
+		neb.shader = LocalSky.NEB_SKY
 	var v: Dictionary[String, Variant] = {"node": n, "layout": lay, "kind": kind, "_sky_look": look,
-		"_neb_mat": look if look.has("neb") else null}
+		"_neb_mat": neb}
 	return v
 
 
@@ -348,6 +353,7 @@ static func paint_world(v, node: Node) -> void:
 	_deep(node, "p_amb", lk[0])
 	_deep(node, "p_out", lk[1])
 	_deep(node, "p_bounce", lk[2])
+	OneStyle.dress_world(v, node)
 
 
 static func _deep(n: Node, key: String, value: Variant) -> void:
@@ -487,8 +493,8 @@ const PUFFS_SH := preload("res://shaders/sector_b_puffs.gdshader")
 
 
 ## B's form baked once a system: three gas sheets laid
-## where SIMPLIFIED's cloud is, for the cloud to paint from.
-static func bake_puffs(v, field: Texture2D) -> void:
+## where SIMPLIFIED's cloud is, for the cloud to paint from. Baked under `host`, else under `v`.
+static func bake_puffs(v, field: Texture2D, host: Node = null) -> void:
 	var m: ShaderMaterial = v._neb_mat
 	# (not a dark cloud: B has none, and built of sheets it lost its lit amber rims)
 	if m == null or not (sky_key(v) in [&"emission", &"reflection", &"core"]):
@@ -513,7 +519,8 @@ static func bake_puffs(v, field: Texture2D) -> void:
 	bm.set_shader_parameter("thr", {&"emission": Vector3(0.16, 0.36, 0.62), &"reflection": Vector3(0.16, 0.40, 0.64), &"core": Vector3(0.03, 0.22, 0.50), &"dark": Vector3(0.20, 0.45, 0.68)}.get(sky_key(v), Vector3(0.16, 0.40, 0.64)))
 	rect.material = bm
 	vp.add_child(rect)
-	v.add_child(vp)
+	var under: Node = host if host != null else v
+	under.add_child(vp)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	# The screen may have been freed while the bake waited, and its viewport with it.

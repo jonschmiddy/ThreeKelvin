@@ -25,7 +25,7 @@ const MEM_MARGIN := 16
 var _mem_win := Rect2i()
 ## what the memory's pass must see each frame as the world on screen sees it
 ## (the light, the clock, the zoom; the rest is copied once, `_mem_setup`)
-const MEM_LIVE := ["time", "light", "k_light", "lift", "flare", "moon_sh", "n_moon_sh", "r", "ctr_off", "rich", "cell", "unlit"]
+const MEM_LIVE := ["time", "light", "k_light", "lift", "flare", "moon_sh", "n_moon_sh", "r", "ctr_off", "rich", "cell", "unlit", "ecl_zoom_k"]
 ## A ring's dust by world, and the default.
 const RING_BANDED := Color("#d8b88a")
 const RING_ICEGIANT := Color("#a8d8e4")
@@ -170,6 +170,7 @@ func set_world(world: StringName, seed: int, r: float, spec_override: Dictionary
 	_ring_front.queue_redraw()
 	_set_rich()
 	_set_rings()
+	_half_set()
 	_mem_setup()
 
 
@@ -209,6 +210,18 @@ func _set_rings() -> void:
 		m.set_shader_parameter("r", r)
 		m.set_shader_parameter("half_w", hw)
 		m.set_shader_parameter("half_h", hh)
+		m.set_shader_parameter("half_px", half_px)
+		m.set_shader_parameter("half_ph", half_ph(c.position))
+
+
+func _glide_mats() -> Array[ShaderMaterial]:
+	return [_mat, _band_back.material as ShaderMaterial, _band_front.material as ShaderMaterial]
+
+
+func _half_set() -> void:
+	_mat.set_shader_parameter("half_px", half_px)
+	_mat.set_shader_parameter("half_ph", half_ph(_disc.position))
+	_set_rings()
 
 
 ## Smooth zoom (Jon): the surface stays on the block grid, only edge and features move.
@@ -238,7 +251,7 @@ func step(t: float, light: Vector3, k_light: float = 1.0, star_at: Vector2 = Vec
 	_mat.set_shader_parameter("time", t)
 	_mat.set_shader_parameter("light", _light)
 	_mat.set_shader_parameter("k_light", k_light)
-	_mat.set_shader_parameter("centre", position)
+	_mat.set_shader_parameter("centre", position + glide_f)
 	_mat.set_shader_parameter("star_at", star_at)
 	_mat.set_shader_parameter("star_r", star_r)
 	var lt := Worlds.lightning(spec, _light, t)
@@ -260,7 +273,7 @@ func step(t: float, light: Vector3, k_light: float = 1.0, star_at: Vector2 = Vec
 				var m := c.material as ShaderMaterial
 				m.set_shader_parameter("light", _light)
 				m.set_shader_parameter("k_light", k_light)
-				m.set_shader_parameter("centre", position)
+				m.set_shader_parameter("centre", position + glide_f)
 				m.set_shader_parameter("star_at", star_at)
 				m.set_shader_parameter("star_r", star_r)
 		else:

@@ -52,6 +52,21 @@ static func summary() -> Dictionary:
 		system = str(d.get("system", "")),
 	}
 
+## The save as read, NOT consumed: empty with none or a damaged one. The title
+## reads the run's galaxy and trail off it (`TitleRun`).
+static func peek() -> Dictionary[String, Variant]:
+	var d := _read()
+	var out: Dictionary[String, Variant] = {}
+	if not d.is_empty() and not Shape.damaged(d):
+		out.assign(d)
+	return out
+
+## A saved galaxy's params as a load rebuilds them (`_galaxy_from`), for a reader of `peek`.
+static func galaxy_of(kind: int, saved: Variant) -> Dictionary[StringName, Variant]:
+	var out: Dictionary[StringName, Variant] = {}
+	out.assign(_galaxy_from(kind, saved))
+	return out
+
 # ---------------------------------------------------------------------- write
 
 ## Unconditional and cheap. The map guard is doubled here as this is the one writer.
@@ -235,7 +250,12 @@ static func _read() -> Dictionary:
 		return {}
 	var raw := f.get_as_text()
 	f.close()
-	var parsed: Variant = JSON.parse_string(raw)
+	# (an instance's parse, as `parse_string` logs an engine error for a file the title reads)
+	var json := JSON.new()
+	if json.parse(raw) != OK:
+		Router.crumb("[save] refused whole, not JSON: %s" % json.get_error_message())
+		return {}
+	var parsed: Variant = json.data
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return {}
 	var d: Dictionary = parsed

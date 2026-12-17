@@ -28,6 +28,8 @@ var _night: MultiMeshInstance2D = null
 var _night_mat: ShaderMaterial = null
 var _night_for: Object = null
 var _traffic: _Traffic = null
+## the life round the world you orbit (Jon's Dec 14 picks), built where any of it stands
+var _orbit: LocalLifeOrbit = null
 ## per moon: {i (its entry in the sky's near things), a, incl, roll, period,
 ## phase, held, r, rest (its old still place, rel. the world's middle)}
 var moons: Array = []
@@ -39,7 +41,7 @@ var _plan_made := false
 
 func _init(s: LocalSky) -> void:
 	sky = s
-	style = {&"painted": 1, &"radiant": 2}.get(s.style, 0)
+	style = {&"painted": 1, &"radiant": 2, DisplaySettings.ONE: 1}.get(s.style, 0)
 
 
 func step(delta: float) -> void:
@@ -61,6 +63,15 @@ func sync() -> void:
 	_step_air()
 	_step_night()
 	_step_traffic()
+	if not LocalLifeOrbit.off:
+		if _orbit == null:
+			_orbit = LocalLifeOrbit.new(self)
+		_orbit.step()
+
+
+## The life round the world you orbit, or null where none is built.
+func orbit() -> LocalLifeOrbit:
+	return _orbit
 
 
 # ------------------------------------------------------------------ quiet
@@ -157,6 +168,9 @@ func _world() -> Dictionary:
 ## A moon's place on its orbit at `phase` (radians): its offset from the
 ## world's middle (this sky's px, y down) and its depth (+ toward you).
 static func orbit_at(m: Dictionary, phase: float) -> Array:
+	if m.has("p0"):
+		var P := LocalEclipse.at(m, phase)
+		return [Vector2(P.x, P.y), P.z]
 	var ox := -cos(phase) * float(m.a)
 	var oz := sin(phase) * float(m.a)
 	var p := Vector2(ox, oz * sin(float(m.incl))).rotated(float(m.roll))
@@ -198,6 +212,15 @@ func _choose() -> void:
 		var hk := LocalSky.SkyBakeS.hash2(int(mm.seed), 71)
 		var base := {"r": float(mm.r), "rest": Vector2(mm.at) - Vector2(w.at), "held": true,
 			"phase": (0.2 + 0.31 * float(k) + 0.17 * hk) * TAU}
+		if k == 0 and w.has("eclipse"):
+			# (the moon that crosses the sun: `LocalEclipse`)
+			var ec := _eclipse_orbit(c, R, float(mm.r), rects)
+			if not ec.is_empty():
+				base.merge(ec, true)
+				base.held = false
+				moons.append(base)
+				k += 1
+				continue
 		# the candidates: its own orbit first, then nearer, flatter, rolled the
 		# other way
 		for cand: Array in [[1.45 + 0.42 * float(k) + 0.12 * hk, 0.3 + 0.12 * hk, (hk - 0.5) * 0.22],
@@ -221,6 +244,59 @@ func _choose() -> void:
 				break
 		moons.append(base)
 		k += 1
+
+
+## The first orbit of `LocalEclipse.orbits` that keeps clear of `rects` all the way round and shows the
+## moon on its way in and out (or from the screen's edge), timed to cross the sun 1 to 4 minutes in; {} if none does.
+func _eclipse_orbit(c: Vector2, R: float, mr: float, rects: Array[Rect2]) -> Dictionary[String, Variant]:
+	var ec: Dictionary = _plan.eclipse
+	var S: Vector2 = ec.S
+	var w := TAU / LocalEclipse.EVERY
+	var os := LocalEclipse.orbits(c, R, S, sky.light_toward(S - c), float(ec.sr), mr)
+	var clear: Array[Dictionary] = []
+	for o in os:
+		var ok := true
+		var steps := maxi(720, ceili(TAU * float(o.a)))
+		for s in steps:
+			var oa := orbit_at(o, TAU * float(s) / float(steps))
+			if not clear_at(c, oa[0], oa[1], R, mr, rects):
+				ok = false
+				break
+		if ok:
+			clear.append(o)
+	# (best, one whose moon is on screen either side of the crossing; else it comes in past the screen's
+	# edge, as near the top a sun often is: never out from behind the world)
+	for pass_ in 2:
+		for o in clear:
+			var ok := true
+			for t: float in [-1.0, 1.0]:
+				var P := LocalEclipse.at(o, t * w * (LocalEclipse.CROSS * 0.5 + LocalEclipse.SEEN))
+				var q := c + Vector2(P.x, P.y)
+				if (pass_ == 0 and not LocalEclipse.SCREEN.grow(-mr).has_point(q)) or behind(Vector2(P.x, P.y), P.z, R, mr):
+					ok = false
+			if ok:
+				var out: Dictionary[String, Variant] = {}
+				out.assign(o)
+				out.period = LocalEclipse.EVERY
+				out.phase = -w * LocalEclipse.first_mid(int(sky.node.index))
+				return out
+	return {}
+
+
+## A moon here crosses the sun (`LocalEclipse`).
+func crossing() -> bool:
+	return not moons.is_empty() and (moons[0] as Dictionary).has("p0")
+
+
+## The moon crossing the sun as last drawn, if there is one: {at (its true middle, this sky's px), r (as
+## drawn), P (its place from the world's middle, depth and all)}; {} where none can.
+func eclipse_moon() -> Dictionary[String, Variant]:
+	if moons.is_empty() or not (moons[0] as Dictionary).has("p0") or hide.has(&"moons"):
+		return {}
+	var m: Dictionary = moons[0]
+	if not m.has("drawn"):
+		return {}
+	return {"at": Vector2(m.drawn[0]), "r": float(m.drawn[1]), "P": LocalEclipse.at(m, float(m.phase))}
 
 
 func _step_moons(dt: float) -> void:
@@ -292,6 +368,10 @@ func _draw_moons() -> void:
 			pos = sky._zp(LocalSky.SystemViewS.block_round(Vector2(e[1]) - sky.cam * float(e[2])), LocalSky.Z_NEAR) + Vector2.ONE * float(hs % 2)
 		else:
 			pos = LocalSky.SystemViewS.block_round(wc + p) + Vector2.ONE * float(hs % 2)
+			if m.has("p0"):
+				# (the crossing moon's edge moves by fractions of a block over the sun, not a block at a time)
+				mv.set_drift(wc + p - LocalSky.SystemViewS.block_round(wc + p))
+				m.drawn = [wc + p + Vector2.ONE * float(hs % 2), mr]
 			# in the world's shadow: behind it from the star, inside its radius
 			var M3 := Vector3(p.x, p.y, z)
 			var along := M3.dot(Lw)
@@ -300,16 +380,24 @@ func _draw_moons() -> void:
 			# Shadow place and depth are held per step; gliding depth drew RADIANT's shading A, B,
 			# A every step.
 			# Why: docs/why/LocalLife.md#moon-shadow-stepping
-			if pos != m.get("sh_at", Vector2.INF):
+			if m.has("p0"):
+				# (its shadow, soft-edged, follows it smoothly: `LocalEclipse`)
+				m.sh = Vector4(p.x, p.y, z, -mr)
+			elif pos != m.get("sh_at", Vector2.INF):
 				var pd := pos - Vector2.ONE * float(hs % 2) - wc
 				m.sh_at = pos
 				m.sh = Vector4(pd.x, pd.y, z, mr)
-			if front and msh.size() < 4:
+			if OneShadow.moon_host(mv, -Vector3(m.sh.x, m.sh.y, m.sh.z), R, mr, Lw):
+				kl = 1.0
+			if (front or m.has("p0")) and msh.size() < 4:
 				msh.append(m.sh)
 		mv.position = pos
 		# One light for the moon wherever it is on its orbit, or RADIANT's fine shading flickered.
 		var d := (sky.origin() - (pos if bool(pl[2]) else wc)) / zl
-		mv.step(sky.t, Vector3(d.x, d.y, 140.0).normalized(), kl)
+		var Lm := Vector3(d.x, d.y, 140.0).normalized()
+		if m.has("p0") and not bool(pl[2]):
+			Lm = LocalEclipse.moon_light(Lm, (sky.origin() - wc - p) / zl, sky.star_px() / zl + float(m.r))
+		mv.step(sky.t, Lm, kl)
 		if front and mv.get_index() < pv.get_index():
 			parent.move_child(mv, -1)
 		elif not front and mv.get_index() > pv.get_index():

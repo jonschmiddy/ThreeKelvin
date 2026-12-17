@@ -32,6 +32,9 @@ var _ship_at := Vector2.ZERO
 ## Hull drawn at map scale from the art LOCAL draws, remade when the hull is swapped.
 const MapHullS := preload("res://scripts/ui/sysmap/MapHull.gd")
 const PreviewHoldS := preload("res://scripts/ui/sysmap/PreviewHold.gd")
+const MapGlideS := preload("res://scripts/ui/sysmap/MapGlide.gd")
+## ONE's map: your ship's pixels gathered while it is drawn, then drawn at its true place (`_draw_ship_glide`)
+var _glide: Variant = null
 var hull_src: Texture2D = null
 var hull_pic: Dictionary = {}
 var _hull_key: Array = []
@@ -285,6 +288,9 @@ func _text(at: Vector2, s: String, c: Color) -> void:
 
 
 func _px(p: Vector2, c: Color) -> void:
+	if _glide != null:
+		MapGlideS.add(_glide, Vector2i(p.round()), c)
+		return
 	draw_rect(Rect2(p.round(), Vector2.ONE), c)
 
 
@@ -582,7 +588,7 @@ func _draw() -> void:
 	_draw_paths(t)
 	view.tick("overlay paths", t_paths)
 	var t_ship := Time.get_ticks_usec()
-	if not hide_ship: _draw_ship(t)
+	if not hide_ship: _draw_ship_glide(t)
 	_draw_partners_and_comet(t)
 	view.tick("overlay ship", t_ship)
 	_place_labels()
@@ -2027,6 +2033,24 @@ func ship_r() -> int:
 ## and over a longer hull pointing straight up, clear of its nose.
 func you_up() -> int:
 	return maxi(13, ship_r() + 5)
+
+
+## Your ship (`_draw_ship`); in ONE (`view.fine`) at its true place, gliding with the world it orbits: its
+## pixels laid out round the nearest pixel as always, then moved on by what that left (`MapGlide`).
+## Why: docs/why/OneStyle.md#map-glide
+func _draw_ship_glide(t: float) -> void:
+	if not view.fine or flight == null:
+		_draw_ship(t)
+		return
+	var art: Dictionary[Vector2i, Color] = {}
+	_glide = art
+	_draw_ship(t)
+	_glide = null
+	var x: Vector2 = Vector2(view.CX, view.CY) + view.pan + ship_rel()
+	if _ok > 1.001 and SystemLayout.is_place(_ok_body):
+		var bw := _body_scr(_ok_body)
+		x = bw + (x - bw) * _ok
+	MapGlideS.draw(self, MapGlideS.blend(art, x - _ship_at))
 
 
 func _draw_ship(t: float) -> void:

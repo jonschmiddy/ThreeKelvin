@@ -514,6 +514,18 @@ GATE_TAIL=12 ALLOW_EXTRA="$GATE_LEAKS" gate_check moontest 300 \
 	--headless --path "$PROJECT" -- sheet=MoonTest
 }
 
+unit_localeclipsetest() {
+step "the moon over the sun is a real moon"
+# Jon, Dec 14: the eclipse's moon must not come out of nowhere, and its shadow must fall on the world
+# where its star puts it. Where a moon lines up, it goes round on an orbit that crosses the sun every
+# 8 minutes, seen coming and going, its shadow on the lit face on the light's line through it; none
+# with reduced motion. Why: docs/why/LocalEclipse.md
+GATE_TAIL=12 ALLOW_EXTRA="$GATE_LEAKS" gate_check localeclipsetest 300 \
+	"the crossing moon" \
+	"a crossing moon comes from behind the world, misses the sun, or its shadow is off the light's line" \
+	--headless --path "$PROJECT" -- sheet=LocalEclipseTest
+}
+
 unit_dockflytest() {
 step "UNDOCK is the only way out of a station"
 # Only UNDOCK leaves a station; every older way off the berth is refused and leaves nothing of it.

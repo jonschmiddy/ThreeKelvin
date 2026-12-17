@@ -293,21 +293,22 @@ func _lit_world(systems: int) -> void:
 		lit, systems, bad.same], bad.same.is_empty() and lit > 0)
 
 
-## RADIANT's window shows the cloud the station sits in, as LOCAL draws it (`WindowSky._cloud`): a
-## station in a cloud gets its gas in RADIANT; one outside gets none; PAINTED and SIMPLIFIED never do.
-## Why: docs/why/ExchangeScene.md#radiant
+## A station in each kind of cloud gets its gas (`WindowSky._cloud`) in RADIANT and PAINTED, never in
+## SIMPLIFIED; one outside gets none. Why: docs/why/ExchangeScene.md#painted-cloud
 func _gas() -> void:
-	var inside: MapGen.MapNode = null
+	var inside: Array[MapGen.MapNode] = []
+	var kinds: Array[int] = []
 	for n: MapGen.MapNode in Run.map:
-		if n.in_nebula and NebulaField.at(n.gal) != null:
-			inside = n
-			break
+		var f: Variant = NebulaField.at(n.gal) if n.in_nebula else null
+		if f != null and not (f.kind in kinds):
+			kinds.append(f.kind)
+			inside.append(n)
 	var bad: Array[String] = []
-	for n: MapGen.MapNode in [inside, Run.map[0]]:
+	for n: MapGen.MapNode in inside + [Run.map[0]]:
 		var keep := [n.type, n.development]
 		n.type = MapGen.NodeType.STATION
 		n.development = MapGen.Development.SETTLEMENT
-		var want: int = NebulaField.at(n.gal).kind if n == inside else -1
+		var want: int = NebulaField.at(n.gal).kind if n in inside else -1
 		for st: StringName in [&"simplified", &"painted", &"radiant"]:
 			DisplaySettings.render_style = st
 			var ex := ExchangeScene.new()
@@ -315,18 +316,28 @@ func _gas() -> void:
 			ex.sky_node = n
 			ex._ensure_sky()
 			var gas: Array[int] = []
-			for c in ex._sky_vp.get_children():
-				var m := (c as CanvasItem).material as ShaderMaterial if c is CanvasItem else null
-				if m != null and m.shader == LocalSky.NEB_SKY:
-					gas.append(int(m.get_shader_parameter("kind")))
-			var ok := gas == ([want] if st == &"radiant" and want >= 0 else [])
+			var off: Array[String] = []
+			for c in ex._sky_vp.find_children("*", "ColorRect", true, false):
+				var m := (c as ColorRect).material as ShaderMaterial
+				if m == null or m.shader != LocalSky.NEB_SKY:
+					continue
+				gas.append(int(m.get_shader_parameter("kind")))
+				var p := c.get_parent()
+				if st == &"radiant" and (p != ex._sky_vp or not m.get_shader_parameter("radiant")):
+					off.append("not RADIANT's window")
+				# (PAINTED's: filled by `paint_cloud`, in the far picture over the stars)
+				if st == &"painted" and (p != ex._sky_pass.vps[0] or c.get_index() < ex._sky_pass.vps[0].find_children("*", "SpaceBackdrop", false, false)[0].get_index()
+						or not m.get_shader_parameter("painted") or not m.get_shader_parameter("blk_flow")
+						or m.get_shader_parameter("radiant") or m.get_shader_parameter("p_pal") == null):
+					off.append("not PAINTED's far picture")
+			var ok := gas == ([want] if st != &"simplified" and want >= 0 else []) and off.is_empty()
 			if not ok:
-				bad.append("%d %s: %s" % [n.index, st, gas])
+				bad.append("%d %s: %s %s" % [n.index, st, gas, off])
 			ex.free()
 		n.type = keep[0]
 		n.development = keep[1]
-	h._ok("radiant: the station in a cloud (system %d) gets its gas in RADIANT only; one outside, none (off: %s)" % [
-		inside.index if inside != null else -1, bad], inside != null and bad.is_empty())
+	h._ok("gas: a station in each kind of cloud (systems %s, kinds %s) gets its gas in RADIANT and PAINTED, never SIMPLIFIED; one outside, none (off: %s)" % [
+		inside.map(func(x: MapGen.MapNode) -> int: return x.index), kinds, bad], inside.size() >= 3 and bad.is_empty())
 
 
 ## No dust over the window's world, and nowhere else left out: every pixel of the view inside the

@@ -87,6 +87,9 @@ uniform vec2 fz_b = vec2(0.0);
 uniform float band_k = 1.0;
 const float FZ_BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 uniform int u_wisp0 = -1;
+// ONE (`DisplaySettings.ONE`): every star a plain block, no sparkle, and no halo rings round
+// the sun; its own stars go over the paint (`one_stars`)
+uniform bool clean_stars = false;
 
 vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 oklab(vec3 c) {
@@ -145,6 +148,7 @@ void fragment() {
 		// a field of crosses
 		if (ln > 0.3 && tier < 3) tier = 0;
 	}
+	if (clean_stars) tier = min(tier, 1);
 	int i0 = tier > 0 ? u_star0 : 0;
 	int i1 = tier > 0 ? u_star0 + u_star_n : u_n;
 	int best = i0;
@@ -182,7 +186,7 @@ void fragment() {
 		if (u_wisp0 >= 0 && e < 0.42 && w > 0.4) best = u_wisp0;
 	}
 	// the halo's rings, over the sky's own steps (the black and the band)
-	if (u_halo0 >= 0 && tier == 0) {
+	if (u_halo0 >= 0 && tier == 0 && !clean_stars) {
 		vec2 sv = vec2(b) * 2.0 + 1.0 - star_px;
 		// (B's sun is drawn bigger than ours: its rings by a third more)
 		float d = length(sv) / max(sun_r * 1.35, 1.0);

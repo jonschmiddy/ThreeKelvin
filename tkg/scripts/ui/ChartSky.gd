@@ -351,6 +351,14 @@ static func warm_place(root: Node, low: bool) -> void:
 	root.get_tree().create_timer(1.0).timeout.connect(vp.queue_free)
 
 
+## The sparkles' pass (its material and quads) and the picture's first block's corner (this node's
+## px): for a pass that draws the same stars again (`TitleGlide`). Null and zero until built.
+func sparkles() -> MeshDraw:
+	return _stars
+
+func blocks_origin() -> Vector2:
+	return _vp_origin
+
 ## All viewports the sky draws in, any style; the composite last. Empty until built.
 func sky_viewports() -> Array[SubViewport]:
 	var out: Array[SubViewport] = []
@@ -2159,6 +2167,7 @@ func _push() -> void:
 	if painted:
 		ChartPainted.push(self, g, vs, _vp_origin, ccon, res, z, t, phi, b0, resized)
 		_feed_sky(_m_place)
+		_push_glow(g, b0, ccon, vs, z)
 		queue_redraw()
 		return
 	var m := _m_place
@@ -2170,12 +2179,7 @@ func _push() -> void:
 	if g.has("radiant") and int(g.p.form) == 1:
 		# (a ball's outskirts fall to black as the chart comes in: `ChartRadiant.ball_drama`)
 		m.set_shader_parameter("u_drama", ChartRadiant.ball_drama(z))
-	if _gvp != null:
-		# RADIANT's glow: its dither anchored as the composite's, its rays from the core
-		var gm := RadiantGlow.glow_mat(_gvp)
-		gm.set_shader_parameter("anchor", b0)
-		gm.set_shader_parameter("light", ((ccon - _vp_origin) * 0.5) / vs)
-		gm.set_shader_parameter("hole", hole_of(g.p) * K0 * z * 0.5 * ChartRadiant.GLOW_HOLE)
+	_push_glow(g, b0, ccon, vs, z)
 	_feed_events(m, g, t, phi, z, true)
 	# TORN AWAY (the dwarfs, when the run sets it; `ChartTorn`): the giant, the one stream,
 	# the dwarf stripped ring by ring (its stars cut in the place pass, `tornStarKeep`)
@@ -2254,6 +2258,8 @@ func next_supernova(t: float) -> Dictionary:
 	var g := _g_for()
 	var cand: PackedVector2Array = g.get("sn_cand", PackedVector2Array())
 	if cand.is_empty():
+		cand = g.get("b_sn", cand)  # (PAINTED and ONE keep theirs as b_sn)
+	if cand.is_empty():
 		return {}
 	var n := floori(t / 60.0)
 	for k in 4:
@@ -2311,6 +2317,16 @@ func _radiant_safety() -> void:
 		# Change from the next picture, not this one: the picture holds its look (Jon).
 		ChartRadiant.fell_back = true
 		DisplaySettings.fall_back_style(&"simplified")
+
+
+## RADIANT's glow (and ONE's): its dither anchored as the composite's, its rays from the core.
+func _push_glow(g: Dictionary, b0: Vector2, ccon: Vector2, vs: Vector2, z: float) -> void:
+	if _gvp == null:
+		return
+	var gm := RadiantGlow.glow_mat(_gvp)
+	gm.set_shader_parameter("anchor", b0)
+	gm.set_shader_parameter("light", ((ccon - _vp_origin) * 0.5) / vs)
+	gm.set_shader_parameter("hole", hole_of(g.p) * K0 * z * 0.5 * ChartRadiant.GLOW_HOLE)
 
 
 func _draw() -> void:

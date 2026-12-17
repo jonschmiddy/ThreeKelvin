@@ -100,6 +100,8 @@ var _beam_k := {}
 ## than the veil
 const PARALLAX_NEB := 0.1
 var _neb_mat: ShaderMaterial
+## the cloud's rect, hidden until its field is in. Why: docs/why/SystemView.md#cloud-waits-for-its-field
+var _neb_rect: ColorRect = null
 var _neb_t0 := 0.0
 ## THE WEATHER, every system's (`SkyWeather`): it schedules and places each
 ## event and drives the layers that draw it
@@ -126,6 +128,8 @@ const FABRIC := preload("res://shaders/map_fabric.gdshader")
 const SCENE := Vector2i(480, 270)
 const ZOOM_MAX := 4.0
 const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
+const MapTwinkleS := preload("res://scripts/ui/sysmap/MapTwinkle.gd")
+const MapGlideS := preload("res://scripts/ui/sysmap/MapGlide.gd")
 const SystemPaletteS := preload("res://scripts/ui/sysmap/SystemPalette.gd")
 const SKY := preload("res://shaders/sky.gdshader")
 const PALETTE := preload("res://shaders/map_palette.gdshader")
@@ -151,7 +155,7 @@ var at: Array[Vector2] = []
 var _bake
 var _sky: ColorRect
 var _sky_mat: ShaderMaterial
-var _twinkle: _Twinkle
+var _twinkle: MapTwinkleS
 var _fields: Array = []
 var _veil_mat: ShaderMaterial
 ## the dust sheets: [material, behind (distance beyond the plane) or -1 for a
@@ -227,6 +231,8 @@ var _lines: _Lines
 var orbits_on := true
 var _fabric: _Fabric
 var _worlds: Node2D
+## ONE: worlds and suns in 2x2 blocks at their true places, gliding, over the half-size picture. Why: docs/why/OneStyle.md#map-glide
+var fine := false
 var _moons: _Moons
 ## Only these worlds draw their moons' orbits; the moons themselves always show.
 var moon_focus: Dictionary = {}
@@ -338,13 +344,22 @@ func _past_sync() -> void:
 			dst.set_shader_parameter(nm, src.get_shader_parameter(nm))
 
 
+## The cloud shown once its field is in (`_neb_rect`), and PAINTED's band memory started afresh on it.
+func _show_cloud() -> void:
+	if _neb_rect != null and is_instance_valid(_neb_rect):
+		_neb_rect.visible = true
+		if not _pt.is_empty():
+			_pt.frames = 0
+
+
 ## Show system `n`. Returns once its sky is baked.
 func show_system(n: MapGen.MapNode) -> void:
 	node = n
 	layout = SystemLayout.of(n)
 	kind = KIND_NAMES[layout.star]
-	painted = is_painted()
+	painted = is_painted() or OneStyle.on()
 	radiant = not painted and is_radiant()
+	fine = OneStyle.on() and layout.star != SystemLayout.StarKind.CORE
 	_pt = {}
 	for c in get_children():
 		c.queue_free()
@@ -442,13 +457,14 @@ func show_system(n: MapGen.MapNode) -> void:
 		# with a checkered edge: `sector_b_state`)
 		_sky_look.band_glow = 0.0
 	bubble_r = _bubble_r()
-	if painted:
+	if painted and not OneStyle.on():
 		# (PAINTED: B's small teal heart round the sun, the rose lit all round it)
 		bubble_r *= 0.45
 	_tint = star_light()
 	_tint2 = brightest_to_one(STAR_B_COL)
 	_beam_k.clear()
 	_neb_mat = null
+	_neb_rect = null
 	_weather = null
 	for fi in FIELDS.size():
 		var spec: Array = FIELDS[fi]
@@ -456,14 +472,14 @@ func show_system(n: MapGen.MapNode) -> void:
 		f.setup(n.index * 31 + 5 + fi * 977, spec[0], spec[1], spec[2], spec[3])
 		# (PAINTED: bare blocks; the paint gives the stars their pluses and sparkles,
 		# and an arm drawn here was matched as a speck of halo or galaxy)
-		f.bare = painted
+		f.bare = painted and not OneStyle.on()
 		f.rate = spec[4]
 		_fields.append(f)
 	# Far star fields sit behind the cloud, as gas hides what is behind it.
 	for fi in 4:
 		_scene.add_child(_fields[fi])
 	# the twinkling stars behind it too
-	_twinkle = _Twinkle.new()
+	_twinkle = MapTwinkleS.new()
 	_scene.add_child(_twinkle)
 	var veil := ColorRect.new()
 	veil.size = Vector2(960, 540)
@@ -477,20 +493,9 @@ func show_system(n: MapGen.MapNode) -> void:
 	_scene.add_child(veil)
 	# THE CLOUD ROUND THE SYSTEM, behind the dust sheets, and its weather
 	if neb_on:
-		var neb := ColorRect.new()
-		neb.size = Vector2(960, 540)
-		_neb_mat = ShaderMaterial.new()
-		_neb_mat.shader = NEB_SKY
-		_neb_mat.set_shader_parameter("kind", int(_sky_look.neb))
-		_neb_mat.set_shader_parameter("shape", int(_sky_look.shape))
-		_neb_mat.set_shader_parameter("hue", _sky_look.hue)
-		_neb_mat.set_shader_parameter("sd", float(n.index % 97) * 0.731 + 3.0)
-		# (a reflection cloud only scatters light: a little dimmer, so it is deep
-		# navy far from the sun and never a pale periwinkle wash)
-		_neb_mat.set_shader_parameter("exposure", {NebulaField.Kind.REFLECTION: 0.8, NebulaField.Kind.EMISSION: 1.05}.get(int(_sky_look.neb), 1.0))
-		neb.material = _neb_mat
-		neb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_scene.add_child(neb)
+		_neb_rect = SkyBakeS.cloud_rect(NEB_SKY, _sky_look, n.index)
+		_neb_mat = _neb_rect.material
+		_scene.add_child(_neb_rect)
 		_neb_t0 = wclock() - 1.0
 		# (the distant galaxies seen through the cloud, faint: at full strength they
 		# sat on the lit gas like stickers)
@@ -499,7 +504,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	_weather = SkyWeatherS.new()
 	_scene.add_child(_weather)
 	depth_k = DEPTH_K if bool(_sky_look.get("nebula", true)) else DEPTH_K_CLEAR
-	if painted and _neb_mat != null and layout.star != SystemLayout.StarKind.PULSAR and int(_sky_look.neb) != NebulaField.Kind.DARK:
+	if painted and not OneStyle.on() and _neb_mat != null and layout.star != SystemLayout.StarKind.PULSAR and int(_sky_look.neb) != NebulaField.Kind.DARK:
 		# (PAINTED's cloud is B's three sheets, depth and all: SIMPLIFIED's dust sheets
 		# over it set in jagged maroon plates)
 		depth_k = 0.0
@@ -650,11 +655,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	if painted:
 		# PAINTED puts everything far into the far picture, which the paint pass reads.
 		_shadow_mat.set_shader_parameter("painted", true)
-		var near := [_belts, _palette]
-		var far: Array[Node] = []
-		for ch in _scene.get_children():
-			if not near.has(ch):
-				far.append(ch)
+		var far := _scene.get_children().filter(func(ch: Node) -> bool: return not [_belts, _palette].has(ch))
 		var svp := SectorPaintedS.build(self)
 		# (the distant galaxies in a clear sky only: a cloud's palette has no steps
 		# for them, and they came out as specks of its gas)
@@ -665,7 +666,9 @@ func show_system(n: MapGen.MapNode) -> void:
 		_scene.move_child(_pt.tvp, 0)
 		_scene.move_child(_pt.rect, 1)
 	_worlds = Node2D.new()
-	_scene.add_child(_worlds)
+	(self if fine else _scene).add_child(_worlds)
+	if fine:
+		move_child(_worlds, box.get_index() + 1)
 	# Sun and hole draw among the worlds, so a world behind the sun is covered by its face.
 	if layout.star == SystemLayout.StarKind.CORE:
 		_worlds.add_child(star)
@@ -680,6 +683,8 @@ func show_system(n: MapGen.MapNode) -> void:
 			# B FOR EVERY SUN (Jon: "the red hypergiant needs to look more pixellated ...
 			# I think it would look good for ALL the stars"): its dither in 2x2 blocks
 			(sn.get("_mat") as ShaderMaterial).set_shader_parameter("cell", 2)
+			# (ONE: at its true place, gliding)
+			(sn.get("_mat") as ShaderMaterial).set_shader_parameter("half_px", fine)
 			if painted:
 				(sn.get("_mat") as ShaderMaterial).set_shader_parameter("painted", true)
 	# THE STAR'S OWN DITHER IN BLOCKS, and the black hole's lens reading the
@@ -712,6 +717,7 @@ func show_system(n: MapGen.MapNode) -> void:
 		RadiantGlow.glow_mat(_glow).set_shader_parameter("light", Vector2(CX, CY) / Vector2(960, 540))
 		if layout.star == SystemLayout.StarKind.CORE:
 			RadiantGlow.glow_mat(_glow).set_shader_parameter("rays", GLOW_CORE_RAYS)
+	OneStyle.dress_map(self)
 	# THE INSTRUMENTS, single pixels over the place: the fabric, then the orbits
 	_fabric = _Fabric.new()
 	_fabric.view = self
@@ -725,6 +731,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	_moons = _Moons.new()
 	_moons.view = self
 	add_child(_moons)
+	OneShadow.dress_map(self)
 	_step_bodies()
 	_weather.setup(self, n.index)
 	# NO PICTURE TO READ BACK HEADLESS. The bots and the harnesses still build
@@ -752,13 +759,14 @@ func show_system(n: MapGen.MapNode) -> void:
 		_neb_mat.set_shader_parameter("ftex", Vector2(SkyBakeS.FIELD_W, SkyBakeS.FIELD_H))
 		_neb_mat.set_shader_parameter("fmb", float(SkyBakeS.FIELD_MB))
 		_neb_mat.set_shader_parameter("cc_em", skc)
-		if painted:
+		if painted and not OneStyle.on():
 			# PAINTED's cloud built as B's (Jon: "fluffy and full and connected")
 			await SectorPaintedS.bake_puffs(self, _bake.field0)
 		_neb_mat.set_shader_parameter("bubble_r", bubble_r)
 		_neb_mat.set_shader_parameter("star_light", star_light())
 		# the sky's own glow round the star is the cloud's light now
 		_sky_mat.set_shader_parameter("light_k", 0.0)
+		_show_cloud()
 	# STAR B'S GLOW ON THE SKY AND ITS LIGHT ON THE CLOUD (`_step_twin_sky`): how
 	# bright it is against star A, 0 with one sun (the shaders then add nothing)
 	_sky_mat.set_shader_parameter("star2_k", star2_light_k())
@@ -1039,7 +1047,7 @@ func star_screen(p: int) -> Vector2:
 	if layout == null or not layout.twin:
 		return origin()
 	var q := layout.star_pos(p, t)
-	return block_round(screen(q.x, q.y))
+	return place(screen(q.x, q.y))
 
 
 ## Off the block grid on purpose: a rounded place made the light flicker on every block hop.
@@ -1096,8 +1104,10 @@ static func depth(p: Vector2) -> float:
 	return p.y
 
 
-## Where the star is on screen.
+## Where the star is on screen (a pulsar's on the half-size picture's blocks).
 func origin() -> Vector2:
+	if fine and layout != null and layout.star != SystemLayout.StarKind.PULSAR:
+		return place(Vector2(CX, CY) + pan)
 	return block_round(Vector2(CX, CY) + pan)
 
 
@@ -1115,6 +1125,30 @@ func _cam_pan() -> Vector2:
 ## A point on the place's grid of 2x2 blocks.
 static func block(p: Vector2) -> Vector2:
 	return (p / 2.0).floor() * 2.0
+
+
+## A world's box at `a`, its corner on the grid (an odd half size `hs` moves it a unit); in ONE, `set_half_px`.
+func _put(v: WorldView, a: Vector2, hs: int) -> void:
+	var p := a + Vector2.ONE * float(hs % 2)
+	if not fine:
+		v.position = p
+		return
+	if not v.half_px or v.half_base != hs % 2:
+		v.set_half_px(true, hs % 2)
+	v.put_at(p)
+
+
+## A sun at `p`; in ONE on the whole pixel below it, the rest drawn on by its shader (`glide_f`).
+func _put_sun(sn: Node2D, p: Vector2) -> void:
+	sn.position = p.floor() if fine and sn is SunViewS else p
+	if fine and sn is SunViewS:
+		(sn.get("_mat") as ShaderMaterial).set_shader_parameter("glide_f", p - p.floor())
+
+
+## Where a world or a sun goes: in ONE (`fine`) its true place, gliding (`one_glide.gdshaderinc`), else
+## the nearest block.
+func place(p: Vector2) -> Vector2:
+	return p if fine else block_round(p)
 
 
 ## The nearest point on it.
@@ -1321,9 +1355,10 @@ static func is_painted() -> bool:
 	return style() == STYLE_PAINTED or "style=painted" in OS.get_cmdline_user_args()
 
 
-## PAINTED steps its clock in poses, as an animator draws on twos and threes.
+## PAINTED steps its clock in poses, as an animator draws on twos and threes; ONE moves every frame.
+## Why: docs/why/OneStyle.md#smooth-motion
 func pose(x: float, fps: float = 8.0) -> float:
-	return floor(x * fps) / fps if painted else x
+	return floor(x * fps) / fps if painted and not OneStyle.on() else x
 
 
 ## Graphics low is the cheaper sky, read every frame for the sky and at entry for the sheets.
@@ -1505,9 +1540,9 @@ func _step_bodies() -> void:
 	for b in layout.bodies:
 		var p := b.pos(t)
 		pos.append(p)
-		# ON THE BLOCK GRID: an odd position is half a pixel of the half-size
-		# picture, and a world sliding over it as the map zooms flickered
-		at.append(block_round(screen(p.x, p.y)))
+		# ON THE BLOCK GRID (an odd place is half a pixel of the half-size picture: a
+		# world sliding over it flickered), or in ONE its true place, gliding
+		at.append(place(screen(p.x, p.y)))
 
 
 func _process(_delta: float) -> void:
@@ -1830,11 +1865,10 @@ func step() -> void:
 		_sky_mat.set_shader_parameter("bake_star", Vector2(CX, CY))
 	_sky_mat.set_shader_parameter("sky_off", sky_off())
 	if star != null:
-		star.position = o
+		_put_sun(star, o)
 		if _glow != null:
-			RadiantGlow.glow_mat(_glow).set_shader_parameter("light", o / Vector2(960, 540))
-			RadiantGlow.glow_mat(_glow).set_shader_parameter("pulse", RadiantGlow.sun_pulse(star))
-			RadiantGlow.glow_mat(_glow).set_shader_parameter("hole", RadiantGlow.hole_of(star))
+			RadiantGlow.follow(_glow, star, o / Vector2(960, 540))
+			OneStyle.cut_map(self, o)
 		if layout.star == SystemLayout.StarKind.PULSAR:
 			star.set("sub", pc - o)
 		if star is SunViewS and _kcor > 0.0:
@@ -1847,7 +1881,7 @@ func step() -> void:
 			star.set("hole_k", 0.36 * pow(maxf(zoom, 0.01) / maxf(home_zoom, 0.01), 0.53) / maxf(star_k(), 0.01))
 			(star.get("_hmat") as ShaderMaterial).set_shader_parameter("warm_glow", true)
 	if star2 != null:
-		star2.position = star_screen(SystemLayout.STAR_B)
+		_put_sun(star2, star_screen(SystemLayout.STAR_B))
 		if _kcor2 > 0.0:
 			star2.call("set_zoom", _kcor2, star_k_of(SystemLayout.STAR_B))
 	_step_twin_sky()
@@ -1947,7 +1981,8 @@ func step() -> void:
 		from.resize(SHADOW_CASTERS)
 		_shadow_mat.set_shader_parameter("cast_from", from)
 		_shadow_mat.set_shader_parameter("per_body", true)
-	if radiant and _neb_mat != null:
+	OneShadow.step_map(self, bp, rg, from, n_cast, o)
+	if (radiant or OneStyle.on()) and _neb_mat != null:
 		# RADIANT: the shafts the worlds throw through the lit gas, and a flare
 		_neb_mat.set_shader_parameter("r_bodies", bp)
 		_neb_mat.set_shader_parameter("r_rings", rg)
@@ -1998,11 +2033,10 @@ func step() -> void:
 			_worlds.move_child(star2, -1)
 			star2_placed = true
 		_worlds.move_child(v, -1)
-		# its box's corner on the grid too: an odd half-size moves it a unit
 		var hs := Worlds.half_size(layout.bodies[i].world, float(_rq.get(i, draw_r(layout.bodies[i]))))
-		v.position = at[i] + Vector2.ONE * float(hs % 2)
+		_put(v, at[i], hs)
 		if _live.has(i) and v.has_method("set_live"):
-			v.set_live(float(_live[i][0]), (_live[i][1] as Vector2) - v.position)
+			v.set_live(float(_live[i][0]), (_live[i][1] as Vector2) - v.position - v.glide_f)
 		var behind: bool = dep.call(i) < da and not core
 		# (lit as the showcase lit them: a world far out still bright on its day side)
 		# (two suns: the light of both, `light_here`; one sun, `light_at` itself)
@@ -2173,27 +2207,6 @@ func _pal_key() -> Array:
 		neb_sky, depth_k, ",".join(bodies), window, home_zoom]
 
 
-# ---------------------------------------------------------------- the twinkling stars
-class _Twinkle extends Node2D:
-	var stars: Array = []
-	var t := 0.0
-	## the sky's slide, so they move with it
-	var off := Vector2.ZERO
-
-	func _draw() -> void:
-		for s in stars:
-			var I: float = s[2]
-			var ph: float = s[4]
-			var k := I * (0.55 + 0.45 * sin(t * (0.8 + ph * 0.02) + ph))
-			var c: Vector3 = Vector3(0.03, 0.04, 0.07).lerp(s[3], minf(1.0, k * 1.4))
-			# wrapping round the bake's whole tile, so a long pan never empties it
-			var bw := float(SkyBakeS.BW)
-			var bh := float(SkyBakeS.BH)
-			var m := float(SkyBakeS.M)
-			var p := Vector2(fposmod(roundf(s[0]) + m + off.x, bw) - m, fposmod(roundf(s[1]) + m + off.y, bh) - m)
-			draw_rect(Rect2((p / 2.0).floor() * 2.0, Vector2(2, 2)), Color(c.x, c.y, c.z))
-
-
 # ---------------------------------------------------------------- a distant supernova
 # A rare, silent supernova flashes in the far sky, never where a disc is.
 # Why: docs/why/SystemView.md#supernova
@@ -2308,7 +2321,7 @@ class _Nova extends Node2D:
 		p = p.floor() * 2.0
 		var tint: Color = _ev.tint
 		# THE GLOW, a round patch of tinted blocks, dithered out at its edge
-		if g > 0.0:
+		if g > 0.0 and not OneMotion.on():
 			for bx in range(-5, 6):
 				for by in range(-5, 6):
 					var d := Vector2(bx, by).length() / 5.5
@@ -2326,7 +2339,7 @@ class _Nova extends Node2D:
 		for d2 in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
 			_block(p + d2, Color(core, minf(1.0, I * 0.55)))
 		# THE SPIKES, longer the brighter it is, falling off as the sky's stars' did
-		var reach := 6.0 + 16.0 * k
+		var reach := 6.0 + 16.0 * k if not OneMotion.on() else 0.0
 		var s := 4.0
 		while s <= reach:
 			var f := I * 0.5 * exp(-s / (3.0 + I * 3.0))
@@ -3199,23 +3212,4 @@ class _Moons extends Node2D:
 				# dark, and out again, eased and in whole steps
 				var ek: float = _ecl.get((i << 32) | m, 0.0)
 				dim *= lerpf(1.0, 0.22, round(ek * 3.0) / 3.0)
-				if mrad < 1.2:
-					# small: a dot of a pixel or two, its lit pixel toward the star
-					var q := c.round()
-					var lp := Vector2(signf(lit_dir.x), 0.0) if absf(lit_dir.x) >= absf(lit_dir.y) else Vector2(0.0, signf(lit_dir.y))
-					if not mk.is_empty():
-						draw_rect(Rect2(q, Vector2(1, 1)), mk[2] if dim > 0.9 else mk[1])
-						draw_rect(Rect2(q + lp, Vector2(1, 1)), mk[6] if dim > 0.9 else mk[4])
-						continue
-					draw_rect(Rect2(q, Vector2(1, 1)), c_dot * Color(dim, dim, dim))
-					draw_rect(Rect2(q + lp, Vector2(1, 1)), c_lit * Color(dim, dim, dim))
-				else:
-					# larger: a tiny disc, its star side lit
-					var cq := c.round() + Vector2(0.5, 0.5)
-					if not mk.is_empty():
-						draw_circle(cq, mrad, mk[1])
-						draw_circle(cq + lit_dir * mrad * 0.35, mrad * 0.68, mk[5] if dim > 0.9 else mk[4])
-						draw_rect(Rect2((cq + lit_dir * mrad * 0.55).floor(), Vector2(1, 1)), mk[7])
-						continue
-					draw_circle(cq, mrad, c_dark * Color(dim, dim, dim))
-					draw_circle(cq + lit_dir * mrad * 0.35, mrad * 0.68, c_lit * Color(dim, dim, dim))
+				MapGlideS.moon(self, c, lit_dir, mrad, dim, mk, [c_dot, c_lit, c_dark], view.fine)

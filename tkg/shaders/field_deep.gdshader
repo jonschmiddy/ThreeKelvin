@@ -17,6 +17,10 @@ render_mode unshaded, blend_premul_alpha;
 #include "res://shaders/chart_kit.gdshaderinc"
 #include "res://shaders/chart_bg.gdshaderinc"
 #include "res://shaders/field_zoom.gdshaderinc"
+// (ONE: the sun lights these clouds as they are drawn, `OneStyle.dress_local`; off in every other style)
+#include "res://shaders/one_sun.gdshaderinc"
+// (ONE: these clouds drift as the cloud a system sits in does, `OneMotion.field_clouds`. Why: docs/why/OneMotion.md#map-clouds)
+#include "res://shaders/one_drift.gdshaderinc"
 
 // each galaxy kind's steps, darkest to brightest (sRGB): warm, white, blue
 const vec3 RAMP_W[4] = vec3[4](vec3(0.12, 0.09, 0.07), vec3(0.25, 0.17, 0.11), vec3(0.44, 0.31, 0.19), vec3(0.66, 0.52, 0.34));
@@ -50,6 +54,9 @@ const ivec2 PAIRS[8] = ivec2[8](ivec2(0, 2), ivec2(1, 3), ivec2(4, 5), ivec2(5, 
 const vec3 YOUNG = vec3(0.78, 0.84, 0.95);
 // the clouds in PAINTED's tokens (`LocalSky`'s painted far sky)
 uniform bool painted = false;
+// ONE (`OneStyle.dress_deep`): 1 this sky's pass, its galaxies left out; 2 the galaxies alone, ONE's own
+// (`one_gal.gdshaderinc`), drawn after the one light. 0 every other style. Why: docs/why/OneStyle.md#far-galaxies
+uniform int one_gal = 0;
 
 // THE DEEP FIELD'S CLUMPS (chart px): clusters (how many, by the run), loose
 // groups, faint filaments, empty voids
@@ -172,7 +179,13 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 	float rich = sys.z;
 	float nebp = rich < 0.1 ? 0.3 : mix(0.68, 0.97, rich);
 	ivec2 pair = PAIRS[int(fzRun(13).x * 8.0) % 8];
-	vec2 nq = fzAtL(sp, fzF(BG_F_NEB, NEB_B, NEB_BC), NEB_A) + (sys.xy - 0.5) * 40000.0;
+	// (ONE: the gas's own point carried round the swirls, as the cloud a system sits in is; `oneK` the
+	// cloud's units a game px, so each cloud's own slide below is read in game px too)
+	vec2 sc = vec2(480.0, 270.0);
+	vec2 dp = oneDrifted(sp + sc);
+	float oneK = fzSL(NEB_A) * fzM(fzF(BG_F_NEB, NEB_B, NEB_BC));
+	vec2 nq = fzAtL(dp - sc, fzF(BG_F_NEB, NEB_B, NEB_BC), NEB_A) + (sys.xy - 0.5) * 40000.0;
+	vec2 nq0 = nq;
 	// (the cloud the system sits by, in view of its map: its cell's site moved there)
 	vec2 home = vec2(u_skySeed * 37.0, u_skySeed * 11.0) + (sys.xy - 0.5) * 40000.0 + (fzSys(4051).xy - 0.5) * vec2(700.0, 400.0);
 	ivec2 hc = rich < 0.1 ? ivec2(-999999) : ivec2(floor(home / NEB_CELL));
@@ -189,6 +202,10 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 			}
 			vec3 g = kitHash3(c + ivec2(4271, 77));
 			vec3 k = kitHash3(c + ivec2(97, 5003));
+			// (ONE: each cloud slides as one of the gas's layers by how far off it is: the far gas, the
+			// body, the veil; `oneLayer` is none while the drift is off)
+			float lay = dc ? mix(1.1, 0.35, 1.0 - g.x) : 0.65;
+			nq = nq0 - oneK * oneLayer(lay, dp);
 			vec2 ctr = c == hc ? home : (vec2(c) + 0.15 + 0.7 * h.xy) * NEB_CELL;
 			float rad = mix(300.0, 560.0, g.x);
 			float str = mix(1.0, 1.4, k.y);
@@ -487,6 +504,8 @@ vec3 deepField(vec2 sp) {
 	return best;
 }
 
+#include "res://shaders/one_gal.gdshaderinc"
+
 void fragment() {
 	COLOR = vec4(0.0);
 	if (!fz_on || u_bgOn < 0.5) {
@@ -494,42 +513,56 @@ void fragment() {
 	}
 	ivec2 blk = ivec2(floor(SCREEN_UV * vec2(480.0, 270.0)));
 	vec2 sp = (vec2(blk) + 0.5) * 2.0 - vec2(480.0, 270.0);
-	vec3 neb = vec3(0.0);
-	float dark = 0.0;
-	// the map's clouds: in on the way out of LOCAL, gone past the map
-	float nw = fzClouds() * fzNear();
-	if (nw > 0.0) {
-		float far = 0.0;
-		vec2 cs = clouds(sp, blk, dark, far);
-		if (cs.x >= 9.0) {
-			neb = YOUNG;
-		} else if (cs.x >= 1.0) {
-			int ni = int(cs.y) * 4 + int(cs.x) - 1;
-			neb = painted ? NEB_P[ni] : NEB[ni];
-			// (C: the far ones a little bluer)
-			neb = mix(neb, neb * vec3(0.78, 0.9, 1.2), far * 0.8);
+	if (one_gal == 2) {
+		// (ONE's galaxies alone, in past the map)
+		float gw = smoothstep(1.0, 2.0, fzSteps());
+		vec4 og = gw > 0.0 ? oneField(sp, blk) : vec4(0.0);
+		if (og.a <= 0.0) {
+			discard;
 		}
-		neb *= nw;
-		dark *= nw;
-	}
-	// the chart's deep field: in past the map
-	float w = smoothstep(1.0, 2.0, fzSteps());
-	vec3 gal = vec3(0.0);
-	float ga = 0.0;
-	if (w > 0.0) {
-		vec3 b = deepField(sp);
-		if (b.x >= 1.0) {
-			int s = int(b.x) - 1;
-			gal = b.z > 0.55 && s >= 2 ? CORE : (b.y < 0.5 ? RAMP_W[s] : (b.y < 1.5 ? RAMP_N[s] : RAMP_B[s]));
-			// (C: the far small ones a little bluer)
-			gal = mix(gal, gal * vec3(0.8, 0.9, 1.2), max(-b.z, 0.0) * 0.8);
-			ga = w;
-		} else if (b.x < 0.0) {
-			gal = SPECK * (0.6 + 0.4 * b.y);
-			ga = w;
+		COLOR = og * gw;
+	} else {
+		vec3 neb = vec3(0.0);
+		float dark = 0.0;
+		// the map's clouds: in on the way out of LOCAL, gone past the map
+		float nw = fzClouds() * fzNear();
+		if (nw > 0.0) {
+			float far = 0.0;
+			vec2 cs = clouds(sp, blk, dark, far);
+			if (cs.x >= 9.0) {
+				neb = YOUNG;
+			} else if (cs.x >= 1.0) {
+				int ni = int(cs.y) * 4 + int(cs.x) - 1;
+				neb = painted ? NEB_P[ni] : NEB[ni];
+				// (C: the far ones a little bluer)
+				neb = mix(neb, neb * vec3(0.78, 0.9, 1.2), far * 0.8);
+			}
+			neb *= nw;
+			dark *= nw;
 		}
+		// (ONE: the sun's light on the clouds alone, not on the band or the sky they are added to)
+		if (os_on) {
+			neb = os_lit(neb, os_step(blk));
+		}
+		// the chart's deep field: in past the map
+		float w = one_gal == 1 ? 0.0 : smoothstep(1.0, 2.0, fzSteps());
+		vec3 gal = vec3(0.0);
+		float ga = 0.0;
+		if (w > 0.0) {
+			vec3 b = deepField(sp);
+			if (b.x >= 1.0) {
+				int s = int(b.x) - 1;
+				gal = b.z > 0.55 && s >= 2 ? CORE : (b.y < 0.5 ? RAMP_W[s] : (b.y < 1.5 ? RAMP_N[s] : RAMP_B[s]));
+				// (C: the far small ones a little bluer)
+				gal = mix(gal, gal * vec3(0.8, 0.9, 1.2), max(-b.z, 0.0) * 0.8);
+				ga = w;
+			} else if (b.x < 0.0) {
+				gal = SPECK * (0.6 + 0.4 * b.y);
+				ga = w;
+			}
+		}
+		// the clouds add to the sky (its stars show through), a dark one dims it,
+		// a galaxy covers both
+		COLOR = vec4(gal * ga + neb * (1.0 - ga), ga + dark * (1.0 - ga));
 	}
-	// the clouds add to the sky (its stars show through), a dark one dims it,
-	// a galaxy covers both
-	COLOR = vec4(gal * ga + neb * (1.0 - ga), ga + dark * (1.0 - ga));
 }

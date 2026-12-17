@@ -4,6 +4,7 @@ extends WorldView
 ## A world in pieces (Jon's pick, Shards): the seed makes it break the same way each time.
 
 const SHADER := preload("res://shaders/shattered.gdshader")
+const MapGlideS := preload("res://scripts/ui/sysmap/MapGlide.gd")
 const K := 9
 const PUSH := 0.5
 const SCALE := 0.64
@@ -36,6 +37,8 @@ class _Rubble extends Node2D:
 			return
 		var r: float = v.spec.r * SCALE
 		var reach := 1.0 + PUSH * 1.15
+		# (ONE's map: the blocks gathered on the world's own grid, then drawn at its true place, `MapGlide`)
+		var art: Dictionary[Vector2i, Color] = {}
 		for q in v._rub:
 			var u := fmod(q.u0 + v._t * q.spd, 1.0)
 			var fade := (1.0 - u) / 0.15 if u > 0.85 else (u / 0.08 if u < 0.08 else 1.0)
@@ -58,9 +61,16 @@ class _Rubble extends Node2D:
 					else:
 						c = SHARD_FACING if facing > 0.0 else SHARD_DARK
 				var at := Vector2(ix + o.x, iy + o.y)
-				if block > 1:
+				if block > 1 and v.half_px:
+					at = v.half_snap(at, block)
+					for o2: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+						MapGlideS.add(art, Vector2i(at) + o2, c)
+					continue
+				elif block > 1:
 					at = ((global_position + at) / float(block)).floor() * float(block) - global_position
 				draw_rect(Rect2(at, Vector2.ONE * block), c)
+		if not art.is_empty():
+			MapGlideS.draw(self, MapGlideS.blend(art, v.glide_f))
 
 
 func _init() -> void:
@@ -133,11 +143,19 @@ func set_world(world: StringName, seed: int, r: float, _over: Dictionary = {}) -
 	m.set_shader_parameter("core_r", CORE)
 	m.set_shader_parameter("spin", spec.spin)
 	m.set_shader_parameter("seed", spec.seed)
+	_half_set()
 	_mem_setup()
 
 
 ## THE SMOOTH ZOOM (`PlanetView.set_live`): the pieces at radius `r`, round a
 ## centre `off` px from this node's.
+func _half_set() -> void:
+	_mat.set_shader_parameter("half_px", half_px)
+	_mat.set_shader_parameter("half_ph", half_ph(_disc.position))
+	_back.queue_redraw()
+	_front.queue_redraw()
+
+
 func set_live(r: float, off: Vector2) -> void:
 	_mat.set_shader_parameter("r", r * SCALE)
 	_mat.set_shader_parameter("ctr_off", off)
@@ -149,7 +167,7 @@ func step(t: float, light: Vector3, k_light: float = 1.0, star_at: Vector2 = Vec
 	_mat.set_shader_parameter("time", t)
 	_mat.set_shader_parameter("light", _light)
 	_mat.set_shader_parameter("k_light", k_light)
-	_mat.set_shader_parameter("centre", position)
+	_mat.set_shader_parameter("centre", position + glide_f)
 	_mat.set_shader_parameter("star_at", star_at)
 	_mat.set_shader_parameter("star_r", star_r)
 	_back.queue_redraw()

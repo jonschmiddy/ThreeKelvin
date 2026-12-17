@@ -75,14 +75,18 @@ static var vsync: bool = true
 ## own VSYNC_DISABLED still hold under a harness.
 static var applied_vsync: int = -1
 
-## Three styles in Settings' order (Jon, 2026-10-05); SIMPLIFIED is the default for now.
-## All share SIMPLIFIED's animations and its black hole (`LegacyHole`). LEGACY went Nov 7.
+## ONE, the game's one look (Jon, Dec 13: "one GIGA rendering setting that combines the best of all
+## three"): PAINTED's look, SIMPLIFIED's stars, RADIANT's light. Why: docs/why/OneStyle.md
+const ONE := &"one"
+## The styles a player can have: ONE alone, so Settings has no STYLE row.
 ## Why: docs/why/DisplaySettings.md#render-styles
-const STYLES: Array[StringName] = [&"simplified", &"painted", &"radiant"]
+const STYLES: Array[StringName] = [ONE]
+## The three old renderers: a harness's `style=` only, until their cleanup; a saved one loads as ONE.
+const OLD_STYLES: Array[StringName] = [&"simplified", &"painted", &"radiant"]
 ## The order while LEGACY was a style, for a value saved as its place (`valid_style`).
 const OLD_ORDER: Array[StringName] = [&"legacy", &"simplified", &"painted", &"radiant"]
 ## The default, and what anything unknown falls back to.
-const DEFAULT_STYLE := &"simplified"
+const DEFAULT_STYLE := ONE
 static var render_style: StringName = DEFAULT_STYLE
 ## GRAPHICS LOW: the cheaper path every style's renderer keeps.
 static var graphics_low: bool = false
@@ -112,7 +116,13 @@ static func style_name(s: StringName) -> String:
 	match s:
 		&"painted": return "PAINTED"
 		&"radiant": return "RADIANT"
+		ONE: return "ONE"
 		_: return "SIMPLIFIED"
+
+
+## ONE is up: always, but under a harness's `style=` naming an old renderer.
+static func one() -> bool:
+	return render_style == ONE
 
 ## Built styles in Settings' order.
 static func built_styles() -> Array[StringName]:
@@ -122,8 +132,8 @@ static func built_styles() -> Array[StringName]:
 			out.append(s)
 	return out
 
-## Unknown values fall to the default. "legacy" (dropped Nov 7, or SIMPLIFIED's
-## name before Oct 5) loads as SIMPLIFIED; a number is a place in `OLD_ORDER`.
+## Unknown values fall to the default, ONE: so do the old styles, by name or by
+## their place in `OLD_ORDER`, as LEGACY once loaded as SIMPLIFIED.
 static func valid_style(v: Variant) -> StringName:
 	if v is int:
 		v = OLD_ORDER[v] if v >= 0 and v < OLD_ORDER.size() else DEFAULT_STYLE
@@ -157,7 +167,7 @@ static func set_render_style(s: StringName) -> bool:
 ## read as the frame dimming by itself (16.9 to 13.2).
 ## Why: docs/why/DisplaySettings.md#radiant-safety
 static func fall_back_style(s: StringName) -> void:
-	if not style_built(s) or s == render_style:
+	if not (style_built(s) or OLD_STYLES.has(s)) or s == render_style:
 		return
 	render_style = s
 	save()
@@ -518,15 +528,16 @@ static func load_and_apply() -> void:
 	# changes something: OFF, or ON again after this game turned it off.
 	if not vsync or applied_vsync == DisplayServer.VSYNC_DISABLED:
 		_apply_vsync()
-	# Harness `style=` and `graphics=` apply in memory only;
-	# an unbuilt style draws as SIMPLIFIED and says so.
+	# Harness `style=` and `graphics=` apply in memory only; `style=` may name an
+	# old renderer (`OLD_STYLES`), and anything else draws as ONE and says so.
 	for a in (harness_args if not harness_args.is_empty() else OS.get_cmdline_user_args()):
 		var arg := a as String
 		if arg.begins_with("style="):
 			_harness_style = true
-			render_style = valid_style(arg.substr(6))
-			if String(render_style) != arg.substr(6):
-				push_warning("style=%s is not built; drawing %s" % [arg.substr(6), style_name(DEFAULT_STYLE)])
+			var want := StringName(arg.substr(6))
+			render_style = want if OLD_STYLES.has(want) else valid_style(want)
+			if render_style != want:
+				push_warning("style=%s is not built; drawing %s" % [want, style_name(DEFAULT_STYLE)])
 		elif arg.begins_with("graphics="):
 			_harness_low = true
 			graphics_low = arg.substr(9) == "low"
