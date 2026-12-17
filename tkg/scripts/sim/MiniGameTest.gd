@@ -641,7 +641,7 @@ func _card_checks(id: StringName, sh: MiniShell, early: bool, name: String, ti: 
 	var elsewhere := true
 	for p: Vector2 in [Vector2(0, 0), Vector2(75, 70), Vector2(149.5, 139.5), Vector2(10, 130), Vector2(140, 20)]:
 		elsewhere = elsewhere and not sh.leave_hit(p)
-	var pressed := sh.take_down(Vector2(tb.get_center())) and sh.reveal.take_look == "active-pressed"
+	var pressed := sh.take_down(Vector2(tb.get_center())) and sh.reveal.take_look == MiniKit.TAKE_DOWN
 	var took := sh.take_up(Vector2(tb.get_center()))
 	var slid := sh.take_down(Vector2(tb.get_center())) and not sh.take_up(Vector2(75, 70))
 	_h._ok("%s: once landed only TAKE takes (pressed look, let go on it), a click off it does nothing, a press slid off does not take" % id,

@@ -41,6 +41,8 @@ var _ship := SHIP_DEFAULT
 var _clock := 0.0
 var _leave_t0 := -1.0
 var _leave_from := 0.0
+## TAKE's quick leave races to here first (the room's `off_at`); < 0, the page's leave.
+var _quick_to := -1.0
 var _shown_at := -1.0
 var _fallback: TextureRect = null
 var _done := false
@@ -227,13 +229,18 @@ func _gui_input(e: InputEvent) -> void:
 		accept_event()
 
 
-## TAKE: the button's click, the plain stow (the haul is already in the hold), and back to LOCAL.
+## TAKE: the button's click, the plain stow (the haul is already in the hold), and back to LOCAL,
+## the screen going at once: TAKE stays down and the haul's line flashes till it does.
+## Why: docs/why/DeskScene.md#take-leaves-at-once
 func take() -> void:
 	if game == null or not game.revealed or leaving:
 		return
 	Audio.click()
 	game.take_sound()
+	game.took()
 	leave()
+	if leaving:
+		_quick_to = room.life.off_at
 
 
 ## The pointer, onto the glass's pixels through the tube's curve, for the game.
@@ -293,7 +300,11 @@ func _process(dt: float) -> void:
 		return
 	_clock += minf(dt, DT_MAX)
 	real = _clock
-	if leaving:
+	var lead := -1.0
+	if leaving and _quick_to >= 0.0:
+		ts = DeskTimeline.taking(_clock - _leave_t0, _leave_from, _quick_to)
+		lead = DeskTimeline.taking_lead(_clock - _leave_t0, _leave_from, _quick_to, room.life.crt_at)
+	elif leaving:
 		ts = DeskTimeline.leaving(_clock - _leave_t0, _leave_from)
 	else:
 		ts = DeskTimeline.forward(real)
@@ -306,7 +317,7 @@ func _process(dt: float) -> void:
 	if in_room:
 		room.show_at(ts, free, leaving)
 	_show_canvas(in_room)
-	audio.tick(ts, minf(dt, DT_MAX), leaving)
+	audio.tick(ts, minf(dt, DT_MAX), leaving, lead)
 	queue_redraw()
 	if leaving and ts <= 0.0:
 		_done = true

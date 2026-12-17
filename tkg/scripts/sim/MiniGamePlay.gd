@@ -78,6 +78,10 @@ func _run() -> void:
 	MiniGames.force = force
 	var wt := {"light": HullData.Weight.LIGHT, "heavy": HullData.Weight.HEAVY}.get(Harness.arg("weight"), HullData.Weight.MEDIUM) as int
 	Run.start_new_run(&"graevor", wt)
+	if Harness.arg("weight") == "salvage":
+		# (no salvage frame starts a run since Dec 10; its room, the NOOK, is still the desk's)
+		Run.hull = Run.hull.duplicate() as HullData
+		Run.hull.manufacturer = &""
 	var n := _system()
 	if n == null:
 		_h._fail("no system to read in")
@@ -154,11 +158,42 @@ func _play(d: DeskScene, n: MapGen.MapNode, sc: SectorScreen, data0: int, _pile0
 		_h._ok("a click on the landed card's glass, off TAKE, does nothing", not d.leaving)
 		click_glass(d, Vector2(d.game.reveal.take_box().get_center()))
 		_h._ok("a click on TAKE takes it and leaves", d.leaving)
-		await _until(func() -> bool: return _desk() == null, 1200)
+		await _timed_leave(d)
 		await Harness.frames(_tree, 90)
 		await _shot("5_local")
 		_h._ok("back on LOCAL with the result page", sc._events.page == &"result")
 		_end()
+
+
+## After TAKE: real seconds from the release to the screen starting to go (the room's `off_at`), to
+## its going dark (the CRT's time, where the quit sound's click lands) and to LOCAL; TAKE stays down
+## till the screen goes. Why: docs/why/DeskScene.md#take-leaves-at-once
+func _timed_leave(d: DeskScene) -> void:
+	var t0 := d.real
+	var f0 := Engine.get_frames_drawn()
+	var at := {}
+	var down := true
+	var life := d.room.life
+	var nm: String = life.get_script().get_global_name()
+	var e := 0.0
+	for f in 1200:
+		await _tree.process_frame
+		if not is_instance_valid(d):
+			break
+		e = d.real - t0
+		for k: String in ["collapse", "dark"]:
+			if not at.has(k) and d.ts <= (life.off_at if k == "collapse" else life.crt_at):
+				at[k] = e
+		if not at.has("collapse") and not d._done:
+			down = down and d.game.reveal.take_look == MiniKit.TAKE_DOWN
+		if d._done:
+			break
+	at["local"] = e
+	print("minigame: %s TAKE (frame %d) to collapse %.3f s, to dark %.3f s, to LOCAL %.3f s" % [nm, f0,
+		at.get("collapse", -1.0), at.get("dark", -1.0), at.local])
+	_h._ok("TAKE stays down till the screen goes", down)
+	_h._ok("the screen starts to go within 0.3 s of TAKE (%.3f s)" % float(at.get("collapse", -1.0)),
+		float(at.get("collapse", 9.0)) <= 0.3 + 1.5 / 60.0)
 
 
 ## The scripted player through the screen: a gesture (down to up) every 0.45 s (or its own longer wait) for a planned

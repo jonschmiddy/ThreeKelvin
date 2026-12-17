@@ -12,6 +12,9 @@ var lamp_at := 0.0
 var crt_at := 0.0
 ## When the power-on is done (the page's `doneAt`): a leave from later starts here.
 var done_at := 0.0
+## Leaving, the scene time where the screen starts to go (the picture's squeeze or flare): TAKE's
+## quick leave races here (`DeskTimeline.taking`).
+var off_at := 0.0
 ## Seconds after act 1 (u) when the title card is up: a tap before it does nothing.
 var title_u := 0.0
 var title_wipe := 0.4

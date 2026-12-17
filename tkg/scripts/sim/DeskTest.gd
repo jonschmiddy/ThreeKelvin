@@ -15,6 +15,7 @@ func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	_timeline()
 	_sounds()
+	_quick()
 	await _audio_node()
 	_bake()
 	_beats()
@@ -114,6 +115,59 @@ func _sounds() -> void:
 	_ok("a leave before the screen came on: the lamp's click alone (%s)" % _names(early), _names(early) == "lamp")
 
 
+## TAKE's quick leave (Dec 16): from each room's done_at it races to its off_at in QUICK_S, then
+## leaves at OFF_SPEED; the quit sound's click still lands as the clock crosses the CRT's time.
+## Why: docs/why/DeskScene.md#take-leaves-at-once
+func _quick() -> void:
+	var T := DeskTimeline
+	var lives: Array[DeskLife] = [DeskOne.new(DeskRoom.load_meta("desk_1")), DeskTwo.new(DeskRoom.load_meta("desk_2")),
+		DeskBunk.new(DeskRoom.load_meta("bunk_1")), DeskNook.new(DeskRoom.load_meta("nook_1"))]
+	for life in lives:
+		var room := [life.get_script().get_global_name(), life.done_at, life.off_at, life.crt_at, life.lamp_at]
+		var from: float = room[1]
+		var at: float = room[2]
+		var crt: float = room[3]
+		var ln := T.taking_length(from, at)
+		var down := true
+		var prev := from + 1.0
+		var p := from
+		var off := false
+		var evs: Array = []
+		var k := 0
+		while k <= int(ln * FPS) + 2:
+			var e := k / FPS
+			var s := T.taking(e, from, at)
+			down = down and s <= prev
+			prev = s
+			for ev: Array in T.sound_events(p if k > 0 else -1.0, s, true, room[4], crt, off, T.taking_lead(e, from, at, crt)):
+				evs.append([ev[0], ev[1], e])
+				off = off or ev[0] == &"power_off"
+			p = s
+			k += 1
+		_ok("%s: TAKE's leave races %.2f to %.2f in %.2f s, then runs back at %.1fx to LOCAL in %.2f s" % [room[0], from, at, T.QUICK_S, T.OFF_SPEED, ln],
+			down and _near(T.taking(0.0, from, at), from) and _near(T.taking(T.QUICK_S, from, at), at, 1e-4)
+			and _near(T.taking(T.QUICK_S + 0.5, from, at), at - 0.5 * T.OFF_SPEED, 1e-4) and _near(T.taking(ln, from, at), 0.0, 1e-4))
+		var slope := (T.taking(T.QUICK_S, from, at) - T.taking(T.QUICK_S - 1e-4, from, at)) / 1e-4
+		_ok("%s: the race slows into the collapse's own pace (%.2fx at its end)" % [room[0], -slope], absf(slope + T.OFF_SPEED) < 0.05)
+		_ok("%s: the quit sound, then the lamp (%s)" % [room[0], _names(evs)], _names(evs) == "power_off lamp")
+		if not evs.is_empty() and evs[0][0] == &"power_off":
+			var click_e: float = evs[0][2] + T.OFF_CUT - float(evs[0][1])
+			var cross_e := T.QUICK_S + (at - crt) / T.OFF_SPEED
+			_ok("%s: its click lands as the screen goes dark (%.3f s vs %.3f s, %.2f s into the file)" % [room[0], click_e, cross_e, float(evs[0][1])],
+				absf(click_e - cross_e) < 1.5 / FPS)
+	_ok("a leave already near the collapse runs the page's leave", not T.quick(7.3, 7.1) and _near(T.taking(0.5, 7.3, 7.1), T.leaving(0.5, 7.3)))
+
+
+## The glass of a leaving room holds still from done_at down to its off_at and starts to go under it.
+func _goes_at(life: DeskLife, keys: Array[StringName], what: String) -> void:
+	var at := func(ts: float) -> Array:
+		var u := life.frame(ts, 60.0, true)
+		return keys.map(func(k: StringName) -> Variant: return u[k])
+	var top: Array = at.call(life.done_at)
+	_ok("%s: leaving, the glass holds still down to %.2f and starts to go under it" % [what, life.off_at],
+		at.call(life.off_at + 0.01) == top and at.call(life.off_at - 0.05) != top)
+
+
 ## The real player node, ticked frame by frame on a fixed step: the same sounds, in order.
 func _audio_node() -> void:
 	var a := DeskAudio.new()
@@ -192,6 +246,7 @@ func _beats() -> void:
 		if off.is_empty() or off[off.size() - 1] != ph:
 			off.append(ph)
 	_ok("leaving: picture, squeeze, line, dot, dark (%s)" % str(off), off == ([5, 6, 2, 1, 0] as Array[int]))
+	_goes_at(life, [&"g_phase", &"g_p"] as Array[StringName], "DESK 1")
 	# leaving, the lamp holds full until its click, then an afterglow of AFTER scene seconds
 	life.frame(DeskOne.DONE_AT, 30.0, false)
 	var held := true
@@ -277,6 +332,7 @@ func _desk_two() -> void:
 		if off.is_empty() or off[off.size() - 1] != ph:
 			off.append(ph)
 	_ok("leaving: picture, squeeze, line, dot, dark (%s)" % str(off), off == ([S.PIC, S.SHRINK, S.LINE, S.DOT, S.OFF] as Array[int]))
+	_goes_at(life, [&"g_st", &"g_k", &"g_bright", &"g_boost", &"g_n"] as Array[StringName], "DESK 2")
 	var held := DeskTwo.new(m)
 	held.set_card(DeskCard.title(""))
 	held.set_screen(DeskRoom.SCREEN.get_image())
@@ -323,6 +379,7 @@ func _bunk() -> void:
 		if off.is_empty() or off[off.size() - 1] != ph:
 			off.append(ph)
 	_ok("leaving: picture, collapse, line, dot, dark (%s)" % str(off), off == ([P.PIC, P.COLLAPSE, P.LINE, P.DOT, P.OFF] as Array[int]))
+	_goes_at(life, [&"g_ph", &"g_k", &"g_n"] as Array[StringName], "BUNK")
 	var held := DeskBunk.new(m)
 	held.set_card(DeskCard.title(""))
 	held.set_screen(DeskRoom.SCREEN.get_image())
@@ -369,6 +426,7 @@ func _nook() -> void:
 		if off.is_empty() or off[off.size() - 1] != ph:
 			off.append(ph)
 	_ok("leaving: picture (squeezing), line, dot, dark (%s)" % str(off), off == ([P.PIC, P.LINE, P.DOT, P.FILL] as Array[int]))
+	_goes_at(life, [&"g_ph", &"g_pic"] as Array[StringName], "NOOK")
 	var held := DeskNook.new(m)
 	held.set_card(DeskCard.title(""))
 	held.set_screen(DeskRoom.SCREEN.get_image())

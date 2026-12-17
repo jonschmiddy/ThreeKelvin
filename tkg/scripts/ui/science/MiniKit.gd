@@ -68,13 +68,19 @@ const KIND := {
 	"t3": [Color("#8b4fd4"), Color("#8b4fd4"), Color("#8b4fd4")],
 	"t4": [Color("#d99b29"), Color("#d99b29"), Color("#d99b29")],
 }
-## Button skins: [edge, face, hi, lo, text, dy].
+## TAKE's pressed look, its own: the shared "active-pressed" is the games' (Centrifuge, Culture, Dock,
+## Ice Core, Pulsar, Tuning), held to their prototypes. Why: docs/why/DeskScene.md#take-leaves-at-once
+const TAKE_DOWN := "take-pressed"
+## Button skins: [edge, face, hi, lo, text, dy], and for a sunk face the rows of its dark top edge.
 const SKIN := {
 	"normal": [MiniPix.BEVEL_LO, MiniPix.LINE, MiniPix.BEVEL_HI, OFF, MiniPix.ICE, 0],
 	"pressed": [MiniPix.BEVEL_LO, MiniPix.LINE, OFF, MiniPix.LINE, MiniPix.ICE, 1],
 	"active": [MiniPix.BEVEL_LO, MiniPix.EMBER, MiniPix.FLARE, Color("#8a4a16"), MiniPix.VOID, 0],
 	"active-pressed": [MiniPix.BEVEL_LO, MiniPix.EMBER, Color("#8a4a16"), MiniPix.EMBER, MiniPix.VOID, 1],
 	"active-hover": [MiniPix.BEVEL_LO, MiniPix.FLARE, MiniPix.HOT, MiniPix.EMBER, MiniPix.VOID, 0],
+	# TAKE held or taken (Jon, Dec 16: "can the button look like it is pressed?"): the face a step
+	# darker, sunk under a dark top and left edge, its light edges gone, the label 2 px down
+	"take-pressed": [MiniPix.BEVEL_LO, Color("#a85a1c"), Color("#4a2408"), Color("#a85a1c"), MiniPix.VOID, 2, 2],
 	"disabled": [MiniPix.LINE, BORDER, BORDER, BORDER, MiniPix.BEVEL_HI, 0],
 }
 ## Button icons, 9x9, drawn in the label's colour; scan, dig, left, right are kit_swaps_c's (Seismic, Dock).
@@ -232,7 +238,7 @@ static func glyph(px: MiniPix, name: String, x: int, y: int, col: Color) -> int:
 
 
 ## A button: `state` "normal" | "pressed" | "active" (amber: the one to press now / the chosen
-## mode) | "active-pressed" | "disabled"; `h` BTN_H (label, or icon+label in a line) or BTN_HL (icon over label).
+## mode) | "active-pressed" | "take-pressed" (TAKE's own) | "disabled"; `h` BTN_H (label, or icon+label in a line) or BTN_HL (icon over label).
 static func button(px: MiniPix, x: int, y: int, w: int, h: int, label: String, state := "normal", icon := "") -> void:
 	var sk: Array = SKIN.get(state, SKIN.normal)
 	var d: int = sk[5]
@@ -243,7 +249,9 @@ static func button(px: MiniPix, x: int, y: int, w: int, h: int, label: String, s
 	px.rect(x + 1, y + 1, 1, h - 2, sk[2])
 	px.rect(x + 1, y + h - 2, w - 2, 1, sk[3])
 	px.rect(x + w - 2, y + 1, 1, h - 2, sk[3])
-	var cx := x + (w >> 1) + d
+	if sk.size() > 6:
+		px.rect(x + 1, y + 1, w - 2, int(sk[6]), sk[2])
+	var cx := x + (w >> 1) + mini(d, 1)
 	if icon != "" and label != "" and h >= BTN_HL:
 		glyph(px, icon, cx - 4, y + 2 + d, tx)
 		px.text(label, cx, y + h - 7 + d, tx, "center")

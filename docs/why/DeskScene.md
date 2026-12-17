@@ -272,3 +272,53 @@ time) or its place in the typing order (the others). Jon, Nov 19, wanted the sit
 faster in DESK 1 and the BUNK, and drops its system's words first where it would run past the title
 card (DESK 2 types at its own pace: 15 characters), so the body's numeral stays.
 
+
+## TAKE leaves at once
+
+Jon, Dec 16: "When a player finishes a science mini game and gets the reward... clicking the
+button... takes a while and there is no feedback... a long delay... and then the mini game terminal
+shuts off. Can we make that feel better?"
+
+**Why it waited.** TAKE called `leave()`, which starts the page's leave from `done_at` (11.8 to 12.8
+by room): scene time runs back at 2.2x, and the screen only starts to go at the room's `off_at`
+(DESK 1 7.1, DESK 2 9.12, BUNK 8.4, NOOK 6.3). Between them the room just idles backwards, the
+result card still up: 1.7 to 2.7 s of nothing, then the collapse and the quit sound's click. The
+button also popped back up on the release, so nothing said the click had landed.
+
+**The quick leave** (`DeskTimeline.taking`, only after a mini game's TAKE, by click, Enter, Space
+or Esc): scene time races from `done_at` to the room's `off_at` in `QUICK_S` (0.25 s), slowing
+evenly so it meets the collapse at 2.2x, then leaves exactly as the page does. It is a race, not
+a jump, because the rooms do things in that stretch that a jump would pop:
+- DESK 1's strings fade out of their idle sway (u 9.2 to 6.2) and its CRT's slow breathing goes;
+- the NOOK's LEDs switch off one by one (7.55 down to 6.27) and its scope dims (6.9 to 6.15).
+
+Raced, they still play, in order, over about a tenth of a second, which reads as the room
+powering down with the screen. DESK 2 and the BUNK have nothing there but their free-clock idle.
+DeskTest holds each room's glass still from `done_at` down to its `off_at`, and moving under it.
+
+**The quit sound.** Its click must still land where the screen goes dark (the CRT's time). On the
+race the clock is not running at 2.2x, so `sound_events` takes the real seconds left
+(`taking_lead`): 0.25 s plus the 2.2x stretch from `off_at` to the CRT. With that lead the file
+starts 0.33 s in on DESK 1, 0.12 s on the BUNK, 0.60 s on the NOOK, and from its top 0.38 s after
+the release on DESK 2. A start past 0 ramps in over 10 ms (`Audio.play`), so it does not click.
+The file is a few small clicks, near silence from 0.30 to 0.42 s, then the whine (-6 dB, so -28
+as played) to the cut. TAKE's stow is loud only for its first 50 ms (-24 dB) and the button click
+lasts 45 ms. On DESK 1 and the BUNK the whine comes in about 0.1 s after them. On the NOOK the
+file starts inside the whine, 4.5 dB under the stow, at the same moment, so a start inside the
+whine rises over 0.12 s (`DeskAudio.OFF_RISE`) and the stow is heard first.
+
+**The release.** The button click and the stow still play on it. TAKE stays pressed
+(`MiniShell.took`) and the haul's name flashes toward white for 0.12 s (`MiniReveal.flash`), so the
+card shows the find being taken before the screen squeezes.
+
+**TAKE's own pressed look** (Jon, Dec 16, on the first take: "can the button look like it is
+pressed?"). The kit's "active-pressed" (a 1 px shift, the top edge a little darker) did not read at
+game size. TAKE now has its own skin, `MiniKit.TAKE_DOWN`: the face a step darker (#a85a1c), sunk
+under a dark edge (#4a2408) two rows deep on top and one column on the left, its light edges gone,
+the label 2 px down and 1 px right. The shared "active-pressed" is left alone: Centrifuge, Culture,
+Dock, Ice Core, Pulsar and Tuning use it for their own buttons, and their looks are held to the
+prototypes.
+
+**The plain reading** ("TAP TO LEAVE", no game) keeps the page's leave: DeskTest holds that
+timeline to the page shell. It has the same kind of wait when the tap comes after `done_at` (up to
+the 1.7 to 2.7 s above); Jon flagged only the mini game.

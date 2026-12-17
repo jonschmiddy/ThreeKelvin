@@ -41,8 +41,11 @@ var material: Dictionary = {}
 var info: Dictionary = {}
 var _rewarded := false
 var _step := -1
-## TAKE's look: "active", "active-hover" or "active-pressed" (Jon, Nov 29: a real button).
+## TAKE's look: "active", "active-hover" or `MiniKit.TAKE_DOWN` (Jon, Nov 29: a real button).
 var take_look := "active"
+## TAKE let go: the haul's name lights this much toward white, once (`MiniShell.took`).
+const FLASH_MIX := 0.65
+var flash := false
 ## The landing's sparks, rolled once at `begin` so a frame is a function of its time:
 ## [x, y, vx, vy, t0, life, colour].
 var _sparks: Array = []
@@ -158,8 +161,9 @@ func footer(px: MiniPix) -> Rect2i:
 	# (the source's line icon at 2x, in the middle of the footer's 40 px square)
 	px.blit(MaterialArt.line_icon(source(), MaterialArt.tier_at(tier)), FOOT_CELL.x + (40 - MaterialArt.LINE_W) / 2, FOOT_CELL.y + (40 - MaterialArt.LINE_H) / 2)
 	var y := FOOT_NAME_Y
+	var name_ink := ink.lerp(Color.WHITE, FLASH_MIX) if flash else ink
 	for ln in name_lines(String(material.get("name", "")), CARD_BOX.end.x - 4 - FOOT_X):
-		px.text(ln, FOOT_X, y, ink)
+		px.text(ln, FOOT_X, y, name_ink)
 		y += 7
 	var word: String = MiniKit.TIERS[clampi(tier, 0, 4)]
 	if not bool(material.get("held", true)):

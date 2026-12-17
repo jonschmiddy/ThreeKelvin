@@ -31,6 +31,10 @@ const LP_TOP := 20000.0
 ## before the quit sound's click, with a short fade.
 const HUM_CUT_LEAD := 0.06
 const HUM_CUT_FADE := 0.04
+## A quit sound started inside its whine (from 0.42 s in the file) rises over OFF_RISE, so TAKE's stow
+## (its body is the first 50 ms) is heard over it. Why: docs/why/DeskScene.md#take-leaves-at-once
+const OFF_WHINE := 0.42
+const OFF_RISE := 0.12
 ## How fast the bed and the hum follow the room (the page's setTargetAtTime .12 s).
 const FOLLOW_S := 0.12
 
@@ -93,9 +97,10 @@ func reset() -> void:
 	fired.clear()
 
 
-## Once a frame: scene time `ts` (backwards while leaving), `dt` real seconds since the last.
-func tick(ts: float, dt: float, is_leaving: bool) -> void:
-	for ev: Array in DeskTimeline.sound_events(_prev, ts, is_leaving, lamp_at, crt_at, _off_fired):
+## Once a frame: scene time `ts` (backwards while leaving), `dt` real seconds since the last;
+## `lead`, the real seconds left until the leave crosses the CRT's time (-1: at OFF_SPEED).
+func tick(ts: float, dt: float, is_leaving: bool, lead := -1.0) -> void:
+	for ev: Array in DeskTimeline.sound_events(_prev, ts, is_leaving, lamp_at, crt_at, _off_fired, lead):
 		_fire(ev[0], float(ev[1]), ts)
 	_prev = ts
 	var bed_want := DeskTimeline.bed_level(ts)
@@ -163,7 +168,7 @@ func _fire(name: StringName, v: float, ts: float) -> void:
 			_hum.play()
 		&"power_off":
 			_off_fired = true
-			Audio.play(&"power_off", 0.0, 0, OFF_DB, 1.0, v)
+			Audio.play(&"power_off", 0.0, 0, OFF_DB, 1.0, v, false, OFF_RISE if v >= OFF_WHINE else 0.0)
 			if _hum.playing:
 				_coast_t = 0.0
 				_coast_r0 = _hum.pitch_scale
