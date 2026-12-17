@@ -25,6 +25,14 @@ solo at 11 over (55 px), where today's bar had 3 px left. Making room there mean
 ## The hover
 
 Jon on "HOARD +4": "Maybe when a player hovers there can be a tooltip describing how that number is arrived at?"
-Three wordings were offered (sum first, rule first, sum and the next step); he picked rule first: "1 BLOCK PER 5
-SCRAP IN YOUR HOLD, UP TO 8. YOU HAVE 23: +4 NEXT FIGHT." It is the same shape at 0 ("YOU HAVE 0: +0") and past the
-cap ("YOU HAVE 47: +8"). The game's tag wraps it at 32 letters into three lines, under the readout.
+Three wordings were offered (sum first, rule first, sum and the next step); he picked rule first, "1 BLOCK PER 5
+SCRAP IN YOUR HOLD, UP TO 8. YOU HAVE 23: +4 NEXT FIGHT.", which the tag wrapped into three lines with "+4" ending
+one and "NEXT FIGHT." the next. Then he picked it cut to two clean lines:
+
+    1 BLOCK PER 5 SCRAP, UP TO 8.
+    YOU HOLD 23: +4 NEXT FIGHT.
+
+The same shape under 5 scrap ("YOU HOLD 3: +0 NEXT FIGHT.") and past the cap ("YOU HOLD 47: +8 NEXT FIGHT."). The tag reads a
+tooltip as one run of words (`TagLayer.plain`), so a typed line break does not hold; the break holds because the
+first line is 29 letters and the wrap is 32, too short to take "YOU". The second line is 29 letters at 9999 scrap.
+`HoardHudShot what=hover` checks the tag draws exactly these two lines (`how_lines`), at 0 to 9999 scrap.

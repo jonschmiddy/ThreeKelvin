@@ -206,6 +206,8 @@ func _fight() -> void:
 ## The hover as it draws, the pointer moved onto the readout at 0, 23 and 47 scrap: in LOCAL, then in
 ## the refit view. Each still is the window and the top of it, the tag's lines printed.
 func _hover() -> void:
+	for n in [0, 3, 47, 999, 9999]:
+		_h._ok("at %d scrap the tag draws the two lines as written" % n, _two_lines(Widgets.tip(HoardHud.how(n)), n))
 	for n in [0, 23, 47]:
 		_scrap(n)
 		await _frames(30 + int(HoardHud.TICK_S * 30.0 * Combat.HOARD_MAX))
@@ -222,6 +224,12 @@ func _hover() -> void:
 		await _point_at_readout("refit_%d" % n)
 
 
+## The tag draws `text` as exactly `HoardHud.how_lines(scrap)`, no line split by the wrap.
+static func _two_lines(text: String, scrap: int) -> bool:
+	var drawn := HoloTag.sentence(TagLayer.plain(text)).map(func(l: Array) -> String: return l[0])
+	return drawn == Array(HoardHud.how_lines(scrap))
+
+
 ## The pointer onto the readout's middle with a motion event (as `UiHighlightShot` moves it), the tag given time to
 ## open, two stills, the pointer moved off again.
 func _point_at_readout(name: String) -> void:
@@ -235,7 +243,7 @@ func _point_at_readout(name: String) -> void:
 	var tag := TagLayer.instance._tag if TagLayer.instance != null else null
 	var lines := HoloTag.sentence(TagLayer.plain(hh.tooltip_text))
 	_h._ok("%s: the tag is up under the readout with the hold's sum" % name, tag != null and UiRect.of(tag).position.y
-		>= hh.get_global_rect().end.y and TagLayer.plain(hh.tooltip_text) == HoardHud.how(Run.scrap_total()))
+		>= hh.get_global_rect().end.y and _two_lines(hh.tooltip_text, Run.scrap_total()))
 	print("hoardhud: %s: scrap %d, tag %s, %d lines: %s" % [name, Run.scrap_total(),
 		UiRect.of(tag) if tag != null else "NOT UP", lines.size(), " / ".join(lines.map(func(l: Array) -> String: return l[0]))])
 	await RenderingServer.frame_post_draw

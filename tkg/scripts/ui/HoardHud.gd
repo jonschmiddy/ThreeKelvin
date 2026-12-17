@@ -26,11 +26,16 @@ static func next_block() -> int:
 	return mini(Combat.HOARD_MAX, Run.scrap_total() / Combat.HOARD_PER)
 
 
-## The hover: how the number is arrived at, for `scrap` in the hold (Jon, Dec 16, wording 2 of three).
+## The hover: how the number is arrived at, for `scrap` in the hold, in two lines (Jon, Dec 16).
 ## Why: docs/why/HoardHud.md#the-hover
 static func how(scrap: int) -> String:
-	return "1 BLOCK PER %d SCRAP IN YOUR HOLD, UP TO %d. YOU HAVE %d: +%d NEXT FIGHT." % [Combat.HOARD_PER,
-		Combat.HOARD_MAX, scrap, mini(Combat.HOARD_MAX, scrap / Combat.HOARD_PER)]
+	return "\n".join(how_lines(scrap))
+
+
+## The hover's two lines; the tag's 32-letter wrap breaks after the first, as it is too long to take "YOU".
+static func how_lines(scrap: int) -> PackedStringArray:
+	return PackedStringArray(["1 BLOCK PER %d SCRAP, UP TO %d." % [Combat.HOARD_PER, Combat.HOARD_MAX],
+		"YOU HOLD %d: +%d NEXT FIGHT." % [scrap, mini(Combat.HOARD_MAX, scrap / Combat.HOARD_PER)]])
 
 
 ## Into the HUD's row after the hull's figure, behind `rule`: the word in the bar's label style, the number in steel.
