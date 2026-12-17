@@ -16,7 +16,7 @@ drawn only under a harness's `style=`, until their code is cleaned up.
 Each style's own builder draws ONE as PAINTED, with these changes:
 
 - PAINTED: the palette (B's ramps), the band memory and paint, outlines and rims, the painted
-  worlds' cel bands, the near things, the poses on twos.
+  worlds' cel bands, the near things. Not its poses on twos: ONE moves every frame (`#smooth-motion`).
 - SIMPLIFIED: the stars and the suns. The suns are SIMPLIFIED's `SunView` (no four-point cross, no
   halo rings); a star is the far picture's own block, drawn over the paint (`#stars`).
 - RADIANT: the cloud as RADIANT lights it (`sky_nebula` `radiant`, its shafts for the worlds'
@@ -26,6 +26,22 @@ Each style's own builder draws ONE as PAINTED, with these changes:
 
 Not taken: ChartRadiant's volume (the chart's galaxy is PAINTED's), RADIANT's haze and flares round
 the sun, its palette cut.
+
+## Smooth motion
+
+Jon on round 1's films (Dec 17): LOCAL "Why is the star in the back so laggy? Is should be smooth?"; the
+map "Can the planet movement be more ... smooth?"; the fight "The movement of the planets and stars in the
+background should be more smooth." ONE had kept PAINTED's held poses: `SystemView.pose()` and
+`LocalSky.pose()` held the clock for the suns and their corona, the cloud, the moons, the glints, the
+weather and the paint pass at 4 to 8 a second, and LocalDust held its dust at 8. Measured on the films
+(pixels changed from the frame before), the LOCAL sun changed on 28 frames of 91 and the map's left sun on
+33. Under ONE `pose()` now hands back the clock as it is, and the dust moves every frame, so they change
+on every frame, as SIMPLIFIED's do. PAINTED keeps its poses under a harness's `style=painted`.
+
+Things still sit on their grids: a world's place on the map is on the 2x2 block grid every style draws it
+on (`docs/why/SystemView.md#block-grid`), since the worlds, the sky and the belts are drawn into the
+half-size picture; a finer place would draw them at another pixel size. A world still turns a pixel of its
+equator at a time. The chart and the title keep theirs (Jon had no note on them).
 
 ## Order
 
@@ -135,6 +151,16 @@ RADIANT light it. PAINTED's palette and its bands' colours are kept. The map's s
 their cap (it reads as a highlight there), and the Exchange window's world is baked on the CPU
 (`SpaceBackdrop`), so neither changes; nor does PAINTED.
 
+THE SUN ON WATER (Dec 17): a pale oval on the aurora world at node 36, and on the tar of a carbon world,
+was PAINTED's water glint: two flat colours wherever the glint passed a level, sized for the map's small
+worlds, so on LOCAL's big ones it was a flat patch the size of a sea. In ONE on LOCAL it is light on the
+water, tighter (the power 240, not 60), stepped in its own colour, brightest at its middle.
+
+THE DIAMONDS (Dec 17, "Why is the planet sparkling like that?"): a carbon world's glints twinkled on a
+4 rad/s clock, and each had a cross of light round it, gathered from the pixels beside it; as the world
+turned, the cross's arms came and went every frame, on the night side too. In ONE on LOCAL the glints
+hold steady (0.75 of full) and have no cross; the pale flecks are kept.
+
 ## The core
 
 The core's black hole (`CoreLegacy`) stands where a sun would, so ONE turns its `painted` off at LOCAL
@@ -189,6 +215,12 @@ level.
   the lava world, the cracked world, the crystal world, the evaporating world (its air goes into its tail).
 - none, a Mercury: every kind with no air already (rock, barren moon, scorched, shattered, graphite,
   diamond, lined ice moon, rogue). No air was taken from a kind that had it.
+
+ONE ADDS A WORLD'S LIGHT IN STEPS OF ITS BRIGHTNESS, in its own colour (Jon, Dec 17, on round 1's films:
+fix the rings first). It was stepped per channel, as PAINTED steps it, so where the backlit air's rim
+inside the disc faded, red, green and blue each crossed a step at its own height, and a giant wore rings
+of red, yellow and green. The air's ring outside the ground, its width, its night-side ring and the sunset
+where it crosses the terminator are as they were.
 
 A belt's rocks close by are drawn as rock and iron worlds; they get no ONE air (`one_no_air`), as before.
 `OneAirTest` holds the mapping.

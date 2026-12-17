@@ -1056,8 +1056,9 @@ func neb_off() -> Vector2:
 	return SystemViewS.block_round(_cloud_sun - CC - cam * F_CLOUD)
 
 
+## PAINTED's held poses; ONE moves every frame (docs/why/OneStyle.md#smooth-motion)
 func pose(x: float, fps: float = 8.0) -> float:
-	return floor(x * fps) / fps if painted else x
+	return floor(x * fps) / fps if painted and not one else x
 
 
 static func gfx_low() -> bool:

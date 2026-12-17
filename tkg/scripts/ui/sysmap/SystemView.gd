@@ -1320,9 +1320,10 @@ static func is_painted() -> bool:
 	return style() == STYLE_PAINTED or "style=painted" in OS.get_cmdline_user_args()
 
 
-## PAINTED steps its clock in poses, as an animator draws on twos and threes.
+## PAINTED steps its clock in poses, as an animator draws on twos and threes; ONE moves every frame.
+## Why: docs/why/OneStyle.md#smooth-motion
 func pose(x: float, fps: float = 8.0) -> float:
-	return floor(x * fps) / fps if painted else x
+	return floor(x * fps) / fps if painted and not OneStyle.on() else x
 
 
 ## Graphics low is the cheaper sky, read every frame for the sky and at entry for the sheets.

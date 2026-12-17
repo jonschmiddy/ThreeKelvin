@@ -65,6 +65,21 @@ func _static_checks() -> void:
 		not src.contains("one_drift_take") and not src.contains("floor(") and not ("move(" in FileAccess.get_file_as_string("res://scripts/ui/OneMotion.gd")))
 	_ok("the shadow is bolder than round 2's (step %.3f over 0.18) and its darkest still lets light through (%.2f)" % [OneShadow.STEP, 4.0 * OneShadow.STEP],
 		OneShadow.STEP > 0.18 and 4.0 * OneShadow.STEP < 1.0)
+	# SMOOTH MOTION (Jon, Dec 17: "the star in the back so laggy"): no held poses on the map, LOCAL or a fight
+	var sv: Node = (load("res://scripts/ui/sysmap/SystemView.gd") as GDScript).new()
+	sv.set("painted", true)
+	var ls := LocalSky.new()
+	ls.style = DisplaySettings.ONE
+	ls.painted = true
+	_ok("ONE moves every frame: no held poses on the map or LOCAL (%.3f, %.3f)" % [float(sv.call("pose", 1.37, 4.0)), ls.pose(1.37, 4.0)],
+		is_equal_approx(float(sv.call("pose", 1.37, 4.0)), 1.37) and is_equal_approx(ls.pose(1.37, 8.0), 1.37))
+	sv.free()
+	ls.free()
+	var pl := FileAccess.get_file_as_string("res://shaders/planet.gdshader")
+	_ok("ONE steps a world's light by its brightness, in its own colour (no rings of red, yellow and green)",
+		pl.contains("q = lm > 1e-5 ? lq / lm"))
+	_ok("ONE's diamond glints hold steady, with no cross, and its water glint is light, not a flat oval",
+		pl.contains("one_lit ? 0.75 :") and pl.contains("k < (one_lit ? 0 : 4)") and pl.contains("painted && !one_lit"))
 	# reduced motion: no drift
 	var was := DisplaySettings.reduced_motion
 	DisplaySettings.reduced_motion = true

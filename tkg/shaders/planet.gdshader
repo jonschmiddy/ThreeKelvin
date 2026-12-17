@@ -480,7 +480,8 @@ Surf surf(vec3 sv, float x, float y, float lam, vec3 HV) {
 		S.ramp = R_GRAPHITE; S.v = 0.3 + F(4.0, 3) * 0.25 + sp * polish * 1.1;
 		if (e < 0.05) S.v *= 0.35;
 		float gh = h3(floor(P * 38.0));
-		if (gh < 0.03 && sp > 0.1) S.glint = min(1.0, sp * 2.0) * (0.5 + 0.5 * sin(time * 4.0 + gh * 900.0));
+		// (ONE: a steady glint, no twinkle; on its flat bands the twinkle read as sparkling, Jon Dec 17)
+		if (gh < 0.03 && sp > 0.1) S.glint = min(1.0, sp * 2.0) * (one_lit ? 0.75 : 0.5 + 0.5 * sin(time * 4.0 + gh * 900.0));
 	} else if (world == W_CARBONB) {
 		float n = F(1.6, 5);
 		if (n < 0.5) { S.ramp = R_TAR; S.v = 0.32 + F(6.0, 2) * 0.12; S.irid = F(2.0, 2) * 1.2 + (1.0 - sv.z) * 0.9 + time * 0.02; }
@@ -941,7 +942,8 @@ vec4 paint(vec2 uv) {
 		if (world == W_CARBONA || world == W_CARBONC) {
 			vec3 W3 = vec3(1.0, 0.97, 0.88);
 			if (gl > 0.12 && lam > 0.0) acc += gl * 1.7 * W3;
-			for (int k = 0; k < 4; k++) {
+			// (ONE: no cross; its arms flickered round each glint as the world turned, even on the night side)
+			for (int k = 0; k < (one_lit ? 0 : 4); k++) {
 				vec2 o = k == 0 ? vec2(1.0, 0.0) : (k == 1 ? vec2(-1.0, 0.0) : (k == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)));
 				for (int s = 1; s <= 2; s++) {
 					vec2 q = vec2(x, y) + o * float(s);
@@ -960,8 +962,10 @@ vec4 paint(vec2 uv) {
 		float wet = ramp == R_SEA ? 1.0 : (ramp == R_SWAMPW ? 0.7 : (ramp == R_ICE ? 0.35 : (ramp == R_TAR ? 1.3 : 0.0)));
 		if (world == W_BIOLUM) wet *= 0.15;
 		if (wet > 0.0 && !cloud && lam > 0.0) {
-			float g = pow(max(0.0, dot(nv, HV)), 60.0) * wet * rs;
-			if (painted) {
+			// (ONE: as light, tighter, in its colour's steps: PAINTED's flat two-step patch, sized for the
+			// map's small worlds, was a pale oval across a big world on LOCAL. Why: docs/why/OneStyle.md#the-oval)
+			float g = pow(max(0.0, dot(nv, HV)), one_lit ? 240.0 : 60.0) * wet * rs;
+			if (painted && !one_lit) {
 				// (B: a 1-2 block glint, a sparkle's colours)
 				if (g > 0.5) base.rgb = vec3(1.0, 0.965, 0.886);
 				else if (g > 0.22) base.rgb = vec3(1.0, 0.847, 0.627);
@@ -1027,6 +1031,13 @@ vec4 paint(vec2 uv) {
 	// the light, added in a few dithered steps
 	float dth = painted ? 0.5 : (bayer2(x, y) + 0.5) / 4.0;
 	vec3 q = max(vec3(0.0), floor((1.0 - exp(-1.6 * acc)) * 6.0 + dth - 0.5)) / 6.0;
+	if (one_lit) {
+		// (ONE: stepped by its brightness in its own colour. Per channel, each crossed a step at its own
+		// height and a giant's air rim drew rings of red, yellow and green. Why: docs/why/OneStyle.md#lit-air)
+		vec3 lq = 1.0 - exp(-1.6 * acc);
+		float lm = max(lq.r, max(lq.g, lq.b));
+		q = lm > 1e-5 ? lq / lm * max(0.0, floor(lm * 6.0 + dth - 0.5)) / 6.0 : vec3(0.0);
+	}
 	if (distance(at, star_at) < star_r) return vec4(0.0);
 	if (base.a > 0.0) return vec4(min(vec3(1.0), base.rgb + q), 1.0);
 	return vec4(q * (1.0 - air1.a) + air1.rgb, air1.a);

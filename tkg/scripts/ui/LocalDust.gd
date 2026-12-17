@@ -124,8 +124,8 @@ func _process(delta: float) -> void:
 	_n += 1
 	if not DisplaySettings.reduced_motion:
 		_t += dt
-	# (PAINTED: the dust moves in held poses, eight a second)
-	var tt := floorf(_t * 8.0) / 8.0 if _style == 1 else _t
+	# (PAINTED: the dust moves in held poses, eight a second; ONE every frame)
+	var tt := floorf(_t * 8.0) / 8.0 if _style == 1 and not sky.one else _t
 	var X := get_global_transform()
 	var s_own := X.get_scale().x
 	var Xi := X.affine_inverse()
