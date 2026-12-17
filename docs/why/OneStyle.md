@@ -311,7 +311,9 @@ giant is drawn so big that the reach covers most of the frame, and `field_deep` 
 dim navy gas toward the light, so the red sun's light came out lavender on the blue gas, in blocks the
 size of the field's own. In ONE on a red giant's map the field's far clouds are not lit by the sun
 (`cut_map` turns `os_on` off): they stay the field's dim navy, as at every other far cloud on the map. The
-giant's own glow and the map's cloud, where there is one, are as before.
+giant's own glow and the map's cloud, where there is one, are as before. The lit dust a clear sky's map
+draws for its shadows (`OneShadow.md#lit-dust`) is lit in the giant's own red, and reaches as far as the
+orbits do, not by the giant's drawn size.
 
 ## A pulsar on the map
 

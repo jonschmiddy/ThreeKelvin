@@ -25,25 +25,14 @@ const STEP := 0.24
 ## Why: docs/why/OneShadow.md#moon-shadow-by-zoom
 const MOON_NEAR := 4.0
 const MOON_FAR := 0.345
-## a clear sky's lit dust at its brightest (`one_dust`'s `dust_k`, sRGB added), by take: Jon, Dec 17,
-## "Give every system a faint glow of lit dust around its sun", two strengths for him to pick between
-## (the harnesses' `dust=a|b`; none until he picks). Why: docs/why/OneShadow.md#lit-dust
-const DUST := {"a": 0.06, "b": 0.12}
-static var _dust := "?"
+## a clear sky's lit dust at its brightest (`one_dust`'s `dust_k`, sRGB added): Jon, Dec 17, "Give every
+## system a faint glow of lit dust around its sun", then of two strengths the fainter, "Dust = A".
+## Why: docs/why/OneShadow.md#lit-dust
+const DUST := 0.06
 
 
 static func on() -> bool:
 	return DisplaySettings.one()
-
-
-## The dust take asked for (`dust=a|b`), or "" (none).
-static func dust_take() -> String:
-	if _dust == "?":
-		_dust = ""
-		for a: String in OS.get_cmdline_user_args():
-			if a.begins_with("dust=") and DUST.has(a.substr(5)):
-				_dust = a.substr(5)
-	return _dust
 
 
 ## How much of today's width a moon's shadow keeps at map zoom `z`: 1 at `MOON_NEAR`, 0 at `MOON_FAR`.
@@ -91,9 +80,9 @@ static func dress_map(v) -> void:
 	(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_step", STEP)
 	v.set_meta(&"one_shadow", {"scene": sm, "lines": lm})
 	# A CLEAR SKY'S LIT DUST, under the shadows (`one_dust`): never in a cloud, round a hole or a pulsar
-	if dust_take() != "" and v._neb_mat == null and v.layout.star != SystemLayout.StarKind.CORE:
+	if v._neb_mat == null and v.layout.star != SystemLayout.StarKind.CORE:
 		sm.set_shader_parameter("dust_on", true)
-		sm.set_shader_parameter("dust_k", float(DUST[dust_take()]))
+		sm.set_shader_parameter("dust_k", DUST)
 		sm.set_shader_parameter("dust_col", SkyBakeS.STARCOL.get(v.kind, SkyBakeS.STARCOL.ORDINARY))
 		sm.set_shader_parameter("dust_col2", v.STAR_B_COL)
 		sm.set_shader_parameter("dust_two", v.layout.twin)
@@ -173,7 +162,7 @@ static func _dust_step(v, sm: ShaderMaterial) -> void:
 		if not v.has_meta(&"one_dust_t0"):
 			v.set_meta(&"one_dust_t0", v.wclock())
 		sm.set_shader_parameter("one_drift", Vector2(v.wclock() - float(v.get_meta(&"one_dust_t0")), 1.0))
-		sm.set_shader_parameter("one_drift_k", OneMotion.drift_k())
+		sm.set_shader_parameter("one_drift_k", OneMotion.DRIFT_K)
 
 
 # ---------------------------------------------------------------- LOCAL's eclipses

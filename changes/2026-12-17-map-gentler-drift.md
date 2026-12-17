@@ -1,0 +1,1 @@
+- **Changed** — on the sector map the gas drifts more gently.

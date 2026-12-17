@@ -5,7 +5,7 @@
 // Needs `chart_kit` and `one_drift`. Why: docs/why/OneShadow.md#lit-dust
 
 uniform bool dust_on = false;
-// how bright it is at its brightest (sRGB added), the take Jon picks between (`OneShadow.DUST`)
+// how bright it is at its brightest (sRGB added; Jon's pick, `OneShadow.DUST`)
 uniform float dust_k = 0.0;
 // each sun's place on the screen (px) and its light's colour; a twin's star B the second
 uniform vec2 dust_at = vec2(480.0, 270.0);

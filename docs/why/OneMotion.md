@@ -107,8 +107,9 @@ so one number scales both: `one_drift_k` multiplies the swirls' and the slides' 
 the speed go down together, and the clock is not touched, so the gas still moves a little on every frame,
 with no held pose. Nothing in the drift is rounded (the bake is read with its own filter, the field's
 clouds are worked out per block from the moved point), so a third as much is a third as fast and as
-smooth. Two takes for him, half and a third (`OneMotion.drift_k`, the harnesses' `driftk=half|third`);
-until he picks, the map moves as round 4's.
+smooth. Of two takes side by side, half and a third, he picked "Drift = a third" (`OneMotion.DRIFT_K`):
+on seed 4242's system 1 a box of the clear sky's cloud changes about 92 of its 5,625 blocks a frame (round
+4's, 177), and system 172's cloud 39, with no frame unchanged.
 
 ## Map supernova
 

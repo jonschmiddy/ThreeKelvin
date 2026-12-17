@@ -11,7 +11,7 @@ uniform vec2 one_drift = vec2(0.0);
 uniform vec4 one_swirl[3];
 uniform int one_swirl_n = 0;
 // how much of round 4's movement it moves, its reach and so its speed with it (Jon, Dec 17: "like half to a
-// 1/3 as much. Keep the smoothness"; `OneMotion.drift_k`): the offsets scaled, the clock not, so it still
+// 1/3 as much. Keep the smoothness"; a third, `OneMotion.DRIFT_K`): the offsets scaled, the clock not, so it still
 // changes every frame. Why: docs/why/OneMotion.md#less-drift
 uniform float one_drift_k = 1.0;
 // the most a swirl and a layer's slide carry the gas, px: together inside the bake's margin (96 px)

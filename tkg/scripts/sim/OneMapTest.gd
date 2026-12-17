@@ -34,10 +34,45 @@ func _run() -> void:
 			break
 	if _ok("seed 4242 has a system in a cloud (%d)" % neb, neb >= 0):
 		await _cloud(neb)
+	await _dust_where()
 	await _eclipses(ECL_NODE)
 	await _other_styles()
 	h.verdict("onemaptest")
 	get_tree().quit(h.code())
+
+
+## A clear sky's lit dust, with no switch (Jon, Dec 17, "Dust = A"): on in a clear sky at take A's strength,
+## off in a cloud (its gas is what the shadows fall on), round the black hole and at a pulsar (no shadow
+## pass); and the drift a third of round 4's on a cloud's map ("Drift = a third").
+func _dust_where() -> void:
+	var want := {&"clear": -1, &"cloud": -1, &"pulsar": -1, &"core": -1}
+	for n: MapGen.MapNode in Run.map:
+		if n.type == MapGen.NodeType.STATION:
+			continue
+		var star := SystemLayout.of(n).star
+		var k: StringName = &"pulsar" if star == SystemLayout.StarKind.PULSAR else &"core" if star == SystemLayout.StarKind.CORE \
+			else &"cloud" if n.in_nebula else &"clear"
+		if int(want[k]) < 0:
+			want[k] = n.index
+	for k: StringName in want:
+		if int(want[k]) < 0:
+			print("  (seed 4242 has no %s system)" % k)
+			continue
+		var map := await _open(int(want[k]))
+		if not _ok("the %s map is up (%d)" % [k, int(want[k])], map != null):
+			continue
+		var sh: Dictionary = map.view.get_meta(&"one_shadow", {})
+		var sm: ShaderMaterial = sh.get("scene")
+		var on: bool = sm != null and sm.get_shader_parameter("dust_on") == true
+		if k == &"clear":
+			_ok("a clear sky's map draws the lit dust, at take A's %.2f (%d)" % [OneShadow.DUST, int(want[k])],
+				on and is_equal_approx(float(sm.get_shader_parameter("dust_k")), OneShadow.DUST) and map.view._neb_mat == null)
+		else:
+			_ok("the %s map draws no dust (%d)" % [k, int(want[k])], not on)
+		if k == &"cloud":
+			await Harness.frames(get_tree(), 5)
+			var dk: Variant = (map.view._neb_mat as ShaderMaterial).get_shader_parameter("one_drift_k") if map.view._neb_mat != null else null
+			_ok("the cloud's drift is a third of round 4's (%s)" % [dk], dk != null and is_equal_approx(float(dk), 1.0 / 3.0))
 
 
 ## The map of system `sys`, opened as a player opens it.
@@ -65,18 +100,17 @@ func _static_checks() -> void:
 		not src.contains("one_drift_take") and not src.contains("floor(") and not ("move(" in FileAccess.get_file_as_string("res://scripts/ui/OneMotion.gd")))
 	_ok("the shadow is bolder than round 2's (step %.3f over 0.18) and its darkest still lets light through (%.2f)" % [OneShadow.STEP, 4.0 * OneShadow.STEP],
 		OneShadow.STEP > 0.18 and 4.0 * OneShadow.STEP < 1.0)
-	# LESS DRIFT (Jon, Dec 17: "half to a 1/3 as much. Keep the smoothness"): the offsets scaled, the clock not
-	_ok("the drift's movement is scaled whole, swirls and slides alike, never its clock (%.3f with no driftk=)" % OneMotion.drift_k(),
+	# LESS DRIFT (Jon, Dec 17: "half to a 1/3 as much. Keep the smoothness"; picked "a third"): the offsets
+	# scaled, the clock not
+	_ok("the drift's movement is a third of round 4's, swirls and slides alike, never its clock (%.3f)" % OneMotion.DRIFT_K,
 		src.contains("sp - one_drift_k * oneSwirls(sp, one_drift.x)") and src.contains("return one_drift_k * (")
-		and not src.contains("one_drift.x * one_drift_k") and is_equal_approx(OneMotion.drift_k(), 1.0))
-	# LIT DUST (Jon, Dec 17): a clear sky's, in the shadow pass only, two takes and none until he picks
+		and not src.contains("one_drift.x * one_drift_k") and is_equal_approx(OneMotion.DRIFT_K, 1.0 / 3.0))
+	# LIT DUST (Jon, Dec 17; picked "Dust = A"): a clear sky's, in the shadow pass, with no switch
 	var shp := FileAccess.get_file_as_string("res://shaders/one_shadow.gdshader")
-	_ok("a clear sky's lit dust is drawn in the shadow pass, under the shadows, and off with no dust= (%s)" % OneShadow.dust_take(),
-		shp.contains("one_dust.gdshaderinc") and shp.contains("(sky + dl) * k") and OneShadow.dust_take() == ""
-		and float(OneShadow.DUST.a) < float(OneShadow.DUST.b))
 	var osg := FileAccess.get_file_as_string("res://scripts/ui/OneShadow.gd")
-	_ok("never in a cloud or round a hole: the dust is set only where the map has no cloud",
-		osg.contains("dust_take() != \"\" and v._neb_mat == null and v.layout.star != SystemLayout.StarKind.CORE"))
+	_ok("a clear sky's lit dust is drawn in the shadow pass, under the shadows, at take A's %.2f with no switch" % OneShadow.DUST,
+		shp.contains("one_dust.gdshaderinc") and shp.contains("(sky + dl) * k") and is_equal_approx(OneShadow.DUST, 0.06)
+		and not osg.contains("dust=") and not FileAccess.get_file_as_string("res://scripts/ui/OneMotion.gd").contains("driftk="))
 	# SMOOTH MOTION (Jon, Dec 17: "the star in the back so laggy"): no held poses on the map, LOCAL or a fight
 	var sv: Node = (load("res://scripts/ui/sysmap/SystemView.gd") as GDScript).new()
 	sv.set("painted", true)

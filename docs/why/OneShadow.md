@@ -184,10 +184,10 @@ dim pixels through to the field and keeps near-black ones as black, so the pass 
 would show (`key_field`, the field's picture, as the grid does), adds the dust, shades both and writes the
 colour the key turns into that (`key_write`).
 
-Two strengths for Jon to pick from, with no default for players until he does (`OneShadow.DUST`, the
-harnesses' `dust=a|b`; with neither the dust is off and the map is as before): a, 0.06 at its brightest
-(sRGB added), b, 0.12. Both lift the clear sky inside the last orbit a little toward a grey violet (the
-map's glow grades what the picture holds, and the dust's pixels are the picture's now); at 0.1 and 0.18 a
-first try washed the blue field clouds grey across the whole map, and a floor of 0.3 of the dust's light
-did the same far from the sun, so the floor is 0.15. A pixel with no dust and no shadow is left exactly
-as it was. The dust costs about 0.05 ms a frame. A nebula's map never draws it and is unchanged.
+Two strengths went to him side by side, 0.06 and 0.12 at its brightest (sRGB added); he picked the
+fainter: "Dust = A". So every clear-sky map in ONE draws the dust at 0.06 (`OneShadow.DUST`), with no
+switch. It lifts the clear sky inside the last orbit a little toward a grey violet (the map's glow grades
+what the picture holds, and the dust's pixels are the picture's now); a first try at 0.10 and 0.18 washed
+the blue field clouds grey across the whole map, and a floor of 0.3 of the dust's light did the same far
+from the sun, so the floor is 0.15. A pixel with no dust and no shadow is left exactly as it was. The dust
+costs about 0.05 ms a frame. A nebula's map never draws it and is unchanged.
