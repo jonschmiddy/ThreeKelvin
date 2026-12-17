@@ -1,0 +1,1 @@
+- **Changed** — LOCAL's dust is fine grain and tumbling grit, no round motes.

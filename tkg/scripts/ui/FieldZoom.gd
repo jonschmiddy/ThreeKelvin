@@ -250,6 +250,7 @@ static func deep_layer(after: CanvasItem) -> ShaderMaterial:
 	after.get_parent().add_child(r)
 	after.get_parent().move_child(r, after.get_index() + 1)
 	m.set_meta(&"repaint", _repaint_after(r))
+	OneStyle.dress_deep(m, repaint_of(m))
 	return m
 
 
@@ -276,11 +277,19 @@ static func _repaint_after(r: ColorRect) -> ColorRect:
 	return rp
 
 
-## A repaint (`_repaint_after`) shown in RADIANT only; in any other style it and its copy draw nothing.
+## A repaint (`_repaint_after`) shown in RADIANT and ONE only; in any other style it and its copy draw nothing.
 static func retake(rp: ColorRect) -> void:
-	var on := one_light and LocalSky.style_now() == &"radiant"
+	var on := one_light and LocalSky.style_now() in [&"radiant", DisplaySettings.ONE]
 	rp.visible = on
 	(rp.get_meta(&"copy") as CanvasItem).visible = on
+	OneStyle.gal_on(rp)
+
+
+## ONE: the void its repaint leaves be, the painted sky's own (`sky_repaint`'s `void_c`).
+static func one_void(deep: ShaderMaterial, c: Color) -> void:
+	var rp := repaint_of(deep)
+	if rp != null:
+		(rp.material as ShaderMaterial).set_shader_parameter("void_c", Vector3(c.r, c.g, c.b))
 
 
 ## A sky's repaint (its deep layer's `deep`), or null.
@@ -297,6 +306,7 @@ static func repaint_lights(rp: ColorRect, core: Vector2, play: Vector2, calm: Ve
 	m.set_shader_parameter("core_at", core)
 	m.set_shader_parameter("play", play)
 	m.set_shader_parameter("calm", calm)
+	OneStyle.field_lights(rp, calm)
 
 
 ## The harness's: RADIANT's one light on or off (today's sky) on every repaint up now.
@@ -315,10 +325,14 @@ static func set_one_light(on: bool) -> void:
 static func deep_from(far: ShaderMaterial, deep: Variant) -> void:
 	if not deep is ShaderMaterial:
 		return
+	# (ONE's galaxies' own pass too, `OneStyle.dress_deep`)
+	var twin: Variant = (deep as ShaderMaterial).get_meta(&"one_gal", null)
 	for k: String in DEEP_KEYS:
 		var v: Variant = far.get_shader_parameter(k)
 		if v != null:
 			(deep as ShaderMaterial).set_shader_parameter(k, v)
+			if twin is ShaderMaterial:
+				(twin as ShaderMaterial).set_shader_parameter(k, v)
 	# (its repaint told how far the chart's galaxies are in, as `field_deep`'s: past the map)
 	var rp := repaint_of(deep)
 	if rp != null:

@@ -83,3 +83,15 @@ globular clusters far past its body. A dwarf spheroidal smaller (0.75: at 1.0 it
 0.67 gu to a round one's 0.54, a dwarf further than a full ball, Nov 5), its light
 falling a little slower than a round one's, spread thin.
 ```
+
+## No lane across the core
+
+Jon, Dec 13, on ONE's chart: "There is a small gap underneath the galactic center? This wasn't a
+thing in radiant or in simplified... it seems to be strictly coming from painted. Can we fill that
+space in so there isn't a gap?" It was the near side's dust lane across the core (`solidLane`), which
+SIMPLIFIED and RADIANT draw as a soft dimming of the bulge's lower half. On B's steps a dimming cannot
+be soft: each halving is a band down, and a dim warm block hands over to the cool ramp
+(`warmSide`'s threshold rises as the light falls, and the bulge's fade thins into the gas behind), so
+the lane came out as a slanted navy streak between the bulge and the arm. Softened to 0.4 of its
+strength it still left navy blocks there, so PAINTED (and ONE, drawn by it) leaves the lane out and
+the bulge meets the disc. SIMPLIFIED's and RADIANT's lanes are their own shaders' and stay.

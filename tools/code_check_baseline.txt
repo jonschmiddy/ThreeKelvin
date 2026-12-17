@@ -661,7 +661,7 @@ length scripts/ui/sysmap/SystemOverlay.gd::_draw 222
 length scripts/ui/sysmap/SystemOverlay.gd::_draw_edge_marks 122
 length scripts/ui/sysmap/SystemOverlay.gd::_draw_paths 114
 length scripts/ui/sysmap/SystemOverlay.gd::_draw_ship 224
-length scripts/ui/sysmap/SystemView.gd::_draw#7 105
+length scripts/ui/sysmap/SystemView.gd::_draw#6 105
 length scripts/ui/sysmap/SystemView.gd::orbit_runs 115
 length scripts/ui/sysmap/SystemView.gd::show_system 432
 length scripts/ui/sysmap/SystemView.gd::step 363

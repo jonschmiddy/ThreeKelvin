@@ -9,6 +9,8 @@ extends RefCounted
 const BRIGHT_SH := preload("res://shaders/radiant_bright.gdshader")
 const GLOW_SH := preload("res://shaders/radiant_glow.gdshader")
 const CoreLegacyS := preload("res://scripts/ui/sysmap/CoreLegacy.gd")
+## The `look` keys that are the bright pass's (`radiant_bright`); ONE adds its star cut.
+const BRIGHT_KEYS := ["thr", "knee", "hue_k", "clean_stars", "canvas"]
 
 
 ## `inner` moved into a new glow viewport of its size, which takes its place
@@ -50,7 +52,7 @@ static func wrap(inner: SubViewport, canvas: Vector2, look: Dictionary = {}) -> 
 	mg.set_shader_parameter("src", inner.get_texture())
 	mg.set_shader_parameter("size", Vector2(inner.size))
 	for k in look:
-		if k == "thr" or k == "knee" or k == "hue_k":
+		if k in BRIGHT_KEYS:
 			mb.set_shader_parameter(k, look[k])
 		else:
 			mg.set_shader_parameter(k, look[k])
@@ -68,6 +70,23 @@ static func glow_mat(vp: SubViewport) -> ShaderMaterial:
 	if vp == null or not vp.has_node("Glow"):
 		return null
 	return (vp.get_node("Glow") as ColorRect).material as ShaderMaterial
+
+
+## The glow's light on the sun each frame: its place `light` (uv), its pulse, its hole.
+static func follow(vp: SubViewport, star: Node, light: Vector2) -> void:
+	var gm := glow_mat(vp)
+	gm.set_shader_parameter("light", light)
+	gm.set_shader_parameter("pulse", sun_pulse(star))
+	gm.set_shader_parameter("hole", hole_of(star))
+
+
+## ONE: the bright pass's cut round the suns (`radiant_bright`'s `sun_cut`, canvas px).
+static func cut_suns(vp: SubViewport, a: Vector3, b: Vector3 = Vector3.ZERO) -> void:
+	if vp == null or not vp.has_node("Bright"):
+		return
+	var m := (vp.get_node("Bright") as ColorRect).material as ShaderMaterial
+	m.set_shader_parameter("sun_cut", a)
+	m.set_shader_parameter("sun2_cut", b)
 
 
 ## A new size (blocks; `canvas` as in `wrap`): the chart's viewport follows the screen.

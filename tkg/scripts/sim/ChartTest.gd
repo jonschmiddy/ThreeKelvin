@@ -68,17 +68,19 @@ func _style_switch(_tree: SceneTree, chart: Object) -> void:
 	for st: StringName in [&"painted", &"radiant", was]:
 		DisplaySettings.render_style = st
 		Sig.render_style_changed.emit()
+		# (a `style=one` run: the chart draws ONE as PAINTED, `ChartSky.style_now`)
+		var as_st: StringName = &"painted" if st == DisplaySettings.ONE else st
 		var t0 := Time.get_ticks_msec()
 		var drawn := false
 		while Time.get_ticks_msec() - t0 < 15000:
 			await RenderingServer.frame_post_draw
 			# the key is renewed at the next draw: wait for the new style to be drawing
-			var mine := (sky._key.ends_with("|painted") == (st == &"painted")
-				and sky._key.ends_with("|radiant") == (st == &"radiant"))
+			var mine := (sky._key.ends_with("|painted") == (as_st == &"painted")
+				and sky._key.ends_with("|radiant") == (as_st == &"radiant"))
 			if mine and sky.ready_to_draw():
 				drawn = true
 				break
-		var own := (sky._tvp != null) == (st == &"painted") and sky._g_for().has("radiant") == (st == &"radiant")
+		var own := (sky._tvp != null) == (as_st == &"painted") and sky._g_for().has("radiant") == (as_st == &"radiant")
 		print("  style %-10s drawn %s in %d ms, its own passes %s" % [st, drawn, Time.get_ticks_msec() - t0, own])
 		if not drawn or not own:
 			fails += 1

@@ -37,6 +37,8 @@ uniform int cell = 1;
 // centre sits off the box's own (px, under a block either way), so the disc is drawn
 // round it while the box stays on the grid; the dither keeps the grid's
 uniform vec2 ctr_off = vec2(0.0);
+// ONE's map draws its worlds at full size at their true place, gliding (`one_glide.gdshaderinc`)
+#include "res://shaders/one_glide.gdshaderinc"
 // RICHER WHEN SMALL (Jon: "we could have small worlds just be richer"): 0 to 1,
 // full for a world a few blocks across. Bolder ground, a crisper day and night,
 // and a lit rim on its sunward edge, so it reads as a world and not a blob.
@@ -135,11 +137,22 @@ uniform vec3 r_haze = vec3(0.05, 0.3, 16.0);
 // toward you) and its drawn radius, for the eclipse they cast on its face
 uniform vec4 moon_sh[4];
 uniform int n_moon_sh = 0;
+// (ONE's eclipses: `OneShadow`)
+#include "res://shaders/one_eclipse.gdshaderinc"
 // how far the lit side's middle tones are carried up (LOCAL and the map set 1)
 uniform float lift = 0.0;
 uniform vec3 p_amb = vec3(0.07, 0.10, 0.19);
 uniform vec3 p_out = vec3(0.02, 0.03, 0.05);
 uniform vec3 p_bounce = vec3(0.07, 0.10, 0.19);
+// ONE ON LOCAL (`OneStyle.dress_world`): the painted lit side in bands of the light's own cosine, as
+// the light falls across the sphere, with no highlight cap toward the viewer (it projected as a hard
+// oval, and a big world read see-through). Why: docs/why/OneStyle.md#the-oval
+uniform bool one_lit = false;
+// ONE's lit air on LOCAL (Jon's take 2 of round 4, Dec 16, "EXACTLY what I meant"): backlit air, a ring
+// right round the disc with the sunset where it crosses the terminator, as thick as the world's air
+// (`OneStyle.AIR`): 0 none, 1 thin (Mars), 2 modest (Earth), 3 dense (Venus), 4 a giant's, the thickest.
+// Why: docs/why/OneStyle.md#lit-air
+uniform int one_air = 0;
 // THE MEMORY (see the top): 0 none; 1 this pass works it out; 2 drawn from it.
 // A block a pixel, `mem_n` a side, the world's middle `mem_half` in. Each
 // pixel: R its eased value, G its lit value when its shade was last set (both
@@ -264,6 +277,58 @@ vec3 p_ext(int ramp, int c) {
 	if (c == 2) return p_mix(rampc(ramp, 1), p_amb, 0.34);
 	if (c >= 7) return p_mix(rampc(ramp, 5), p_srgb(star_tint) * 0.9 + 0.1, 0.3);
 	return rampc(ramp, c - 2);
+}
+// ONE's lit side (`one_lit`): the step of B's extended ramp for light `lamS`, ground step `s`: its
+// own, one up past ONE_MID, two up past ONE_HI, each seam a block's checker `tw` either side
+const float ONE_MID = 0.4;
+const float ONE_HI = 0.7;
+float one_band(float lamS, float tw, float s, bool chk) {
+	if (lamS > ONE_HI + tw || (lamS > ONE_HI - tw && chk)) return 6.0 + min(s, 1.0);
+	if (lamS > ONE_MID + tw || (lamS > ONE_MID - tw && chk)) return 5.0 + s;
+	return 4.0 + s;
+}
+
+// ONE's air (`one_air`), outside the ground: `h` game px up, `nn` the limb's way out, `rg` the radius in game
+// px, `chk` the block's checker; premultiplied. Flat steps of the air's own colours.
+// Why: docs/why/OneStyle.md#lit-air
+// (how lit the air is `h` up over this limb: past the terminator the higher air still catches the sun)
+float one_air_lit(vec2 nn, float h, float rg) {
+	vec3 Ln = normalize(light);
+	float s = dot(nn, Ln.xy) * (rg + h);
+	if (s >= 0.0) return 1.0;
+	float perp2 = (rg + h) * (rg + h) - s * s;
+	return smoothstep((rg - 0.5) * (rg - 0.5), (rg + 1.5) * (rg + 1.5), perp2);
+}
+// (a step 0..n from `v` 0..1, its seam a block's checker)
+float one_q(float v, float n, bool chk) {
+	return clamp(floor(v * n + (chk ? 0.25 : -0.25)), 0.0, n);
+}
+// each level's depth (times a ring's) and strength: thin, modest, dense, a giant's
+const float ONE_AIR_D[4] = float[4](0.4, 0.7, 1.05, 1.25);
+const float ONE_AIR_S[4] = float[4](0.62, 0.86, 1.0, 1.1);
+vec4 one_air_out(vec2 nn, float h, float rg, bool chk) {
+	vec3 Ln = normalize(light);
+	float sf = dot(nn, normalize(Ln.xy + vec2(1e-4, 0.0)));
+	float fwd = max(0.0, -Ln.z);
+	vec3 deep = mix(atm, vec3(0.35, 0.4, 0.9), 0.35) * 0.75;
+	vec3 sunset = mix(vec3(1.0, 0.5, 0.22), atm, 0.25);
+	int lv = clamp(one_air, 1, 4) - 1;
+	// (a small world's air in step with its size, inside its box)
+	float cap = 0.3 * rg + 1.5;
+	// BACKLIT AIR: the sun a little behind, its light scattered forward through the air right round the
+	// disc, a bright ring on the night side too, wider toward the sun; where the ring crosses the
+	// terminator it reddens. A thinner air is a shallower ring and dimmer, its brightest step rarer.
+	float T = min(clamp(rg * 0.06, 4.0, 9.0) * ONE_AIR_D[lv] * (1.0 + 0.4 * max(sf, 0.0)), cap);
+	if (h > T) return vec4(0.0);
+	float lit = max(one_air_lit(nn, h, rg), 0.8 + 0.2 * fwd);
+	float v = pow(1.0 - h / T, 0.6) * lit * (0.85 + 0.15 * abs(sf)) * ONE_AIR_S[lv];
+	float k = one_q(v, 3.0, chk);
+	if (k <= 0.0) return vec4(0.0);
+	// (the air at the terminator's limb in the sunset's colour, the night side's in its own, deeper)
+	vec3 rc = abs(sf) < 0.35 ? sunset : (sf < 0.0 ? mix(atm, deep, 0.3) : atm);
+	vec3 c = k >= 3.0 ? mix(rc, vec3(1.0), 0.45) : (k >= 2.0 ? rc : mix(rc, deep, 0.5));
+	float a = k >= 3.0 ? 1.0 : (k >= 2.0 ? 0.85 : 0.45);
+	return vec4(c * a, a);
 }
 
 // ---------------------------------------------------------------- the surface
@@ -417,7 +482,8 @@ Surf surf(vec3 sv, float x, float y, float lam, vec3 HV) {
 		S.ramp = R_GRAPHITE; S.v = 0.3 + F(4.0, 3) * 0.25 + sp * polish * 1.1;
 		if (e < 0.05) S.v *= 0.35;
 		float gh = h3(floor(P * 38.0));
-		if (gh < 0.03 && sp > 0.1) S.glint = min(1.0, sp * 2.0) * (0.5 + 0.5 * sin(time * 4.0 + gh * 900.0));
+		// (ONE: a steady glint, no twinkle; on its flat bands the twinkle read as sparkling, Jon Dec 17)
+		if (gh < 0.03 && sp > 0.1) S.glint = min(1.0, sp * 2.0) * (one_lit ? 0.75 : 0.5 + 0.5 * sin(time * 4.0 + gh * 900.0));
 	} else if (world == W_CARBONB) {
 		float n = F(1.6, 5);
 		if (n < 0.5) { S.ramp = R_TAR; S.v = 0.32 + F(6.0, 2) * 0.12; S.irid = F(2.0, 2) * 1.2 + (1.0 - sv.z) * 0.9 + time * 0.02; }
@@ -557,7 +623,9 @@ vec3 to_body(vec3 sv) {
 // (a function, so the memory's pass can stop early: a fragment may not return)
 vec4 paint(vec2 uv) {
 	float S2 = float(2 * half_size + 1);
-	vec2 pix = floor(uv * S2) - vec2(float(half_size));
+	vec2 lp = floor(uv * S2);
+	if (half_px) lp = 2.0 * floor((lp + half_ph) * 0.5) - half_ph;
+	vec2 pix = lp - vec2(float(half_size));
 	// (the block's place in the memory, `mem_mode`)
 	ivec2 mb = ivec2((cell > 1 ? floor(pix / float(cell)) : pix) + float(mem_half));
 	if (mem_mode == 1) {
@@ -578,6 +646,8 @@ vec4 paint(vec2 uv) {
 	vec3 L = light;
 	vec3 HV = normalize(L + vec3(0.0, 0.0, 1.0));
 	vec3 acc = vec3(0.0);
+	// (ONE's take of the air, in its own steps: added after the light's)
+	vec4 air1 = vec4(0.0);
 	vec4 base = vec4(0.0);
 	float d2 = (x * x + y * y) / (r * r);
 	if (mem_mode == 1 && d2 > 1.0) {
@@ -603,7 +673,10 @@ vec4 paint(vec2 uv) {
 		float dd = sqrt(x * x + y * y);
 		vec2 nn = vec2(x, y) / dd;
 		// the air outside the edge: light, thinning with height, brightest on the sunward side
-		if (radiant && has_atm) {
+		if (one_air > 0 && has_atm && !unlit) {
+			float gp = float(max(cell, 1));
+			air1 = one_air_out(nn, (dd - r) / gp, r / gp, p_chk(x, y));
+		} else if (radiant && has_atm) {
 			// RADIANT: the air a shell a few percent of the radius deep (thicker for a
 			// thick air), lit on the star's side and, backlit, glowing all round
 			float th = thick ? 2.5 + 0.14 * r : 1.4 + 0.08 * r;
@@ -633,6 +706,8 @@ vec4 paint(vec2 uv) {
 		float lam = max(0.0, dot(nv, L));
 		// the shadow of the rings across the world
 		float rs = 1.0;
+		// (ONE's map: in a moon's shadow, and in its middle block, `ecl_map`)
+		bool moon_um = false, moon_mid = false;
 		vec3 RN = vec3(0.0, 0.96, -0.28);
 		float rdl = dot(L, RN);
 		if (ring && abs(rdl) > 1e-3 && ring_mode == 0) {
@@ -651,7 +726,7 @@ vec4 paint(vec2 uv) {
 					if (rho > ring_in && rho < ring_out) cov += texture(ring_prof, vec2((rho - ring_in) / (ring_out - ring_in), 0.5)).r;
 				}
 			}
-			rs = 1.0 - ring_cast * cov * 0.25;
+			rs = ecl ? ecl_ring(cov * 0.25) : 1.0 - ring_cast * cov * 0.25;
 		}
 		// A MOON'S SHADOW ON THE FACE (Jon: "shouldn't moons cast eclipses on their
 		// planets?"): where the light toward the star from this point passes the
@@ -660,6 +735,31 @@ vec4 paint(vec2 uv) {
 		for (int k = 0; k < 4; k++) {
 			if (k >= n_moon_sh) break;
 			vec4 M = moon_sh[k];
+			if (M.w < 0.0) {
+				// THE ECLIPSE'S SHADOW (`LocalEclipse`, a radius given negative): a dark middle and a
+				// soft edge, in steps where the style paints in steps
+				vec3 de = M.xyz - vec3(x, y, nz * r);
+				float te = dot(de, L);
+				if (te <= 0.0) continue;
+				float pe = length(de - te * L) / -M.w;
+				float le = (painted || ecl) ? (pe < 0.6 ? 0.0 : (pe < 1.05 ? 0.4 : (pe < 1.5 ? 0.72 : 1.0))) : smoothstep(0.4, 1.6, pe);
+				rs *= mix(0.1, 1.0, le);
+				continue;
+			}
+			if (ecl) {
+				bool mu;
+				// (the map's moons are glyphs a pixel or two across: their spot as wide as today's,
+				// and on the map as wide as PAINTED's with its half-dark ring, `ecl_moon_r`)
+				vec3 ep = vec3(x, y, nz * r);
+				float eu = M.w < 3.0 ? max(M.w, 1.2) * 1.6 : M.w;
+				rs *= ecl_sphere(ep, M.xyz, ecl_moon_r(eu, dot(M.xyz - ep, L), M.w), L, mu);
+				moon_um = moon_um || (ecl_map && mu);
+				if (ecl_map && ecl_moon_mid(ep, M.xyz, L, r, float(max(cell, 1)))) {
+					rs = 0.0;
+					moon_mid = true;
+				}
+				continue;
+			}
 			vec3 d3 = M.xyz - vec3(x, y, nz * r);
 			float tm = dot(d3, L);
 			if (tm <= 0.0) continue;
@@ -671,6 +771,9 @@ vec4 paint(vec2 uv) {
 			float lit = painted ? (perp < um ? 0.0 : (perp < um + pen * 0.6 ? 0.5 : 1.0)) : smoothstep(um * 0.7, um + pen, perp);
 			rs *= mix(0.12, 1.0, lit);
 		}
+		// (a moon in its world's shadow, pixel by pixel: ONE's eclipses)
+		bool ecl_um = false;
+		if (ecl && ecl_has_host) rs *= ecl_sphere(nv, ecl_host.xyz, ecl_host.w, normalize(ecl_light), ecl_um);
 		float shade = 0.1 + 0.9 * lam * rs * k_light * (1.0 + 0.1 * flare);
 		// (the showcase's lit side: its middle tones carried up, so a world reads lit
 		// across its face and not as a thin crescent on a dark ball)
@@ -783,8 +886,8 @@ vec4 paint(vec2 uv) {
 			float lamF = dot(nv, normalize(L + vec3(0.0, 0.0, 0.6))) * rs * k_light;
 			float tw = 0.8 * float(max(cell, 1)) / max(r, 1.0);
 			float c;
-			if (lamS > 0.1 + tw && lamF > 0.66) c = 6.0 + min(s, 1.0);
-			else if (lamS > 0.1 + tw) c = 4.0 + s;
+			if (lamS > 0.1 + tw && lamF > 0.66 && !one_lit) c = 6.0 + min(s, 1.0);
+			else if (lamS > 0.1 + tw) c = one_lit ? one_band(lamS, tw, s, p_chk(x, y)) : 4.0 + s;
 			else if (lamS > 0.1 - tw && r > 4.5) c = p_chk(x, y) ? 4.0 + min(s, 0.0) : 2.0;
 			else if (lamS > 0.1) c = 4.0 + min(s, 0.0);
 			else c = (s > 0.0 && lamS > -0.25) ? 2.0 : 1.0;
@@ -808,7 +911,13 @@ vec4 paint(vec2 uv) {
 			if (outN && lamS < 0.55 && r > 3.5) col = p_out;
 			else if (outD && lamS > 0.35 && r > 6.0) col = p_ext(ramp, 7);
 			else if (out2 && lamS < 0.0 && r > 9.0) col = p_bounce;
-			else col = p_ext(ramp, ci);
+			else {
+				col = p_ext(ramp, ci);
+			}
+			// (ONE's map: a moon's shadow the ramp's darkest step whatever the ground, its middle the
+			// outline's ink, darker than the night side. Why: docs/why/OneShadow.md#more-dramatic)
+			if ((moon_um || moon_mid) && col != p_out) col = moon_mid ? p_out : p_ext(ramp, 1);
+			if (ecl && ecl_um && col != p_out) col = ecl_copper(v);
 		}
 		if (radiant && !painted && !unlit && !(has_emit && !cloud)) {
 			// RADIANT: the ground's colour as an albedo (linear), lit
@@ -846,7 +955,8 @@ vec4 paint(vec2 uv) {
 		if (world == W_CARBONA || world == W_CARBONC) {
 			vec3 W3 = vec3(1.0, 0.97, 0.88);
 			if (gl > 0.12 && lam > 0.0) acc += gl * 1.7 * W3;
-			for (int k = 0; k < 4; k++) {
+			// (ONE: no cross; its arms flickered round each glint as the world turned, even on the night side)
+			for (int k = 0; k < (one_lit ? 0 : 4); k++) {
 				vec2 o = k == 0 ? vec2(1.0, 0.0) : (k == 1 ? vec2(-1.0, 0.0) : (k == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)));
 				for (int s = 1; s <= 2; s++) {
 					vec2 q = vec2(x, y) + o * float(s);
@@ -865,8 +975,10 @@ vec4 paint(vec2 uv) {
 		float wet = ramp == R_SEA ? 1.0 : (ramp == R_SWAMPW ? 0.7 : (ramp == R_ICE ? 0.35 : (ramp == R_TAR ? 1.3 : 0.0)));
 		if (world == W_BIOLUM) wet *= 0.15;
 		if (wet > 0.0 && !cloud && lam > 0.0) {
-			float g = pow(max(0.0, dot(nv, HV)), 60.0) * wet * rs;
-			if (painted) {
+			// (ONE: as light, tighter, in its colour's steps: PAINTED's flat two-step patch, sized for the
+			// map's small worlds, was a pale oval across a big world on LOCAL. Why: docs/why/OneStyle.md#the-oval)
+			float g = pow(max(0.0, dot(nv, HV)), one_lit ? 240.0 : 60.0) * wet * rs;
+			if (painted && !one_lit) {
 				// (B: a 1-2 block glint, a sparkle's colours)
 				if (g > 0.5) base.rgb = vec3(1.0, 0.965, 0.886);
 				else if (g > 0.22) base.rgb = vec3(1.0, 0.847, 0.627);
@@ -932,11 +1044,33 @@ vec4 paint(vec2 uv) {
 	// the light, added in a few dithered steps
 	float dth = painted ? 0.5 : (bayer2(x, y) + 0.5) / 4.0;
 	vec3 q = max(vec3(0.0), floor((1.0 - exp(-1.6 * acc)) * 6.0 + dth - 0.5)) / 6.0;
+	if (one_lit) {
+		// (ONE: stepped by its brightness in its own colour. Per channel, each crossed a step at its own
+		// height and a giant's air rim drew rings of red, yellow and green. Why: docs/why/OneStyle.md#lit-air)
+		vec3 lq = 1.0 - exp(-1.6 * acc);
+		float lm = max(lq.r, max(lq.g, lq.b));
+		q = lm > 1e-5 ? lq / lm * max(0.0, floor(lm * 6.0 + dth - 0.5)) / 6.0 : vec3(0.0);
+	}
 	if (distance(at, star_at) < star_r) return vec4(0.0);
 	if (base.a > 0.0) return vec4(min(vec3(1.0), base.rgb + q), 1.0);
-	return vec4(q, 0.0);
+	return vec4(q * (1.0 - air1.a) + air1.rgb, air1.a);
 }
 
 void fragment() {
-	COLOR = paint(UV);
+	if (!half_px || mem_mode == 1) {
+		COLOR = paint(UV);
+	} else {
+		// (ONE's map: the blocks the pixel lies across, each by its share, `one_glide`)
+		vec2 S2 = vec2(float(2 * half_size + 1));
+		vec2 u = (UV * S2 - glide_f + half_ph) * 0.5;
+		vec2 b0;
+		vec4 w = glide_w(u, fwidth(u), b0);
+		vec4 c = vec4(0.0);
+		for (int k = 0; k < 4; k++) {
+			if (w[k] > 0.0) {
+				c += w[k] * paint((2.0 * (b0 + vec2(float(k & 1), float(k >> 1))) - half_ph + 0.5) / S2);
+			}
+		}
+		COLOR = c;
+	}
 }

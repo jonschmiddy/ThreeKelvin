@@ -71,7 +71,7 @@ func _run() -> void:
 		DisplaySettings.reduced_motion = false
 		for st in _arg("styles", "painted,simplified,radiant").split(","):
 			DisplaySettings._harness_style = true
-			DisplaySettings.render_style = DisplaySettings.valid_style(st)
+			DisplaySettings.render_style = DisplaySettings.ONE if st == String(DisplaySettings.ONE) else DisplaySettings.valid_style(st)
 			for k in kinds:
 				await _drawn(StringName(st), k)
 	ChartTorn.reset()

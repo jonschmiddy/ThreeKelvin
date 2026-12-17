@@ -18,6 +18,12 @@ uniform vec3 calm = vec3(0.0);
 uniform float deep_k = 0.0;
 // the screen's middle, game px (an Exchange window's, in its room's pixels)
 uniform vec2 mid = vec2(240.0, 135.0);
+// ONE (`OneStyle.dress_local`): the paint's dark dither (the galaxy band's edge) read as one flat tone,
+// not as stars. Why: docs/why/OneStyle.md#band-edge
+uniform bool one_band = false;
+// ONE, an emission cloud round LOCAL (`OneStyle._bright_cloud`): the lit side keeps its colour, rolled
+// off short of white, not paled and clipped. Why: docs/why/OneStyle.md#bright-cloud
+uniform bool keep_col = false;
 
 vec3 T(ivec2 p) {
 	ivec2 s = textureSize(sky, 0);
@@ -51,14 +57,56 @@ vec3 key_star(vec2 p, vec3 c) {
 	return clamp(void_c + hue * min(l * mix(0.35, 2.6, lit), 0.6), 0.0, 1.0);
 }
 
+// ONE's band edge: in the dark, the paint's dither (a checker, or a sparser lattice of dots) read as the
+// flat tone it stands for, the mean of the 4 x 4 blocks round it
+vec3 one_unchecker(ivec2 ip, vec3 c) {
+	if (L(c) > 0.075) {
+		return c;
+	}
+	float lv[16];
+	vec3 sum = vec3(0.0);
+	int n = 0;
+	float lo = 1.0;
+	for (int k = 0; k < 16; k++) {
+		vec3 t = T(ip + ivec2(k % 4 - 1, k / 4 - 1));
+		lv[k] = L(t);
+		if (lv[k] > 0.075) {
+			lv[k] = -1.0;
+			continue;
+		}
+		sum += t;
+		n++;
+		lo = min(lo, lv[k]);
+	}
+	if (n < 12) {
+		return c;
+	}
+	// (dither: two lit blocks or more with no lit block beside them side on; a solid edge has none)
+	int lone = 0;
+	for (int k = 0; k < 16; k++) {
+		if (lv[k] <= lo + 0.003) {
+			continue;
+		}
+		bool side = (k % 4 < 3 && lv[k + 1] > lo + 0.003) || (k % 4 > 0 && lv[k - 1] > lo + 0.003)
+			|| (k < 12 && lv[k + 4] > lo + 0.003) || (k > 3 && lv[k - 4] > lo + 0.003);
+		lone += side ? 0 : 1;
+	}
+	return lone >= 2 ? sum / float(n) : c;
+}
+
 // every cloud a body with a side lit toward the core and a side in shade, a cloud nearer the core
 // shading the one behind it; four flat steps of light
 vec3 one_light(ivec2 ip, vec3 c, float w) {
 	vec2 p = vec2(ip);
+	// (ONE: no star lifted off the paint, as its stars are drawn over it after; its dark dither flat)
+	bool one_flat = one_band && deep_k < 0.5;
+	if (one_flat) {
+		c = one_unchecker(ip, c);
+	}
 	float d0 = D(c);
 	float nm = max(max(L(T(ip + ivec2(1, 0))), L(T(ip - ivec2(1, 0)))), max(L(T(ip + ivec2(0, 1))), L(T(ip - ivec2(0, 1)))));
 	// (a faint one too where there is no gas round it)
-	if (L(c) - nm > 0.03 || (L(c) - nm > 0.006 && D(M(p, 3.0)) < 0.01)) {
+	if (!one_flat && (L(c) - nm > 0.03 || (L(c) - nm > 0.006 && D(M(p, 3.0)) < 0.01))) {
 		return key_star(p, c);
 	}
 	if (d0 < 0.006) {
@@ -85,7 +133,12 @@ vec3 one_light(ivec2 ip, vec3 c, float w) {
 	lv4 = mix(lv4, 1.0, w * 0.5);
 	vec3 o = void_c + (c - void_c) * lv4;
 	// (the shade a little cooler, the lit side a little paler)
-	o = s < 1.5 ? mix(o, o * vec3(0.85, 0.9, 1.25), 0.5) : mix(o, vec3(L(o)) * vec3(1.05, 1.03, 1.0), 0.18 * (s - 1.0));
+	o = s < 1.5 ? mix(o, o * vec3(0.85, 0.9, 1.25), 0.5) : mix(o, vec3(L(o)) * vec3(1.05, 1.03, 1.0), keep_col ? 0.0 : 0.18 * (s - 1.0));
+	if (keep_col) {
+		float m = max(o.r, max(o.g, o.b));
+		float k = max(0.62, max(c.r, max(c.g, c.b)));
+		o = m > k ? o * ((k + (1.0 - k) * (1.0 - exp(-(m - k) / max(1.0 - k, 1e-3)))) / m) : o;
+	}
 	return clamp(o, 0.0, 1.0);
 }
 

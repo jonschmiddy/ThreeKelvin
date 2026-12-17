@@ -350,6 +350,10 @@ func warm_sky() -> void:
 	_build_stars()
 	_ensure_gpu()
 
+## The sky under the chart (null before it is made).
+func chart_sky() -> ChartSky:
+	return _sky
+
 ## Whether the sky is drawn as it is meant to be, palette and all.
 func sky_drawn() -> bool:
 	return _sky != null and _sky.ready_to_draw()
@@ -713,6 +717,23 @@ func _to_plane(p: Vector2, e: float = -1.0) -> Vector2:
 func screen_pos(n: MapGen.MapNode) -> Vector2:
 	return centre_px() + _proj(n.gal, _drawn_turn)
 
+## Points of the galaxy where the sky draws them now, in chart px: the title's
+## sky goes through the solid camera (`solid_sky`) where its marks do not (`TitleRun`).
+func sky_pxs(gs: PackedVector2Array) -> PackedVector2Array:
+	_proj_frame(turn())
+	var solid := (run_galaxy or solid_sky) and ChartSky.solid() and _pk_scale > 0.0
+	var c := centre_px()
+	var out := PackedVector2Array()
+	out.resize(gs.size())
+	for i in gs.size():
+		var g := gs[i]
+		var d := Vector2(g.x, g.y * _pk_isq) * _pk_scale
+		var o := Vector2(d.x * _pk_cos + d.y * _pk_sin, (d.y * _pk_cos - d.x * _pk_sin) * _pk_eff)
+		if solid:
+			o = ChartSky.solid_fwd(o / _pk_scale) * _pk_scale
+		out[i] = c + o
+	return out
+
 ## The sky keeps a cloud's shape about its centre, flattened to `flat`, so its outline does too.
 func _cloud_pt(cl: NebulaField.Cloud, o: Vector2) -> Vector2:
 	var e := _sky_eff()
@@ -1067,6 +1088,8 @@ func _draw() -> void:
 		prof_add("chart", Time.get_ticks_usec() - t0)
 
 func _draw_chart() -> void:
+	# (ONE's chart life: the pulsars it draws turn on a layer of their own, `ChartLife`)
+	ChartLife.begin(self)
 	if Run.map.is_empty():
 		return
 	var hr := _hole_px()
@@ -1203,7 +1226,8 @@ func _draw_node(node2: MapGen.MapNode, p: Vector2, tint: Color, tiny: bool, dim:
 	if dim:
 		ink2 = StarchartScreen.Glyph.DIM
 	var size := ChartGlyphs.SMALL if tiny else ChartGlyphs.BIG
-	ChartGlyphs.draw_node(self, node2.type, p + Vector2(6, 6), size, ink2, _UNDER, dim or spent, node2.twin)
+	if not ChartLife.pulsar_mark(self, node2, size, ink2, _UNDER, dim or spent):
+		ChartGlyphs.draw_node(self, node2.type, p + Vector2(6, 6), size, ink2, _UNDER, dim or spent, node2.twin)
 	if not tiny:
 		StarchartScreen.Glyph.draw_brackets(self, p, false, node2.index == selected)
 	drawn_ink[node2.index] = ink2

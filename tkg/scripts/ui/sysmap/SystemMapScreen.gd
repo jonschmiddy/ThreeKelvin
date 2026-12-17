@@ -499,10 +499,13 @@ func _grid_sky(delta: float) -> void:
 	_grid_clock += delta
 	fm.set_shader_parameter("clock", _grid_clock)
 	var tex: Texture2D = f.picture() if f != null and f.visible else null
-	fm.set_shader_parameter("field_on", tex != null)
-	if tex != null:
-		fm.set_shader_parameter("field_tex", tex)
-		fm.set_shader_parameter("field_at", f.picture_at() - (_frame.global_position + _box.position))
+	# (and ONE's shadow pass, whose clear-sky dust is written over that sky too: `one_dust`)
+	var sh: Dictionary = view.get_meta(&"one_shadow", {})
+	for m: ShaderMaterial in ([fm, sh.scene] if sh.has("scene") else [fm]):
+		m.set_shader_parameter("field_on", tex != null)
+		if tex != null:
+			m.set_shader_parameter("field_tex", tex)
+			m.set_shader_parameter("field_at", f.picture_at() - (_frame.global_position + _box.position))
 
 
 ## Before the frame is laid out use the layout's own `open_zoom`, so the two cannot drift.
@@ -778,6 +781,7 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	_keep_ship()
 	Audio.ship_thrust_off()
+	OneMotion.field_clouds_off()
 	if Sig.render_style_changed.is_connected(_on_style):
 		Sig.render_style_changed.disconnect(_on_style)
 

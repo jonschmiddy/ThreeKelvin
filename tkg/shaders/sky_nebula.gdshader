@@ -253,6 +253,7 @@ uniform float s_seed = 0.0;
 uniform vec4 g_ship = vec4(-9999.0, -9999.0, 30.0, 90.0);
 
 #include "res://shaders/sky_noise.gdshaderinc"
+#include "res://shaders/one_map.gdshaderinc"
 
 const float GK = 4.0;
 
@@ -289,7 +290,8 @@ vec2 flow_vel(vec2 P) {
 // crossfade keeps its contrast (two half-weighted reads would blur to the mean)
 // PAINTED: a layer's drift in whole blocks (sky px), to and fro
 vec2 blk_drift(float speed, float period, float ph0) {
-	if (low || time <= 0.0) return vec2(0.0);
+	// (ONE carries its gas itself, between blocks, `one_map`)
+	if (low || time <= 0.0 || one_drift.y > 0.5) return vec2(0.0);
 	vec2 dir = normalize(vec2(0.55, -0.16));
 	float n = round(6.0 * speed * sin(TAU * time / (period * 5.0) + ph0));
 	return vec2(round(dir.x * n), round(dir.y * n)) * 2.0;
@@ -298,7 +300,7 @@ vec4 flowed(sampler2D T, vec2 P, float speed, float period, float ph0, bool keep
 	if (low || time <= 0.0) return texture(T, fuv(P));
 	if (blk_flow) {
 		// (the bake's margin is 48 blocks: the furthest any layer goes is 7)
-		return texture(T, fuv(P - blk_drift(speed, period, ph0)));
+		return texture(T, fuv(P - blk_drift(speed, period, ph0) - oneLayer(speed, P)));
 	}
 	vec3 ph = kitFlowPhase(time + ph0, period);
 	vec2 v = flow_vel(P) * speed;
@@ -524,6 +526,7 @@ vec4 paint_cloud(vec3 c0, float alpha, vec3 Lev, vec2 sp, vec2 toSun, vec4 G, fl
 	// the shells and the strands (planetary, remnant) keep their own drawing, for
 	// the band memory to band; an event's light half again as strong, so it reads
 	// a band or two up
+	Lev += p_puffs ? vec3(0.0) : oneNovaLev(sp, c0, Lev);
 	if (!p_puffs) {
 		vec3 c = vec3(1.0) - (vec3(1.0) - c0) * exp(-Lev * expo * 1.8);
 		return vec4(c, alpha);
@@ -711,6 +714,7 @@ vec4 paint_cloud(vec3 c0, float alpha, vec3 Lev, vec2 sp, vec2 toSun, vec4 G, fl
 	// AN EVENT'S LIGHT a step or two up its ramp, its brightest in the weather's own
 	float el = dot(Lev, vec3(0.299, 0.587, 0.114));
 	stp += round(clamp(el * 3.0, 0.0, 3.0));
+	stp += solid ? oneNovaStep(sp) : 0.0;
 	vec3 col = p_ramp(g, lv + stp);
 	if (p_ev >= 0 && el > 0.45) col = p_ramp(p_ev, (el - 0.45) * 4.0);
 	// (B's form: no sheet here is no gas -- SIMPLIFIED's thin strands are not drawn)
@@ -733,7 +737,7 @@ void vertex() {
 void fragment() {
 	vec2 px = floor(v_px + 0.01);
 	vec2 b = px - mod(px, 2.0) + 1.0;
-	vec2 sp = b - off;
+	vec2 sp = oneDrifted(b - off);
 	vec2 u = sp / 430.0 + vec2(sd * 1.7, sd * 0.9);
 	Lt lt = light_at(b);
 	float Js = lt.Js, Jc = lt.Jc;

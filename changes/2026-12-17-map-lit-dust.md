@@ -1,0 +1,1 @@
+- **Changed** — faint sunlit dust on clear-sky sector maps, so planet shadows show on every map.

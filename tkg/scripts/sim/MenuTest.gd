@@ -148,30 +148,27 @@ func _drawer_case() -> void:
 		_main.get("_settings") == null and not is_instance_valid(drawer))
 
 
-## Covers `render_style`: default SIMPLIFIED, unknown styles fall back, choice survives a save.
+## Covers `render_style`: ONE is the only style and the default, and every old style loads as ONE.
 func _style_case() -> void:
 	const SCRATCH := "user://styletest_settings.cfg"
 	var was_path := DisplaySettings.path
 	var was_style := DisplaySettings.render_style
 	DisplaySettings.path = SCRATCH
 	var fresh := ConfigFile.new()
-	_ok("  a fresh settings file is SIMPLIFIED", DisplaySettings.style_in(fresh) == &"simplified")
-	_ok("  SIMPLIFIED is built and first in the list", DisplaySettings.style_built(&"simplified")
-		and DisplaySettings.STYLES[0] == &"simplified")
-	_ok("  LEGACY is gone: not built, not listed, three styles (%s)" % [DisplaySettings.STYLES],
-		not DisplaySettings.style_built(&"legacy") and not DisplaySettings.STYLES.has(&"legacy")
-		and str(DisplaySettings.STYLES) == str([&"simplified", &"painted", &"radiant"]))
+	_ok("  a fresh settings file is ONE", DisplaySettings.style_in(fresh) == DisplaySettings.ONE)
+	_ok("  ONE is the one style built, and the default (%s)" % [DisplaySettings.STYLES],
+		str(DisplaySettings.STYLES) == str([DisplaySettings.ONE]) and DisplaySettings.style_built(DisplaySettings.ONE)
+		and DisplaySettings.DEFAULT_STYLE == DisplaySettings.ONE and DisplaySettings.built_styles() == DisplaySettings.STYLES)
 	var heard := [0]
 	var on_change := func() -> void: heard[0] += 1
 	Sig.render_style_changed.connect(on_change)
-	for s: StringName in DisplaySettings.STYLES:
-		if not DisplaySettings.style_built(s):
-			var before := DisplaySettings.render_style
-			_ok("  %s, not built, cannot be chosen" % s,
-				not DisplaySettings.set_render_style(s) and DisplaySettings.render_style == before)
+	for s: StringName in [&"legacy", &"simplified", &"painted", &"radiant"]:
+		var before := DisplaySettings.render_style
+		_ok("  %s, not built, cannot be chosen" % s, not DisplaySettings.style_built(s)
+			and not DisplaySettings.set_render_style(s) and DisplaySettings.render_style == before)
 	_ok("  and choosing one said nothing", heard[0] == 0)
 	Sig.render_style_changed.disconnect(on_change)
-	for bad in ["sparkly", "legacy", "painted", "radiant", "", 7]:
+	for bad in ["sparkly", "legacy", "simplified", "painted", "radiant", "", 7]:
 		if DisplaySettings.style_built(StringName(str(bad))):
 			continue
 		var cfg := ConfigFile.new()
@@ -180,13 +177,12 @@ func _style_case() -> void:
 		var back := ConfigFile.new()
 		back.load(SCRATCH)
 		_ok("  a saved %s loads as the default" % [JSON.stringify(bad)], DisplaySettings.style_in(back) == DisplaySettings.DEFAULT_STYLE)
-	# LEGACY WENT (Jon, Nov 7): a file that chose it, by name or by its old place
-	# in the list (0), loads through the boot's own read as SIMPLIFIED with no
-	# error, and that read's save writes SIMPLIFIED over it; the other three keep
-	# what they were saved as, by name and by their old places (1, 2, 3), so
-	# nobody else's choice moves
-	for c: Array in [["legacy", &"simplified"], [0, &"simplified"], ["simplified", &"simplified"],
-			[1, &"simplified"], ["painted", &"painted"], [2, &"painted"], ["radiant", &"radiant"], [3, &"radiant"]]:
+	# ONE REPLACED THE THREE (Jon, Dec 13): a file that chose any old style, by name or
+	# by its old place in the list (0 to 3), loads through the boot's own read as ONE
+	# with no error, and that read's save writes ONE over it
+	var one := DisplaySettings.ONE
+	for c: Array in [["legacy", one], [0, one], ["simplified", one], [1, one], ["painted", one], [2, one],
+			["radiant", one], [3, one], ["one", one]]:
 		var f := ConfigFile.new()
 		f.set_value("display", "mode", int(DisplaySettings.mode))
 		f.set_value("display", "window_scale", DisplaySettings.window_scale)
@@ -199,12 +195,12 @@ func _style_case() -> void:
 		_ok("  a saved %s loads as %s and is saved as %s" % [JSON.stringify(c[0]), String(c[1]).to_upper(), wrote],
 			DisplaySettings.render_style == c[1] and wrote == String(c[1]))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
-	DisplaySettings.render_style = &"simplified"
+	DisplaySettings.render_style = one
 	DisplaySettings.save()
 	var saved := ConfigFile.new()
-	_ok("  SIMPLIFIED is saved and read back", saved.load(SCRATCH) == OK
-		and str(saved.get_value("display", "render_style", "")) == "simplified"
-		and DisplaySettings.style_in(saved) == &"simplified")
+	_ok("  ONE is saved and read back", saved.load(SCRATCH) == OK
+		and str(saved.get_value("display", "render_style", "")) == "one"
+		and DisplaySettings.style_in(saved) == one)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 	DisplaySettings.path = was_path
 	DisplaySettings.render_style = was_style
@@ -215,10 +211,7 @@ func _style_case() -> void:
 	await _tree.process_frame
 	var row := first(panel, func(n: Node) -> bool:
 		return n is Label and (n as Label).text == "STYLE")
-	if DisplaySettings.built_styles().size() > 1:
-		_ok("  Settings shows a STYLE row (%d styles built)" % DisplaySettings.built_styles().size(), row != null)
-	else:
-		_ok("  Settings builds no STYLE row with one style built", row == null)
+	_ok("  Settings builds no STYLE row: ONE is the only style", row == null)
 	panel.queue_free()
 	await _tree.process_frame
 
@@ -632,8 +625,8 @@ func _auto_graphics_case() -> void:
 	_ok("  kept in the settings file", saved.load(SCRATCH) == OK
 		and bool(saved.get_value("display", "graphics_low", false))
 		and str(saved.get_value("display", "graphics_by", "")) == DisplaySettings.GFX_MACHINE)
-	_ok("  the old file's own keys kept beside it", int(saved.get_value("display", "window_scale", -1)) == 1
-		and str(saved.get_value("display", "render_style", "")) == "simplified")
+	_ok("  the old file's own keys kept beside it, its old style as ONE", int(saved.get_value("display", "window_scale", -1)) == 1
+		and str(saved.get_value("display", "render_style", "")) == String(DisplaySettings.ONE))
 	_ok("  nothing rebuilt under the picture (no render_style_changed)", heard[0] == 0)
 	_ok("  and the picture up keeps its pass", DisplaySettings.low_held())
 	_ok("  decided once: a light measure later changes nothing",
@@ -773,9 +766,20 @@ func _auto_graphics_case() -> void:
 	GpuProbe.adapter_override = PackedStringArray(INTEL)
 	DisplaySettings.harness_args = PackedStringArray(["style=painted"])
 	DisplaySettings.load_and_apply()
-	_ok("  style=painted on an Intel chip: no hint, no measure, no pick", DisplaySettings.harness_style()
+	_ok("  style=painted on an Intel chip: PAINTED drawn, no hint, no measure, no pick", DisplaySettings.harness_style()
+		and DisplaySettings.render_style == &"painted"
 		and not DisplaySettings.graphics_low and not GpuProbe.wanted()
 		and not GpuProbe.conclude(GpuProbe.LOW_MS * 5.0, false) and DisplaySettings.graphics_by == DisplaySettings.GFX_NOBODY)
+	# ONE (`DisplaySettings.ONE`, the only style): a harness's `style=one` draws it, and a
+	# harness style never writes the file, which reads as ONE whatever it says
+	DisplaySettings.harness_args = PackedStringArray(["style=one"])
+	DisplaySettings.load_and_apply()
+	DisplaySettings.save()
+	var kept := ConfigFile.new()
+	kept.load(SCRATCH)
+	_ok("  style=one: ONE drawn, the file still reads as ONE", DisplaySettings.render_style == DisplaySettings.ONE
+		and DisplaySettings.harness_style() and str(DisplaySettings.built_styles()) == str([DisplaySettings.ONE])
+		and DisplaySettings.style_name(DisplaySettings.ONE) == "ONE" and DisplaySettings.style_in(kept) == DisplaySettings.ONE)
 	DisplaySettings.harness_args = PackedStringArray()
 	DisplaySettings._harness_low = false
 	DisplaySettings._harness_style = false
@@ -1450,6 +1454,9 @@ func _fresh_title(adapter: Array) -> ChartSky:
 	f.save(PICK_SCRATCH)
 	GpuProbe.adapter_override = PackedStringArray(adapter)
 	DisplaySettings.load_and_apply()
+	# (the title in SIMPLIFIED's chart, not as a harness `style=`: the headless stand-in bake is its
+	# alone, `ChartSky._stand_in`, and the probe it drives, `ChartSky._gfx_step`, is the same in every style)
+	DisplaySettings.render_style = &"simplified"
 	if not _ok("  nobody has set GRAPHICS (%s): HIGH, no hint, to be measured" % adapter[1],
 			DisplaySettings.graphics_by == DisplaySettings.GFX_NOBODY and not DisplaySettings.graphics_low
 			and GpuProbe.wanted()):

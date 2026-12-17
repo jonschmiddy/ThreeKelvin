@@ -47,12 +47,35 @@ uniform vec4 torn3 = vec4(1.0, 0.0, 1.0, 0.0);
 uniform bool solid = false;
 uniform vec4 solidW = vec4(1.9, 0.38, 0.92499, 0.0);
 uniform vec2 solidT = vec2(0.0);
+// ONE (`DisplaySettings.ONE`): no four-point sparkles, a dot or a plus at most
+uniform bool clean_stars = false;
 
 varying vec4 v_s;      // level, colour class / 4, tier / 3, sprite (0 dot 1 plus 2 four-point 3 four-point long)
 varying vec2 v_loc;
+varying flat vec2 v_blk;  // its block, and where in it the star truly sits (0..1)
+varying flat vec2 v_at;
 
 const vec2 CORNER[6] = vec2[](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
 	vec2(0.0, 0.0), vec2(1.0, 1.0), vec2(0.0, 1.0));
+
+// a sprite's part at d blocks from its middle: its share of the star's level, or -1 for none
+float partOf(ivec2 d, int sprite) {
+	int ax = abs(d.x), ay = abs(d.y);
+	if (ax == 0 && ay == 0) {
+		return 1.0;
+	} else if (sprite >= 1 && ax + ay == 1) {
+		return 0.62;
+	} else if (sprite >= 2 && ((ax == 2 && ay == 0) || (ax == 0 && ay == 2))) {
+		return 0.4;
+	} else if (sprite >= 2 && ax == 1 && ay == 1) {
+		return 0.3;
+	} else if (sprite >= 3 && ax == 3 && ay == 0) {
+		return 0.26;
+	}
+	return -1.0;
+}
+
+#include "res://shaders/title_glide_stars.gdshaderinc"
 
 float sm(float a, float b, float x) {
 	float u = clamp((x - a) / (b - a), 0.0, 1.0);
@@ -63,6 +86,7 @@ void vertex() {
 	int id = VERTEX_ID / 6;
 	vec2 corner = CORNER[VERTEX_ID % 6];
 	vec2 blk = vec2(-100.0);
+	vec2 sub = vec2(0.5);
 	vec4 s = vec4(0.0);
 	if (id < n_star) {
 		ivec2 at = ivec2(id % tex_w, id / tex_w);
@@ -143,38 +167,39 @@ void vertex() {
 			tier = 3.0;
 			sprite = on ? 3.0 : 1.0;
 		}
+		if (clean_stars) sprite = min(sprite, 1.0);
 		if (lv > 0.05 && (diag & 18) == 0 && !tgone) {
 			blk = floor((scr - vp_origin) * 0.5);
+			sub = (scr - vp_origin) * 0.5 - blk;
 			s = vec4(lv, cls / 4.0, tier / 3.0, sprite);
 		}
 	}
 	v_s = s;
-	// a sprite's quad: 7 x 7 blocks round its centre (the longest arm is 3)
-	vec2 lo = blk - 3.0;
-	v_loc = corner * 7.0 - 3.0;
-	VERTEX = lo + corner * 7.0;
+	v_blk = blk;
+	v_at = sub;
+	// a sprite's quad: 7 x 7 blocks round its centre (the longest arm is 3); 9 x 9 to glide it
+	float half = glide > 0 ? 4.0 : 3.0;
+	vec2 lo = blk - half;
+	v_loc = corner * (half * 2.0 + 1.0) - half;
+	VERTEX = lo + corner * (half * 2.0 + 1.0);
 }
 
 void fragment() {
 	ivec2 d = ivec2(floor(v_loc));
-	int ax = abs(d.x), ay = abs(d.y);
 	int sprite = int(v_s.w + 0.5);
 	float lv = v_s.x;
-	float part = -1.0;
-	if (ax == 0 && ay == 0) {
-		part = 1.0;
-	} else if (sprite >= 1 && ax + ay == 1) {
-		part = 0.62;
-	} else if (sprite >= 2 && ((ax == 2 && ay == 0) || (ax == 0 && ay == 2))) {
-		part = 0.4;
-	} else if (sprite >= 2 && ax == 1 && ay == 1) {
-		part = 0.3;
-	} else if (sprite >= 3 && ax == 3 && ay == 0) {
-		part = 0.26;
+	vec4 col = vec4(0.0);
+	if (glide > 0) {
+		col = lv > 0.05 ? glideFragment(v_loc, v_blk, v_at, sprite, fwidth(v_loc)) : vec4(0.0);
+	} else {
+		float part = partOf(d, sprite);
+		// the arms are sprite parts: tier "0" so the paint pass never outlines them
+		if (part >= 0.0 && lv > 0.05) {
+			col = vec4(lv * part, v_s.y, part >= 1.0 ? v_s.z : 0.0, 1.0);
+		}
 	}
-	if (part < 0.0 || lv <= 0.05) {
+	if (col.a <= 0.0) {
 		discard;
 	}
-	// the arms are sprite parts: tier "0" so the paint pass never outlines them
-	COLOR = vec4(lv * part, v_s.y, part >= 1.0 ? v_s.z : 0.0, 1.0);
+	COLOR = col;
 }

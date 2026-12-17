@@ -224,12 +224,15 @@ func _rect() -> ColorRect:
 func setup(n: MapGen.MapNode) -> void:
 	if n == null or (n.index == node_index and LocalSky.style_now() == _style):
 		return
+	if n.index != node_index:
+		# (a new system's light is its own from its first frame, never eased from the last system's)
+		_lights = Vector4(INF, 0.0, 0.0, 0.0)
 	node_index = n.index
 	_style = LocalSky.style_now()
 	version += 1
 	if not _enabled:
 		return
-	if _style == &"painted":
+	if _style == &"painted" or _style == DisplaySettings.ONE:
 		_paint_field(n)
 		return
 	if _painted != null and is_instance_valid(_painted):
@@ -271,6 +274,8 @@ func _paint_field(n: MapGen.MapNode) -> void:
 		add_child(_painted)
 	_painted.sky_pan_hold = pan
 	_painted.setup(n)
+	# (ONE: its one light is the field's to point, `_take_lights`)
+	_lights_drawn = Vector4(INF, 0.0, 0.0, 0.0)
 
 
 func _redraw() -> void:
@@ -391,7 +396,7 @@ func _process(delta: float) -> void:
 ## RADIANT's one light (`FieldZoom.one_light`): on the map from the core off past the system's star the
 ## way the system lies from it; on the chart and the title from the galaxy's core. Eased across a hop.
 func _take_lights(delta: float) -> void:
-	var rp := FieldZoom.repaint_of(_deep_mat)
+	var rp := FieldZoom.repaint_of(_painted.deep_mat if _painted != null and is_instance_valid(_painted) else _deep_mat)
 	if rp == null or not rp.visible:
 		return
 	var want := _light_want()
@@ -421,9 +426,11 @@ func _light_want() -> Vector4:
 		var c := ch.get_global_transform() * ch.centre_px()
 		return Vector4(c.x, c.y, c.x, c.y)
 	var m := Router.current as SystemMapScreen
-	if title or m == null or m.view == null or m.flight == null:
+	if title or m == null or m.view == null:
 		return Vector4(INF, 0.0, 0.0, 0.0)
-	var st: Vector2 = m.call(&"_ladder_star")
+	# (before its opening framing is set, the star where that framing stands a lone star: lit from the
+	# map's first frame, not a few frames in. Why: docs/why/NavField.md#first-light)
+	var st: Vector2 = m.call(&"_ladder_star") if m.flight != null else m.call(&"_ladder_origin")
 	var away := Vector2(-6000.0, -3000.0)
 	if node_index >= 0 and node_index < Run.map.size():
 		var g: Vector2 = (Run.map[node_index] as MapGen.MapNode).gal
@@ -646,8 +653,9 @@ func setup_title() -> void:
 ## the style's own (`TITLE_VOID`).
 func _title_style() -> void:
 	_style = LocalSky.style_now()
-	_far_mat.set_shader_parameter("void_lin", TITLE_VOID.get(_style, TITLE_VOID[&"simplified"]))
-	_deep_mat.set_shader_parameter("painted", _style == &"painted")
+	var st := &"painted" if _style == DisplaySettings.ONE else _style
+	_far_mat.set_shader_parameter("void_lin", TITLE_VOID.get(st, TITLE_VOID[&"simplified"]))
+	_deep_mat.set_shader_parameter("painted", st == &"painted")
 	_relight()
 	_redraw()
 

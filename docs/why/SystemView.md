@@ -832,3 +832,14 @@ frame: the cloud's own `r_flare` is fed only when the worlds' shadows are cast
 again, so a flare's few seconds come and go between two of those)
 ```
 
+
+## Cloud waits for its field
+
+The cloud round a system in a nebula (`sky_nebula`) reads its density from three baked fields (`t0`-`t2`,
+`SkyBake.field`), set only once the sky is baked, a few frames after the map is up. A sampler with no
+texture reads white, so until then the cloud was dense everywhere and lit: arriving at the map inside a
+cloud, the map washed to near white for about ten frames before the cloud appeared (the sweep's G1, Dec 14:
+PAINTED's biggest frame-to-frame change there 82 of 255, on main too; ONE half that). The cloud's rect
+(`_neb_rect`, built by `SkyBake.cloud_rect`) is now hidden until its field is in (and in PAINTED its sheets, `bake_puffs`), then shown
+(`_show_cloud`), PAINTED's band memory started afresh on it. Headless never bakes, so there it stays
+hidden; MapPerfTest holds that.
