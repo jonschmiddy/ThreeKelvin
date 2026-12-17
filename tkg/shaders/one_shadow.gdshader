@@ -46,10 +46,14 @@ void fragment() {
 		vec2 d = px - b.xy;
 		float s = dot(d, u);
 		float w = abs(d.x * u.y - d.y * u.x);
-		float dk = sh_shape(s, w, b.z, b.w, bay);
-		if (rings[i] > 0.0 && dk <= 0.0) {
+		// (its sides by how much of the block the band covers, so they glide with the world:
+		// `hb` the block's half-width across the band. Why: docs/why/OneStyle.md#map-glide)
+		float hb = abs(u.x) + abs(u.y);
+		float dk = sh_shape(s, 0.0, b.z, b.w, bay) * clamp((b.z - w) / (2.0 * hb) + 0.5, 0.0, 1.0);
+		if (rings[i] > 0.0) {
 			// its rings' shadow: a fainter band as wide as their outer edge
-			dk = 0.5 * sh_shape(s, w, b.z * rings[i], b.w * 0.7, bay);
+			float rk = 0.5 * sh_shape(s, 0.0, b.z * rings[i], b.w * 0.7, bay) * clamp((b.z * rings[i] - w) / (2.0 * hb) + 0.5, 0.0, 1.0);
+			dk = max(dk, rk);
 		}
 		k *= 1.0 - dk;
 	}

@@ -51,13 +51,13 @@ func _open(sys: int) -> SystemMapScreen:
 
 func _static_checks() -> void:
 	# (the shader's own caps, read from its file, are the ones the script sizes the margin by)
-	var src := FileAccess.get_file_as_string("res://shaders/one_map.gdshaderinc")
-	_ok("one_map's swirl cap is OneMotion.SWIRL_MOST (%.0f)" % OneMotion.SWIRL_MOST,
+	var src := FileAccess.get_file_as_string("res://shaders/one_drift.gdshaderinc")
+	_ok("one_drift's swirl cap is OneMotion.SWIRL_MOST (%.0f)" % OneMotion.SWIRL_MOST,
 		src.contains("const float ONE_SWIRL_MOST = %.1f;" % OneMotion.SWIRL_MOST))
-	_ok("one_map's slide cap is OneMotion.SLIDE_MOST (%.0f)" % OneMotion.SLIDE_MOST,
+	_ok("one_drift's slide cap is OneMotion.SLIDE_MOST (%.0f)" % OneMotion.SLIDE_MOST,
 		src.contains("const float ONE_SLIDE_MOST = %.1f;" % OneMotion.SLIDE_MOST))
 	var most := OneMotion.SWIRL_MOST + OneMotion.SLIDE_MOST
-	_ok("one_map's swirl period is OneMotion.SWIRL_PERIOD (%.0f s)" % OneMotion.SWIRL_PERIOD,
+	_ok("one_drift's swirl period is OneMotion.SWIRL_PERIOD (%.0f s)" % OneMotion.SWIRL_PERIOD,
 		src.contains("6.2831853 * t / %.1f" % OneMotion.SWIRL_PERIOD))
 	_ok("the swirls and a layer's slide stay inside the bake's margin (%.0f of %d px)" % [most, SkyBakeS.FIELD_MB * 2 - 4],
 		most <= SkyBakeS.FIELD_MB * 2 - 4)
@@ -253,17 +253,18 @@ func _moon_zoom(map: SystemMapScreen) -> void:
 		% [zooms[0], zooms[zooms.size() - 1], bad], frames > 0 and bad == 0 and zooms[zooms.size() - 1] > zooms[0])
 
 
-## ONE's worlds and suns placed on the game's own pixels, in their own layer over the half-size picture, each
-## block sampled as that picture sampled it (Jon, Dec 17: "Still kinda jittery"). Why: docs/why/OneStyle.md#map-worlds
+## ONE's map (Jon, Dec 17, "Can't they glide smoothly?"): every world at its true place each frame, moving
+## by fractions of a pixel, its blocks fixed to it and mixed only across a seam (`one_glide.gdshaderinc`).
 func _fine_worlds(v) -> void:
 	var sampled := true
 	for i: int in v._views:
 		sampled = sampled and v._views[i].half_px
-	_ok("ONE's worlds draw over the half-size picture, each block as that picture sampled it (%d worlds)" % v._views.size(),
+	_ok("ONE's worlds draw over the half-size picture, their blocks fixed to them (%d worlds)" % v._views.size(),
 		v.fine and v._worlds.get_parent() == v and not v._views.is_empty() and sampled)
-	var odd := 0
-	var far := 0
-	var jumps := 0
+	var off := 0
+	var part := 0
+	var moved := 0
+	var steps := 0
 	var last := {}
 	for f in 120:
 		await get_tree().process_frame
@@ -271,22 +272,33 @@ func _fine_worlds(v) -> void:
 			var a: Vector2 = v.at[i]
 			var p: Vector2 = v.pos[i]
 			var ex: Vector2 = v.screen(p.x, p.y)
-			if int(a.x) % 2 != 0 or int(a.y) % 2 != 0:
-				odd += 1
-			if absf(ex.x - a.x) > 1.0 or absf(ex.y - a.y) > 1.0:
-				far += 1
-			if last.has(i) and (absf(a.x - last[i].x) > 1.0 or absf(a.y - last[i].y) > 1.0):
-				jumps += 1
+			if a.distance_to(ex) > 1e-3:
+				off += 1
+			if not is_equal_approx(a.x, roundf(a.x)) or not is_equal_approx(a.y, roundf(a.y)):
+				part += 1
+			if last.has(i):
+				steps += 1
+				var d: Vector2 = a - last[i]
+				if d.length() > 1e-4 and d.length() < 1.0:
+					moved += 1
 			last[i] = a
-	_ok("the worlds sit on single game pixels (%d places off the block grid), a pixel from where they are (%d past it)" % [odd, far],
-		odd > 0 and far == 0)
-	_ok("a world moves a pixel a step, never a block (%d bigger steps in 120 frames)" % jumps, jumps == 0)
+	_ok("the worlds sit at their true places (%d off), between pixels (%d of the places)" % [off, part], off == 0 and part > 0)
+	_ok("a world moves by a fraction of a pixel a frame (%d of %d steps)" % [moved, steps], steps > 0 and moved * 10 >= steps * 9)
 	var src := ""
-	for f: String in ["res://shaders/planet.gdshader", "res://shaders/planet_ring.gdshader", "res://shaders/shattered.gdshader"]:
+	for f: String in ["res://shaders/planet.gdshader", "res://shaders/planet_ring.gdshader", "res://shaders/shattered.gdshader", "res://shaders/sun.gdshader"]:
 		src += FileAccess.get_file_as_string(f)
-	_ok("the world, its ring and the broken world sample their blocks alike",
-		src.count("if (half_px) lp = 2.0 * floor((lp + half_ph) * 0.5) - half_ph;") == 3)
-	_ok("no idea for the clear sky's clouds is picked yet: they hold still (OneMotion.cloud_move %d)" % OneMotion.cloud_move, OneMotion.cloud_move == 0)
+	_ok("the world, its ring, the broken world and the sun glide alike (`one_glide`)",
+		src.count('#include "res://shaders/one_glide.gdshaderinc"') == 4 and src.count("vec4 w = glide_w(u, fwidth(u), b0);") == 4)
+	var fs: Variant = Router.field.get("_painted") if Router.field != null else null
+	var dm: ShaderMaterial = (fs as LocalSky).deep_mat if fs is LocalSky else null
+	var dr: Variant = dm.get_shader_parameter("one_drift") if dm != null else null
+	if dm == null:
+		print("  (no field sky to drift: %s, glow %s)" % [fs, v._glow != null])
+	else:
+		_ok("the clear sky's clouds drift on the map's clock (%s)" % [dr], dr is Vector2 and (dr as Vector2).y == 1.0 and (dr as Vector2).x > 1.0)
+	var fd := FileAccess.get_file_as_string("res://shaders/field_deep.gdshader")
+	_ok("the clear sky's clouds drift as a cloud system's gas does (`one_drift`, its layers)",
+		fd.contains('#include "res://shaders/one_drift.gdshaderinc"') and fd.contains("oneLayer(lay, dp)") and not fd.contains("one_cloud"))
 
 
 ## Off ONE (PAINTED) the map's worlds keep their shadows as they were; ONE's LOCAL keeps its own.

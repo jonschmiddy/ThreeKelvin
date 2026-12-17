@@ -62,6 +62,9 @@ bool ecl_moon_mid(vec3 p, vec3 M, vec3 L, float rad, float blk) {
 // How wide a moon's shadow is where it falls `tm` from the moon, for a moon whose own spot is `um`
 // wide and whose drawn radius is `w`: on the map PAINTED's spot and its half-dark ring (`planet`'s
 // `pen`), narrowed toward `w` as the map zooms out (`ecl_zoom_k`); elsewhere `um`.
+// (zoomed out a little wider than the moon, `ECL_MOON_OUT`: Jon, Dec 17, "a bit more dramatic".
+// Why: docs/why/OneShadow.md#more-dramatic)
+const float ECL_MOON_OUT = 1.4;
 float ecl_moon_r(float um, float tm, float w) {
-	return ecl_map ? mix(w, um + 0.6 * (um * 0.9 + max(tm, 0.0) * 0.02), ecl_zoom_k) : um;
+	return ecl_map ? mix(w * ECL_MOON_OUT, um + 0.6 * (um * 0.9 + max(tm, 0.0) * 0.02), ecl_zoom_k) : um;
 }

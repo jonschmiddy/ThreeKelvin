@@ -34,10 +34,8 @@ uniform int cell = 1;
 // centre sits off the box's own (px, under a block either way), so the disc is drawn
 // round it while the box stays on the grid; the dither keeps the grid's
 uniform vec2 ctr_off = vec2(0.0);
-// ONE's map: each 2x2 block sampled where the half-size picture sampled it (as planet.gdshader's).
-// Why: docs/why/OneStyle.md#map-worlds
-uniform bool half_px = false;
-uniform vec2 half_ph = vec2(0.0);
+// ONE's map draws its worlds at full size at their true place, gliding (`one_glide.gdshaderinc`)
+#include "res://shaders/one_glide.gdshaderinc"
 uniform vec3 seeds[9];
 uniform int k_count = 9;
 uniform float r = 10.0;
@@ -265,16 +263,18 @@ vec4 mem_state(float x, float y, ivec2 mb) {
 		float(kind | (lv << 3)) / 255.0, float(held + 1) / 255.0);
 }
 
-void fragment() {
+// the pieces' pixel at `uv` in their box
+vec4 shard_px(vec2 uv) {
+	vec4 px_out;
 	float S2 = float(2 * half_size + 1);
-	vec2 lp = floor(UV * S2);
+	vec2 lp = floor(uv * S2);
 	if (half_px) lp = 2.0 * floor((lp + half_ph) * 0.5) - half_ph;
 	vec2 pix = lp - vec2(float(half_size));
 	// (the block's place in the memory, `mem_mode`)
 	ivec2 mb = ivec2((cell > 1 ? floor(pix / float(cell)) : pix) + float(mem_half));
 	if (mem_mode == 1) {
 		// working out the memory: this pixel is a block of the world
-		vec2 mt = floor(UV * float(mem_n));
+		vec2 mt = floor(uv * float(mem_n));
 		mb = ivec2(mt);
 		pix = (mt - float(mem_half)) * float(max(cell, 1));
 	}
@@ -284,7 +284,7 @@ void fragment() {
 	pix -= ctr_off;
 	float x = pix.x, y = pix.y;
 	if (mem_mode == 1) {
-		COLOR = mem_state(x, y, mb);
+		px_out = mem_state(x, y, mb);
 	} else {
 		int kind;
 		float v, sh;
@@ -317,8 +317,28 @@ void fragment() {
 		float dth = painted ? 0.5 : (bayer2(x, y) + 0.5) / 4.0;
 		vec3 q = max(vec3(0.0), floor((1.0 - exp(-1.6 * I * lc)) * 6.0 + dth - 0.5)) / 6.0;
 		vec2 at = centre + pix;
-		if (distance(at, star_at) < star_r) COLOR = vec4(0.0);
-		else if (kind != K_NONE) COLOR = vec4(col, 1.0);
-		else COLOR = vec4(q, 0.0);
+		if (distance(at, star_at) < star_r) px_out = vec4(0.0);
+		else if (kind != K_NONE) px_out = vec4(col, 1.0);
+		else px_out = vec4(q, 0.0);
+	}
+	return px_out;
+}
+
+void fragment() {
+	if (!half_px || mem_mode == 1) {
+		COLOR = shard_px(UV);
+	} else {
+		// (ONE's map: the blocks the pixel lies across, each by its share, `one_glide`)
+		vec2 S2 = vec2(float(2 * half_size + 1));
+		vec2 u = (UV * S2 - glide_f + half_ph) * 0.5;
+		vec2 b0;
+		vec4 w = glide_w(u, fwidth(u), b0);
+		vec4 c = vec4(0.0);
+		for (int k = 0; k < 4; k++) {
+			if (w[k] > 0.0) {
+				c += w[k] * shard_px((2.0 * (b0 + vec2(float(k & 1), float(k >> 1))) - half_ph + 0.5) / S2);
+			}
+		}
+		COLOR = c;
 	}
 }

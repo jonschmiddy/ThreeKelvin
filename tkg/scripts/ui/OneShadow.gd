@@ -10,14 +10,15 @@ const LINES_SH := preload("res://shaders/one_shadow_lines.gdshader")
 ## the most casters the gas pass takes (`SystemView.SHADOW_CASTERS`), and worlds the plane takes
 const CASTERS := 24
 const PLANE := 16
-## a shadow's length in the caster's true radii, and at least in its drawn ones
-const LEN_TRUE := 20.0
-const LEN_DRAWN := 10.0
-## and never more than this many drawn radii (a thin one longer read as a rod, `sky_nebula`'s cap)
-const LEN_MOST := 24.0
-## how much of the light each of the shadow's four steps takes (`sh_step`; was 0.18): Jon, Dec 14,
-## "maybe even more bold?" Why: docs/why/OneShadow.md#bolder
-const STEP := 0.235
+## a shadow's length in the caster's true radii, and at least in its drawn ones (20 and 10 till Jon, Dec 17:
+## "Longer, too"). Why: docs/why/OneShadow.md#more-dramatic
+const LEN_TRUE := 30.0
+const LEN_DRAWN := 15.0
+## and never more than this many drawn radii (a thin one longer read as a rod, `sky_nebula`'s cap; was 24)
+const LEN_MOST := 36.0
+## how much of the light each of the shadow's four steps takes (`sh_step`; 0.18, then 0.235): Jon, Dec 14,
+## "maybe even more bold?", and Dec 17, "a bit more dramatic". Why: docs/why/OneShadow.md#more-dramatic
+const STEP := 0.24
 ## a moon's shadow on the map at today's width from this zoom in (the closest) and at the moon's own size
 ## from this one out (the opening zoom of most systems); a smoothstep on the zoom's log between.
 ## Why: docs/why/OneShadow.md#moon-shadow-by-zoom

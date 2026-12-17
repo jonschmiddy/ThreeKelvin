@@ -37,11 +37,8 @@ uniform int cell = 1;
 // centre sits off the box's own (px, under a block either way), so the disc is drawn
 // round it while the box stays on the grid; the dither keeps the grid's
 uniform vec2 ctr_off = vec2(0.0);
-// ONE's map draws its worlds over the half-size picture at full size, on any game pixel (`SystemView.fine`):
-// each 2x2 block sampled where the half-size picture sampled it, `half_ph` the box corner's parity there.
-// Why: docs/why/OneStyle.md#map-worlds
-uniform bool half_px = false;
-uniform vec2 half_ph = vec2(0.0);
+// ONE's map draws its worlds at full size at their true place, gliding (`one_glide.gdshaderinc`)
+#include "res://shaders/one_glide.gdshaderinc"
 // RICHER WHEN SMALL (Jon: "we could have small worlds just be richer"): 0 to 1,
 // full for a world a few blocks across. Bolder ground, a crisper day and night,
 // and a lit rim on its sunward edge, so it reads as a world and not a blob.
@@ -709,6 +706,8 @@ vec4 paint(vec2 uv) {
 		float lam = max(0.0, dot(nv, L));
 		// the shadow of the rings across the world
 		float rs = 1.0;
+		// (ONE's map: in a moon's shadow, and in its middle block, `ecl_map`)
+		bool moon_um = false, moon_mid = false;
 		vec3 RN = vec3(0.0, 0.96, -0.28);
 		float rdl = dot(L, RN);
 		if (ring && abs(rdl) > 1e-3 && ring_mode == 0) {
@@ -754,7 +753,11 @@ vec4 paint(vec2 uv) {
 				vec3 ep = vec3(x, y, nz * r);
 				float eu = M.w < 3.0 ? max(M.w, 1.2) * 1.6 : M.w;
 				rs *= ecl_sphere(ep, M.xyz, ecl_moon_r(eu, dot(M.xyz - ep, L), M.w), L, mu);
-				if (ecl_map && ecl_moon_mid(ep, M.xyz, L, r, float(max(cell, 1)))) rs = 0.0;
+				moon_um = moon_um || (ecl_map && mu);
+				if (ecl_map && ecl_moon_mid(ep, M.xyz, L, r, float(max(cell, 1)))) {
+					rs = 0.0;
+					moon_mid = true;
+				}
 				continue;
 			}
 			vec3 d3 = M.xyz - vec3(x, y, nz * r);
@@ -911,6 +914,9 @@ vec4 paint(vec2 uv) {
 			else {
 				col = p_ext(ramp, ci);
 			}
+			// (ONE's map: a moon's shadow the ramp's darkest step whatever the ground, its middle the
+			// outline's ink, darker than the night side. Why: docs/why/OneShadow.md#more-dramatic)
+			if ((moon_um || moon_mid) && col != p_out) col = moon_mid ? p_out : p_ext(ramp, 1);
 			if (ecl && ecl_um && col != p_out) col = ecl_copper(v);
 		}
 		if (radiant && !painted && !unlit && !(has_emit && !cloud)) {
@@ -1051,5 +1057,20 @@ vec4 paint(vec2 uv) {
 }
 
 void fragment() {
-	COLOR = paint(UV);
+	if (!half_px || mem_mode == 1) {
+		COLOR = paint(UV);
+	} else {
+		// (ONE's map: the blocks the pixel lies across, each by its share, `one_glide`)
+		vec2 S2 = vec2(float(2 * half_size + 1));
+		vec2 u = (UV * S2 - glide_f + half_ph) * 0.5;
+		vec2 b0;
+		vec4 w = glide_w(u, fwidth(u), b0);
+		vec4 c = vec4(0.0);
+		for (int k = 0; k < 4; k++) {
+			if (w[k] > 0.0) {
+				c += w[k] * paint((2.0 * (b0 + vec2(float(k & 1), float(k >> 1))) - half_ph + 0.5) / S2);
+			}
+		}
+		COLOR = c;
+	}
 }

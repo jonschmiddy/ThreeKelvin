@@ -291,9 +291,13 @@ func _phase_checks(view, fl, t0: float, ph: int, orbits: bool, at: String) -> vo
 			for sp: int in L.stars():
 				var sv: Node2D = view.star2 if sp == SystemLayout.STAR_B else view.star
 				_tally("suns: drawn places checked")
-				if sv.position != view.star_screen(sp):
+				# (ONE: the node on the whole pixel below, its shader drawing the rest, `glide_f`: docs/why/OneStyle.md#map-glide)
+				var gm: Variant = sv.get("_mat")
+				var gf: Variant = (gm as ShaderMaterial).get_shader_parameter("glide_f") if gm is ShaderMaterial and view.fine else null
+				var drawn: Vector2 = sv.position + (gf as Vector2 if gf is Vector2 else Vector2.ZERO)
+				if not drawn.is_equal_approx(view.star_screen(sp)):
 					_tally("suns: drawn off their place")
-					h._fail("%s: star %d drawn at %s, the pair has it at %s (t %.0f)" % [at, sp, sv.position, view.star_screen(sp), view.t])
+					h._fail("%s: star %d drawn at %s, the pair has it at %s (t %.0f)" % [at, sp, drawn, view.star_screen(sp), view.t])
 			# ITS MOONS AT THE NEAR POINT: over its sun with it in front, hidden
 			# with it behind (only where its centre is inside the sun's hole)
 			if mooned and _in_hole(view, w.host_id, view.world_c(w.index)):

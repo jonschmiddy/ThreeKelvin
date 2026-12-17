@@ -214,6 +214,10 @@ func _set_rings() -> void:
 		m.set_shader_parameter("half_ph", half_ph(c.position))
 
 
+func _glide_mats() -> Array[ShaderMaterial]:
+	return [_mat, _band_back.material as ShaderMaterial, _band_front.material as ShaderMaterial]
+
+
 func _half_set() -> void:
 	_mat.set_shader_parameter("half_px", half_px)
 	_mat.set_shader_parameter("half_ph", half_ph(_disc.position))
@@ -247,7 +251,7 @@ func step(t: float, light: Vector3, k_light: float = 1.0, star_at: Vector2 = Vec
 	_mat.set_shader_parameter("time", t)
 	_mat.set_shader_parameter("light", _light)
 	_mat.set_shader_parameter("k_light", k_light)
-	_mat.set_shader_parameter("centre", position)
+	_mat.set_shader_parameter("centre", position + glide_f)
 	_mat.set_shader_parameter("star_at", star_at)
 	_mat.set_shader_parameter("star_r", star_r)
 	var lt := Worlds.lightning(spec, _light, t)
@@ -269,7 +273,7 @@ func step(t: float, light: Vector3, k_light: float = 1.0, star_at: Vector2 = Vec
 				var m := c.material as ShaderMaterial
 				m.set_shader_parameter("light", _light)
 				m.set_shader_parameter("k_light", k_light)
-				m.set_shader_parameter("centre", position)
+				m.set_shader_parameter("centre", position + glide_f)
 				m.set_shader_parameter("star_at", star_at)
 				m.set_shader_parameter("star_r", star_r)
 		else:

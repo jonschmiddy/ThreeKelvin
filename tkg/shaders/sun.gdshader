@@ -175,6 +175,8 @@ uniform bool half_pal = false;
 // of its palette only. 1 and 1 are the mockup's own.
 uniform int cell = 1;
 uniform int pal_stride = 1;
+// ONE's map: the sun at its true place, gliding (`one_glide.gdshaderinc`; its blocks are the box's own)
+#include "res://shaders/one_glide.gdshaderinc"
 
 // the mockup's own palette (`PALHEX`), in bytes
 const vec3 PAL[44] = vec3[](
@@ -705,11 +707,30 @@ vec4 sun(float x, float y, vec2 pz) {
 	return vec4(floor(c * kk + 1e-4) / 255.0, 0.0);
 }
 
+// the sun at its block `pz` (a game pixel of the box, the block's first)
+vec4 sun_at(vec2 pz, float cf) {
+	vec2 p = vec2(CXB, CYB) + (pz + 0.5 * (cf - 1.0) - box_h) / zoom;
+	return sun(p.x, p.y, pz);
+}
+
 void fragment() {
 	// the game pixel in the (zoomed) box, and where in the mockup's box it samples
-	vec2 pz = floor(UV * box_h * 2.0);
 	float cf = float(max(cell, 1));
-	pz = floor((pz - box_h) / cf) * cf + box_h;
-	vec2 p = vec2(CXB, CYB) + (pz + 0.5 * (cf - 1.0) - box_h) / zoom;
-	COLOR = sun(p.x, p.y, pz);
+	if (!half_px) {
+		vec2 pz = floor(UV * box_h * 2.0);
+		pz = floor((pz - box_h) / cf) * cf + box_h;
+		COLOR = sun_at(pz, cf);
+	} else {
+		// (ONE's map: the blocks the pixel lies across, each by its share, `one_glide`)
+		vec2 u = (UV * box_h * 2.0 - glide_f - box_h) / cf;
+		vec2 b0;
+		vec4 w = glide_w(u, fwidth(u), b0);
+		vec4 c = vec4(0.0);
+		for (int k = 0; k < 4; k++) {
+			if (w[k] > 0.0) {
+				c += w[k] * sun_at((b0 + vec2(float(k & 1), float(k >> 1))) * cf + box_h, cf);
+			}
+		}
+		COLOR = c;
+	}
 }

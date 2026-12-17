@@ -25,11 +25,8 @@ uniform int cell = 1;
 // centre sits off the box's own (px, under a block either way), so the disc is drawn
 // round it while the box stays on the grid; the dither keeps the grid's
 uniform vec2 ctr_off = vec2(0.0);
-// ONE's map draws its worlds over the half-size picture at full size, on any game pixel (`SystemView.fine`):
-// each 2x2 block sampled where the half-size picture sampled it, `half_ph` the box corner's parity there.
-// Why: docs/why/OneStyle.md#map-worlds
-uniform bool half_px = false;
-uniform vec2 half_ph = vec2(0.0);
+// ONE's map draws its worlds at full size at their true place, gliding (`one_glide.gdshaderinc`)
+#include "res://shaders/one_glide.gdshaderinc"
 uniform float r = 8.0;
 uniform int half_w = 20;
 uniform int half_h = 8;
@@ -64,9 +61,11 @@ float bayer2(float x, float y) {
 	return iy == 0 ? (ix == 0 ? 0.0 : 2.0) : (ix == 0 ? 3.0 : 1.0);
 }
 
-void fragment() {
+// the ring's pixel at `uv` in its box
+vec4 ring_px(vec2 uv) {
+	vec4 px_out;
 	vec2 S2 = vec2(float(2 * half_w + 1), float(2 * half_h + 1));
-	vec2 lp = floor(UV * S2);
+	vec2 lp = floor(uv * S2);
 	if (half_px) lp = 2.0 * floor((lp + half_ph) * 0.5) - half_ph;
 	vec2 pix = lp - vec2(float(half_w), float(half_h));
 	if (cell > 1) pix = floor(pix / float(cell)) * float(cell) + 0.5 * float(cell - 1);
@@ -125,7 +124,7 @@ void fragment() {
 	float n = float(NS * NS);
 	float a = a_sum / n;
 	vec2 at = centre + gp;
-	if (edge || a <= 0.0 || distance(at, star_at) < star_r) { COLOR = vec4(0.0); }
+	if (edge || a <= 0.0 || distance(at, star_at) < star_r) { px_out = vec4(0.0); }
 	else {
 		float v = v_sum / a_sum;
 		// how solid: none, half or all -- not dithered between, which laid a
@@ -146,6 +145,26 @@ void fragment() {
 			// (ONE's eclipses: the world's shadow across the ring, a dim copper)
 			col = ecl_copper(ramp == ramp_b ? 1.0 : 0.0);
 		}
-		COLOR = vec4(col * aq, aq);
+		px_out = vec4(col * aq, aq);
+	}
+	return px_out;
+}
+
+void fragment() {
+	if (!half_px) {
+		COLOR = ring_px(UV);
+	} else {
+		// (ONE's map: the blocks the pixel lies across, each by its share, `one_glide`)
+		vec2 S2 = vec2(float(2 * half_w + 1), float(2 * half_h + 1));
+		vec2 u = (UV * S2 - glide_f + half_ph) * 0.5;
+		vec2 b0;
+		vec4 w = glide_w(u, fwidth(u), b0);
+		vec4 c = vec4(0.0);
+		for (int k = 0; k < 4; k++) {
+			if (w[k] > 0.0) {
+				c += w[k] * ring_px((2.0 * (b0 + vec2(float(k & 1), float(k >> 1))) - half_ph + 0.5) / S2);
+			}
+		}
+		COLOR = c;
 	}
 }

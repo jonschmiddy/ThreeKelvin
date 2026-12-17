@@ -16,13 +16,16 @@ uniform float sh_step = 0.18;
 // How dark a caster's shadow is `s` along and `w` across (any unit), for a caster
 // `r` wide whose shadow runs `len`: a band as wide as the world, fading along its
 // length in four flat steps, each step's seam a checker (`bay`, the 2x2 order):
-// darkest by the world, gone at its end.
+// darkest by the world, gone at its end. Its darkest step runs a third of its length and
+// the checker at a seam is narrower (Jon, Dec 17: "a bit more dramatic").
+// Why: docs/why/OneShadow.md#more-dramatic
 float sh_shape(float s, float w, float r, float len, float bay) {
 	if (s <= 0.0 || s >= len || r <= 0.0 || w >= r) {
 		return 0.0;
 	}
-	float q = (1.0 - s / len) * 4.0;
-	float lv = floor(q + (bay - 0.5) * 0.5 + 0.5);
+	float f = s / len;
+	float q = (1.0 - f * f) * 4.0;
+	float lv = floor(q + (bay - 0.5) * 0.3 + 0.5);
 	return sh_step * clamp(lv, 0.0, 4.0);
 }
 

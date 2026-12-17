@@ -17,11 +17,9 @@ const SWIRL_PERIOD := 150.0
 const SWIRL_MOST := 44.0
 const SLIDE_MOST := 40.0
 
-## How the map's clouds in a clear sky move (`field_deep`'s `one_cloud`): 0 still, as always; 1 A, each
-## cloud drifts across the map; 2 B, the gas boils in place; 3 C, knots of gas run along its threads.
-## Three ideas for Jon to pick one of (the harnesses' `nebmove=a|b|c`); the others and this switch go
-## once he has. Why: docs/why/OneMotion.md#map-clouds
-static var cloud_move := 0
+## the map's clouds in a clear sky: how long after the map opens their swirls are found (the zoom in
+## from LOCAL has settled by then, so the picture read is the map's own), s
+const FIELD_FIND_AT := 2.0
 
 ## the map's last supernova, its light kept after its star goes
 static var _nova_last: Dictionary = {}
@@ -76,7 +74,10 @@ static func _swirls(m: ShaderMaterial, nova: Node2D, gas_off: Vector2, x: float)
 	var ph := -TAU * x / SWIRL_PERIOD
 	var sun: Vector2 = v.star_exact(-1) - gas_off
 	var sw := PackedVector4Array([Vector4(sun.x, sun.y, SWIRL_SUN, ph)])
-	for q: Vector2 in _dense_knots(v, gas_off, sun):
+	var img: Image = v._bake.field_img0
+	# (a texel of the bake is a block of the gas's sky, `sky_nebula`'s `fuv`)
+	var w: Rect2 = (v.window as Rect2).grow(-60.0)
+	for q: Vector2 in _dense_knots(img, -Vector2(2.0, 2.0) * SkyBakeS.FIELD_MB, w.position - gas_off, w.size, sun, false):
 		sw.append(Vector4(q.x, q.y, SWIRL_KNOT, ph + (PI if sw.size() == 1 else 0.0)))
 	m.set_meta(&"one_swirl", sw)
 	m.set_meta(&"one_swirl_x", x)
@@ -85,24 +86,23 @@ static func _swirls(m: ShaderMaterial, nova: Node2D, gas_off: Vector2, x: float)
 	m.set_shader_parameter("one_swirl", sw)
 
 
-## The two places in view where the baked cloud is thickest (`SkyBake.field_img0`, every channel
-## summed over 32 px cells), on the gas's sky, clear of the sun's swirl and of each other.
-static func _dense_knots(v, gas_off: Vector2, sun: Vector2) -> Array[Vector2]:
+## The two places in view (`w_at`, `w_size`, on the gas's sky) where the cloud in `img` (a texel a block,
+## its corner at `o`) is thickest over 32 px cells, clear of the sun's swirl and of each other: the bake's
+## every channel summed, or (`hue`) a picture's colour, as the field's clouds are the sky's coloured gas.
+static func _dense_knots(img: Image, o: Vector2, w_at: Vector2, w_size: Vector2, sun: Vector2, hue: bool) -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	var img: Image = v._bake.field_img0
-	var w: Rect2 = (v.window as Rect2).grow(-60.0)
+	var w := Rect2(w_at, w_size)
 	var cells: Array = []
 	for cy in range(0, img.get_height() - 16, 16):
 		for cx in range(0, img.get_width() - 16, 16):
-			# (a texel of the bake is a block of the gas's sky, `sky_nebula`'s `fuv`)
-			var sp := Vector2(cx + 8, cy + 8) * 2.0 - Vector2(2.0, 2.0) * SkyBakeS.FIELD_MB
-			if not w.has_point(sp + gas_off) or sp.distance_to(sun) < 200.0:
+			var sp := Vector2(cx + 8, cy + 8) * 2.0 + o
+			if not w.has_point(sp) or sp.distance_to(sun) < 200.0:
 				continue
 			var s := 0.0
 			for yy in range(cy, cy + 16, 4):
 				for xx in range(cx, cx + 16, 4):
 					var c := img.get_pixel(xx, yy)
-					s += c.r + c.b + c.a
+					s += (maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b))) if hue else c.r + c.b + c.a
 			cells.append([s, sp])
 	cells.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for c: Array in cells:
@@ -113,18 +113,47 @@ static func _dense_knots(v, gas_off: Vector2, sun: Vector2) -> Array[Vector2]:
 	return out
 
 
-## The map's clouds in a clear sky (the field's far clouds, `deep`), `x` seconds after the map opened: the
-## idea picked (`cloud_move`) on the frame's own clock. Still with reduced motion.
-## Why: docs/why/OneMotion.md#map-clouds
-static func field_clouds(deep: ShaderMaterial, x: float) -> void:
-	if deep == null:
+## The map's clouds in a clear sky (the field's far clouds, `deep`, drawn in `sky`), `x` seconds after the
+## map `v` opened: the drift of the cloud a system sits in (`map`), the same clock, layers and swirls,
+## its swirls round the sun's place and the field's two most coloured places once the map has settled.
+## Still with reduced motion. Why: docs/why/OneMotion.md#map-clouds
+static func field_clouds(deep: ShaderMaterial, sky: Node, v, x: float) -> void:
+	if deep == null or not on():
 		return
-	var on_now := on() and cloud_move != 0 and not DisplaySettings.reduced_motion
-	deep.set_shader_parameter("one_cloud", Vector2(x, float(cloud_move)) if on_now else Vector2.ZERO)
+	if DisplaySettings.reduced_motion:
+		deep.set_shader_parameter("one_drift", Vector2.ZERO)
+		return
+	deep.set_shader_parameter("one_drift", Vector2(x, 1.0))
+	if deep.has_meta(&"one_swirl") or x < FIELD_FIND_AT or v == null:
+		return
+	# (the field's picture, a texel a block of the screen, read back once: none headless)
+	var vp: Variant = sky.get("_scene")
+	if DisplayServer.get_name() == "headless" or not vp is SubViewport:
+		return
+	var img: Image = (vp as SubViewport).get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var to_screen: Transform2D = (v as CanvasItem).get_global_transform_with_canvas()
+	var sun: Vector2 = to_screen * (v.star_exact(-1) as Vector2)
+	var win: Rect2 = to_screen * (v.window as Rect2).grow(-60.0)
+	var ph := -TAU * x / SWIRL_PERIOD
+	var sw := PackedVector4Array([Vector4(sun.x, sun.y, SWIRL_SUN, ph)])
+	for q: Vector2 in _dense_knots(img, Vector2.ZERO, win.position, win.size, sun, true):
+		sw.append(Vector4(q.x, q.y, SWIRL_KNOT, ph + (PI if sw.size() == 1 else 0.0)))
+	deep.set_meta(&"one_swirl", sw)
+	deep.set_meta(&"one_swirl_x", x)
+	deep.set_shader_parameter("one_swirl_n", sw.size())
+	sw.resize(3)
+	deep.set_shader_parameter("one_swirl", sw)
 
 
-## The map put away: the field's clouds still again, as LOCAL, the chart and every zoom between draw them.
+## The map put away: the field's clouds still again, as LOCAL, the chart and every zoom between draw
+## them, and their swirls found again on the next map.
 static func field_clouds_off() -> void:
 	var fs: Variant = Router.field.get("_painted") if Router.field != null and is_instance_valid(Router.field) else null
 	if fs is LocalSky and is_instance_valid(fs) and (fs as LocalSky).deep_mat != null:
-		(fs as LocalSky).deep_mat.set_shader_parameter("one_cloud", Vector2.ZERO)
+		var dm := (fs as LocalSky).deep_mat
+		dm.set_shader_parameter("one_drift", Vector2.ZERO)
+		dm.set_shader_parameter("one_swirl_n", 0)
+		dm.remove_meta(&"one_swirl")
+		dm.remove_meta(&"one_swirl_x")

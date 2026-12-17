@@ -580,7 +580,7 @@ func _stars_as_places(m: SystemMapScreen, n: MapGen.MapNode) -> void:
 	_drawn_suns(m)
 	var ex: Vector2 = m.view.screen(L.star_pos(SystemLayout.STAR_B, m.view.t).x, L.star_pos(SystemLayout.STAR_B, m.view.t).y)
 	var want_b: Vector2 = m.view.block_round(ex)
-	# (ONE places the suns on single game pixels, within a pixel of the plane's: docs/why/OneStyle.md#map-worlds)
+	# (ONE puts the suns at their true places, gliding, so within a pixel of the plane's: docs/why/OneStyle.md#map-glide)
 	var b_held: bool = sb == want_b if not m.view.fine else (absf(sb.x - ex.x) <= 1.0 and absf(sb.y - ex.y) <= 1.0)
 	h._ok("star B is put where it holds still on the plane (%s, the plane's %s)" % [sb, ex if m.view.fine else want_b], b_held)
 	# THE HIT, at each star's place and size
@@ -682,7 +682,11 @@ func _drawn_suns(m: SystemMapScreen) -> void:
 		if not h._ok("%s's sun is drawn on the map%s" % [nm, "" if s == -1 else " (`SystemView.star2`, the drawing build's)"], sv is Node2D):
 			continue
 		var n2 := sv as Node2D
-		var drawn_at: Vector2 = (n2.get_parent() as Node2D).transform * n2.position if n2.get_parent() is Node2D else n2.position
+		# (ONE: the node on the whole pixel below, its shader drawing the rest, `glide_f`: docs/why/OneStyle.md#map-glide)
+		var gm: Variant = n2.get("_mat")
+		var gf: Variant = (gm as ShaderMaterial).get_shader_parameter("glide_f") if gm is ShaderMaterial and m.view.fine else null
+		var own: Vector2 = n2.position + (gf as Vector2 if gf is Vector2 else Vector2.ZERO)
+		var drawn_at: Vector2 = (n2.get_parent() as Node2D).transform * own if n2.get_parent() is Node2D else own
 		var dr: float = float((n2.get("P") as Dictionary).get("R", 0.0)) * float(n2.get("_kd"))
 		h._ok("%s is hit where its sun is drawn (%s, drawn at %s)" % [nm, ov.star_scr(s), drawn_at], (ov.star_scr(s) as Vector2).distance_to(drawn_at) < 0.01)
 		h._ok("and at the size its disc is drawn (%.2f px, drawn %.2f)" % [ov.star_disc(s), dr], absf(float(ov.star_disc(s)) - dr) < 0.5)

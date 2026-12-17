@@ -32,16 +32,16 @@ The shadow is drawn in two places:
   flat steps, as ONE's one light lights it. A caster's shadow there is its sphere's cylinder as the screen
   sees it: as wide as its disc, and as long as the cylinder, foreshortened by the plane's tilt (a shadow
   pointing toward you is shorter on the screen). Its length is in the world's true radii at the zoom, at
-  least some drawn radii (the disc is drawn bigger than true when far out) and at most 24 drawn radii (a
-  thin one longer read as a rod, as RADIANT's capped shafts found). A dark picture pixel the map's key lets
+  least some drawn radii (the disc is drawn bigger than true when far out) and at most 36 drawn radii (a
+  thin one longer read as a rod, as RADIANT's capped shafts found; 24 till `#more-dramatic`). A dark picture pixel the map's key lets
   through shows the field's void there, which is right: the gas is shaded, the far sky behind it is not.
 - The plane: the grid (`map_fabric`) and the orbits (`one_shadow_lines`) fade only in the strip each
   world's shadow cuts through the plane (`sh_plane`), worked out in plane units, not across the shaft
   the screen shows. A line on the plane outside that strip lies in front of or behind the shadow, not in it.
 
 Its shape (`sh_shape`, Jon's take 2): a band as wide as the world, in four flat steps from dark by the
-world to nothing at its end, each seam a 2x2 checker. Its length is 20 of the world's true radii, at
-least 10 drawn radii. Not taken: a hard dark wedge narrowing to a point, and that wedge with a lit rim.
+world to nothing at its end, each seam a 2x2 checker. Its length is 30 of the world's true radii, at
+least 15 drawn radii (20 and 10 till `#more-dramatic`). Not taken: a hard dark wedge narrowing to a point, and that wedge with a lit rim.
 
 Rings throw a fainter band as wide as their outer edge (half as dark); moons throw their own, short ones.
 Pulsar systems keep their own light and get none.
@@ -132,3 +132,30 @@ its world's light): 213 of 288 systems have a world with moons, 291 worlds, 422 
 get a moon's shadow on the face you see at some point in its orbit (157 of 188 plain, 69 of 103 ringed);
 a moon-world shows one about 9% of the time. The first moon goes round in 25 s and its shadow crosses for
 about 2 s a pass; the second and third (17 s and 13 s) about 0.7 s and 0.4 s.
+
+## More dramatic
+
+Jon, Dec 17, on the map: "can we have the planet and moon shadows be a bit more dramatic?", then "Longer,
+too." The idea is kept (`#bolder`'s band as wide as the world, four flat steps, a 2x2 checker at each
+seam; `#moon-shadow-by-zoom`'s spot); each part is pushed a step, on ONE's map only:
+
+- **darker for longer**: the steps fall by the square of the way along (`sh_shape`, `1 - f*f`), not
+  evenly, so the darkest step runs a third of the length (it was an eighth) and the next one on to 60%
+  (it was 38%): the shadow stays dark most of its way and fades near its end. Each step takes 0.24 of the light (`OneShadow.STEP`, was
+  0.235), so by the world the gas keeps 4%.
+- **crisper**: the checker at each seam is 0.3 of a step wide, not 0.5, so a seam is a narrow dither and
+  not a wide grey; and the band's sides take each block's coverage (`#map-glide`), a clean edge that moves
+  with its world in place of one that steps.
+- **longer**: 30 of the world's true radii, at least 15 drawn (was 20 and 10), and at most 36 drawn radii
+  (`LEN_MOST`, was 24). What caps it is that and the screen: the band is worked out for every pixel of the
+  map's half-size picture (`one_shadow.gdshader`), not drawn into a texture with a margin, so it runs on
+  to the picture's edge and stops there. Past 36 drawn radii a thin world's shadow reads as a rod.
+- **the moon's shadow on its world**: in ONE's paint the shadow took the ground's own night step, so on a
+  dark band it hardly showed. Now it is the ramp's darkest step whatever the ground, and the block where
+  its middle lands (`ecl_moon_mid`) the outline's ink, darker than the night side; zoomed out it is 1.4
+  times the moon's drawn radius (`ECL_MOON_OUT`; it was the moon's own), so it covers a block more often.
+  At the closest zoom it is as before (`#moon-shadow-by-zoom`).
+
+Moons' own cast shadows on the gas take the same length rule (they are short: their size gives it).
+LOCAL's eclipses, the fight, the chart and the title never set `ecl_map` or draw this pass, so none of it
+reaches them; PAINTED and the other styles draw no `OneShadow` at all.

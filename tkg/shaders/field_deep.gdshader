@@ -19,6 +19,8 @@ render_mode unshaded, blend_premul_alpha;
 #include "res://shaders/field_zoom.gdshaderinc"
 // (ONE: the sun lights these clouds as they are drawn, `OneStyle.dress_local`; off in every other style)
 #include "res://shaders/one_sun.gdshaderinc"
+// (ONE: these clouds drift as the cloud a system sits in does, `OneMotion.field_clouds`. Why: docs/why/OneMotion.md#map-clouds)
+#include "res://shaders/one_drift.gdshaderinc"
 
 // each galaxy kind's steps, darkest to brightest (sRGB): warm, white, blue
 const vec3 RAMP_W[4] = vec3[4](vec3(0.12, 0.09, 0.07), vec3(0.25, 0.17, 0.11), vec3(0.44, 0.31, 0.19), vec3(0.66, 0.52, 0.34));
@@ -55,65 +57,6 @@ uniform bool painted = false;
 // ONE (`OneStyle.dress_deep`): 1 this sky's pass, its galaxies left out; 2 the galaxies alone, ONE's own
 // (`one_gal.gdshaderinc`), drawn after the one light. 0 every other style. Why: docs/why/OneStyle.md#far-galaxies
 uniform int one_gal = 0;
-// THE MAP'S CLOUDS MOVING, three ideas for Jon to pick one of (`OneMotion.cloud_move`, set from the map,
-// `OneMotion.field_clouds`): x the map's clock (s), y the idea: 0 still (as always), 1 (A) each cloud
-// drifts across the map, the near ones faster; 2 (B) the gas boils in place; 3 (C) knots of brighter gas
-// run along the cloud's own lines. On the frame's own clock, in the clouds' own blocks and steps.
-// Why: docs/why/OneMotion.md#map-clouds
-uniform vec2 one_cloud = vec2(0.0);
-// A: how fast a cloud crosses (px a second) and how far it goes before it turns, slowing, and comes back
-const float ONE_A_SPEED = 1.2;
-const float ONE_A_REACH = 70.0;
-// B: how fast the boil's noise turns over, and the seconds its folds take to curl and come back
-const float ONE_B_RATE = 0.004;
-const float ONE_B_LOOP = 360.0;
-// C: how fast the knots run along the cloud's lines (`pw`'s units a second, about 4 px) and their cycle (s)
-const float ONE_C_SPEED = 0.02;
-const float ONE_C_CYCLE = 12.0;
-
-// A: where a cloud has gone by the map's clock, along the galaxy's current; `near` 0 far to 1 near
-vec2 oneDriftCloud(float near) {
-	if (one_cloud.y != 1.0) {
-		return vec2(0.0);
-	}
-	float k = mix(0.6, 1.3, near);
-	return normalize(vec2(0.55, -0.16)) * ONE_A_REACH * k * sin(one_cloud.x * ONE_A_SPEED / ONE_A_REACH);
-}
-
-// B: the edge's noise (`env`'s) boiling: none at the map's opening, then turning over slowly
-float oneBoilEdge(vec2 q) {
-	if (one_cloud.y != 2.0) {
-		return 0.0;
-	}
-	return kitSnoise3(vec3(q, one_cloud.x * ONE_B_RATE)) - kitSnoise3(vec3(q, 0.0));
-}
-
-// B: the folds' warp read a little way round a loop in the noise, so they curl and uncurl in place
-vec2 oneBoilFold() {
-	if (one_cloud.y != 2.0) {
-		return vec2(0.0);
-	}
-	float a = KIT_TAU * one_cloud.x / ONE_B_LOOP;
-	return vec2(cos(a) - 1.0, sin(a)) * 0.25;
-}
-
-// C: knots of brighter gas carried along the cloud's own lines (the contours of its big shapes, `pw`'s
-// broad noise), read twice half a cycle apart and crossfaded so they never stretch: 1 still, else 0.4 to 1.6
-float oneAlong(vec2 x) {
-	if (one_cloud.y != 3.0) {
-		return 1.0;
-	}
-	const float h = 0.04;
-	float n0 = kitFbm2(x, 2);
-	vec2 gr = vec2(kitFbm2(x + vec2(h, 0.0), 2) - n0, kitFbm2(x + vec2(0.0, h), 2) - n0);
-	vec2 tg = vec2(-gr.y, gr.x) / max(length(gr), 1e-5);
-	float pa = fract(one_cloud.x / ONE_C_CYCLE), pb = fract(one_cloud.x / ONE_C_CYCLE + 0.5);
-	float wb = abs(1.0 - 2.0 * pa);
-	vec2 q = x * 3.0 + vec2(17.0, 5.0);
-	float run = 3.0 * ONE_C_SPEED * ONE_C_CYCLE;
-	float k = mix(kitSnoise2(q - tg * run * pa), kitSnoise2(q - tg * run * pb), wb);
-	return 0.4 + 1.2 * smoothstep(-0.3, 0.45, k);
-}
 
 // THE DEEP FIELD'S CLUMPS (chart px): clusters (how many, by the run), loose
 // groups, faint filaments, empty voids
@@ -236,7 +179,13 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 	float rich = sys.z;
 	float nebp = rich < 0.1 ? 0.3 : mix(0.68, 0.97, rich);
 	ivec2 pair = PAIRS[int(fzRun(13).x * 8.0) % 8];
-	vec2 nq = fzAtL(sp, fzF(BG_F_NEB, NEB_B, NEB_BC), NEB_A) + (sys.xy - 0.5) * 40000.0;
+	// (ONE: the gas's own point carried round the swirls, as the cloud a system sits in is; `oneK` the
+	// cloud's units a game px, so each cloud's own slide below is read in game px too)
+	vec2 sc = vec2(480.0, 270.0);
+	vec2 dp = oneDrifted(sp + sc);
+	float oneK = fzSL(NEB_A) * fzM(fzF(BG_F_NEB, NEB_B, NEB_BC));
+	vec2 nq = fzAtL(dp - sc, fzF(BG_F_NEB, NEB_B, NEB_BC), NEB_A) + (sys.xy - 0.5) * 40000.0;
+	vec2 nq0 = nq;
 	// (the cloud the system sits by, in view of its map: its cell's site moved there)
 	vec2 home = vec2(u_skySeed * 37.0, u_skySeed * 11.0) + (sys.xy - 0.5) * 40000.0 + (fzSys(4051).xy - 0.5) * vec2(700.0, 400.0);
 	ivec2 hc = rich < 0.1 ? ivec2(-999999) : ivec2(floor(home / NEB_CELL));
@@ -253,8 +202,11 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 			}
 			vec3 g = kitHash3(c + ivec2(4271, 77));
 			vec3 k = kitHash3(c + ivec2(97, 5003));
+			// (ONE: each cloud slides as one of the gas's layers by how far off it is: the far gas, the
+			// body, the veil; `oneLayer` is none while the drift is off)
+			float lay = dc ? mix(1.1, 0.35, 1.0 - g.x) : 0.65;
+			nq = nq0 - oneK * oneLayer(lay, dp);
 			vec2 ctr = c == hc ? home : (vec2(c) + 0.15 + 0.7 * h.xy) * NEB_CELL;
-			ctr += oneDriftCloud(dc ? g.x : 0.5);
 			float rad = mix(300.0, 560.0, g.x);
 			float str = mix(1.0, 1.4, k.y);
 			vec2 d = nq - ctr;
@@ -265,12 +217,11 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 			vec2 e = mat2(vec2(cos(an), -sin(an)), vec2(sin(an), cos(an))) * d / rad;
 			e.x /= str;
 			vec2 p = e * 2.0 + g.xy * 50.0;
-			float env = 1.0 - smoothstep(0.3, 1.2, length(e) + 0.3 * (kitSnoise2(p * 0.6) + oneBoilEdge(p * 0.6)));
+			float env = 1.0 - smoothstep(0.3, 1.2, length(e) + 0.3 * kitSnoise2(p * 0.6));
 			if (env <= 0.0) {
 				continue;
 			}
-			vec2 pf = p * 0.8 + oneBoilFold();
-			vec2 pw = p + 0.7 * vec2(kitFbm2(pf, 3), kitFbm2(pf + vec2(5.2, 1.3), 3));
+			vec2 pw = p + 0.7 * vec2(kitFbm2(p * 0.8, 3), kitFbm2(p * 0.8 + vec2(5.2, 1.3), 3));
 			float body = 0.5 + 0.5 * kitFbm2(pw, 4);
 			float br = mix(0.6, 1.15, k.x) * mix(0.6, 1.0, rich);
 			// its colours: one of the run's two, the other for its hot heart and threads
@@ -342,10 +293,6 @@ vec2 clouds(vec2 sp, ivec2 blk, out float dark, out float far) {
 					vec2 at = ctr + (yh.xy - 0.5) * rad * mix(0.25, 0.8, yh.z);
 					st = max(st, youngStar(nq, at, yh.z > 0.55));
 				}
-			}
-			// (C: the knots, on every kind but the young stars' haze)
-			if (kd != 5) {
-				l *= 1.0 + (oneAlong(pw) - 1.0) * 0.55;
 			}
 			float farc = dc ? 1.0 - g.x : 0.0;
 			if (dc) {

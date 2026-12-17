@@ -129,6 +129,7 @@ const SCENE := Vector2i(480, 270)
 const ZOOM_MAX := 4.0
 const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
 const MapTwinkleS := preload("res://scripts/ui/sysmap/MapTwinkle.gd")
+const MapGlideS := preload("res://scripts/ui/sysmap/MapGlide.gd")
 const SystemPaletteS := preload("res://scripts/ui/sysmap/SystemPalette.gd")
 const SKY := preload("res://shaders/sky.gdshader")
 const PALETTE := preload("res://shaders/map_palette.gdshader")
@@ -230,9 +231,8 @@ var _lines: _Lines
 var orbits_on := true
 var _fabric: _Fabric
 var _worlds: Node2D
-## ONE: worlds and suns in 2x2 blocks on single game pixels, over the half-size picture. Why: docs/why/OneStyle.md#map-worlds
+## ONE: worlds and suns in 2x2 blocks at their true places, gliding, over the half-size picture. Why: docs/why/OneStyle.md#map-glide
 var fine := false
-var _places := preload("res://scripts/ui/sysmap/MapPlace.gd").new()
 var _moons: _Moons
 ## Only these worlds draw their moons' orbits; the moons themselves always show.
 var moon_focus: Dictionary = {}
@@ -371,7 +371,6 @@ func show_system(n: MapGen.MapNode) -> void:
 	_kq = -1.0
 	_live.clear()
 	_at_last.clear()
-	_places.clear()
 	_klive = -1.0
 	_kcor = -1.0
 	star2 = null
@@ -684,6 +683,8 @@ func show_system(n: MapGen.MapNode) -> void:
 			# B FOR EVERY SUN (Jon: "the red hypergiant needs to look more pixellated ...
 			# I think it would look good for ALL the stars"): its dither in 2x2 blocks
 			(sn.get("_mat") as ShaderMaterial).set_shader_parameter("cell", 2)
+			# (ONE: at its true place, gliding)
+			(sn.get("_mat") as ShaderMaterial).set_shader_parameter("half_px", fine)
 			if painted:
 				(sn.get("_mat") as ShaderMaterial).set_shader_parameter("painted", true)
 	# THE STAR'S OWN DITHER IN BLOCKS, and the black hole's lens reading the
@@ -1046,7 +1047,7 @@ func star_screen(p: int) -> Vector2:
 	if layout == null or not layout.twin:
 		return origin()
 	var q := layout.star_pos(p, t)
-	return place(screen(q.x, q.y), -10 - p)
+	return place(screen(q.x, q.y))
 
 
 ## Off the block grid on purpose: a rounded place made the light flicker on every block hop.
@@ -1106,7 +1107,7 @@ static func depth(p: Vector2) -> float:
 ## Where the star is on screen (a pulsar's on the half-size picture's blocks).
 func origin() -> Vector2:
 	if fine and layout != null and layout.star != SystemLayout.StarKind.PULSAR:
-		return place(Vector2(CX, CY) + pan, -9)
+		return place(Vector2(CX, CY) + pan)
 	return block_round(Vector2(CX, CY) + pan)
 
 
@@ -1128,14 +1129,26 @@ static func block(p: Vector2) -> Vector2:
 
 ## A world's box at `a`, its corner on the grid (an odd half size `hs` moves it a unit); in ONE, `set_half_px`.
 func _put(v: WorldView, a: Vector2, hs: int) -> void:
-	v.position = a + Vector2.ONE * float(hs % 2)
-	if fine and (not v.half_px or v.half_base != hs % 2):
+	var p := a + Vector2.ONE * float(hs % 2)
+	if not fine:
+		v.position = p
+		return
+	if not v.half_px or v.half_base != hs % 2:
 		v.set_half_px(true, hs % 2)
+	v.put_at(p)
 
 
-## Where a world or a sun (`key`) goes: in ONE (`fine`) a game pixel (`MapPlace`), else the nearest block.
-func place(p: Vector2, key: int) -> Vector2:
-	return _places.at(p, key) if fine else block_round(p)
+## A sun at `p`; in ONE on the whole pixel below it, the rest drawn on by its shader (`glide_f`).
+func _put_sun(sn: Node2D, p: Vector2) -> void:
+	sn.position = p.floor() if fine and sn is SunViewS else p
+	if fine and sn is SunViewS:
+		(sn.get("_mat") as ShaderMaterial).set_shader_parameter("glide_f", p - p.floor())
+
+
+## Where a world or a sun goes: in ONE (`fine`) its true place, gliding (`one_glide.gdshaderinc`), else
+## the nearest block.
+func place(p: Vector2) -> Vector2:
+	return p if fine else block_round(p)
 
 
 ## The nearest point on it.
@@ -1528,8 +1541,8 @@ func _step_bodies() -> void:
 		var p := b.pos(t)
 		pos.append(p)
 		# ON THE BLOCK GRID (an odd place is half a pixel of the half-size picture: a
-		# world sliding over it flickered), or in ONE a game pixel over that picture
-		at.append(place(screen(p.x, p.y), at.size()))
+		# world sliding over it flickered), or in ONE its true place, gliding
+		at.append(place(screen(p.x, p.y)))
 
 
 func _process(_delta: float) -> void:
@@ -1852,7 +1865,7 @@ func step() -> void:
 		_sky_mat.set_shader_parameter("bake_star", Vector2(CX, CY))
 	_sky_mat.set_shader_parameter("sky_off", sky_off())
 	if star != null:
-		star.position = o
+		_put_sun(star, o)
 		if _glow != null:
 			RadiantGlow.follow(_glow, star, o / Vector2(960, 540))
 			OneStyle.cut_map(self, o)
@@ -1868,7 +1881,7 @@ func step() -> void:
 			star.set("hole_k", 0.36 * pow(maxf(zoom, 0.01) / maxf(home_zoom, 0.01), 0.53) / maxf(star_k(), 0.01))
 			(star.get("_hmat") as ShaderMaterial).set_shader_parameter("warm_glow", true)
 	if star2 != null:
-		star2.position = star_screen(SystemLayout.STAR_B)
+		_put_sun(star2, star_screen(SystemLayout.STAR_B))
 		if _kcor2 > 0.0:
 			star2.call("set_zoom", _kcor2, star_k_of(SystemLayout.STAR_B))
 	_step_twin_sky()
@@ -2023,7 +2036,7 @@ func step() -> void:
 		var hs := Worlds.half_size(layout.bodies[i].world, float(_rq.get(i, draw_r(layout.bodies[i]))))
 		_put(v, at[i], hs)
 		if _live.has(i) and v.has_method("set_live"):
-			v.set_live(float(_live[i][0]), (_live[i][1] as Vector2) - v.position)
+			v.set_live(float(_live[i][0]), (_live[i][1] as Vector2) - v.position - v.glide_f)
 		var behind: bool = dep.call(i) < da and not core
 		# (lit as the showcase lit them: a world far out still bright on its day side)
 		# (two suns: the light of both, `light_here`; one sun, `light_at` itself)
@@ -3199,23 +3212,4 @@ class _Moons extends Node2D:
 				# dark, and out again, eased and in whole steps
 				var ek: float = _ecl.get((i << 32) | m, 0.0)
 				dim *= lerpf(1.0, 0.22, round(ek * 3.0) / 3.0)
-				if mrad < 1.2:
-					# small: a dot of a pixel or two, its lit pixel toward the star
-					var q := c.round()
-					var lp := Vector2(signf(lit_dir.x), 0.0) if absf(lit_dir.x) >= absf(lit_dir.y) else Vector2(0.0, signf(lit_dir.y))
-					if not mk.is_empty():
-						draw_rect(Rect2(q, Vector2(1, 1)), mk[2] if dim > 0.9 else mk[1])
-						draw_rect(Rect2(q + lp, Vector2(1, 1)), mk[6] if dim > 0.9 else mk[4])
-						continue
-					draw_rect(Rect2(q, Vector2(1, 1)), c_dot * Color(dim, dim, dim))
-					draw_rect(Rect2(q + lp, Vector2(1, 1)), c_lit * Color(dim, dim, dim))
-				else:
-					# larger: a tiny disc, its star side lit
-					var cq := c.round() + Vector2(0.5, 0.5)
-					if not mk.is_empty():
-						draw_circle(cq, mrad, mk[1])
-						draw_circle(cq + lit_dir * mrad * 0.35, mrad * 0.68, mk[5] if dim > 0.9 else mk[4])
-						draw_rect(Rect2((cq + lit_dir * mrad * 0.55).floor(), Vector2(1, 1)), mk[7])
-						continue
-					draw_circle(cq, mrad, c_dark * Color(dim, dim, dim))
-					draw_circle(cq + lit_dir * mrad * 0.35, mrad * 0.68, c_lit * Color(dim, dim, dim))
+				MapGlideS.moon(self, c, lit_dir, mrad, dim, mk, [c_dot, c_lit, c_dark], view.fine)

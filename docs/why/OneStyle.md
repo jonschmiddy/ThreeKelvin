@@ -348,15 +348,12 @@ its marks and the ship in orbit went with it. The belts and the stars did not mo
 
 In ONE (every system but the core's black hole, whose lens reads the half-size picture) the worlds and
 suns are drawn in a layer of their own over the half-size picture (`SystemView.fine`, `_worlds`), at full
-size and still in 2x2 blocks, and each is placed on any game pixel (`SystemView.place`), half a block a
-step. Each block is sampled where the half-size picture sampled it (`WorldView.set_half_px`; the
-shaders' `half_px` and `half_ph`, the pixel pair a block's two pixels fall in, by where the box's corner
-sat on that picture's grid), so a world keeps its own blocks as it slides and nothing is blurred or
-filtered. A pixel moves once the true place is 0.6 px off, and the other way moves with it from 0.4 px,
-so a slant is one diagonal step and not x then y a frame apart; a jump of more than 1.5 px (a pan, the
-zoom) goes straight to the nearest pixel. The single sun's place (`origin`) is placed the same way,
-except a pulsar's, which is drawn in the half-size picture. Moons, rings, marks and the ship follow their
-world's place, so they move a pixel a step too.
+size and still in 2x2 blocks. Each block is sampled where the half-size picture sampled it
+(`WorldView.set_half_px`; the shaders' `half_px` and `half_ph`, the pixel pair a block's two pixels fall
+in, by where the box's corner sat on that picture's grid), so a world keeps its own blocks as it moves and
+nothing is blurred or filtered. Round 3 placed each on the nearest game pixel, with a little hold so a
+slant stepped once; Jon on it (Dec 17): "Still jittery... Can't they glide smoothly?" Where they are
+placed now is `#map-glide`. A pulsar is drawn in the half-size picture, as before.
 
 Not quite round 2's pixels in one case: a world with an odd half size sat half a block off the half-size
 picture's pixels, so each of its blocks was read right on a pixel edge, and the GPU's rounding chose the
@@ -365,3 +362,31 @@ of every ring size found even half sizes the same pixel for pixel, and odd ones 
 Now that edge is read the same side every time. PAINTED and the other styles keep the worlds in the
 half-size picture, on its blocks, as before; so does LOCAL, which turns the map's sampling off on the
 world the zoom ladder hands it (`LocalSky.adopt_near`).
+
+## Map glide
+
+Jon on round 3's map (Dec 17): "Still jittery. Can't they glide smoothly?" Round 3 moved a world a game
+pixel at a time; traced on seed 4242's system 1, the fastest stepped on 21 of 240 frames and sat up to
+0.6 px off its true place between. In ONE every world (its rings, its moons' shadows on it and its cast
+shadow), both suns, the moons, a shattered world's rubble and the ship in orbit now sit at their true
+place, a fraction of a pixel included, the way pixel-art games scroll smoothly: the art keeps its pixels,
+the same size and sharp, and only a pixel that lies across a seam between two of them is drawn as both,
+each by how much of the pixel it covers. Nothing else is mixed, and nothing is blurred.
+
+How: the map's own picture puts every node on a whole pixel (`snap_2d_transforms_to_pixel`), so a world's
+node sits on the pixel below its true place and the rest, 0 to 1 a side, is drawn on by its shaders
+(`WorldView.put_at`, `glide_f`; `SystemView._put_sun` for the suns). The shaders (`one_glide.gdshaderinc`:
+`planet`, `planet_ring`, `shattered`, `sun`) work out which of the art's 2x2 blocks each pixel lies
+across (`glide_w`, at most four) and add their colours by the share each covers. They draw with
+premultiplied alpha, so an edge over the sky is part world, part sky, by the same shares. Moons, rubble
+and the ship are drawn on the CPU (`MapGlide`): their pixels are laid out on whole pixels, then each is
+spread over the four pixels it overlaps by the same shares, and every pixel is drawn once. The cast
+shadow's sides take the same coverage in the gas pass (`one_shadow`), so the shadow moves with its world.
+
+Measured on the 2x window: every world and sun moves a little on every frame (0.01 to 0.08 px), never
+a whole pixel at once, and sits 0.000 px off its true place; a world's rendered edge, filmed at the
+closest zoom, never moved more than 0.16 window px a frame (round 3: 10 jumps of 1.7 to 2.5). The finest
+step is a game pixel: the game is drawn at 960 x 540 and scaled up whole, so the seam blend is 2 window
+pixels wide at 2x and 1 at 1x. Labels, orbit lines, marks and the stars keep their whole pixels. LOCAL,
+the fight, the chart and the title are not touched: `fine` is the map's alone, and LOCAL turns the
+map's sampling off on the world the zoom ladder hands it (`LocalSky.adopt_near`), as before.
