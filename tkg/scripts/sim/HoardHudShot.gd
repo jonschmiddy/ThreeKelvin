@@ -1,8 +1,8 @@
 extends Node
 
-## The Hoard readout mock (`-- hoardhud=N`) photographed in the real top bar on an Orvaken medium in LOCAL, at the
-## game's own 1920x1080 window: `what=bar` at 0, 4 and 8 Block, `what=fit` with the longest values (`stills` both), `what=film` two
-## patches in the refit view, `what=hover` 5's hover as it draws (`hoardtip=N`). Why: docs/why/FeelTakes.md#hoard-hud
+## HOARD +N in the real top bar on an Orvaken medium in LOCAL, at the game's own 1920x1080 window: `what=bar` at 0, 4
+## and 8 Block, `what=fit` the row with long values, `what=stills` both, `what=film` two patches ticking it down in
+## the refit view, `what=hover` its tag as it draws. Why: docs/why/HoardHud.md#hoard-n
 
 var _out := ""
 var _h := Harness.new()
@@ -35,7 +35,7 @@ func _run() -> void:
 			break
 	Router.show_local()
 	await _frames(60)
-	print("hoardhud: take %d, perk %s" % [FeelTakes.hoardhud(), Run.hull.has_perk(&"hoard")])
+	print("hoardhud: perk %s" % Run.hull.has_perk(&"hoard"))
 	match Harness.arg("what", "bar"):
 		"bar":
 			await _bar()
@@ -48,6 +48,7 @@ func _run() -> void:
 			await _film()
 		"hover":
 			await _hover()
+	_h.verdict("hoardhudshot")
 	print("hoardhud: quit at frame %d" % Engine.get_frames_drawn())
 	tree.quit(_h.code())
 
@@ -85,15 +86,15 @@ func _bar() -> void:
 		# (long enough for the readout to finish ticking to it)
 		await _frames(30 + int(HoardHud.TICK_S * 30.0 * Combat.HOARD_MAX))
 		var hh := HoardHud.live
-		print("hoardhud: scrap %d, next fight %d, readout %s, tip %s" % [Run.scrap_total(), HoardHud.next_block(),
-			hh.get_global_rect() if hh != null and hh.is_visible_in_tree() else "none",
-			hh.tooltip_text.replace("\n", " ") if hh != null else ""])
+		_h._ok("scrap %d: the readout up at %s showing +%d, next fight's %d, faint only at 0" % [Run.scrap_total(),
+			hh.get_global_rect() if hh != null else Rect2(), hh.shown() if hh != null else -1, HoardHud.next_block()],
+			hh != null and hh.is_visible_in_tree() and hh.shown() == n and (hh.modulate.a < 1.0) == (n == 0))
 		await _shoot("bar_%d" % n)
 
 
 ## Long values: 9999 credits, a full tank and 8 Block, heat at the cap, 3 over and 11 over, with the dev tabs and
-## without, solo and in a party (PARTY, and TOWING, the co-op tow); a case today's bar already overflows (`OVER_TODAY`)
-## is measured, not judged. Why: docs/why/FeelTakes.md#hoard-hud
+## without, solo and in a party (PARTY, and TOWING, the co-op tow); a case known to overflow (`OVER`) is measured,
+## not judged. Why: docs/why/HoardHud.md#hoard-n
 func _fit() -> void:
 	_scrap(8 * Combat.HOARD_PER)
 	Run.credits = 9999
@@ -111,12 +112,12 @@ func _fit() -> void:
 				await _frames(30 + int(HoardHud.TICK_S * 30.0 * Combat.HOARD_MAX))
 				Router.hud._tab_party.visible = party
 				await _frames(4)
-				await _fit_case(what, not what in OVER_TODAY)
-	_h.verdict("hoardhudfit")
+				await _fit_case(what, not what in OVER)
 
 
-## The cases today's bar (no readout) already overflows, measured Dec 16.
-const OVER_TODAY: Array[String] = ["party, dev tabs, heat 3 over", "party, dev tabs, heat 11 over"]
+## The cases the bar overflows with HOARD +8 in it, measured Dec 16 (the last two overflowed without it too).
+const OVER: Array[String] = ["party, no dev tabs, heat 11 over", "solo, dev tabs, heat 11 over", "party, dev tabs, heat at the cap",
+	"party, dev tabs, heat 3 over", "party, dev tabs, heat 11 over"]
 
 
 ## One case: every piece of the HUD's row inside the bar and none over another, and the row's need against its clip.
@@ -138,8 +139,8 @@ func _fit_case(what: String, judged: bool) -> void:
 				bad.append("%s over %s" % [pieces[i].name, pieces[j].name])
 	var need := hud._row.get_combined_minimum_size().x
 	var hh := HoardHud.live
-	var line := "take %d, %s (heat %s, credits %d, fuel %d/%d, hoard %.0f px): the row needs %.0f of %.0f px, %.0f spare" % [
-		FeelTakes.hoardhud(), what, hud._heat_text.text, Run.credits, Run.fuel, Run.fuel_cap(),
+	var line := "%s (heat %s, credits %d, fuel %d/%d, hoard %.0f px): the row needs %.0f of %.0f px, %.0f spare" % [
+		what, hud._heat_text.text, Run.credits, Run.fuel, Run.fuel_cap(),
 		hh.get_global_rect().size.x if hh != null and hh.is_visible_in_tree() else 0.0, need, bar.size.x, bar.size.x - need]
 	if judged:
 		for b in bad:
@@ -150,7 +151,7 @@ func _fit_case(what: String, judged: bool) -> void:
 	await _shoot("fit_" + what.replace(", ", "_").replace(" ", "_"))
 
 
-## Two patches in the refit view, 20 scrap to 10: next fight 4, 3, 2.
+## Two patches in the refit view, 20 scrap to 10: next fight 4, 3, 2, the readout ticking to each.
 func _film() -> void:
 	Run.hp = int(ceil(Run.max_hp() * 0.5))
 	_scrap(4 * Combat.HOARD_PER)
@@ -174,13 +175,15 @@ func _film() -> void:
 		print("hoardhud: patch %d at frame %d, scrap %d, next fight %d" % [i + 1, Engine.get_frames_drawn(),
 			Run.scrap_total(), HoardHud.next_block()])
 		await _frames(14)
+		_h._ok("patch %d: the readout ticks to +%d (shows +%d)" % [i + 1, 3 - i, HoardHud.live.shown()],
+			HoardHud.live.shown() == 3 - i)
 		if i == 0:
 			await _shoot("film_mid")
 		await _frames(40)
 	await _frames(30)
 
 
-## 5's hover (`hoardtip=N`) as it draws, the pointer moved onto the readout at 0, 23 and 47 scrap: in LOCAL, then in
+## The hover as it draws, the pointer moved onto the readout at 0, 23 and 47 scrap: in LOCAL, then in
 ## the refit view. Each still is the window and the top of it, the tag's lines printed.
 func _hover() -> void:
 	for n in [0, 23, 47]:
@@ -211,6 +214,8 @@ func _point_at_readout(name: String) -> void:
 	await _frames(int((TagLayer.DELAY + HoloTag.OPEN) * 30.0) + 12)
 	var tag := TagLayer.instance._tag if TagLayer.instance != null else null
 	var lines := HoloTag.sentence(TagLayer.plain(hh.tooltip_text))
+	_h._ok("%s: the tag is up under the readout with the hold's sum" % name, tag != null and UiRect.of(tag).position.y
+		>= hh.get_global_rect().end.y and TagLayer.plain(hh.tooltip_text) == HoardHud.how(Run.scrap_total()))
 	print("hoardhud: %s: scrap %d, tag %s, %d lines: %s" % [name, Run.scrap_total(),
 		UiRect.of(tag) if tag != null else "NOT UP", lines.size(), " / ".join(lines.map(func(l: Array) -> String: return l[0]))])
 	await RenderingServer.frame_post_draw

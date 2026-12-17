@@ -34,7 +34,7 @@ var _tab_comms: Button
 var _hull_label: Label
 var _hull: BoxGauge
 var _hull_text: Label
-## Next fight's Hoard Block, a Dec 16 mock (`-- hoardhud=N`); null without it. Why: docs/why/FeelTakes.md#hoard-hud
+## HOARD +N, next fight's Block on a hull with Hoard (Jon, Dec 16). Why: docs/why/HoardHud.md#hoard-n
 var _hoard: HoardHud = null
 var _heat_label: Label
 var _heat: BoxGauge
@@ -279,18 +279,12 @@ func refresh() -> void:
 	_fuel_bar.set_tank(shown, Run.fuel_cap(), state)
 	_hint(_fuel, "Every jump burns some; run dry between stations and the run ends.")
 
-## THE HOARD READOUT (a Dec 16 mock, `-- hoardhud=1..5`), between the hull's figure and HEAT.
+## HOARD +N, between the hull's figure and HEAT behind a rule of its own; it hides both off a Hoard hull.
 func _build_hoard() -> void:
-	_hoard = null
-	if FeelTakes.hoardhud() <= 0:
-		return
+	var rule := _divider()
+	_row.add_child(rule)
 	_hoard = HoardHud.new()
-	_hoard.take = FeelTakes.hoardhud()
-	var rule: Control = null
-	if _hoard.take != 2:
-		rule = _divider()
-		_row.add_child(rule)
-	_hoard.add_to(_row, _hull, rule)
+	_hoard.add_to(_row, rule)
 
 
 ## Heat's gauge and readout; past the cap its second line is the hull the turn's end burns.

@@ -1,0 +1,1 @@
+- **Added** — Orvaken ships show HOARD +N in the top bar, between HULL and HEAT: the Block your next fight starts with. It ticks down as you spend scrap, and hovering it shows how the number is worked out from the scrap in your hold.
