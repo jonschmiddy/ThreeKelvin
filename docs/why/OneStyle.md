@@ -133,3 +133,107 @@ blocks or more with none beside them side on, every tone under 0.075) is read as
 stands for, the mean of the 4 x 4 blocks round it. The first test (no two lit blocks side on in the
 4 x 4) left a two-block checker where the dither meets the band's solid tone (`sky_repaint` `one_band`, on LOCAL and the map, never the chart). It is a fix,
 so it is on in ONE.
+
+## Lit air
+
+LOCAL's big worlds in ONE (`one_air`, set with `one_lit` on LocalSky's worlds only). Round 4 had three
+bolder takes; Jon picked the second (Dec 16: "Holy shit this is GORGEOUS. This is EXACTLY what I meant."),
+and it ships with no switch; the other two are gone, with their code.
+
+BACKLIT AIR: ONE lights worlds from a little behind, so the air scatters the light forward right round the
+disc: a ring on the night side as well as the day, wider toward the sun, in the air's colour on the day
+side, a deeper one on the night side, and the sunset's orange where it crosses the terminator. It is drawn
+in three flat steps of those colours with a block's checker at each seam, PAINTED's way; the rim's line is
+kept. How lit the air is over a limb comes from where the sun's shadow falls at that height
+(`one_air_lit`): past the terminator the ground is dark but the air above it still catches the sun, the
+higher the longer. It stays within three tenths of the radius (and a px and a half) of the ground, so a
+small far world's air is in step with its size and never fills its box. (A sunset band on the ground along
+the terminator was tried and dropped: it read as a line drawn across the world.)
+
+AS THICK AS THE WORLD'S AIR (Jon, the same note: "Gas giants would have the most. Earth like planets would
+have a modest atmosphere. Moons or desolate planets would have either a thin atmosphere (mars-like) or
+nothing at all (mercury-like)."). Each kind of world has a level (`OneStyle.AIR`, `one_air` 1 to 4), and
+only the ring's depth and strength change with it (`ONE_AIR_D`, `ONE_AIR_S`): a thinner air is a shallower
+ring, dimmer, its brightest step rarer; the colours, the backlight and the sunset are the same at every
+level.
+
+- 4, a giant's, the thickest (1.25 times round 4's ring, a little brighter): the gas giant, the ice giant,
+  the storm giant, the violet giant, the hot Jupiter.
+- 3, dense, a Venus or a Titan (about round 4's ring): the haze world (the one kind marked `thick`), the
+  toxic world, the tar world.
+- 2, modest, an Earth (0.7 deep, a little dimmer): the living, ocean, city and planet-city worlds, the
+  hurricane, aurora and storm worlds, the glowing jungle, the swamp, the volcanic world, the eyeball world.
+- 1, thin, a Mars (0.4 deep, dim, its top step never reached): the desert, the iron world, the ice world,
+  the lava world, the cracked world, the crystal world, the evaporating world (its air goes into its tail).
+- none, a Mercury: every kind with no air already (rock, barren moon, scorched, shattered, graphite,
+  diamond, lined ice moon, rogue). No air was taken from a kind that had it.
+
+A belt's rocks close by are drawn as rock and iron worlds; they get no ONE air (`one_no_air`), as before.
+`OneAirTest` holds the mapping.
+
+## Far galaxies
+
+THE CAUSE OF THE ROCKS: the chart's and the title's far galaxies are the field's deep field
+(`field_deep.gdshader`, `NavField.md#field-zoom`). In ONE the field gets RADIANT's one light
+(`sky_repaint`), and it relit each deep-field galaxy as a moon in its phase (`one_light_gal`): its
+colour drawn toward slate and cream (`far_hue`), and every lit pixel raised to a floor, so the faint
+outskirts came up as a grey-brown body bigger than the galaxy.
+
+WHAT SHIPS (Jon, Dec 14, on round 4: "I like one, but some of the galaxies are misshapen? I want them to
+be real shaped galaxies that are believable... with good parallax and depth and color. Not just grey
+specks."): take 1, the rich deep field, worked to that note. ONE's galaxies are drawn alone in a pass of
+their own (`one_gal.gdshaderinc`, `field_deep`'s `one_gal` 2) placed just after the one light, so
+nothing relights them; the sky's own pass leaves them out (`one_gal` 1), and the stars under them are
+lit as before. Every other style's deep field is untouched.
+
+- KINDS A PERSON KNOWS, each with a heart (the one block that holds its middle, its brightest): smooth
+  ellipticals, a cream and gold middle in a peach body with a violet halo; lenticulars, a bright bulge
+  in a flat lens with a crisp rim; face-on spirals, a gold bulge and two blue arms on a log spiral
+  (looser on the small ones, so the S still shows) with pink knots on the big ones, over the disc's own
+  faint light, darkest past the middle, so the arms stand out and the whole still reads as one disc;
+  barred spirals, a gold bar a block thick with the arms leaving its ends; edge-on discs, a blue line
+  with a gold bulge and, on the big ones, a dust lane a block below the middle; and pairs pulling at
+  each other, a spiral with a small round companion, a faint bridge and one arm torn out into a tail.
+  A spiral too small for arms (under about three blocks across its radius) is a blue oval round its
+  heart. No irregular blobs, no grey mergers, and nothing small with a gold cross round its heart:
+  at 2x that read as the chart's own orange marks.
+- COLOUR in B's chart tokens only (`ChartPainted.RAMPS`): the arms' blue, the bulge's gold, the knots'
+  pink, the ball's ramp, the dust's brown-black. The farthest are dimmer and redder: their discs in the
+  arms' deep blues round a violet middle, their ellipticals in the ball's violet and rose, both with a
+  peach heart. Ellipticals are rarer out in the open and common in the clusters, as in the sky.
+- DEPTH: three depths, each its own size, light and detail. The far, a crowd of small ones 3 to 4.5
+  chart px across (a heart and a body, redder); the middle, 4.5 to 7.5 (their outskirts a step down,
+  hearts gold); the near, 8 to 12 (every step, hearts cream, knots and dust lanes); the groups'
+  brightest with the near, the clusters' giant ellipticals with the middle, and the big one up front
+  some runs, now a spiral, a barred one, an edge-on or a giant elliptical, dissolving a block at a time
+  as it nears the panel or the bars. Nearer hides farther.
+- PARALLAX: each depth is its own layer of the field (`fzAtL`), zooming at its own rate on a hop (A:
+  far -0.6, middle -0.5, near -0.4, the big one -0.25) and sliding its own share of a pan or a wheel
+  (B on the chart: 0.02, 0.05, 0.09 and 0.12; all well behind the deep stars' 0.25). The wheel is the
+  field's own (`NavField.md#wheel-parallax`): the point under the cursor stays put in every depth and
+  the galaxies round it spread out by their depth, the near most; wheeled back out, every one is back.
+  The title's field is still (no hop, no wheel, no drift: `NavField.md#title-field`), so the title has
+  no parallax to show.
+- FULL: about as many galaxies as take 1 in the chart's open sky, more of them big enough to show their
+  kind.
+
+## Gas edges
+
+Jon on the far galaxies, Dec 16: approved ("Smooth."), but on the title: "They look........ like
+crunchy... like hard almost? Does that make sense? Like they don't look diffuse or gassy... but more sharp.
+IDK. Kinda weird. The colors, shapes, and distribution of galaxies are GREAT." Round 5 gave him three
+takes, each a different idea, behind a harness's switch; he picked take 2, gas edges, on both the title and
+the chart, and it ships with no switch. The other two and the switch (`onesky=`) are gone, with their code.
+The chart and the title draw the same galaxies in the same pass, so it changes both, and nothing else.
+
+GAS EDGES, no smooth light at all, B's own way: each seam between two steps and the rim is shifted by a
+4 x 4 Bayer dither fixed to the galaxy (`ogGal`'s `j`; so it rides with it and never crawls), wider on the
+big ones (up to two and a half half-blocks), so a step dissolves into the next as gas does. Past the rim
+the body's outermost tone a step down (the arms' second blue round a disc, the ball's second violet round an
+elliptical, the far ones' darkest) is dithered ever sparser out into the sky (`ogHalo`): at least a block
+and a half wide across the galaxy's narrow side, never past the cell the field looks through. Every block
+it draws is a whole token at full cover (the big one up front's fringe fades with it by the panel), so
+nothing new is in the palette. The colours, the kinds, the shapes and the spread are as he approved them.
+
+Not picked: 1, a smooth glow of the outermost colour round the solid body, and 3, the body see-through from
+the heart out (0.38 at the rim) with a faint haze past it.

@@ -22,6 +22,33 @@ static func on() -> bool:
 	return DisplaySettings.one()
 
 
+## How thick each kind of world's air is in ONE (Jon, Dec 16: "Gas giants would have the most. Earth like
+## planets would have a modest atmosphere. Moons or desolate planets would have either a thin atmosphere
+## (mars-like) or nothing at all (mercury-like)."): `planet.gdshader`'s `one_air`, 1 thin, 2 modest, 3 dense
+## (a Venus or a Titan: its air thick enough to hide the ground), 4 a giant's. A kind not here has no air
+## (its `Worlds.WORLD` has no `atm`). Why: docs/why/OneStyle.md#lit-air
+const AIR_THIN := 1
+const AIR_MODEST := 2
+const AIR_DENSE := 3
+const AIR_GIANT := 4
+const AIR := {
+	&"banded": AIR_GIANT, &"icegiant": AIR_GIANT, &"storm": AIR_GIANT, &"violet": AIR_GIANT, &"hotjup": AIR_GIANT,
+	&"haze": AIR_DENSE, &"toxic": AIR_DENSE, &"carbonB": AIR_DENSE,
+	&"verdant": AIR_MODEST, &"ocean": AIR_MODEST, &"city": AIR_MODEST, &"megacity": AIR_MODEST,
+	&"hurricane": AIR_MODEST, &"aurora": AIR_MODEST, &"biolum": AIR_MODEST, &"swamp": AIR_MODEST,
+	&"lightning": AIR_MODEST, &"volcanic": AIR_MODEST, &"eyeball": AIR_MODEST,
+	&"desert": AIR_THIN, &"iron": AIR_THIN, &"ice": AIR_THIN, &"lava": AIR_THIN, &"cracked": AIR_THIN,
+	&"crystal": AIR_THIN, &"comet": AIR_THIN,
+}
+
+
+## A kind of world's air in ONE (`AIR`): 0 none.
+static func air_of(world: StringName) -> int:
+	if not (Worlds.WORLD.get(world, {}) as Dictionary).has("atm"):
+		return 0
+	return int(AIR.get(world, AIR_MODEST))
+
+
 ## A shader setting on every material under `n` (a sun's box and corona, a world and its rings).
 static func deep(n: Node, key: String, value: Variant) -> void:
 	if n is CanvasItem and (n as CanvasItem).material is ShaderMaterial:
@@ -205,3 +232,57 @@ static func field_lights(rp: ColorRect, calm: Vector3) -> void:
 static func dress_world(v, node: Node) -> void:
 	if on() and v is LocalSky:
 		deep(node, "one_lit", true)
+		# (its air as thick as its kind's, `AIR`; a belt's rocks none)
+		var air := 0
+		var id := _world_of(node)
+		if not node.has_meta(&"one_no_air") and id >= 0 and id < Worlds.WORLD_ORDER.size():
+			air = air_of(Worlds.WORLD_ORDER[id])
+		deep(node, "one_air", air)
+
+
+## The world id a world's view draws (its first material that has one), or -1.
+static func _world_of(n: Node) -> int:
+	if n is CanvasItem and (n as CanvasItem).material is ShaderMaterial:
+		var w: Variant = ((n as CanvasItem).material as ShaderMaterial).get_shader_parameter("world")
+		if w is int:
+			return int(w)
+	for c in n.get_children():
+		var w := _world_of(c)
+		if w >= 0:
+			return w
+	return -1
+
+
+## A sky's deep layer (`FieldZoom.deep_layer`, `rp` its repaint): ONE's far galaxies on the chart and
+## the title (Jon's take 1, Dec 14, with its gas edges, Dec 16), drawn alone in a pass of their own just
+## after the one light, so it never relights them; the sky's own pass leaves them out. Made in every style
+## and shown in ONE only (`gal_on`), so a style picked later finds it. Why: docs/why/OneStyle.md#far-galaxies
+static func dress_deep(deep: ShaderMaterial, rp: ColorRect) -> void:
+	if rp == null:
+		return
+	var r := ColorRect.new()
+	r.name = "OneGalaxies"
+	r.size = Vector2(960, 540)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = deep.shader
+	m.set_shader_parameter("one_gal", 2)
+	r.material = m
+	rp.get_parent().add_child(r)
+	rp.get_parent().move_child(r, rp.get_index() + 1)
+	deep.set_meta(&"one_gal", m)
+	rp.set_meta(&"one_gal", r)
+	rp.set_meta(&"one_deep_mat", deep)
+	gal_on(rp)
+
+
+## The galaxies' own pass (`dress_deep`) on in ONE only; in any other style it is hidden and the sky's
+## own pass draws the deep field as it always has (`FieldZoom.retake`, on a style change).
+static func gal_on(rp: ColorRect) -> void:
+	if not rp.has_meta(&"one_gal"):
+		return
+	var r: Variant = rp.get_meta(&"one_gal")
+	var deep: Variant = rp.get_meta(&"one_deep_mat")
+	if r is ColorRect and is_instance_valid(r) and deep is ShaderMaterial:
+		(r as ColorRect).visible = on()
+		(deep as ShaderMaterial).set_shader_parameter("one_gal", 1 if on() else 0)
