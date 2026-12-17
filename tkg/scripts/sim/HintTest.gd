@@ -349,6 +349,9 @@ func _chart() -> void:
 		return
 	_ok("nothing picked: the grey plate says PICK A STAR (%s)" % ch._jump.text,
 		ch._jump.text == "PICK A STAR" and ch._jump.disabled)
+	var off := ch._jump.get_theme_stylebox("disabled")
+	_ok("PICK A STAR sits in the middle of its plate (margins %d over, %d under)" % [off.content_margin_top, off.content_margin_bottom],
+		off.content_margin_top == off.content_margin_bottom and ch._jump_to.text == "")
 	var heads: Node = ch._neigh.get_child(0) if ch._neigh.get_child_count() > 0 else null
 	_ok("DANGER and FUEL head the in-range list", heads is StarchartScreen.ListHeads)
 	await _stall(6.3)

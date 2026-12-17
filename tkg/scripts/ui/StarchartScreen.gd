@@ -699,8 +699,9 @@ func _jump_plate(b: Button) -> void:
 	}
 	for st: String in boxes:
 		var sb: StyleBoxFlat = boxes[st]
-		# the word sits in the upper half, the name's line under it
-		sb.content_margin_bottom = 18
+		# the word sits in the upper half, the name's line under it; a refusal (PICK A STAR, NO FUEL)
+		# has no name under it, so it sits in the middle (Jon, Dec 17)
+		sb.content_margin_bottom = 4 if st == "disabled" else 18
 		b.add_theme_stylebox_override(st, sb)
 	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(st, UITheme.VOID)
