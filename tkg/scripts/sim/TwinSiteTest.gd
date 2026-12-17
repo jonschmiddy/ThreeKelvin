@@ -578,8 +578,11 @@ func _stars_as_places(m: SystemMapScreen, n: MapGen.MapNode) -> void:
 	# Holds the overlay to what the map draws, not to its own idea of where star B should be.
 	var sb: Vector2 = ov.star_scr(B)
 	_drawn_suns(m)
-	var want_b: Vector2 = m.view.block_round(m.view.screen(L.star_pos(SystemLayout.STAR_B, m.view.t).x, L.star_pos(SystemLayout.STAR_B, m.view.t).y))
-	h._ok("star B is put where it holds still on the plane (%s, the plane's %s)" % [sb, want_b], sb == want_b)
+	var ex: Vector2 = m.view.screen(L.star_pos(SystemLayout.STAR_B, m.view.t).x, L.star_pos(SystemLayout.STAR_B, m.view.t).y)
+	var want_b: Vector2 = m.view.block_round(ex)
+	# (ONE places the suns on single game pixels, within a pixel of the plane's: docs/why/OneStyle.md#map-worlds)
+	var b_held: bool = sb == want_b if not m.view.fine else (absf(sb.x - ex.x) <= 1.0 and absf(sb.y - ex.y) <= 1.0)
+	h._ok("star B is put where it holds still on the plane (%s, the plane's %s)" % [sb, ex if m.view.fine else want_b], b_held)
 	# THE HIT, at each star's place and size
 	var hb: Dictionary = ov.hit(sb)
 	h._ok("a click on star B is on star B (%s %d)" % [hb.get("kind", &""), int(hb.get("body", -99))], hb.get("kind", &"") == &"star" and int(hb.get("body", -99)) == B)

@@ -58,7 +58,9 @@ class _Rubble extends Node2D:
 					else:
 						c = SHARD_FACING if facing > 0.0 else SHARD_DARK
 				var at := Vector2(ix + o.x, iy + o.y)
-				if block > 1:
+				if block > 1 and v.half_px:
+					at = v.half_snap(at, block)
+				elif block > 1:
 					at = ((global_position + at) / float(block)).floor() * float(block) - global_position
 				draw_rect(Rect2(at, Vector2.ONE * block), c)
 
@@ -133,11 +135,19 @@ func set_world(world: StringName, seed: int, r: float, _over: Dictionary = {}) -
 	m.set_shader_parameter("core_r", CORE)
 	m.set_shader_parameter("spin", spec.spin)
 	m.set_shader_parameter("seed", spec.seed)
+	_half_set()
 	_mem_setup()
 
 
 ## THE SMOOTH ZOOM (`PlanetView.set_live`): the pieces at radius `r`, round a
 ## centre `off` px from this node's.
+func _half_set() -> void:
+	_mat.set_shader_parameter("half_px", half_px)
+	_mat.set_shader_parameter("half_ph", half_ph(_disc.position))
+	_back.queue_redraw()
+	_front.queue_redraw()
+
+
 func set_live(r: float, off: Vector2) -> void:
 	_mat.set_shader_parameter("r", r * SCALE)
 	_mat.set_shader_parameter("ctr_off", off)

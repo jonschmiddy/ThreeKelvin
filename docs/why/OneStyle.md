@@ -38,10 +38,9 @@ weather and the paint pass at 4 to 8 a second, and LocalDust held its dust at 8.
 33. Under ONE `pose()` now hands back the clock as it is, and the dust moves every frame, so they change
 on every frame, as SIMPLIFIED's do. PAINTED keeps its poses under a harness's `style=painted`.
 
-Things still sit on their grids: a world's place on the map is on the 2x2 block grid every style draws it
-on (`docs/why/SystemView.md#block-grid`), since the worlds, the sky and the belts are drawn into the
-half-size picture; a finer place would draw them at another pixel size. A world still turns a pixel of its
-equator at a time. The chart and the title keep theirs (Jon had no note on them).
+Things still sit on their grids: the sky and the belts are on the map's 2x2 block grid every style draws
+them on (`docs/why/SystemView.md#block-grid`); the worlds and suns, still in 2x2 blocks, are placed on
+single game pixels (`#map-worlds`). A world still turns a pixel of its equator at a time. The chart and the title keep theirs (Jon had no note on them).
 
 ## Order
 
@@ -337,3 +336,32 @@ light, keeps its colour (`keep_col` in both passes: past 0.62, or the picture's 
 is brighter, the brightest channel rolls off toward 1 and the other two are scaled with it, so the hue and
 saturation hold), and the glow takes only the cloud's brightest gas (`BRIGHT_THR`, 0.85). The sun and its
 own glow are as before. Other clouds, the field, the map and RADIANT do not change.
+
+## Map worlds
+
+Jon on round 2's map (Dec 17): "Still kinda jittery." Measured on round 2's film and on per-frame traces
+of seed 4242's system 1 (a pair of suns, three worlds): every world and both suns moved by whole 2x2
+blocks, 2 game px a step (4 px of the 1920 window), since they were drawn into the half-size picture,
+which has no place between its blocks. A world on a slant moved x and y on separate frames, often 1 to 3
+frames apart, so its path was a staircase; the fastest stepped 22 times in 10 s. Its moons, its ring,
+its marks and the ship in orbit went with it. The belts and the stars did not move in 5 s.
+
+In ONE (every system but the core's black hole, whose lens reads the half-size picture) the worlds and
+suns are drawn in a layer of their own over the half-size picture (`SystemView.fine`, `_worlds`), at full
+size and still in 2x2 blocks, and each is placed on any game pixel (`SystemView.place`), half a block a
+step. Each block is sampled where the half-size picture sampled it (`WorldView.set_half_px`; the
+shaders' `half_px` and `half_ph`, the pixel pair a block's two pixels fall in, by where the box's corner
+sat on that picture's grid), so a world keeps its own blocks as it slides and nothing is blurred or
+filtered. A pixel moves once the true place is 0.6 px off, and the other way moves with it from 0.4 px,
+so a slant is one diagonal step and not x then y a frame apart; a jump of more than 1.5 px (a pan, the
+zoom) goes straight to the nearest pixel. The single sun's place (`origin`) is placed the same way,
+except a pulsar's, which is drawn in the half-size picture. Moons, rings, marks and the ship follow their
+world's place, so they move a pixel a step too.
+
+Not quite round 2's pixels in one case: a world with an odd half size sat half a block off the half-size
+picture's pixels, so each of its blocks was read right on a pixel edge, and the GPU's rounding chose the
+side row by row; its ring's thin, checkered parts came out a little differently from row to row. A probe
+of every ring size found even half sizes the same pixel for pixel, and odd ones different only there.
+Now that edge is read the same side every time. PAINTED and the other styles keep the worlds in the
+half-size picture, on its blocks, as before; so does LOCAL, which turns the map's sampling off on the
+world the zoom ladder hands it (`LocalSky.adopt_near`).

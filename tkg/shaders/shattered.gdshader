@@ -34,6 +34,10 @@ uniform int cell = 1;
 // centre sits off the box's own (px, under a block either way), so the disc is drawn
 // round it while the box stays on the grid; the dither keeps the grid's
 uniform vec2 ctr_off = vec2(0.0);
+// ONE's map: each 2x2 block sampled where the half-size picture sampled it (as planet.gdshader's).
+// Why: docs/why/OneStyle.md#map-worlds
+uniform bool half_px = false;
+uniform vec2 half_ph = vec2(0.0);
 uniform vec3 seeds[9];
 uniform int k_count = 9;
 uniform float r = 10.0;
@@ -263,7 +267,9 @@ vec4 mem_state(float x, float y, ivec2 mb) {
 
 void fragment() {
 	float S2 = float(2 * half_size + 1);
-	vec2 pix = floor(UV * S2) - vec2(float(half_size));
+	vec2 lp = floor(UV * S2);
+	if (half_px) lp = 2.0 * floor((lp + half_ph) * 0.5) - half_ph;
+	vec2 pix = lp - vec2(float(half_size));
 	// (the block's place in the memory, `mem_mode`)
 	ivec2 mb = ivec2((cell > 1 ? floor(pix / float(cell)) : pix) + float(mem_half));
 	if (mem_mode == 1) {

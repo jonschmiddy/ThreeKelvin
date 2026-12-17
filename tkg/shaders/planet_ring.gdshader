@@ -25,6 +25,11 @@ uniform int cell = 1;
 // centre sits off the box's own (px, under a block either way), so the disc is drawn
 // round it while the box stays on the grid; the dither keeps the grid's
 uniform vec2 ctr_off = vec2(0.0);
+// ONE's map draws its worlds over the half-size picture at full size, on any game pixel (`SystemView.fine`):
+// each 2x2 block sampled where the half-size picture sampled it, `half_ph` the box corner's parity there.
+// Why: docs/why/OneStyle.md#map-worlds
+uniform bool half_px = false;
+uniform vec2 half_ph = vec2(0.0);
 uniform float r = 8.0;
 uniform int half_w = 20;
 uniform int half_h = 8;
@@ -61,7 +66,9 @@ float bayer2(float x, float y) {
 
 void fragment() {
 	vec2 S2 = vec2(float(2 * half_w + 1), float(2 * half_h + 1));
-	vec2 pix = floor(UV * S2) - vec2(float(half_w), float(half_h));
+	vec2 lp = floor(UV * S2);
+	if (half_px) lp = 2.0 * floor((lp + half_ph) * 0.5) - half_ph;
+	vec2 pix = lp - vec2(float(half_w), float(half_h));
 	if (cell > 1) pix = floor(pix / float(cell)) * float(cell) + 0.5 * float(cell - 1);
 	vec2 gp = pix;
 	pix -= ctr_off;

@@ -176,6 +176,7 @@ func _eclipses(sys: int) -> void:
 		worlds += 1
 		flagged = flagged and vm.get_shader_parameter("ecl_map") == true and vm.get_shader_parameter("ecl") == true
 	_ok("every world on ONE's map draws its moons' shadows wide (%d worlds)" % worlds, worlds > 0 and flagged)
+	await _fine_worlds(v)
 	var checked := 0
 	var wrong := 0
 	var seen := 0
@@ -252,6 +253,42 @@ func _moon_zoom(map: SystemMapScreen) -> void:
 		% [zooms[0], zooms[zooms.size() - 1], bad], frames > 0 and bad == 0 and zooms[zooms.size() - 1] > zooms[0])
 
 
+## ONE's worlds and suns placed on the game's own pixels, in their own layer over the half-size picture, each
+## block sampled as that picture sampled it (Jon, Dec 17: "Still kinda jittery"). Why: docs/why/OneStyle.md#map-worlds
+func _fine_worlds(v) -> void:
+	var sampled := true
+	for i: int in v._views:
+		sampled = sampled and v._views[i].half_px
+	_ok("ONE's worlds draw over the half-size picture, each block as that picture sampled it (%d worlds)" % v._views.size(),
+		v.fine and v._worlds.get_parent() == v and not v._views.is_empty() and sampled)
+	var odd := 0
+	var far := 0
+	var jumps := 0
+	var last := {}
+	for f in 120:
+		await get_tree().process_frame
+		for i: int in v._views:
+			var a: Vector2 = v.at[i]
+			var p: Vector2 = v.pos[i]
+			var ex: Vector2 = v.screen(p.x, p.y)
+			if int(a.x) % 2 != 0 or int(a.y) % 2 != 0:
+				odd += 1
+			if absf(ex.x - a.x) > 1.0 or absf(ex.y - a.y) > 1.0:
+				far += 1
+			if last.has(i) and (absf(a.x - last[i].x) > 1.0 or absf(a.y - last[i].y) > 1.0):
+				jumps += 1
+			last[i] = a
+	_ok("the worlds sit on single game pixels (%d places off the block grid), a pixel from where they are (%d past it)" % [odd, far],
+		odd > 0 and far == 0)
+	_ok("a world moves a pixel a step, never a block (%d bigger steps in 120 frames)" % jumps, jumps == 0)
+	var src := ""
+	for f: String in ["res://shaders/planet.gdshader", "res://shaders/planet_ring.gdshader", "res://shaders/shattered.gdshader"]:
+		src += FileAccess.get_file_as_string(f)
+	_ok("the world, its ring and the broken world sample their blocks alike",
+		src.count("if (half_px) lp = 2.0 * floor((lp + half_ph) * 0.5) - half_ph;") == 3)
+	_ok("no idea for the clear sky's clouds is picked yet: they hold still (OneMotion.cloud_move %d)" % OneMotion.cloud_move, OneMotion.cloud_move == 0)
+
+
 ## Off ONE (PAINTED) the map's worlds keep their shadows as they were; ONE's LOCAL keeps its own.
 func _other_styles() -> void:
 	DisplaySettings.render_style = &"painted"
@@ -269,6 +306,10 @@ func _other_styles() -> void:
 		_ok("PAINTED's worlds' moon shadows do not narrow by zoom (no ecl_zoom_k)", no_k)
 		var nm: ShaderMaterial = map.view._neb_mat
 		_ok("PAINTED's gas has no ONE drift", nm == null or nm.get_shader_parameter("one_drift") == null)
+		var blocks := true
+		for i: int in map.view._views:
+			blocks = blocks and int(map.view.at[i].x) % 2 == 0 and int(map.view.at[i].y) % 2 == 0 and not map.view._views[i].half_px
+		_ok("PAINTED's worlds stay in the half-size picture, on its blocks", not map.view.fine and map.view._worlds.get_parent() == map.view._scene and blocks)
 	DisplaySettings.render_style = &"one"
 	# (LOCAL builds no worlds headless: its stills hold it 0 px; here, nothing on LOCAL's side sets it)
 	var local_sets := 0

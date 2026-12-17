@@ -71,6 +71,36 @@ read: a swirl carries the gas 44 px at most and a layer's slide 40 (`ONE_SWIRL_M
 to the margin). The sun's light on it and the stars stay where they were (its weather goes with it).
 The clear sky's far clouds (`field_deep`) have no clock and stay still.
 
+## Map clouds
+
+Jon on round 2's map (Dec 17): "Why are the nebula holding still?" They have never had motion. In a clear
+sky (seed 4242's system 1, and most systems) the map's clouds are the field's far clouds (`field_deep`'s
+`clouds`), drawn fresh each frame from the run's seed and the system's place with no clock in them. The
+drift above (`#map-drift`) only moves the cloud a system sits inside (`sky_nebula`). Measured on the films,
+a box of the cloud changed on 2 frames of 91 in round 1's, and in round 2's (on the frame's clock) a
+300 x 300 px box ended 8 s with 5% of its blocks changed, all of it the turning pair of suns' light on it.
+
+Three ideas for him to pick one of, each a switch (`OneMotion.cloud_move`, the harnesses' `nebmove=a|b|c`;
+0, still, until he picks), each on the frame's own clock from the map's opening and drawn in the clouds'
+own blocks and four steps, nothing blurred:
+
+- **A, the clouds drift** (`oneDriftCloud`): each cloud slides along the galaxy's current at 1.2 px a
+  second, the near ones faster than the far ones, and turns back slowly after about 70 px.
+- **B, the gas boils** (`oneBoilEdge`, `oneBoilFold`): nothing goes anywhere; the noise that ragged its
+  edges turns over slowly, so the edges roll in and out, and its folds' warp is read round a slow loop
+  (6 minutes), so they curl and uncurl in place.
+- **C, a current in the gas** (`oneAlong`): the cloud stays; knots of brighter gas run along its own
+  lines (the contours of its big shapes) at about 4 px a second, read twice half a cycle apart and
+  crossfaded so they never stretch. At 1.5 px a second the knots hardly crossed a step of the cloud's
+  four in 10 s (3.5% of a box's blocks changed, as still); at 4, 14%. Every kind but the young stars'
+  haze.
+
+A and B start from the still cloud as the map opens (C's knots are there from the start); each goes
+still again when the map is put away (`field_clouds_off`), so LOCAL, the chart and every zoom between
+draw the clouds as before. On the films each changes about 32 of a 300 x 300 px box's 5,625 blocks a
+frame, on every frame: B first changed 69 a frame and reshaped the cloud in 10 s, so it was slowed
+(its noise's rate 0.014 to 0.004, its loop's reach 0.6 to 0.25).
+
 ## Map supernova
 
 The map's distant supernova (`SystemView._Nova`) is drawn under the gas, so in a cloud it mostly

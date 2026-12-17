@@ -170,6 +170,7 @@ func set_world(world: StringName, seed: int, r: float, spec_override: Dictionary
 	_ring_front.queue_redraw()
 	_set_rich()
 	_set_rings()
+	_half_set()
 	_mem_setup()
 
 
@@ -209,6 +210,14 @@ func _set_rings() -> void:
 		m.set_shader_parameter("r", r)
 		m.set_shader_parameter("half_w", hw)
 		m.set_shader_parameter("half_h", hh)
+		m.set_shader_parameter("half_px", half_px)
+		m.set_shader_parameter("half_ph", half_ph(c.position))
+
+
+func _half_set() -> void:
+	_mat.set_shader_parameter("half_px", half_px)
+	_mat.set_shader_parameter("half_ph", half_ph(_disc.position))
+	_set_rings()
 
 
 ## Smooth zoom (Jon): the surface stays on the block grid, only edge and features move.

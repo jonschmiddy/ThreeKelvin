@@ -17,6 +17,12 @@ const SWIRL_PERIOD := 150.0
 const SWIRL_MOST := 44.0
 const SLIDE_MOST := 40.0
 
+## How the map's clouds in a clear sky move (`field_deep`'s `one_cloud`): 0 still, as always; 1 A, each
+## cloud drifts across the map; 2 B, the gas boils in place; 3 C, knots of gas run along its threads.
+## Three ideas for Jon to pick one of (the harnesses' `nebmove=a|b|c`); the others and this switch go
+## once he has. Why: docs/why/OneMotion.md#map-clouds
+static var cloud_move := 0
+
 ## the map's last supernova, its light kept after its star goes
 static var _nova_last: Dictionary = {}
 
@@ -105,3 +111,20 @@ static func _dense_knots(v, gas_off: Vector2, sun: Vector2) -> Array[Vector2]:
 		if out.is_empty() or (c[1] as Vector2).distance_to(out[0]) > 220.0:
 			out.append(c[1])
 	return out
+
+
+## The map's clouds in a clear sky (the field's far clouds, `deep`), `x` seconds after the map opened: the
+## idea picked (`cloud_move`) on the frame's own clock. Still with reduced motion.
+## Why: docs/why/OneMotion.md#map-clouds
+static func field_clouds(deep: ShaderMaterial, x: float) -> void:
+	if deep == null:
+		return
+	var on_now := on() and cloud_move != 0 and not DisplaySettings.reduced_motion
+	deep.set_shader_parameter("one_cloud", Vector2(x, float(cloud_move)) if on_now else Vector2.ZERO)
+
+
+## The map put away: the field's clouds still again, as LOCAL, the chart and every zoom between draw them.
+static func field_clouds_off() -> void:
+	var fs: Variant = Router.field.get("_painted") if Router.field != null and is_instance_valid(Router.field) else null
+	if fs is LocalSky and is_instance_valid(fs) and (fs as LocalSky).deep_mat != null:
+		(fs as LocalSky).deep_mat.set_shader_parameter("one_cloud", Vector2.ZERO)

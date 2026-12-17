@@ -159,6 +159,9 @@ static func cut_map(v, o: Vector2) -> void:
 	# (the field's clouds under the map lit by the same sun, its size the map's)
 	var fs: Variant = Router.field.get("_painted") if Router.field != null and is_instance_valid(Router.field) else null
 	if fs is LocalSky and is_instance_valid(fs):
+		if not v.has_meta(&"one_cloud_t0"):
+			v.set_meta(&"one_cloud_t0", v.wclock())
+		OneMotion.field_clouds((fs as LocalSky).deep_mat, v.wclock() - float(v.get_meta(&"one_cloud_t0")))
 		_sun_mats(FieldZoom.repaint_of((fs as LocalSky).deep_mat), "os_r", r)
 		# (a red giant's light kept off the far clouds. Why: docs/why/OneStyle.md#a-giant-on-the-map)
 		if v.layout.star == SystemLayout.StarKind.RED and (fs as LocalSky).deep_mat != null:

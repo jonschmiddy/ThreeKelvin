@@ -128,6 +128,7 @@ const FABRIC := preload("res://shaders/map_fabric.gdshader")
 const SCENE := Vector2i(480, 270)
 const ZOOM_MAX := 4.0
 const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
+const MapTwinkleS := preload("res://scripts/ui/sysmap/MapTwinkle.gd")
 const SystemPaletteS := preload("res://scripts/ui/sysmap/SystemPalette.gd")
 const SKY := preload("res://shaders/sky.gdshader")
 const PALETTE := preload("res://shaders/map_palette.gdshader")
@@ -153,7 +154,7 @@ var at: Array[Vector2] = []
 var _bake
 var _sky: ColorRect
 var _sky_mat: ShaderMaterial
-var _twinkle: _Twinkle
+var _twinkle: MapTwinkleS
 var _fields: Array = []
 var _veil_mat: ShaderMaterial
 ## the dust sheets: [material, behind (distance beyond the plane) or -1 for a
@@ -229,6 +230,9 @@ var _lines: _Lines
 var orbits_on := true
 var _fabric: _Fabric
 var _worlds: Node2D
+## ONE: worlds and suns in 2x2 blocks on single game pixels, over the half-size picture. Why: docs/why/OneStyle.md#map-worlds
+var fine := false
+var _places := preload("res://scripts/ui/sysmap/MapPlace.gd").new()
 var _moons: _Moons
 ## Only these worlds draw their moons' orbits; the moons themselves always show.
 var moon_focus: Dictionary = {}
@@ -355,6 +359,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	kind = KIND_NAMES[layout.star]
 	painted = is_painted() or OneStyle.on()
 	radiant = not painted and is_radiant()
+	fine = OneStyle.on() and layout.star != SystemLayout.StarKind.CORE
 	_pt = {}
 	for c in get_children():
 		c.queue_free()
@@ -366,6 +371,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	_kq = -1.0
 	_live.clear()
 	_at_last.clear()
+	_places.clear()
 	_klive = -1.0
 	_kcor = -1.0
 	star2 = null
@@ -474,7 +480,7 @@ func show_system(n: MapGen.MapNode) -> void:
 	for fi in 4:
 		_scene.add_child(_fields[fi])
 	# the twinkling stars behind it too
-	_twinkle = _Twinkle.new()
+	_twinkle = MapTwinkleS.new()
 	_scene.add_child(_twinkle)
 	var veil := ColorRect.new()
 	veil.size = Vector2(960, 540)
@@ -661,7 +667,9 @@ func show_system(n: MapGen.MapNode) -> void:
 		_scene.move_child(_pt.tvp, 0)
 		_scene.move_child(_pt.rect, 1)
 	_worlds = Node2D.new()
-	_scene.add_child(_worlds)
+	(self if fine else _scene).add_child(_worlds)
+	if fine:
+		move_child(_worlds, box.get_index() + 1)
 	# Sun and hole draw among the worlds, so a world behind the sun is covered by its face.
 	if layout.star == SystemLayout.StarKind.CORE:
 		_worlds.add_child(star)
@@ -1038,7 +1046,7 @@ func star_screen(p: int) -> Vector2:
 	if layout == null or not layout.twin:
 		return origin()
 	var q := layout.star_pos(p, t)
-	return block_round(screen(q.x, q.y))
+	return place(screen(q.x, q.y), -10 - p)
 
 
 ## Off the block grid on purpose: a rounded place made the light flicker on every block hop.
@@ -1095,8 +1103,10 @@ static func depth(p: Vector2) -> float:
 	return p.y
 
 
-## Where the star is on screen.
+## Where the star is on screen (a pulsar's on the half-size picture's blocks).
 func origin() -> Vector2:
+	if fine and layout != null and layout.star != SystemLayout.StarKind.PULSAR:
+		return place(Vector2(CX, CY) + pan, -9)
 	return block_round(Vector2(CX, CY) + pan)
 
 
@@ -1114,6 +1124,18 @@ func _cam_pan() -> Vector2:
 ## A point on the place's grid of 2x2 blocks.
 static func block(p: Vector2) -> Vector2:
 	return (p / 2.0).floor() * 2.0
+
+
+## A world's box at `a`, its corner on the grid (an odd half size `hs` moves it a unit); in ONE, `set_half_px`.
+func _put(v: WorldView, a: Vector2, hs: int) -> void:
+	v.position = a + Vector2.ONE * float(hs % 2)
+	if fine and (not v.half_px or v.half_base != hs % 2):
+		v.set_half_px(true, hs % 2)
+
+
+## Where a world or a sun (`key`) goes: in ONE (`fine`) a game pixel (`MapPlace`), else the nearest block.
+func place(p: Vector2, key: int) -> Vector2:
+	return _places.at(p, key) if fine else block_round(p)
 
 
 ## The nearest point on it.
@@ -1505,9 +1527,9 @@ func _step_bodies() -> void:
 	for b in layout.bodies:
 		var p := b.pos(t)
 		pos.append(p)
-		# ON THE BLOCK GRID: an odd position is half a pixel of the half-size
-		# picture, and a world sliding over it as the map zooms flickered
-		at.append(block_round(screen(p.x, p.y)))
+		# ON THE BLOCK GRID (an odd place is half a pixel of the half-size picture: a
+		# world sliding over it flickered), or in ONE a game pixel over that picture
+		at.append(place(screen(p.x, p.y), at.size()))
 
 
 func _process(_delta: float) -> void:
@@ -1998,9 +2020,8 @@ func step() -> void:
 			_worlds.move_child(star2, -1)
 			star2_placed = true
 		_worlds.move_child(v, -1)
-		# its box's corner on the grid too: an odd half-size moves it a unit
 		var hs := Worlds.half_size(layout.bodies[i].world, float(_rq.get(i, draw_r(layout.bodies[i]))))
-		v.position = at[i] + Vector2.ONE * float(hs % 2)
+		_put(v, at[i], hs)
 		if _live.has(i) and v.has_method("set_live"):
 			v.set_live(float(_live[i][0]), (_live[i][1] as Vector2) - v.position)
 		var behind: bool = dep.call(i) < da and not core
@@ -2171,27 +2192,6 @@ func _pal_key() -> Array:
 		bodies.append("%s:%s:%s" % [b.kind, b.world, b.seed])
 	return [node.get_instance_id(), node.index, kind, style(), painted, radiant, gfx_low(), field_under,
 		neb_sky, depth_k, ",".join(bodies), window, home_zoom]
-
-
-# ---------------------------------------------------------------- the twinkling stars
-class _Twinkle extends Node2D:
-	var stars: Array = []
-	var t := 0.0
-	## the sky's slide, so they move with it
-	var off := Vector2.ZERO
-
-	func _draw() -> void:
-		for s in stars:
-			var I: float = s[2]
-			var ph: float = s[4]
-			var k := I * (0.55 + 0.45 * sin(t * (0.8 + ph * 0.02) + ph))
-			var c: Vector3 = Vector3(0.03, 0.04, 0.07).lerp(s[3], minf(1.0, k * 1.4))
-			# wrapping round the bake's whole tile, so a long pan never empties it
-			var bw := float(SkyBakeS.BW)
-			var bh := float(SkyBakeS.BH)
-			var m := float(SkyBakeS.M)
-			var p := Vector2(fposmod(roundf(s[0]) + m + off.x, bw) - m, fposmod(roundf(s[1]) + m + off.y, bh) - m)
-			draw_rect(Rect2((p / 2.0).floor() * 2.0, Vector2(2, 2)), Color(c.x, c.y, c.z))
 
 
 # ---------------------------------------------------------------- a distant supernova

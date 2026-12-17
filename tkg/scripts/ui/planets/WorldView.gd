@@ -15,6 +15,10 @@ var _mem_mat: ShaderMaterial
 var _mem_fresh := 0
 var _mem_r := -1.0
 var _mem_off := Vector2.INF
+## ONE's map (`SystemView.fine`): drawn at full size, each 2x2 block as the half-size picture drew it;
+## `half_base` the parity this node had there. Why: docs/why/OneStyle.md#map-worlds
+var half_px := false
+var half_base := 0
 
 
 ## The shader parameters the memory's pass must see each frame as the world on screen sees them.
@@ -30,6 +34,29 @@ func set_world(_world: StringName, _seed: int, _r: float, _over: Dictionary = {}
 ## 2 on the map: the world's dither and its trimmings on the place's 2x2 grid.
 func set_cell(_c: int) -> void:
 	pass
+
+
+## ONE's map: blocks drawn as the half-size picture drew them, for a node placed `base` (0 or 1) off its grid.
+func set_half_px(on: bool, base: int) -> void:
+	half_px = on
+	half_base = base
+	_half_set()
+
+
+## Hands the half-size sampling to whatever this kind draws with.
+func _half_set() -> void:
+	pass
+
+
+## Where a rect at `at` (in this node) had its corner on the half-size picture's grid: 0 or 1 a side.
+func half_ph(at: Vector2) -> Vector2:
+	return Vector2(posmod(half_base + int(at.x), 2), posmod(half_base + int(at.y), 2))
+
+
+## A 2x2 block's corner for a pixel at `at` (in this node): the half-size picture's grid, as it was there.
+func half_snap(at: Vector2, block: int) -> Vector2:
+	var b := Vector2.ONE * float(half_base)
+	return ((at + b) / float(block)).floor() * float(block) - b
 
 
 ## The smooth zoom: radius `r`, round a centre `off` px from this node's.

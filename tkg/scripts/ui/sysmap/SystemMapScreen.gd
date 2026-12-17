@@ -778,6 +778,7 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	_keep_ship()
 	Audio.ship_thrust_off()
+	OneMotion.field_clouds_off()
 	if Sig.render_style_changed.is_connected(_on_style):
 		Sig.render_style_changed.disconnect(_on_style)
 

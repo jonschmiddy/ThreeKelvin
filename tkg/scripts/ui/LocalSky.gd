@@ -2171,6 +2171,8 @@ func adopt_near(v: Node2D, at: Vector2, g: Dictionary) -> bool:
 		return false
 	if v.get_parent() != null:
 		v.get_parent().remove_child(v)
+	# (the map's ONE sampling off: here it is drawn in a half-size picture again)
+	(v as PlanetView).set_half_px(false, 0)
 	# Its own picture while it moves, so the world slides
 	# by fractions of a pixel; near picture at rest.
 	var hvp := SubViewport.new()
