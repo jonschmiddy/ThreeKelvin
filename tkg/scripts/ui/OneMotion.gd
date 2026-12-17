@@ -21,6 +21,21 @@ const SLIDE_MOST := 40.0
 ## from LOCAL has settled by then, so the picture read is the map's own), s
 const FIELD_FIND_AT := 2.0
 
+## how much of round 4's drift the map's gas moves (`one_drift_k`): Jon, Dec 17, "like half to a 1/3 as
+## much"; the harnesses' `driftk=half|third` until he picks, round 4's otherwise.
+## Why: docs/why/OneMotion.md#less-drift
+static func drift_k() -> float:
+	if _drift_k < 0.0:
+		_drift_k = 1.0
+		for a: String in OS.get_cmdline_user_args():
+			if a == "driftk=half":
+				_drift_k = 0.5
+			elif a == "driftk=third":
+				_drift_k = 1.0 / 3.0
+	return _drift_k
+static var _drift_k := -1.0
+
+
 ## the map's last supernova, its light kept after its star goes
 static var _nova_last: Dictionary = {}
 
@@ -47,6 +62,7 @@ static func map(m: ShaderMaterial, nova: Node2D, gas_off: Vector2, x: float) -> 
 		return
 	if not DisplaySettings.reduced_motion:
 		m.set_shader_parameter("one_drift", Vector2(x, 1.0))
+		m.set_shader_parameter("one_drift_k", drift_k())
 		_swirls(m, nova, gas_off, x)
 	if nova == null:
 		return
@@ -124,6 +140,7 @@ static func field_clouds(deep: ShaderMaterial, sky: Node, v, x: float) -> void:
 		deep.set_shader_parameter("one_drift", Vector2.ZERO)
 		return
 	deep.set_shader_parameter("one_drift", Vector2(x, 1.0))
+	deep.set_shader_parameter("one_drift_k", drift_k())
 	if deep.has_meta(&"one_swirl") or x < FIELD_FIND_AT or v == null:
 		return
 	# (the field's picture, a texel a block of the screen, read back once: none headless)

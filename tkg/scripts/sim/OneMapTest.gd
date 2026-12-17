@@ -65,6 +65,18 @@ func _static_checks() -> void:
 		not src.contains("one_drift_take") and not src.contains("floor(") and not ("move(" in FileAccess.get_file_as_string("res://scripts/ui/OneMotion.gd")))
 	_ok("the shadow is bolder than round 2's (step %.3f over 0.18) and its darkest still lets light through (%.2f)" % [OneShadow.STEP, 4.0 * OneShadow.STEP],
 		OneShadow.STEP > 0.18 and 4.0 * OneShadow.STEP < 1.0)
+	# LESS DRIFT (Jon, Dec 17: "half to a 1/3 as much. Keep the smoothness"): the offsets scaled, the clock not
+	_ok("the drift's movement is scaled whole, swirls and slides alike, never its clock (%.3f with no driftk=)" % OneMotion.drift_k(),
+		src.contains("sp - one_drift_k * oneSwirls(sp, one_drift.x)") and src.contains("return one_drift_k * (")
+		and not src.contains("one_drift.x * one_drift_k") and is_equal_approx(OneMotion.drift_k(), 1.0))
+	# LIT DUST (Jon, Dec 17): a clear sky's, in the shadow pass only, two takes and none until he picks
+	var shp := FileAccess.get_file_as_string("res://shaders/one_shadow.gdshader")
+	_ok("a clear sky's lit dust is drawn in the shadow pass, under the shadows, and off with no dust= (%s)" % OneShadow.dust_take(),
+		shp.contains("one_dust.gdshaderinc") and shp.contains("(sky + dl) * k") and OneShadow.dust_take() == ""
+		and float(OneShadow.DUST.a) < float(OneShadow.DUST.b))
+	var osg := FileAccess.get_file_as_string("res://scripts/ui/OneShadow.gd")
+	_ok("never in a cloud or round a hole: the dust is set only where the map has no cloud",
+		osg.contains("dust_take() != \"\" and v._neb_mat == null and v.layout.star != SystemLayout.StarKind.CORE"))
 	# SMOOTH MOTION (Jon, Dec 17: "the star in the back so laggy"): no held poses on the map, LOCAL or a fight
 	var sv: Node = (load("res://scripts/ui/sysmap/SystemView.gd") as GDScript).new()
 	sv.set("painted", true)

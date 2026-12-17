@@ -10,8 +10,11 @@ render_mode unshaded, blend_mix;
 // Why: docs/why/OneShadow.md#world-shadows
 
 #include "res://shaders/one_shadow.gdshaderinc"
-
-uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
+// (the picture under it, `screen_tex`, and the field the key lets through, `key_field`)
+#include "res://shaders/map_keysafe.gdshaderinc"
+#include "res://shaders/chart_kit.gdshaderinc"
+#include "res://shaders/one_drift.gdshaderinc"
+#include "res://shaders/one_dust.gdshaderinc"
 // each caster: x, y on the screen as drawn, its drawn radius, its shadow's length
 // on the screen; its rings' outer edge in its radii (0: none)
 uniform vec4 bodies[24];
@@ -57,5 +60,18 @@ void fragment() {
 		}
 		k *= 1.0 - dk;
 	}
-	COLOR = vec4(below.rgb * k, 1.0);
+	vec3 dl = dust_light(px, bay);
+	if (!dust_on || (k > 0.999 && dot(dl, vec3(1.0)) <= 0.0)) {
+		// (where there is no dust and no shadow, the picture as before: the key lets the field through
+		// untouched, and the glow never regrades it)
+		COLOR = vec4(below.rgb * k, 1.0);
+	} else {
+		// A CLEAR SKY'S DUST (`one_dust`): the sky the key would show, the dust's light on it, and the
+		// shadow over both, as a nebula's gas and what shows through it are shaded; written so the key
+		// shows it as meant (`key_write`). Why: docs/why/OneShadow.md#lit-dust
+		vec3 f = key_field(px, below.rgb);
+		vec3 sky = mix(f, below.rgb, key_keeps(below.rgb));
+		vec3 t = (sky + dl) * k;
+		COLOR = vec4(field_on ? key_write(t, f) : t, 1.0);
+	}
 }

@@ -10,6 +10,10 @@ uniform vec2 one_drift = vec2(0.0);
 // the clock they were found at, so each starts unwound); how many
 uniform vec4 one_swirl[3];
 uniform int one_swirl_n = 0;
+// how much of round 4's movement it moves, its reach and so its speed with it (Jon, Dec 17: "like half to a
+// 1/3 as much. Keep the smoothness"; `OneMotion.drift_k`): the offsets scaled, the clock not, so it still
+// changes every frame. Why: docs/why/OneMotion.md#less-drift
+uniform float one_drift_k = 1.0;
 // the most a swirl and a layer's slide carry the gas, px: together inside the bake's margin (96 px)
 const float ONE_SWIRL_MOST = 44.0;
 const float ONE_SLIDE_MOST = 40.0;
@@ -39,7 +43,7 @@ vec2 oneDrifted(vec2 sp) {
 	if (one_drift.y < 0.5) {
 		return sp;
 	}
-	return sp - oneSwirls(sp, one_drift.x);
+	return sp - one_drift_k * oneSwirls(sp, one_drift.x);
 }
 
 // THE LAYERS: each of the cloud's layers (`flowed`'s `speed`: the far gas 0.35, the body 0.65, the veil
@@ -56,5 +60,5 @@ vec2 oneLayer(float speed, vec2 P) {
 	float v = mix(0.55, 1.9, d);
 	vec2 q = P / 140.0 + vec2(speed * 7.0, speed * 3.0);
 	vec2 w = vec2(kitSnoise2(q + vec2(t * 0.04, 0.0)), kitSnoise2(q + vec2(3.1, -t * 0.04))) * 6.0;
-	return vec2(cos(an), sin(an)) * amp * sin(t * v / amp + speed * 5.0) + w;
+	return one_drift_k * (vec2(cos(an), sin(an)) * amp * sin(t * v / amp + speed * 5.0) + w);
 }

@@ -99,6 +99,17 @@ round 3 changed a median 2 blocks a frame, none on 105 of 240 frames, 2.5% of th
 the chart, the title and every zoom between draw the clouds as before; with reduced motion they stay
 still, as the cloud's drift does.
 
+## Less drift
+
+Jon, Dec 17, on round 4's cloud close-up: "This is good, but let's have the clear-sky AND the nebula drift
+like half to a 1/3 as much. Keep the smoothness." Both skies use the one drift (`one_drift.gdshaderinc`),
+so one number scales both: `one_drift_k` multiplies the swirls' and the slides' offsets, so the reach and
+the speed go down together, and the clock is not touched, so the gas still moves a little on every frame,
+with no held pose. Nothing in the drift is rounded (the bake is read with its own filter, the field's
+clouds are worked out per block from the moved point), so a third as much is a third as fast and as
+smooth. Two takes for him, half and a third (`OneMotion.drift_k`, the harnesses' `driftk=half|third`);
+until he picks, the map moves as round 4's.
+
 ## Map supernova
 
 The map's distant supernova (`SystemView._Nova`) is drawn under the gas, so in a cloud it mostly

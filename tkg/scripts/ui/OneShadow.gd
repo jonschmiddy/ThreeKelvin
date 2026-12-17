@@ -7,6 +7,7 @@ extends RefCounted
 
 const SCENE_SH := preload("res://shaders/one_shadow.gdshader")
 const LINES_SH := preload("res://shaders/one_shadow_lines.gdshader")
+const SkyBakeS := preload("res://scripts/ui/sysmap/SkyBake.gd")
 ## the most casters the gas pass takes (`SystemView.SHADOW_CASTERS`), and worlds the plane takes
 const CASTERS := 24
 const PLANE := 16
@@ -24,10 +25,25 @@ const STEP := 0.24
 ## Why: docs/why/OneShadow.md#moon-shadow-by-zoom
 const MOON_NEAR := 4.0
 const MOON_FAR := 0.345
+## a clear sky's lit dust at its brightest (`one_dust`'s `dust_k`, sRGB added), by take: Jon, Dec 17,
+## "Give every system a faint glow of lit dust around its sun", two strengths for him to pick between
+## (the harnesses' `dust=a|b`; none until he picks). Why: docs/why/OneShadow.md#lit-dust
+const DUST := {"a": 0.06, "b": 0.12}
+static var _dust := "?"
 
 
 static func on() -> bool:
 	return DisplaySettings.one()
+
+
+## The dust take asked for (`dust=a|b`), or "" (none).
+static func dust_take() -> String:
+	if _dust == "?":
+		_dust = ""
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("dust=") and DUST.has(a.substr(5)):
+				_dust = a.substr(5)
+	return _dust
 
 
 ## How much of today's width a moon's shadow keeps at map zoom `z`: 1 at `MOON_NEAR`, 0 at `MOON_FAR`.
@@ -74,6 +90,14 @@ static func dress_map(v) -> void:
 	(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_on", true)
 	(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_step", STEP)
 	v.set_meta(&"one_shadow", {"scene": sm, "lines": lm})
+	# A CLEAR SKY'S LIT DUST, under the shadows (`one_dust`): never in a cloud, round a hole or a pulsar
+	if dust_take() != "" and v._neb_mat == null and v.layout.star != SystemLayout.StarKind.CORE:
+		sm.set_shader_parameter("dust_on", true)
+		sm.set_shader_parameter("dust_k", float(DUST[dust_take()]))
+		sm.set_shader_parameter("dust_col", SkyBakeS.STARCOL.get(v.kind, SkyBakeS.STARCOL.ORDINARY))
+		sm.set_shader_parameter("dust_col2", v.STAR_B_COL)
+		sm.set_shader_parameter("dust_two", v.layout.twin)
+		sm.set_shader_parameter("dust_tilt", v.TILT)
 
 
 ## Each frame, from the casters the map's own shadows use (`bp`: place, drawn radius, true radius;
@@ -120,6 +144,8 @@ static func step_map(v, bp: PackedVector4Array, rg: PackedFloat32Array, from: Pa
 	sm.set_shader_parameter("rings", rg)
 	sm.set_shader_parameter("n_bodies", n)
 	sm.set_shader_parameter("star_at", o)
+	if sm.get_shader_parameter("dust_on") == true:
+		_dust_step(v, sm)
 	if L.twin:
 		sm.set_shader_parameter("cast_from", from)
 		sm.set_shader_parameter("per_body", true)
@@ -134,6 +160,20 @@ static func step_map(v, bp: PackedVector4Array, rg: PackedFloat32Array, from: Pa
 	lm.set_shader_parameter("origin", Vector2(v.CX, v.CY) + v.pan)
 	lm.set_shader_parameter("zoom", z)
 	lm.set_shader_parameter("tilt", v.TILT)
+
+
+
+## The dust each frame: its suns' places, the last orbit's reach on the screen, and the gas's drift clock.
+static func _dust_step(v, sm: ShaderMaterial) -> void:
+	sm.set_shader_parameter("dust_at", v.star_screen(-1))
+	if v.layout.twin:
+		sm.set_shader_parameter("dust_at2", v.star_screen(SystemLayout.STAR_B))
+	sm.set_shader_parameter("dust_r", absf((v.screen(v.layout.edge, 0.0) as Vector2).x - (v.screen(0.0, 0.0) as Vector2).x))
+	if not DisplaySettings.reduced_motion:
+		if not v.has_meta(&"one_dust_t0"):
+			v.set_meta(&"one_dust_t0", v.wclock())
+		sm.set_shader_parameter("one_drift", Vector2(v.wclock() - float(v.get_meta(&"one_dust_t0")), 1.0))
+		sm.set_shader_parameter("one_drift_k", OneMotion.drift_k())
 
 
 # ---------------------------------------------------------------- LOCAL's eclipses

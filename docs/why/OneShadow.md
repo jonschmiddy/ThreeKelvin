@@ -53,9 +53,9 @@ today's, "but maybe even more bold?" The shape is kept (the band as wide as the 
 steps, the 2x2 checker at each seam, the same length); each step now takes 0.235 of the light, not
 0.18 (`OneShadow.STEP`, the shaders' `sh_step`), so by the world the gas keeps 6% of its light, not
 28%, and the last step before the end 77%, not 82%. The gas, the orbits and the grid take the same
-step, so a shadow reads as one thing across them. Over clear sky there is nothing lit to shade: the far
-stars and the band are not lit by the sun (`#world-shadows`), so only the grid and the orbits darken
-there, as before.
+step, so a shadow reads as one thing across them. A clear sky had nothing lit to shade (the far stars
+and the band are not lit by the sun, `#world-shadows`), so there only the grid and the orbits darkened;
+the system's own lit dust is what a clear sky's shadows fall on now (`#lit-dust`).
 
 ## Eclipses
 
@@ -159,3 +159,35 @@ seam; `#moon-shadow-by-zoom`'s spot); each part is pushed a step, on ONE's map o
 Moons' own cast shadows on the gas take the same length rule (they are short: their size gives it).
 LOCAL's eclipses, the fight, the chart and the title never set `ecl_map` or draw this pass, so none of it
 reaches them; PAINTED and the other styles draw no `OneShadow` at all.
+
+## Lit dust
+
+Jon, Dec 17, on a nebula system's map (172) beside a clear sky's (1): "I want THESE kinda shadows for
+every sector map. Maybe we have to make them more or less intense based on whether it's clear sky or a
+nebula... but I like the length and the dither." A shadow shows only on what the sun lights, and a clear
+sky had nothing lit near its worlds. Of two ways offered he picked: "Give every system a faint glow of lit
+dust around its sun, which real star systems have" (the zodiacal dust).
+
+In ONE, on a map with no cloud (not round a hole or a pulsar, which has no shadow pass), the shadow pass
+(`one_shadow.gdshader`) first adds the system's dust (`one_dust.gdshaderinc`): a thin disc in the plane,
+as tilted as the orbits, lit by the sun (and a twin's star B, each in its own colour), brightest by the sun
+and on a faint floor (0.15 of it) out to the last orbit, gone a little past it, so a far world's shadow
+still lands on something. Its colour is the sun's paled a third toward white (added over the navy, the sun's yellow alone
+went olive); a giant's is its own red, and its reach is set by the orbits, not by the giant's drawn size
+(`#a-giant-on-the-map`, in `OneStyle.md`). It is in the gas's look: 2x2 blocks, four flat steps with a
+checker at each seam, mottled, and the mottle drifts with the gas's drift (`one_drift`'s layer slide).
+
+Then the shadow falls on it as on a nebula's gas, with the same length, steps and checker, over the dust
+and over the sky the key shows behind it (the field's far clouds and the void): the same multiply as in a
+cloud, so a clear sky's bands are as dark as a nebula's (the darkest step leaves 4%). The map's key lets
+dim pixels through to the field and keeps near-black ones as black, so the pass works out the sky the key
+would show (`key_field`, the field's picture, as the grid does), adds the dust, shades both and writes the
+colour the key turns into that (`key_write`).
+
+Two strengths for Jon to pick from, with no default for players until he does (`OneShadow.DUST`, the
+harnesses' `dust=a|b`; with neither the dust is off and the map is as before): a, 0.06 at its brightest
+(sRGB added), b, 0.12. Both lift the clear sky inside the last orbit a little toward a grey violet (the
+map's glow grades what the picture holds, and the dust's pixels are the picture's now); at 0.1 and 0.18 a
+first try washed the blue field clouds grey across the whole map, and a floor of 0.3 of the dust's light
+did the same far from the sun, so the floor is 0.15. A pixel with no dust and no shadow is left exactly
+as it was. The dust costs about 0.05 ms a frame. A nebula's map never draws it and is unchanged.
