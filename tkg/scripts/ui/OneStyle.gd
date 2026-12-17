@@ -1,9 +1,9 @@
 class_name OneStyle
 extends RefCounted
 
-## ONE, a take for Jon to judge (Dec 13): PAINTED's palette, look and detail, SIMPLIFIED's stars and
-## suns, RADIANT's depth and light. A harness's `style=one` only (`DisplaySettings.ONE`): never in
-## Settings, never saved. Each style's own builder calls in here. Why: docs/why/OneStyle.md
+## ONE, the game's one look (Jon, Dec 13): PAINTED's palette, look and detail, SIMPLIFIED's stars and
+## suns, RADIANT's depth and light (`DisplaySettings.ONE`, the only style a player has). Each old
+## style's own builder calls in here. Why: docs/why/OneStyle.md
 
 const SunViewS := preload("res://scripts/ui/sysmap/SunView.gd")
 const STARS_SH := preload("res://shaders/one_stars.gdshader")

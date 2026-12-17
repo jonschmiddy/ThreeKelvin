@@ -8,10 +8,10 @@ color palette, design, and detail of painted. The stars in the sector map of sim
 cleanest and don't have straight lines coming out of them or big halos around them). And the depth,
 hard shadows, light etc of radiant." He picked the take with RADIANT's glow and rays in it.
 
-ONE is a take for him to compare with the three styles, so it is a harness's alone: `style=one` sets
-it in memory, as any harness style is set, and nothing else can. It is not in `STYLES`, so Settings
-never lists it, `set_render_style` refuses it, and a file that says `one` loads as SIMPLIFIED; `save`
-writes the file's own style under a harness style, so a ONE launch never writes it.
+ONE was first a take for him to compare with the three styles, a harness's `style=one` alone. Since
+the bake landed (Dec 17) it is the game's only look: `DisplaySettings.STYLES` is `[ONE]`, the default,
+and a saved old style loads as ONE (`docs/why/DisplaySettings.md#render-styles`). The other three are
+drawn only under a harness's `style=`, until their code is cleaned up.
 
 Each style's own builder draws ONE as PAINTED, with these changes:
 

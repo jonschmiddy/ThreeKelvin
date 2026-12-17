@@ -106,6 +106,15 @@ go (Nov 7: "legacy feels too realistic"); a file or a harness that still asks
 for it gets SIMPLIFIED (`valid_style`).
 ```
 
+ONE REPLACES THE THREE (Jon, Dec 13: "Basically I just want one GIGA rendering setting that combines
+the best of all three"; landed with the ONE bake, Dec 17). `STYLES` is `[ONE]` and `DEFAULT_STYLE` is
+ONE, so Settings builds no STYLE row (a row with one chip does nothing) and `set_render_style` takes
+nothing else. A file that saved SIMPLIFIED, PAINTED, RADIANT or LEGACY, by name or by its place in
+`OLD_ORDER`, loads as ONE and is written back as `one` at the next save, as LEGACY once loaded as
+SIMPLIFIED. The three old renderers stay in the code for a later cleanup, reachable only by a
+harness's `style=simplified|painted|radiant` (`OLD_STYLES`), so their tests still run; RADIANT's
+safety (`#radiant-safety`) can no longer fire for a player, as a player never draws RADIANT.
+
 ## Graphics ownership
 
 Above `const GFX_NOBODY := ""`:
