@@ -49,6 +49,7 @@ func _run() -> void:
 	await _warns()
 	await _hulls(n)
 	await _sweep(n)
+	await _malfunctions(n)
 	await _arrivals(n)
 	await _same_as_the_card()
 	await _docked()
@@ -249,6 +250,79 @@ func _beat_and_click(_n: MapGen.MapNode) -> void:
 	_ok("and the place's tag shows only with something to do (%d words, \"%s\")" % [words, tag.line if tag != null else ""],
 		tag != null and (tag.visible == (words > 0)))
 	_ok("there is no shelf", _sc.get("_quiet_holder") == null and _sc.find_child("HereLine", true, false) == null)
+
+
+## EVENTS LODGE MALFUNCTIONS (Jon, Dec 8, look B): the price in red on the label before the click, a check's only
+## while it can fail; pointed at, the whole card beside the label; taken, the result box names it and it is in the deck.
+func _malfunctions(n: MapGen.MapNode) -> void:
+	n.options.assign([&"dead_hull", &"long_claim"])
+	for d: Dictionary in [n.results, n.left, n.said]:
+		d.clear()
+	n.taken.clear()
+	SkillCheck.forced = int(SkillCheck.Band.BOTCHED)
+	if not await _open_settled(0):
+		_ok("a dead hull opened", false)
+		return
+	var strip := _tag("Choice0")
+	var lg := _tag("Choice1")
+	_ok("STRIP IT names its price in red before the click (%s)" % strip.price, strip.price == "+HAIRLINE CRACK")
+	var fails := SkillCheck.shortfall({attr = &"sensors", need = 3}) > 0
+	_ok("READ THE LOG FIRST names its botch only while it can fail (\"%s\", sensors %d)" % [lg.price, Run.attr_sensors()],
+		lg.price == ("IF IT FAILS: +DEAD CELL" if fails else ""))
+	var bad := _boxes(_ov())
+	_ok("  and the labels still fit (%s)" % ", ".join(bad), bad.is_empty())
+	for j in [0, 1]:
+		var want := "Hairline Crack" if j == 0 else ("Dead Cell" if fails else "")
+		var part := _ov().find_child("Choice%dPart" % j, false, false) as Control
+		part.mouse_entered.emit()
+		await Harness.frames(_tree, 2)
+		var card := _ov().malfunction_card()
+		var at := card.get_global_rect() if card != null else Rect2()
+		var covers: Array[String] = []
+		for c in _ov().get_children():
+			if c is ShipChoices.Tag and (c as Control).visible and not (c as ShipChoices.Tag).bare \
+					and (c as Control).get_global_rect().intersects(at):
+				covers.append(String(c.name))
+		if _ov().event_tag != null and _ov().event_tag.get_global_rect().intersects(at):
+			covers.append("EventTag")
+		_ok("pointed at choice %d, the whole card stands beside its label, on the screen, on no other label (%s at %s, on %s)"
+			% [j, card.card.name if card != null else "none", at, covers],
+			(card.card.name == want and covers.is_empty() and _ov().get_global_rect().encloses(at)
+			and card.mouse_filter == Control.MOUSE_FILTER_IGNORE) if card != null else want == "")
+		part.mouse_exited.emit()
+		await Harness.frames(_tree, 2)
+	_ok("  and goes when the pointer leaves", _ov().malfunction_card() == null)
+	var hp := Run.hp
+	var was := Run.dross.size()
+	_d.choose(1)
+	var f := 0
+	while _d.page != &"result" and f < 120:
+		await Harness.frames(_tree, 1)
+		f += 1
+	await Harness.frames(_tree, 3)
+	_ok("a botched READ THE LOG FIRST keeps its hull and adds Dead Cell (hull %d > %d, %s)" % [hp, Run.hp, Run.dross],
+		Run.hp < hp and Run.dross.size() == was + 1 and Run.dross[-1] == &"deadcell")
+	_ok("  the result box names it (%s)" % ", ".join(_ov().result_words()), _ov().result_words().has("+DEAD CELL"))
+	_ok("  the system map remembers it (%s)" % (n.said.get(0, ["", ""]) as Array)[0],
+		String((n.said.get(0, ["", ""]) as Array)[0]).ends_with("+DEAD CELL"))
+	_ok("  and it is in the deck", DeckBuilder.build().any(func(c: CardData) -> bool: return c.name == "Dead Cell"))
+	_d.call(&"_drop")
+	await Harness.frames(_tree, 2)
+	SkillCheck.forced = int(SkillCheck.Band.MET)
+	if not await _open_settled(1):
+		_ok("the long claim opened", false)
+		return
+	_ok("CUT THE SEAM names Jammed Feed (%s)" % _tag("Choice0").price, _tag("Choice0").price == "+JAMMED FEED")
+	_d.choose(0)
+	f = 0
+	while _d.page != &"result" and f < 120:
+		await Harness.frames(_tree, 1)
+		f += 1
+	await Harness.frames(_tree, 3)
+	_ok("a price is paid as the choice pays (%s)" % ", ".join(_ov().result_words()),
+		Run.dross[-1] == &"jammed" and _ov().result_words().has("+JAMMED FEED"))
+	_d.call(&"_drop")
+	await Harness.frames(_tree, 2)
 
 
 func _not_now() -> void:
@@ -673,8 +747,12 @@ func _boxes(ov: ShipChoices, where := false) -> Array[String]:
 	for c in ov.get_children():
 		if c is ShipChoices.Tag and (c as Control).visible and not (c as ShipChoices.Tag).bare:
 			var t := c as ShipChoices.Tag
-			var n := 1 + (1 if t.cost != "" and not t.loot else 0) + (1 if t.note != "" and not t.loot else 0)
-			var last_line := t.verb if n == 1 else (t.note if t.note != "" else t.cost)
+			var n := 1
+			var last_line := t.verb
+			for more in [t.cost, t.price, t.note]:
+				if more != "" and not t.loot:
+					n += 1
+					last_line = more
 			var b0 := t.baseline()
 			var top := b0 + ShipChoices.ink_of(t.verb).x
 			var foot := b0 + float(n - 1) * t.LINE + ShipChoices.ink_of(last_line).y

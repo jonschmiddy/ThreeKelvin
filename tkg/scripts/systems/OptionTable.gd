@@ -62,6 +62,31 @@ static func toll(base: int) -> int:
 		* TOLL_SCALE[MapGen.tier(_here_danger())])))
 
 
+## A CHOICE THAT LODGES A MALFUNCTION (Jon, Dec 8): `malfunction = &"id"` on the choice. A plain choice pays it as a
+## price; a check pays it on BOTCHED only, on top of that band's hull or heat. Why: docs/why/OptionTable.md#malfunctions
+static func lodges(c: Dictionary, band: int) -> StringName:
+	var id := StringName(c.get("malfunction", &""))
+	if c.has("check") and band != SkillCheck.Band.BOTCHED:
+		return &""
+	return id
+
+
+## Whether choice `c` can lodge its malfunction from here: always for a price, only while a check can still fail.
+static func can_lodge(c: Dictionary) -> bool:
+	if StringName(c.get("malfunction", &"")) == &"":
+		return false
+	return not c.has("check") or SkillCheck.shortfall(c.check) > 0
+
+
+## Lodges what `c` lodges in `band` (the screen and the sim both, so neither drifts); returns it, or &"".
+static func lodge(c: Dictionary, band: int) -> StringName:
+	var id := lodges(c, band)
+	if id == &"" or Run.dead:
+		return &""
+	Run.add_dross(_here_danger(), id)
+	return id
+
+
 ## WHAT A READING BURNS: you flew down there. One fuel at tiers 1 and 2, two from
 ## tier 3, about a jump's worth. A reading pays a material at the desk, never DATA (Nov 28).
 ## `OptionResolve.affordable` refuses a reading that would take the tank under

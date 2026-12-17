@@ -972,7 +972,7 @@ func _deck_popup(cut: CutawayView, host: Control, wname: String, want: int, junk
 			junk_shown += 1
 	_ok("%s: it holds every card of the deck in deck order, the malfunction last (%d of %d, %s)" % [wname, views.size(), want,
 		pop.count_line()], same and junk_shown == 1 and views[-1].card.name == DB.malfunction(junk).name
-		and pop.count_line() == "%d CARDS" % want)
+		and pop.count_line() == "%d CARDS · 1 MALFUNCTION" % want)
 	var view := host.get_global_rect()
 	var sc := pop.scroller()
 	var case := sc.get_parent().get_parent().get_parent() as Control

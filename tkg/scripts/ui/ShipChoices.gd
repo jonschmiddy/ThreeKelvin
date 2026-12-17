@@ -83,6 +83,9 @@ var _tags_key := ""
 ## The SECTOR LOOT door here with GAP round it while it shows (`LootDoor`): nothing of ours lands on it.
 var _door := Rect2()
 var _dock_key := Vector2i(-1, -1)
+## The pointed-at choice's malfunction card (`_show_card`).
+var _card: CardView = null
+var _card_id: StringName = &""
 var _dock_at: Dictionary[String, Variant] = {}
 
 
@@ -99,6 +102,8 @@ class Mark:
 	var warn := ""
 	## Where its brackets were last drawn (riding with the ship).
 	var drawn := Rect2()
+	## The malfunction taking it can lodge, shown whole while it is pointed at; &"" for none.
+	var malf: StringName = &""
 
 
 func _init() -> void:
@@ -133,6 +138,9 @@ func event(title: String, tag: String, tag_ink: Color, words: String) -> SignalT
 		m.tag.live = bool(said[&"open"])
 		m.hit.live = bool(said[&"open"])
 		m.warn = drawer.closes_line(c)
+		m.malf = said[&"malf"]
+		m.tag.price = said[&"price"]
+		m.tag.size = m.tag.want()
 	if not walk:
 		_mark(ShipParts.LEAVE, "%s: NOT NOW" % ShipParts.word_of(ShipParts.LEAVE), "", UITheme.COLD, "NotNow", drawer.not_now)
 	showing = false
@@ -256,6 +264,11 @@ func _result_box(out: Dictionary, word: String, ink: Color) -> void:
 	if not paid.is_empty():
 		rows.append({text = "  ".join(paid), ink = UITheme.LEAVE})
 		_said.append_array(paid)
+	# (a lodged malfunction by name, in the price's red: Jon, Dec 8)
+	var lodged := StringName(out.get("lodged", &""))
+	if lodged != &"":
+		rows.append({text = EncounterText.malfunction_word(lodged), ink = DANGER})
+		_said.append(String(rows[-1].text))
 	if rows.is_empty():
 		return
 	_box = _mark(&"", "", "", UITheme.COLD, "Reward" if open else "ResultBox",
@@ -456,6 +469,7 @@ func _clear(m: StringName) -> void:
 				remove_child(t)
 				t.queue_free()
 	_marks.clear()
+	_drop_card()
 	_rows.clear()
 	_box = null
 	_said.clear()
@@ -554,7 +568,68 @@ func _hovered(on: bool, k: int) -> void:
 		if _marks[i].side == &"up":
 			t.position.y -= t.size.y - tall
 		t.queue_redraw()
+	_show_card()
 	queue_redraw()
+
+
+## LOOK B (Jon, Dec 8): the pointed-at choice's malfunction as its whole card beside its label, deaf to the pointer.
+## Why: docs/why/OptionTable.md#malfunctions
+func _show_card() -> void:
+	var id: StringName = _marks[_hover].malf if _hover >= 0 and _hover < _marks.size() else &""
+	if _card != null and id == _card_id:
+		return
+	_drop_card()
+	if id == &"":
+		return
+	_card_id = id
+	_card = CardView.new()
+	_card.name = "MalfunctionCard"
+	_card.setup(DB.malfunction(id), true, 1)
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_card)
+	_place_card()
+
+
+func _drop_card() -> void:
+	if _card != null:
+		remove_child(_card)
+		_card.queue_free()
+	_card = null
+	_card_id = &""
+
+
+## The card beside its label, on the side that keeps it on the screen and off the other labels and the event tag.
+func _place_card() -> void:
+	if _card == null or _hover < 0 or _hover >= _marks.size():
+		return
+	var t := _marks[_hover].tag.get_rect()
+	var cs := Vector2(CardView.CARD_W, CardView.CARD_H)
+	var room := Rect2(Vector2(EDGE, TOP), size - Vector2(2.0 * EDGE, TOP + EDGE))
+	var right := t.end.x + GAP
+	var left := t.position.x - GAP - cs.x
+	var spots: Array[Vector2] = [Vector2(right, t.position.y), Vector2(right, t.end.y - cs.y),
+		Vector2(left, t.position.y), Vector2(left, t.end.y - cs.y),
+		Vector2(t.position.x, t.position.y - GAP - cs.y), Vector2(t.position.x, t.end.y + GAP)]
+	var best := Rect2()
+	var least := INF
+	for at in spots:
+		var r := clamp_into(Rect2(at, cs), room)
+		var hit := 0.0
+		for m in _marks:
+			if m.tag.visible:
+				hit += r.intersection(m.tag.get_rect()).get_area()
+		if event_tag != null:
+			hit += r.intersection(event_tag.get_rect()).get_area()
+		if hit < least:
+			least = hit
+			best = r
+	_card.position = best.position
+	_card.modulate.a = _marks[_hover].tag.modulate.a
+
+
+## The malfunction card up beside a pointed-at label, else null (the harnesses).
+func malfunction_card() -> CardView:
+	return _card if _card != null and _card.is_visible_in_tree() else null
 
 
 # --------------------------------------------------------------- where things go
@@ -597,6 +672,7 @@ func _process(delta: float) -> void:
 		_lay()
 		queue_redraw()
 	_settle_on_ship(delta)
+	_place_card()
 
 
 ## The SECTOR LOOT door as it stands, here, GAP round it; `Rect2()` while it is not up.
@@ -1241,6 +1317,8 @@ class Tag extends Control:
 	var cost := ""
 	var cost_ink := UITheme.COLD
 	var ink := UITheme.ICE
+	## The malfunction it lodges, in red under the price (`EncounterDrawer.choice_note`'s `price`).
+	var price := ""
 	## A third line while pointed at: what taking it would close (the band's warning).
 	var note := ""
 	var hot := false
@@ -1280,6 +1358,8 @@ class Tag extends Control:
 		var lines: Array[String] = [verb]
 		if cost != "" and not loot:
 			lines.append(cost)
+		if price != "" and not loot:
+			lines.append(price)
 		if note != "" and not loot:
 			lines.append(note)
 		var top := ShipChoices.ink_of(lines[0]).x
@@ -1296,14 +1376,14 @@ class Tag extends Control:
 			return ShipTagArt.box_want(rows, icon)
 		var f := UITheme.pixel_font()
 		var w := f.get_string_size(verb, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS).x
-		if cost != "":
-			w = maxf(w, f.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS).x)
-		if note != "":
-			w = maxf(w, f.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS).x)
-		var extra := 11.0 if note != "" else 0.0
+		var lines := 1
+		for more in [cost, price, note]:
+			if more != "":
+				w = maxf(w, f.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS).x)
+				lines += 1
 		if loot:
 			return Vector2(ceilf(w) + 12.0, 16.0) * (2.0 if big else 1.0)
-		return Vector2(ceilf(w) + 12.0, (27.0 if cost != "" else 16.0) + extra)
+		return Vector2(ceilf(w) + 12.0, 16.0 + LINE * float(lines - 1))
 
 	func _gui_input(e: InputEvent) -> void:
 		var mb := e as InputEventMouseButton
@@ -1354,6 +1434,10 @@ class Tag extends Control:
 			if danger:
 				ci = UITheme.ICE if hot else Color(UITheme.ICE, 0.9)
 			draw_string(f, Vector2(6, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, ci)
+		if price != "":
+			y += LINE
+			draw_string(f, Vector2(6, y), price, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS,
+				Color(ShipChoices.DANGER.lightened(0.15 if hot else 0.0), 1.0 if hot or live else 0.6))
 		if note != "":
 			y += LINE
 			draw_string(f, Vector2(6, y), note, HORIZONTAL_ALIGNMENT_LEFT, -1, ShipChoices.FS, UITheme.WARN)

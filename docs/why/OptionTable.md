@@ -525,3 +525,20 @@ reading before it draws anything). About 1.5 a run. This differs from the
 science design, where a reading replaces a slot: a comet's reading is extra.
 Never at a pulsar or the core; never at a station, as nothing is rolled there.
 ```
+
+## Malfunctions
+
+Jon, Dec 8: "Maybe events can add malfunctions?" Until then only the two whales and the
+ascension-7 Hellbender lodged one, so a normal run could see 2 of the 16. He picked ten
+choices in nine events (tk-scratch/event-malfunctions/page): five are a price you choose
+(the choice pays as before and the malfunction comes with it), five are a failed check
+(BOTCHED only). His ruling on the failed ones, the same day: stack, don't replace. The
+band keeps its hull or heat and adds the malfunction, which overrides the old pile-on
+guard in the encounter briefs.
+
+The choice names it (`malfunction = &"id"`) instead of each band's callable calling
+`Run.add_dross`, so the tag on your ship (its red line and the card on pointing, look B),
+the result box and the sim all read one key and cannot drift from what is lodged.
+`OptionResolve.take` and `Policy._resolve_line` both call `lodge` after the band's
+callable. A check the ship cannot fail (no shortfall) shows no IF IT FAILS line:
+`can_lodge` is false there, since the ladder makes MET certain.
