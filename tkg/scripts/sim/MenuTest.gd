@@ -625,8 +625,8 @@ func _auto_graphics_case() -> void:
 	_ok("  kept in the settings file", saved.load(SCRATCH) == OK
 		and bool(saved.get_value("display", "graphics_low", false))
 		and str(saved.get_value("display", "graphics_by", "")) == DisplaySettings.GFX_MACHINE)
-	_ok("  the old file's own keys kept beside it", int(saved.get_value("display", "window_scale", -1)) == 1
-		and str(saved.get_value("display", "render_style", "")) == "simplified")
+	_ok("  the old file's own keys kept beside it, its old style as ONE", int(saved.get_value("display", "window_scale", -1)) == 1
+		and str(saved.get_value("display", "render_style", "")) == String(DisplaySettings.ONE))
 	_ok("  nothing rebuilt under the picture (no render_style_changed)", heard[0] == 0)
 	_ok("  and the picture up keeps its pass", DisplaySettings.low_held())
 	_ok("  decided once: a light measure later changes nothing",
@@ -1454,6 +1454,9 @@ func _fresh_title(adapter: Array) -> ChartSky:
 	f.save(PICK_SCRATCH)
 	GpuProbe.adapter_override = PackedStringArray(adapter)
 	DisplaySettings.load_and_apply()
+	# (the title in SIMPLIFIED's chart, not as a harness `style=`: the headless stand-in bake is its
+	# alone, `ChartSky._stand_in`, and the probe it drives, `ChartSky._gfx_step`, is the same in every style)
+	DisplaySettings.render_style = &"simplified"
 	if not _ok("  nobody has set GRAPHICS (%s): HIGH, no hint, to be measured" % adapter[1],
 			DisplaySettings.graphics_by == DisplaySettings.GFX_NOBODY and not DisplaySettings.graphics_low
 			and GpuProbe.wanted()):
