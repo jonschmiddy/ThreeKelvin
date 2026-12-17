@@ -240,6 +240,7 @@ vec2 dirTo(vec2 from, vec2 to) {
 	return dot(d, d) > 1e-6 ? normalize(d) : vec2(0.0, -1.0);
 }
 #include "res://shaders/one_motion.gdshaderinc"
+#include "res://shaders/chart_life.gdshaderinc"
 
 // a star field anchored in the plane; each star lands in exactly one block
 vec4 planeStar(vec2 g, vec2 v, float cell, float prob, int seed) {
@@ -2098,6 +2099,10 @@ Cand scene(Px P, vec2 v, vec2 vb, ivec2 sblk, bool lensed, float tk) {
 				sc = st;
 			}
 		}
+	}
+	// (ONE's chart life: new stars by the knots, each blowing a bubble in the gas, `chart_life`)
+	if (u_life > 0.0 && galaxy && !ellip && !laneShown && !billowFront && !solid) {
+		sc = lifeBirth(P, g, mag, sc);
 	}
 	return sc;
 }
