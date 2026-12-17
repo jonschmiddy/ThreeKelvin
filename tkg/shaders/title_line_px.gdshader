@@ -1,8 +1,8 @@
-// THE TITLE'S LINE IN GAME PIXELS (`TitleGlide`, `-- titleline=3|4|5`): each piece of a line drawn as
-// game pixels (k screen px square), one game pixel wide. UV is where the screen pixel is, in game px;
-// COLOR.a carries its piece (n / 255), whose ends are `pieces[n]`. 3: each game pixel lit by how much
-// the line covers it. 4: one pixel a column (a row, if steep), whole or none, on the screen's grid.
-// 5: that, on a grid that rides with the line. Why: docs/why/TitleRun.md#round-nine
+// THE TITLE'S LINE IN GAME PIXELS (`TitleGlide`, `-- titleline=3|4|5|6`): each piece of a line drawn
+// as game pixels (k screen px square), one wide. UV is where the screen pixel is, in game px; COLOR.a
+// carries its piece (n / 255), whose ends are `pieces[n]`. 3: each game pixel lit by how much the line
+// covers it. 4: one pixel a column (a row, if steep), whole or none, on the screen's grid. 5: that, on a
+// grid that rides with the line; 6: 5 in blocks of `cell` (2). Why: docs/why/TitleRun.md#round-nine
 shader_type canvas_item;
 
 uniform int look = 3;
@@ -10,6 +10,7 @@ uniform vec4 line_col : source_color;
 uniform float gam = 1.8;      // a part-lit pixel's light raised to 1 / this (`TitleGlide.LINE_GAM`)
 uniform float k = 2.0;        // screen px a game pixel
 uniform float band = 0.2;     // 5: how near a row's edge the line hands over to the next row, game px
+uniform float cell = 1.0;     // 5: its pixels' size, game px (6: 2, the sky's blocks)
 uniform vec4 pieces[96];      // each piece's ends, game px (x0, y0, x1, y1)
 uniform vec4 anchors[96];     // 5: the corner of each piece's grid, game px (a pixel's middle on its line's middle)
 
@@ -69,8 +70,8 @@ void fragment() {
 		float sum = 0.0;
 		for (int j = 0; j < 4; j++) {
 			for (int i = 0; i < 4; i++) {
-				vec2 q = UV - o + ((vec2(float(i), float(j)) + 0.5) / 4.0 - 0.5) / k;
-				sum += stair(floor(q), a - o, b - o, band);
+				vec2 q = (UV - o + ((vec2(float(i), float(j)) + 0.5) / 4.0 - 0.5) / k) / cell;
+				sum += stair(floor(q), (a - o) / cell, (b - o) / cell, band / cell);
 			}
 		}
 		lit = pow(sum / 16.0, 1.0 / gam);

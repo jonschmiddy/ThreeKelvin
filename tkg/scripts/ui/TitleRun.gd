@@ -40,8 +40,8 @@ static var beat := 8.0
 ## Why: docs/why/TitleRun.md#round-seven
 static var fix_take := -1
 ## `-- titleline=1|2` with takes 4 and 5 (Jon, Dec 16, on take 5: "make it a line like a constellation"):
-## a solid line in place of the dots, 1 a screen pixel wide, 2 a game pixel. 3, 4 and 5 draw it in game
-## pixels ("it needs to be pixelated like the rest of the scene"). None: the dots.
+## a solid line in place of the dots, 1 a screen pixel wide, 2 a game pixel. 3 to 6 draw it in game
+## pixels ("it needs to be pixelated like the rest of the scene"), 6 in the sky's 2 px blocks. None: the dots.
 ## Why: docs/why/TitleRun.md#round-eight, docs/why/TitleRun.md#round-nine
 static var line_take := 0
 
@@ -75,7 +75,7 @@ static func _switches() -> void:
 			beat = 4.0
 		elif s.begins_with("titlefix=") and int(s.substr(9)) in [1, 4, 5]:
 			fix_take = int(s.substr(9))
-		elif s.begins_with("titleline=") and int(s.substr(10)) in [1, 2, 3, 4, 5]:
+		elif s.begins_with("titleline=") and int(s.substr(10)) in [1, 2, 3, 4, 5, 6]:
 			line_take = int(s.substr(10))
 
 ## The saved run's galaxy into `Run` (as the title's own roll is) and its trail into `path`;

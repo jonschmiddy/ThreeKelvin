@@ -23,7 +23,7 @@ var _uniforms := PackedStringArray()
 ## Whether take 5's passes are made: 0 not yet (the sky builds its own late), 1 made, -1 none to make.
 var _stars_made := 0
 ## `-- titleline=1|2`: the line's strips (`title_line`), under the marks, and its width in screen px;
-## 3, 4 and 5 draw it in game pixels (`title_line_px`).
+## 3 to 6 draw it in game pixels (`title_line_px`), 6 in blocks of 2.
 var _line: Node2D = null
 var _line_w := 1.0
 ## The most pieces the game-pixel line draws (its shader's arrays), and how near a row's edge take 5
@@ -125,6 +125,7 @@ func _build() -> void:
 		lm.set_shader_parameter("look", TitleRun.line())
 		lm.set_shader_parameter("k", float(k))
 		lm.set_shader_parameter("band", PX_BAND)
+		lm.set_shader_parameter("cell", _px_cell())
 	_vp.size = GameShell.BASE * k
 	_back.size = Vector2(_vp.size)
 	if on:
@@ -252,7 +253,7 @@ func _draw_line() -> void:
 		cols.fill(c)
 		RenderingServer.canvas_item_add_triangle_array(_line.get_canvas_item(), idx, tri.pts, cols, tri.uvs)
 
-## The line in game pixels (`-- titleline=3|4|5`, `title_line_px`): each piece a strip wide enough for
+## The line in game pixels (`-- titleline=3|4|5|6`, `title_line_px`): each piece a strip wide enough for
 ## any game pixel it lights, its corners carrying where they are in game px, its piece's number in the
 ## colour's alpha; the pieces' ends (and, for 5, each whole line's middle) go to the shader.
 func _draw_px_line() -> void:
@@ -270,6 +271,9 @@ func _draw_px_line() -> void:
 	var sys: PackedVector2Array = m.at
 	var lines: Array = m.lines
 	var ids: PackedInt32Array = m.ids
+	var cell := _px_cell()
+	# (6's blocks reach half a block past an end, half a pixel more than 5's: the gap kept as 5's)
+	var clear := LINE_CLEAR + (cell - 1.0) * 0.5
 	var n := 0
 	for j in lines.size():
 		var sp: PackedVector2Array = lines[j]
@@ -277,19 +281,19 @@ func _draw_px_line() -> void:
 		var p1 := sp[1]
 		var d := (p1 - p0).normalized()
 		if _at_system(p0, sys):
-			p0 += d * LINE_CLEAR
+			p0 += d * clear
 		if _at_system(p1, sys):
-			p1 -= d * LINE_CLEAR
+			p1 -= d * clear
 		if (p1 - p0).dot(d) <= 0.0 or n >= PX_PIECES:
 			continue
 		var g0 := o + p0
 		var g1 := o + p1
 		# (5's grid: the line through a pixel's middle at its middle, so a flat line is one row there)
-		var mid := o + (sys[ids[j] - 1] + sys[ids[j]]) * 0.5 - Vector2(0.5, 0.5)
+		var mid := o + (sys[ids[j] - 1] + sys[ids[j]]) * 0.5 - Vector2(0.5, 0.5) * cell
 		_px_pieces[n] = Vector4(g0.x, g0.y, g1.x, g1.y)
 		_px_anchors[n] = Vector4(mid.x, mid.y, 0.0, 0.0)
 		var first := (tri.pts as PackedVector2Array).size()
-		_strip(g0 * k, g1 * k, 3.0 * k, tri, 2.0 * k)
+		_strip(g0 * k, g1 * k, 3.0 * cell * k, tri, 2.0 * cell * k)
 		var pts: PackedVector2Array = tri.pts
 		var uvs: PackedVector2Array = tri.uvs
 		for v in range(first, pts.size()):
@@ -302,6 +306,10 @@ func _draw_px_line() -> void:
 	var idx: PackedInt32Array = tri.idx
 	if not idx.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(_line.get_canvas_item(), idx, tri.pts, cols, tri.uvs)
+
+## The game-pixel line's pixel size, game px: 6 draws 5 in the sky's 2 px blocks.
+static func _px_cell() -> float:
+	return 2.0 if TitleRun.line() == 6 else 1.0
 
 ## One piece from a to b (screen px), `w` wide, into `tri`'s triangles: across it, `pad` px past each
 ## side; along it, past each end `pad`, the end's own `pad`, then the middle (none under 2 `pad`). Each
