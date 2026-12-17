@@ -15,10 +15,24 @@ const LEN_TRUE := 20.0
 const LEN_DRAWN := 10.0
 ## and never more than this many drawn radii (a thin one longer read as a rod, `sky_nebula`'s cap)
 const LEN_MOST := 24.0
+## how much of the light each of the shadow's four steps takes (`sh_step`; was 0.18): Jon, Dec 14,
+## "maybe even more bold?" Why: docs/why/OneShadow.md#bolder
+const STEP := 0.235
+## a moon's shadow on the map at today's width from this zoom in (the closest) and at the moon's own size
+## from this one out (the opening zoom of most systems); a smoothstep on the zoom's log between.
+## Why: docs/why/OneShadow.md#moon-shadow-by-zoom
+const MOON_NEAR := 4.0
+const MOON_FAR := 0.345
 
 
 static func on() -> bool:
 	return DisplaySettings.one()
+
+
+## How much of today's width a moon's shadow keeps at map zoom `z`: 1 at `MOON_NEAR`, 0 at `MOON_FAR`.
+static func moon_k(z: float) -> float:
+	var u := clampf(log(maxf(z, 1e-4) / MOON_FAR) / log(MOON_NEAR / MOON_FAR), 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
 
 
 # ---------------------------------------------------------------- the map's world shadows
@@ -31,6 +45,9 @@ static func dress_map(v) -> void:
 	# (the eclipses on the map's worlds too: at LOCAL the giant's rings and their shadows sit off the view)
 	for w: Node in v._views.values():
 		dress_world(w)
+		# (a moon's shadow on its world as wide as PAINTED's, `ecl_moon_r`: LOCAL's stay as they were)
+		if on():
+			OneStyle.deep(w, "ecl_map", true)
 	if not on() or v._pt.is_empty() or v.layout.star == SystemLayout.StarKind.PULSAR:
 		return
 	v._shadows.visible = false
@@ -43,6 +60,7 @@ static func dress_map(v) -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = SCENE_SH
 	sm.set_shader_parameter("sh_on", true)
+	sm.set_shader_parameter("sh_step", STEP)
 	r.material = sm
 	var paint: CanvasItem = v._pt.rect
 	paint.get_parent().add_child(r)
@@ -50,14 +68,22 @@ static func dress_map(v) -> void:
 	var lm := ShaderMaterial.new()
 	lm.shader = LINES_SH
 	lm.set_shader_parameter("sh_on", true)
+	lm.set_shader_parameter("sh_step", STEP)
 	v._lines.material = lm
 	(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_on", true)
+	(v._fabric._mat as ShaderMaterial).set_shader_parameter("sh_step", STEP)
 	v.set_meta(&"one_shadow", {"scene": sm, "lines": lm})
 
 
 ## Each frame, from the casters the map's own shadows use (`bp`: place, drawn radius, true radius;
 ## `rg` their rings; `from` each one's light with two suns): the gas pass's shapes, and the plane's.
 static func step_map(v, bp: PackedVector4Array, rg: PackedFloat32Array, from: PackedVector2Array, n: int, o: Vector2) -> void:
+	if on():
+		var k := moon_k(v.zoom)
+		for w: Node in v._views.values():
+			var vm: ShaderMaterial = w.world_mat() if w.has_method("world_mat") else null
+			if vm != null:
+				vm.set_shader_parameter("ecl_zoom_k", k)
 	if not v.has_meta(&"one_shadow"):
 		return
 	var m: Dictionary = v.get_meta(&"one_shadow")

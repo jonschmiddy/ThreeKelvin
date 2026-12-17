@@ -290,7 +290,8 @@ vec2 flow_vel(vec2 P) {
 // crossfade keeps its contrast (two half-weighted reads would blur to the mean)
 // PAINTED: a layer's drift in whole blocks (sky px), to and fro
 vec2 blk_drift(float speed, float period, float ph0) {
-	if (low || time <= 0.0) return vec2(0.0);
+	// (ONE carries its gas itself, between blocks, `one_map`)
+	if (low || time <= 0.0 || one_drift.y > 0.5) return vec2(0.0);
 	vec2 dir = normalize(vec2(0.55, -0.16));
 	float n = round(6.0 * speed * sin(TAU * time / (period * 5.0) + ph0));
 	return vec2(round(dir.x * n), round(dir.y * n)) * 2.0;
@@ -299,7 +300,7 @@ vec4 flowed(sampler2D T, vec2 P, float speed, float period, float ph0, bool keep
 	if (low || time <= 0.0) return texture(T, fuv(P));
 	if (blk_flow) {
 		// (the bake's margin is 48 blocks: the furthest any layer goes is 7)
-		return texture(T, fuv(P - blk_drift(speed, period, ph0)));
+		return texture(T, fuv(P - blk_drift(speed, period, ph0) - oneLayer(speed, P)));
 	}
 	vec3 ph = kitFlowPhase(time + ph0, period);
 	vec2 v = flow_vel(P) * speed;

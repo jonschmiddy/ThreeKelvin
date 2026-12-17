@@ -46,6 +46,17 @@ least 10 drawn radii. Not taken: a hard dark wedge narrowing to a point, and tha
 Rings throw a fainter band as wide as their outer edge (half as dark); moons throw their own, short ones.
 Pulsar systems keep their own light and get none.
 
+## Bolder
+
+Round 4: Jon, Dec 14, on three other takes of the world shadows (short, the plane only, soft) and none:
+today's, "but maybe even more bold?" The shape is kept (the band as wide as the world, four flat
+steps, the 2x2 checker at each seam, the same length); each step now takes 0.235 of the light, not
+0.18 (`OneShadow.STEP`, the shaders' `sh_step`), so by the world the gas keeps 6% of its light, not
+28%, and the last step before the end 77%, not 82%. The gas, the orbits and the grid take the same
+step, so a shadow reads as one thing across them. Over clear sky there is nothing lit to shade: the far
+stars and the band are not lit by the sun (`#world-shadows`), so only the grid and the orbits darken
+there, as before.
+
 ## Eclipses
 
 At LOCAL the world you orbit is drawn large and low (radius about 280 of the 960 x 540 view, its centre
@@ -76,3 +87,48 @@ shadowed pixel is drawn as the night side is, with a hard edge, and the ring's t
 let light through (its own profile decides). Where a world's shadow lands on its moon or its rings, they glow a dim copper in two steps, lit
 by sunlight its air bends into its shadow, as Earth's shadow reddens the Moon. Not taken: the night
 alone, and an umbra with a checkered penumbra.
+
+## Map eclipses
+
+Round 4: Jon, Dec 14, on a film of a ringed world on the map, "Didn't we do eclipses differently
+previously? What happened to those?", and of the eclipses, "make them show more... I guess I was just
+more thinking about the STARCHART shadows on the planets": a moon's shadow on its world on the sector
+map, not LOCAL. The map lights every style's worlds the same way (`SystemView.light_for_at`), and the
+spot sits where the line from the moon along its world's light meets the world in every style
+(`moon_sh`, the moon's place and depth about its world, set each frame from where the map draws it).
+What differed was its size: PAINTED and SIMPLIFIED draw a dark spot 1.6 times the moon (`um`) with a
+half-dark ring round it out to `um + 0.6 * pen` (`pen` grows with the moon's distance), while ONE's
+hard eclipse (`ecl_sphere`) drew only the dark middle, about two thirds as wide, under half the area,
+on worlds a few blocks across. So it showed less often and less.
+
+On the map ONE's spot is now as wide as PAINTED's whole spot, ring and all, and all of it night, as
+ONE's eclipses are (`ecl_moon_r`, on with `ecl_map`, which `OneShadow.dress_map` sets on the map's worlds
+only): it shows whenever PAINTED's does, and darker. LOCAL's eclipses are as they were (its moons are
+drawn large, `M.w` at least 3, and `ecl_map` is never set there).
+
+## Moon shadow by zoom
+
+Jon, Dec 16, on round 4's eclipse film: "It looks really big for the moon size? Can you zoom in as far as
+you can and give a couple of options?", then "I really want to be able to see eclipses and such on planets
+with moons in the sector map." Three takes went behind a test switch (the moon's own size; a moon-sized
+core in a dithered edge; a cone that shrank with the moon's distance). He took none: "I like today's view,
+but it's too big when the planet is zoomed out."
+
+So the spot is today's (`#map-eclipses`: 1.6 times the moon, at least 1.2 px, plus PAINTED's ring, all
+night) at the map's closest zoom, 4.0, and narrows as the map zooms out, to the moon's own drawn radius
+(`mrad`) at 0.345, the opening zoom of most systems (230 of 291 moon-worlds on seed 4242). Between, the
+radius is `mix(moon, today, k)`, with `k` a smoothstep on the zoom's log (`OneShadow.moon_k`, `MOON_NEAR`,
+`MOON_FAR`), set on each map world every frame (`step_map`, `ecl_zoom_k`) so it follows the wheel with no
+step. Below 0.345 it stays the moon's size, above 4.0 there is no zoom.
+
+The map's world is drawn in blocks (a px at the opening zoom, 2 px at the closest) and a moon at the opening
+zoom is a dot a px or two across, so a spot the moon's size would often fall between block centres and not
+show: the block where the shadow's middle lands on the face you see is always night (`ecl_moon_mid`). At
+the closest zoom that block is inside today's spot, so the closest zoom draws as before. LOCAL's eclipses
+never set `ecl_map`, so none of it reaches them.
+
+How often (seed 4242, every system's map at its opening zoom, measured by the line from each moon along
+its world's light): 213 of 288 systems have a world with moons, 291 worlds, 422 moons. 226 of those worlds
+get a moon's shadow on the face you see at some point in its orbit (157 of 188 plain, 69 of 103 ringed);
+a moon-world shows one about 9% of the time. The first moon goes round in 25 s and its shadow crosses for
+about 2 s a pass; the second and third (17 s and 13 s) about 0.7 s and 0.4 s.

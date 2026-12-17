@@ -6,18 +6,15 @@ Jon, Dec 14, on round 2's ideas for ONE: all four of the motion ones, built thre
 (Dec 14) are ONE's motion now, with no switch; in every other style none of it runs (`u_one` false, the
 map's `one_drift` and `one_nova` off):
 
-- **drift** (the map's cloud, take 1): the whole cloud carried along its current (up to 70 px, to and
-  fro over about four minutes, 2 px a second at most) and curled (a smooth field of offsets up to 6 px,
-  turning), in whole blocks, in 2 held poses a second. Off with reduced motion.
+- **drift** (the map's cloud): round 4's, below (`#map-drift`). Off with reduced motion.
 - **coredisc** (the chart's black hole, `holeAt`, take 1): the disc's own streaks twice as fast as
   PAINTED's, and over them two broad bright arcs going round once in 12 s, a glint on each. Smoothed
   (`#smooth`).
 - **knots** (the chart's pink knots, take 3): each on its own 8 to 16 s cycle, lighting the gas round it
   a band up as it nears its brightest. Smoothed (`#smooth`).
-- **supernova** (the chart, and the map in a cloud, take 3): the light falling off with distance in
-  whole bands up the gas's own ramp, its reach growing as it steps down from three bands to none at
-  12 s, in half-second steps. It never paints the empty sky, so it is no halo. On the chart it replaces
-  the light echo's ring (`u_echo`), and the star is drawn as a plus at most, never frame 2's four-point
+- **supernova** (the chart, and the map in a cloud): round 4's ring, below (`#map-supernova`,
+  `#chart-supernova`). It never paints the empty sky, so it is no halo. On the chart it replaces the
+  old light echo's ring (`u_echo`), and the star is drawn as a plus at most, never frame 2's four-point
   star.
 
 What the motion keeps to, from what Jon kept and cut before: light only where there is gas; the clean
@@ -44,11 +41,35 @@ crop about 3,000 to 4,500 a frame against PAINTED's 2,000); the held poses chang
 
 ## Map drift
 
+Round 2's drift (take 1) carried the whole cloud along its current in whole blocks, two held poses a
+second. Jon, Dec 14, on round 3's films: it "could be smoother and swirlier? The gasses are moving as a
+single unit right now." Round 4 found why: every block of the cloud moved on the same frame twice a
+second (50,000 to 70,000 of the 960 x 540 picture's pixels) and nothing between, and B's own block
+drift (`blk_drift`) stepped a whole layer a block at once every few seconds. Of three takes (eddies,
+depth layers, swirls) he picked the layers, then: "Maybe a combo of 2 and three? Make the animation
+smoother."
+
+What ships, ONE only, on the frame's own clock (`one_drift`, a pose a frame):
+
+- **the layers** (take 2, `oneLayer`): the far gas, the body and the veil (`flowed`'s three speeds)
+  each slide their own way and speed, the far one slow, the veil fastest, so gas slides past gas, with
+  a slow ripple in each so no layer moves as one sheet;
+- **the swirls** (take 3, `oneSwirls`), under all three layers: the gas turning slowly round the
+  sun's place and the two thickest places in view (found once in the bake, `SkyBake.field_img0`),
+  the inner gas faster, winding into a spiral and back over 150 s. They are found a few frames after
+  the map opens (the bake is read back from the GPU), so each starts unwound at that moment (its
+  phase), in place of appearing already turned, a jump of up to 44 px;
+- **smooth**: neither is rounded to whole blocks any more. The bake is read with its own linear
+  filter, so each block's gas changes a little every frame and the band memory and paint flip blocks
+  one at a time where the gas crosses a band, never a sheet at once. B's own block drift is off under
+  it (`blk_drift`, `one_drift.y`).
+
 The drift moves where the cloud is read, not the picture, so the band memory and the paint band the
-moved cloud as they band the still one, and nothing past the bake's margin (48 blocks) is ever read:
-the slide, the curl and B's own drift together stay under 46. The sun's light on it and the stars stay
-where they were (its weather goes with it). The clear sky's far clouds (`field_deep`) have no clock and
-stay still.
+moved cloud as they band the still one, and nothing past the bake's margin (48 blocks, 96 px) is ever
+read: a swirl carries the gas 44 px at most and a layer's slide 40 (`ONE_SWIRL_MOST`,
+`ONE_SLIDE_MOST`, `OneMotion.SWIRL_MOST` and `SLIDE_MOST`; `OneMapTest` holds the two to each other and
+to the margin). The sun's light on it and the stars stay where they were (its weather goes with it).
+The clear sky's far clouds (`field_deep`) have no clock and stay still.
 
 ## Map supernova
 
@@ -59,3 +80,24 @@ steps up their own ramp; a shell or a remnant's strands, which keep their own dr
 proportion to the gas there, so the bright gas brightens most and the empty sky not at all. The star
 keeps its plus but loses its spikes and its tinted glow patch. The light outlasts the star (`_Nova`
 lets its event go at 6.8 s), so `OneMotion` keeps the last one for 20 s.
+
+Round 4: Jon, Dec 14, on round 3's films, the map's "I don't know what is happening here. The gas
+ripping is weird". Of three takes (today's bands smoothed, one wash, a ring) he picked the ring (take
+3), on the map and the chart; on the chart's earlier "It could be brighter and more smooth". What ships
+(`oneNovaStep`): a ring of light running out through the gas from where the star went, a light echo,
+out at 26 px a second and about 30 px wide, five steps up at first, two by 12 s, gone by 13; lit only
+where the ring is. Its centre is the star's own point carried by the swirls as the cloud is, so the
+ring stays round the star on the screen while the gas turns (first built from the un-swirled point, it
+sat up to 44 px off). It is read on the frame's clock and in fractions of a step (round 2's light came in
+whole steps and half-second poses, so its bands jumped), so the band memory cuts it along the gas's own
+shading and its edge runs out a block at a time. Brighter than the take Jon saw (5.4 steps at first
+against 4).
+
+## Chart supernova
+
+The chart's (`oneSnLight`, `ChartSky.supernova_at`'s star and age): the same ring as the map's, in the
+plane's units (out at 0.01 of the plane a second, 0.012 wide and widening), five bands up the gas's own
+ramp at first, two by 12 s, gone by 13, never over the sky. Read in fractions of a band on the frame's
+own clock, so the chart's ramp cuts it along the gas's shading and it moves a block at a time. Jon, on
+round 3's chart film: "It could be brighter and more smooth"; the take he picked was 4.6 bands at
+first, rounded to whole bands.

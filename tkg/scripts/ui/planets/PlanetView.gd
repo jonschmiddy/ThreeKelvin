@@ -25,7 +25,7 @@ const MEM_MARGIN := 16
 var _mem_win := Rect2i()
 ## what the memory's pass must see each frame as the world on screen sees it
 ## (the light, the clock, the zoom; the rest is copied once, `_mem_setup`)
-const MEM_LIVE := ["time", "light", "k_light", "lift", "flare", "moon_sh", "n_moon_sh", "r", "ctr_off", "rich", "cell", "unlit"]
+const MEM_LIVE := ["time", "light", "k_light", "lift", "flare", "moon_sh", "n_moon_sh", "r", "ctr_off", "rich", "cell", "unlit", "ecl_zoom_k"]
 ## A ring's dust by world, and the default.
 const RING_BANDED := Color("#d8b88a")
 const RING_ICEGIANT := Color("#a8d8e4")

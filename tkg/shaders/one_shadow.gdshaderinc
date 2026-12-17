@@ -9,6 +9,9 @@ uniform bool sh_on = false;
 uniform vec4 sh_pl[16];
 uniform vec2 sh_dir[16];
 uniform int sh_n = 0;
+// how much of the light each of the four steps takes (`OneShadow.STEP`; Jon, Dec 14: "maybe even more
+// bold?"). Why: docs/why/OneShadow.md#bolder
+uniform float sh_step = 0.18;
 
 // How dark a caster's shadow is `s` along and `w` across (any unit), for a caster
 // `r` wide whose shadow runs `len`: a band as wide as the world, fading along its
@@ -20,7 +23,7 @@ float sh_shape(float s, float w, float r, float len, float bay) {
 	}
 	float q = (1.0 - s / len) * 4.0;
 	float lv = floor(q + (bay - 0.5) * 0.5 + 0.5);
-	return 0.18 * clamp(lv, 0.0, 4.0);
+	return sh_step * clamp(lv, 0.0, 4.0);
 }
 
 // What of the light is left at a point `p` on the plane (1: none of it shaded).
