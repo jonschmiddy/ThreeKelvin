@@ -2,7 +2,7 @@ extends Node
 
 ## The Hoard readout mock (`-- hoardhud=N`) photographed in the real top bar on an Orvaken medium in LOCAL, at the
 ## game's own 1920x1080 window: `what=bar` at 0, 4 and 8 Block, `what=fit` with the longest values (`stills` both), `what=film` two
-## patches in the refit view. Why: docs/why/FeelTakes.md#hoard-hud
+## patches in the refit view, `what=hover` 5's hover as it draws (`hoardtip=N`). Why: docs/why/FeelTakes.md#hoard-hud
 
 var _out := ""
 var _h := Harness.new()
@@ -46,6 +46,8 @@ func _run() -> void:
 			await _fit()
 		"film":
 			await _film()
+		"hover":
+			await _hover()
 	print("hoardhud: quit at frame %d" % Engine.get_frames_drawn())
 	tree.quit(_h.code())
 
@@ -176,3 +178,54 @@ func _film() -> void:
 			await _shoot("film_mid")
 		await _frames(40)
 	await _frames(30)
+
+
+## 5's hover (`hoardtip=N`) as it draws, the pointer moved onto the readout at 0, 23 and 47 scrap: in LOCAL, then in
+## the refit view. Each still is the window and the top of it, the tag's lines printed.
+func _hover() -> void:
+	for n in [0, 23, 47]:
+		_scrap(n)
+		await _frames(30 + int(HoardHud.TICK_S * 30.0 * Combat.HOARD_MAX))
+		await _point_at_readout("local_%d" % n)
+	var sc := Router.current as SectorScreen
+	var cut := sc.open_cutaway() if sc != null else null
+	if cut == null:
+		print("hoardhud: the cutaway would not open")
+		return
+	await _frames(45)
+	for n in [0, 23, 47]:
+		_scrap(n)
+		await _frames(30 + int(HoardHud.TICK_S * 30.0 * Combat.HOARD_MAX))
+		await _point_at_readout("refit_%d" % n)
+
+
+## The pointer onto the readout's middle with a motion event (as `UiHighlightShot` moves it), the tag given time to
+## open, two stills, the pointer moved off again.
+func _point_at_readout(name: String) -> void:
+	var hh := HoardHud.live
+	if hh == null or not hh.is_visible_in_tree():
+		print("hoardhud: %s: no readout" % name)
+		return
+	var k := float(get_window().size.x) / get_viewport().get_visible_rect().size.x
+	await _move_pointer(hh.get_global_rect().get_center() * k)
+	await _frames(int((TagLayer.DELAY + HoloTag.OPEN) * 30.0) + 12)
+	var tag := TagLayer.instance._tag if TagLayer.instance != null else null
+	var lines := HoloTag.sentence(TagLayer.plain(hh.tooltip_text))
+	print("hoardhud: %s: scrap %d, tag %s, %d lines: %s" % [name, Run.scrap_total(),
+		UiRect.of(tag) if tag != null else "NOT UP", lines.size(), " / ".join(lines.map(func(l: Array) -> String: return l[0]))])
+	await RenderingServer.frame_post_draw
+	var img := get_tree().root.get_texture().get_image()
+	img.save_png("%s/%s_full.png" % [_out, name])
+	var bottom := (UiRect.of(tag).end.y if tag != null else 60.0) + 12.0
+	img.get_region(Rect2i(0, 0, img.get_width(), mini(img.get_height(), int(bottom * k)))).save_png("%s/%s.png" % [_out, name])
+	await _move_pointer(Vector2(get_window().size) * 0.5)
+	await _frames(6)
+
+
+func _move_pointer(at: Vector2) -> void:
+	get_tree().root.warp_mouse(at)
+	var mm := InputEventMouseMotion.new()
+	mm.position = at
+	mm.global_position = at
+	Input.parse_input_event(mm)
+	await _frames(2)

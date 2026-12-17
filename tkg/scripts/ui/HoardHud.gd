@@ -106,13 +106,34 @@ func refresh() -> void:
 	if not on:
 		return
 	_target = next_block()
-	tooltip_text = Widgets.tip(TIP % [_target, Combat.HOARD_PER, Combat.HOARD_MAX])
+	var words := TIP % [_target, Combat.HOARD_PER, Combat.HOARD_MAX]
+	if take == 5 and FeelTakes.hoardtip() > 0:
+		words = how(Run.scrap_total(), FeelTakes.hoardtip())
+	tooltip_text = Widgets.tip(words)
 	if _shown < 0:
 		_shown = _target
 	if _shown != _target and not is_processing():
 		_step = 0.0
 		set_process(true)
 	_paint()
+
+
+## HOW THE NUMBER IS ARRIVED AT, for `scrap` in the hold (Jon, Dec 16, on 5: "Maybe when a player hovers there can be
+## a tooltip describing how that number is arrived at?"), in wording 1 sum first, 2 rule first, 3 sum and next step.
+static func how(scrap: int, wording: int) -> String:
+	var per := Combat.HOARD_PER
+	var most := Combat.HOARD_MAX
+	var b := mini(most, scrap / per)
+	match wording:
+		1:
+			return "%d SCRAP = +%d BLOCK NEXT FIGHT. 1 PER %d SCRAP, UP TO %d." % [scrap, b, per, most]
+		2:
+			return "1 BLOCK PER %d SCRAP IN YOUR HOLD, UP TO %d. YOU HAVE %d: +%d NEXT FIGHT." % [per, most, scrap, b]
+	if b >= most:
+		return "%d SCRAP: +%d BLOCK, THE MOST." % [scrap, b]
+	if scrap <= 0:
+		return "NO SCRAP: NO BLOCK. %d SCRAP FOR +1." % per
+	return "%d SCRAP: +%d BLOCK NEXT FIGHT. %d MORE SCRAP FOR +%d." % [scrap, b, per - scrap % per, b + 1]
 
 
 ## 4's "+3 BLOCK" and 5's "+3".

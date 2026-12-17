@@ -8,6 +8,7 @@ extends RefCounted
 static var _read := false
 static var _perkshow := 0
 static var _hoardhud := 0
+static var _hoardtip := 0
 
 
 ## Which perk take is on: 0 none, 1 say it when it fires (round 2; the chips, readouts and tags are gone).
@@ -23,6 +24,12 @@ static func hoardhud() -> int:
 	return _hoardhud
 
 
+## Which wording 5's hover uses (`HoardHud.how`): 0 the plain rule, 1 sum first, 2 rule first, 3 sum and next step.
+static func hoardtip() -> int:
+	_load()
+	return _hoardtip
+
+
 static func _load() -> void:
 	if _read:
 		return
@@ -32,3 +39,5 @@ static func _load() -> void:
 			_perkshow = clampi(int(a.substr(9)), 0, 1)
 		elif a.begins_with("hoardhud="):
 			_hoardhud = clampi(int(a.substr(9)), 0, 5)
+		elif a.begins_with("hoardtip="):
+			_hoardtip = clampi(int(a.substr(9)), 0, 3)
