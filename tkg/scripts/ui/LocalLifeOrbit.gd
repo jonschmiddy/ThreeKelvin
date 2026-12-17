@@ -32,6 +32,8 @@ var _ecl_mat: ShaderMaterial = null
 var _dark: ColorRect = null
 var _dark_mat: ShaderMaterial = null
 var _copy2: BackBufferCopy = null
+## the crossing moon's disc near the sun (the sky's 960 x 540), which the dust keeps off, or empty
+var moon_keep := Rect2()
 ## how dark the view's own things were last made (`LocalEclipse.dim_view`), so they are set back once
 var _dimmed := 0.0
 
@@ -262,8 +264,9 @@ static func overlap(d: float, r1: float, r2: float) -> float:
 
 
 ## The eclipse as it stands now, from the crossing moon's true place (sky px): {S, sr, M, mr, dist, gap,
-## cover, tot}, or {} with the moon clear of the sun.
-func eclipse_now() -> Dictionary[String, Variant]:
+## cover, tot}, or {} with the moon clear of the sun (with `near_sun`, while the moon is within
+## `LocalEclipse.LOOK` of the two radii, so its look on its way in and out is drawn).
+func eclipse_now(near_sun := false) -> Dictionary[String, Variant]:
 	var e := life.eclipse_moon()
 	if e.is_empty() or alpha <= 0.0:
 		return {}
@@ -272,7 +275,7 @@ func eclipse_now() -> Dictionary[String, Variant]:
 	var M := Vector2(e.at) / 2.0
 	var mr := float(e.r) / 2.0
 	var dist := M.distance_to(S)
-	if dist >= sr + mr + REACH:
+	if dist >= (sr + mr) * (LocalEclipse.LOOK if near_sun else 1.0) + REACH:
 		return {}
 	var gap := (mr - sr) - dist
 	return {"S": S, "sr": sr, "M": M, "mr": mr, "dist": dist, "gap": gap,
@@ -280,11 +283,12 @@ func eclipse_now() -> Dictionary[String, Variant]:
 
 
 func _step_eclipse() -> void:
-	var e := eclipse_now()
+	var e := eclipse_now(true)
 	var on := not e.is_empty()
 	_ecl.visible = on
 	_copy.visible = on
 	_step_dark(e)
+	moon_keep = Rect2()
 	if not on:
 		return
 	var S: Vector2 = e.S
@@ -293,11 +297,19 @@ func _step_eclipse() -> void:
 	var mr := float(e.mr)
 	var seed := int(sky.node.index)
 	var glare := clampf(sr * 9.0, 24.0, 72.0)
-	# (drawn only round the sun: the glare's reach and its far sky)
+	# (drawn only round the sun, the glare's reach and its far sky, and over the moon on its way)
 	var half := Vector2.ONE * (glare + 6.0)
-	_ecl.position = ((S - half) * 2.0).floor()
-	_ecl.size = half * 4.0
+	var box := Rect2(S - half, half * 2.0).merge(Rect2(M - Vector2.ONE * (mr + 2.0), Vector2.ONE * (mr + 2.0) * 2.0))
+	_ecl.position = (box.position * 2.0).floor()
+	_ecl.size = (box.size * 2.0).ceil() + Vector2(2, 2)
 	var mat := _ecl_mat
+	# (near the sun the moon is its night side with a thin crescent toward the sun, nothing over it)
+	# Why: docs/why/LocalEclipse.md#near-the-sun
+	var look := (1.0 - smoothstep((sr + mr) * 3.0, (sr + mr) * LocalEclipse.LOOK, float(e.dist))) * alpha
+	mat.set_shader_parameter("look_k", look)
+	mat.set_shader_parameter("moon_light", LocalEclipse.crescent_light(S - M, sr + mr))
+	if look > 0.0:
+		moon_keep = Rect2((M - Vector2.ONE * (mr + 1.0)) * 2.0, Vector2.ONE * (mr + 1.0) * 4.0)
 	mat.set_shader_parameter("sun", S)
 	mat.set_shader_parameter("sun_r", sr)
 	mat.set_shader_parameter("moon", M)

@@ -28,12 +28,23 @@ uniform float ring_k = 0.0;
 uniform float eq = 0.0;
 uniform float seed = 0.0;
 uniform vec3 tint = vec3(1.0);
+// BEFORE AND AFTER (Jon, Dec 16: "the black outline around the moon before and after it crosses is ...
+// weird"): how much this draws the moon's own look as it nears the sun (0..1), and the light its thin
+// crescent is lit by (screen x, y, z toward you: from the sun, behind it). Why: docs/why/LocalEclipse.md#near-the-sun
+uniform float look_k = 0.0;
+uniform vec3 moon_light = vec3(0.0, 0.0, -1.0);
 
 const vec3 PEARL = vec3(0.93, 0.95, 1.0);
 const vec3 PINK = vec3(1.0, 0.36, 0.48);
 const vec3 BEAD = vec3(1.0, 0.98, 0.9);
 const vec3 NIGHT = vec3(0.035, 0.04, 0.055);
 const vec3 SHINE = vec3(0.075, 0.085, 0.11);
+// its night side before it reaches the sun, as the other moons' night sides; with the world's light on it;
+// its crescent
+const vec3 TONE = vec3(0.115, 0.13, 0.18);
+const vec3 TONE_SHINE = vec3(0.15, 0.17, 0.22);
+const vec3 CRESCENT = vec3(0.7, 0.71, 0.72);
+const vec3 CRESCENT_HI = vec3(1.0, 0.98, 0.94);
 
 float h21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21) + seed * 0.013);
@@ -53,6 +64,10 @@ float bayer(vec2 p) {
 float valley(float a) {
 	float k = floor((a + 3.1416) / 6.2832 * 48.0);
 	return h21(vec2(k, 7.0)) < 0.3 ? 0.9 : 0.0;
+}
+
+float lum(vec3 c) {
+	return dot(c, vec3(0.3, 0.59, 0.11));
 }
 
 vec3 at_sky(vec2 p) {
@@ -120,15 +135,30 @@ void fragment() {
 		c = mix(c, far, share * tot);
 	}
 	if (rm < moon_r) {
-		// its night side, a crescent of light off the world on the side toward it
+		// its night side, a crescent of light off the world on the side toward it: the other moons' night
+		// tone on its way in, going down to a silhouette as it covers the sun (black by 60% covered)
 		vec2 tw = normalize(world_c - moon);
 		bool shine = dot(dm / moon_r, tw) > 0.55 && rm > moon_r * 0.6;
-		vec3 night = shine ? SHINE : NIGHT;
+		float deep = smoothstep(0.0, 0.6, cover);
+		vec3 night = mix(shine ? TONE_SHINE : TONE, shine ? SHINE : NIGHT, deep);
+		// its thin crescent on the side toward the sun, gone at first contact
+		vec2 q = dm / moon_r;
+		vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
+		if (cover <= 0.0 && dot(n, moon_light) > 0.0) {
+			// whiter against a bright sky (RADIANT's glow round the sun), so it still shows
+			float bg = lum(at_sky(moon + normalize(dm) * (moon_r + 2.0)));
+			night = mix(CRESCENT, CRESCENT_HI, smoothstep(0.25, 0.55, bg)) * mix(vec3(1.0), tint, 0.3);
+		}
 		if (cover > 0.85 && tot < 1.0 && rs < sun_r && rm > moon_r - valley(atan(dm.y, dm.x))) {
 			// Baily's beads: the last of the sun through the valleys of the moon's edge
 			night = BEAD;
 		}
-		c = mix(c, night, near_k);
+		c = mix(c, night, max(near_k, look_k));
+	} else if (look_k > 0.0 && rm < moon_r + 1.5 && (cover <= 0.0 || rs > sun_r + 0.5)) {
+		// no dark ring round it, on its way in, across the sun and on its way out: a block of its outline
+		// darker than the sky past it is that sky (not in totality, where the corona's ring is there)
+		vec3 past = at_sky(px + normalize(dm));
+		if (lum(c) < lum(past) - 0.02) c = mix(c, past, look_k * (1.0 - tot));
 	} else if (rs < sun_r + 0.5 && rm < moon_r + 1.0 && cover > 0.9) {
 		// the last of the sun at the moon's edge burns white
 		c = mix(c, vec3(1.0), 0.7);

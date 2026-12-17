@@ -386,6 +386,12 @@ func _keep_out() -> Array[Rect2]:
 	_vw = get_viewport_rect().size.x
 	if view != null:
 		_collect(view, out)
+	# (the moon that crosses the sun, near it: a glint over it read as a star on its disc, Jon's Dec 16 note)
+	var orb := sky.life.orbit() if sky != null and sky.life != null else null
+	if orb != null and orb.moon_keep.has_area():
+		var a := sky.scene_to_global(orb.moon_keep.position)
+		var b := sky.scene_to_global(orb.moon_keep.end)
+		out.append(Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (b - a).abs()))
 	_columns(out)
 	return out
 

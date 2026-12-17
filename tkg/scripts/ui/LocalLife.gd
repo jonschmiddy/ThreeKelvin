@@ -69,6 +69,11 @@ func sync() -> void:
 		_orbit.step()
 
 
+## The life round the world you orbit, or null where none is built.
+func orbit() -> LocalLifeOrbit:
+	return _orbit
+
+
 # ------------------------------------------------------------------ quiet
 
 ## The view this sky is the backdrop of (`EncounterView`), or null.
