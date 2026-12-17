@@ -148,7 +148,7 @@ var salvo_boost: int = 0
 var salvo_boost_until: int = 0
 ## Energy Hold Fire (Graevor's hull perk) pays the turn after one with no attack.
 const HOLD_FIRE := 2
-## What Hold Fire paid as this turn opened, 0 if nothing (the Dec 16 perk mock says it: `PerkShow`).
+## What Hold Fire paid as this turn opened, 0 if nothing (`PerkShow` says it).
 var held_fire: int = 0
 var new_dross: int = 0
 

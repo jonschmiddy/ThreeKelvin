@@ -1,13 +1,10 @@
 class_name PerkShow
 extends Control
 
-## THE HULL PERKS, SAID WHEN THEY FIRE (Jon, Dec 16, round 2 of a mock behind `-- perkshow=1`): when a perk acts, the
-## game's own pop text names it and fades in about a second. Hold Fire's energy off the energy box; Meltdown and a
-## Cut into a full hold are said by the fight screen's own pops (`SectorScreen`). Hoard says nothing: HOARD +N in the
-## top bar shows it (`HoardHud`). No icons, nothing that stays. Why: docs/why/FeelTakes.md#perk-show
-
-## The take: say it when it fires.
-const SAY := 1
+## THE HULL PERKS, SAID WHEN THEY FIRE (Jon, Dec 16): the game's own pop text names a perk as it acts and fades in
+## about a second. This says Hold Fire's energy off the energy box; Meltdown and a Cut into a full hold are said by the
+## fight screen's own pops (`SectorScreen`). Hoard says nothing: HOARD +N in the top bar shows it (`HoardHud`).
+## Why: docs/why/PerkShow.md#perk-words
 
 var cb: Combat = null
 var energy: Control = null

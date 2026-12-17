@@ -188,7 +188,7 @@ func _fight() -> void:
 	_scrap(23)
 	await _frames(20)
 	Router.start_combat(DB.enemies[&"cutter"], [], true, false)
-	# every pop said as it opens, with or without `-- perkshow=1`: none of them names Block
+	# every pop said as it opens: none of them names Block
 	var said: Array[String] = []
 	for i in int(Harness.arg("wait", "150")):
 		await _frames(1)

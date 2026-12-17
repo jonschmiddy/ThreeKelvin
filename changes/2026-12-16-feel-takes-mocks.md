@@ -1,1 +1,0 @@
-- **Added** — A mock switch for Jon's Dec 16 picks, off by default: `-- perkshow=1` says Hold Fire and Meltdown at work in a fight, and scrap the hold turned away.

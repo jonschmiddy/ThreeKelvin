@@ -6,7 +6,7 @@ extends Control
 ## lands as the wall reaches its enemy.
 ## Why: docs/why/MeltdownFx.md#meltdown-heat
 
-## The wall leaves your ship (or, with no motion, the hits land): the Dec 16 perk mock names it (`PerkShow`).
+## The wall leaves your ship (or, with no motion, the hits land): the fight screen says MELTDOWN.
 signal began
 
 const HEAT := preload("res://shaders/meltdown_heat.gdshader")
