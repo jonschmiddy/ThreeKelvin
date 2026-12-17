@@ -22,7 +22,11 @@ const SCREEN := Rect2(2, 22, 476, 246)
 ## a harness: none of it built, the crossing moon included (LOCAL as before), to film before and after
 static var off := false
 
-var life: LocalLife
+## the LocalLife that owns this, held weakly: a strong one each way never freed either (devtest's leak at exit)
+var life: LocalLife:
+	get:
+		return _life.get_ref() as LocalLife
+var _life: WeakRef = null
 var sky: LocalSky
 var _layer: _Layer = null
 var _copy: BackBufferCopy = null
@@ -59,7 +63,7 @@ var _sats_for := -1
 
 
 func _init(l: LocalLife) -> void:
-	life = l
+	_life = weakref(l)
 	sky = l.sky
 
 
