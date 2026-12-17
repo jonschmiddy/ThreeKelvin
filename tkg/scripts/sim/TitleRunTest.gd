@@ -234,7 +234,7 @@ func _hop_takes(ls: LauncherScreen, marks: TitleRun) -> void:
 	h._ok("take 2: the marks step %d times in 2 s at %d beats a second, %d of them off the beat" % [
 		steps, int(TitleRun.beat), off_beat], steps >= 14 and off_beat == 0)
 	h._ok("and the takes' switches are a player's, so the game still reads his own run",
-		not TestRun.active_for(PackedStringArray(["titlehop=2", "titlebeat=4", "titlefix=5"])))
+		not TestRun.active_for(PackedStringArray(["titlehop=2", "titlebeat=4", "titlefix=5", "titleline=2"])))
 	_glide_takes()
 
 
@@ -268,6 +268,33 @@ func _glide_takes() -> void:
 	h._ok("takes 4 and 5: the game's own marks draw nothing under the glide; take 1 keeps round 6's tint",
 		TitleRun.own_tint(true, 4) == Color(0, 0, 0, 0) and TitleRun.own_tint(true, 5) == Color(0, 0, 0, 0)
 		and TitleRun.own_tint(true, 1) == Color(1, 1, 1, 0) and TitleRun.own_tint(false, 4) == Color.WHITE)
+	_line_take()
+
+
+## The line (`-- titleline=1|2`, Jon, Dec 16, on take 5: "make it a line like a constellation"): a piece's
+## strip reaches a pixel past its ends and sides, its corners carrying how far each is from the nearer
+## end (`title_line` lights a pixel by that and by how far across); a piece under 2 px has no middle;
+## an end at a system stops further short, an end at a cut does not.
+func _line_take() -> void:
+	var tri := {"pts": PackedVector2Array(), "uvs": PackedVector2Array(), "idx": PackedInt32Array()}
+	TitleGlide._strip(Vector2(100, 50), Vector2(110, 50), 2.0, tri)
+	var pts: PackedVector2Array = tri.pts
+	var uvs: PackedVector2Array = tri.uvs
+	var ends := PackedFloat32Array()
+	for i in range(0, uvs.size(), 2):
+		ends.append(uvs[i].x)
+	var long_ok: bool = pts.size() == 8 and (tri.idx as PackedInt32Array).size() == 18 \
+		and ends == PackedFloat32Array([-1.0, 1.0, 1.0, -1.0]) and absf(uvs[0].y) == 2.0 \
+		and pts[0].x == 99.0 and pts[7].x == 111.0 and absf(pts[0].y - 50.0) == 2.0
+	var short := {"pts": PackedVector2Array(), "uvs": PackedVector2Array(), "idx": PackedInt32Array()}
+	TitleGlide._strip(Vector2(0, 0), Vector2(0, 1.5), 1.0, short)
+	var su: PackedVector2Array = short.uvs
+	var short_ok: bool = su.size() == 6 and is_equal_approx(su[2].x, 0.75) and absf(su[0].y) == 1.5
+	var sys := PackedVector2Array([Vector2(10, 10)])
+	var trims: bool = TitleGlide._at_system(Vector2(10 + TitleRun.GAP, 10), sys) \
+		and not TitleGlide._at_system(Vector2(10 + TitleRun.GAP + 2.0, 10), sys)
+	h._ok("the line: a piece's strip a pixel past its ends and sides, each corner how far from its nearer end (%s); a piece under 2 px has no middle; only an end at a system stops further short"
+		% str(ends), long_ok and short_ok and trims)
 
 
 func _start_of(m: Dictionary[String, Variant], id: int) -> Vector2:

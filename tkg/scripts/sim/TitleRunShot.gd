@@ -21,6 +21,9 @@ func _ready() -> void:
 	# (`skydiag=N`: the sky's tuning switch, `ChartSky.diag`: 16 no sparkles, 32 no plane stars)
 	if _args.has("skydiag"):
 		ChartSky.diag = int(_args.skydiag)
+	# (`linegam=G`: the line's part-lit pixels lifted to 1 / G, `TitleGlide.line_gam`)
+	if _args.has("linegam"):
+		TitleGlide.line_gam = float(_args.linegam)
 	_run.call_deferred()
 
 
@@ -155,8 +158,9 @@ func _one(save: String, out: String, roll := -1) -> void:
 	print("TITLERUN wrote %d frames to %s" % [n, out])
 
 
-## `dump`: what the marks are this frame, for the proof's measures: each line's pieces, the systems'
-## dots and the line's dots as drawn (`TitleRun.drawn`: x, y, weight, id), where the sky has each
+## `dump`: what the marks are this frame, for the proof's measures: each line's pieces and its place in
+## the path (`ids`), the systems' and the ship's dots (`here`), the line's dots as drawn (`TitleRun.drawn`:
+## x, y, weight, id), where the sky has each
 ## system now (`sys`), the canvas's offset and where the marks' control sits in the frame, all in px.
 func _marks_row(tr: TitleRun) -> Dictionary[String, Variant]:
 	var m := tr.drawn()
@@ -173,8 +177,11 @@ func _marks_row(tr: TitleRun) -> Dictionary[String, Variant]:
 	var at := []
 	for q: Vector2 in tr.marks(tr.keep_out()).at:
 		at.append([q.x, q.y])
-	var row: Dictionary[String, Variant] = {"lines": ln, "stars": st, "dots": dd, "vo": [tr._vo.x, tr._vo.y], "sys": at,
-		"at": [tr.global_position.x, tr.global_position.y]}
+	var hp := []
+	for q: Vector2 in m.here:
+		hp.append([q.x, q.y])
+	var row: Dictionary[String, Variant] = {"lines": ln, "ids": Array(m.ids), "stars": st, "here": hp, "dots": dd,
+		"vo": [tr._vo.x, tr._vo.y], "sys": at, "at": [tr.global_position.x, tr.global_position.y]}
 	return row
 
 

@@ -3,7 +3,8 @@ extends Node
 ## The title's marks at the screen's own pixels (`-- titlefix=1|4|5`): the game's frame drawn k times
 ## over in a canvas the screen's size, the marks over it each where it is to the screen pixel, and the
 ## shell shows the canvas in the game's place (`GameShell.cover`). 4 and 5 light the marks' edge
-## pixels by how much they cover; 5 glides the sky's sparkles too. Why: docs/why/TitleRun.md#round-seven
+## pixels by how much they cover; 5 glides the sky's sparkles too; `titleline=` draws a solid line in
+## place of the dots. Why: docs/why/TitleRun.md#round-seven, docs/why/TitleRun.md#round-eight
 
 var marks: TitleRun = null
 ## Whether the shell shows the canvas now.
@@ -21,6 +22,16 @@ var _glide_stars: Array[ChartSky.MeshDraw] = []
 var _uniforms := PackedStringArray()
 ## Whether take 5's passes are made: 0 not yet (the sky builds its own late), 1 made, -1 none to make.
 var _stars_made := 0
+## `-- titleline=1|2`: the line's strips (`title_line`), under the marks, and its width in screen px.
+var _line: Node2D = null
+var _line_w := 1.0
+## A part-lit pixel of the line lifted to 1 / this (`title_line`'s `gam`): over the sky under the line
+## (sRGB 13 to 45) 1.8 holds its light within 8% from on a pixel to between two; unlifted, a 1 px
+## line's swings by half. (the proof harness films others: `TitleRunShot linegam=<g>`)
+const LINE_GAM := 1.8
+static var line_gam := LINE_GAM
+## How much further than the dots' gap the line stops short of a system, px: so the stars stand clear.
+const LINE_CLEAR := 1.5
 ## This frame's marks: what was drawn, where the marks sat, their fade. The canvas holds the game's
 ## frame of the same moment (the proof harness measured it), so these go over it as they are.
 var _now: Dictionary = {}
@@ -45,6 +56,8 @@ func _process(_delta: float) -> void:
 		n = n.get_parent()
 	_now = {"m": marks.drawn(), "at": marks.get_global_transform_with_canvas().origin, "a": fade}
 	_paint.queue_redraw()
+	if _line != null:
+		_line.queue_redraw()
 
 func _exit_tree() -> void:
 	if on:
@@ -86,9 +99,20 @@ func _build() -> void:
 		_paint.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if TitleRun.fix() == 1 \
 			else CanvasItem.TEXTURE_FILTER_LINEAR
 		_paint.draw.connect(_draw_marks)
+		if TitleRun.line() > 0 and TitleRun.fix() != 1:
+			_line = Node2D.new()
+			var lm := ShaderMaterial.new()
+			lm.shader = preload("res://shaders/title_line.gdshader")
+			_line.material = lm
+			_line.draw.connect(_draw_line)
+			_vp.add_child(_line)
 		_vp.add_child(_paint)
 		_stamps = [_stamp(TitleRun.STAR, TitleRun.DOT * 0.5), _stamp(TitleRun.HERE, (TitleRun.DOT + 1.0) * 0.5)]
 	_soft = [_soft_dot(k), _soft_stamp(_stamps[0], k), _soft_stamp(_stamps[1], k)]
+	if _line != null:
+		_line_w = 1.0 if TitleRun.line() == 1 else float(k)
+		(_line.material as ShaderMaterial).set_shader_parameter("width", _line_w)
+		(_line.material as ShaderMaterial).set_shader_parameter("gam", line_gam)
 	_vp.size = GameShell.BASE * k
 	_back.size = Vector2(_vp.size)
 	if on:
@@ -122,7 +146,7 @@ func _build_stars(gs: GameShell) -> void:
 		md.material = m
 		md.mesh = own.mesh
 		_vp.add_child(md)
-		_vp.move_child(md, _paint.get_index())
+		_vp.move_child(md, (_line if _line != null else _paint).get_index())
 		_glide_stars.append(md)
 	RenderingServer.frame_pre_draw.connect(_mirror)
 
@@ -162,7 +186,7 @@ func _draw_marks() -> void:
 	var o: Vector2 = q.at
 	var k := float(_k)
 	var hard := TitleRun.fix() == 1
-	for d: Vector4 in m.dots:
+	for d: Vector4 in ([] if _line != null else m.dots):
 		var c := TitleRun.LINE
 		c.a *= pow(d.z, TitleRun.LIGHT) * float(q.a)
 		var at := (o + Vector2(d.x, d.y)) * k
@@ -181,6 +205,70 @@ func _draw_marks() -> void:
 			else:
 				_paint.draw_texture_rect(_soft[i + 1], Rect2(at - Vector2(k * 5.0 + 1.0, k * 5.0 + 1.0),
 					Vector2(k, k) * 10.0 + Vector2(2, 2)), false, fade)
+
+## The line (`-- titleline=1|2`): each piece of each line one strip `_line_w` wide, padded a pixel all
+## round, its corners carrying how far each is from the piece's nearer end and from its middle, so
+## `title_line` lights each pixel by how much the line covers it. One call for every line.
+func _draw_line() -> void:
+	if _now.is_empty():
+		return
+	var m: Dictionary = _now.m
+	var o: Vector2 = _now.at
+	var k := float(_k)
+	var c := TitleRun.LINE
+	c.a *= float(_now.a)
+	var tri := {"pts": PackedVector2Array(), "uvs": PackedVector2Array(), "idx": PackedInt32Array()}
+	var sys: PackedVector2Array = m.at
+	for sp: PackedVector2Array in m.lines:
+		var p0 := sp[0]
+		var p1 := sp[1]
+		var d := (p1 - p0).normalized()
+		# (an end at a system, not at a cut, stops further short)
+		if _at_system(p0, sys):
+			p0 += d * LINE_CLEAR
+		if _at_system(p1, sys):
+			p1 -= d * LINE_CLEAR
+		if (p1 - p0).dot(d) > 0.0:
+			_strip((o + p0) * k, (o + p1) * k, _line_w, tri)
+	var idx: PackedInt32Array = tri.idx
+	if not idx.is_empty():
+		var cols := PackedColorArray()
+		cols.resize((tri.pts as PackedVector2Array).size())
+		cols.fill(c)
+		RenderingServer.canvas_item_add_triangle_array(_line.get_canvas_item(), idx, tri.pts, cols, tri.uvs)
+
+## One piece from a to b (screen px), `w` wide, into `tri`'s triangles: across it, a pixel past each
+## side; along it, past each end a pixel, the end's own pixel, then the middle (none under 2 px). Each
+## corner carries how far it is from the nearer end and from the middle (`title_line`'s UV).
+static func _strip(a: Vector2, b: Vector2, w: float, tri: Dictionary) -> void:
+	var ln := a.distance_to(b)
+	if ln <= 0.0:
+		return
+	var pts: PackedVector2Array = tri.pts
+	var uvs: PackedVector2Array = tri.uvs
+	var idx: PackedInt32Array = tri.idx
+	var u := (b - a) / ln
+	var n := Vector2(-u.y, u.x)
+	var hw := w * 0.5 + 1.0
+	var cuts := PackedFloat32Array([-1.0, ln * 0.5, ln + 1.0]) if ln < 2.0 \
+		else PackedFloat32Array([-1.0, 1.0, ln - 1.0, ln + 1.0])
+	var first := pts.size()
+	for s in cuts:
+		for t in [-hw, hw]:
+			pts.append(a + u * s + n * t)
+			uvs.append(Vector2(minf(s, ln - s), t))
+	for i in cuts.size() - 1:
+		var v := first + i * 2
+		idx.append_array(PackedInt32Array([v, v + 1, v + 3, v, v + 3, v + 2]))
+	tri.pts = pts
+	tri.uvs = uvs
+	tri.idx = idx
+
+static func _at_system(p: Vector2, sys: PackedVector2Array) -> bool:
+	for q in sys:
+		if p.distance_squared_to(q) <= (TitleRun.GAP + 0.01) * (TitleRun.GAP + 0.01):
+			return true
+	return false
 
 ## A dot of `r` blocks round the middle of 5x5 blocks, each block lit by how much of it the dot covers
 ## (its edge eased over a block, as the marks' canvas draws a circle).

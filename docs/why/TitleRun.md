@@ -328,6 +328,59 @@ in takes 1 and 4; in take 5 99% of moves are under 0.8 px.)
   time is noise. Only while the title shows a run.
 ```
 
+## Round eight
+
+```text
+JON (Dec 16, picking take 5): "Yes, and have it be a solid line instead";
+"Movement looks good, but make it a line like a constellation." Behind
+`-- titleline=1|2`, with take 5 (or 4); take 5 itself is the Before.
+
+THE LINE (`TitleGlide._draw_line`, `title_line.gdshader`): each piece of each
+line a strip in the glide's canvas, over the sky's stars and under the marks,
+one call for all. Each corner carries how far it is from the piece's nearer end
+and from its middle, so each screen pixel is lit by how much the line covers it,
+along and across: it moves as the dots did, a fraction of a pixel at a time.
+The dots' colour and light (`TitleRun.LINE`). It stops `LINE_CLEAR` (1.5 px)
+further from a system than the dots did, so the stars stand clear; an end at a
+cut (the wordmark, the menu) does not. 1 is a screen pixel wide, 2 a game pixel
+(2 screen px at 2x).
+
+THE CRAWL. The canvas blends in sRGB, so a line between two pixels, each half
+lit, shows less light than one on a pixel: unlifted, a 1 px line's light swings
+by half as it moves (52 to 65% over the sky under it, sRGB 13 to 26; a 2 px
+line's 22 to 27%), and on a slant that swing ropes along it and crawls. A
+part-lit pixel's light is raised to 1 / 1.8 (`LINE_GAM`, `gam`), which holds
+the swing within 3 to 8% (1 px) and 1 to 4% (2 px) over sky from 13 to 45 (the
+sky under the line: half 26, nine in ten under 43).
+
+Measured off the frames as the dots were (first 120 frames), middle / long: each
+piece over 40 px read a screen column at a time (a row if steep), clear of its
+ends, the systems and bright sky; off how far its middle sits from where it
+truly is, jerk how its place moves differently from its true place frame to
+frame, ripple how its light varies along it in one frame, pulse how its light
+varies frame to frame:
+                     off           jerk            ripple          pulse
+  1 px, unlifted   0.02 / 0.02  0.002 / 0.004   12.8 / 24.4%    2.0 / 4.1%
+  1 px (built)     0.06 / 0.07  0.004 / 0.008    5.9 / 14.7%    1.4 / 2.9%
+  2 px, unlifted   0.02 / 0.01  0.003 / 0.006    5.4 / 11.1%    0.7 / 1.7%
+  2 px (built)     0.06 / 0.06  0.006 / 0.010    3.4 /  8.4%    0.6 / 1.5%
+(unlifted: trials over the same first 120 frames; a lift of 3 measured no
+better than 1.8. The ripple left is mostly the sky under the line: the long
+run's lines cross gas, which takes the same line's light differently.)
+With no switch the title is still 0 px from round seven's (so from ec00217d),
+and take 5 too, on all 240 frames of both runs.
+WHICH: 2, a game pixel. It is the size of every other pixel on the screen
+(the art is drawn in 2 px pixels at 2x; a 1 px line is the only thing finer),
+it weighs what the dots did, and its light holds about twice as steady (ripple
+3.4 / 8.4% against 5.9 / 14.7%, pulse half). 1 is the finer chart line, but at
+1080p a hairline that dims over gas.
+  COST, long run, 600 frames, two passes each, COST_LOCK held: the glide's
+  canvas 0.102 / 0.109 ms of GPU a frame with take 5's dots, 0.108 / 0.108 with
+  the 1 px line, 0.104 / 0.104 with 2 px; wall 3.4 to 4.3 ms a frame in all
+  three (noise: the machine was busier than round seven's). One draw for every
+  line.
+```
+
 ## Cost
 
 ```text
@@ -376,7 +429,10 @@ is the per-process scratch file, `TestRun.scratch`):
       window the harness sizes to 1920x1080, `views` saving the game's own
       frame beside each, and `cost` times that canvas too. `skydiag=N` sets
       the sky's tuning switch (`ChartSky.diag`: 16 no sparkles, 32 no plane
-      stars), to tell which of the sky's stars hop.
+      stars), to tell which of the sky's stars hop. `titleline=1|2` films the
+      line; `linegam=G` lifts its part-lit pixels by another G
+      (`TitleGlide.line_gam`); `dump` writes each piece's line (`ids`) and the
+      ship's mark (`here`) too.
       Films and stills step in two frames at true speed first, so the dots know
       their speed (a dot with none is drawn soft).
 
