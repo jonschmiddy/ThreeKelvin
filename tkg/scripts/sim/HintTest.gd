@@ -218,9 +218,7 @@ func _danger(n: MapGen.MapNode) -> void:
 	Run.fuel = 3
 	Sig.resources_changed.emit()
 	var sc := await _local(n)
-	await Harness.frames(_tree, 4)
-	var ch := Hints.ship_choices(sc)
-	var t := ch.tag_named("FuelLow") if ch != null else null
+	var t := await _fuel_tag(sc)
 	_ok("the tank under a third: ENGINES: FUEL LOW, a danger tag (%s)" % (t.verb if t != null else "none"),
 		t != null and t.danger and t.verb.contains("FUEL LOW"))
 	_ok("its second line names a dock or says none (%s)" % (t.cost if t != null else ""),
@@ -236,7 +234,7 @@ func _danger(n: MapGen.MapNode) -> void:
 	var h: ShipChoices.Tag = null
 	for i in 90:
 		await _tree.process_frame
-		ch = Hints.ship_choices(sc)
+		var ch := Hints.ship_choices(sc)
 		h = ch.tag_named("HullLow") if ch != null else null
 		if h != null:
 			break
@@ -819,9 +817,7 @@ func _off(n: MapGen.MapNode) -> void:
 	Run.fuel = 3
 	Sig.resources_changed.emit()
 	sc = await _local(n)
-	await Harness.frames(_tree, 4)
-	ch = Hints.ship_choices(sc)
-	_ok("TUTORIAL OFF: the danger tag still shows", ch != null and ch.tag_named("FuelLow") != null)
+	_ok("TUTORIAL OFF: the danger tag still shows", (await _fuel_tag(sc)) != null)
 	Run.fuel = Run.fuel_cap()
 	Sig.resources_changed.emit()
 	var fs := await _start_fight()
@@ -852,6 +848,18 @@ func _row() -> StringName:
 			break
 		await _stall(0.1)
 	return Hints.candidate()
+
+
+## The ship's FUEL LOW tag, waited for as the hull's is (up to 90 frames): ONE's LOCAL can take more than
+## the 4 frames this once allowed to dress the ship (the gate's hinttest, Dec 17).
+func _fuel_tag(sc: SectorScreen) -> ShipChoices.Tag:
+	for i in 90:
+		await _tree.process_frame
+		var ch := Hints.ship_choices(sc)
+		var t := ch.tag_named("FuelLow") if ch != null else null
+		if t != null:
+			return t
+	return null
 
 
 func _stall(s: float) -> void:
