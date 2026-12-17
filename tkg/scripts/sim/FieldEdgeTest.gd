@@ -60,12 +60,17 @@ func _run() -> void:
 		else:
 			Router.show_starchart()
 		ZoomLadder.hold_off = false
+		var seen := {}
 		for i in 600:
 			await _tree.process_frame
+			if which == "SECTOR":
+				_arrival(seen)
 			if _settled() and i > 90:
 				break
 		await Harness.frames(_tree, 30)
 		await RenderingServer.frame_post_draw
+		if which == "SECTOR":
+			_arrival_checks(seen)
 		_check(which)
 		if which == "SECTOR" and _cloud:
 			_cloud_past()
@@ -78,6 +83,49 @@ func _run() -> void:
 	await _drift_layers()
 	h.verdict("fieldedgetest")
 	_tree.quit(h.code())
+
+
+## The field's light picture (`FieldZoom.repaint_of`, as `NavField._take_lights` finds it), or null.
+func _field_rp() -> ColorRect:
+	var f: Variant = Router.field
+	if f == null or not is_instance_valid(f):
+		return null
+	var p: Variant = f.get("_painted")
+	var deep: Variant = (p as LocalSky).deep_mat if p is LocalSky and is_instance_valid(p) else f.get("_deep_mat")
+	return FieldZoom.repaint_of(deep)
+
+
+## LOCAL -> the map, a frame at a time: the field's light where the map's first frame drew it, and
+## frames the map's cloud showed before its field was baked. Why: docs/why/FieldEdgeTest.md#arrival
+func _arrival(seen: Dictionary) -> void:
+	var m := Router.current as SystemMapScreen
+	if m == null or m.view == null:
+		return
+	seen["frames"] = int(seen.get("frames", 0)) + 1
+	# (read at a frame's start: the map's first drawn frame is read on its second)
+	var rp := _field_rp()
+	if seen.frames == 2 and rp != null and rp.visible:
+		seen["core0"] = (rp.material as ShaderMaterial).get_shader_parameter("core_at")
+	var nm: Variant = m.view.get("_neb_mat")
+	if nm == null or (nm as ShaderMaterial).get_shader_parameter("t0") != null:
+		return
+	# (the cloud's rect, wherever its style hangs it: PAINTED's and ONE's in their paint pass)
+	for c: Node in (m.view as Node).find_children("*", "ColorRect", true, false):
+		if (c as ColorRect).material == nm and (c as ColorRect).is_visible_in_tree():
+			seen["early"] = int(seen.get("early", 0)) + 1
+
+
+func _arrival_checks(seen: Dictionary) -> void:
+	var rp := _field_rp()
+	if rp != null and rp.visible:
+		var now: Variant = (rp.material as ShaderMaterial).get_shader_parameter("core_at")
+		var c0: Variant = seen.get("core0")
+		var off := (c0 as Vector2).distance_to(now as Vector2) if c0 is Vector2 and now is Vector2 else INF
+		_ok("LOCAL -> map: the field is lit as the map lights it from the map's first frame -- its light's core %s then, %s at rest (%.1f px off; %d frames read)" % [c0, now, off, int(seen.get("frames", 0))],
+			off <= 2.0)
+	if _cloud:
+		_ok("LOCAL -> map in a cloud: the map's cloud never shown before its field is baked (%d frames of %d)" % [int(seen.get("early", 0)), int(seen.get("frames", 0))],
+			int(seen.get("early", 0)) == 0)
 
 
 ## LOCAL's stars are the field's: measured as the share matched within 10 levels in open sky.

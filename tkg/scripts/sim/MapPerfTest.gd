@@ -81,12 +81,24 @@ func _seed(sd: int) -> void:
 			_dust(view, key, low)
 		DisplaySettings.graphics_low = false
 		await view.show_system(n)
+		_cloud_waits(view, key)
 		view.window = Rect2(0, 0, 960, 540)
 		await _lines(view, key)
 		_belts(view, key)
 		_line(view, key)
 	view.queue_free()
 	await get_tree().process_frame
+
+
+## The map's cloud stays hidden until its field is baked (G1, Dec 14: unbaked, its field read white and
+## the map washed white as you arrived). Headless never bakes it, so a cloud here is always hidden.
+func _cloud_waits(view, key: String) -> void:
+	if view._neb_mat == null:
+		return
+	var rect: ColorRect = view._neb_rect
+	var unbaked: bool = (view._neb_mat as ShaderMaterial).get_shader_parameter("t0") == null
+	_ok("%s: the cloud is hidden while its field is not baked (field baked %s, cloud shown %s)" % [key, not unbaked, rect != null and rect.visible],
+		rect != null and unbaked and not rect.visible)
 
 
 ## Dust sheets against the old build: far sheets in depth order, then near ones in HIGH.

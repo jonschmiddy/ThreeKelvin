@@ -57,7 +57,7 @@ func _run() -> void:
 	for st in styles:
 		# in memory only, as a harness's `style=` is: nothing is saved
 		DisplaySettings._harness_style = true
-		DisplaySettings.render_style = DisplaySettings.valid_style(st)
+		DisplaySettings.render_style = DisplaySettings.ONE if st == String(DisplaySettings.ONE) else DisplaySettings.valid_style(st)
 		for c in cases:
 			await _case(StringName(st), int(c[0]), int(c[1]))
 	ChartRadiant.drama_on = true

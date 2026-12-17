@@ -64,6 +64,21 @@ The sun keeps its own disc and glow. On the map the sky keeps SIMPLIFIED's small
 The map's stars are the field's (`NavField`), a field-only LOCAL sky drawn ONE. The chart's galaxy
 keeps PAINTED's star sprites, a dot or a plus at most.
 
+SIMPLIFIED's own suns are not all clean: `SunView` rolls a look for each, and its glare (ordinary suns),
+blinding and flicker (blue suns) looks draw eight diffraction spikes and faint wheeling rays out of the
+disc (seed 4242's system 1, a twin). ONE keeps them, softer (`#softer-spikes`).
+
+## Softer spikes
+
+The sweep (Dec 14) set those spikes and rays to 0 in ONE. Jon undid it ("Maybe we keep the diffraction
+spikes less? And maybe intermittent? IDK."), and three takes went behind a test switch: 1 softer, 2 a
+glint (today's spikes gone most of the time, flaring up once in each 7 s), 3 soft rays only (no hard
+spikes, the wheeling rays two and a half times as bright). Jon picked 1 (Dec 16), so it is ONE's spikes
+with no switch, and the other two are gone. On the suns that roll spikes (glare, blinding, flicker),
+LOCAL's and the map's only, never the panel's portraits (`OneStyle.spikes_of`): the four long arms only,
+no diagonals, half as long and half as bright, no rays; always on (`OneStyle.spikes_now`, from
+`SunView.step`).
+
 ## Light
 
 Jon, Dec 14, on round 1 ("This is honestly perfect") picked four light ideas for round 2, built three
@@ -119,6 +134,13 @@ each edge PAINTED's checker, so the bands are crescents along the sunward limb, 
 RADIANT light it. PAINTED's palette and its bands' colours are kept. The map's small worlds keep
 their cap (it reads as a highlight there), and the Exchange window's world is baked on the CPU
 (`SpaceBackdrop`), so neither changes; nor does PAINTED.
+
+## The core
+
+The core's black hole (`CoreLegacy`) stands where a sun would, so ONE turns its `painted` off at LOCAL
+and on the map with the suns', and it draws a soft, blurred edge there, while the chart draws PAINTED's
+banded hole. The sweep (Dec 14) gave it PAINTED's drawing at LOCAL and on the map too; Jon saw both and
+kept the soft one (Dec 14: "Keep the Before"), so only the chart's hole is PAINTED's.
 
 ## Band edge
 
@@ -237,3 +259,49 @@ nothing new is in the palette. The colours, the kinds, the shapes and the spread
 
 Not picked: 1, a smooth glow of the outermost colour round the solid body, and 3, the body see-through from
 the heart out (0.38 at the rim) with a faint haze past it.
+
+## Core map
+
+The core's map (Jon, Dec 14, on the sweep's F4: "IDK what is even going on here?"). With the soft hole
+back (`#the-core`) the map round it is still RADIANT's cloud as ONE lights every map's: lit from the
+system's sun toward the galaxy's core. At the core that light has nowhere to come from, so the gas is a
+dark brown sheet, lit only by a far point off the frame, with one hard white smear where the wash's edge
+crosses the bright gas. A candidate went behind a test run's switch: the gas lit orange by the hole's disc
+from the hole itself, with RADIANT's soft haze and floor of before Nov 7 so the far gas was not black. Jon
+could not see a difference (Dec 16: "Yeah I couldn't see it"), so it and its switch are gone and the
+core's map is as the sweep left it.
+
+## A giant on the map
+
+A red giant's map in a clear sky (the sweep's F6, seed 4242 system 9): the field's far clouds round the sun
+were lit in coarse lavender-blue plates. The field's far clouds (`field_deep`) take the system's sun as
+their light (`_sun_of` on the field's `deep_mat`, set by `dress_local`), reaching 14 of its drawn radii; a
+giant is drawn so big that the reach covers most of the frame, and `field_deep` lifts and half-tints the
+dim navy gas toward the light, so the red sun's light came out lavender on the blue gas, in blocks the
+size of the field's own. In ONE on a red giant's map the field's far clouds are not lit by the sun
+(`cut_map` turns `os_on` off): they stay the field's dim navy, as at every other far cloud on the map. The
+giant's own glow and the map's cloud, where there is one, are as before.
+
+## A pulsar on the map
+
+The pulsar's map (the sweep's F5, seed 4242 system 198, a neutron star in a cloud): a flat grey wedge lay
+over the beam's shell. It was the map's glow's key-light rays (`radiant_glow`'s `rays`, read along the
+line from each pixel to the star): a pulsar's beam is a bright line through the star, so every pixel off
+the beam's middle read the beam on its way in and took its light, a soft fan with a flat edge where the
+rays' reach ends (`ray_len`). Turning the sun's light on the gas off left it; turning the rays off took
+it away. In ONE the pulsar's map has no rays; its halos, beam and cloud are as before. RADIANT shares
+the look and was not changed.
+
+## Bright cloud
+
+An emission cloud round LOCAL (the sweep's F9, `sky=emission seed=1`): by its sun the cloud washed to
+white, its teal and magenta gone. Three passes stack there: the one light (`sky_repaint`, RADIANT's),
+whose lit side is the gas times up to 1.75 and paled toward grey by up to a third; the sun on the gas
+(`one_light`, `sunlit` and `sunglow`); and the glow (`RadiantGlow`, its bright pass from 0.5). Each pushed
+the bright gas further and each clipped every channel at 1, so a bright teal became white. Taking any one
+pass away left the white; taking all three away left the teal and the sun. In ONE, in an emission cloud
+round LOCAL only (`_bright_cloud`): the one light's lit side is not paled and, with the sun's added
+light, keeps its colour (`keep_col` in both passes: past 0.62, or the picture's own brightest where that
+is brighter, the brightest channel rolls off toward 1 and the other two are scaled with it, so the hue and
+saturation hold), and the glow takes only the cloud's brightest gas (`BRIGHT_THR`, 0.85). The sun and its
+own glow are as before. Other clouds, the field, the map and RADIANT do not change.

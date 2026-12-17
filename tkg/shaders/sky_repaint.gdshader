@@ -21,6 +21,9 @@ uniform vec2 mid = vec2(240.0, 135.0);
 // ONE (`OneStyle.dress_local`): the paint's dark dither (the galaxy band's edge) read as one flat tone,
 // not as stars. Why: docs/why/OneStyle.md#band-edge
 uniform bool one_band = false;
+// ONE, an emission cloud round LOCAL (`OneStyle._bright_cloud`): the lit side keeps its colour, rolled
+// off short of white, not paled and clipped. Why: docs/why/OneStyle.md#bright-cloud
+uniform bool keep_col = false;
 
 vec3 T(ivec2 p) {
 	ivec2 s = textureSize(sky, 0);
@@ -130,7 +133,12 @@ vec3 one_light(ivec2 ip, vec3 c, float w) {
 	lv4 = mix(lv4, 1.0, w * 0.5);
 	vec3 o = void_c + (c - void_c) * lv4;
 	// (the shade a little cooler, the lit side a little paler)
-	o = s < 1.5 ? mix(o, o * vec3(0.85, 0.9, 1.25), 0.5) : mix(o, vec3(L(o)) * vec3(1.05, 1.03, 1.0), 0.18 * (s - 1.0));
+	o = s < 1.5 ? mix(o, o * vec3(0.85, 0.9, 1.25), 0.5) : mix(o, vec3(L(o)) * vec3(1.05, 1.03, 1.0), keep_col ? 0.0 : 0.18 * (s - 1.0));
+	if (keep_col) {
+		float m = max(o.r, max(o.g, o.b));
+		float k = max(0.62, max(c.r, max(c.g, c.b)));
+		o = m > k ? o * ((k + (1.0 - k) * (1.0 - exp(-(m - k) / max(1.0 - k, 1e-3)))) / m) : o;
+	}
 	return clamp(o, 0.0, 1.0);
 }
 

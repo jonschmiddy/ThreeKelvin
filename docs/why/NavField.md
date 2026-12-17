@@ -442,3 +442,17 @@ that timer's noise (it jumps to 3 or 4 ms some frames with nothing changed).
 The line is 0.5 ms. A galaxy is read in full only at its own lit pixels, and
 on the chart those skip the gas's read.
 ```
+
+## First light
+
+The field's one light (`_take_lights`, RADIANT and ONE) is pointed by `_light_want`. On LOCAL it wants
+nothing, so on the first hop to a system's map the field still had the light pass's own default
+(`sky_repaint`'s `core_at`) for the map's first frames: the map's opening framing is set only once its
+sky is baked (`SystemMapScreen.show_system` waits on `SystemView.show_system`), and `_light_want` waited
+for it (`flight`). About four frames in it was set, and the field's clouds relit in one frame (the sweep's
+F3, Dec 14: 54k pixels at once in ONE; RADIANT the same). Now, before the framing is set, the star is taken
+where that framing puts a lone star, the map's middle (`_ladder_origin` at no pan), so the field is lit as
+the map lights it from its first frame; the true place is eased to once it is set (the same point for a
+lone star). A new system's light is never eased from the last system's: `_lights` starts afresh on a new
+node. PAINTED and SIMPLIFIED show no one light, so they do not change. FieldEdgeTest holds it
+(`#arrival` there).

@@ -16,6 +16,8 @@ const SUN_CUT := 1.8
 const LIGHT_SH := preload("res://shaders/one_light.gdshader")
 ## how far the sun's light reaches into its gas (`one_sun`'s `os_reach`), in its drawn radii
 const REACH_R := 14.0
+## the glow's threshold in an emission cloud round LOCAL (LocalSky's is 0.5). Why: docs/why/OneStyle.md#bright-cloud
+const BRIGHT_THR := 0.85
 
 
 static func on() -> bool:
@@ -107,6 +109,7 @@ static func dress_map(v) -> void:
 	for sn: Variant in [v.star, v.star2]:
 		if sn != null:
 			deep(sn, "painted", false)
+			spikes_of(sn)
 	for w: Node in v._views.values():
 		deep(w, "radiant", true)
 	var look: Dictionary = v.GLOW_LOOK.merged(v.GLOW_GIANT, true) if v.layout.star == SystemLayout.StarKind.RED else v.GLOW_LOOK
@@ -114,6 +117,27 @@ static func dress_map(v) -> void:
 	RadiantGlow.glow_mat(v._glow).set_shader_parameter("light", Vector2(v.CX, v.CY) / Vector2(960, 540))
 	if v.layout.star == SystemLayout.StarKind.CORE:
 		RadiantGlow.glow_mat(v._glow).set_shader_parameter("rays", v.GLOW_CORE_RAYS)
+	elif v.layout.star == SystemLayout.StarKind.PULSAR:
+		# (no rays at a pulsar: its beam fed them a flat grey wedge. Why: docs/why/OneStyle.md#a-pulsar-on-the-map)
+		RadiantGlow.glow_mat(v._glow).set_shader_parameter("rays", 0.0)
+
+
+## A sun in the sky (LOCAL's, the map's) keeps softer spikes (Jon's pick, Dec 16); the panel's portraits
+## keep SIMPLIFIED's. Why: docs/why/OneStyle.md#softer-spikes
+static func spikes_of(sn: Variant) -> void:
+	if sn is SunViewS:
+		sn.soft_spikes = on()
+
+
+## A spiked sun's spikes this moment (`SunView.step`, after its own `arms`): the four long arms only, half
+## as long and half as bright, and no rays.
+static func spikes_now(m: ShaderMaterial, p: Dictionary, arms: PackedVector4Array) -> void:
+	for j in range(4, 8):
+		arms[j] = Vector4(1e4, 0.0, 1.0, 0.0)  # (an arm pointed off the box draws nothing)
+	m.set_shader_parameter("arms", arms)
+	m.set_shader_parameter("spikes", float(p.spikes) * 0.5)
+	m.set_shader_parameter("spike_c", (p.spike_c as Vector3) * 0.5)
+	m.set_shader_parameter("rays", 0.0)
 
 
 ## The map's glow cut round its suns each frame (the sun at `o`, canvas px), its sun's light on its
@@ -136,6 +160,9 @@ static func cut_map(v, o: Vector2) -> void:
 	var fs: Variant = Router.field.get("_painted") if Router.field != null and is_instance_valid(Router.field) else null
 	if fs is LocalSky and is_instance_valid(fs):
 		_sun_mats(FieldZoom.repaint_of((fs as LocalSky).deep_mat), "os_r", r)
+		# (a red giant's light kept off the far clouds. Why: docs/why/OneStyle.md#a-giant-on-the-map)
+		if v.layout.star == SystemLayout.StarKind.RED and (fs as LocalSky).deep_mat != null:
+			(fs as LocalSky).deep_mat.set_shader_parameter("os_on", false)
 	if v._glow == null or not (v.star is SunViewS):
 		return
 	var k: float = v.star_k() * SUN_CUT
@@ -157,11 +184,24 @@ static func dress_local(sky, rp: ColorRect) -> void:
 	var m := light_after(rp, sky._tint, own_cloud, not sky.field_only, false)
 	if m != null:
 		rp.set_meta(&"one", m)
+	if own_cloud and int(sky._neb_mat.get_shader_parameter("kind")) == NebulaField.Kind.EMISSION:
+		_bright_cloud(rp, m, sky._glow)
 	var dm: ShaderMaterial = sky.deep_mat
 	if not own_cloud and dm != null:
 		_sun_of(dm, sky._tint)
 		rp.set_meta(&"one_deep", dm)
 	rp.set_meta(&"one_field", bool(sky.field_only))
+
+
+## An emission cloud round LOCAL keeps its colours by its sun (the sweep's F9): the one light's lit side
+## and its sun's added light rolled off short of white, and only the cloud's brightest gas in the glow.
+## Why: docs/why/OneStyle.md#bright-cloud
+static func _bright_cloud(rp: ColorRect, m: ShaderMaterial, glow: Variant) -> void:
+	(rp.material as ShaderMaterial).set_shader_parameter("keep_col", true)
+	if m != null:
+		m.set_shader_parameter("keep_col", true)
+	if glow is SubViewport:
+		((glow as SubViewport).get_node("Bright") as ColorRect).material.set_shader_parameter("thr", BRIGHT_THR)
 
 
 ## The light pass (`one_light`) just after `after`, reading the picture drawn so far: null when it
