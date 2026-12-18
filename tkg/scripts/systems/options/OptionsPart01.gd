@@ -47,9 +47,9 @@ static func entries() -> Array[Dictionary]:
 			max_danger = 4,
 			max_development = MapGen.Development.OUTPOST,
 			choices = [
-				{label = "Cut the seam", effect = func() -> Dictionary:
+				{label = "Cut the seam", malfunction = &"jammed", effect = func() -> Dictionary:
 					Run.add_credits(OptionTable.purse(38))
-					return {text = "It takes most of a day and one cutting head.", material = &"mining"}},
+					return {text = "It takes most of a day, and a cutting head jams in its feed.", material = &"mining"}},
 				{label = "Cut under the overhang",
 					check = {attr = &"hull", need = 4},
 					met = func() -> Dictionary:

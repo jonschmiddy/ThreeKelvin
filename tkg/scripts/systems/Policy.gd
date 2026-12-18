@@ -746,9 +746,10 @@ func _choose_line(opt: Dictionary) -> int:
 
 ## Reward class from §5: a `module` option pays one rolled at the system's own danger.
 func _resolve_line(n: MapGen.MapNode, line: Dictionary, src: StringName = &"") -> Dictionary:
-	var res: Dictionary = {}
+	var res: Variant = {}
+	var band := SkillCheck.Band.MET
 	if line.has("check"):
-		var band := SkillCheck.roll(line.check)
+		band = SkillCheck.roll(line.check)
 		var cb: Callable = SkillCheck.pick_outcome(line, band)
 		if cb.is_valid():
 			res = cb.call()
@@ -756,6 +757,8 @@ func _resolve_line(n: MapGen.MapNode, line: Dictionary, src: StringName = &"") -
 		var cb2: Callable = line.effect
 		if cb2.is_valid():
 			res = cb2.call()
+	# (a choice's malfunction, as `OptionResolve.take` lodges it)
+	OptionTable.lodge(line, band)
 	if typeof(res) != TYPE_DICTIONARY:
 		return {}
 	OptionTable.pay(res, n, src)

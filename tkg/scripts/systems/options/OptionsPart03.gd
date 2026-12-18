@@ -132,8 +132,8 @@ static func entries() -> Array[Dictionary]:
 			weight = 12,
 			max_danger = 6,
 			choices = [
-				{label = "Take the parcel", effect = func() -> Dictionary:
-					return {text = "You spoof the digit, and the drone unloads a module and a crate.", module = true, material = &"event"}},
+				{label = "Take the parcel", malfunction = &"ghost", effect = func() -> Dictionary:
+					return {text = "You spoof the digit and get a module and a crate, but the false code stays in your transponder.", module = true, material = &"event"}},
 				{label = "Correct its registry",
 					check = {attr = &"sensors", need = 4},
 					met = func() -> Dictionary:
@@ -159,8 +159,8 @@ static func entries() -> Array[Dictionary]:
 			weight = 12,
 			max_danger = 6,
 			choices = [
-				{label = "Salvage the racks", effect = func() -> Dictionary:
-					return {text = "The grapple pulls a module and one more piece from a dead bay.", module = true, material = &"wreck"}},
+				{label = "Salvage the racks", malfunction = &"seized", effect = func() -> Dictionary:
+					return {text = "The grapple pulls a module and one more piece from a dead bay, then its arm seizes.", module = true, material = &"wreck"}},
 				{label = "Siphon the tanks", effect = func() -> Dictionary:
 					Run.fuel += 2
 					return {text = "The coupling still works, and the fuel pumps across."}},
@@ -325,9 +325,9 @@ static func entries() -> Array[Dictionary]:
 			group = &"",
 			weight = 14,
 			choices = [
-				{label = "Strip it", effect = func() -> Dictionary:
-					return {text = "The grapple cuts a module out through the breach.", module = true}},
-				{label = "Read the log first",
+				{label = "Strip it", malfunction = &"hairline", effect = func() -> Dictionary:
+					return {text = "The grapple cuts a module out through the breach and cracks your plating on the way out.", module = true}},
+				{label = "Read the log first", malfunction = &"deadcell",
 					check = {attr = &"sensors", need = 3},
 					met = func() -> Dictionary:
 						return {text = "The log shows which racks went in last, and you take a module and a crate.", module = true, material = &"wreck"},
@@ -337,7 +337,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "The recorder is melted, and the racks stay locked."},
 					botched = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(4), "Something in the dead hull was still charged.")
-						return {text = "A power cell that should be flat discharges into the bow."}},
+						return {text = "A power cell that should be flat discharges into the bow and kills one of yours."}},
 			],
 		},
 		{
@@ -428,8 +428,8 @@ static func entries() -> Array[Dictionary]:
 					botched = func() -> Dictionary:
 						Run.add_credits(-15)
 						return {text = "It flags you as the wrong owner, and the lock arcs down your flank."}},
-				{label = "Strip it anyway", effect = func() -> Dictionary:
-					return {text = "You cut out a module while the bay keeps pinging.", module = true}},
+				{label = "Strip it anyway", malfunction = &"ghost", effect = func() -> Dictionary:
+					return {text = "You cut out a module while the bay keeps pinging, and its ping sticks in your transponder.", module = true}},
 			],
 		},
 		{

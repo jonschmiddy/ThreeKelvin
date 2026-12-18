@@ -265,6 +265,12 @@ static func choice_note(n: MapGen.MapNode, c: Dictionary) -> Dictionary[StringNa
 	out[&"note"] = note
 	out[&"tone"] = tone
 	out[&"open"] = open
+	# THE PRICE IN RED (Jon, Dec 8, look B): a malfunction it lodges, named before the click; a check's only while it
+	# can still fail. Why: docs/why/OptionTable.md#malfunctions
+	var malf := StringName(c.get("malfunction", &"")) if OptionTable.can_lodge(c) else &""
+	out[&"malf"] = malf
+	out[&"price"] = "" if malf == &"" else ("IF IT FAILS: " if c.has("check") else "") \
+		+ EncounterText.malfunction_word(malf)
 	return out
 
 

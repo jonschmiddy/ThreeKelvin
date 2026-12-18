@@ -2,7 +2,7 @@ extends Node
 
 ## Graevor's and Pyrath's colours where the game shows them, for a decision sheet: a card of each,
 ## their adverts and sponsored posts on the board, drawn by the game's own code. Windowed, through
-## `render.sh`: `-- sheet=ManufacturerColourShot out=<png> [tips] [mfcolours=graevor:#mark:#field,pyrath:...]`.
+## `render.sh`: `-- sheet=ManufacturerColourShot out=<png> [tips [ids=a,b] [card=<malfunction>]] [mfcolours=graevor:#mark:#field,pyrath:...]`.
 ## Why: docs/why/Database.md#manufacturer-colour-options
 
 const POSTER := Vector2(104, 150)
@@ -96,10 +96,15 @@ func _piece(parent: Control, kind: String, k: int, mid: StringName, at: Vector2,
 	parent.add_child(p)
 
 
-## `tips`: a Graevor and a Pyrath part's hold tooltip (`ModuleIcon.tip_for`) in the tooltip's own panel.
+## `tips`: a Graevor and a Pyrath part's hold tooltip (`ModuleIcon.tip_for`) in the tooltip's own panel, in the game's theme;
+## `card=` adds a malfunction's event-choice hover (`ModuleIcon.card_tip`) under them.
 func _tips(bg: Control, out: String) -> void:
+	bg.theme = UITheme.build()
 	var y := 8.0
-	for id: StringName in [&"kh20", &"emberlance"]:
+	var ids: Array[StringName] = [&"kh20", &"emberlance"]
+	if Harness.arg("ids") != "":
+		ids.assign(Array(Harness.arg("ids").split(",")).map(func(x: String) -> StringName: return StringName(x)))
+	for id: StringName in ids:
 		var panel := PanelContainer.new()
 		panel.add_theme_stylebox_override("panel", bg.get_theme_stylebox("panel", "TooltipPanel"))
 		panel.add_child(ModuleIcon.tip_for(DB.modules[id] as ModuleData))
@@ -107,6 +112,10 @@ func _tips(bg: Control, out: String) -> void:
 		bg.add_child(panel)
 		await Harness.frames(get_tree(), 3)
 		y += panel.size.y + 10.0
+	if Harness.arg("card") != "":
+		var tip := ModuleIcon.card_tip(DB.malfunction(StringName(Harness.arg("card"))))
+		tip.position = Vector2(8, y)
+		bg.add_child(tip)
 	await Harness.frames(get_tree(), 6)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out)

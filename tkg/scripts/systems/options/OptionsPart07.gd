@@ -16,7 +16,7 @@ static func entries() -> Array[Dictionary]:
 			min_danger = 1,
 			max_danger = 2,
 			choices = [
-				{label = "Cut beside them",
+				{label = "Cut beside them", malfunction = &"tornliner",
 					check = {attr = &"maneuver", need = 4},
 					met = func() -> Dictionary:
 						return {text = "You slip through a gap too tight for them and strip a module and some loose salvage.", material = &"wreck", module = true},
@@ -27,7 +27,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "They drift in on both sides, and you back off with nothing."},
 					botched = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(4), "Hit a dead freighter at the wrong angle.")
-						return {text = "The gap is narrower than it looked, and the freighter tears into your bow."}},
+						return {text = "The gap is narrower than it looked, and the freighter tears through your bow liner."}},
 				{label = "Hold the wreck", fight = true, effect = func() -> Dictionary:
 					return {text = "You put the ship across the break, and both ships come at you.", fight = true}},
 				{label = "Back off", stay = true, effect = func() -> Dictionary:

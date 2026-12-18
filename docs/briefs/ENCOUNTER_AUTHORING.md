@@ -151,8 +151,12 @@ version where it fails to go wrong.
 
 ### The pile-on guard
 
-No BOTCHED band stacks two of **{hull damage, malfunction, combat entry}**. A
-fine plus a fight is fine; hull plus a fight is not.
+No BOTCHED band stacks hull damage and **combat entry**. A fine plus a fight is
+fine; hull plus a fight is not. A malfunction is the exception: it STACKS with
+the band's hull or heat, never replaces it (Jon, Dec 8: "some of the negatives
+losing hull or gaining heat... don't hurt quite as much as those things happening
+AND a player getting a malfunction"). Name it on the choice (`malfunction = &"id"`)
+so its tag shows the price before the click.
 
 ### Hard gates only for meters
 
