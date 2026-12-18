@@ -58,6 +58,7 @@ func _stall_rule(n: MapGen.MapNode) -> void:
 	var sc := await _local(n)
 	if not _ok("LOCAL is up and idle", sc != null and Hints.local_idle(sc)):
 		return
+	await _until_any([&"scan", &"plot"])
 	await _stall(0.3)
 	var id := Hints.candidate()
 	_ok("LOCAL at rest: the bridge's tag is the row (%s)" % id, id == &"scan" or id == &"plot")
@@ -168,6 +169,7 @@ func _one_at_a_time(n: MapGen.MapNode) -> void:
 	var wreck := Run.new_wreck(n, DB.enemies[&"cutter"])
 	wreck.items.append(CreditChit.of(40))
 	var sc := await _local(n)
+	await _until_row(&"wreck")
 	await _stall(6.3)
 	var sl := Hints.wreck_slot(sc)
 	_ok("a wreck with something in it and the bridge's tag: the wreck's row wins (%s)" % Hints.lit(),
@@ -325,6 +327,8 @@ func _loot(n: MapGen.MapNode) -> void:
 		await _shut_pile(sc)
 	_ok("the pile opened twice before it lit: retired (%d)" % Hints.unprompted(&"loot"), Hints.retired(&"loot"))
 	sc = await _local(n)
+	# The bridge's tag can come late on ONE's LOCAL, and the clock counts only once it is the row (gate, Dec 17).
+	await _until_any([&"scan", &"plot"])
 	await _stall(6.3)
 	_ok("retired: the next row down, the bridge's, lights instead (%s)" % Hints.lit(),
 		Hints.lit() == &"scan" or Hints.lit() == &"plot")
@@ -848,17 +852,21 @@ func _off(n: MapGen.MapNode) -> void:
 
 # ------------------------------------------------------------------ helpers
 
-## The hints' clock stepped `s` seconds, a frame each tenth.
-## The row once one is true (up to 3 s of steps), or &"".
 ## Polls at no time cost until `id` is the row (up to 90 frames): ONE's LOCAL can dress its tags late.
 func _until_row(id: StringName) -> void:
+	await _until_any([id])
+
+
+## As `_until_row`, for any of `ids`.
+func _until_any(ids: Array[StringName]) -> void:
 	for i in 90:
 		Hints.poll(0.0)
-		if Hints.candidate() == id:
+		if Hints.candidate() in ids:
 			return
 		await _tree.process_frame
 
 
+## The row once one is true (up to 3 s of steps), or &"".
 func _row() -> StringName:
 	for i in 30:
 		if Hints.candidate() != &"":
@@ -884,6 +892,7 @@ func _ship_tag(sc: SectorScreen, tag_name: String) -> ShipChoices.Tag:
 	return null
 
 
+## The hints' clock stepped `s` seconds, a frame each tenth.
 func _stall(s: float) -> void:
 	for i in int(roundf(s / 0.1)):
 		Hints.poll(0.1)
