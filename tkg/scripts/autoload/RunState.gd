@@ -1881,7 +1881,7 @@ func disable(reason: String) -> void:
 	towing = 0
 	death_reason = reason
 	SaveGame.clear()
-	log_line("Disabled. A partner can tow you to a station.", &"big")
+	log_line("A partner can tow your disabled ship to a station.", &"big")
 	Sig.ship_changed.emit()
 
 

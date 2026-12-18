@@ -297,6 +297,9 @@ rest of the game. The word is a `DEFS` key and the face's `"Smolder %d"`, and
 `keyword_terms` and the rich description match the two to each other, so all
 three changed together. Nothing stores the word: malfunctions are saved and
 sent by id (`Database.MALFUNCTIONS`), so old saves and co-op peers are unaffected.
+The same day the heat-scaled heal's word became Repair (ships are repaired; only
+Vitrene's living hulls heal): Cauterise's face reads "Repair %d, +1 per %d heat",
+so the `DEFS` key and `keyword_terms` say Repair too. Vitrene's plain "Heal %d" is no keyword.
 
 ## Rich description
 

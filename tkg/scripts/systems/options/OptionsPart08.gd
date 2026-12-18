@@ -125,7 +125,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "The frame groans twice, but she gets one line on and pays from what she has aboard."},
 					partial = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(8))
-						return {text = "The load shifts again, and you let go before the lighter takes you with it."},
+						return {text = "The load shifts again, and you let go before the cargo ship takes you with it."},
 					botched = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(4), "A swinging cargo load whipped a grapple line across the flank.")
 						return {text = "The load swings to the low end, and the grapple line whips back across your flank."}},
