@@ -3002,7 +3002,7 @@ class _Fabric extends Node2D:
 
 
 # ---------------------------------------------------------------- moons
-# Moons draw at full size over the picture, only for the world pointed at, selected or circled.
+# Moons draw at full size over the picture, only for the world pointed at or selected.
 # Why: docs/why/SystemView.md#moons
 class _Moons extends Node2D:
 	var view

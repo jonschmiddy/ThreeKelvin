@@ -637,11 +637,22 @@ func _stars_as_places(m: SystemMapScreen, n: MapGen.MapNode) -> void:
 	h._ok("star B's place on screen, from the star (%s)" % pr, pr.distance_to(want_r) < 0.01)
 	m.right_click(hb)
 	var held := false
+	# ON THE WAY IN, star B slides straight to the middle and never swings out (Jon, Dec 18)
+	var off0: Vector2 = ov.place_rel(B) + m.view.pan
+	var last_len := off0.length()
+	var grew := 0.0
+	var strayed := 0.0
 	for i in 3000:
 		await get_tree().process_frame
+		var off: Vector2 = ov.place_rel(B) + m.view.pan
+		grew = maxf(grew, off.length() - last_len)
+		strayed = maxf(strayed, absf(off.cross(off0.normalized())))
+		last_len = off.length()
 		if m._focus_body == B and m._glide.is_empty():
 			held = true
 			break
+	h._ok("on the way in star B only nears the middle (grew at most %.2f px a frame) on a straight line (%.2f px off it), from %.0f px out" % [grew, strayed, off0.length()],
+		grew < 0.5 and strayed < 2.0)
 	var look: Vector2 = m._look_at()
 	var mid := Vector2(L.star_pos(SystemLayout.STAR_B, m.view.t).x, L.star_pos(SystemLayout.STAR_B, m.view.t).y * m.view.TILT)
 	h._ok("a right-click on star B zooms onto it and holds it in the middle (%s, want %s)" % [look, mid], held and look.distance_to(mid) < 1.0)

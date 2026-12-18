@@ -1,0 +1,1 @@
+- **Changed** — the sector map no longer draws passing comets as scenery: any comet you see there is one you can catch.

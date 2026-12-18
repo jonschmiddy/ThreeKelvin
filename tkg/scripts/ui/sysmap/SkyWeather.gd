@@ -24,8 +24,9 @@ const TABLE := {
 		&"spark": [S, 1, 4.0, &"neb"], &"pearls": [SP, 1, 22.0, &"neb"], &"nearspark": [R, 0, 4.0, &"neb"]},
 	&"dark": {&"strike": [M, 3, 1.6, &"neb"], &"rays": [M, 2, 14.0, &"neb"],
 		&"dawn": [S, 1, 7.5, &"neb"], &"ember": [S, 1, 4.0, &"neb"], &"fan": [SP, 1, 26.0, &"neb"], &"nearstrike": [R, 0, 1.6, &"neb"]},
-	&"calm": {&"sungrazer": [M, 2, 14.0, &"node"], &"starmood": [M, 2, 30.0, &"star"], &"globule": [M, 2, 50.0, &"sky"],
-		&"microlens": [S, 1, 10.0, &"field"], &"comet": [SP, 1, 75.0, &"node"]},
+	# (no passing comet or sungrazer: a comet you see is one you can catch. Why: docs/why/SkyWeather.md#no-scenery-comets)
+	&"calm": {&"starmood": [M, 2, 30.0, &"star"], &"globule": [M, 2, 50.0, &"sky"],
+		&"microlens": [S, 1, 10.0, &"field"]},
 	&"pulsar": {&"wisps": [M, 3, 12.0, &"pulsar"], &"fog": [M, 3, 20.0, &"sky"], &"firehose": [M, 2, 12.0, &"pulsar"],
 		&"pulse": [S, 1, 3.0, &"pulsar"], &"microlens": [S, 1, 10.0, &"field"], &"magnetar": [SP, 1, 22.0, &"pulsar"]},
 	&"core": {&"hotspot": [M, 3, 14.0, &"core"], &"flareecho": [M, 2, 30.0, &"sky"], &"einstein": [M, 1, 6.8, &"nova"],

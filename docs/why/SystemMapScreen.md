@@ -263,6 +263,24 @@ own part (`open_view`; the wheel goes out the rest). A fixed control (a
 mouse button: the rebindable keys are keys), listed in Settings > CONTROLS.
 ```
 
+## Glide centred
+
+Above `func _step_glide() -> bool:`. Jon, Dec 18, of LOCATION and the right-click zoom: "It's not
+centered during the zoom in, it ends on the right place", and he wanted the star chart's behaviour.
+The glide used to ease the point looked at (in map pixels) from where it was to the target while
+the zoom grew geometrically. The target's offset on screen is that gap times the zoom, so with the
+zoom growing faster than the gap shrank, the target first swung out from the middle (at a 5x zoom,
+about 1.1 times as far out halfway through) and only came back at the end.
+
+The star chart's glide (`MapChart.glide_to`) eases its pan and zoom on one curve, and with both
+linear in that curve the target's offset on screen is `(1 - t)` times where it started: a straight
+line to the middle. The map now does that directly: `_glide_to` keeps the target's offset from the
+middle at the start (`d0`), and each step puts the target at `d0 * (1 - e)` from the middle at
+the zoom of that moment. The zoom keeps its own geometric ease and length (`GLIDE_S`), and the
+target is still read each step, so a world that moves during the glide is still followed.
+TwinSiteTest checks on the right-click onto star B that the offset never grows and stays on its
+line.
+
 ## GO in flight
 
 Above `func _on_map_input(e: InputEvent) -> void:`:
