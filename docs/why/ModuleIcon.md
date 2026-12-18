@@ -540,8 +540,9 @@ Dec 18, on that box: "Can we scale the box to the text lines? There is some
 empty space." In a `ReadoutRow` the box filled the row's height, which is the
 card's, so a short readout stood with a gap under its last line. `card_tip`'s
 box now shrinks to its lines (`SIZE_SHRINK_BEGIN`, top-aligned with the card).
-The Exchange's part box (`tip_for`) still fills the row: Jon saw the gap on the
-new box, so only the new box changed.
+Then, shown the Exchange's part box with the same gap: "Exchange box too": yes.
+`holo_readout` shrinks to its lines as well, which fits the part box wherever
+`tip_for` shows it: the Exchange, the refit view and the MODULES page.
 
 The refit view's MALFUNCTIONS line (Jon, Dec 18, "Refit view too": yes) showed
 the cards with no words. `cards_tip` is the same look for several cards: one box

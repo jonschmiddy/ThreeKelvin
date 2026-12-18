@@ -92,6 +92,8 @@ const READOUT_W := 256
 ## Why: docs/why/ModuleIcon.md#holo-readout
 static func holo_readout(module: ModuleData) -> PanelContainer:
 	var ro := Widgets.module_readout(module, READOUT_W)
+	# as tall as its lines, not its cards beside it (Jon, Dec 18: "Exchange box too")
+	ro.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_on_plate(ro)
 	var box := ro.get_child(0) as VBoxContainer
 	if box != null:

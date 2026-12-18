@@ -235,6 +235,9 @@ func _readout_words() -> void:
 		ok = ok and terms[i] == String(want[i][0]).to_upper() and means[i] == String(want[i][1])
 	_ok("it names each word its cards print, with what it does, once (%s)" % ", ".join(terms),
 		ok and terms.has("EMERGENCY REPAIR"))
+	# (Jon, Dec 18, the Exchange's part box: "Exchange box too")
+	_ok("its box is as tall as its lines, not its cards (%.0f, lines %.0f, row %.0f)" % [ro.size.y,
+		ro.get_combined_minimum_size().y, tip.size.y], ro.size.y <= ro.get_combined_minimum_size().y + 1.0)
 	var win := Rect2(0, 0, 960, 540)
 	_ok("and the whole readout still fits the window (%s)" % tip.get_combined_minimum_size(),
 		tip.get_combined_minimum_size().y <= win.size.y and tip.get_combined_minimum_size().x <= win.size.x)
