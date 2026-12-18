@@ -184,7 +184,7 @@ removal prices by severity.
 **Status, Oct 23.**
 
 - **Done, in 0.1.0-alpha.1, another way:** sixteen malfunctions
-  (`Database.MALFUNCTIONS`) built from three keywords, Corrode, Smoulder and
+  (`Database.MALFUNCTIONS`) built from three keywords, Corrode, Smolder and
   Fused, all charged at the end of your turn rather than on the draw
   (`docs/catalogue.md` §10). Enemies put them in your deck.
 - **Done:** a shipyard's FAULTS drone clears one, and you pick which card.

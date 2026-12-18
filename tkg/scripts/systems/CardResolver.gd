@@ -132,7 +132,7 @@ static func _defend(c: CardData, cb: Combat, spent: int) -> void:
 
 	if c.negate_next:
 		cb.negate_next = true
-		cb.log_line("Next attack on you will be negated.", &"good")
+		cb.log_line("The next attack on you is stopped.", &"good")
 
 
 static func _repair(c: CardData, cb: Combat) -> void:

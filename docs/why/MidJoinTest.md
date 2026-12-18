@@ -58,7 +58,7 @@ a dive of two (so every fight is built for two, `PartyScale`):
   - a JOIN on turn 2 is stunned: no hand, no energy, END TURN reads STUNNED
     and is greyed, HAIL and FLEE are shut ("You are stunned."), no card can
     be played, END TURN does nothing; the log says "Fighting alongside
-    VELA." then "Stunned. You act after the enemy's turn."; the host counts
+    VELA." then "You are stunned until the enemy's turn ends."; the host counts
     it as ended and waits only on VELA;
   - VELA's END TURN with the swing forced to it: it is shot, the turn moves,
     "Your turn.", the overheat check runs once for the turn sat out, and the

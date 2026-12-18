@@ -172,7 +172,7 @@ different numbers on them; three keywords and a number each is sixteen cards a
 player can read at a glance, which is how Brace, Salvo and Charge already work.
 
   CORRODE n   damage at the end of your turn while it is in your hand
-  SMOULDER n  heat, the same way
+  SMOLDER n  heat, the same way
   FUSED       not discarded at end of turn — it stays until you deal with it
 
 FUSED IS THE ONLY ONE THAT COMPOUNDS. The others charge you once and go with
@@ -181,7 +181,7 @@ whole time, which is what makes it worth spending a Discard on — and a
 Decommission if you would rather it did not come back at all.
 
 Eight of these are severities of the same two verbs, and that is deliberate:
-Corrode 1/2/3 and Smoulder 2/3/4 are a ladder you learn to read, not eight
+Corrode 1/2/3 and Smolder 2/3/4 are a ladder you learn to read, not eight
 separate rules to remember.
 ```
 

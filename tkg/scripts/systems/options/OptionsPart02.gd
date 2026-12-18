@@ -8,7 +8,7 @@ static func entries() -> Array[Dictionary]:
 		{
 			id = &"refinery_still_lit",
 			title = "Refinery, still lit",
-			body = "A crewless Heskard refinery has four years of output in its yard, and its stacks run hot enough to kill.",
+			body = "A Heskard refinery with no crew holds four years of stock near stacks hot enough to kill.",
 			tags = [&"contract"], site = &"barren",
 			group = &"refinery",
 			weight = 8,
@@ -73,7 +73,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"tug_work",
 			title = "Tug work",
 			subject = {layers = [{stage = &"single", pieces = [&"ship_pr_drum"], turn = -7.0, at = Vector2(-118.0, 40.0), lights = &"battery"}, {stage = &"field", pieces = [&"role:hauler", &"role:passenger", &"role:small", &"role:hauler", &"role:barge"], count = 5, near = 0, deep = 3, lift = 12.0, span = 216.0, height = 160.0, seed = 7, tumble = 0.0, at = Vector2(104.0, -36.0), lights = &"run"}]},
-			body = "A hauler forty times your mass blocks the dock queue with dead thrusters, and its pilot will pay for a push.",
+			body = "A hauler thirty times your mass has stalled in the dock queue, and its pilot will pay for a push.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 10,
@@ -101,14 +101,14 @@ static func entries() -> Array[Dictionary]:
 					Run.add_credits(OptionTable.purse(36))
 					return {text = "Her ship clears the queue on your fuel under its own power."}},
 				{label = "Wait in the queue", stay = true, effect = func() -> Dictionary:
-					return {text = "Eleven hours later, the hauler is still stuck at the head of the queue."}},
+					return {text = "Six hours later, the hauler is still stuck at the head of the queue."}},
 			],
 		},
 		{
 			id = &"silt",
 			subject = {layers = [{stage = &"fx", fx = &"dust", at = Vector2(30.0, 0.0), radii = Vector2(250.0, 124.0), tilt = 6.0, dens = 0.95}, {stage = &"single", pieces = [&"ship_lattice"], dark = 1.0, silhouette = 0.6, at = Vector2(60.0, -10.0)}, {stage = &"group", ships = [{piece = &"r4_scatter_torn_plate_1", size = 0.5, turn = 12.0, at = Vector2(-172.0, 40.0)}, {piece = &"r4_minedrift_cable_coil_1", size = 0.5, at = Vector2(-196.0, -6.0)}, {piece = &"r2_minedrift_broken_strut_1", size = 0.5, turn = -9.0, at = Vector2(-150.0, 84.0)}]}]},
 			title = "Silt",
-			body = "A dust shoal hides a ship-sized echo, and flying in blind risks hitting something harder than dust.",
+			body = "A dust shoal hides a ship-sized echo, and you risk a crash if you fly in blind.",
 			tags = [&"hazard"],
 			group = &"",
 			weight = 7,
@@ -147,10 +147,10 @@ static func entries() -> Array[Dictionary]:
 			choices = [
 				{label = "Buy her slot", cost_credits = 45, effect = func() -> Dictionary:
 					Run.add_credits(-45)
-					return {text = "You dock early and have a part fitted while the queue waits.", module = true}},
+					return {text = "You dock early and get a part while the rest wait.", module = true}},
 				{label = "Trade fuel for it", effect = func() -> Dictionary:
 					Run.drain_fuel(4)
-					return {text = "She leaves on your fuel, and the dock fits you a part in her slot.", module = true}},
+					return {text = "She leaves on your fuel, and you dock in her slot and get a part.", module = true}},
 				{label = "Wait your turn", stay = true, effect = func() -> Dictionary:
 					return {text = "The queue moves slowly, in order."}},
 			],
@@ -211,7 +211,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "You buy one crate you can inspect through the airlock glass.", material = &"event"},
 					botched = func() -> Dictionary:
 						Run.add_credits(-50)
-						return {text = "You read it the way you hoped and pay for a decontamination cycle."}},
+						return {text = "You misread the flag and pay to have the ship cleaned."}},
 				{label = "Wait it out", stay = true, effect = func() -> Dictionary:
 					return {text = "You hold off the exclusion line and wait."}},
 			],
@@ -220,7 +220,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"counterweight",
 			title = "Counterweight",
 			subject = {stage = &"single", pick = true, pieces = [&"t3_counterweight_1", &"t3_counterweight_2", &"t3_counterweight_4"], at = Vector2(20.0, -20.0)},
-			body = "A loose habitation ring heavier than your ship tumbles every ninety seconds, full of fittings a nearby yard will buy.",
+			body = "A loose ring heavier than your ship spins every ninety seconds and holds parts a yard will buy.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 7,
@@ -306,7 +306,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"nine_tonnes",
 			title = "Nine tonnes of nothing",
 			subject = {stage = &"single", pieces = [&"r2_container_freight_box_1"]},
-			body = "A trader pays above rate to ship a crate sized for forty tons but listed at nine, if it stays shut.",
+			body = "A trader pays extra to ship a crate built for sixty tons but listed at nine, if it stays shut.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 8,
@@ -338,7 +338,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"ice",
 			subject = {stage = &"single", pieces = [&"paint_moon_europa"], lumpy = 3.3, r = 34.0, dirt = 0.45, at = Vector2(110.0, -80.0)},
 			title = "Ice rock",
-			body = "An unclaimed ice rock holds volatiles and a little metal under a hard crust that can crack when you cut it.",
+			body = "An unclaimed ice rock holds gas and a little metal under a hard crust that can crack when you cut it.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 9,
@@ -373,14 +373,14 @@ static func entries() -> Array[Dictionary]:
 			site = &"star",
 			subject = {layers = [{stage = &"single", pieces = [&"paint_rock_a1"], r = 58.0, at = Vector2(-30.0, -12.0)}, {stage = &"single", pieces = [&"r2_drone_delivery_drone_2"], dark = 0.55, at = Vector2(122.0, 62.0)}]},
 			title = "Flare shelter",
-			body = "A flare hits in forty minutes, just enough time to reach a sheltering rock and strip the survey drone behind it.",
+			body = "A flare hits in fifty minutes, just enough time to reach a sheltering rock and strip the survey drone behind it.",
 			tags = [&"hazard"],
 			group = &"",
 			weight = 11,
 			min_danger = 3,
 			max_danger = 8,
 			# The same star, from the other side: one is a hold worth reaching
-			# through a flare, the other is forty minutes to get behind a rock.
+			# through a flare, the other is fifty minutes to get behind a rock.
 			needs_star = MapGen.Star.RED,
 			choices = [
 				{label = "Shelter and strip",
@@ -407,7 +407,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"deadfall",
 			title = "Deadfall",
 			subject = {layers = [{stage = &"strewn", far = true, pieces = [&"r6_gantry_snapped_truss_drifting_2_p3", &"r6_gantry_snapped_truss_drifting_2_p1", &"r6_gantry_snapped_truss_drifting_2_p4", &"r6_gantry_snapped_truss_drifting_2_p2"], turn = [12.0, -7.0, 17.0, -11.0], lift = [0.0, 10.0, -8.0, 6.0], gap = 16.0, at = Vector2(70.0, -78.0)}, {stage = &"strewn", pieces = [&"r6_gantry_snapped_truss_drifting_2_p1", &"r6_gantry_snapped_truss_drifting_2_p2", &"r6_gantry_snapped_truss_drifting_2_p3", &"r6_gantry_snapped_truss_drifting_2_p4"], turn = [-4.0, 9.0, -14.0, 20.0], lift = [8.0, -10.0, 16.0, -4.0], gap = 18.0, at = Vector2(0.0, 22.0)}]},
-			body = "Nine hundred meters of collapsed yard gantry still drops pieces, and its fitting bay lies under the middle.",
+			body = "A fallen gantry nine hundred meters long still drops pieces on the yard's fitting bay.",
 			tags = [&"salvage"], site = &"derelict",
 			group = &"",
 			weight = 8,
@@ -471,7 +471,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_calf",
 			title = "The calf",
 			subject = {layers = [{stage = &"single", pieces = [&"paint_rock_b4"], r = 80.0, at = Vector2(90.0, -30.0)}, {stage = &"single", pieces = [&"pool_calf_wound"], at = Vector2(-70.0, 40.0)}]},
-			body = "A leviathan calf calls for its pod two hours out, and a hunting crew behind you pays a bounty for tagging it.",
+			body = "Hunters behind you pay to tag a leviathan calf calling for its pod two hours out.",
 			tags = [&"signal"], site = &"contact",
 			group = &"herd",
 			weight = 8,
@@ -518,7 +518,7 @@ static func entries() -> Array[Dictionary]:
 					check = {attr = &"sensors", need = 7},
 					met = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(30))
-						return {text = "It reads eleven hundred units, so you sign the true figure."},
+						return {text = "It reads twelve hundred units, so you sign the true figure."},
 					clean = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(14))
 						return {text = "Fuel and ice explain the difference, so you sign and fly the leg."},

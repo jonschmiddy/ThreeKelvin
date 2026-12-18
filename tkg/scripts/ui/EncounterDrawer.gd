@@ -320,7 +320,7 @@ static func quiet_lines(n: MapGen.MapNode) -> Array:
 			if n.cleared:
 				return ["You've already taken fuel from this beam.",
 					TO_SECTOR]
-			return ["Each pass through the beam adds fuel, hull damage and heat.",
+			return ["You can take fuel from this beam once. It adds heat and damages your hull.",
 				"FLY THE BEAM"]
 		MapGen.NodeType.START:
 			return ["Head for the core at the center of the galaxy.", TO_SECTOR]

@@ -129,7 +129,7 @@ const BACKSTORY := {
 	&"graevor": "Graevor stamps parts to an old navy specification. The navy is gone, and its war ended two hundred years ago, but Graevor kept the jigs. It never designed a weapon of its own. The parts are not clever, and they still work.",
 	&"pyrath": "Pyrath is a guild of thermal engineers. They lost an argument about safety margins and left to prove they were right. Their hulls take more heat than their crews can. The company line is that heat is only waste if you fail to aim it.",
 	&"orvaken": "Orvaken is nine breaker yards that stopped competing and joined up. It does not prospect, explore or build from raw stock. It follows other people's wrecks and files the claim first. Its hulls are made from ships that once had names.",
-	&"rasken": "Rasken runs chop shops under a trademark. It registers no serials, honours no warranty, and has never been found at the address on its invoices. It sells speed and parts with no record. How legal that is depends on how closely your inspector looks.",
+	&"rasken": "Rasken runs chop shops under a trademark. It registers no serials, honors no warranty, and has never been found at the address on its invoices. It sells speed and parts with no record. How legal that is depends on how closely your inspector looks.",
 	&"elitaris": "Elitaris has built fewer than four hundred hulls in two centuries, each made to order and signed. It does not mass produce, discount, or replace what it sold you. It will always repair it, at a price.",
 	&"heskard": "Heskard's drone designers solved autonomy forty years ago and have not discussed it since. A Heskard ship is a hangar with an engine for the swarm to come back to. Pilots say the drones act before they are told. Heskard has never explained it.",
 	&"vitrene": "Vitrene is a clinical, corporate biotech firm. Its hulls are grown to a specification, then trimmed, and they heal and adapt. Every contract has a clause about feeding a hull something it was not rated for. No customer has seen what happens.",
@@ -434,7 +434,7 @@ func _seed_modules() -> void:
 	# Held by HoldTest `_pyrath_runs_hot` and `_pyrath_heat_not_waste`.
 	# Why: docs/why/Database.md#pyrath-line
 	_module(&"emberlance", "Ember Lance", &"pyrath", W, C0,
-		"The first gun every forge hand gets.",
+		"The first gun each forge worker gets.",
 		[{name = "Glowshot", energy = 1, heat = 2, damage = 4, heat_scale = 4},
 			{name = "Kindle", energy = 0, heat = 3, damage = 2, heat_scale = 3}])
 	# The multi-hit lane: heat scaling adds per hit.
@@ -491,7 +491,7 @@ func _seed_modules() -> void:
 				brace_from_heat = true}])
 	# The Pyrath answer to junk: burn the card and keep the warmth.
 	_module(&"crucible", "Smelting Crucible", &"pyrath", S, C3,
-		"A pot that melts spare parts for fuel.",
+		"A pot that melts spare parts for energy.",
 		[{name = "Melt Down", energy = 1, heat = 4, decommission = 2, energy_gain = 1},
 			{name = "Render", energy = 0, heat = 3, brace = 6, decommission = 1}])
 
@@ -520,7 +520,7 @@ func _seed_modules() -> void:
 			{name = "Temper", energy = 1, heat = 2, brace = 5, draw = 1}])
 	# The engine capstone: one enormous turn a fight.
 	_module(&"mirrorarray", "Solstice Mirror Array", &"pyrath", U, C4,
-		"Small reflectors, each one set by hand.",
+		"Small mirrors set one at a time.",
 		[{name = "Solstice", energy = 0, heat = 8, draw = 2, energy_gain = 3, self_decommission = true},
 			{name = "Backfire", energy = 2, heat = 3, damage_equals_heat = true, energy_gain = 1}])
 
@@ -546,7 +546,7 @@ func _seed_modules() -> void:
 		"Holds a small craft that blocks fire.",
 		[{name = "Wasp Screen", energy = 1, drone_brace = 3, copies = 2}])
 	_module(&"evoke", "Evoke Node", &"heskard", U, C2,
-		"Sends the whole swarm in at once.",
+		"Sends all attack drones in for one last shot.",
 		[{name = "Rouse", energy = 1, evoke = 7, copies = 1}])
 
 	# --- Elitaris: precision
@@ -555,7 +555,7 @@ func _seed_modules() -> void:
 		"The ateliers' cheapest gun.",
 		[{name = "Sidearm", energy = 1, damage = 7, copies = 2}])
 	_module(&"rail", "Aurelian Rail", &"elitaris", W, C2,
-		"A coil gun built and signed by hand.",
+		"A coil gun signed by its builder.",
 		[{name = "Precise Shot", energy = 1, heat = 1, damage = 9, draw = 1, copies = 2}])
 	_module(&"auspex", "Auspex Array", &"elitaris", U, C1,
 		"A fine sensor that reads far ahead.",
@@ -1942,20 +1942,20 @@ func _seed_routines() -> void:
 		# FRAME: what the hull takes and survives.
 		&"quiet_running": {name = "QUIET RUNNING", branch = &"frame", rank = 0,
 			pips = {&"stealth": 1}, raw = {},
-			text = "+1 stealth. Fewer ships see you coming."},
+			text = "+1 stealth cuts the risk of an ambush."},
 		&"patch_crew": {name = "PATCH CREW", branch = &"frame", rank = 1,
 			pips = {}, raw = {},
-			text = "Mend 3 hull after every fight you win."},
+			text = "Repair 3 hull after every fight you win or leviathan you spare."},
 		&"black_box": {name = "BLACK BOX", branch = &"frame", rank = 2,
 			pips = {}, raw = {},
-			text = "Once a run, a hit in a fight that would kill you leaves you at 1 hull."},
+			text = "Once a run, a fatal hit in combat leaves you at 1 hull."},
 		&"damage_control": {name = "DAMAGE CONTROL", branch = &"frame", rank = 3,
 			pips = {&"hull": 1}, raw = {},
 			text = "+7 max hull on any frame."},
 		# CORE: the reactor and heat, and how a fight opens.
 		&"spare_cells": {name = "SPARE CELLS", branch = &"core", rank = 0,
 			pips = {}, raw = {&"cells": 3},
-			text = "+3 reactor cells. Power to fit more, but no more energy."},
+			text = "+3 reactor cells let you fit more parts at the same energy."},
 		&"vent_timing": {name = "VENT TIMING", branch = &"core", rank = 1,
 			pips = {}, raw = {&"dissipation": 1},
 			text = "+1 heat dissipation."},
@@ -1964,17 +1964,17 @@ func _seed_routines() -> void:
 			text = "Drop 4 heat when a fight starts."},
 		&"warm_start": {name = "WARM START", branch = &"core", rank = 3,
 			pips = {}, raw = {},
-			text = "+1 energy on the first turn of a fight only."},
+			text = "+1 energy on the first turn of each fight."},
 		# DRIVE: engines, nav and fire control.
 		&"wide_sweep": {name = "WIDE SWEEP", branch = &"drive", rank = 0,
 			pips = {&"sensors": 1}, raw = {},
-			text = "+1 sensors. You see farther on the chart."},
+			text = "+1 sensors to see farther on the chart."},
 		&"fuel_trim": {name = "FUEL TRIM", branch = &"drive", rank = 1,
 			pips = {}, raw = {},
 			text = "Every jump costs 10% less fuel. Stacks with Deep Tanks."},
 		&"evasion_tables": {name = "EVASION TABLES", branch = &"drive", rank = 2,
 			pips = {&"maneuver": 1}, raw = {},
-			text = "+1 maneuver. More enemy shots miss."},
+			text = "+1 maneuver to dodge more enemy shots."},
 		&"first_look": {name = "FIRST LOOK", branch = &"drive", rank = 3,
 			pips = {}, raw = {},
 			text = "Draw 2 more cards on the first turn of a fight."},
@@ -2010,7 +2010,7 @@ func routines_in(branch: StringName) -> Array[StringName]:
 const RECIPES: Array[Dictionary] = [
 	{id = &"analysis", name = "RELIC ANALYSIS", kind = &"artifact", amount = 1, dev = 0,
 		credits = 40, mats = {&"relic": 1},
-		text = "Have the fragment read. It turns out to be a part."},
+		text = "Scan the fragment to get a part."},
 ]
 
 # ---------------------------------------------------------------------- enemies
@@ -2075,13 +2075,13 @@ func _seed_enemies() -> void:
 		{name = "Sweep", text = "Deal 4 × 3", damage = 4, hits = 3},
 	], [])
 	# Fauna use weighted random pools — animals are not predictable.
-	_enemy(&"whale", "Voidwhale Calf", "megafauna · pacifiable", 160, 0, 0, &"whale", [], [
+	_enemy(&"whale", "Voidwhale Calf", "leviathan calf · pacifiable", 160, 0, 0, &"whale", [], [
 		{name = "Drift Song", text = "Heals 4", heal = 4, weight = 30},
 		{name = "Tail Sweep", text = "Deal 7", damage = 7, weight = 40},
 		{name = "Spore Breath", text = "Deal 3, +1 Dross", damage = 3, dross = 1,
 			dross_id = &"slowburn", weight = 30},
 	], true)
-	_enemy(&"leviathan", "Void Leviathan", "megafauna · adult", 352, 4, 0, &"whale", [], [
+	_enemy(&"leviathan", "Void Leviathan", "leviathan · adult", 352, 4, 0, &"whale", [], [
 		{name = "Sounding", text = "Heals 8", heal = 8, weight = 20},
 		{name = "Breach", text = "Deal 15", damage = 15, weight = 45},
 		{name = "Spore Storm", text = "Deal 5, +2 Dross", damage = 5, dross = 2,

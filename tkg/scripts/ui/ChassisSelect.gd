@@ -14,9 +14,9 @@ const WEIGHTS := [HullData.Weight.LIGHT, HullData.Weight.MEDIUM, HullData.Weight
 ## Specification, not condition: a class grows hardpoints, and wear lives in `HullWear`.
 ## Why: docs/why/ChassisSelect.md#tier-blurbs
 const TIER_BLURB: Array[String] = [
-	"The base specification that every run starts on.",
+	"The standard hull for a new run.",
 	"An uprated frame with more hull and heat capacity, on the same hardpoints.",
-	"The line specification, with an extra weapon hardpoint.",
+	"This hull has one more weapon mount.",
 	"The top model, with an extra weapon and system mount and the reactor to run them.",
 ]
 

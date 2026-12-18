@@ -113,7 +113,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_grazing",
 			title = "The grazing",
 			subject = {layers = [{stage = &"around", base = &"paint_moon_ice", r = 70.0, loose = true, apart = 8, pieces = [&"r3_grazing_feeder_2"], count = 7, size = 0.5, rx = 112.0, ry = 62.0, tilt = 14.0, seed = 7}, {stage = &"field", pieces = [&"r5_grazing_shed_plate_1"], count = 3, near = 0, deep = 1, turns = 70.0, span = 430.0, height = 176.0, seed = 6, tumble = 6.0}]},
-			body = "A herd of forty feeds on an ice moon and sheds hide worth money, but it bolts if spooked.",
+			body = "A herd of twenty feeds on an ice moon and sheds hide worth money, but it bolts if spooked.",
 			tags = [&"hazard", &"salvage"], site = &"contact",
 			group = &"",
 			weight = 9,
@@ -145,7 +145,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_timekeeper",
 			subject = {layers = [{stage = &"fx", fx = &"beam", period = 4.0}, {stage = &"single", pieces = [&"ship_bigdish"], turn = 7.0, dark = 0.6, window = [169, 71], at = Vector2(40.0, -10.0)}]},
 			title = "The timekeeper",
-			body = "An old timekeeper will pay you to grapple his clock relay's antenna back onto the pulsar.",
+			body = "An old timekeeper will pay you to turn his clock antenna back to face the pulsar.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 9,
@@ -213,7 +213,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_last_turn",
 			subject = {layers = [{stage = &"single", pieces = [&"paint_rock_a1"], r = 50.0, at = Vector2(0.0, -5.0)}, {stage = &"fx", fx = &"marks", on = &"paint_rock_a1", marks = 4, off = Vector2(-4.0, -6.0)}, {stage = &"group", dark = 0.85, ships = [{piece = &"role:hauler", size = 0.25, at = Vector2(-122.0, -62.0)}, {piece = &"role:hauler", size = 0.25, at = Vector2(-146.0, 8.0)}, {piece = &"role:hauler", size = 0.25, at = Vector2(-108.0, 74.0)}, {piece = &"role:hauler", size = 0.25, flip = true, at = Vector2(122.0, -58.0)}, {piece = &"role:hauler", size = 0.25, flip = true, at = Vector2(148.0, 14.0)}, {piece = &"role:hauler", size = 0.25, flip = true, at = Vector2(112.0, 78.0)}]}]},
 			title = "The last turn",
-			body = "Forty haulers that ran dry short of home drift around a rock painted with fuel numbers, holds still full.",
+			body = "Fifty haulers ran short of fuel near home and drift with full holds by a rock marked with fuel counts.",
 			tags = [&"hazard", &"salvage"],
 			group = &"",
 			weight = 9,
@@ -223,7 +223,7 @@ static func entries() -> Array[Dictionary]:
 					check = {attr = &"sensors", need = 7},
 					met = func() -> Dictionary:
 						Run.fuel += 4
-						return {text = "One tank in forty is full, and you take one thing from that hauler's hold.", material = &"wreck"},
+						return {text = "One tank in fifty is full, and you take one thing from that hauler's hold.", material = &"wreck"},
 					clean = func() -> Dictionary:
 						Run.fuel += 2
 						Run.heat += 10
@@ -304,7 +304,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "Their power bus fails and arcs into your plating."}},
 				{label = "Trade fuel for film", effect = func() -> Dictionary:
 					Run.drain_fuel(2)
-					return {text = "They send three years of traffic on film and a case of rations.", material_id = &"survey_film", material = &"event"}},
+					return {text = "They send three years of traffic on film and a case of supplies.", material_id = &"survey_film", material = &"event"}},
 				{label = "Leave them", stay = true, effect = func() -> Dictionary:
 					return {text = "You give them your news over the channel."}},
 			],

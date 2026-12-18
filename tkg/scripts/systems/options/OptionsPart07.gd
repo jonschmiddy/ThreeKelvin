@@ -19,10 +19,10 @@ static func entries() -> Array[Dictionary]:
 				{label = "Cut beside them",
 					check = {attr = &"maneuver", need = 4},
 					met = func() -> Dictionary:
-						return {text = "You work too tight for them to follow and lift a drive module and a bay of plate.", material = &"wreck", module = true},
+						return {text = "You slip through a gap too tight for them and strip a module and some loose salvage.", material = &"wreck", module = true},
 					clean = func() -> Dictionary:
 						Run.heat += 5
-						return {text = "You run the cutter hot on the near racks and get one bay of plate.", material = &"wreck"},
+						return {text = "You run the cutter hot on the near side and get one piece of salvage.", material = &"wreck"},
 					partial = func() -> Dictionary:
 						return {text = "They drift in on both sides, and you back off with nothing."},
 					botched = func() -> Dictionary:
@@ -69,7 +69,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_far_side",
 			title = "The far side",
 			subject = {stage = &"group", ships = [{piece = &"role:passenger", dark = 0.55, lights = &"battery", at = Vector2(85.0, 20.0), z = 0}, {piece = &"ship_gunboat", fights = true, size = 0.5, dock = {to = 0}, at = Vector2(75.0, 0.0), z = 1}, {piece = &"role:small", fights = true, turn = 6.0, lights = &"run", at = Vector2(-118.0, 82.0), z = 2}, {piece = &"role:small", fights = true, far = true, turn = -5.0, lights = &"run", at = Vector2(-150.0, -68.0), z = -1}]},
-			body = "A scavenger crew strips a passenger hull with two small ships on guard, but nobody has touched its dark stern.",
+			body = "Two ships guard a crew stripping a passenger wreck, but the dark stern is still untouched.",
 			tags = [&"fight", &"salvage"], site = &"derelict",
 			group = &"",
 			weight = 10,
@@ -79,10 +79,10 @@ static func entries() -> Array[Dictionary]:
 				{label = "Work the stern dark",
 					check = {attr = &"stealth", need = 4},
 					met = func() -> Dictionary:
-						return {text = "You slip in under their floods and take a drive module and a bay of plate off the stern.", material = &"wreck", module = true},
+						return {text = "You slip under their lights and take a module and loose salvage from the stern.", material = &"wreck", module = true},
 					clean = func() -> Dictionary:
 						Run.heat += 8
-						return {text = "You get one bay of plate before your reactor gives you away, but nobody follows.", material = &"wreck"},
+						return {text = "You get some salvage before your reactor gives you away, but nobody follows.", material = &"wreck"},
 					partial = func() -> Dictionary:
 						return {text = "One of the small ships was watching the stern and comes straight at you.", fight = true},
 					botched = func() -> Dictionary:
@@ -90,7 +90,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "You come in at the wrong angle and hit the stern frame hard."}},
 				{label = "Cut for their crew", effect = func() -> Dictionary:
 					Run.heat += 10
-					return {text = "They let you run your cutter on their seam for a shift and pay one bay of plate.", material = &"wreck"}},
+					return {text = "You work their seam for a shift and take one load of salvage as pay.", material = &"wreck"}},
 				{label = "Leave the stern", stay = true, effect = func() -> Dictionary:
 					return {text = "Their two small ships stay between you and the hull until you are out of range."}},
 			],
@@ -99,7 +99,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_open_toll",
 			title = "The open toll",
 			subject = {stage = &"single", pieces = [&"r3_depot_fuel_depot_1"], tumble = 1.0},
-			body = "Two ships charge a toll at an automatic fuel platform that pumps free for any ship that reaches the intake.",
+			body = "Two ships charge a toll at a fuel platform that pumps for free if you reach the intake.",
 			tags = [&"fight", &"signal"],
 			group = &"",
 			weight = 10,
@@ -141,9 +141,9 @@ static func entries() -> Array[Dictionary]:
 				{label = "Run cold for a reading",
 					check = {attr = &"thermal", need = 5},
 					met = func() -> Dictionary:
-						return {text = "The reading clears you, and she gives you a fresh bearing on the real thief.", fight = true},
+						return {text = "The reading clears you, and the haulers point out the real thief, who turns on you.", fight = true},
 					clean = func() -> Dictionary:
-						return {text = "The reading clears you, and she says so on the open channel."},
+						return {text = "The reading clears you, and the haulers say so on the open channel."},
 					partial = func() -> Dictionary:
 						Run.drain_fuel(2)
 						return {text = "The radiators will not come down enough, so you take the long way out with two of them following."},
@@ -153,7 +153,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Escort them across", effect = func() -> Dictionary:
 					Run.drain_fuel(2)
 					Run.add_credits(OptionTable.purse(26))
-					return {text = "She will not clear you, but she pays you to fly escort where she can see you."}},
+					return {text = "They will not clear you, but they pay you to fly escort where they can see you."}},
 				{label = "Decline the stop", stay = true, effect = func() -> Dictionary:
 					return {text = "You fly through the middle of the three, and nobody follows."}},
 			],
@@ -162,7 +162,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_licensed_seam",
 			title = "The licensed seam",
 			subject = {stage = &"single", pieces = [&"paint_rock_b3"], r = 120.0},
-			body = "Three bigger ships from the outfit that has licensed this rock for nine years find you cutting its best nickel face.",
+			body = "Three bigger ships catch you cutting the best nickel on a rock their outfit has held for nine years.",
 			tags = [&"fight", &"contract"],
 			group = &"",
 			weight = 9,
@@ -193,7 +193,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_wreckers",
 			title = "The wreckers",
 			subject = {stage = &"single", pieces = [&"r4_lightmast_false_light_1"]},
-			body = "Wreckers lure ships to a rock with a false station light, and two of their ships wait behind it among stripped hulls.",
+			body = "Two wrecker ships wait among stripped hulls behind a rock with a false station light.",
 			tags = [&"fight", &"salvage"], site = &"belt",
 			group = &"",
 			weight = 10,
@@ -255,7 +255,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_long_crew",
 			title = "The long crew",
 			subject = {stage = &"single", pieces = [&"ship_ringdrive"], lights = &"battery", fights = true},
-			body = "An armed crew nineteen years out with no registry reads you a list of forty things it needs, fuel first.",
+			body = "An armed crew nineteen years out with no registry reads you a list of twelve things it needs, fuel first.",
 			tags = [&"fight"],
 			group = &"",
 			weight = 9,
@@ -319,7 +319,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"standing_orders",
 			title = "Standing orders",
 			subject = {stage = &"single", pieces = [&"r3_depot_fuel_depot_1"]},
-			body = "An old automatic guard fires on any ship inside its arc around a fuel depot's eleven full tanks.",
+			body = "An old gun guards eight full tanks at a fuel depot and fires at any ship in its arc.",
 			tags = [&"fight", &"hazard"],
 			group = &"",
 			weight = 8,
@@ -367,7 +367,7 @@ static func entries() -> Array[Dictionary]:
 					clean = func() -> Dictionary:
 						Run.fuel += 2
 						Run.heat += 14
-						return {text = "The two front ships start their drives, and you leave half full and hot."},
+						return {text = "The two front ships start their drives, and you leave hot with some fuel."},
 					partial = func() -> Dictionary:
 						Run.fuel += 1
 						return {text = "The line closes on the point while you are still coupled.", fight = true},

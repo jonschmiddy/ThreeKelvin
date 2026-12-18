@@ -34,7 +34,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "It comes free all at once, and a slab of crust goes into your intakes."}},
 				{label = "Scoop the dust", effect = func() -> Dictionary:
 					Run.heat += 9
-					return {text = "The hold fills with fine metal while the ship heats.", material = &"cosmic"}},
+					return {text = "You scoop what you can while the ship heats.", material = &"cosmic"}},
 				{label = "Go around", stay = true, effect = func() -> Dictionary:
 					return {text = "You go around the cloud."}},
 			],
@@ -43,7 +43,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_water_stop",
 			title = "The water stop",
 			subject = {stage = &"field", pieces = [&"r5_tank_pressure_tank_1", &"r4_tank_pressure_tank_2", &"r5_tank_pressure_tank_2", &"r5_tank_pressure_tank_1"], count = 4, near = 2, turns = 14.0, span = 400.0, height = 170.0, seed = 15, tumble = 2.0},
-			body = "Two people's water plant has no engine and is sinking toward the star, and they want a tow.",
+			body = "Two people's water plant is sinking toward the star on too little fuel, and they want a tow.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 9,
@@ -55,7 +55,7 @@ static func entries() -> Array[Dictionary]:
 					check = {attr = &"thrust", need = 4},
 					met = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(34))
-						return {text = "A forty-minute burn puts the plant back in its old orbit."},
+						return {text = "A twenty-minute burn puts the plant back in its old orbit."},
 					clean = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(20))
 						return {text = "The tow runs long but leaves them high enough for now."},
@@ -78,7 +78,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_lit_side",
 			title = "The lit side",
 			subject = {stage = &"single", pieces = [&"r5_split_derelict_1"]},
-			body = "A dead freighter's lit side is glazed with baked dust worth cutting in full light, and its cold side holds plain cargo.",
+			body = "A dead freighter holds plain cargo in the shade and baked dust worth cutting on its sunlit side.",
 			tags = [&"salvage"], site = &"derelict",
 			group = &"",
 			weight = 9,
@@ -111,7 +111,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"paying_for_shade",
 			title = "Paying for shade",
 			subject = {stage = &"single", pieces = [&"paint_rock_a1"], r = 96.0},
-			body = "A flare is ninety minutes out, and two ships charge for spots in the only shade, with old salvage behind them.",
+			body = "With a flare due in ninety minutes, two ships charge for the only shade near the wrecks.",
 			tags = [&"hazard"],
 			group = &"",
 			weight = 10,
@@ -121,7 +121,7 @@ static func entries() -> Array[Dictionary]:
 			choices = [
 				{label = "Pay for a spot", cost_credits = 45, effect = func() -> Dictionary:
 					Run.add_credits(-45)
-					return {text = "You sit out the flare, and no one minds you taking a piece of loose plate.", material = &"wreck"}},
+					return {text = "You sit out the flare and take some loose salvage with no trouble.", material = &"wreck"}},
 				{label = "Sneak into the shade",
 					check = {attr = &"stealth", need = 6},
 					met = func() -> Dictionary:
@@ -155,10 +155,10 @@ static func entries() -> Array[Dictionary]:
 				{label = "Pull the readings",
 					check = {attr = &"sensors", need = 7},
 					met = func() -> Dictionary:
-						return {text = "You pull all hundred years in one pass, and the grapple takes its instrument head.", module = true, material_id = &"survey_film"},
+						return {text = "Your dish reads a full hundred years in one pass, and the grapple takes a module.", module = true, material_id = &"survey_film"},
 					clean = func() -> Dictionary:
 						Run.heat += 10
-						return {text = "You get forty years of readings and a panel off the housing before it rolls away.", material_id = &"survey_film", material = &"wreck"},
+						return {text = "You get sixty years of readings and some salvage off the housing before it rolls away.", material_id = &"survey_film", material = &"wreck"},
 					partial = func() -> Dictionary:
 						Run.heat += 16
 						return {text = "It wants an access code no one has sent in a century, so you take a piece of housing.", material = &"wreck"},
@@ -210,7 +210,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"sixty_containers",
 			title = "Sixty containers",
 			subject = {stage = &"field", pieces = [&"r2_sixty_long_box_sun_bleached_1", &"r2_sixty_short_box_sun_bleached_1", &"r5_sixty_box_burst_open_1", &"r2_sixty_long_box_sun_bleached_2", &"r2_sixty_short_box_sun_bleached_2"], count = 7, near = 2, deep = 2, turns = 25.0, band = -8.0, lift = 30.0, span = 440.0, height = 220.0, seed = 6, tumble = 3.0},
-			body = "Sixty containers cook in the light with their labels burned off, and only some of the contents survived.",
+			body = "Light burned the labels off sixty crates and ruined some of the goods inside.",
 			tags = [&"salvage"], site = &"belt",
 			group = &"",
 			weight = 9,
@@ -221,7 +221,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Read them with the dish",
 					check = {attr = &"sensors", need = 6},
 					met = func() -> Dictionary:
-						return {text = "Two hours of scanning finds plate and a rack of parts the light never reached.", module = true, material = &"wreck"},
+						return {text = "Two hours of scanning finds a module and some salvage the light never reached.", module = true, material = &"wreck"},
 					clean = func() -> Dictionary:
 						Run.heat += 6
 						return {text = "A rough sort finds you one container the light could not hurt.", material = &"wreck"},
@@ -262,8 +262,8 @@ static func entries() -> Array[Dictionary]:
 						return {text = "Your lit side wears thinner, but she gets the dish mounted."},
 					partial = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(8))
-						Run.take_hull_damage(OptionTable.toll(3), "Held forty minutes in the light for a stranger's dish.")
-						return {text = "Your plating forces you out at forty minutes, and she finishes the job badly."},
+						Run.take_hull_damage(OptionTable.toll(3), "Held thirty minutes in the light for a stranger's dish.")
+						return {text = "Your plating forces you out at thirty minutes, and she finishes the job badly."},
 					botched = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(8))
 						Run.take_hull_damage(OptionTable.toll(5), "Shielded a stranger until the plating failed.")
@@ -293,7 +293,7 @@ static func entries() -> Array[Dictionary]:
 					check = {attr = &"thrust", need = 7},
 					met = func() -> Dictionary:
 						Run.fuel += 5
-						return {text = "You hold in the trail for eleven minutes while ice packs the open hold.", material = &"cosmic"},
+						return {text = "The hold stays open for eight minutes as you skim the ice trail.", material = &"cosmic"},
 					clean = func() -> Dictionary:
 						Run.fuel += 3
 						Run.heat += 10
@@ -319,7 +319,7 @@ static func entries() -> Array[Dictionary]:
 			site = &"star",
 			subject = {layers = [{stage = &"fx", fx = &"buoy", at = Vector2(-60.0, 0.0), tether = &"r2_container_freight_box_2"}, {stage = &"single", pieces = [&"r2_container_freight_box_2"], dark = 0.2, bake = 0.3, at = Vector2(40.0, 30.0)}]},
 			title = "The beacon job",
-			body = "A dead beacon pays whoever swaps its cooked board, and a crate of eleven spares hangs beside it.",
+			body = "A dead beacon pays whoever swaps its cooked board, and a crate of five spares hangs beside it.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 8,
@@ -339,7 +339,7 @@ static func entries() -> Array[Dictionary]:
 					partial = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(6))
 						Run.heat += 14
-						return {text = "The beacon comes up for forty seconds, and you get part of the fee."},
+						return {text = "The beacon comes up for ten seconds, and you get part of the fee."},
 					botched = func() -> Dictionary:
 						Run.heat += 22
 						Run.take_hull_damage(OptionTable.toll(4), "Worked a dead beacon in a blue hypergiant's light.")
@@ -356,7 +356,7 @@ static func entries() -> Array[Dictionary]:
 			site = &"star",
 			subject = {layers = [{stage = &"fx", fx = &"drift"}, {stage = &"group", anchor = &"star", d = 150.0, ships = [{piece = &"r4_scatter_cabin_section_1", at = Vector2(0.0, 0.0)}, {piece = &"r4_scatter_tank_half_1", at = Vector2(100.0, 0.0)}, {piece = &"r4_scatter_drive_nozzle_1", at = Vector2(185.0, 0.0)}]}]},
 			title = "The sorting",
-			body = "Starlight has pushed the light wreckage out to the cold side and left the heavy parts here, where working wears hull.",
+			body = "Starlight pushed the light wreckage to the cold side and wears down your hull near the heavy parts.",
 			tags = [&"hazard", &"salvage"],
 			group = &"",
 			weight = 8,
@@ -366,10 +366,10 @@ static func entries() -> Array[Dictionary]:
 				{label = "Work the heavy field",
 					check = {attr = &"hull", need = 8},
 					met = func() -> Dictionary:
-						return {text = "Your plating holds for half a day, and you take armor plate and a reactor housing.", module = true, material = &"wreck"},
+						return {text = "Your plating holds for half a day, and you take a module and some salvage.", module = true, material = &"wreck"},
 					clean = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(2), "The light wore through the hull in a heavy field.")
-						return {text = "You take a reactor housing and a keel bolt before your lit side wears thin.", module = true, material = &"wreck"},
+						return {text = "You take a module and some salvage before your lit side wears thin.", module = true, material = &"wreck"},
 					partial = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(3), "Stayed in a heavy field an hour too long.")
 						return {text = "You get one piece off a keel before your plating forces you out.", material = &"wreck"},
@@ -439,7 +439,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "You find them on the third sweep, and they come out two kilometers off your bow."},
 					clean = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(18))
-						return {text = "It takes eleven headings, and they come out far from where you said."},
+						return {text = "It takes seven headings, and they come out far from where you said."},
 					partial = func() -> Dictionary:
 						Run.drain_fuel(1)
 						Run.add_credits(OptionTable.purse(6))

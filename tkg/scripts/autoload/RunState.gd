@@ -1236,43 +1236,43 @@ func attributes() -> Array[Dictionary]:
 			# THE HULL THE PIPS ARE ROUNDED FROM, for a block that prints it
 			# beside them (`AttrBlock.setup`'s `amounts`; ruling 12 C).
 			amount = "%d hull" % hp,
-			text = "Used for ramming, boarding and holding together under stress.",
+			text = "Used for ramming, boarding and taking hits.",
 			# Says about 7 and does the sum on your hull, because the pips are rounded.
 			# Why: docs/why/RunState.md#hull-pip-wording
-			effect = "A pip is about %d hull. Your %d hull rounds to %d %s. This gauge reads CURRENT hull, so damage lowers it until you repair." % [
+			effect = "Each pip is about %d hull. Your %d hull gives you %d %s. Damage lowers this gauge until you repair." % [
 				int(round(HULL_REF / ATTR_MAX)), hp, attr_hull(),
 				"pip" if attr_hull() == 1 else "pips"]},
 		{key = &"reactor", label = ATTR_LABEL[&"reactor"], short = ATTR_SHORT[&"reactor"],
 			value = attr_reactor(), base = attr_reactor(true),
 			text = "Energy to spend in a fight, and hardware the ship can run.",
 			# The only gauge no event check reads. It pays in combat instead.
-			effect = "A pip is %d more cells of hardware. Energy rises every second pip." % CELLS_PER_LEVEL},
+			effect = "Each pip adds %d cells for parts. Every other pip adds energy." % CELLS_PER_LEVEL},
 		{key = &"thrust", label = ATTR_LABEL[&"thrust"], short = ATTR_SHORT[&"thrust"],
 			value = attr_thrust(), base = attr_thrust(true),
-			text = "Used for outrunning, breaking orbit and escaping a gravity well.",
+			text = "Used to outrun ships and break free of a world's pull.",
 			# The jump range is a FIXED distance now, so this is a plain
 			# percentage of a known number rather than of a local accident.
-			effect = "A pip is %d%% further travel on the starchart, to a maximum of %d%%, and costs no extra fuel."
+			effect = "Each pip adds %d%% to jump range, up to %d%%, at no extra fuel cost."
 				% [int(round(THRUST_REACH * 100.0)),
 					int(round((THRUST_REACH_MAX - 1.0) * 100.0))]},
 		{key = &"maneuver", label = ATTR_LABEL[&"maneuver"], short = ATTR_SHORT[&"maneuver"],
 			value = attr_maneuver(), base = attr_maneuver(true),
-			text = "Used for threading debris, evading a lock and breaking contact.",
+			text = "Used to dodge debris, shake a lock and get away.",
 			# Only the dodge half of a maneuver pip does anything, so the text quotes dodge alone.
 			effect = "A pip is about 4% of enemy attacks missing outright."},
 		{key = &"thermal", label = ATTR_LABEL[&"thermal"], short = ATTR_SHORT[&"thermal"],
 			value = attr_thermal(), base = attr_thermal(true),
 			text = "Used for sitting in heat, such as coronas and hot reactors.",
-			effect = "A pip is 1 more heat capacity, and 1 more heat off every vent card you play."},
+			effect = "Each pip adds 2 heat capacity, 2 heat off every vent card you play, or 1 of each."},
 		{key = &"sensors", label = ATTR_LABEL[&"sensors"], short = ATTR_SHORT[&"sensors"],
 			value = attr_sensors(), base = attr_sensors(true),
 			text = "Used for reading wrecks, finding lanes and spotting threats first.",
 			# Sight is the gate for jumping, so a sensors pip is priced against the starchart.
-			effect = "A pip is %d%% further sight on the starchart. You can only jump to systems you can see."
+			effect = "Each pip adds %d%% to sensor range. You must see a system to jump there."
 				% int(round(SENSE_REACH * 100.0))},
 		{key = &"stealth", label = ATTR_LABEL[&"stealth"], short = ATTR_SHORT[&"stealth"],
 			value = attr_stealth(), base = attr_stealth(true),
-			text = "Used for going dark, slipping past patrols and arriving unseen.",
+			text = "Used to go dark, slip past patrols and arrive unseen.",
 			effect = "A pip is %d%% fewer ambushes, to a maximum of %d%% at %d."
 				% [int(round(AMBUSH_RELIEF * 100.0)) / ATTR_MAX,
 					int(round(AMBUSH_RELIEF * 100.0)), ATTR_MAX]},
@@ -1416,7 +1416,7 @@ func take_hull_damage(amount: int, reason: String, combat: bool = false) -> void
 	if hp <= 0 and combat and not black_box_spent and has_routine(&"black_box"):
 		hp = 1
 		black_box_spent = true
-		log_line("BLACK BOX. The flight computer kept the ship together at 1 hull. It can only do that once.", &"big")
+		log_line("BLACK BOX saved you at 1 hull and won't work again this run.", &"big")
 	Sig.resources_changed.emit()
 	if hp <= 0:
 		hp = 0
@@ -2751,7 +2751,7 @@ func check_stranded() -> void:
 		return
 	# (a tow too dear is not adrift: unhitching leaves the jumps the tank can pay for)
 	if not has_legal_jump(false):
-		die("Adrift. The tank ran dry between stars.")
+		die("Adrift. The tank was too low for any jump out.")
 
 func jump_to(index: int) -> void:
 	var n: MapGen.MapNode = map[index]

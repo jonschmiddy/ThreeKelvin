@@ -9,7 +9,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"dropped_load",
 			title = "The dropped load",
 			subject = {stage = &"single", pieces = [&"r4_pod_cargo_pod_1"], tumble = 2.0},
-			body = "Two armed crews argue over a drifting cargo pod, and its transponder log can settle which one dropped it.",
+			body = "Two armed crews claim a drifting pod whose transponder log can show which ship dropped it.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 10,
@@ -40,7 +40,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"long_claim",
 			title = "The long claim",
 			subject = {stage = &"single", pieces = [&"paint_rock_a2"], r = 86.0},
-			body = "An unclaimed rock has a mineral seam, and the best of it runs under an overhang that looks ready to fall.",
+			body = "The best ore on this unclaimed rock lies under an overhang that could fall.",
 			tags = [&"contract"], site = &"contact",
 			group = &"",
 			weight = 9,
@@ -144,10 +144,10 @@ static func entries() -> Array[Dictionary]:
 				{label = "Go in hot",
 					check = {attr = &"thermal", need = 6},
 					met = func() -> Dictionary:
-						return {text = "Your vents hold, and you take a plate of star slag and a rack.", material_id = &"corona_amber", material = &"wreck"},
+						return {text = "Your vents hold, and you take a plate of star slag and some salvage.", material_id = &"corona_amber", material = &"wreck"},
 					clean = func() -> Dictionary:
 						Run.heat += 6
-						return {text = "You take one rack off the wreck before the heat drives you out.", material = &"wreck"},
+						return {text = "You take one piece off the wreck before the heat drives you out.", material = &"wreck"},
 					partial = func() -> Dictionary:
 						Run.heat += 12
 						return {text = "The heat climbs too fast, and you back off with nothing."},
@@ -163,7 +163,7 @@ static func entries() -> Array[Dictionary]:
 			site = &"star",
 			subject = {stage = &"fx", fx = &"wind"},
 			title = "The wind",
-			body = "A fast gas front from the blue hypergiant crosses here, carrying a ship side on but spinning one caught bow first.",
+			body = "A blue hypergiant's fast gas front carries you side on but spins you if it hits your bow.",
 			tags = [&"hazard"],
 			group = &"",
 			weight = 8,
@@ -197,7 +197,7 @@ static func entries() -> Array[Dictionary]:
 			site = &"star",
 			subject = {layers = [{stage = &"fx", fx = &"glare", reach = 340.0}, {stage = &"single", pieces = [&"ship_lrshuttle"], dark = 1.0, silhouette = 0.9, at = Vector2(60.0, -10.0)}]},
 			title = "The glare",
-			body = "A blue hypergiant whites out your dish, and its last clean sweep showed a ship-sized contact holding still.",
+			body = "A blue hypergiant has blinded your dish, but its last sweep found a ship-sized contact that held still.",
 			tags = [&"hazard"],
 			group = &"",
 			weight = 7,
@@ -235,7 +235,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Work it long",
 					check = {attr = &"hull", need = 6},
 					met = func() -> Dictionary:
-						return {text = "You stay four hours and take a module and a reactor housing.", module = true, material = &"wreck"},
+						return {text = "You stay four hours and take a module and some loose salvage.", module = true, material = &"wreck"},
 					clean = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(1), "Three hours beside a blue hypergiant wore through the plating.")
 						return {text = "You take one module in three hours.", module = true},
@@ -277,7 +277,7 @@ static func entries() -> Array[Dictionary]:
 					botched = func() -> Dictionary:
 						return {text = "A patrol sweeps the dock before you stow it, and she takes the parcel back."}},
 				{label = "Ask what it is", stay = true, effect = func() -> Dictionary:
-					return {text = "She tells you something, and you cannot tell if it is true."}},
+					return {text = "You can't tell if she's telling the truth about the parcel."}},
 				{label = "Decline", stay = true, effect = func() -> Dictionary:
 					return {text = "She asks the next ship along the dock."}},
 			],
@@ -288,7 +288,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"paid_in_full",
 			title = "Paid in full",
 			subject = {stage = &"structure", pick = true, pieces = [&"st_dock_face_1", &"st_dock_face_2", &"st_dock_face_3", &"st_dock_face_4"], add_lights = [{at = "collar", off = [-2, 0], r = 12, col = "#ffcf7a", kind = "breathe", period = 6.0, k = 1.8, cone = 90, cone_k = 0.8}]},
-			body = "An old pilot has waited eleven days at this dock for the parcel, and he asks whether she looked well.",
+			body = "An old pilot who waited eleven days for the parcel asks if she looked well.",
 			tags = [&"quest"],
 			group = &"",
 			placed = true,
@@ -315,7 +315,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"job_pickup",
 			title = "Contract pickup",
 			subject = {stage = &"single", pieces = [&"r4_pod_cargo_pod_1"], tumble = 2.0},
-			body = "The sealed cargo pod you signed to fetch is parked here, its beacon sending your contract's code.",
+			body = "The beacon on the sealed pod you signed to fetch sends your contract code.",
 			tags = [&"quest"],
 			group = &"",
 			placed = true,
@@ -363,7 +363,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Resolve it",
 					check = {attr = &"sensors", need = 4},
 					met = func() -> Dictionary:
-						return {text = "It is an old precursor beacon, and the grapple takes its housing.", material = &"wreck"},
+						return {text = "You find an old precursor beacon and strip it for salvage.", material = &"wreck"},
 					clean = func() -> Dictionary:
 						return {text = "The beacon's housing is fused on, so you take its readings on film.", material_id = &"survey_film"},
 					partial = func() -> Dictionary:
@@ -379,7 +379,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"customs_cordon",
 			title = "Customs cordon",
 			subject = {stage = &"group", ships = [{piece = &"role:hauler", dark = 0.7, at = Vector2(10.0, 50.0), z = 0}, {piece = &"ship_catamaran", fights = true, lights = &"patrol", at = Vector2(-5.0, -45.0), z = 1}, {piece = &"role:armed", fights = true, size = 0.5, dark = 0.6, at = Vector2(-168.0, -40.0), z = 1}, {piece = &"role:armed", fights = true, size = 0.5, dark = 0.6, at = Vector2(165.0, -48.0), z = 1}]},
-			body = "A customs patrol guards a seized hull with two escorts, and the hull's public manifest lists what is still aboard.",
+			body = "Customs guards a seized ship with two escorts, and its manifest lists what is still aboard.",
 			tags = [&"signal", &"fight"],
 			group = &"",
 			weight = 10,

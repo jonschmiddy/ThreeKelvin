@@ -721,8 +721,8 @@ func _auto_graphics_case() -> void:
 		return n is Label and n.name == &"GraphicsPicked") as Label
 	var hint_low := _plate(hint_panel, "LOW")
 	var hint_tip := hint_note.tooltip_text.replace("\n", " ") if hint_note != null else ""
-	_ok("  Settings says LOW was started on for the chip, to be checked: \"%s\"" % hint_tip,
-		DisplaySettings.low_by_hint() and hint_tip.contains("started on LOW") and hint_tip.contains("check")
+	_ok("  Settings says LOW was picked for the chip on the title screen: \"%s\"" % hint_tip,
+		DisplaySettings.low_by_hint() and hint_tip.contains("picked LOW for this graphics chip") and hint_tip.contains("title screen")
 		and not hint_tip.contains("timed this computer") and not hint_tip.contains("is slow")
 		and hint_low != null and hint_low.tooltip_text.replace("\n", " ").contains("started on LOW"))
 	hint_panel.queue_free()

@@ -79,6 +79,6 @@ static func _apply(n: MapGen.MapNode, r: Dictionary) -> String:
 				# A part that does not fit goes on the sector pile, never into nothing.
 				Run.sector_jetsam(n).items.append(m)
 				Sig.map_changed.emit()
-				return "The fragment reads out as %s. The hold is full, so it is on the floor." % m.name
-			return "The fragment reads out as %s. It is in the hold." % m.name
+				return "The hold is full, so %s is in SECTOR LOOT." % m.name
+			return "You stowed %s in the hold." % m.name
 	return ""

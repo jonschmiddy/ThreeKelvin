@@ -32,7 +32,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "The clamp holds at full thrust, and your collar tears out of the hull."}},
 				{label = "Cut the arm off", effect = func() -> Dictionary:
 					Run.heat += 8
-					return {text = "Four hours on the cutter frees the arm, and you keep it.", material = &"wreck"}},
+					return {text = "You spend four hours cutting the arm free and strip it for salvage.", material = &"wreck"}},
 				{label = "Wait for the yard crew", stay = true, effect = func() -> Dictionary:
 					return {text = "On the fourth day the yard crew swaps the motor for nothing."}},
 			],
@@ -41,7 +41,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_split_loop",
 			subject = {stage = &"single", pieces = [&"ship_orbitarms"], lights = &"run", at = Vector2(20.0, 0.0)},
 			title = "The split loop",
-			body = "A split in your coolant line is growing two hours out from the station, and a supply tender nearby sells loop sections.",
+			body = "A split in your coolant line is growing two hours from the station, and a tender nearby sells spare parts.",
 			tags = [&"hazard"],
 			group = &"",
 			weight = 11,
@@ -64,9 +64,9 @@ static func entries() -> Array[Dictionary]:
 						Run.heat += 10
 						Run.take_hull_damage(OptionTable.toll(3), "A coolant line burst at the pump.")
 						return {text = "The line bursts at the pump and takes the plating behind it."}},
-				{label = "Buy a section", cost_credits = 30, effect = func() -> Dictionary:
+				{label = "Buy a part", cost_credits = 30, effect = func() -> Dictionary:
 					Run.add_credits(-30)
-					return {text = "She sells you a whole section with the pump end, ready to fit.", module = true}},
+					return {text = "The tender's crew sells you a spare part.", module = true}},
 				{label = "Turn back and patch it", stay = true, effect = func() -> Dictionary:
 					return {text = "You fly back and spend a shift sleeving the line cold."}},
 			],
@@ -75,7 +75,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_scatter",
 			title = "The scatter",
 			subject = {stage = &"field", pieces = [&"r4_scatter_torn_plate_1", &"r4_scatter_cabin_section_1", &"r4_scatter_drive_nozzle_1", &"r5_scatter_spar_2", &"r4_scatter_tank_half_2", &"r4_scatter_torn_plate_2"], count = 6, near = 2, deep = 2, turns = 35.0, band = -14.0, span = 430.0, height = 200.0, seed = 9, tumble = 6.0},
-			body = "Plate from a six-day-old collision drifts through the approach, and the traffic office is calling an eleven-minute gap.",
+			body = "Plate from a six-day-old collision drifts through the approach, and the traffic office is calling a fifteen-minute gap.",
 			tags = [&"hazard", &"salvage"],
 			group = &"",
 			weight = 10,
@@ -86,7 +86,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Read it and cross",
 					check = {attr = &"sensors", need = 3},
 					met = func() -> Dictionary:
-						return {text = "You read the spread for a full pass, then cross and grapple a plate on the way.", material = &"wreck"},
+						return {text = "You watch for a full pass, then cross and grapple some loose salvage.", material = &"wreck"},
 					clean = func() -> Dictionary:
 						return {text = "You cross on the office's numbers, and nothing comes near you."},
 					partial = func() -> Dictionary:
@@ -97,7 +97,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "You cross on an old gap, and a turning plate goes into your bow."}},
 				{label = "Work the near edge", effect = func() -> Dictionary:
 					Run.drain_fuel(1)
-					return {text = "The grapple gets one hull plate from the slow pieces off the lane.", material = &"wreck"}},
+					return {text = "The grapple lifts one piece from the slow drift off the lane.", material = &"wreck"}},
 				{label = "Wait for the all-clear", stay = true, effect = func() -> Dictionary:
 					return {text = "You wait two days with the drives cold while a tug clears the lane."}},
 			],
@@ -106,7 +106,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_parted_line",
 			title = "The parted line",
 			subject = {stage = &"structure", pick = true, pieces = [&"st_dock_face_1", &"st_dock_face_2", &"st_dock_face_3", &"st_dock_face_4"], with = [{piece = &"ship_lightfreighter", scale = 0.5, turn = -62.0, tumble = 1.0, at = "lug0", off = Vector2(-8.0, 69.0)}], lines = [{from = "lug0", to = 0, to_at = [186, 30]}, {from = "lug1", to = 0, to_at = [184, 54]}], parted = {from = "lug2", len = 38.0, lean = -10.0}},
-			body = "A shifted load hangs a cargo lighter nose down off the station mast, and the pilot needs the low end held.",
+			body = "A shifted load hangs a cargo ship bow down off the station mast, and the pilot needs the low end held.",
 			tags = [&"hazard", &"contract"], site = &"world",
 			group = &"",
 			weight = 9,
@@ -119,7 +119,7 @@ static func entries() -> Array[Dictionary]:
 					check = {attr = &"hull", need = 4},
 					met = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(30))
-						return {text = "You hold forty tons for twenty minutes, and she pays you a tug's rate."},
+						return {text = "You hold eighty tons for twenty minutes, and she pays you a tug's rate."},
 					clean = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(20))
 						return {text = "The frame groans twice, but she gets one line on and pays from what she has aboard."},
@@ -133,7 +133,7 @@ static func entries() -> Array[Dictionary]:
 					Run.drain_fuel(1)
 					return {text = "She gets both lines on and signs over a case from the load.", material = &"event"}},
 				{label = "Call the station", stay = true, effect = func() -> Dictionary:
-					return {text = "The station says a tug is an hour out and already busy."}},
+					return {text = "The nearest tug is busy and an hour away."}},
 			],
 		},
 		{
@@ -172,19 +172,19 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_front",
 			subject = {stage = &"fx", fx = &"front"},
 			title = "The front",
-			body = "Debris from a blast far off your track hits in twenty minutes, and clean space is two days' burn to either side.",
+			body = "Blast debris hits in twenty minutes, and clear space is two days' flight to each side.",
 			tags = [&"hazard", &"salvage"],
 			group = &"",
 			weight = 9,
 			min_danger = 3,
 			max_danger = 4,
 			choices = [
-				{label = "Turn the heavy side to it",
+				{label = "Lead with the thick side",
 					check = {attr = &"hull", need = 4},
 					met = func() -> Dictionary:
-						return {text = "It passes as four minutes of gravel, and you grapple plate and a racked module from the drift behind it.", material = &"wreck", module = true},
+						return {text = "It passes as four minutes of gravel, and you grapple a module and some salvage from the drift.", material = &"wreck", module = true},
 					clean = func() -> Dictionary:
-						return {text = "The plating rings for four minutes, then you pick plate out of the drift behind it.", material = &"wreck"},
+						return {text = "The plating rings for four minutes, then you pick some salvage out of the drift.", material = &"wreck"},
 					partial = func() -> Dictionary:
 						Run.heat += 9
 						return {text = "It catches the radiators broadside, still hot from the blast."},
@@ -193,7 +193,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "A tumbling sheet of plate the size of a cargo door goes into your flank."}},
 				{label = "Hide behind a rock", effect = func() -> Dictionary:
 					Run.drain_fuel(2)
-					return {text = "You wait in a rock's lee and cut ice off its shaded side.", material = &"mining"}},
+					return {text = "You wait behind a rock and cut what you can from its shaded side.", material = &"mining"}},
 				{label = "Run ahead of it", stay = true, effect = func() -> Dictionary:
 					return {text = "It is only grit by the time it catches you six hours later."}},
 			],
@@ -215,7 +215,7 @@ static func entries() -> Array[Dictionary]:
 						Run.fuel += 2
 						return {text = "You cross with an hour to spare and work the leading edge for a day.", material = &"mining"},
 					clean = func() -> Dictionary:
-						return {text = "You cross late and take a load of ice from the slow edge.", material = &"mining"},
+						return {text = "You cross late and take a load from the slow edge of the stream.", material = &"mining"},
 					partial = func() -> Dictionary:
 						Run.drain_fuel(2)
 						return {text = "The fast pieces keep you correcting the whole burn, and the hold stays empty."},
@@ -233,7 +233,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_venting_hold",
 			title = "The venting hold",
 			subject = {stage = &"field", pieces = [&"r2_container_freight_box_1", &"r2_container_freight_box_2"], count = 6, near = 3, span = 360.0, height = 170.0, seed = 5, tumble = 3.0},
-			body = "A holed container ship spins on a jet of fuel vapor your radiators could light, with sealed containers on its high side.",
+			body = "A fuel jet spins a ship with sealed crates on its high side, and your radiators could light the gas.",
 			tags = [&"hazard", &"salvage"], site = &"derelict",
 			group = &"",
 			weight = 8,
@@ -264,7 +264,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"four_on_one_hull",
 			title = "Four on one hull",
 			subject = {stage = &"single", pieces = [&"role:family"], lights = &"run", drive = true},
-			body = "A family ship down to one drive asks you to carry its extra cargo so it can make its delivery window.",
+			body = "A family ship down to one drive needs you to haul part of its load to meet a deadline.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 11,
@@ -274,7 +274,7 @@ static func entries() -> Array[Dictionary]:
 					check = {attr = &"thrust", need = 4},
 					met = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(28))
-						return {text = "You fly the burn heavy with eleven containers, and they make their window."},
+						return {text = "You fly the burn heavy with ten containers, and they make their window."},
 					clean = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(16))
 						return {text = "You carry what your frame will hold, and nobody loses the window."},
@@ -296,7 +296,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"borrowed_radiators",
 			title = "Borrowed radiators",
 			subject = {stage = &"single", pieces = [&"role:hauler"], dark = 0.6, lights = &"battery"},
-			body = "Two crew with a split heat exchanger will pay to run their reactor loop through your radiators until it cools.",
+			body = "Two crew with a split heat exchanger will pay to cool their reactor through your radiators.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 10,
@@ -332,7 +332,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_spare_module",
 			title = "The spare module",
 			subject = {stage = &"single", pieces = [&"role:tender"], lights = &"run"},
-			body = "Three salvagers on an old tender want quick cash for a power module with its serial ground off.",
+			body = "Three salvagers on an old tender want quick cash for a ship part with its serial ground off.",
 			tags = [&"salvage"], site = &"contact",
 			group = &"",
 			weight = 9,
@@ -354,7 +354,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "It fails on its first start and takes a section of bus and plating with it."}},
 				{label = "Pay their price", cost_credits = 28, effect = func() -> Dictionary:
 					Run.add_credits(-28)
-					return {text = "Nobody asks questions, and it is racked inside the hour.", module = true}},
+					return {text = "You take the part within the hour with no questions asked.", module = true}},
 				{label = "Fly on without it", stay = true, effect = func() -> Dictionary:
 					return {text = "They drop the price twice on the channel as you go."}},
 			],
@@ -373,7 +373,7 @@ static func entries() -> Array[Dictionary]:
 					check = {attr = &"maneuver", need = 4},
 					met = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(28))
-						return {text = "She holds in your shadow for eleven hours, and the patrol logs one ship."},
+						return {text = "She holds in your shadow for five hours, and the patrol logs one ship."},
 					clean = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(16))
 						return {text = "She drifts out twice while nobody is looking, and you arrive late."},
@@ -396,7 +396,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_automatic_dock",
 			title = "The automatic dock",
 			subject = {stage = &"structure", pieces = [&"st_the_automatic_dock"]},
-			body = "An old docking arm on a rock still opens for twenty minutes every two hours, with a parts locker welded under it.",
+			body = "A dock arm with parts locked beneath it opens for twenty minutes every two hours.",
 			tags = [&"salvage"], site = &"belt",
 			group = &"",
 			weight = 10,
@@ -405,7 +405,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Fly into the arm",
 					check = {attr = &"maneuver", need = 4},
 					met = func() -> Dictionary:
-						return {text = "It takes you square, and you leave with a module and its shipping frame cut up for plate.", module = true, material = &"wreck"},
+						return {text = "The arm takes you square, and you leave with a module and some salvage from the locker.", module = true, material = &"wreck"},
 					clean = func() -> Dictionary:
 						return {text = "It takes you on the second try, with time for the module but not its frame.", module = true},
 					partial = func() -> Dictionary:
@@ -425,7 +425,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_dust_counter",
 			title = "The dust counter",
 			subject = {stage = &"single", pieces = [&"r4_dustcounter_dust_counter_2"], tumble = 3.0},
-			body = "A mining outfit's dust counter is still logging out here, and its log is about to wrap over forty years of numbers.",
+			body = "A mine's dust counter still runs and will soon write over seventy years of logs.",
 			tags = [&"signal"],
 			group = &"",
 			weight = 9,
@@ -434,7 +434,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Copy the log",
 					check = {attr = &"sensors", need = 4},
 					met = func() -> Dictionary:
-						return {text = "The dish copies every entry, and you clip the spares box off the frame.", material = &"event"},
+						return {text = "The oldest logs are still there, and you cut the spares box off the frame.", material = &"event"},
 					clean = func() -> Dictionary:
 						return {text = "The oldest entries are already written over, so you take the spares box and go.", material = &"event"},
 					partial = func() -> Dictionary:
@@ -454,7 +454,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_welded_plate",
 			title = "The welded plate",
 			subject = {stage = &"on_rock", planet = true, base = &"paint_rock_a1", r = 84.0, pieces = [&"r4_plate_welded_plate_1"], rows = 1, count = 1, face = Vector2(-6.0, 4.0)},
-			body = "A spinning rock carries a plate with eleven registry numbers and the stripped ship they flew, its tanks still full.",
+			body = "A rock spins with a plate bearing six IDs and a stripped ship whose tanks are full.",
 			tags = [&"salvage"], site = &"belt",
 			group = &"",
 			weight = 9,
@@ -463,13 +463,13 @@ static func entries() -> Array[Dictionary]:
 				{label = "Work in against the spin",
 					check = {attr = &"hull", need = 5},
 					met = func() -> Dictionary:
-						return {text = "Two hours in close against the spin gets you a length of good frame steel.", material = &"wreck"},
+						return {text = "You fight the spin for two hours and take what you can from the frame.", material = &"wreck"},
 					clean = func() -> Dictionary:
 						Run.drain_fuel(1)
-						return {text = "One pass gets you part of a row of frame.", material = &"wreck"},
+						return {text = "One pass gets you some salvage from the frame.", material = &"wreck"},
 					partial = func() -> Dictionary:
 						Run.drain_fuel(1)
-						return {text = "An hour of station keeping goes on the nose, and the bolts stay in."},
+						return {text = "You spend an hour holding position, and the bolts stay in."},
 					botched = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(4), "Debris thrown off a spinning rock hit the ship.")
 						return {text = "You come in on the wrong side of the spin, into a spray of small rock."}},
@@ -478,7 +478,7 @@ static func entries() -> Array[Dictionary]:
 					Run.fuel += 2
 					return {text = "The pump runs hot for three hours until their tanks read empty."}},
 				{label = "Log the registries", stay = true, effect = func() -> Dictionary:
-					return {text = "You log the eleven numbers and the date."}},
+					return {text = "You log the six numbers and the date."}},
 			],
 		},
 		{

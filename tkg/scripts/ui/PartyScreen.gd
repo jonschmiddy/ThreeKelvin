@@ -167,7 +167,7 @@ func _refresh() -> void:
 				partners.append(int(s.id))
 	_alone.visible = partners.is_empty()
 	_alone.text = "Nobody else has a ship yet." if Net.is_networked() \
-		else "Flying alone. FLY TOGETHER on the title screen opens a party."
+		else "Use FLY TOGETHER on the title screen to start a party."
 	for id: int in _cards.keys():
 		if not partners.has(id):
 			(_cards[id] as Node).queue_free()

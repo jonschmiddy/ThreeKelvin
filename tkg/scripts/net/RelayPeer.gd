@@ -133,7 +133,7 @@ func _shut_down() -> void:
 			CLOSE_HOST_LEFT:
 				deny_reason = "The host left."
 			CLOSE_DENIED:
-				deny_reason = "The relay refused the connection."
+				deny_reason = "The relay won't let you connect."
 			_:
 				if _status == MultiplayerPeer.CONNECTION_CONNECTING:
 					deny_reason = "Could not reach the relay."

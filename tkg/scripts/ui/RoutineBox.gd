@@ -53,4 +53,4 @@ static func tip_text() -> String:
 
 ## Where they live, said once under the list: why they are not with the perks.
 static func footnote() -> String:
-	return "They live in the flight computer, so they go with you to any hull."
+	return "The flight computer keeps these when you switch hulls."

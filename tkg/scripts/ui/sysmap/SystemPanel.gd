@@ -467,7 +467,7 @@ func _list() -> void:
 			_eyebrow("A HULL, IF YOU WANT IT", UITheme.EMBER)
 			_box.add_child(Widgets.hull_row(Run.found_hull, "TRANSFER", 0, func(what: String, h: Variant) -> void: screen.on_hull(what, h)))
 			var later := Widgets.button("DECIDE LATER", func() -> void: screen.hush_hull())
-			later.tooltip_text = Widgets.tip("You can come back for this hull any time this run.")
+			later.tooltip_text = Widgets.tip("You can return for this hull until you find or take another.")
 			_box.add_child(later)
 			_gap()
 	# THE STAR HOLDS THE WHOLE SECTOR (Jon: "this panel should also have all
@@ -981,14 +981,14 @@ func _card(body: int, bc) -> Control:
 		# of their own holding one sentence and that button.
 		var words: Array
 		if bc == null:
-			words = ["HARVEST THE BEAM", "NEUTRON STAR", "Each pass through the beam adds fuel, hull damage and heat.", "HARVESTED" if n.cleared else "HARVEST", UITheme.TRACTOR, n.cleared]
+			words = ["HARVEST THE BEAM", "NEUTRON STAR", "You can take fuel from this beam once. It adds heat and damages your hull.", "HARVESTED" if n.cleared else "HARVEST", UITheme.TRACTOR, n.cleared]
 		elif bc.dock:
 			# Only at the station (Jon, Oct 18): elsewhere the card says where to go, DOCK greyed.
 			var there := _ship_at(body) or Router.docked
 			words = ["DOCK", "STATION", "" if there else Router.DOCK_AWAY, "DOCK", UITheme.ICE, not there]
 		elif bc.hellbender:
 			var alive := Run.hellbender_alive() and Run.hellbender_at == n.index
-			words = ["THE HELLBENDER", "CONTACT", "Nothing past it can be reached until it's destroyed." if alive else "", "ENGAGE" if alive else "BROKEN", UITheme.BAD, not alive]
+			words = ["THE HELLBENDER", "CONTACT", "It blocks the rest of this system while it's here." if alive else "", "ENGAGE" if alive else "BROKEN", UITheme.BAD, not alive]
 		else:
 			words = ["THE CUSTODIAN", "CONTACT", "You have to get past it to reach the core.", "ENGAGE", UITheme.BAD, n.cleared or n.fled]
 		var btn := _small(words[3], func() -> void: screen.take_action(bc), words[5])

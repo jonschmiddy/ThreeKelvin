@@ -419,13 +419,13 @@ static func _trip_pay(from: MapGen.MapNode, to: MapGen.MapNode) -> int:
 static func _item(manufacturer: StringName, r: RandomNumberGenerator) -> String:
 	var pool: Array = []
 	if not LootGen.can_appear(manufacturer):
-		return "a crate with no markings on it"
+		return "an unmarked crate"
 	for id in DB.modules:
 		var m: ModuleData = DB.modules[id]
 		if m.manufacturer == manufacturer and not m.starter_only:
 			pool.append(m.name)
 	if pool.is_empty():
-		return "a crate with no markings on it"
+		return "an unmarked crate"
 	return String(pool[r.randi() % pool.size()])
 
 
@@ -482,7 +482,7 @@ const _LINES := {
 	},
 	&"rasken": {
 		ContractData.Kind.FETCH: [
-			"Bring the package at {PLACE} here without opening it.",
+			"Bring the package at {PLACE} to any of our yards without opening it.",
 			"We left something at {PLACE} and want it back, no questions asked.",
 		],
 		ContractData.Kind.HUNT: [
@@ -490,7 +490,7 @@ const _LINES := {
 			"Remove the unmarked contact at {PLACE}.",
 		],
 		ContractData.Kind.HEAT: [
-			"Bring {N} heat to any of our doors for cash over the posted rate.",
+			"Bring {N} heat to any of our yards for cash.",
 		],
 	},
 	&"elitaris": {

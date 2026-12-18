@@ -450,7 +450,7 @@ Three keywords, and they combine:
 | Keyword | What it does |
 | --- | --- |
 | **Corrode N** | N damage at end of turn, while it is still in hand. |
-| **Smoulder N** | N heat at end of turn, while it is still in hand. |
+| **Smolder N** | N heat at end of turn, while it is still in hand. |
 | **Fused** | Not discarded at end of turn. Discarding works; it costs you a card. |
 
 Fused is the only one that **compounds** — everything else charges once and goes

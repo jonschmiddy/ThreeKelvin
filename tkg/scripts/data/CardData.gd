@@ -289,16 +289,16 @@ const KW_GROWS := "Grows"
 ## general definition"); the card's face carries its number. Why: docs/why/CardData.md#keyword-glossary
 const DEFS := {
 	"Block": "Stops damage until the enemy's turn ends.",
-	"Brace": "Takes damage before your hull does. Makes heat each turn you have it.",
+	"Brace": "Takes hits before your hull and adds heat each turn you keep it.",
 	"Brace from heat": "More brace the hotter you are.",
 	KW_NEGATE: "Stops the next attack on you.",
-	"Feedback": "Each attack on you this fight hits back.",
+	"Feedback": "Hits the attacker back once per attack this fight.",
 	"Salvo": "Hits harder if you attacked earlier this turn.",
-	"Lock on": "Your next attack this turn hits harder. Stacks.",
+	"Lock on": "Each hit of your next attack this turn does more damage, and it stacks.",
 	"Charge": "Fires on a later turn.",
 	KW_GROWS: "Playing it makes every Grows card hit harder this fight.",
 	"Heat scaling": "Hits harder the hotter you are.",
-	"Damage from heat": "One hit. Your heat sets how hard.",
+	"Damage from heat": "Your heat sets the damage of one hit.",
 	"Flashpoint": "Hits harder if it pushes your heat over the cap.",
 	"Heal": "Repairs hull.",
 	"Emergency repair": "Repairs more the more damaged you are.",
@@ -308,7 +308,7 @@ const DEFS := {
 	"Evoke": "Your attack drones fire one last time, then leave.",
 	"Fused": "Stays in your hand when your turn ends.",
 	"Corrode": "Damages your hull if it's in your hand when your turn ends.",
-	"Smoulder": "Gives you heat if it's in your hand when your turn ends.",
+	"Smolder": "Gives you heat if it's in your hand when your turn ends.",
 	"Discard": "Moves cards from your hand to your discard pile.",
 	"Decommission": "Removes cards from this fight.",
 	# Lower case, as the faces print it ("Spend 4 scrap"): a hover target wraps its own word.
@@ -336,7 +336,7 @@ func keyword_terms() -> PackedStringArray:
 		["Heal", heal_heat_scale > 0], ["Emergency repair", heal_scale > 0], ["Flashpoint", flashpoint > 0],
 		["Damage from heat", damage_equals_heat], ["Lock on", lock_on > 0], ["Vent", vent_all or vent > 0],
 		["Attack drone", drone_damage > 0], ["Screen drone", drone_brace > 0], ["Fused", fused],
-		["Corrode", hand_damage > 0], ["Smoulder", hand_heat > 0],
+		["Corrode", hand_damage > 0], ["Smolder", hand_heat > 0],
 		# a malfunction played is out of the fight as a decommissioned card is (it was "Purge")
 		["Decommission", decommission > 0 or self_decommission or unplayable],
 		["Discard", discard_hand or discard > 0], ["Evoke", evoke > 0]]
@@ -437,7 +437,7 @@ func describe(live: int = -1) -> String:
 		if heal_scale > 0:
 			bits.append("Emergency repair %d" % heal)
 		elif heal_heat_scale > 0:
-			bits.append("Heal %d, +1 per %d heat" % [heal, heal_heat_scale])
+			bits.append("Repair %d, +1 per %d heat" % [heal, heal_heat_scale])
 		else:
 			bits.append("Heal %d" % heal)
 	if discard > 0:
@@ -455,7 +455,7 @@ func describe(live: int = -1) -> String:
 	if hand_damage > 0:
 		bits.append("Corrode %d" % hand_damage)
 	if hand_heat > 0:
-		bits.append("Smoulder %d" % hand_heat)
+		bits.append("Smolder %d" % hand_heat)
 	if cut_more > 0:
 		bits.append("Your Cuts pay %d more this turn" % cut_more)
 	if draw > 0:

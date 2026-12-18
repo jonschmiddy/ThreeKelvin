@@ -82,7 +82,7 @@ func id() -> StringName:
 
 
 func hint() -> String:
-	return "Fly the ship. Get the ore."
+	return "Fly the ship to collect the ore."
 
 
 func controls() -> Array[String]:

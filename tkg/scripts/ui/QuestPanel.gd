@@ -366,7 +366,7 @@ func _row(e: Dictionary) -> Control:
 				if place >= 0:
 					why = "Not during a fight."
 				elif done:
-					why = "Handed in at one of their yards."
+					why = "Turned in at one of their yards."
 				a.tooltip_text = Widgets.tip(why)
 			acts.add_child(a)
 		inner.add_child(acts)

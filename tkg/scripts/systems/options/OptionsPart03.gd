@@ -9,7 +9,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_last_berth",
 			title = "The last counter",
 			subject = {stage = &"single", pieces = [&"place_station_stack"], lights = &"run"},
-			body = "The deepest lit dock has one clerk, fuel at prices eleven years old, and a thick folder she calls the observations.",
+			body = "The deepest lit dock has one clerk, fuel at prices twelve years old, and a thick folder she calls the observations.",
 			tags = [&"contract"],
 			group = &"threshold",
 			weight = 8,
@@ -35,7 +35,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"counting_backwards",
 			title = "Counting backwards",
 			subject = {stage = &"single", pick = true, pieces = [&"t3_counting_backwards_a_2", &"t3_counting_backwards_b_1", &"t3_counting_backwards_b_2"], tumble = 2.0},
-			body = "An old dead relay sends a lower number every forty-one years, and in four days it will send zero.",
+			body = "An old relay counts down once every forty-one years and will reach zero in four days.",
 			tags = [&"signal"],
 			group = &"",
 			weight = 7,
@@ -87,7 +87,7 @@ static func entries() -> Array[Dictionary]:
 					check = {attr = &"sensors", need = 7},
 					met = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(20))
-						return {text = "One vault owes all six, the oldest for forty years, and you copy the codes to sell."},
+						return {text = "One vault owes all six, the oldest for twenty years, and you copy the codes to sell."},
 					clean = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(10))
 						return {text = "The codes run in order from one vault, an old queue."},
@@ -104,7 +104,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_favour",
 			title = "The favour",
 			subject = {stage = &"single", pieces = [&"role:small"], lights = &"run", drive = true},
-			body = "A courier short of fuel will pay above the going rate for a top-up so her delivery is not late.",
+			body = "A courier needs fuel to stay on time and will pay more than the going rate.",
 			tags = [&"contract"],
 			group = &"",
 			weight = 13,
@@ -117,7 +117,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Sell three units", effect = func() -> Dictionary:
 					Run.drain_fuel(3)
 					Run.add_credits(OptionTable.purse(36))
-					return {text = "Three units gets her there with fuel to spare."}},
+					return {text = "She has fuel to spare when she gets there."}},
 				{label = "Wish her luck", stay = true, effect = func() -> Dictionary:
 					return {text = "She logs your registry with the others who said no."}},
 			],
@@ -126,7 +126,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"wrong_registry",
 			title = "Wrong registry",
 			subject = {stage = &"single", pieces = [&"r2_drone_delivery_drone_1"]},
-			body = "A delivery drone has a late parcel for a ship one digit off yours and waits for someone to take it.",
+			body = "A drone waits to drop off a late parcel for a ship one digit off your ID.",
 			tags = [&"signal"],
 			group = &"",
 			weight = 12,
@@ -170,7 +170,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"distress_beacon",
 			subject = {stage = &"none"},
 			title = "Distress beacon",
-			body = "A looped recording comes from a big hull one jump off your route, which could be a prize or someone's trap.",
+			body = "A looped call from a large hull one jump off your route could mean salvage or someone's trap.",
 			tags = [&"signal", &"fight"], site = &"world",
 			group = &"",
 			weight = 11,
@@ -249,7 +249,7 @@ static func entries() -> Array[Dictionary]:
 					if lost > 0:
 						Run.add_credits(-20 * lost)
 						return {text = "They find your contraband and fine you, but you still get a module.", module = true}
-					return {text = "You are clean, so you get first pick of the impound.", module = true, material = &"wreck"}},
+					return {text = "You are clean, so you get a module and some salvage from the impound.", module = true, material = &"wreck"}},
 				{label = "Talk your way ahead",
 					check = {attr = &"stealth", need = 4},
 					met = func() -> Dictionary:
@@ -257,7 +257,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "Your registry reads as cleared, and you get a module.", module = true},
 					clean = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(17))
-						return {text = "You leave the queue early with the smaller half of the impound."},
+						return {text = "You leave the queue early and sell your small share of the impound."},
 					partial = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(2), "A patrol skiff crowded you off the impound gate.")
 						return {text = "A patrol skiff crowds you off the gate, and you get nothing."},
@@ -292,7 +292,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "Hours of passes prove the frame will fly: %s." % Run.found_hull.display_name()}},
 				{label = "Strip it for scrap", effect = func() -> Dictionary:
 					Run.add_credits(OptionTable.purse(35))
-					return {text = "Your cutter takes plating and wire to sell, and one part worth keeping.", material = &"wreck"}},
+					return {text = "You sell the plates and wire and keep some salvage from the wreck.", material = &"wreck"}},
 				{label = "Leave the frame", stay = true, effect = func() -> Dictionary:
 					return {text = "You log it and fly on."}},
 			],
@@ -301,7 +301,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"hostile_contact",
 			title = "Hostile contact",
 			subject = {stage = &"single", pieces = [&"ship_gunboat"], dark = 0.85, fights = true},
-			body = "A dark, uncharted hull has queried your registry and turned its bow toward you.",
+			body = "A dark ship off the charts has checked your ID and turned its bow toward you.",
 			tags = [&"fight"],
 			group = &"",
 			weight = 16,
@@ -330,7 +330,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Read the log first",
 					check = {attr = &"sensors", need = 3},
 					met = func() -> Dictionary:
-						return {text = "The recorder shows the last racks loaded, and you take the best module and a crate.", module = true, material = &"wreck"},
+						return {text = "The log shows which racks went in last, and you take a module and a crate.", module = true, material = &"wreck"},
 					clean = func() -> Dictionary:
 						return {text = "The log shows no trap, so you take a module at your own pace.", module = true},
 					partial = func() -> Dictionary:
@@ -376,7 +376,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"salvage_rights",
 			subject = {layers = [{stage = &"single", pieces = [&"r3_frame_gutted_frame_1"], dark = 0.7, window = [40, 34], at = Vector2(-20.0, -50.0)}, {stage = &"single", pieces = [&"ship_catamaran"], size = 0.5, lights = &"run", at = Vector2(-150.0, 30.0)}, {stage = &"fx", fx = &"moor", from = &"ship_catamaran", from_at = [0, 16], to = &"r3_frame_gutted_frame_1", to_at = [14, 60]}]},
 			title = "Salvage rights",
-			body = "Another crew holds the salvage right on this wreck and is cutting its stern, but the bow is untouched.",
+			body = "A crew with the rights to this wreck is cutting its stern and has not touched the bow.",
 			tags = [&"salvage", &"contract"], site = &"derelict",
 			group = &"wreck",
 			weight = 11,
@@ -390,7 +390,7 @@ static func entries() -> Array[Dictionary]:
 					check = {attr = &"sensors", need = 5},
 					met = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(35))
-						return {text = "Your dish finds a sealed hold they missed, with a module and a bale of cargo.", module = true},
+						return {text = "Your dish finds a sealed hold they missed, and you sell the cargo and keep a module.", module = true},
 					clean = func() -> Dictionary:
 						return {text = "You pull a module from the one section their floods missed.", module = true},
 					partial = func() -> Dictionary:
@@ -407,7 +407,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"still_under_warranty",
 			title = "Still under warranty",
 			subject = {stage = &"single", pieces = [&"r5_split_derelict_1"], tumble = 1.0},
-			body = "An Elitaris wreck still has one live service bay, and it pings any passing ship to name itself as the owner.",
+			body = "The last live bay on an Elitaris wreck checks each passing ship for proof that it is the owner.",
 			tags = [&"salvage"], site = &"derelict",
 			group = &"wreck",
 			weight = 6,
@@ -469,7 +469,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"drifting_lifepod",
 			title = "Drifting lifepod",
 			subject = {stage = &"single", pieces = [&"r2_lifepod_lifepod_1"], tumble = 14.0},
-			body = "A lifepod with a frosted window and a dying beacon tumbles past, and someone has put a fresh weld on its lock.",
+			body = "A lifepod with a weak beacon tumbles past with frost on its window and someone's fresh weld on its lock.",
 			tags = [&"signal"],
 			group = &"",
 			weight = 10,

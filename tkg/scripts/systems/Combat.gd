@@ -191,7 +191,7 @@ const MINIBOSS_BREAKS_AT := 0.35
 static func escape_intent() -> IntentData:
 	var i := IntentData.new()
 	i.name = "ESCAPE BURN"
-	i.text = "It jumps away when you end your turn. Kill it first or it escapes."
+	i.text = "Defeat it before you end your turn or it will jump away."
 	i.telegraph = true
 	i.escape = true
 	return i
@@ -265,7 +265,7 @@ func begin(f: SharedFight) -> void:
 		if f.stunned.has(Net.local_id()):
 			stunned = true
 			energy = 0
-			log_line("Stunned. You act after the enemy's turn.", &"them")
+			log_line("You are stunned until the enemy's turn ends.", &"them")
 			Sig.turn_started.emit(turn)
 			Sig.hand_changed.emit()
 			Sig.player_combat_state_changed.emit()
@@ -510,9 +510,9 @@ func end_turn() -> void:
 		stuck_heat += (c as CardData).hand_heat
 	if stuck_heat > 0:
 		Run.heat += stuck_heat
-		log_line("+%d heat from what you could not shift." % stuck_heat, &"heat")
+		log_line("+%d heat from malfunctions left in your hand." % stuck_heat, &"heat")
 	if stuck > 0:
-		log_line("%d hull from junk left in hand." % stuck, &"them")
+		log_line("%d hull from malfunctions left in your hand." % stuck, &"them")
 		Sig.hull_burned.emit(stuck, &"junk")
 		Run.take_hull_damage(stuck, "Malfunctions left too long broke the hull.", true)
 
@@ -696,7 +696,7 @@ func _act_one(e: EnemyState) -> void:
 		# its hull between fights is one ship's worth (`PartyScale.solo_hull`)
 		Run.hellbender_breaks_off(PartyScale.solo_hull(e.hp, party))
 		_finish(&"broke_off",
-			"It makes a blind jump and gets away hurt. It mends as it feeds. No salvage.")
+			"It jumps away hurt, leaving no salvage, and mends as it moves.")
 		return
 	log_line("◂ %s: %s" % [e.template.name, I.name], &"them")
 	if I.block > 0:
@@ -1128,7 +1128,7 @@ func hail() -> void:
 			Run.heat += HAIL_HEAT_BOTCHED
 			Sig.resources_changed.emit()
 			hail_failed = true
-			exit_note = "Your hail on an open channel gives away your position, and they take the turn. They will not answer another hail."
+			exit_note = "Your open hail gives away your position and costs a turn. They won't answer again."
 			Run.log_line(exit_note, &"heat")
 			end_turn()
 
@@ -1197,7 +1197,7 @@ func flee() -> void:
 		# the honest cost of trying: you turned your back to do it.
 		Run.drain_fuel(FLEE_FUEL)
 		Sig.resources_changed.emit()
-		exit_note = "You commit to the burn and they are still on you when it ends."
+		exit_note = "They stay on you through the burn."
 		Run.log_line(exit_note, &"heat")
 		end_turn()
 		return
@@ -1218,7 +1218,7 @@ func flee() -> void:
 	if not is_shared() and not enemies.is_empty() and enemies[0].template.miniboss:
 		Run.hellbender_scarred(PartyScale.solo_hull(enemies[0].hp, party))
 	Sig.resources_changed.emit()
-	_finish(&"fled", "You burned %d fuel breaking contact. No salvage." % burned)
+	_finish(&"fled", "You spent %d fuel to escape and got no salvage." % burned)
 
 ## Custodian body: two precursor parts, two branded legendaries and the instrument shadow
 ## (Jon, Oct 13). Positional like every wreck, so a party opens the same body.
@@ -1496,7 +1496,7 @@ func _patch_crew() -> void:
 	if Run.has_routine(&"patch_crew"):
 		var got := Run.heal(3)
 		if got > 0:
-			log_line("Patch crew. %d hull mended." % got, &"good")
+			log_line("The patch crew repaired %d hull." % got, &"good")
 
 func _finish(res: StringName, text: String) -> void:
 	var again := finished
@@ -1679,7 +1679,7 @@ func _settle_over(f: SharedFight) -> void:
 	# it and written its hull back; this machine only has to stop fighting.
 	if f.broke:
 		_finish(&"broke_off",
-			"It makes a blind jump and gets away hurt. It mends as it feeds. No salvage.")
+			"It jumps away hurt, leaving no salvage, and mends as it moves.")
 		return
 	# The host decides the win; everyone in the fight at the last kill is paid. Not a host whose
 	# own dying Meltdown made that kill. Why: docs/why/Combat.md#meltdown
@@ -1693,7 +1693,7 @@ func _settle_over(f: SharedFight) -> void:
 func _on_party_lost(_reason: String) -> void:
 	if finished or not is_shared():
 		return
-	log_line("The convoy channel is gone. You are on your own.", &"them")
+	log_line("You lost the convoy channel and fight on alone.", &"them")
 	# stunned is waiting too: the enemy's turn it was sitting out is taken here
 	var was_waiting := waiting or stunned
 	release()

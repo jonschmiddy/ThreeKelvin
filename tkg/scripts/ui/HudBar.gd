@@ -248,7 +248,7 @@ func refresh() -> void:
 
 	# Tooltips say what a gauge is first; no repair rate, as it is priced per station.
 	# Why: docs/why/HudBar.md#tooltips
-	var hull_note := "At zero the ship is lost; a station repairs it for credits."
+	var hull_note := "At zero hull the ship is lost. A station repairs it for credits."
 	# WHAT THE FIGHT HAS SHOWN SO FAR, while a turn plays out on screen: the
 	# hull drops as each shot lands rather than on the click (combat polish).
 	var hp := Run.hp if SectorScreen.shown_hull < 0 else SectorScreen.shown_hull
@@ -277,7 +277,7 @@ func refresh() -> void:
 	if fv != null:
 		fv.add_theme_color_override("font_color", FUEL_INK[state])
 	_fuel_bar.set_tank(shown, Run.fuel_cap(), state)
-	_hint(_fuel, "Every jump burns some; run dry between stations and the run ends.")
+	_hint(_fuel, "Every jump burns fuel. If you can't pay for any jump, the ship is lost.")
 
 ## HOARD +N, between the hull's figure and HEAT behind a rule of its own; it hides both off a Hoard hull.
 func _build_hoard() -> void:

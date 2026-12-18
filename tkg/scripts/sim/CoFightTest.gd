@@ -208,10 +208,10 @@ func _fly() -> void:
 	if _late and _me == "HOST":
 		await _until(func() -> bool: return false, 3.0)
 	if _late and _me == "GUEST":
-		await _until(func() -> bool: return _said.has("Stunned. You act after the enemy's turn."), 3.0)
+		await _until(func() -> bool: return _said.has("You are stunned until the enemy's turn ends."), 3.0)
 		print("  GUEST seated: the fight's turn %d, stunned %s, said %s" % [Net.fight_at(_at).turn,
 			str(Net.fight_at(_at).stunned), str(_said)])
-		var stun_at := _said.find("Stunned. You act after the enemy's turn.")
+		var stun_at := _said.find("You are stunned until the enemy's turn ends.")
 		_ok("the guest walked in after turn 1: stunned (the log says so, line %d)" % stun_at, stun_at >= 0)
 		var freed := await _until(func() -> bool: return not cb.stunned and not cb.hand.is_empty(), 30.0)
 		_ok("the host's END TURN moved the turn: the stun is gone and the hand came (turn %d, \"Your turn.\" at %d)" % [

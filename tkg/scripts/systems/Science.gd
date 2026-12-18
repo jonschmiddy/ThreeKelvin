@@ -335,7 +335,7 @@ static func grade_up(n: MapGen.MapNode, items: Array = []) -> String:
 	var lost := Run.max_hp() - Run.hp
 	Run.hull = up
 	Run.hp = maxi(1, Run.max_hp() - lost)
-	var line := "The Lab took the %s up to %s grade." % [up.name, up.tier_letter()]
+	var line := "The Lab raised %s to grade %s." % [up.name, up.tier_letter()]
 	Run.log_line(line, &"good")
 	Sig.ship_changed.emit()
 	return line

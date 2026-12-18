@@ -71,12 +71,12 @@ func _tooltip_text() -> void:
 			var row := _hull_row(Run.attributes())
 			var effect := String(row.effect)
 			var pips := Run.attr_hull()
-			var sum := "Your %d hull rounds to %d %s." % [hp, pips, "pip" if pips == 1 else "pips"]
+			var sum := "Your %d hull gives you %d %s." % [hp, pips, "pip" if pips == 1 else "pips"]
 			print("    %s %d/%d: %s" % [HullData.weight_name(w), hp, Run.max_hp(), effect])
 			_ok("  %s at %d hull: the tooltip says about %d, not an exact %d" % [
 				HullData.weight_name(w), hp, per, per],
-				effect.begins_with("A pip is about %d hull. " % per)
-				and not effect.contains("A pip is %d hull." % per))
+				effect.begins_with("Each pip is about %d hull. " % per)
+				and not effect.contains("Each pip is %d hull." % per))
 			_ok("  and does the sum on this ship: \"%s\"" % sum, effect.contains(sum))
 			_ok("  and the row carries the hull it reads: %s" % row.get("amount", "none"),
 				String(row.get("amount", "")) == "%d hull" % hp)
@@ -151,7 +151,7 @@ func _check(cs: ChassisSelect, manufacturer: StringName, w: HullData.Weight, scr
 				clash = true
 	_ok("%s: HULL's label, pips, number and hull clear of each other" % tag, not clash)
 	_ok("%s: and the row's tooltip is the honest one" % tag,
-		row.tooltip_text.replace("\n", " ").contains("A pip is about 7 hull. Your %d hull rounds to" % Run.max_hp()))
+		row.tooltip_text.replace("\n", " ").contains("Each pip is about 7 hull. Your %d hull gives you" % Run.max_hp()))
 
 
 ## Every Control under `root` that puts ink on the screen.

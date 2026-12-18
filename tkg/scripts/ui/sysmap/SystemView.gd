@@ -898,7 +898,7 @@ func _facts(b: SystemLayout.Body) -> Array:
 	var spec: Dictionary = v.get("spec") if v != null else {}
 	var spin: float = spec.get("spin", 0.05)
 	var day := roundi(22.0 * 0.055 / maxf(0.0001, absf(spin)))
-	var fauna := ("MEGAFAUNA" if node.fauna else "PRESENT") if (w == &"verdant" or w == &"ocean") else "NONE"
+	var fauna := ("LEVIATHANS" if node.fauna else "PRESENT") if (w == &"verdant" or w == &"ocean") else "NONE"
 	return [["TYPE", Worlds.display_name(w)], ["GRAVITY", "%.2f G" % grav], ["TEMPERATURE", temp], ["ATMOSPHERE", ATMOS.get(w, "NONE")],
 		["WATER", WATER.get(w, "NONE")], ["FAUNA", fauna], ["MOONS", str(spec.get("moons", 0))],
 		["DAY", ("LOCKED" if spin == 0.0 else "%d H%s" % [day, ", BACKWARD" if spin < 0.0 else ""])], ["ORBIT", au(b)]]

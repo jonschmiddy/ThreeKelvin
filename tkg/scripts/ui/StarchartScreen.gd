@@ -402,7 +402,7 @@ const PRIMER_W := 460
 const PRIMER_LEGEND: Array[String] = [
 	"Pale stars are common, and red and blue ones are rare.",
 	"You can jump as far as THRUSTER REACH and two rings deeper, but only inside SENSOR RANGE.",
-	"Each row shows how dangerous the system is and how much fuel it takes to get there.",
+	"Each row shows the danger and fuel cost for that jump.",
 	"Danger runs from EASY to LETHAL, and the harder ones pay more.",
 ]
 
@@ -571,7 +571,7 @@ func _refresh() -> void:
 			_dest_name.text = "NOWHERE"
 			_class("")
 			# (a wreck goes where it is towed: Jon, Dec 2)
-			_blurb("Disabled. A partner can tow you to a station." if Run.disabled
+			_blurb("A partner can tow your disabled ship to a station." if Run.disabled
 				else "Not enough fuel to reach any system.")
 			# Not repeated here, as the header already said it: the same sentence twice.
 			_say("")
@@ -886,7 +886,7 @@ var _star_box: VBoxContainer
 var _orbits: ChartOrbits
 var _star_counts: Label
 ## The beam's line, the pulsar card's own words (`SystemPanel`), beside the WARNING it explains.
-const BEAM_LINE := "Each pass through the beam adds fuel, hull damage and heat."
+const BEAM_LINE := "You can take fuel from this beam once. It adds heat and damages your hull."
 const SunViewS := preload("res://scripts/ui/sysmap/SunView.gd")
 ## The picture's height, and each sun's drawn radius by kind (the map's own `STAR_R` order).
 const PIC_H := 52

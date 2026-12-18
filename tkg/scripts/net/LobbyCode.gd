@@ -66,7 +66,7 @@ static func parse(code: String) -> Dictionary:
 
 	var want := 12 if kind == Kind.DIRECT else 7
 	if clean.length() != want:
-		out.error = "A %s code is %d characters. That one is %d." % [
+		out.error = "A %s code needs %d characters. You entered %d." % [
 			("direct" if kind == Kind.DIRECT else "party"), want, clean.length(),
 		]
 		return out
@@ -77,7 +77,7 @@ static func parse(code: String) -> Dictionary:
 	for i in body.length():
 		var v := ALPHABET.find(body[i])
 		if v < 0:
-			out.error = "The character '%s' is not part of a code." % body[i]
+			out.error = "The code can't contain '%s'." % body[i]
 			return out
 		values.append(v)
 	if _check_char(clean[0], values) != check:

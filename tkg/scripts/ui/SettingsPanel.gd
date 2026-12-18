@@ -288,13 +288,13 @@ func _page_look() -> void:
 		elif by_machine:
 			why = "The game picked LOW for this computer. "
 		gb.tooltip_text = Widgets.tip(
-			(why + "A lighter sky for laptops. The gas moves a little less.") if low
+			(why + "The gas moves less to ease the load on laptops.") if low
 			else "The full sky.")
 		gchips.add_child(gb)
 	gfx.add_child(gchips)
 	_body.add_child(gfx)
 	if by_machine:
-		var picked := ("The game started on LOW for this kind of graphics chip. It checks once on the title screen. You can change it." if by_hint
+		var picked := ("The game picked LOW for this graphics chip when the title screen opened. You can change it." if by_hint
 			else "The game timed this computer and picked LOW. You can change it.")
 		gk.tooltip_text = Widgets.tip(picked)
 		gk.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -395,8 +395,8 @@ func _page_motion() -> void:
 	# is only OFF with a cap (Jon, Oct 27). Both chips say so.
 	var caps := DisplaySettings.FRAME_CAPS
 	var cap_tips := {
-		0: "No cap. NONE turns VSYNC back on.",
-		30: "At most 30 frames a second. Saves battery.",
+		0: "NONE lifts the frame cap and turns VSYNC back on.",
+		30: "Caps the game at 30 frames a second to save power.",
 	}
 	_body.add_child(_row_chips("FRAME CAP",
 		caps.map(func(c: int) -> String: return "NONE" if c == 0 else str(c)),
@@ -412,7 +412,7 @@ func _page_motion() -> void:
 			DisplaySettings.set_vsync(i == 0)
 			_refresh(),
 		["No tearing.",
-			"The picture can tear. With FRAME CAP at NONE, OFF sets it to %d, and back to NONE turns VSYNC on." % DisplaySettings.VSYNC_OFF_CAP]))
+			"The picture can tear. If FRAME CAP is NONE, OFF sets it to %d. Setting FRAME CAP back to NONE turns VSYNC on." % DisplaySettings.VSYNC_OFF_CAP]))
 	# The zoom ladder's dev rows were removed even in dev
 	# mode (Jon, Oct 19); harnesses pick with `flow=`.
 	# Why: docs/why/SettingsPanel.md#removed-dev-rows

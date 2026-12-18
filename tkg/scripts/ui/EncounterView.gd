@@ -403,7 +403,7 @@ func _refresh_overflow(extra: int) -> void:
 		_convoy.add_child(_overflow)
 	_overflow.text = "+%d MORE" % extra
 	_overflow.tooltip_text = Widgets.tip(
-		"More ships are here than the strip can draw. Opens the party page.")
+		"Open the party page to see all ships here.")
 	# Always last, under the hulls, even after a slot has been inserted above it.
 	_convoy.move_child(_overflow, _convoy.get_child_count() - 1)
 

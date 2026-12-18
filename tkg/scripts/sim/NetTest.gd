@@ -443,7 +443,7 @@ func _refusal_tests() -> void:
 	# Two exported builds from different commits, refused by name, and the
 	# message names both (PROTOCOL 9).
 	await _one_refusal("a different build", PORT_BASE + 30, 0, 0,
-		"Your friend is on build 0.1.0-alpha.1 · aaaaaaa; you're on 0.1.0-alpha.1 · bbbbbbb. Both need the same build.",
+		"The host has build 0.1.0-alpha.1 · aaaaaaa and you have 0.1.0-alpha.1 · bbbbbbb. Both need the same build.",
 		"0.1.0-alpha.1 · aaaaaaa", "0.1.0-alpha.1 · bbbbbbb")
 	# And a run from source joins an export: "dev" is judged by protocol and
 	# content alone.

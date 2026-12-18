@@ -538,7 +538,7 @@ func _hello(protocol: int, fingerprint: int, player_name: String, hull_id: Strin
 	# a run from source says dev and is judged by protocol and content alone.
 	var mine := local_build()
 	if build != mine and build != "dev" and mine != "dev":
-		_turn_away(who, "Your friend is on build %s; you're on %s. Both need the same build." % [mine, build])
+		_turn_away(who, "The host has build %s and you have %s. Both need the same build." % [mine, build])
 		return
 	if fingerprint != _content_hash:
 		_turn_away(who, "Your content does not match the host's. Compare builds or mods.")

@@ -23,7 +23,7 @@ var _armed: bool = false
 func _init() -> void:
 	custom_minimum_size = Vector2(W, H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	tooltip_text = Widgets.tip("JETTISON\n\nDrag something here to leave it in this system, under SECTOR LOOT, for the rest of the run.")
+	tooltip_text = Widgets.tip("JETTISON\n\nDrag an item here to leave it in SECTOR LOOT in this system for the rest of the run.")
 
 
 ## The HoldItem inside a drag payload, or null for anything else. All three

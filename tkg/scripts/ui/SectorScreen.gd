@@ -103,14 +103,14 @@ var _events: LocalEventDrawer = null
 var _discard_pile: PileView
 ## The discard also holds discarded cards and the hand at END TURN, not just played ones.
 ## Why: docs/why/SectorScreen.md#discard-tooltip
-const DISCARD_TIP := "DISCARD\n\nCards you played or discarded, and the rest of your hand at END TURN; click to look."
+const DISCARD_TIP := "DISCARD\n\nCards you played or discarded, and your hand at END TURN except Fused cards. Click to look."
 var _end_button: EndTurnButton
 ## The line in the empty drawer while this ship is stunned (`Combat.stunned`).
 var _stun_note: Label
-const STUN_NOTE := "Stunned. You act after the enemy's turn."
+const STUN_NOTE := "You are stunned until the enemy's turn ends."
 ## END TURN's tooltip while stunned, the stun's one full explanation.
 const STUN_TIP := "STUNNED\n\nYou act after the enemy's turn, and it can still shoot you."
-const END_TIP := "END TURN\n\nEnd your turn. The enemy acts, then you draw a new hand."
+const END_TIP := "END TURN\n\nThe enemy acts, then you draw a new hand."
 var _hail_button: Button
 var _flee_button: Button
 var _log: LogPanel
@@ -772,7 +772,7 @@ func _build_salvage_rail() -> PanelContainer:
 			Run.salvage_hushed_bag = _bag_here()
 			_refresh())
 	stow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stow.tooltip_text = Widgets.tip("Closes this; anything still loose stays in this system for the rest of the run.")
+	stow.tooltip_text = Widgets.tip("Close this to leave loose items in this system for the rest of the run.")
 	_salvage_actions.add_child(stow)
 	# No JETTISON button: it cleared the whole hold, which `MATERIALS_NOTE` 3.4 rules out.
 	# Why: docs/why/SectorScreen.md#salvage-rail
@@ -1102,7 +1102,7 @@ func _build_hand() -> Control:
 	left.add_child(draw_push)
 
 	_draw_pile = PileView.new()
-	_draw_pile.tooltip_text = Widgets.tip("DRAW\n\nWhat is left to draw; click to look.")
+	_draw_pile.tooltip_text = Widgets.tip("DRAW\n\nClick to see the cards left to draw.")
 	_draw_pile.opened = func() -> void:
 		_show_pile("DRAW PILE", combat.deck, true)
 	left.add_child(_draw_pile)
@@ -1545,7 +1545,7 @@ func _refresh_player() -> void:
 	# Solo only, as pacifying is (`Combat.end_turn`): in a party the count led nowhere.
 	if combat.enemy.template.fauna and combat.peaceful_turns > 0 and not combat.is_shared():
 		_player_chips.add_child(StatusChip.make(&"peaceful", "%d/2" % combat.peaceful_turns, Color("#4a6e5a"),
-			"PEACEFUL\n\nYou have not attacked for %d of 2 turns. At 2 it leaves, and you get 1 exotic material."
+			"PEACEFUL\n\nYou've held fire for %d of 2 turns in a row. At 2, it leaves and you get 1 exotic material."
 				% combat.peaceful_turns))
 
 ## RULING 8: a disabled button states what it wants; label has the reason, tooltip the cause.
@@ -1634,7 +1634,7 @@ func _refresh_enemy() -> void:
 		# Why: docs/why/SectorScreen.md#status-chips
 		if e.block > 0:
 			row.add_child(StatusChip.make(&"block", str(e.block), Color("#3a4a6e"),
-				"BLOCK\n\nStops damage you deal it. Wears off when it acts again."))
+				"BLOCK\n\nStops your damage until the enemy acts again."))
 
 	_view.show_enemies(combat.enemies, _on_card_dropped, _on_slot_hovered)
 	# Each ship's wreck cut ahead of its death, at the size its pack draws it

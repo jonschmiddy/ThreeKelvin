@@ -459,7 +459,7 @@ func _seed_row() -> Control:
 	# case in a full sentence; this only has to cover what it leaves out.
 	var lab := UITheme.body("SEED", UITheme.COLD, UITheme.FS_SMALL)
 	lab.mouse_filter = Control.MOUSE_FILTER_STOP
-	lab.tooltip_text = Widgets.tip("Seeded run\nThe same seed gives the same galaxy, map and loot.")
+	lab.tooltip_text = Widgets.tip("Seeded run\nThe same seed, tier and unlocks give the same galaxy, map and loot.")
 	row.add_child(lab)
 
 	_seed_field = LineEdit.new()

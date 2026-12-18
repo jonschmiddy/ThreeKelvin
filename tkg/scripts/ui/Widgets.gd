@@ -138,7 +138,7 @@ static func hull_row(h: HullData, label: String, price: int,
 		top.add_child(UITheme.body("%d credits" % price, Color("#d99b29"), UITheme.FS_SMALL))
 
 	box.add_child(UITheme.body(
-		"%s · %d nrg · hand %d · %d hull · heat %d/%d · slots %d/%d/%d" % [
+		"%s · %d energy · hand %d · %d hull · heat %d/%d · slots %d/%d/%d" % [
 			HullData.weight_name(h.weight), h.reactor, h.hand_size, h.max_hull,
 			h.heat_cap, h.dissipation, h.weapon_slots, h.system_slots, h.utility_slots,
 		], UITheme.COLD, 10))
@@ -528,7 +528,7 @@ static func perk_tip(h: HullData) -> String:
 			out.append(line)
 			any = true
 	if not any:
-		out.append("No perks. Each tier from B up has one more.")
+		out.append("No tier perks. Each tier from B up adds one.")
 	return "\n".join(out)
 
 
@@ -602,7 +602,7 @@ static func perk_readout(h: HullData) -> VBoxContainer:
 		any = true
 	# The empty case is drawn, as in `perk_tip`, so a blank reads as the ladder explaining itself.
 	if not any:
-		box.add_child(UITheme.body(tip("No perks yet. Each tier from B up has one more."),
+		box.add_child(UITheme.body(tip("No tier perks yet. Each tier from B up adds one."),
 			UITheme.QUOTE, UITheme.FS_SMALL))
 	return box
 

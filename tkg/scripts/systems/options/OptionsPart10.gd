@@ -12,7 +12,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"in_the_wake",
 			title = "In the wake",
 			subject = {stage = &"single", pieces = [&"pool_fan"], fights = true},
-			body = "A voidwhale calf follows your drive's heat, bumping your stern and shedding hide into your wake.",
+			body = "A leviathan calf follows your drive's heat and bumps your stern as it sheds hide in your wake.",
 			tags = [&"fight", &"hazard"],
 			group = &"",
 			weight = 11,
@@ -43,7 +43,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_tow_cable",
 			title = "The tow cable",
 			subject = {layers = [{stage = &"single", pieces = [&"role:barge"], dark = 0.7, at = Vector2(90.0, -40.0)}, {stage = &"single", fights = true, pieces = [&"pool_fan"], at = Vector2(-90.0, 50.0)}]},
-			body = "A voidwhale calf is caught in a dead ore barge's tow cable, and the barge's hold reads full of ore.",
+			body = "A leviathan calf is caught in a dead ore barge's tow cable, and the barge's hold reads full of ore.",
 			tags = [&"fight", &"salvage"], site = &"derelict",
 			group = &"",
 			weight = 11,
@@ -74,7 +74,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"the_harpoon_line",
 			title = "The harpoon line",
 			subject = {layers = [{stage = &"single", pieces = [&"ship_scoop"], lights = &"run", at = Vector2(110.0, -55.0)}, {stage = &"single", fights = true, pieces = [&"pool_lev_spine"], at = Vector2(-80.0, 45.0)}]},
-			body = "A leviathan is towing a hunting ship by its harpoon, and the crew will pay you to kill it.",
+			body = "A hunting crew will pay you to kill the leviathan towing their ship by its harpoon.",
 			tags = [&"fight", &"contract"],
 			group = &"",
 			weight = 8,
@@ -89,10 +89,10 @@ static func entries() -> Array[Dictionary]:
 				{label = "Cut their line",
 					check = {attr = &"maneuver", need = 6},
 					met = func() -> Dictionary:
-						return {text = "The leviathan drifts off, and the angry hunters watch you grapple a broken crystal.", material = &"fauna"},
+						return {text = "The leviathan drifts off as the angry hunters watch you grapple what it shed.", material = &"fauna"},
 					clean = func() -> Dictionary:
 						Run.heat += 10
-						return {text = "The cutter runs hot, but the line parts and the leviathan leaves a crystal behind.", material = &"fauna"},
+						return {text = "The cutter runs hot, but the line parts and you recover what the leviathan shed.", material = &"fauna"},
 					partial = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(3), "Cut a loaded harpoon line and stayed in its way.")
 						return {text = "The free end whips across your hull, and the leviathan is gone."},
@@ -132,7 +132,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Cut the plate out", fight = true, effect = func() -> Dictionary:
 					return {text = "It wakes at the cutter's first touch and rolls toward you.", fight = true}},
 				{label = "Leave it sleeping", stay = true, effect = func() -> Dictionary:
-					return {text = "Harl pays only for a record, so you log the number and fly on."}},
+					return {text = "You leave the plate alone and fly on without the fee."}},
 			],
 		},
 		{

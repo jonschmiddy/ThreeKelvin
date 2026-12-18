@@ -193,13 +193,13 @@ func _host_box() -> Control:
 		row.add_child(UITheme.body("over the internet", UITheme.CHILL, UITheme.FS_SMALL))
 		box.add_child(row)
 		box.add_child(UITheme.body(
-			"Gives you a code to send. Nobody opens a port and nobody types an"
+			"Use a code to play without opening a port or typing an"
 			+ " address.", UITheme.QUOTE, UITheme.FS_SMALL))
 		box.add_child(UITheme.hsep())
 	else:
 		box.add_child(UITheme.body(
-			"No relay is configured in this build, so a party can only be opened"
-			+ " directly. See relay/README.md.", UITheme.THEM, UITheme.FS_SMALL))
+			"This build has no relay, so you can only host"
+			+ " directly.", UITheme.THEM, UITheme.FS_SMALL))
 
 	var addr := HBoxContainer.new()
 	addr.add_theme_constant_override("separation", 6)
@@ -212,10 +212,10 @@ func _host_box() -> Control:
 		t.advertise = _host_text.strip_edges()
 		_host(t)))
 	box.add_child(addr)
-	var note := ("Direct opens port %d on this machine. The address above is"
-		+ " this machine on the local network; friends in the house can use it"
-		+ " as it stands. Anyone outside needs your public address typed over"
-		+ " it, and the port forwarded here.") % DirectTransport.DEFAULT_PORT
+	var note := ("HOST DIRECT opens port %d."
+		+ " Friends on your network can use the address above."
+		+ " For other players, enter your public address"
+		+ " and forward the port to this computer.") % DirectTransport.DEFAULT_PORT
 	var note_label := UITheme.body(note, UITheme.QUOTE, UITheme.FS_SMALL)
 	# The one unwrapped long note: as a panel it widened the column and ran off the edge.
 	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -303,9 +303,9 @@ func _code_box() -> Control:
 	# Without autowrap the note claimed about 1200 px and pushed BACK and READY off screen.
 	# Why: docs/why/LobbyScreen.md#note-wrapping
 	var note := UITheme.body(
-		"Send this to your friends. They paste it into FLY TOGETHER > JOIN."
-		+ " Dashes and capitals do not matter, and there is no letter O or I"
-		+ " in it: anything that looks like one is a zero or a one.",
+		"Friends can paste this code into FLY TOGETHER > JOIN."
+		+ " Dashes and caps are optional."
+		+ " What looks like O or I is a zero or a one.",
 		UITheme.QUOTE, UITheme.FS_SMALL)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)

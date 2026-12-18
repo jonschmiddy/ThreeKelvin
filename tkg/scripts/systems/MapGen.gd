@@ -411,12 +411,12 @@ static func place_blurb(n: MapNode) -> String:
 	if n.type == NodeType.CORE:
 		return "Four million suns in one point. Ruins from whoever came first still orbit it. No manufacturer made any of it."
 	if n.fauna:
-		return "Megafauna live here. They give exotic materials, but there are no modules to find."
+		return "Leviathans live here. They give exotic materials, and wrecks here hold no parts."
 	if n.in_nebula:
 		# Said in the sector blurb as well as drawn, because a player who has not
 		# opened the chart lately should still know why the sky is moving.
 		var gas := "The gas glows from a star still burning inside the cloud." 			if n.nebula_emission else "Cold gas, thick enough to hide in."
-		return gas + " There is nothing else out here to see by."
+		return gas
 	var who := ""
 	match n.berths.size():
 		0:
@@ -428,13 +428,13 @@ static func place_blurb(n: MapNode) -> String:
 					% DB.short_name(DB.manufacturer_name(desk))
 			else:
 				who = "No manufacturer holds this space. Salvage is thin and random."
-		1: who = "One manufacturer dominates local salvage."
-		_: who = "Contested. The stock is broad, and each manufacturer sets its own prices."
+		1: who = "One manufacturer has a bay here."
+		_: who = "Contested. The stock is broad, and each manufacturer with a bay here sells its own parts cheap."
 	var law := ""
 	if n.security <= 2:
-		law = " Contraband moves openly; fences carry good stock."
+		law = " Docks here pay more for contraband and stock rarer parts."
 	elif n.security >= 4:
-		law = " Inspections are thorough. Do not carry contraband here."
+		law = " Docks here won't buy contraband."
 	return who + law
 
 static func generate(canvas: Rect2) -> Array:

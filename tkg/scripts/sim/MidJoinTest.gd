@@ -702,13 +702,13 @@ func _stunned_join() -> void:
 			sc._end_button.text == "STUNNED" and sc._end_button.disabled)
 		_ok("(stun) its tooltip says what it means", sc._end_button.tooltip_text.replace("\n", " ").contains("You act after the enemy's turn, and it can still shoot you."))
 		_ok("(stun) the drawer says why it is empty (\"%s\")" % sc._stun_note.text,
-			sc._stun_note.visible and sc._stun_note.text == "Stunned. You act after the enemy's turn.")
+			sc._stun_note.visible and sc._stun_note.text == "You are stunned until the enemy's turn ends.")
 		_ok("(stun) HAIL and FLEE are greyed, under their names, and say why",
 			sc._hail_button.disabled and sc._flee_button.disabled and sc._hail_button.text == "HAIL"
 			and sc._flee_button.text == "FLEE" and sc._flee_button.tooltip_text.contains("You are stunned."))
-	_ok("(stun) the log says \"Fighting alongside VELA.\" then \"Stunned. You act after the enemy's turn.\" (%s)" % str(_said),
+	_ok("(stun) the log says \"Fighting alongside VELA.\" then \"You are stunned until the enemy's turn ends.\" (%s)" % str(_said),
 		_said.find("Fighting alongside VELA.") >= 0
-		and _said.find("Stunned. You act after the enemy's turn.") > _said.find("Fighting alongside VELA."))
+		and _said.find("You are stunned until the enemy's turn ends.") > _said.find("Fighting alongside VELA."))
 	_ok("(stun) the host counts it ended and stunned, and waits only on VELA (%s)" % str(hf.waiting_on()),
 		hf.stunned.has(me) and hf.ended.has(me) and hf.waiting_on() == PackedInt32Array([1]))
 	# VELA ends; the swing is forced to this ship; the turn moves

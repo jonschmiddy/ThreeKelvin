@@ -917,7 +917,7 @@ func land(f: Dictionary) -> void:
 		sfx(&"win")
 		fx = {x = ex, y = ey, c = MiniPix.GOOD, t0 = clock}
 		say_end("HIT", "good")
-		done(score_hit(used, float(r.hitD), tr), "Hit on launch %d of %d, %d%% off centre" % [used, max_shots, MiniPix.jr(100.0 * float(r.hitD) / tr)])
+		done(score_hit(used, float(r.hitD), tr), "Hit on launch %d of %d, %d%% off center" % [used, max_shots, MiniPix.jr(100.0 * float(r.hitD) / tr)])
 		return
 	if int(r.end) == CRASH:
 		fx = {x = ex, y = ey, c = MiniPix.BAD, t0 = clock}
