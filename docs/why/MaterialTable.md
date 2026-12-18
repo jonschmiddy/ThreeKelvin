@@ -234,3 +234,39 @@ Measured against two other tables: closing uncommons at tier 4 with epic and up 
 paid 103 at both deep tiers, flat rather than rising; doubling every deep grade with
 uncommons kept paid 87.
 ```
+
+## Trophy drops
+
+Above `custodian_shadow` and `hellbender_plate` in `ROWS` (Dec 17, Jon picked "do it all" on the
+reward review):
+
+Two rows named a ship and rolled anywhere. HELLBENDER PLATE ("Painted hull plate off the
+Hellbender") was an unrestricted epic in the `fight` list, so every beaten ship from tier 3 could
+drop it, and normal runs have no Hellbender at all (it flies from ascension 7). INSTRUMENT SHADOW
+("A sensor plate burned near the core") was an unrestricted epic in the `event` list, one share in
+12 or 14 of every event roll from danger 5, though only the Custodian sits at the core.
+
+Both are `named` now, so no roll can pay them. The Custodian's body already carried the shadow
+(`Combat.core_body`); a beaten Hellbender's wreck now carries one plate, appended after its rolls
+so the wreck stream draws what it did (`Combat.roll_wreck`). The approved list's matrix
+(`tools/fixtures/materials_draft2.json`) moves both rows to `named`: `event` and `fight` keep one
+rolled epic each (VAULT PACKING; REACTOR LINER), every other count is as Jon approved it.
+
+## Readings
+
+Above the READINGS rows at the end of `ROWS` (Dec 17):
+
+A science reading pays what it read (`ScienceHaul.PROFILES`, docs/why/MiniGame.md#pays-what-you-read).
+The mining list could not do it: a legendary reading paid CORE SLAB, "a broken moon's core", on
+every comet, and an ice belt's common reading was WATER ICE one time in six beside iron and moon
+dust. These sixteen rows fill the grades the profiles had no honest row for: belt ice at every
+grade, a vein and a deep core for dry rock, a metal core for metal belts, graphite and diamond for
+carbon worlds, beam glass round a pulsar, and the comet's own common, rare, epic and legendary.
+
+They are `named`, so they stay out of every encounter, fight and wreck roll, and `rows_of` (the
+fixture's matrix) does not count them. Values sit inside each grade's spread in the table (common
+8-10, uncommon 18, rare 36-38, epic 88-90, legendary 200-205), so a reading earns what the mining
+row of its grade did. Long drill cores are 3x1, like CORE SAMPLES. No art: a material with no
+picture draws its source's container. They are drafts until Jon approves the names
+(tk-scratch/text-review/science_materials.md); the fixture keeps them in `readings`, apart from the
+list he approved on Nov 18.

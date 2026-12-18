@@ -225,7 +225,8 @@ comet picks were ported; since Nov 22 a comet deals Ice Core, Skim, Flick or Gey
 Nov 25 Touchdown too (`OWN` and its list `COMET`, where a later pick joins), the deal's first draw
 picking one. Every other site deals as before.
 The deal still draws from `Rng.derive(&"minigame", index)` in the same order, so no other site's
-deal moves. The comet's haul stays mining: its readings are of ice and rock, the rock group's.
+deal moves. The comet's haul was mining until Dec 17 ("its readings are of ice and rock"); it is
+cosmic now, its own profile's (see Pays what you read).
 `MiniGameTest._site_deals` prints what each site deals and checks a comet deals those five
 (`MiniGames.COMET`) and nothing else, each turning up over 64 systems.
 
@@ -318,6 +319,42 @@ first-timer never saw it and only a shop wanted it. When the hold has no room it
 SECTOR LOOT, so a full hold never loses it, and the result box says so. The pick is decided
 (`roll`, off `Rng.derive(&"science_haul", index)`) before the desk's reels spin: the spin is show.
 `tier_under` takes a ceiling, `tier_of` stays the sector's.
+
+## Pays what you read
+
+Dec 17 (Jon picked "do it all before the alpha, science included" on the reward review). Every
+reading went to one mining pool: `pay` saw the tier, the site word and the system, never the body.
+So a common ice-belt reading was WATER ICE one time in six beside iron and moon dust, every
+legendary reading was CORE SLAB ("a broken moon's core") even on a comet, COMET ICE never came from
+a comet, and a dry rock could deal the ICE CORE puzzle.
+
+Now the option index rides along (`LocalEventDrawer._at_desk`, `Policy.desk_haul`, ScienceShot) and
+`ScienceHaul.profile_of` finds the body the reading sits at (`SystemLayout.place_of`): a world by
+`body.world` (`WORLD_PROFILE`; barren readings only ever sit on the dry worlds, `SystemLayout.DRY`),
+a belt by `body.comp` (`BELT_PROFILE`), a comet by its option id (`COMET_PROFILE`), checked before
+the body array since a comet is not a body. Each profile (`PROFILES`) lists ids at the five grades,
+after Codex's science table (tk-scratch/text-review/codex/CODEX_REWARD_MAP.json) with the rows
+named for the game (docs/why/MaterialTable.md#readings). Worlds and belts pay mining, comets cosmic.
+
+What did not change: the grade formula, the ceilings and the comet's spot ceilings, the positional
+seed (`Rng.derive(&"science_haul", index)`, one draw), one item a reading, the hold then SECTOR LOOT.
+Every profile has a row at every grade, so a grade is never walked down. A developer's `site=`,
+which names a site the option is not, has no profile and pays its source's rows as before.
+
+One list, three readers: `eligible` is what the grant draws from, `pay` returns its names, and the
+desk hands them to the reel (`MiniShell.set_haul`), which used to rebuild its list from the whole
+source. The desk tag's container is `source_at`, the profile's source.
+
+ICE CORE (stack an ice core's layers) is dealt only where `icy` holds: an ICE AND DUST belt and the
+comets. Elsewhere `pool_at(site, OWN, false)` drops it before the deal's first draw, so those
+systems may deal another game than they did; the stream itself is unchanged. An unknown option
+keeps the old pool.
+
+Tests: MiniGameTest `_profiles` (every profile has a real row at every grade, of one source and
+named for readings or in the mining or cosmic list; every DRY world and belt make-up maps; over 64
+maps every reading pays from its profile and ICE CORE is dealt only on ice), MiniGamePlay (the paid
+row is on the reel), ScienceSimTest `_haul_read` (the sim pays every reading on a map from its
+profile).
 
 ## Comet ceilings
 

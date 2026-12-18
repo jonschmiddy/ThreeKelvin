@@ -24,7 +24,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Go cold and wait",
 					check = {attr = &"stealth", need = 5},
 					met = func() -> Dictionary:
-						return {text = "It finds nothing warm and leaves a sheet of hide and a broken spine behind.", material_id = &"hide_scrap", material = &"fauna"},
+						return {text = "It finds nothing warm and leaves a sheet of hide and a broken spine behind.", material_id = [&"hide_scrap", &"spine_section"]},
 					clean = func() -> Dictionary:
 						Run.drain_fuel(1)
 						return {text = "It loses interest after three cold hours, and you grapple one loose piece it shed.", material = &"fauna"},
@@ -55,10 +55,10 @@ static func entries() -> Array[Dictionary]:
 				{label = "Cut the calf free",
 					check = {attr = &"maneuver", need = 4},
 					met = func() -> Dictionary:
-						return {text = "The calf holds still for the last cut and leaves a spine in the cable.", material = &"fauna"},
+						return {text = "The calf holds still for the last cut and leaves a spine in the cable.", material_id = &"spine_section"},
 					clean = func() -> Dictionary:
 						Run.heat += 5
-						return {text = "The cutter runs hot for two hours, and the calf leaves a spine behind.", material = &"fauna"},
+						return {text = "The cutter runs hot for two hours, and the calf leaves a spine behind.", material_id = &"spine_section"},
 					partial = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(2), "A tow cable whipped across the bow.")
 						return {text = "The calf pulls at the wrong moment, and the cable whips across your bow."},

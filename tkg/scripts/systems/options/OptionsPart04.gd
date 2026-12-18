@@ -379,7 +379,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "You stay too long, and the light strips your plating."}},
 				{label = "Chase the light salvage", effect = func() -> Dictionary:
 					Run.drain_fuel(3)
-					return {text = "A long day on the cold side turns up one roll of good film.", material = &"event"}},
+					return {text = "A long day on the cold side turns up a roll of good film and a case of supplies.", material_id = &"survey_film", material = &"event"}},
 				{label = "Leave it", stay = true, effect = func() -> Dictionary:
 					return {text = "You log both halves of the field and go."}},
 			],

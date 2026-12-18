@@ -1349,6 +1349,9 @@ static func roll_wreck(node: MapGen.MapNode, t: EnemyTemplate, index: int,
 		if not row.is_empty():
 			for i in int(round(FAUNA_EXOTIC * maxf(1.0, loot))):
 				out.append(MaterialData.of(row))
+	# Its own plate, from no stream: only a beaten Hellbender pays it. Why: docs/why/MaterialTable.md#trophy-drops
+	if t.id == &"hellbender":
+		out.append(MaterialData.of(MaterialTable.by_id(&"hellbender_plate")))
 	# The kill's scrap, last and drawing nothing, so every item before it keeps its place.
 	# Why: docs/why/Combat.md#kill-scrap
 	out.append_array(kill_scrap(t, loot))

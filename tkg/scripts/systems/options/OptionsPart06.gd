@@ -124,7 +124,7 @@ static func entries() -> Array[Dictionary]:
 				{label = "Drift in",
 					check = {attr = &"stealth", need = 5},
 					met = func() -> Dictionary:
-						return {text = "None look up while you take a sheet of hide and a plate.", material_id = &"hide_scrap", material = &"fauna"},
+						return {text = "None look up while you take a sheet of hide and a plate.", material_id = [&"hide_scrap", &"shed_scale"]},
 					clean = func() -> Dictionary:
 						Run.heat += 6
 						return {text = "One sees you and goes on feeding while you take a piece.", material = &"fauna"},

@@ -53,6 +53,8 @@ func _run() -> void:
 		_shell(id)
 		_tell(id)
 		_tell_click(id)
+	_profiles()
+	_profiles_in_play(int(Harness.arg("maps", "24")))
 	_h.verdict("minigametest")
 	get_tree().quit(_h.code())
 
@@ -391,6 +393,94 @@ func _haul() -> void:
 	if n != null:
 		var h := ScienceHaul.pay(3, &"belt", n)
 		_h._ok("pay grants one material by its catalogue name and tier (%s)" % str(h), not h.is_empty() and String(h.name) != "" and StringName(h.tier) in MaterialTable.TIERS)
+
+
+## EVERY PROFILE PAYS AT EVERY GRADE (Dec 17): five grades, each a real row of that grade, one source a
+## profile, mining or cosmic; every reading row the list drafted is paid somewhere; every dry world,
+## belt make-up and comet reading has its profile. Why: docs/why/MiniGame.md#pays-what-you-read
+func _profiles() -> void:
+	var bad: Array[String] = []
+	var paid := {}
+	for p: StringName in ScienceHaul.PROFILES:
+		var grades: Array = ScienceHaul.PROFILES[p]
+		var srcs := {}
+		if grades.size() != ScienceHaul.TOP + 1:
+			bad.append("%s has %d grades" % [p, grades.size()])
+		for t in grades.size():
+			if (grades[t] as Array).is_empty():
+				bad.append("%s has no %s" % [p, ScienceHaul.tier_key(t)])
+			for id: StringName in grades[t]:
+				var row := MaterialTable.by_id(id)
+				paid[id] = true
+				if row.is_empty() or StringName(row.id) != id or StringName(row.tier) != ScienceHaul.tier_key(t):
+					bad.append("%s %s: %s is %s" % [p, ScienceHaul.tier_key(t), id, row.get("tier", "missing")])
+				else:
+					srcs[row.source] = true
+		if srcs.size() != 1 or not (srcs.has(&"mining") or srcs.has(&"cosmic")):
+			bad.append("%s pays from %s" % [p, str(srcs.keys())])
+	_h._ok("every science profile (%d) has a real row at every grade, of one source%s" % [ScienceHaul.PROFILES.size(),
+		"" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty())
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tools/fixtures/materials_draft2.json"))
+	var unpaid: Array[String] = []
+	for r: Array in (doc as Dictionary).get("readings", []):
+		if not paid.has(StringName(r[0])):
+			unpaid.append(String(r[0]))
+	_h._ok("every reading row drafted is paid by some profile (%s unpaid)" % str(unpaid), unpaid.is_empty())
+	var unmapped: Array[String] = []
+	for zone: Array in SystemLayout.DRY + [SystemLayout.DRY_PULSAR]:
+		for w: StringName in zone:
+			if not ScienceHaul.WORLD_PROFILE.has(w):
+				unmapped.append(String(w))
+	for k: String in SystemLayout.BELT_KINDS + ["RUBBLE, GLAZED BY THE BEAM"]:
+		if not ScienceHaul.BELT_PROFILE.has(k):
+			unmapped.append(k)
+	for o in OptionTable.all():
+		if StringName(o.get("site", &"")) == &"comet" and not ScienceHaul.COMET_PROFILE.has(StringName(o.id)):
+			unmapped.append(String(o.id))
+	_h._ok("every dry world, belt make-up and comet reading has a profile (%s unmapped)" % str(unmapped), unmapped.is_empty())
+
+
+## AND IN PLAY: over `maps` seeded maps every reading finds its body's profile, pays a row of it at
+## every grade, the reel lists exactly that grade's rows, and ICE CORE is dealt only on ice.
+func _profiles_in_play(maps: int) -> void:
+	var seen := {}
+	var bad: Array[String] = []
+	var ice_deals := {true: 0, false: 0}
+	var readings := 0
+	for s in maps:
+		_h.seed_run(4100 + s)
+		Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
+		for raw in Run.map:
+			var n := raw as MapGen.MapNode
+			if n.type != MapGen.NodeType.SYSTEM or not OptionTable.ensure(n):
+				continue
+			for i in n.options.size():
+				var o := OptionTable.by_id(n.options[i])
+				if not OptionTable.is_science(o):
+					continue
+				readings += 1
+				var site := StringName(o.get("site", &""))
+				var p := ScienceHaul.profile_of(n, i, site)
+				seen[p] = int(seen.get(p, 0)) + 1
+				if p == &"":
+					bad.append("%s at %d has no profile" % [o.id, n.index])
+					continue
+				for t in ScienceHaul.TOP + 1:
+					var row := ScienceHaul.roll(t, site, n, i)
+					var ids: Array = ScienceHaul.PROFILES[p][t]
+					var names := ScienceHaul.reel(t, site, n, i)
+					if not ids.has(StringName(row.get("id", &""))) or names.size() != ids.size() or not names.has(String(row.get("name", ""))):
+						bad.append("%s %s at %d: %s" % [p, ScienceHaul.tier_key(t), n.index, row.get("id", "nothing")])
+				var icy := ScienceHaul.icy(n, i, site)
+				if MiniGames.pool_at(site, MiniGames.OWN, icy).has(&"icecore") != icy:
+					bad.append("%s at %d: ICE CORE in the deal is %s" % [p, n.index, not icy])
+				if StringName(MiniGames.deal(n, site, i).id) == &"icecore":
+					ice_deals[icy] += 1
+	print("profiles in play over %d maps: %d readings, %s; ICE CORE dealt %d on ice, %d off it" % [maps, readings, str(seen), ice_deals[true], ice_deals[false]])
+	_h._ok("over %d maps every reading (%d) pays its body's profile at every grade, its reel that grade's list%s"
+		% [maps, readings, "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], readings > 0 and bad.is_empty())
+	_h._ok("ICE CORE is dealt only where there is ice (%d on ice, %d off)" % [ice_deals[true], ice_deals[false]],
+		ice_deals[false] == 0 and ice_deals[true] > 0)
 
 
 ## WHICH GAMES EACH SITE DEALS, printed: a comet deals Ice Core or a comet game Jon picked (Nov 21,

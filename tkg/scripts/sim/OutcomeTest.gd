@@ -35,6 +35,7 @@ func _run() -> void:
 		await _bill_row(n, cases["reading"], "all four", {credits = 180, fuel = 40, heat = 2, hp = 40},
 			{credits = 252, fuel = 38, heat = 5, hp = 12}, ["+72 CREDITS", "+3 HEAT", "-28 HULL", "-2 FUEL"])
 		await _haul_box(n, cases["reading"])
+	_named(n)
 	LocalEventDrawer.quiet = false
 	print("")
 	h.verdict("outcometest")
@@ -90,7 +91,7 @@ func _haul_box(n: MapGen.MapNode, f: Dictionary) -> void:
 	if not _ok("the haul's reading is up", d != null and d.page == &"event"):
 		return
 	var site := StringName(OptionTable.by_id(n.options[0]).get("site", &""))
-	var r: Dictionary = await OptionResolve.take(n, 0, 0, func() -> Dictionary: return ScienceHaul.pay(2, site, n))
+	var r: Dictionary = await OptionResolve.take(n, 0, 0, func() -> Dictionary: return ScienceHaul.pay(2, site, n, 0))
 	d.show_taken(r, 0)
 	await _settled(d)
 	var ship: ShipChoices = d._ship
@@ -163,6 +164,44 @@ func _bill_row(n: MapGen.MapNode, f: Dictionary, what: String, was: Dictionary, 
 		_ok("%s: the map's card keeps \"%s\"" % [what, line], line == "FUEL -2")
 	d._drop()
 	await _tree.process_frame
+
+
+## WHAT THE LINE NAMES, PAID (Dec 17, the reward review): six outcomes land on the pile exactly what
+## their line names; the_sorting its film and one case of supplies (an event roll beside it).
+## Why: docs/why/OptionTable.md#two-named-materials
+const NAMED_CASES := [
+	[&"the_wrong_writ", 1, "effect", ["RATION BRICKS"]],
+	[&"the_tow_cable", 0, "met", ["SPINE SECTION"]],
+	[&"the_tow_cable", 0, "clean", ["SPINE SECTION"]],
+	[&"the_grazing", 0, "met", ["HIDE SCRAP", "SHED PLATE"]],
+	[&"in_the_wake", 0, "met", ["HIDE SCRAP", "SPINE SECTION"]],
+	[&"the_sorting", 1, "effect", ["SURVEY FILM", "event"]],
+]
+
+
+func _named(n: MapGen.MapNode) -> void:
+	Run.at = n.index
+	for c: Array in NAMED_CASES:
+		var o := OptionTable.by_id(c[0])
+		var res: Dictionary = (((o.choices as Array)[c[1]] as Dictionary)[c[2]] as Callable).call()
+		var was := OptionResolve.pile_now(n)
+		OptionTable.pay(res, n, c[0])
+		var want: Array = (c[3] as Array).duplicate()
+		var got: Array[String] = []
+		var extra := 0
+		for it in Run.sector_jetsam(n).items:
+			if was.has(it) or not it is MaterialData:
+				continue
+			var m := it as MaterialData
+			got.append(m.name)
+			# ("event" stands for one rolled event row: the line says "a case of supplies")
+			if want.has(m.name):
+				want.erase(m.name)
+			elif want.has("event") and m.source == &"event" and not MaterialTable.by_id(m.id).get("named", false):
+				want.erase("event")
+			else:
+				extra += 1
+		_ok("%s %s pays what its line names: %s" % [c[0], c[2], ", ".join(got)], want.is_empty() and extra == 0)
 
 
 func _system() -> MapGen.MapNode:

@@ -92,6 +92,14 @@ DEATH = re.compile(r'take_hull_damage\([^,]+, "((?:[^"\\]|\\.)*)"')
 STR = r'"((?:[^"\\]|\\.)*)"'
 
 
+NAMED_ID = re.compile(r'material_id = (?:&"[a-z_]+"|\[[^\]]*\])')
+
+
+def named_ids(chunk):
+	"""The ids an outcome pays by name: `material_id` is one id or a list (OptionTable.named_ids)."""
+	return [x for m in NAMED_ID.finditer(chunk) for x in re.findall(r'&"([a-z_]+)"', m.group(0))]
+
+
 def sentences_in(text):
 	"""How many sentences a string reads as, a semicolon or dash a break."""
 	t = text.replace("\\n", " ").strip()
@@ -313,7 +321,7 @@ def main():
 		# `survey_film` at 35 in a band that pays 170-260.
 		if thi >= 4:
 			for label, chunk in chs:
-				named = re.findall(r'material_id = &"([a-z_]+)"', chunk)
+				named = named_ids(chunk)
 				if not named or re.search(
 						r'material = &"|add_credits|module = true', chunk):
 					continue
