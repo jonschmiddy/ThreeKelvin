@@ -19,6 +19,7 @@ const CHROME := 72
 var _scroll: ScrollContainer
 var _lift: CardLift
 var _count: Label
+var _bad: Label = null
 
 
 ## Opens over `host` (the screen it is drawn on) with `cards`, closing any other deck popup there first.
@@ -47,6 +48,12 @@ func _build(cards: Array[CardData], room: float) -> void:
 	_count = UITheme.body("%d CARDS" % cards.size(), UITheme.COLD, UITheme.FS_SMALL)
 	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_count)
+	# (the malfunctions in it, counted in red: they sit last in the grid, after the parts' cards)
+	var bad := cards.filter(func(c: CardData) -> bool: return c.unplayable).size()
+	if bad > 0:
+		_bad = UITheme.body("%d MALFUNCTION%s" % [bad, "" if bad == 1 else "S"], UITheme.LEAVE, UITheme.FS_SMALL)
+		_bad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(_bad)
 	var pad := Control.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(pad)
@@ -111,4 +118,4 @@ func lift() -> CardLift:
 
 
 func count_line() -> String:
-	return _count.text
+	return _count.text if _bad == null else "%s · %s" % [_count.text, _bad.text]

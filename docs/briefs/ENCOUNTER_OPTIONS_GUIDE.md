@@ -182,8 +182,9 @@ how rarity stays tied to where you are.
 - **Failure domain.** A ram costs hull, a sneak costs detection, a burn costs
   heat. **Botches surprise in degree, never in kind.** A stealth botch must not
   cost hull.
-- **Pile-on guard.** No BOTCHED band stacks two of {hull damage, malfunction,
-  combat entry}.
+- **Pile-on guard.** No BOTCHED band stacks hull damage and combat entry. A
+  malfunction stacks with the band's hull or heat (Jon, Dec 8), named on the
+  choice as `malfunction = &"id"`.
 - **Every group needs a free exit.** Not every option — declining an independent
   option is already free. But if every member of a boxed exclusive set costs
   something, the box needs a *leave it* row.

@@ -49,7 +49,7 @@ static func entries() -> Array[Dictionary]:
 			max_danger = 2,
 			min_development = MapGen.Development.OUTPOST,
 			choices = [
-				{label = "Sleeve the split",
+				{label = "Sleeve the split", malfunction = &"coolloss",
 					check = {attr = &"thermal", need = 4},
 					met = func() -> Dictionary:
 						Run.fuel += 1
@@ -63,7 +63,7 @@ static func entries() -> Array[Dictionary]:
 					botched = func() -> Dictionary:
 						Run.heat += 10
 						Run.take_hull_damage(OptionTable.toll(3), "A coolant line burst at the pump.")
-						return {text = "The line bursts at the pump and takes the plating behind it."}},
+						return {text = "The line bursts at the pump, and coolant leaks through the torn plating."}},
 				{label = "Buy a section", cost_credits = 30, effect = func() -> Dictionary:
 					Run.add_credits(-30)
 					return {text = "She sells you a whole section with the pump end, ready to fit.", module = true}},
@@ -270,7 +270,7 @@ static func entries() -> Array[Dictionary]:
 			weight = 11,
 			max_danger = 4,
 			choices = [
-				{label = "Carry the extra cargo",
+				{label = "Carry the extra cargo", malfunction = &"seized",
 					check = {attr = &"thrust", need = 4},
 					met = func() -> Dictionary:
 						Run.add_credits(OptionTable.purse(28))
@@ -284,7 +284,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "Only four containers fit alongside, and they pay the standing fee for the hours."},
 					botched = func() -> Dictionary:
 						Run.take_hull_damage(OptionTable.toll(3), "Flew a burn heavier than the drive frame was rated for.")
-						return {text = "A port mount bends forty seconds in, and they fly the window in two trips."}},
+						return {text = "A port mount bends and seizes forty seconds in, and they fly the window in two trips."}},
 				{label = "Buy the extra cargo", cost_credits = 22, effect = func() -> Dictionary:
 					Run.add_credits(-22)
 					return {text = "She takes a poor price for one pallet of stores, since she needs fuel this week.", material = &"event"}},
@@ -302,7 +302,7 @@ static func entries() -> Array[Dictionary]:
 			weight = 10,
 			max_danger = 4,
 			choices = [
-				{label = "Run their loop",
+				{label = "Run their loop", malfunction = &"coupling",
 					check = {attr = &"thermal", need = 5},
 					met = func() -> Dictionary:
 						Run.heat += 6
@@ -319,7 +319,7 @@ static func entries() -> Array[Dictionary]:
 					botched = func() -> Dictionary:
 						Run.heat += 18
 						Run.take_hull_damage(OptionTable.toll(3), "A coupling gave way at full pressure.")
-						return {text = "The coupling fails at pressure and takes the plating behind it."}},
+						return {text = "The coupling blows at pressure and tears the plating behind it."}},
 				{label = "Give them two hours", effect = func() -> Dictionary:
 					Run.heat += 8
 					Run.add_credits(OptionTable.purse(14))

@@ -527,3 +527,25 @@ shares `tip_for`, so its box is the wider one too.
 Nov 29 (Jon): Braceframe listed BLOCK twice, "next 8" and "next 12". Each
 word now has one general sentence (`CardData.DEFS`, no number), and the box lists
 each word once however many of the part's cards print it.
+
+Dec 17 (Jon, on an event choice's malfunction card): "I would like to see
+CORRODE/DECOMISSION explained when a card is hovered", then "I think we have
+something similar for the shop in the space station yea?" `card_tip` is this box
+for one card: `Widgets.card_readout`'s lines (name, type, each word and its
+sentence) put on the same plate at `READOUT_W` by `_on_plate`, worn the same way,
+with the card bobbing beside it in a `ReadoutRow`. `ShipChoices` lays it beside the
+pointed-at label and puts the card nearest the label.
+
+Dec 17, on that box: "Can we scale the box to the text lines? There is some
+empty space." In a `ReadoutRow` the box filled the row's height, which is the
+card's, so a short readout stood with a gap under its last line. `card_tip`'s
+box now shrinks to its lines (`SIZE_SHRINK_BEGIN`, top-aligned with the card).
+Then, shown the Exchange's part box with the same gap: "Exchange box too": yes.
+`holo_readout` shrinks to its lines as well, which fits the part box wherever
+`tip_for` shows it: the Exchange, the refit view and the MODULES page.
+
+The refit view's MALFUNCTIONS line (Jon, Dec 17, "Refit view too": yes) showed
+the cards with no words. `cards_tip` is the same look for several cards: one box
+with each word they print said once (`keyword_lines_of`), then each card bobbing
+with its count beside it past one. `CutawayView._dross_tip` builds it and floats
+it with no plate, as a part's. `ReadoutRow` draws no shadow under a count label.
