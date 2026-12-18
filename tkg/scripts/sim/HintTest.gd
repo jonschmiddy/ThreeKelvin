@@ -266,6 +266,8 @@ func _loot(n: MapGen.MapNode) -> void:
 	_ok("loose things, a wreck with parts and a part to fit: the wreck's row (%s)" % await _row(), Hints.candidate() == &"wreck")
 	wreck.items.clear()
 	sc = await _local(n)
+	# STORAGE's cue needs its FIT THE NEW PART tag; without it the row falls to SECTOR LOOT (gate, Dec 17).
+	await _ship_tag(sc, "FitPart")
 	await _stall(0.1)
 	_ok("the wreck emptied: STORAGE: FIT THE NEW PART's row, over SECTOR LOOT's (%s, LOCAL's next %s)" % [
 		Hints.candidate(), Hints.local_next()],
@@ -853,10 +855,15 @@ func _row() -> StringName:
 ## The ship's FUEL LOW tag, waited for as the hull's is (up to 90 frames): ONE's LOCAL can take more than
 ## the 4 frames this once allowed to dress the ship (the gate's hinttest, Dec 17).
 func _fuel_tag(sc: SectorScreen) -> ShipChoices.Tag:
+	return await _ship_tag(sc, "FuelLow")
+
+
+## One of the ship's tags by name, once LOCAL has dressed the ship (up to 90 frames), or null.
+func _ship_tag(sc: SectorScreen, tag_name: String) -> ShipChoices.Tag:
 	for i in 90:
 		await _tree.process_frame
 		var ch := Hints.ship_choices(sc)
-		var t := ch.tag_named("FuelLow") if ch != null else null
+		var t := ch.tag_named(tag_name) if ch != null else null
 		if t != null:
 			return t
 	return null
