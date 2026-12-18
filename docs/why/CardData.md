@@ -292,7 +292,7 @@ travel by id and their faces are built from the fields. The fight's status
 chips read the same sentences, the chip itself showing the amount. A part's
 box lists each word once however many of its cards print it.
 
-Dec 18 (Jon, the text pass): Smoulder is spelled Smolder, American like the
+Dec 17 (Jon, the text pass): Smoulder is spelled Smolder, American like the
 rest of the game. The word is a `DEFS` key and the face's `"Smolder %d"`, and
 `keyword_terms` and the rich description match the two to each other, so all
 three changed together. Nothing stores the word: malfunctions are saved and
