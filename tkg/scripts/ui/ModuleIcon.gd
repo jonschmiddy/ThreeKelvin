@@ -92,18 +92,9 @@ const READOUT_W := 256
 ## Why: docs/why/ModuleIcon.md#holo-readout
 static func holo_readout(module: ModuleData) -> PanelContainer:
 	var ro := Widgets.module_readout(module, READOUT_W)
-	var sb := HoloTag.plate().duplicate() as StyleBoxTexture
-	sb.set_content_margin(SIDE_LEFT, 8)
-	sb.set_content_margin(SIDE_RIGHT, 8)
-	sb.set_content_margin(SIDE_TOP, 7)
-	sb.set_content_margin(SIDE_BOTTOM, 7)
-	ro.add_theme_stylebox_override("panel", sb)
+	_on_plate(ro)
 	var words := keyword_lines(module)
 	var box := ro.get_child(0) as VBoxContainer
-	# Every wrapping line its full width up front: measured one letter wide, the box stood tall.
-	for l in (box.get_children() if box != null else []):
-		if l is Label and (l as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
-			(l as Label).custom_minimum_size.x = READOUT_W - 16
 	if box != null and not words.is_empty():
 		box.add_child(UITheme.hsep())
 		for k in words.size():
@@ -118,6 +109,41 @@ static func holo_readout(module: ModuleData) -> PanelContainer:
 			box.add_child(said)
 	HoloTag.wear(ro)
 	return ro
+
+
+## A readout on the GLITCH plate, every wrapping line its full width up front (measured one letter wide, the box
+## stood tall).
+static func _on_plate(ro: PanelContainer) -> void:
+	var sb := HoloTag.plate().duplicate() as StyleBoxTexture
+	sb.set_content_margin(SIDE_LEFT, 8)
+	sb.set_content_margin(SIDE_RIGHT, 8)
+	sb.set_content_margin(SIDE_TOP, 7)
+	sb.set_content_margin(SIDE_BOTTOM, 7)
+	ro.add_theme_stylebox_override("panel", sb)
+	for l in ro.find_children("*", "Label", true, false):
+		if (l as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+			(l as Label).custom_minimum_size.x = READOUT_W - 16
+
+
+## ONE CARD IN THE PART'S LOOK (Jon, Dec 17, a choice's malfunction: "something similar for the shop"): the card's
+## box (`Widgets.card_readout`: its name, type, and each word it prints with what it does) on the GLITCH plate, and
+## the card beside it, bobbing, as `tip_for` lays a part. Nothing in it takes the mouse.
+## Why: docs/why/ModuleIcon.md#holo-readout
+static func card_tip(c: CardData) -> ReadoutRow:
+	var row := ReadoutRow.new()
+	row.add_theme_constant_override("separation", 6)
+	var ro := Widgets.card_readout(c)
+	ro.custom_minimum_size.x = READOUT_W
+	_on_plate(ro)
+	HoloTag.wear(ro)
+	row.add_child(ro)
+	var v := CardView.new()
+	v.setup(c, true, 1)
+	row.add_child(BobCard.new(v, 0))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for n in row.find_children("*", "Control", true, false):
+		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return row
 
 
 ## Each keyword the part's cards print, with what it does, once: [term, sentence], in card order.

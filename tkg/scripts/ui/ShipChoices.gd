@@ -86,6 +86,9 @@ var _dock_key := Vector2i(-1, -1)
 ## The pointed-at choice's malfunction card (`_show_card`).
 var _card: CardView = null
 var _card_id: StringName = &""
+## Its keywords explained beside it, the card and its box in the shop's look (`ModuleIcon.card_tip`).
+var _info: Control = null
+var _tip: ModuleIcon.ReadoutRow = null
 var _dock_at: Dictionary[String, Variant] = {}
 
 
@@ -582,34 +585,40 @@ func _show_card() -> void:
 	if id == &"":
 		return
 	_card_id = id
-	_card = CardView.new()
+	# (the card can't be pointed at, so its words are explained beside it, as the Exchange explains a part's: Dec 17)
+	_tip = ModuleIcon.card_tip(DB.malfunction(id))
+	_tip.name = "MalfunctionTip"
+	_info = _tip.get_child(0) as Control
+	_card = _tip.find_children("*", "CardView", true, false)[0] as CardView
 	_card.name = "MalfunctionCard"
-	_card.setup(DB.malfunction(id), true, 1)
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_card)
+	add_child(_tip)
 	_place_card()
 
 
 func _drop_card() -> void:
-	if _card != null:
-		remove_child(_card)
-		_card.queue_free()
+	if _tip != null:
+		remove_child(_tip)
+		_tip.queue_free()
+	_tip = null
 	_card = null
+	_info = null
 	_card_id = &""
 
 
-## The card beside its label, on the side that keeps it on the screen and off the other labels and the event tag.
+## The card and its words beside its label, on the side that keeps them on the screen and off the other labels and
+## the event tag; the card nearest the label.
 func _place_card() -> void:
 	if _card == null or _hover < 0 or _hover >= _marks.size():
 		return
 	var t := _marks[_hover].tag.get_rect()
-	var cs := Vector2(CardView.CARD_W, CardView.CARD_H)
+	var cs := _tip.get_combined_minimum_size()
 	var room := Rect2(Vector2(EDGE, TOP), size - Vector2(2.0 * EDGE, TOP + EDGE))
 	var right := t.end.x + GAP
 	var left := t.position.x - GAP - cs.x
 	var spots: Array[Vector2] = [Vector2(right, t.position.y), Vector2(right, t.end.y - cs.y),
 		Vector2(left, t.position.y), Vector2(left, t.end.y - cs.y),
-		Vector2(t.position.x, t.position.y - GAP - cs.y), Vector2(t.position.x, t.end.y + GAP)]
+		Vector2(t.position.x, t.position.y - GAP - cs.y), Vector2(t.position.x, t.end.y + GAP),
+		Vector2(t.end.x - cs.x, t.position.y - GAP - cs.y), Vector2(t.end.x - cs.x, t.end.y + GAP)]
 	var best := Rect2()
 	var least := INF
 	for at in spots:
@@ -623,13 +632,28 @@ func _place_card() -> void:
 		if hit < least:
 			least = hit
 			best = r
-	_card.position = best.position
-	_card.modulate.a = _marks[_hover].tag.modulate.a
+	# (the card nearest the label: left of it the box goes outside, as the shop lays a part; elsewhere the card leads)
+	var flip := best.end.x <= t.position.x
+	if (_info.get_index() == 0) != flip:
+		_tip.move_child(_info, 0 if flip else 1)
+	_tip.position = best.position
+	_tip.size = cs
+	_tip.modulate.a = _marks[_hover].tag.modulate.a
 
 
 ## The malfunction card up beside a pointed-at label, else null (the harnesses).
 func malfunction_card() -> CardView:
 	return _card if _card != null and _card.is_visible_in_tree() else null
+
+
+## The card and its box together (the harnesses: its look is the Exchange's part hover).
+func malfunction_tip() -> Control:
+	return _tip if _tip != null and _tip.is_visible_in_tree() else null
+
+
+## Its keywords' readout beside it, else null (the harnesses).
+func malfunction_words() -> Control:
+	return _info if _info != null and _info.is_visible_in_tree() else null
 
 
 # --------------------------------------------------------------- where things go

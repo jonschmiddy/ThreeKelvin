@@ -527,3 +527,11 @@ shares `tip_for`, so its box is the wider one too.
 Nov 29 (Jon): Braceframe listed BLOCK twice, "next 8" and "next 12". Each
 word now has one general sentence (`CardData.DEFS`, no number), and the box lists
 each word once however many of the part's cards print it.
+
+Dec 17 (Jon, on an event choice's malfunction card): "I would like to see
+CORRODE/DECOMISSION explained when a card is hovered", then "I think we have
+something similar for the shop in the space station yea?" `card_tip` is this box
+for one card: `Widgets.card_readout`'s lines (name, type, each word and its
+sentence) put on the same plate at `READOUT_W` by `_on_plate`, worn the same way,
+with the card bobbing beside it in a `ReadoutRow`. `ShipChoices` lays it beside the
+pointed-at label and puts the card nearest the label.

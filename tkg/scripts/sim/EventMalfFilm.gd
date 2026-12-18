@@ -1,8 +1,9 @@
 extends Node
 
 ## One event filmed start to finish with a drawn pointer, for Jon's page on events that lodge malfunctions (Dec 17):
-## `tools/dev/render.sh --path tkg --fixed-fps 30 --write-movie <dir>/x.avi -- sheet=EventMalfFilm [id=dead_hull]`.
-## The event opens on your ship, the pointer rests on each choice (the price, then the card), then takes the first.
+## `tools/dev/render.sh --path tkg --fixed-fps 30 [--write-movie <dir>/x.avi] -- sheet=EventMalfFilm [id=dead_hull]
+## [rest=0,1,0] [manufacturer=graevor] [weight=medium] [shots=<dir>]`. The pointer rests on each choice in `rest` (the
+## price, then the card), then takes the first; `shots` keeps a 2x still of each rest.
 ## Why: docs/why/OptionTable.md#malfunctions
 
 const PTR := preload("res://scripts/sim/DeckFlyFilm.gd")
@@ -25,7 +26,8 @@ func _run() -> void:
 	Router.animate_in_harness = true
 	ZoomLadder.force = 1
 	Rng.forced = Harness.seed_arg(1)
-	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
+	var weights := {light = HullData.Weight.LIGHT, medium = HullData.Weight.MEDIUM, heavy = HullData.Weight.HEAVY}
+	Run.start_new_run(StringName(Harness.arg("manufacturer", "graevor")), int(weights.get(Harness.arg("weight", "medium"), 1)))
 	var n: MapGen.MapNode = Run.map[11]
 	Run.at = n.index
 	n.visited = true
@@ -58,13 +60,20 @@ func _run() -> void:
 		await tree.process_frame
 		f += 1
 	await _wait(0.6)
-	for nm in ["Choice0", "Choice1", "Choice0"]:
-		var t := ov.find_child(nm, false, false) as Control
+	var shots := Harness.arg("shots", "")
+	if shots != "":
+		DirAccess.make_dir_recursive_absolute(shots)
+	for j in Harness.arg("rest", "0,1,0").split(","):
+		var t := ov.find_child("Choice%s" % j, false, false) as Control
 		if t == null:
 			continue
 		await _glide(UiRect.of(t).get_center().round())
 		_hover(t)
 		await _wait(2.0)
+		if shots != "":
+			var im := GameShell.input_target(tree).get_texture().get_image()
+			im.resize(im.get_width() * 2, im.get_height() * 2, Image.INTERPOLATE_NEAREST)
+			im.save_png("%s/%s_choice%s.png" % [shots, Harness.arg("id", "dead_hull"), j])
 	var go := ov.find_child("Choice0", false, false) as Control
 	_push(_ptr, 1)
 	await _wait(0.1)

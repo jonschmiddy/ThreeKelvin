@@ -289,9 +289,11 @@ func _malfunctions(n: MapGen.MapNode) -> void:
 			% [j, card.card.name if card != null else "none", at, covers],
 			(card.card.name == want and covers.is_empty() and _ov().get_global_rect().encloses(at)
 			and card.mouse_filter == Control.MOUSE_FILTER_IGNORE) if card != null else want == "")
+		if card != null:
+			await _words_beside(card, j)
 		part.mouse_exited.emit()
 		await Harness.frames(_tree, 2)
-	_ok("  and goes when the pointer leaves", _ov().malfunction_card() == null)
+	_ok("  and goes when the pointer leaves, its words too", _ov().malfunction_card() == null and _ov().malfunction_words() == null)
 	var hp := Run.hp
 	var was := Run.dross.size()
 	_d.choose(1)
@@ -323,6 +325,35 @@ func _malfunctions(n: MapGen.MapNode) -> void:
 		Run.dross[-1] == &"jammed" and _ov().result_words().has("+JAMMED FEED"))
 	_d.call(&"_drop")
 	await Harness.frames(_tree, 2)
+
+
+## THE CARD'S WORDS EXPLAINED (Jon, Dec 17: "I would like to see CORRODE/DECOMISSION explained"): beside the
+## pointed-at choice's card, every keyword it prints with its sentence, on the screen; with the label at either edge.
+func _words_beside(card: CardView, j: int) -> void:
+	var info := _ov().malfunction_words()
+	var said: Array[String] = []
+	if info != null:
+		for l in info.find_children("*", "Label", true, false):
+			said.append((l as Label).text)
+	var missing: Array[String] = []
+	for kw: Array in card.card.keywords():
+		if not said.has(String(kw[0]).to_upper()) or not said.has(String(kw[1])):
+			missing.append(String(kw[0]))
+	var screen := _ov().get_global_rect()
+	_ok("  its words beside it: every keyword it prints, explained (%s; missing %s)" % [", ".join(card.card.keyword_terms()), missing],
+		info != null and missing.is_empty() and card.card.keyword_terms().size() >= 2
+		and screen.encloses(info.get_global_rect()) and not info.get_global_rect().intersects(card.get_global_rect()))
+	var tag := _tag("Choice%d" % j)
+	var was := tag.position
+	for edge in ["right", "left"]:
+		tag.position.x = (_ov().size.x - tag.size.x - 8.0) if edge == "right" else 8.0
+		await Harness.frames(_tree, 2)
+		var c := card.get_global_rect()
+		var w := info.get_global_rect()
+		_ok("  with the label at the %s edge, card and words stay on the screen and off the label (%s, %s)" % [edge, c, w],
+			screen.encloses(c) and screen.encloses(w) and not c.intersects(w)
+			and not c.intersects(tag.get_global_rect()) and not w.intersects(tag.get_global_rect()))
+	tag.position = was
 
 
 func _not_now() -> void:
