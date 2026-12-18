@@ -60,7 +60,7 @@ static func entries() -> Array[Dictionary]:
 						return {text = "You talk over her, and she takes it as guilt and comes at you.", fight = true}},
 				{label = "Allow the inspection", effect = func() -> Dictionary:
 					Run.drain_fuel(1)
-					return {text = "She scans your hold for a day, finds nothing, and sends over a case of rations.", material = &"event"}},
+					return {text = "She scans your hold for a day, finds nothing, and sends over a case of rations.", material_id = &"ration_bricks"}},
 				{label = "Hold your heading", stay = true, effect = func() -> Dictionary:
 					return {text = "The skiff trails you twenty minutes, then goes looking for the right hull."}},
 			],

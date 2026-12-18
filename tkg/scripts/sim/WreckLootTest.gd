@@ -190,6 +190,7 @@ func _bounds() -> void:
 					hb_bad += 1
 	h._ok("the Hellbender always pays its purse exactly and 3 parts, times the party's pay (%d wrong)" % hb_bad,
 		hb_bad == 0)
+	_plate(plain, hb)
 	# Fauna: exotic in the body, no money, no parts.
 	for id in [&"whale", &"leviathan"]:
 		var t2: EnemyTemplate = DB.enemies[id]
@@ -206,6 +207,38 @@ func _bounds() -> void:
 		h._ok("%s: %d exotic in the body, no money, no parts (%d wrong)"
 			% [id, Combat.FAUNA_EXOTIC, fauna_bad], fauna_bad == 0)
 	_kill_totes(plain)
+
+
+## HELLBENDER PLATE ONLY OFF THE HELLBENDER (Dec 17): its wreck carries one, whatever the party; no
+## other ship's wreck ever does, at any danger. Why: docs/why/MaterialTable.md#trophy-drops
+func _plate(plain: Array[MapGen.MapNode], hb: EnemyTemplate) -> void:
+	var hb_plates := PackedInt32Array()
+	var stray := 0
+	var dangers := {}
+	for n: MapGen.MapNode in plain.slice(0, 12):
+		var d0 := n.danger
+		# (every danger, the deep ones where epics open above all; put back after)
+		for d in range(1, MapGen.DANGER_MAX + 1):
+			n.danger = d
+			dangers[d] = true
+			for k in 4:
+				for players in [1, 3]:
+					hb_plates.append(_count_id(Combat.roll_wreck(n, hb, k, PartyScale.loot(players)), &"hellbender_plate"))
+				for id in SHIPS:
+					stray += _count_id(Combat.roll_wreck(n, DB.enemies[id], k, 1.0), &"hellbender_plate")
+		n.danger = d0
+	h._ok("a beaten Hellbender's wreck carries one HELLBENDER PLATE, solo or in a party (%s)" % str(Array(hb_plates).slice(0, 8)),
+		Array(hb_plates).all(func(c: int) -> bool: return c == 1))
+	h._ok("and no other ship's wreck ever does (%d over %d wrecks, dangers %s)" % [stray, 12 * 4 * SHIPS.size() * dangers.size(), str(dangers.keys())],
+		stray == 0)
+
+
+func _count_id(items: Array[HoldItem], id: StringName) -> int:
+	var c := 0
+	for m in items:
+		if m is MaterialData and (m as MaterialData).id == id:
+			c += 1
+	return c
 
 
 ## EVERY KILL LEAVES ITS SCRAP (Jon, Dec 3: 1C): a tote last in the wreck, 5 a ship and 10 the

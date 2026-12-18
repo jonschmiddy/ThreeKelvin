@@ -1,9 +1,9 @@
 {
- "from": "Three Kelvin materials, draft 2 (2026-11-18), approved by Jon on Nov 18. SKY renamed COSMIC and RELIC named PRECURSOR RELIC (both Nov 18). Maker names follow the Dec 11 renames. MaterialTest holds the game's table to this file.",
+ "from": "Three Kelvin materials, draft 2 (2026-11-18), approved by Jon on Nov 18. SKY renamed COSMIC and RELIC named PRECURSOR RELIC (both Nov 18). Maker names follow the Dec 11 renames. Dec 17: INSTRUMENT SHADOW and HELLBENDER PLATE moved to named (only the Custodian and a beaten Hellbender pay them), so event and fight have one rolled epic each; `readings` holds the science rows drafted for Jon's yes. MaterialTest holds the game's table to this file.",
  "fields": ["id", "name", "tier", "cells", "value", "source", "text"],
  "sources": ["wreck", "mining", "event", "fight", "fauna", "cosmic"],
  "tiers": ["common", "uncommon", "rare", "epic", "legendary", "exotic", "artifact", "contraband"],
- "matrix": {"wreck": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 0, "artifact": 1, "contraband": 1}, "mining": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 0, "artifact": 1, "contraband": 1}, "event": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 0, "artifact": 1, "contraband": 1}, "fight": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 0, "artifact": 1, "contraband": 1}, "fauna": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 1, "artifact": 0, "contraband": 1}, "cosmic": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 1, "artifact": 0, "contraband": 1}},
+ "matrix": {"wreck": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 0, "artifact": 1, "contraband": 1}, "mining": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 0, "artifact": 1, "contraband": 1}, "event": {"common": 6, "uncommon": 5, "rare": 4, "epic": 1, "legendary": 1, "exotic": 0, "artifact": 1, "contraband": 1}, "fight": {"common": 6, "uncommon": 5, "rare": 4, "epic": 1, "legendary": 1, "exotic": 0, "artifact": 1, "contraband": 1}, "fauna": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 1, "artifact": 0, "contraband": 1}, "cosmic": {"common": 6, "uncommon": 5, "rare": 4, "epic": 2, "legendary": 1, "exotic": 1, "artifact": 0, "contraband": 1}},
  "materials": [
   ["deck_plate", "DECK PLATE", "common", "2x1", 10, "wreck", "Worn deck plating off a hull walkway."],
   ["coil_stock", "COIL STOCK", "common", "1x1", 9, "wreck", "Copper wire wound on a spool."],
@@ -61,7 +61,6 @@
   ["orvaken_ledger_stock", "LEDGER STOCK", "rare", "1x1", 27, "event", "Archive paper for an Orvaken claim file."],
   ["vitrene_agar", "VITRENE GROWTH GEL", "rare", "1x1", 37, "event", "Sterile growing gel from Vitrene, still sealed."],
   ["vault_packing", "VAULT PACKING", "epic", "1x1", 72, "event", "Shielded crates with no port on the label."],
-  ["custodian_shadow", "INSTRUMENT SHADOW", "epic", "1x1", 110, "event", "A sensor plate burned near the core."],
   ["closed_auction_lot", "SEALED LOT, UNCLAIMED", "legendary", "2x2", 180, "event", "A sealed lot from an Orvaken auction."],
   ["caged_sphere", "CAGED SPHERE", "artifact", "2x2", 240, "event", "A precursor sphere held in a cage."],
   ["void_labels", "VOID LABELS", "contraband", "1x1", 64, "event", "Blank cargo labels stamped as cleared."],
@@ -81,7 +80,6 @@
   ["charge_wool", "CHARGE STRAND", "rare", "2x1", 31, "fight", "Coils of capacitor strand pulled from a beam gun."],
   ["silent_bearings", "SILENT BEARINGS", "rare", "1x1", 42, "fight", "Bearings machined to run without noise."],
   ["reactor_liner", "REACTOR LINER", "epic", "2x2", 95, "fight", "A used reactor liner from an enemy ship."],
-  ["hellbender_plate", "HELLBENDER PLATE", "epic", "2x1", 105, "fight", "Painted hull plate off the Hellbender."],
   ["one_true_metre", "THE ONE TRUE METER", "legendary", "1x1", 210, "fight", "The bar three shells measure length by."],
   ["closed_bay_key", "CLOSED-BAY KEY", "artifact", "1x1", 140, "fight", "A precursor key for the closed bays."],
   ["unmarked_cells", "UNMARKED CELLS", "contraband", "1x1", 95, "fight", "Power cells with the serials ground off."],
@@ -127,6 +125,8 @@
   ["trapped_antimatter", "TRAPPED ANTIMATTER", "contraband", "1x1", 110, "cosmic", "Antimatter held in a trap with no license."]
  ],
  "named": [
+  ["custodian_shadow", "INSTRUMENT SHADOW", "epic", "1x1", 110, "event", "A sensor plate burned near the core."],
+  ["hellbender_plate", "HELLBENDER PLATE", "epic", "2x1", 105, "fight", "Painted hull plate off the Hellbender."],
   ["survey_film", "SURVEY FILM", "rare", "1x1", 35, "event", "A roll of survey film that was never developed."],
   ["magnetar_silt", "MAGNETAR SILT", "exotic", "1x1", 48, "cosmic", "Dense magnetic silt from a magnetar."],
   ["sweep_glass", "SWEEP GLASS", "exotic", "1x1", 49, "wreck", "Glaze scraped from a pulsar-burned hull."],
@@ -134,6 +134,24 @@
   ["hide_scrap", "HIDE SCRAP", "exotic", "2x1", 41, "fauna", "Shed leviathan hide full of junk."],
   ["last_broadcast", "LAST BROADCAST", "artifact", "1x1", 150, "event", "A recording of a relay's last number."],
   ["counting_core", "COUNTING CORE", "artifact", "1x1", 190, "event", "A warm core that counts down."]
+ ],
+ "readings": [
+  ["asteroid_ice", "ASTEROID ICE", "common", "2x1", 8, "mining", "Dirty ice chipped from an asteroid in the belt. It melts down to water and grit."],
+  ["graphite_flakes", "GRAPHITE FLAKES", "common", "1x1", 10, "mining", "Graphite flakes off the surface of a carbon world. The ground there is more carbon than rock."],
+  ["bubble_ice", "BUBBLE ICE", "uncommon", "1x1", 18, "mining", "Asteroid ice full of tiny gas bubbles. The gas was trapped when the belt formed."],
+  ["vein_crystals", "VEIN CRYSTALS", "rare", "1x1", 36, "mining", "Crystals cut from a mineral vein in bare rock. They grew where hot water once ran through it."],
+  ["beam_glass", "BEAM GLASS", "rare", "1x1", 38, "mining", "Belt rock melted into glass by a pulsar's beam. The beam sweeps the belt many times a second."],
+  ["banded_ice", "BANDED ICE", "epic", "2x1", 88, "mining", "A block of asteroid ice in layers, with dust between them. Each band of dust is an old impact."],
+  ["diamond_rock", "DIAMOND ROCK", "epic", "1x1", 90, "mining", "Rock from deep in a carbon world, full of small diamonds. The weight of the world pressed the carbon into them."],
+  ["deep_rock_core", "DEEP ROCK CORE", "legendary", "3x1", 200, "mining", "A long drill core from deep in the rock, with every layer in order. Most cores this long break on the way up."],
+  ["nickel_iron_core", "NICKEL-IRON CORE", "legendary", "3x1", 205, "mining", "A drill core of solid nickel-iron from a metal asteroid. The asteroid was once the core of a small world."],
+  ["deep_ice_core", "DEEP ICE CORE", "legendary", "3x1", 205, "mining", "A drill core through the middle of an ice asteroid. The ice at its center has never melted."],
+  ["comet_gas", "COMET GAS", "common", "2x1", 9, "cosmic", "Gas boiled off a comet, frozen into a tank. It is mostly water with some carbon dioxide."],
+  ["comet_dust", "COMET DUST", "common", "1x1", 10, "cosmic", "Fine dust caught from a comet's tail. The grains are rock and carbon with the ice boiled off."],
+  ["comet_crust", "COMET CRUST", "common", "2x1", 9, "cosmic", "Black crust thrown off a comet by its gas jets. It is the dust left as the ice under it boiled away."],
+  ["comet_salts", "COMET SALTS", "rare", "1x1", 36, "cosmic", "Salts left behind when a comet's ice boils away. They hold most of the comet's nitrogen."],
+  ["comet_organics", "COMET ORGANICS", "epic", "1x1", 88, "cosmic", "Dark carbon compounds packed into a comet's ice. Some of them are amino acids."],
+  ["comet_core", "COMET CORE", "legendary", "3x1", 205, "cosmic", "Ice drilled from the middle of a comet. It has not thawed since the star formed."]
  ],
  "cut": {"mooring_pins": "gasket_rings", "packing_foam": "hull_paint", "sweep_mirrors": "graevor_cold_iron", "hellbender_chitin": "hellbender_plate", "hellbender_tooth": "one_true_metre", "pressed_relics": "void_labels", "grey_coolant": "void_labels", "hot_plate": "void_labels", "counterfeit_seals": "void_labels"}
 }

@@ -94,7 +94,7 @@ func _desk(n: MapGen.MapNode) -> void:
 	top.save_png("%s/6_top_bar.png" % _out)
 	# (the take the desk makes at a game's end, its tier the near spot's ceiling)
 	var tier := ScienceHaul.spot_ceiling(MapGen.tier(n.danger), 1)
-	var r: Dictionary = await OptionResolve.take(n, i, 0, func() -> Dictionary: return ScienceHaul.pay(tier, &"comet", n))
+	var r: Dictionary = await OptionResolve.take(n, i, 0, func() -> Dictionary: return ScienceHaul.pay(tier, &"comet", n, i))
 	d.show_taken(r, 0)
 	# (timed from the box coming up over the ship, where the haul's flight starts)
 	var ship := d.get("_ship") as ShipChoices

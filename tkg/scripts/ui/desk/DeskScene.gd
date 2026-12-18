@@ -200,7 +200,7 @@ func _on_scored(tier: int) -> void:
 	_paying = false
 	var h: Dictionary = result.get("haul", {})
 	game.set_haul(String(h.get("name", "")), StringName(h.get("tier", &"")),
-		StringName(h.get("source", _deal.get("source", &""))), bool(h.get("held", true)))
+		StringName(h.get("source", _deal.get("source", &""))), bool(h.get("held", true)), h.get("names", []))
 
 
 func _gui_input(e: InputEvent) -> void:

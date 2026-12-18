@@ -218,6 +218,39 @@ func _haul() -> void:
 			% [String(got[0].source) if not got.is_empty() else "no", k, want, top, str(p.sci.hauls)],
 		got.size() == 1 and got[0].source == &"mining" and k == want
 		and int((p.sci.hauls as Array)[want]) == 1 and Rng.state() == rng0)
+	_haul_read()
+
+
+## THE SIM PAYS WHAT YOU READ (Dec 17): every reading on the map, hauled as the pilot hauls it (with
+## its option), pays a row of its own body's profile at the grade won, the desk's list.
+## Why: docs/why/MiniGame.md#pays-what-you-read
+func _haul_read() -> void:
+	var p := Policy.new()
+	var seen := 0
+	var bad: Array[String] = []
+	var profiles := {}
+	for raw in Run.map:
+		var n := raw as MapGen.MapNode
+		if n.type != MapGen.NodeType.SYSTEM or not OptionTable.ensure(n):
+			continue
+		for i in n.options.size():
+			var opt := OptionTable.by_id(n.options[i])
+			if not OptionTable.is_science(opt):
+				continue
+			var site := StringName(opt.get("site", &""))
+			_empty_materials()
+			var k := p.desk_haul(n, site, i)
+			var got := Science.hold_materials()
+			var prof := ScienceHaul.profile_of(n, i, site)
+			profiles[prof] = true
+			var names := ScienceHaul.reel(k, site, n, i)
+			seen += 1
+			if prof == &"" or got.size() != 1 or not names.has(got[0].name):
+				bad.append("%s at %d: %s %s" % [opt.id, n.index, prof, got[0].name if not got.is_empty() else "nothing"])
+	h._ok("every reading on the map (%d, profiles %s) pays a row of its body's profile at the grade won%s"
+			% [seen, ", ".join(profiles.keys()), "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))],
+		seen > 0 and bad.is_empty())
+	_empty_materials()
 
 # ---------------------------------------------------------------------- the dock
 

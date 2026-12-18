@@ -605,11 +605,12 @@ func _count_reading(fuel: int) -> void:
 const DESK_SCORE := 0.6
 
 
-## The desk's haul for a reading at `site` of system `n`, as a player's would land: one material
-## of the grade `DESK_SCORE` earns under the site's ceiling, into the hold. Returns its grade.
-func desk_haul(n: MapGen.MapNode, site: StringName) -> int:
+## The desk's haul for the reading at option `i` (`site`) of system `n`, as a player's would land:
+## one material of the grade `DESK_SCORE` earns under the site's ceiling, from what the body pays
+## (`ScienceHaul.profile_of`), into the hold. Returns its grade.
+func desk_haul(n: MapGen.MapNode, site: StringName, i: int = -1) -> int:
 	var tier := ScienceHaul.tier_under(DESK_SCORE, ScienceHaul.ceiling_at(n, site))
-	var got := ScienceHaul.pay(tier, site, n)
+	var got := ScienceHaul.pay(tier, site, n, i)
 	if got.is_empty():
 		return -1
 	var k := clampi(MaterialTable.TIERS.find(StringName(got.tier)), 0, 4)
@@ -695,7 +696,7 @@ func take_options(n: MapGen.MapNode) -> Dictionary:
 		if OptionTable.is_science(opt):
 			_count_reading(f0 - Run.fuel)
 			if not Run.dead:
-				desk_haul(n, StringName(opt.get("site", &"")))
+				desk_haul(n, StringName(opt.get("site", &"")), i)
 		n.taken.append(oid)
 		# Write the decision down as the game does, so a finished node stops offering forgone ones.
 		OptionTable.foreclose(n, i)

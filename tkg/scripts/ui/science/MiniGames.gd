@@ -33,13 +33,18 @@ const OWN: Dictionary[StringName, Array] = {&"comet": COMET}
 
 
 ## The games a reading at `site` deals: the site's own deal when it has one, else `pool(ROCK)`
-## (every reading today, at any site). Ported games only; none ported, the group's.
-static func pool_at(site: StringName, own: Dictionary = OWN) -> Array[StringName]:
+## (every reading today, at any site). Ported games only; none ported, the group's. Not `icy`, no
+## ICE CORE (Dec 17): it is dealt only where there is ice. Why: docs/why/MiniGame.md#pays-what-you-read
+static func pool_at(site: StringName, own: Dictionary = OWN, icy := true) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id: StringName in own.get(site, []):
 		if ORDER.has(id) and not out.has(id):
 			out.append(id)
-	return out if not out.is_empty() else pool(ROCK)
+	if out.is_empty():
+		out = pool(ROCK)
+	if not icy:
+		out.erase(&"icecore")
+	return out
 
 
 ## The games a site of `group` deals: its own and the lab's, ported ones only, each once.
@@ -103,10 +108,11 @@ static func sensors_of(attr: int) -> int:
 	return clampi(attr / 2, 0, 5)
 
 
-## What system `n`'s science site deals at `site`: {id, depth, sensors, seed}.
-static func deal(n: MapGen.MapNode, site: StringName = &"") -> Dictionary[String, Variant]:
+## What system `n`'s science site deals for option `i` at `site`: {id, depth, sensors, seed}. An
+## unknown option (-1) keeps ICE CORE in the deal, as before.
+static func deal(n: MapGen.MapNode, site: StringName = &"", i: int = -1) -> Dictionary[String, Variant]:
 	var r := Rng.derive(&"minigame", n.index if n != null else 0)
-	var ids := pool_at(site)
+	var ids := pool_at(site, OWN, i < 0 or ScienceHaul.icy(n, i, site))
 	var out: Dictionary[String, Variant] = {}
 	out.assign({
 		id = ids[r.randi() % ids.size()],

@@ -375,22 +375,22 @@ func _at_desk(o: Dictionary, j: int) -> Dictionary[String, Variant]:
 	var site := StringName(MiniGames.force.get("site", o.get("site", &"")))
 	# a mini game's tier pays its haul inside the take; -1, none (Why: docs/why/MiniGame.md#the-haul)
 	var take := func(tier: int) -> Dictionary:
-		var haul := Callable() if tier < 0 else func() -> Dictionary: return ScienceHaul.pay(tier, site, n)
+		var haul := Callable() if tier < 0 else func() -> Dictionary: return ScienceHaul.pay(tier, site, n, i)
 		return await OptionResolve.take(n, i, j, haul)
-	var deal := desk_deal(n, site)
+	var deal := desk_deal(n, site, i)
 	return await DeskScene.visit(screen if screen != null else self, String(o.get("title", "")).to_upper(), at, take, deal, place_name(n, i))
 
 
-## What the desk deals at `site` of system `n` (`MiniGames.deal`), with what it pays: `top`, the
-## ceiling grade (`ScienceHaul.ceiling_at`), `site` and `source`. Empty with the games off.
-static func desk_deal(n: MapGen.MapNode, site: StringName) -> Dictionary[String, Variant]:
+## What the desk deals for option `i` at `site` of system `n` (`MiniGames.deal`), with what it pays:
+## `top`, the ceiling grade (`ScienceHaul.ceiling_at`), `site` and `source`. Empty with the games off.
+static func desk_deal(n: MapGen.MapNode, site: StringName, i: int = -1) -> Dictionary[String, Variant]:
 	if not MiniGames.enabled:
 		return {}
-	var d := MiniGames.deal(n, site)
+	var d := MiniGames.deal(n, site, i)
 	# (a developer's `top=` stands in another ceiling, as `-- minigame` forces the rest)
 	d.top = int(MiniGames.force.get("top", ScienceHaul.ceiling_at(n, site)))
 	d.site = site
-	d.source = ScienceHaul.source_of(site)
+	d.source = ScienceHaul.source_at(n, i, site)
 	return d
 
 
@@ -429,13 +429,13 @@ func _ship_desk(i: int, o: Dictionary) -> void:
 ## What the DESK tag at option `i` of system `n` says: {site, line, source, top}.
 static func desk_tag(n: MapGen.MapNode, i: int, o: Dictionary) -> Dictionary[String, Variant]:
 	var site := StringName(o.get("site", &""))
-	var deal := desk_deal(n, site)
+	var deal := desk_deal(n, site, i)
 	var g := MiniGames.make(StringName(deal.get("id", &""))) if not deal.is_empty() else null
 	var where := place_name(n, i)
 	var out: Dictionary[String, Variant] = {}
 	out.assign({site = (where if where != "" else String(o.get("title", ""))).to_upper(),
 		line = g.hint().to_upper() if g != null else "READ IT.",
-		source = ScienceHaul.source_of(site), top = ScienceHaul.ceiling_at(n, site)})
+		source = ScienceHaul.source_at(n, i, site), top = ScienceHaul.ceiling_at(n, site)})
 	return out
 
 

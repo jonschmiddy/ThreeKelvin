@@ -350,6 +350,9 @@ func _list() -> void:
 		want.append([r, false])
 	for r in doc.named:
 		want.append([r, true])
+	# a science reading's rows (Dec 17) are named too: only their reading pays them
+	for r in doc.get("readings", []):
+		want.append([r, true])
 	var wrong: Array[String] = []
 	for pair in want:
 		var r: Dictionary = {}
@@ -374,6 +377,25 @@ func _list() -> void:
 	_matrix(doc)
 	_cut_and_pick(doc)
 	_deep_wrecks()
+	_never_rolled()
+
+
+## A named row never rolls (Dec 17): 400 rolls of every source at every danger never pay one, the
+## Hellbender's plate, the Custodian's shadow and the readings' rows above all.
+## Why: docs/why/MaterialTable.md#trophy-drops
+func _never_rolled() -> void:
+	var hit: Dictionary = {}
+	var r := Rng.derive(&"materialtest_named", 1)
+	for src in MaterialTable.SOURCES:
+		for d in range(1, MapGen.DANGER_MAX + 1):
+			for i in 400:
+				var row := MaterialTable.roll(src, d, r)
+				if row.get("named", false):
+					hit[row.id] = int(hit.get(row.id, 0)) + 1
+	var named := MaterialTable.all().filter(func(row: Dictionary) -> bool: return row.get("named", false))
+	_ok("no roll of any source at any danger pays a named row (%d named, %s)" % [named.size(), str(hit)],
+		hit.is_empty() and MaterialTable.by_id(&"hellbender_plate").get("named", false)
+			and MaterialTable.by_id(&"custodian_shadow").get("named", false))
 
 
 ## Deep wrecks pay more, rising with depth, and turn up the precursor pieces (Jon, Nov 19):
