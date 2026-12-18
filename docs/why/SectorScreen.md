@@ -2159,17 +2159,19 @@ a volley that Cuts carries its pay (`Combat.cut_landed`, read in `_on_hit` as
 came off, stacked with the "-6" it rode in on. A three-hit Cut is one volley
 and one pop, as its damage is one number.
 
-When some of it would not fit (`Combat.cut_over`), HOLD FULL rises stacked over it,
-in the miss colour: it did not reach the hold, and it waits in SECTOR LOOT
-after the fight. The pop stack was the natural spot: no new HUD figure, and
-nothing in the fight shows the hold.
+When some of it would not fit (`Combat.cut_over`), "N SCRAP LEFT OUTSIDE"
+rises in the miss colour, and "+N SCRAP" counts only what went in (Jon, Dec 16;
+it was "+N SCRAP" with HOLD FULL over it, docs/why/PerkShow.md#perk-words): it
+did not reach the hold, and it waits in SECTOR LOOT after the fight. The pop
+stack was the natural spot: no new HUD figure, and nothing in the fight shows
+the hold.
 
 THE RECAP (Jon, Dec 5: "yes" to keeping it). A won fight has no panel: the
 hand lowers and LOCAL comes up by the wrecks, and "+N SCRAP" pops once over
 your ship there (`_pay_haul`, `Router.paid_haul`); a flee or a hail says it
 in its own panel's cost line. N is what the fight put into the hold
 (`Combat.landed`: Cuts and a card's +scrap, bonuses in), never the overflow,
-which the HOLD FULL pops already said; 0 shows nothing. The scrap is already
+which the LEFT OUTSIDE pops already said; 0 shows nothing. The scrap is already
 aboard, so it is a recap, not a payout. The pop waits for the labels on your
 ship (BRIDGE: SCAN SECTOR fades in once the ship stops; at most
 `HAUL_WAIT_S`) and rises over any it would meet (`_off_labels`): the first

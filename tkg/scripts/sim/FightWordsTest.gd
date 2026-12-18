@@ -200,7 +200,7 @@ static func _chip_number(row: Control, head: String) -> String:
 
 
 ## 6. THE HAUL (Jon's F1A; Dec 4): a Cut that lands pops "+N SCRAP" in rust over the hull, with no
-## chip under its hull bar, and is in the hold at once; into a full hold it pops HOLD FULL over that,
+## chip under its hull bar, and is in the hold at once; into a full hold it pops "N SCRAP LEFT OUTSIDE" instead,
 ## and what did not fit lies in SECTOR LOOT on the LOCAL the win leaves you on, which recaps only
 ## what went into the hold (Jon, Dec 5).
 func _haul(sc: SectorScreen, cb: Combat) -> void:
@@ -229,8 +229,8 @@ func _haul(sc: SectorScreen, cb: Combat) -> void:
 	_ok("no chip under the enemy's hull for it (%s, before: %s)" % [", ".join(_chip_heads(row)), ", ".join(heads0)],
 		not _chip_heads(row).has("HAUL") and _chip_heads(row) == heads0)
 	var popped := _pops_now(sc)
-	_ok("it pops %s in rust over the hull, and no HOLD FULL" % str(_texts(popped)),
-		_popped(popped, "+2 SCRAP", UITheme.RUST) and not _texts(popped).has(SectorScreen.HOLD_FULL))
+	_ok("it pops %s in rust over the hull, and nothing left outside" % str(_texts(popped)),
+		_popped(popped, "+2 SCRAP", UITheme.RUST) and not _texts(popped).has(SectorScreen.LEFT_OUTSIDE % 2))
 	# A used hold with no room: every cell taken, every tote topped up.
 	while Run.place_in_hold(MaterialData.of(MaterialTable.by_id(&"coil_stock"))):
 		pass
@@ -238,6 +238,7 @@ func _haul(sc: SectorScreen, cb: Combat) -> void:
 	var full := Run.scrap_total()
 	var n: MapGen.MapNode = Run.node_at()
 	var floor0 := _floor_scrap(n)
+	sc._view.fx._pops.clear()
 	cb.energy = 9
 	cb.hand.insert(0, cut)
 	cb.play(0, 0)
@@ -245,8 +246,8 @@ func _haul(sc: SectorScreen, cb: Combat) -> void:
 		Run.scrap_total() == full and cb.overflow == 2 and _floor_scrap(n) == floor0)
 	await Harness.frames(_tree, 30)
 	popped = _pops_now(sc)
-	_ok("and pops +2 SCRAP with HOLD FULL stacked over it (%s)" % str(_texts(popped)),
-		_popped(popped, "+2 SCRAP", UITheme.RUST) and _popped(popped, SectorScreen.HOLD_FULL, HitText.colour(&"miss")))
+	_ok("and pops 2 SCRAP LEFT OUTSIDE in the miss colour, and no +2 SCRAP (%s)" % str(_texts(popped)),
+		not _texts(popped).has("+2 SCRAP") and _popped(popped, SectorScreen.LEFT_OUTSIDE % 2, HitText.colour(&"miss")))
 	# The kill: the first hit lands on a live hull and pays (1 more over), the second falls on the wreck.
 	e.hp = 1
 	cb.energy = 9

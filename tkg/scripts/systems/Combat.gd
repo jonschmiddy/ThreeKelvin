@@ -148,6 +148,8 @@ var salvo_boost: int = 0
 var salvo_boost_until: int = 0
 ## Energy Hold Fire (Graevor's hull perk) pays the turn after one with no attack.
 const HOLD_FIRE := 2
+## What Hold Fire paid as this turn opened, 0 if nothing (`PerkShow` says it).
+var held_fire: int = 0
 var new_dross: int = 0
 
 ## THE HAUL: the scrap this fight's Cuts have paid. It goes into the hold as each Cut lands (Jon,
@@ -421,8 +423,10 @@ func begin_turn() -> void:
 		_hoard()
 	# HOLD FIRE (Graevor's hull perk, Jon, Dec 7): a turn you did not attack pays now. A landed charge
 	# is an attack. Why: docs/why/Combat.md#hold-fire
+	held_fire = 0
 	if not opening and peaceful_turns > 0 and Run.hull != null and Run.hull.has_perk(&"hold_fire"):
 		energy += HOLD_FIRE
+		held_fire = HOLD_FIRE
 		log_line("%s: +%d energy." % [DB.hull_perks[&"hold_fire"].name, HOLD_FIRE], &"good")
 
 	# Charge weapons fire on their own schedule.

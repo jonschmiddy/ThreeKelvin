@@ -1,0 +1,1 @@
+- **Added** — Hold Fire, Meltdown and a full hold say what happened, in a fight: "+2 ENERGY  HOLD FIRE" off the energy box, MELTDOWN over your ship, and "N SCRAP LEFT OUTSIDE" when a Cut fills the hold.

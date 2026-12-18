@@ -193,6 +193,9 @@ func setup(c: Combat = null) -> void:
 	_events.changed.connect(_refresh)
 	_refresh()
 	_attach_station_face()
+	# Hold Fire said off the energy box as it pays, in a fight (Jon, Dec 16). Why: docs/why/PerkShow.md#perk-words
+	if c != null:
+		PerkShow.attach(self, c, _energy)
 	if not fighting():
 		_pay_haul.call_deferred()
 
@@ -680,6 +683,12 @@ func _build() -> void:
 	_view.fx.landed.connect(_on_shot_landed)
 	_view.fx.volley_landed.connect(_on_volley_landed)
 	_melt = MeltdownFx.attach(_view, _on_volley_landed)
+	# MELTDOWN said over your ship as the wall leaves it, once a burn (Jon, Dec 16).
+	# Why: docs/why/PerkShow.md#perk-words
+	_melt.began.connect(func() -> void:
+		if GameClock.now_ms() - _melt_said > 500:
+			_melt_said = GameClock.now_ms()
+			perk_pop(MELTDOWN, HitText.colour(&"damage")))
 	_view.death_style = _death_style
 	_view.wreck_id = _wreck_id_of
 	# THE CUTAWAY: point at your own ship, out of a fight, and it is outlined in
@@ -3474,6 +3483,8 @@ var _pre: Array = []
 var _volleys: Dictionary = {}
 ## Meltdown's hits drawn as a wall of heat instead of shots.
 var _melt: MeltdownFx = null
+## When MELTDOWN was last said, ms: a burst's hits say it once.
+var _melt_said := -100000
 var _volley_seq := 0
 ## Per enemy: the hull its slot shows while shots at it are in the air, and how
 ## many volleys are still coming.
@@ -4142,15 +4153,18 @@ func _hull_ink(to_player: bool, who: int) -> Rect2:
 	return Rect2(inv * (tl + Vector2(u.position)), Vector2(u.size))
 
 
-## What a volley did, popped where it landed: damage, the scrap it cut (and HOLD FULL over it when some of
-## it would not fit), then what was taken, or a miss.
+## What a volley did, popped where it landed: damage, the scrap it put in the hold, what the full hold left outside,
+## then what was taken, or a miss.
 func _pop_lines(q: Dictionary) -> int:
-	return int(int(q.dealt) > 0) + int(int(q.get("cut", 0)) > 0) + int(int(q.get("over", 0)) > 0) \
-		+ int(int(q.absorbed) > 0) + int(int(q.missed) > 0)
+	var over := int(q.get("over", 0))
+	return int(int(q.dealt) > 0) + int(int(q.get("cut", 0)) > over) + int(over > 0) + int(int(q.absorbed) > 0) \
+		+ int(int(q.missed) > 0)
 
 
-## The cue a Cut into a full hold pops over its +N SCRAP.
-const HOLD_FULL := "HOLD FULL"
+## A Cut into a full hold: what did not fit, popped in place of +N SCRAP (Jon, Dec 16).
+const LEFT_OUTSIDE := "%d SCRAP LEFT OUTSIDE"
+## Meltdown's word over your ship as the wall leaves it.
+const MELTDOWN := "MELTDOWN"
 
 
 func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false) -> void:
@@ -4162,13 +4176,14 @@ func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false)
 		fx.pop(at + Vector2(0, y), ("-%d KILL" if killed else "-%d") % int(q.dealt),
 			HitText.colour(&"hurt" if to_player else (&"kill" if killed else &"damage")), true)
 		y -= HitText.LINE
-	# What its Cuts paid, in the totes' rust, over the hull it came off (F1A).
-	if int(q.get("cut", 0)) > 0:
-		fx.pop(at + Vector2(0, y), "+%d SCRAP" % int(q.cut), HitText.colour(&"scrap"), true, 0.04)
+	# What its Cuts put in the hold, in the totes' rust, over the hull it came off (F1A).
+	var over := int(q.get("over", 0))
+	if int(q.get("cut", 0)) > over:
+		fx.pop(at + Vector2(0, y), "+%d SCRAP" % (int(q.cut) - over), HitText.colour(&"scrap"), true, 0.04)
 		y -= HitText.LINE
 	# Some of it would not fit: it waits in SECTOR LOOT (Jon, Dec 4). Why: docs/why/SectorScreen.md#haul
-	if int(q.get("over", 0)) > 0:
-		fx.pop(at + Vector2(0, y), HOLD_FULL, HitText.colour(&"miss"), true, 0.06)
+	if over > 0:
+		fx.pop(at + Vector2(0, y), LEFT_OUTSIDE % over, HitText.colour(&"miss"), true, 0.06)
 		y -= HitText.LINE
 	if int(q.absorbed) > 0:
 		fx.pop(at + Vector2(0, y), "BLOCKED %d" % int(q.absorbed), HitText.colour(&"block"), true, 0.05)
@@ -4176,6 +4191,13 @@ func _pop_hit(at: Vector2, q: Dictionary, to_player: bool, killed: bool = false)
 	if int(q.missed) > 0:
 		fx.pop(at + Vector2(0, y), "MISS" if int(q.missed) >= int(q.hits) else "%d MISSED" % int(q.missed),
 			HitText.colour(&"miss"), true, 0.08)
+
+
+## A perk's words popped over your ship, stacked with the screen's own pops there.
+func perk_pop(text: String, col: Color) -> void:
+	if _view == null or _view.fx == null:
+		return
+	_view.fx.pop(_pop_at(true, -1), text, col, true)
 
 
 ## Two frames of white on whatever was hit (audit F3).

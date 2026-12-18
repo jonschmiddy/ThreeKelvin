@@ -58,6 +58,7 @@ func _stall_rule(n: MapGen.MapNode) -> void:
 	var sc := await _local(n)
 	if not _ok("LOCAL is up and idle", sc != null and Hints.local_idle(sc)):
 		return
+	await _until_any([&"scan", &"plot"])
 	await _stall(0.3)
 	var id := Hints.candidate()
 	_ok("LOCAL at rest: the bridge's tag is the row (%s)" % id, id == &"scan" or id == &"plot")
@@ -168,6 +169,7 @@ func _one_at_a_time(n: MapGen.MapNode) -> void:
 	var wreck := Run.new_wreck(n, DB.enemies[&"cutter"])
 	wreck.items.append(CreditChit.of(40))
 	var sc := await _local(n)
+	await _until_row(&"wreck")
 	await _stall(6.3)
 	var sl := Hints.wreck_slot(sc)
 	_ok("a wreck with something in it and the bridge's tag: the wreck's row wins (%s)" % Hints.lit(),
@@ -195,11 +197,17 @@ func _retire(n: MapGen.MapNode) -> void:
 	await _local(n)
 	var id := await _row()
 	for i in 2:
+		# A visit counts only while its row is the candidate and once the screen is up (gate, Dec 17).
+		await _until_row(id)
 		if id == &"scan":
 			Router.show_system()
 		else:
 			Router.show_starchart()
 		await Harness.frames(_tree, 30)
+		for k in 120:
+			if Router.current is SystemMapScreen or Router.current is StarchartScreen:
+				break
+			await _tree.process_frame
 		await _stall(0.1)
 		await _local(n)
 		await _stall(0.1)
@@ -266,6 +274,8 @@ func _loot(n: MapGen.MapNode) -> void:
 	_ok("loose things, a wreck with parts and a part to fit: the wreck's row (%s)" % await _row(), Hints.candidate() == &"wreck")
 	wreck.items.clear()
 	sc = await _local(n)
+	# STORAGE's cue needs its FIT THE NEW PART tag; without it the row falls to SECTOR LOOT (gate, Dec 17).
+	await _ship_tag(sc, "FitPart")
 	await _stall(0.1)
 	_ok("the wreck emptied: STORAGE: FIT THE NEW PART's row, over SECTOR LOOT's (%s, LOCAL's next %s)" % [
 		Hints.candidate(), Hints.local_next()],
@@ -317,6 +327,8 @@ func _loot(n: MapGen.MapNode) -> void:
 		await _shut_pile(sc)
 	_ok("the pile opened twice before it lit: retired (%d)" % Hints.unprompted(&"loot"), Hints.retired(&"loot"))
 	sc = await _local(n)
+	# The bridge's tag can come late on ONE's LOCAL, and the clock counts only once it is the row (gate, Dec 17).
+	await _until_any([&"scan", &"plot"])
 	await _stall(6.3)
 	_ok("retired: the next row down, the bridge's, lights instead (%s)" % Hints.lit(),
 		Hints.lit() == &"scan" or Hints.lit() == &"plot")
@@ -840,7 +852,20 @@ func _off(n: MapGen.MapNode) -> void:
 
 # ------------------------------------------------------------------ helpers
 
-## The hints' clock stepped `s` seconds, a frame each tenth.
+## Polls at no time cost until `id` is the row (up to 90 frames): ONE's LOCAL can dress its tags late.
+func _until_row(id: StringName) -> void:
+	await _until_any([id])
+
+
+## As `_until_row`, for any of `ids`.
+func _until_any(ids: Array[StringName]) -> void:
+	for i in 90:
+		Hints.poll(0.0)
+		if Hints.candidate() in ids:
+			return
+		await _tree.process_frame
+
+
 ## The row once one is true (up to 3 s of steps), or &"".
 func _row() -> StringName:
 	for i in 30:
@@ -853,15 +878,21 @@ func _row() -> StringName:
 ## The ship's FUEL LOW tag, waited for as the hull's is (up to 90 frames): ONE's LOCAL can take more than
 ## the 4 frames this once allowed to dress the ship (the gate's hinttest, Dec 17).
 func _fuel_tag(sc: SectorScreen) -> ShipChoices.Tag:
+	return await _ship_tag(sc, "FuelLow")
+
+
+## One of the ship's tags by name, once LOCAL has dressed the ship (up to 90 frames), or null.
+func _ship_tag(sc: SectorScreen, tag_name: String) -> ShipChoices.Tag:
 	for i in 90:
 		await _tree.process_frame
 		var ch := Hints.ship_choices(sc)
-		var t := ch.tag_named("FuelLow") if ch != null else null
+		var t := ch.tag_named(tag_name) if ch != null else null
 		if t != null:
 			return t
 	return null
 
 
+## The hints' clock stepped `s` seconds, a frame each tenth.
 func _stall(s: float) -> void:
 	for i in int(roundf(s / 0.1)):
 		Hints.poll(0.1)
