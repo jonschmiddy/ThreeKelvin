@@ -134,15 +134,19 @@ func give_up() -> void:
 
 
 ## What the haul paid, for the card: the material's name, its own tier, its source and whether it
-## went into the hold (the take is in). The reel ticks past that source's materials of the grade.
-func set_haul(name: String, of_tier: StringName, source: StringName = &"", in_hold := true) -> void:
+## went into the hold (the take is in). The reel ticks past `names`, the reading's own list at that
+## grade (`ScienceHaul.reel`); none given, that source's materials of the grade.
+func set_haul(name: String, of_tier: StringName, source: StringName = &"", in_hold := true, names: Array = []) -> void:
 	haul = name
 	haul_tier = of_tier
 	haul_source = source
 	held = in_hold
 	reel_names.clear()
-	for row in MaterialTable.rows_of(source, of_tier):
-		reel_names.append(String(row.name))
+	for nm: Variant in names:
+		reel_names.append(String(nm))
+	if reel_names.is_empty():
+		for row in MaterialTable.rows_of(source, of_tier):
+			reel_names.append(String(row.name))
 	_paid = true
 	_dirty = true
 

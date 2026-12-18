@@ -148,7 +148,11 @@ func _play(d: DeskScene, n: MapGen.MapNode, sc: SectorScreen, data0: int, _pile0
 	var drawn := "%s [%s]" % [d.game.haul, MiniKit.TIERS[d.game.card_tier()]]
 	var want := "%s [%s]" % [paid.get("name", ""), String(paid.get("tier", &"")).to_upper()]
 	_h._ok("the result card is up and reads the paid row, %s, a %s material (site %s)" % [drawn, ScienceHaul.source_of(site), site],
-		d.game.card_up() and not paid.is_empty() and drawn == want and not row.is_empty() and StringName(row.source) == ScienceHaul.source_of(site))
+		d.game.card_up() and not paid.is_empty() and drawn == want and not row.is_empty() and StringName(row.source) == ScienceHaul.source_at(n, 0, site))
+	# the reel ticks past the reading's own list at the grade paid, the paid row on it (Dec 17)
+	var reel := ScienceHaul.reel(MaterialTable.TIERS.find(StringName(paid.get("tier", &""))), site, n, 0)
+	_h._ok("the reel is the reading's own list at that grade (%s, profile %s)" % [", ".join(d.game.reel_names), ScienceHaul.profile_of(n, 0, site)],
+		d.game.reel_names == reel and reel.has(String(paid.get("name", ""))))
 	_h._ok("the card's word is the game's end (%s)" % d.game.end_text, d.game.end_text == (MiniShell.GAVE_UP if fail else g.end_text) and d.game.end_text != "")
 	_h._ok("a %s run scores as it should (%.2f)" % ["given-up" if fail else "clean", d.game.score],
 		d.game.score <= 0.2 if fail else d.game.score >= 0.95)

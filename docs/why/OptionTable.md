@@ -525,3 +525,14 @@ reading before it draws anything). About 1.5 a run. This differs from the
 science design, where a reading replaces a slot: a comet's reading is extra.
 Never at a pulsar or the core; never at a station, as nothing is rolled there.
 ```
+
+## Two named materials
+
+Above `static func named_ids(` (Dec 17, the reward review):
+
+An outcome's line names what it pays, and two lines name two things: "None look up while you
+take a sheet of hide and a plate" (the_grazing) and "It finds nothing warm and leaves a sheet of
+hide and a broken spine behind" (in_the_wake). They paid HIDE SCRAP by id and a fauna roll for the
+second thing, which turned up a plate 1 time in 17. `material_id` now takes a list, and `pay`
+grants each id once, through `Run.add_material` and so the party's scale like any grant. One id
+is still written bare. `tools/encounter_lint.py` and `tools/encounter_bench.py` read both forms.

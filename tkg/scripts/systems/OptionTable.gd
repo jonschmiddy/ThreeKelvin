@@ -206,6 +206,19 @@ static func pays_item(res: Dictionary) -> bool:
 	return bool(res.get("module", false))
 
 
+## The named materials an outcome pays: `material_id` is one id or a list of them (Dec 17: S0601
+## pays its hide and its plate). Why: docs/why/OptionTable.md#two-named-materials
+static func named_ids(res: Dictionary) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var v: Variant = res.get("material_id", null)
+	if v is Array:
+		for id: Variant in v:
+			out.append(StringName(id))
+	elif v != null:
+		out.append(StringName(v))
+	return out
+
+
 ## `src` is the option whose outcome this is: an outcome that places a quest
 ## (`place`) records it as the quest's giver, which the QUESTS table names.
 static func pay(res: Dictionary, n: MapGen.MapNode, src: StringName = &"") -> String:
@@ -231,11 +244,10 @@ static func pay(res: Dictionary, n: MapGen.MapNode, src: StringName = &"") -> St
 	if res.has("material"):
 		got.append(MaterialTable.grant(MaterialTable.roll(
 			StringName(res.material), n.danger, r)))
-	if res.has("material_id"):
-		# Named drops are not tier-gated, or the pairing with the prose (`sweep_glass`) would
-		# silently break.
-		got.append(MaterialTable.grant(
-			MaterialTable.by_id(StringName(res.material_id))))
+	# Named drops are not tier-gated, or the pairing with the prose (`sweep_glass`) would
+	# silently break. A list pays each id once (a hide and a plate).
+	for id in named_ids(res):
+		got.append(MaterialTable.grant(MaterialTable.by_id(id)))
 	# Nothing uses this by ruling: taking a tier lets the code pick from the player's hold,
 	# which is theirs.
 	# Why: docs/why/OptionTable.md#material-consumption-ruling

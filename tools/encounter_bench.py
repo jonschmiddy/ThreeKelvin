@@ -50,8 +50,9 @@ def ledger(chunk, t):
 		out.append(["cost", "fuel", u"−" + m.group(1)])
 	for m in re.finditer(r"Run\.fuel \+= (\d+)", chunk):
 		out.append(["gain", "fuel", "+" + m.group(1)])
-	for m in re.finditer(r'material_id = &"([a-z_]+)"', chunk):
-		out.append(["item", m.group(1).replace("_", " "), "named"])
+	for m in re.finditer(r'material_id = (?:&"[a-z_]+"|\[[^\]]*\])', chunk):
+		for x in re.findall(r'&"([a-z_]+)"', m.group(0)):
+			out.append(["item", x.replace("_", " "), "named"])
 	for m in re.finditer(r'material = &"([a-z]+)"', chunk):
 		out.append(["item", m.group(1), "rolled"])
 	if "module = true" in chunk:
