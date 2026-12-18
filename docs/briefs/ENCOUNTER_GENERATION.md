@@ -78,8 +78,9 @@ of the contract because they are already proven.
 costs heat. Botches surprise in degree, never in kind.* A player who chose a
 quiet approach and takes hull damage for it learns that the game is arbitrary.
 
-**The pile-on guard.** No BOTCHED band stacks two of {hull damage, malfunction,
-combat entry}. One violation in 46 bands — it was working.
+**The pile-on guard.** No BOTCHED band stacks hull damage and combat entry. A
+malfunction stacks with the band's hull or heat (Jon, Dec 8: stack, don't
+replace), named on the choice as `malfunction = &"id"`.
 
 **Hard gates only for meter payments and physical impossibility.** Heat ≤ 1,
 Heat ≥ 3, 120 credits. Everything else rolls on the `SkillCheck` ladder rather

@@ -57,6 +57,16 @@ if os.path.exists(_mt):
 			io.open(_mt, encoding="utf-8").read(), re.S):
 		VALUE[_m.group(1)] = int(_m.group(2))
 
+# Every malfunction id, read off the table (`Database.MALFUNCTIONS`), for check 11.
+MALF_IDS = set()
+_db = os.path.join(ROOT, "tkg", "scripts", "autoload", "Database.gd")
+if os.path.exists(_db):
+	_rows = re.search(r"const MALFUNCTIONS: Array = \[(.*?)\n\]", io.open(_db, encoding="utf-8").read(), re.S)
+	if _rows:
+		MALF_IDS = set(re.findall(r'\[&"([a-z_]+)",', _rows.group(1)))
+# A choice's malfunction (Jon, Dec 8): a price on a plain choice, a botch's cost on a check.
+MALF = re.compile(r'\bmalfunction = &"([a-z_]*)"')
+
 # A walk-away by its label. Declining a thing must not spend the encounter.
 WALK = re.compile(
 	r"^(leave|let|decline|pass|wave|ignore|refuse|walk|hold off|say no|"
@@ -306,6 +316,8 @@ def main():
 			moves = re.search(
 				r"add_credits|take_hull_damage|heat \+=|Run\.fuel|Run\.drain_fuel|material|"
 				r"module = true|fight = true|place =|find_hull|add_data|reading\(|"
+				# a malfunction it lodges is a cost (`OptionTable.lodge`)
+				r"malfunction = &|"
 				# readying a signed contract is the gain a job's pickup exists for
 				r"reach_contract_target", chunk)
 			if not moves and "check" not in chunk:
@@ -377,6 +389,18 @@ def main():
 		# --- 10. a science event is one reading, paid at the desk -------
 		for e in science_faults(blk, tags, chs):
 			err(e)
+
+		# --- 11. a malfunction names a real one, and a check lodges it on a botch
+		for label, chunk in chs:
+			for mid in MALF.findall(chunk):
+				if MALF_IDS and mid not in MALF_IDS:
+					err('"%s" lodges "%s", which is not a malfunction (Database.MALFUNCTIONS)' % (label, mid))
+				if "stay = true" in chunk:
+					err('"%s" is a walk-away and lodges a malfunction' % label)
+				if "check = {" in chunk and "botched = func(" not in chunk:
+					err('"%s" lodges a malfunction on a botch but has no botched band' % label)
+			if "add_dross" in chunk:
+				err('"%s" calls add_dross; name it as `malfunction = &"id"` so its tag shows the price' % label)
 
 	# --- the baseline -----------------------------------------------------
 	#

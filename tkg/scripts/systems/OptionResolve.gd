@@ -96,6 +96,7 @@ static func take(n: MapGen.MapNode, i: int, j: int, also: Callable = Callable())
 	if typeof(res) != TYPE_DICTIONARY:
 		res = {}
 	out.res = res
+	out.lodged = OptionTable.lodge(c, out.band)
 	if also.is_valid():
 		out.haul = also.call()
 	# Close the books after `pay`, which can still move the ledger.
@@ -117,7 +118,7 @@ static func take(n: MapGen.MapNode, i: int, j: int, also: Callable = Callable())
 	# An unchecked chosen fight skips the result panel; a botched check keeps it.
 	# Why: docs/why/OptionResolve.md#chosen-fights
 	out.fight_now = not out.dead and not out.checked and bool((res as Dictionary).get("fight", false)) \
-		and Run.ledger() == was and not pays_anything(res) and int(out.loot) == 0
+		and Run.ledger() == was and not pays_anything(res) and int(out.loot) == 0 and out.lodged == &""
 	if out.fight_now:
 		var line := String((res as Dictionary).get("text", ""))
 		if line != "":
@@ -190,4 +191,4 @@ static func _remember(n: MapGen.MapNode, i: int, out: Dictionary) -> void:
 		return
 	# TAKEN NOW, SO NO LONGER LEFT ALONE
 	n.left.erase(i)
-	n.said[i] = [EncounterText.moved_line(out.bill), line]
+	n.said[i] = [EncounterText.moved_line(out.bill, StringName(out.get("lodged", &""))), line]

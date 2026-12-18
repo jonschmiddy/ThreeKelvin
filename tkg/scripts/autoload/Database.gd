@@ -171,7 +171,8 @@ func malfunction(id: StringName) -> CardData:
 		c.hand_damage = row[2]
 		c.hand_heat = row[3]
 		c.fused = row[4]
-		c.source_module = "spore residue"
+		# (no part granted it; whales, the Hellbender and events all lodge these, so no one source is true)
+		c.source_module = ""
 		# Keyed on the id, not the name slug: ids are stable, display names get reworded.
 		c.art = row[0]
 		c.sprite = card_art(c.art_key())

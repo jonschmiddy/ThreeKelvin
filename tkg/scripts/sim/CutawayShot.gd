@@ -193,6 +193,13 @@ func _run() -> void:
 	_still("02_open")
 	print("cutawayshot: left panel %dx%d, gaps %d %d %d, name %s" % [cut._hold_panel.size.x, cut._hold_panel.size.y, cut._gap_a.gap, cut._gap_b.gap, cut._gap_c.gap, cut._name.text])
 	print("cutawayshot: name at %s, pencil %s, its mark %s" % [cut._name.get_global_rect(), cut._pencil.get_global_rect(), cut._pencil.art_rect()])
+	# `hoverdross`: the pointer on the panel's MALFUNCTIONS line (with `dross=N`), for its hover, and stop
+	if "hoverdross" in _args:
+		cut._point(cut._dross.get_global_rect().get_center())
+		await _frames(30)
+		_still("02_dross_hover")
+		tree.quit()
+		return
 	# `toast`: the hold's "no room" toast, over the gap under the hold grid, for `02_toast`
 	if "toast" in _args:
 		cut._toast("NO ROOM IN THE HOLD FOR MINING LASER", true)
