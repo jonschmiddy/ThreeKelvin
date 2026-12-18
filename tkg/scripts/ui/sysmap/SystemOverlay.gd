@@ -366,14 +366,12 @@ func _process(d: float) -> void:
 		_hover_t = 0.0
 		_hover_born = GameClock.now()
 	_hover_t = move_toward(_hover_t, 0.0 if hover.is_empty() else 1.0, d * 9.0)
-	# THE MOONS' ORBITS, only for the world pointed at, selected or circled
+	# THE MOONS' ORBITS, only for the world pointed at or selected, not the one circled (Jon, Dec 17)
 	var mf := {}
 	if not hover.is_empty() and int(hover.get("body", -9)) >= 0:
 		mf[int(hover.body)] = true
 	if selected >= 0:
 		mf[selected] = true
-	if flight != null and flight.reached() >= 0:
-		mf[int(flight.reached())] = true
 	view.moon_focus = mf
 	queue_redraw()
 

@@ -694,12 +694,6 @@ const TWIN_SUN_DX_A := 46
 const TWIN_SUN_DX_B := 50
 
 
-## A giant's weight as one fraction 1/n, held to 4 through 10 (ruling 20, Jon).
-static func mass_line(frac: float, two: bool) -> String:
-	var n := clampi(roundi(1.0 / maxf(frac, 0.001)), 4, 10)
-	return "1/%d OF ITS STAR%s" % [n, "S" if two else ""]
-
-
 ## Worlds in name order (Jon, Nov 1): a binary's creation order read III, IV, I, V, II, VI.
 func _satellites() -> void:
 	var v = screen.view
@@ -808,12 +802,11 @@ func _place_head(i: int) -> void:
 			var key := String(f[0])
 			if key == "TYPE" or key == "BEACONS":
 				continue
-			# Takes the FAUNA row's place, as an extra row put the way-there line 13 px lower.
+			# A giant's MASS keeps the FAUNA row's place, as it did when it read 1/n OF ITS STAR.
+			# Why: docs/why/WorldMass.md#world-mass
 			if key == "FAUNA" and b.gm_frac > 0.0 and String(f[1]) == "NONE":
 				continue
 			_row(f[0], f[1])
-			if key == "GRAVITY" and b.gm_frac > 0.0:
-				_row("MASS", mass_line(b.gm_frac, L.twin))
 	else:
 		var sf: Dictionary = SystemViewS.star_facts_of(null, v.kind, -1, v.node.index)
 		_row("CLASS", sf.cls)

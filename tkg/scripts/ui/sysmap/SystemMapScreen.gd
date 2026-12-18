@@ -1032,15 +1032,20 @@ func _glide_target(kind: String, body: int) -> Vector2:
 
 func _glide_to(kind: String, body: int, z1: float, dur: float = GLIDE_S) -> void:
 	last_zoom_t = Time.get_ticks_msec() / 1000.0
+	var f0 := _look_at()
+	# (where the target sits on screen from the middle as the glide starts)
+	var d0: Vector2 = (_glide_target(kind, body) - f0) * view.zoom
 	_glide = {"kind": kind, "body": body, "z0": view.zoom, "z1": clampf(z1, zoom_min, view.ZOOM_MAX),
-		"f0": _look_at(), "t0": float(Time.get_ticks_msec()) / 1000.0, "dur": dur}
+		"d0": d0, "t0": float(Time.get_ticks_msec()) / 1000.0, "dur": dur}
 	_zoom_to = float(_glide.z1)
 	_anchor = Vector2(-1, -1)
 	_homing = false
 	_locked = false
 
 
-## Zoom eases geometrically and the look-at point eases to its target on the same curve.
+## Zoom eases geometrically, and the target slides on screen in a straight line to
+## the middle on the same curve, as the starchart's does (Jon, Dec 18).
+## Why: docs/why/SystemMapScreen.md#glide-centred
 func _step_glide() -> bool:
 	if _glide.is_empty():
 		return false
@@ -1050,8 +1055,7 @@ func _step_glide() -> bool:
 	var z1: float = _glide.z1
 	var z := z0 * pow(z1 / z0, e)
 	view.zoom = z
-	var f: Vector2 = (_glide.f0 as Vector2).lerp(_glide_target(String(_glide.kind), int(_glide.body)), e)
-	view.pan = -f * z
+	view.pan = (_glide.d0 as Vector2) * (1.0 - e) - _glide_target(String(_glide.kind), int(_glide.body)) * z
 	_zoom_to = z1
 	if u >= 1.0:
 		match String(_glide.kind):

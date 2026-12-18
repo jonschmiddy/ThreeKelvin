@@ -745,7 +745,7 @@ Above `class _Moons extends Node2D:`:
 A WORLD'S MOONS, over the picture at full size like the orbit lines (Jon:
 "still weird rings on this giant"): each a small round dot lit on the star's
 side, its orbit a faint line of single pixels at the map's own slant -- drawn
-only for a world pointed at, selected or circled, and never across the
+only for a world pointed at or selected, and never across the
 world's disc. A moon behind the world is hidden by it; one in front passes
 over it. The orbits spread with the world's size, so they never bunch.
 ```
@@ -843,3 +843,11 @@ PAINTED's biggest frame-to-frame change there 82 of 255, on main too; ONE half t
 (`_neb_rect`, built by `SkyBake.cloud_rect`) is now hidden until its field is in (and in PAINTED its sheets, `bake_puffs`), then shown
 (`_show_cloud`), PAINTED's band memory started afresh on it. Headless never bakes, so there it stays
 hidden; MapPerfTest holds that.
+
+## Moon orbits: pointed at or selected
+
+Dec 17, Jon, playing: "Hide the moon orbits in the sector map, unless the planet is hovered
+over or the planet is selected." Until then the world your ship circled drew its moons'
+orbits too, so a ship parked at a ringed giant kept a ring of dotted lines on screen.
+`SystemOverlay` now puts only the pointed-at and the selected world in `moon_focus`; the
+moons themselves still always show.

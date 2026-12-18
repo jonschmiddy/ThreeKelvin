@@ -240,3 +240,13 @@ olive step into RADIANT's star glow (Nov 9, the coordinator's check: there with
 the comet, gone with it hidden, the same in two runs). It now shows only
 PAL_WAIT frames after the cut, as LOCAL's band comet does after LOCAL's.
 ```
+
+## No scenery comets
+
+Dec 17, Jon, playing: "Comet catching isn't working?" He had gone after a comet crossing a
+calm system that held no comet reading: the weather's passing comet (`comet`, 75 s) or its
+sungrazer, drawn by the same `Comet` as the one you can fly to (`RealComet`, `CometPath`).
+Asked whether to remove them, push them far back or make every one real, he picked remove:
+a comet on the sector map is always one you can catch. The calm sky keeps its starmood,
+globule and microlens; the `Comet` drawing stays for the real one, and `force(&"comet")`
+in a film tool now reports that no sky hosts it.

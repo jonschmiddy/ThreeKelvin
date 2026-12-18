@@ -22,6 +22,7 @@ const PARALLAX_VEIL := 0.28
 const FIELDS := [[420, 0.08, 0.25, 0.0, 0.03], [260, 0.15, 0.45, 0.03, 0.09],
 	[140, 0.3, 0.7, 0.08, 0.22], [50, 0.5, 1.0, 0.2, 0.36], [22, 0.6, 1.0, 0.7, 0.46], [26, 0.1, 0.22, 0.0, 0.55]]
 const SkyGalaxiesS := preload("res://scripts/ui/sysmap/SkyGalaxies.gd")
+const WorldMassS := preload("res://scripts/ui/sysmap/WorldMass.gd")
 var _galaxies: Node2D
 const VEIL := preload("res://shaders/sky_veil.gdshader")
 ## One dial, `DEPTH_K`, scales every dust sheet from the old map (0) to full strength (1).
@@ -888,18 +889,17 @@ func _facts(b: SystemLayout.Body) -> Array:
 		&"contact":
 			return [["TYPE", "CONTACT"], ["SIGNATURE", "HOT"], ["ORBIT", au(b)]]
 	var w := b.world
-	var giant: bool = Worlds.WORLD[w].get("giant", false)
 	var heat: float = {"ORDINARY": 1.0, "RED": 1.3, "BLUE": 2.2, "PULSAR": 0.6, "CORE": 0.2}[kind] / (0.3 + b.zone * 0.75)
 	var temp := "SCORCHED" if heat > 2.2 else ("HOT" if heat > 1.4 else ("TEMPERATE" if heat > 0.9 else ("COLD" if heat > 0.6 else ("FROZEN" if heat > 0.35 else "DEEP FREEZE"))))
 	if w == &"lava":
 		temp = "SCORCHED"
-	var grav := (1.6 + b.r * 0.12) if giant else (0.1 + b.r * 0.11)
 	var v: Node2D = _views.get(b.index)
 	var spec: Dictionary = v.get("spec") if v != null else {}
 	var spin: float = spec.get("spin", 0.05)
 	var day := roundi(22.0 * 0.055 / maxf(0.0001, absf(spin)))
 	var fauna := ("LEVIATHANS" if node.fauna else "PRESENT") if (w == &"verdant" or w == &"ocean") else "NONE"
-	return [["TYPE", Worlds.display_name(w)], ["GRAVITY", "%.2f G" % grav], ["TEMPERATURE", temp], ["ATMOSPHERE", ATMOS.get(w, "NONE")],
+	# MASS in KG, under GRAVITY: Jon, Dec 17. Why: docs/why/WorldMass.md#world-mass
+	return [["TYPE", Worlds.display_name(w)], ["GRAVITY", WorldMassS.gravity_line(b)], ["MASS", WorldMassS.kg_line(WorldMassS.kg(b))], ["TEMPERATURE", temp], ["ATMOSPHERE", ATMOS.get(w, "NONE")],
 		["WATER", WATER.get(w, "NONE")], ["FAUNA", fauna], ["MOONS", str(spec.get("moons", 0))],
 		["DAY", ("LOCKED" if spin == 0.0 else "%d H%s" % [day, ", BACKWARD" if spin < 0.0 else ""])], ["ORBIT", au(b)]]
 
@@ -3002,7 +3002,7 @@ class _Fabric extends Node2D:
 
 
 # ---------------------------------------------------------------- moons
-# Moons draw at full size over the picture, only for the world pointed at, selected or circled.
+# Moons draw at full size over the picture, only for the world pointed at or selected.
 # Why: docs/why/SystemView.md#moons
 class _Moons extends Node2D:
 	var view
