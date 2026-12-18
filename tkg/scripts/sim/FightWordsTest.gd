@@ -146,7 +146,7 @@ func _run() -> void:
 	var tip := sc._discard_pile.tooltip_text
 	_ok("the discard's tooltip is the one that says so (%s)" % tip.c_escape(),
 		tip == Widgets.tip(SectorScreen.DISCARD_TIP) and SectorScreen.DISCARD_TIP.contains("played")
-		and SectorScreen.DISCARD_TIP.contains("rest of your hand at END TURN")
+		and SectorScreen.DISCARD_TIP.contains("your hand at END TURN except Fused cards")
 		and not tip.contains("What you have played so far"))
 	# 4. LOCK-ON STACKS (Jon, Oct 23). Two sight cards add up, and the next
 	# attack spends the lot.

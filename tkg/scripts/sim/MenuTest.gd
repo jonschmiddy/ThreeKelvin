@@ -303,7 +303,7 @@ func _pacing_case() -> void:
 		var off_tip := (vs[1] as DrawerPlate).tooltip_text.replace("\n", " ")
 		var none_tip := (cap[0] as DrawerPlate).tooltip_text.replace("\n", " ")
 		_ok("  VSYNC OFF's says it needs a cap, what NONE does to it, and has no dash",
-			off_tip.contains("FRAME CAP at NONE") and off_tip.contains("60")
+			off_tip.contains("If FRAME CAP is NONE") and off_tip.contains("60")
 			and off_tip.contains("back to NONE turns VSYNC on") and not off_tip.contains(" -"))
 		_ok("  FRAME CAP NONE's says it turns VSYNC back on", none_tip.contains("turns VSYNC back on"))
 
