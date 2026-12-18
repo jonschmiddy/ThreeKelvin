@@ -81,6 +81,10 @@ PERSON = re.compile(
 	# the short style (Nov 15) names the payer in a word or two
 	r"hunters?|customs|people|crews|pilots|traders|buyers)\b", re.I)
 
+# Paid by a sale the result names, with nobody in the body (Jon, Dec 18:
+# "proof of ownership" over "proof that it is the owner").
+SOLD_ON = {"still_under_warranty"}
+
 # A vessel, for the pronoun-slide check.
 VESSEL = re.compile(r"\b(barge|hauler|cutter|freighter|hull|ship|tug|skiff|"
 	r"lighter|tender|relay|station|dock|rig|yard)\b", re.I)
@@ -285,7 +289,8 @@ def main():
 
 		# --- 3. credits need somebody to hand them over -----------------
 		pays = re.findall(r"Run\.add_credits\(OptionTable\.purse\((\d+)\)", blk)
-		if pays and not PERSON.search(body) and not (tags & {"contract"}):
+		if pays and not PERSON.search(body) and not (tags & {"contract"}) \
+				and eid not in SOLD_ON:
 			err("pays credits with nobody in the body to pay them (%s)"
 				% ",".join(sorted(tags) or ["untagged"]))
 

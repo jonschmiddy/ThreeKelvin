@@ -407,7 +407,7 @@ static func entries() -> Array[Dictionary]:
 			id = &"still_under_warranty",
 			title = "Still under warranty",
 			subject = {stage = &"single", pieces = [&"r5_split_derelict_1"], tumble = 1.0},
-			body = "The last live bay on an Elitaris wreck checks each passing ship for proof that it is the owner.",
+			body = "The last live bay on an Elitaris wreck checks each passing ship for proof of ownership.",
 			tags = [&"salvage"], site = &"derelict",
 			group = &"wreck",
 			weight = 6,
