@@ -195,11 +195,17 @@ func _retire(n: MapGen.MapNode) -> void:
 	await _local(n)
 	var id := await _row()
 	for i in 2:
+		# A visit counts only while its row is the candidate and once the screen is up (gate, Dec 17).
+		await _until_row(id)
 		if id == &"scan":
 			Router.show_system()
 		else:
 			Router.show_starchart()
 		await Harness.frames(_tree, 30)
+		for k in 120:
+			if Router.current is SystemMapScreen or Router.current is StarchartScreen:
+				break
+			await _tree.process_frame
 		await _stall(0.1)
 		await _local(n)
 		await _stall(0.1)
@@ -844,6 +850,15 @@ func _off(n: MapGen.MapNode) -> void:
 
 ## The hints' clock stepped `s` seconds, a frame each tenth.
 ## The row once one is true (up to 3 s of steps), or &"".
+## Polls at no time cost until `id` is the row (up to 90 frames): ONE's LOCAL can dress its tags late.
+func _until_row(id: StringName) -> void:
+	for i in 90:
+		Hints.poll(0.0)
+		if Hints.candidate() == id:
+			return
+		await _tree.process_frame
+
+
 func _row() -> StringName:
 	for i in 30:
 		if Hints.candidate() != &"":
