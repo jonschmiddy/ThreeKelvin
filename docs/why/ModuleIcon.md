@@ -536,7 +536,7 @@ sentence) put on the same plate at `READOUT_W` by `_on_plate`, worn the same way
 with the card bobbing beside it in a `ReadoutRow`. `ShipChoices` lays it beside the
 pointed-at label and puts the card nearest the label.
 
-Dec 18, on that box: "Can we scale the box to the text lines? There is some
+Dec 17, on that box: "Can we scale the box to the text lines? There is some
 empty space." In a `ReadoutRow` the box filled the row's height, which is the
 card's, so a short readout stood with a gap under its last line. `card_tip`'s
 box now shrinks to its lines (`SIZE_SHRINK_BEGIN`, top-aligned with the card).
@@ -544,7 +544,7 @@ Then, shown the Exchange's part box with the same gap: "Exchange box too": yes.
 `holo_readout` shrinks to its lines as well, which fits the part box wherever
 `tip_for` shows it: the Exchange, the refit view and the MODULES page.
 
-The refit view's MALFUNCTIONS line (Jon, Dec 18, "Refit view too": yes) showed
+The refit view's MALFUNCTIONS line (Jon, Dec 17, "Refit view too": yes) showed
 the cards with no words. `cards_tip` is the same look for several cards: one box
 with each word they print said once (`keyword_lines_of`), then each card bobbing
 with its count beside it past one. `CutawayView._dross_tip` builds it and floats
