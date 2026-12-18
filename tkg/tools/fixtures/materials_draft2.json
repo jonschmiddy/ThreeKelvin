@@ -138,20 +138,20 @@
  "readings": [
   ["asteroid_ice", "ASTEROID ICE", "common", "2x1", 8, "mining", "Dirty ice chipped from an asteroid in the belt. It melts down to water and grit."],
   ["graphite_flakes", "GRAPHITE FLAKES", "common", "1x1", 10, "mining", "Graphite flakes off the surface of a carbon world. The ground there is more carbon than rock."],
-  ["bubble_ice", "BUBBLE ICE", "uncommon", "1x1", 18, "mining", "Asteroid ice full of tiny gas bubbles. The gas in them is as old as the belt."],
+  ["bubble_ice", "BUBBLE ICE", "uncommon", "1x1", 18, "mining", "Asteroid ice full of tiny gas bubbles. The gas was trapped when the belt formed."],
   ["vein_crystals", "VEIN CRYSTALS", "rare", "1x1", 36, "mining", "Crystals cut from a mineral vein in bare rock. They grew where hot water once ran through it."],
   ["beam_glass", "BEAM GLASS", "rare", "1x1", 38, "mining", "Belt rock melted into glass by a pulsar's beam. The beam sweeps the belt many times a second."],
   ["banded_ice", "BANDED ICE", "epic", "2x1", 88, "mining", "A block of asteroid ice in layers, with dust between them. Each band of dust is an old impact."],
   ["diamond_rock", "DIAMOND ROCK", "epic", "1x1", 90, "mining", "Rock from deep in a carbon world, full of small diamonds. The weight of the world pressed the carbon into them."],
   ["deep_rock_core", "DEEP ROCK CORE", "legendary", "3x1", 200, "mining", "A long drill core from deep in the rock, with every layer in order. Most cores this long break on the way up."],
   ["nickel_iron_core", "NICKEL-IRON CORE", "legendary", "3x1", 205, "mining", "A drill core of solid nickel-iron from a metal asteroid. The asteroid was once the core of a small world."],
-  ["deep_ice_core", "DEEP ICE CORE", "legendary", "3x1", 205, "mining", "A drill core through an ice asteroid, with every layer in order. The ice at its center has never melted."],
+  ["deep_ice_core", "DEEP ICE CORE", "legendary", "3x1", 205, "mining", "A drill core through the middle of an ice asteroid. The ice at its center has never melted."],
   ["comet_gas", "COMET GAS", "common", "2x1", 9, "cosmic", "Gas boiled off a comet, frozen into a tank. It is mostly water with some carbon dioxide."],
   ["comet_dust", "COMET DUST", "common", "1x1", 10, "cosmic", "Fine dust caught from a comet's tail. The grains are rock and carbon with the ice boiled off."],
   ["comet_crust", "COMET CRUST", "common", "2x1", 9, "cosmic", "Black crust thrown off a comet by its gas jets. It is the dust left as the ice under it boiled away."],
   ["comet_salts", "COMET SALTS", "rare", "1x1", 36, "cosmic", "Salts left behind when a comet's ice boils away. They hold most of the comet's nitrogen."],
   ["comet_organics", "COMET ORGANICS", "epic", "1x1", 88, "cosmic", "Dark carbon compounds packed into a comet's ice. Some of them are amino acids."],
-  ["comet_core", "COMET CORE", "legendary", "3x1", 205, "cosmic", "A drill core from deep in a comet, with every layer in order. The ice in it is as old as the star."]
+  ["comet_core", "COMET CORE", "legendary", "3x1", 205, "cosmic", "Ice drilled from the middle of a comet. It has not thawed since the star formed."]
  ],
  "cut": {"mooring_pins": "gasket_rings", "packing_foam": "hull_paint", "sweep_mirrors": "graevor_cold_iron", "hellbender_chitin": "hellbender_plate", "hellbender_tooth": "one_true_metre", "pressed_relics": "void_labels", "grey_coolant": "void_labels", "hot_plate": "void_labels", "counterfeit_seals": "void_labels"}
 }
