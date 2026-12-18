@@ -5,6 +5,7 @@ extends Node
 ## Why: docs/why/TwinSiteTest.md#twin-site-test
 
 const PanelS := preload("res://scripts/ui/sysmap/SystemPanel.gd")
+const WorldMassS := preload("res://scripts/ui/sysmap/WorldMass.gd")
 const SystemViewS := preload("res://scripts/ui/sysmap/SystemView.gd")
 const OverlayS := preload("res://scripts/ui/sysmap/SystemOverlay.gd")
 const FlightS := preload("res://scripts/ui/sysmap/ShipFlight.gd")
@@ -60,7 +61,7 @@ func _run() -> void:
 	h.seed_run(1999)
 	Run.start_new_run(&"graevor", int(HullData.Weight.MEDIUM))
 	_fit_zooms()
-	_mass_lines()
+	_world_masses()
 	_star_facts_all()
 	_around_rows()
 	_name_order_all()
@@ -2159,7 +2160,7 @@ func _end_planning() -> void:
 	print("  --   quitting with a flight plan being made on a worker: %s" % m.flight.planning(&"preview"))
 
 
-## THE GIANT'S PAGE: its MASS line, "OF ITS STARS" in a twin, on a page that fits.
+## THE GIANT'S PAGE: its MASS row in KG (Jon, Dec 17), in a twin and not, on a page that fits.
 func _giant_page(n: MapGen.MapNode) -> void:
 	var g: MapGen.MapNode = null
 	for raw in Run.map:
@@ -2189,24 +2190,46 @@ func _giant_page(n: MapGen.MapNode) -> void:
 		m.select_body(gi)
 		await Harness.frames(get_tree(), 3)
 		var gb: SystemLayout.Body = m.view.layout.bodies[gi]
-		var want := PanelS.mass_line(gb.gm_frac, two)
+		var want := WorldMassS.kg_line(WorldMassS.kg(gb))
 		var words := _words(m.panel._box)
-		h._ok("%s: its page says MASS %s (gm_frac %.3f)" % ["two suns" if two else "one sun", want, gb.gm_frac],
-			words.has("MASS") and words.has(want) and want.ends_with("OF ITS STARS" if two else "OF ITS STAR"))
-		# Nothing pressable moves: MASS takes FAUNA's row, as an extra row cost 13 px.
+		h._ok("%s: its page says MASS %s (%s), never 1/n OF ITS STAR" % ["two suns" if two else "one sun", want, gb.world],
+			words.has("MASS") and words.has(want) and want.ends_with(" KG") and not " ".join(words).contains("OF ITS STAR"))
+		# Nothing moves: MASS keeps FAUNA's row, so the page has the rows it had.
 		var keys := _fact_keys(m.panel._box)
 		var was_keys: Array[String] = []
 		for f in m.view.facts(gb):
 			if String(f[0]) != "TYPE" and String(f[0]) != "BEACONS":
 				was_keys.append(String(f[0]))
 		var gi2 := keys.find("GRAVITY")
-		h._ok("%s: its %d fact rows are as many as before (%s), MASS under GRAVITY where FAUNA was (%s)" % ["two suns" if two else "one sun", keys.size(), ", ".join(was_keys), ", ".join(keys)],
-			keys.size() == was_keys.size() and gi2 >= 0 and gi2 + 1 < keys.size() and keys[gi2 + 1] == "MASS" and not keys.has("FAUNA") and was_keys.has("FAUNA"))
+		h._ok("%s: its %d fact rows are the facts' less FAUNA (%s), MASS under GRAVITY (%s)" % ["two suns" if two else "one sun", keys.size(), ", ".join(was_keys), ", ".join(keys)],
+			keys.size() == was_keys.size() - 1 and gi2 >= 0 and gi2 + 1 < keys.size() and keys[gi2 + 1] == "MASS" and not keys.has("FAUNA") and was_keys.has("FAUNA"))
 		await _fit(m, "the giant's page, %s" % ("two suns" if two else "one sun"))
 		if two:
 			_saw("giant pages")
+		else:
+			await _rocky_page(m)
 		g.twin = was
 	Run.at = n.index
+
+
+## A ROCKY WORLD'S PAGE gains its MASS row under GRAVITY, and still fits (Jon, Dec 17).
+func _rocky_page(m: SystemMapScreen) -> void:
+	var pi := -1
+	for b in m.view.layout.bodies:
+		if b.kind == &"planet" and b.world != &"":
+			pi = b.index
+			break
+	if not h._ok("a rocky world beside the giant (#%d)" % pi, pi >= 0):
+		return
+	m.select_body(pi)
+	await Harness.frames(get_tree(), 3)
+	var pb: SystemLayout.Body = m.view.layout.bodies[pi]
+	var want := WorldMassS.kg_line(WorldMassS.kg(pb))
+	var keys := _fact_keys(m.panel._box)
+	var gi := keys.find("GRAVITY")
+	h._ok("a rocky world's page (%s) says MASS %s under GRAVITY (%s)" % [pb.world, want, ", ".join(keys)],
+		_words(m.panel._box).has(want) and gi >= 0 and gi + 1 < keys.size() and keys[gi + 1] == "MASS")
+	await _fit(m, "a rocky world's page")
 
 
 ## A SHIP LEFT AT STAR B IN A SYSTEM WITH ONE SUN comes back at the star.
@@ -2408,38 +2431,105 @@ func _around_rows() -> void:
 		bad.is_empty() and rows > 100 and best <= PanelS.TEXT_W)
 
 
-# ---------------------------------------------------------------- the giants
-# A giant's MASS line is 1/n of its star, OF ITS STARS round two suns.
-func _mass_lines() -> void:
+# ---------------------------------------------------------------- the masses
+# Every world's MASS in KG (Jon, Dec 17). Why: docs/why/WorldMass.md#world-mass
+func _world_masses() -> void:
+	_mass_kinds()
+	var worlds := 0
 	var giants := 0
-	var twin_giants := 0
 	var bad: Array[String] = []
-	var ns := {}
+	var radii := {}
 	for raw in Run.map:
 		var c: MapGen.MapNode = raw
-		if not c.gas_giant:
-			continue
-		for two: bool in ([false, true] if MapGen.twin_ok(c) else [false]):
+		for two: bool in ([false, true] if MapGen.twin_ok(c) and c.gas_giant else [false]):
 			var was := c.twin
 			c.twin = two
-			var L := SystemLayout.of(c)
+			var v: SystemViewS = SystemViewS.new()
+			v.node = c
+			v.layout = SystemLayout.of(c)
 			c.twin = was
-			for b in L.bodies:
-				if b.kind != &"giant":
+			for b in v.layout.bodies:
+				if b.world == &"":
 					continue
-				giants += 1
-				if L.twin:
-					twin_giants += 1
-				var s := PanelS.mass_line(b.gm_frac, L.twin)
-				var k := roundi(1.0 / b.gm_frac)
-				ns[k] = true
-				if s != "1/%d OF ITS STAR%s" % [k, "S" if L.twin else ""] or k < 4 or k > 10:
-					bad.append("%s %.3f: %s" % [MapGen.star_name(c), b.gm_frac, s])
-	var nk: Array = ns.keys()
-	nk.sort()
-	_saw("twin giants", twin_giants)
-	h._ok("every giant's MASS line is 1/n of its star or stars (%d giants, %d round two suns, n in %s)%s" % [giants, twin_giants, nk,
-		"" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))], bad.is_empty() and giants > 0 and twin_giants > 0)
+				worlds += 1
+				giants += int(WorldMassS.GIANT_KG.has(b.world))
+				var why := _mass_wrong(b, v.facts(b))
+				if why != "":
+					bad.append("%s %s: %s" % [MapGen.star_name(c), b.world, why])
+				if not radii.has(b.world):
+					radii[b.world] = {}
+				(radii[b.world] as Dictionary)[snappedf(WorldMassS.radius(b), 0.0001)] = true
+			v.free()
+	# two of a kind differ a little
+	var spread := 0
+	for k in radii:
+		spread += int((radii[k] as Dictionary).size() > 1)
+	h._ok("every world's MASS sits under GRAVITY in KG and agrees with it (%d worlds, %d gas giants, %d kinds, %d of them with sizes that differ)%s" % [
+		worlds, giants, radii.size(), spread, "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))],
+		bad.is_empty() and worlds > 100 and giants > 0 and spread > 5)
+
+
+## Why a world's GRAVITY and MASS rows disagree, or "" when they do not.
+func _mass_wrong(b: SystemLayout.Body, f: Array) -> String:
+	var keys: Array[String] = []
+	for r: Array in f:
+		keys.append(String(r[0]))
+	var gi := keys.find("GRAVITY")
+	if gi < 0 or gi + 1 >= keys.size() or keys[gi + 1] != "MASS":
+		return "no MASS under GRAVITY (%s)" % ", ".join(keys)
+	var said := String(f[gi + 1][1])
+	var re := RegEx.create_from_string("^([1-9]\\.\\d\\d)E(\\d+) KG$")
+	var hit := re.search(said)
+	if hit == null:
+		return "MASS reads %s" % said
+	var kg := float(hit.get_string(1)) * pow(10.0, float(hit.get_string(2)))
+	if said != WorldMassS.kg_line(WorldMassS.kg(b)):
+		return "MASS %s, not the same twice" % said
+	if WorldMassS.GIANT_KG.has(b.world):
+		var gk: Array = WorldMassS.GIANT_KG[b.world]
+		if kg < float(gk[0]) * float(gk[1]) * 0.995 or kg > float(gk[0]) * float(gk[2]) * 1.005:
+			return "a giant at %s, outside %.2e x %s to %s" % [said, gk[0], gk[1], gk[2]]
+		return ""
+	# M = g R^2 / G in SI, from the GRAVITY row as shown and the kind's size
+	var r := WorldMassS.radius(b)
+	var base: float = WorldMassS.SIZE[b.world]
+	if r < base * (1.0 - WorldMassS.SPREAD) - 0.0001 or r > base * (1.0 + WorldMassS.SPREAD) + 0.0001:
+		return "size %.3f off its kind's %.3f" % [r, base]
+	var want := float(String(f[gi][1]).split(" ")[0]) * EARTH_G * pow(r * EARTH_R, 2.0) / BIG_G
+	if absf(kg - want) > want * 0.006:
+		return "MASS %s, gR^2/G %.3e" % [said, want]
+	return ""
+
+
+## Earth's mean radius (m), its surface pull GM/R^2 (m/s^2) and G, for an SI check.
+const EARTH_R := 6.371e6
+const BIG_G := 6.674e-11
+const EARTH_G := BIG_G * 5.972e24 / (EARTH_R * EARTH_R)
+
+
+## Every world kind has a size or a giant's mass; each, on a made-up body, agrees.
+func _mass_kinds() -> void:
+	var bad: Array[String] = []
+	var kinds := 0
+	for w: StringName in Worlds.WORLD:
+		var giant: bool = Worlds.WORLD[w].get("giant", false)
+		if giant != WorldMassS.GIANT_KG.has(w) or (not giant and not WorldMassS.SIZE.has(w)):
+			bad.append("%s has no %s" % [w, "giant's mass" if giant else "size"])
+			continue
+		for k in 3:
+			var b := SystemLayout.Body.new()
+			b.world = w
+			b.r = 4.0 + k * 3.0 + (12.0 if giant else 0.0)
+			b.seed = 7919 * (k + 1) + kinds
+			var line := WorldMassS.gravity_line(b)
+			var why := _mass_wrong(b, [["GRAVITY", line], ["MASS", WorldMassS.kg_line(WorldMassS.kg(b))]])
+			if why != "":
+				bad.append("%s r %.0f: %s" % [w, b.r, why])
+		kinds += 1
+	var earth := WorldMassS.kg_line(WorldMassS.kg_from(1.0, 1.0))
+	h._ok("every world kind's MASS agrees with its GRAVITY and size, or is its kind of giant (%d kinds); Earth-like at 1.00 G and Earth's size reads %s%s" % [
+		kinds, earth, "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))],
+		bad.is_empty() and kinds == Worlds.WORLD.size() and earth == "5.97E24 KG")
 
 
 # ---------------------------------------------------------------- the looks sheet's picks

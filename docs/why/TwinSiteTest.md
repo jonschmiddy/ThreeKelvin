@@ -58,9 +58,10 @@ a twin the way a harness may, `n.twin = true`), from a world round star A:
   - the zoom the map opens at is the layout's own formula
     (`SystemLayout.open_zoom`) on its frame, and on the real frame every
     twin opens at or nearer than the zoom its rings were fitted to;
-  - every giant's MASS line is 1/n of its star (n the whole number nearest
-    1 / gm_frac), "OF ITS STARS" round two suns, in the FAUNA row's place so
-    the page keeps its rows;
+  - every world's MASS row is in KG under GRAVITY and agrees with it (Jon,
+    Dec 17, docs/why/WorldMass.md); a giant's MASS keeps the FAUNA row's
+    place so its page keeps its rows, and a rocky world's page fits with the
+    row it gains;
   - the HUD's SECTOR tab says "binary system".
 Jon's picks from the twin looks sheet (Nov 1), and "Let's call it Binary
 instead of two suns":
