@@ -343,6 +343,10 @@ func _words_beside(card: CardView, j: int) -> void:
 	_ok("  its words beside it: every keyword it prints, explained (%s; missing %s)" % [", ".join(card.card.keyword_terms()), missing],
 		info != null and missing.is_empty() and card.card.keyword_terms().size() >= 2
 		and screen.encloses(info.get_global_rect()) and not info.get_global_rect().intersects(card.get_global_rect()))
+	# (Jon, Dec 17: "Can we scale the box to the text lines? There is some empty space.")
+	_ok("  the box is as tall as its lines, not the card beside it (%.0f, lines %.0f, card %.0f)" % [info.size.y,
+		info.get_combined_minimum_size().y, card.size.y] if info != null else "  the box is as tall as its lines",
+		info != null and info.size.y <= info.get_combined_minimum_size().y + 1.0 and info.size.y < card.size.y)
 	var tag := _tag("Choice%d" % j)
 	var was := tag.position
 	for edge in ["right", "left"]:

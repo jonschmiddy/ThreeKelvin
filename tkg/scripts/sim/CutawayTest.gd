@@ -505,9 +505,10 @@ func _check_layouts() -> void:
 		cut._point(cut._dross.get_global_rect().get_center())
 		await _tree.process_frame
 		var dcard := cut._panel.get_global_rect()
-		_ok("%s: pointing at it shows the malfunction's card on the same plate, clear of the left panel" % wname,
+		_ok("%s: pointing at it shows the malfunction's card, clear of the left panel" % wname,
 			cut._panel.visible and cut._panel_box.find_children("*", "CardView", true, false).size() == 1
 			and not dcard.intersects(left))
+		_dross_words(wname, cut)
 		# a drag ending (a part's, elsewhere) must not reset a card's filter or fade
 		var dcv := cut._panel_box.find_children("*", "CardView", true, false)[0] as CardView
 		dcv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2603,3 +2604,21 @@ func _perk_tips(cut: CutawayView) -> String:
 	for r in cut._perks.get_children():
 		out.append((r as Control).tooltip_text)
 	return "|".join(out)
+
+
+## THE REFIT VIEW'S MALFUNCTIONS EXPLAINED (Jon, Dec 17, "Refit view too": yes): beside the cards, each word they print
+## with its sentence, once, in a box as tall as its lines; its x2 beside the card.
+func _dross_words(wname: String, cut: CutawayView) -> void:
+	var said: Array[String] = []
+	for l in cut._panel_box.find_children("*", "Label", true, false):
+		said.append((l as Label).text)
+	var card := DB.malfunction(Run.dross[0])
+	var missing: Array[String] = []
+	for kw: Array in card.keywords():
+		if said.count(String(kw[0]).to_upper()) != 1 or not said.has(String(kw[1])):
+			missing.append(String(kw[0]))
+	var box := cut._panel_box.find_children("*", "PanelContainer", true, false)
+	var ro := box[0] as Control if not box.is_empty() else null
+	_ok("%s: its words beside it, each once (%s; missing %s), the count %s" % [wname, ", ".join(card.keyword_terms()),
+		missing, "x2" if said.has("x2") else "gone"], not card.keywords().is_empty() and missing.is_empty() and said.has("x2")
+		and ro != null and ro.size.y <= ro.get_combined_minimum_size().y + 1.0)

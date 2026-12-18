@@ -93,22 +93,28 @@ const READOUT_W := 256
 static func holo_readout(module: ModuleData) -> PanelContainer:
 	var ro := Widgets.module_readout(module, READOUT_W)
 	_on_plate(ro)
-	var words := keyword_lines(module)
 	var box := ro.get_child(0) as VBoxContainer
-	if box != null and not words.is_empty():
-		box.add_child(UITheme.hsep())
-		for k in words.size():
-			var pair: Array = words[k]
-			var term := UITheme.body(String(pair[0]).to_upper(), UITheme.ICE, UITheme.FS_SMALL)
-			term.name = "Term%d" % k
-			box.add_child(term)
-			var said := UITheme.body(String(pair[1]), UITheme.COLD, UITheme.FS_SMALL)
-			said.name = "Means%d" % k
-			said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			said.custom_minimum_size = Vector2(READOUT_W - 16, 0)
-			box.add_child(said)
+	if box != null:
+		_words_into(box, keyword_lines(module))
 	HoloTag.wear(ro)
 	return ro
+
+
+## Under a rule, each word and what it does, term in ICE, sentence in COLD; nothing for no words.
+static func _words_into(box: VBoxContainer, words: Array[Array]) -> void:
+	if words.is_empty():
+		return
+	box.add_child(UITheme.hsep())
+	for k in words.size():
+		var pair: Array = words[k]
+		var term := UITheme.body(String(pair[0]).to_upper(), UITheme.ICE, UITheme.FS_SMALL)
+		term.name = "Term%d" % k
+		box.add_child(term)
+		var said := UITheme.body(String(pair[1]), UITheme.COLD, UITheme.FS_SMALL)
+		said.name = "Means%d" % k
+		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		said.custom_minimum_size = Vector2(READOUT_W - 16, 0)
+		box.add_child(said)
 
 
 ## A readout on the GLITCH plate, every wrapping line its full width up front (measured one letter wide, the box
@@ -134,6 +140,8 @@ static func card_tip(c: CardData) -> ReadoutRow:
 	row.add_theme_constant_override("separation", 6)
 	var ro := Widgets.card_readout(c)
 	ro.custom_minimum_size.x = READOUT_W
+	# as tall as its lines, not the card's height beside it (Jon, Dec 17: "scale the box to the text lines")
+	ro.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_on_plate(ro)
 	HoloTag.wear(ro)
 	row.add_child(ro)
@@ -146,11 +154,49 @@ static func card_tip(c: CardData) -> ReadoutRow:
 	return row
 
 
+## THE REFIT VIEW'S MALFUNCTIONS (Jon, Dec 17, "Refit view too": yes): the part hover's look for the cards in your
+## deck, a box on the GLITCH plate as tall as its lines with each word they print said once, then each card bobbing,
+## its count beside it past one. No words, no box. Nothing in it takes the mouse.
+static func cards_tip(title: String, cards: Array[CardData], counts: Array[int]) -> ReadoutRow:
+	var row := ReadoutRow.new()
+	row.add_theme_constant_override("separation", 6)
+	var words := keyword_lines_of(cards)
+	if not words.is_empty():
+		var ro := PanelContainer.new()
+		ro.custom_minimum_size.x = READOUT_W
+		ro.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 2)
+		ro.add_child(box)
+		box.add_child(UITheme.body(title, UITheme.ICE, UITheme.FS_SMALL))
+		_words_into(box, words)
+		_on_plate(ro)
+		HoloTag.wear(ro)
+		row.add_child(ro)
+	for i in cards.size():
+		var v := CardView.new()
+		v.setup(cards[i], true, 1)
+		row.add_child(BobCard.new(v, i))
+		if counts[i] > 1:
+			var x := UITheme.body("x%d" % counts[i], UITheme.LEAVE, UITheme.FS_SMALL)
+			x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(x)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for n in row.find_children("*", "Control", true, false):
+		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return row
+
+
 ## Each keyword the part's cards print, with what it does, once: [term, sentence], in card order.
 static func keyword_lines(module: ModuleData) -> Array[Array]:
+	return keyword_lines_of(module.resolved_cards())
+
+
+## Each keyword `cards` print, with what it does, once: [term, sentence], in card order.
+static func keyword_lines_of(cards: Array[CardData]) -> Array[Array]:
 	var out: Array[Array] = []
 	var seen := {}
-	for c in module.resolved_cards():
+	for c in cards:
 		for raw in (c as CardData).keywords():
 			var pair: Array = raw
 			# by the word alone: each word has one sentence (Jon, Nov 29)
@@ -172,7 +218,8 @@ class ReadoutRow extends HBoxContainer:
 	func _draw() -> void:
 		for c in get_children():
 			var k := c as Control
-			if k == null or not k.visible or k is BobCard:
+			# (a card bobs on its own shadow; a count beside it needs none)
+			if k == null or not k.visible or k is BobCard or k is Label:
 				continue
 			shadow(self, Rect2(k.position, k.size))
 

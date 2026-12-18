@@ -886,28 +886,20 @@ func _panel_vis() -> void:
 	_panel.visible = _panel.modulate.a > 0.01 and _shown != null and not _carrying()
 
 
-## The malfunctions in the deck, as cards, each with how many (the refit
-## screen's `_dross_block`, on the card's plate).
+## The malfunctions in the deck, as cards, each with how many, and the words they print explained beside them in a
+## part's look (`ModuleIcon.cards_tip`; Jon, Dec 17, "Refit view too").
 func _dross_tip() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tally: Dictionary = {}
 	for id in Run.dross:
 		tally[id] = int(tally.get(id, 0)) + 1
+	var cards: Array[CardData] = []
+	var counts: Array[int] = []
 	for id in tally:
 		var card := DB.malfunction(id)
-		if card == null:
-			continue
-		var cv := CardView.new()
-		cv.setup(card, true, 1)
-		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(cv)
-		if int(tally[id]) > 1:
-			var x := UITheme.body("x%d" % int(tally[id]), UITheme.LEAVE, UITheme.FS_SMALL)
-			x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(x)
-	return row
+		if card != null:
+			cards.append(card)
+			counts.append(int(tally[id]))
+	return ModuleIcon.cards_tip("MALFUNCTIONS", cards, counts)
 
 
 func _carrying() -> bool:
@@ -922,8 +914,9 @@ func _show(m: Variant, at: Rect2 = Rect2()) -> void:
 	if fresh:
 		_shown = m
 		Widgets.clear(_panel_box)
-		# a part's readout floats with no plate (Jon, Nov 9); a material's and the dross keep it
-		_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if m is ModuleData
+		# a part's readout floats with no plate (Jon, Nov 9), and the dross's in its look; a material's keeps it
+		var floats: bool = m is ModuleData or (typeof(m) == TYPE_STRING_NAME and m == &"dross")
+		_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if floats
 			else get_theme_stylebox(&"panel", &"TooltipPanel"))
 		if m is ModuleData:
 			_panel_box.add_child(ModuleIcon.tip_for(m as ModuleData))
